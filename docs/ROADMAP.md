@@ -10,6 +10,8 @@
 | 0.6 Store Ready | Steam integration (achievements, cloud saves), settings, localisation, installer | Planned |
 | Later | Festivals and art-form events, monsoon and landslides, online play, Android | Planned |
 
+What the owner has asked for next is kept in `docs/BACKLOG.md`.
+
 Known gaps now: the first build stuttered on the owner's PC, (Intel UHD integrated graphics), so graphics
 settings were added but are not yet tuned on real hardware; houses and shops stand at generated positions and are simple (OpenStreetMap has 3 footprints in
 the playable area; real ones must come from the owner's photos and local knowledge); trees do not move in wind and

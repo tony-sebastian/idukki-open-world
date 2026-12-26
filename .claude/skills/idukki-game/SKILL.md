@@ -36,6 +36,22 @@ Open-world game set in the real hills of Idukki, Kerala. Owner: Tony Sebastian. 
 5. `CHANGELOG.md` `[Unreleased]` and affected docs are updated in the same change.
 6. Say plainly what is placeholder and what was not tested. Never describe grey-box art as finished.
 
+## External Unity skills (pulled fresh every working day)
+Four public skill repositories live under `external/` as git submodules. Run `Tools/skills/update_skills.sh` first thing
+each day; it prints which ones changed. Open the matching skill before working on its topic. They are reference
+material: where one disagrees with this file or `docs/standards/`, this project wins.
+| Folder under `external/` | From | Use it for |
+|---|---|---|
+| `Unity-Technologies_skills/skills/` | Unity (Unity Companion License) | Unity's own guides: `light-scene`, `edit-terrain`, `create-ui`, `fix-3d-physics-collisions`, `initialize-ai-navigation`, `optimize-audio`, `manage-cloud-build`, `project-auditor-fixes`, `analyze-profiler-captures`, `localize-unity-project`, `unity-cli`, `unity-pipeline`, URP post-processing |
+| `tjboudreaux_cc-plugin-unity-gamedev/skills/` | TJ Boudreaux (MIT) | `tools-unity-cinemachine` (cameras), `tools-unity-physics`, `tools-unity-test-framework`, `tools-unity-profiling`, `tools-unity-object-pooling`, `tools-unity-state-machine`, `tools-unity-navmesh`, `tools-unity-animation`, `tools-unity-ugui`, `tools-unity-scriptable-objects`, `tools-unity-addressables` |
+| `gamedev-skills_awesome-gamedev-agent-skills/skills/` | gamedev-skills (Apache 2.0) | engine-neutral design: `camera-systems`, `input-systems`, `physics-tuning`, `game-feel`, `game-ui-ux`, `level-design`, `performance-optimization`, `audio-design`, `game-ai` (ignore the Godot, Phaser, Bevy and other-engine skills) |
+| `Besty0728_Unity-Skills/` | Besty0728 (MIT) | a Unity editor automation package (`SkillsForUnity`) and its skill; needs a running editor, so use it as a reference for editor scripting until an editor session is available |
+Topic to skill, for work already planned: mouse and follow camera -> `camera-systems`, `tools-unity-cinemachine`; on-foot
+character -> `tools-unity-animation`, `tools-unity-state-machine`, `fix-3d-physics-collisions`; driving -> `physics-tuning`,
+`tools-unity-physics`; minimap, health, menus -> `create-ui`, `game-ui-ux`; tests -> `tools-unity-test-framework`;
+frame rate -> `performance-optimization`, `tools-unity-profiling`, `analyze-profiler-captures`; lighting -> `light-scene`;
+terrain -> `edit-terrain`; traffic and pedestrians -> `initialize-ai-navigation`, `tools-unity-navmesh`, `game-ai`.
+
 ## Standard loop for any change
 1. Read the relevant standard and the files you will touch.
 2. Commit straight to `main` (the owner's instruction while he is the only developer; `docs/standards/GIT.md`).

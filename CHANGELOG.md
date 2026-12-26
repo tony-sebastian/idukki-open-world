@@ -30,6 +30,9 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
   checking a build with nobody at the keyboard.
 - Asset tools: `Tools/assets/fetch_polyhaven.py`, `make_foliage_textures.py`, `make_environment_data.py`,
   `Tools/blender/make_trees.py`, `make_jeep.py`, and `Tools/ci/build_windows.sh` for the GitHub build. Import rules by file name (`AssetImportRules`).
+- Four public Unity skill repositories linked under the project skill as submodules, with `Tools/skills/update_skills.sh`
+  and a rule in `CLAUDE.md` and `AGENTS.md` to update and load them before each day's work.
+- The game starts full screen at the display's resolution; `F11` switches between full screen and a window.
 - Owner's direction recorded in `docs/decisions/0002-direction-from-owner.md`.
 
 ### Changed

@@ -8,6 +8,11 @@
 - Land cover: (c) ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by
   ESA WorldCover consortium, licensed CC BY 4.0. https://esa-worldcover.org
 
+## Agent skills (not shipped in the game)
+Referenced as git submodules under `.claude/skills/idukki-game/external/`; none of their content is copied into this repository.
+- Unity-Technologies/skills: Unity Companion License. tjboudreaux/cc-plugin-unity-gamedev: MIT.
+  Besty0728/Unity-Skills: MIT. gamedev-skills/awesome-gamedev-agent-skills: Apache 2.0.
+
 ## Engine and packages
 - Unity 6.3 LTS, Universal Render Pipeline, Input System, Cinemachine (Unity Technologies, Unity terms).
 

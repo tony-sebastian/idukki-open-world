@@ -1,0 +1,12 @@
+[submodule ".claude/skills/idukki-game/external/tjboudreaux_cc-plugin-unity-gamedev"]
+	path = .claude/skills/idukki-game/external/tjboudreaux_cc-plugin-unity-gamedev
+	url = https://github.com/tjboudreaux/cc-plugin-unity-gamedev.git
+[submodule ".claude/skills/idukki-game/external/Unity-Technologies_skills"]
+	path = .claude/skills/idukki-game/external/Unity-Technologies_skills
+	url = https://github.com/Unity-Technologies/skills.git
+[submodule ".claude/skills/idukki-game/external/Besty0728_Unity-Skills"]
+	path = .claude/skills/idukki-game/external/Besty0728_Unity-Skills
+	url = https://github.com/Besty0728/Unity-Skills.git
+[submodule ".claude/skills/idukki-game/external/gamedev-skills_awesome-gamedev-agent-skills"]
+	path = .claude/skills/idukki-game/external/gamedev-skills_awesome-gamedev-agent-skills
+	url = https://github.com/gamedev-skills/awesome-gamedev-agent-skills.git

@@ -13,7 +13,7 @@ World data is engine-neutral on purpose: another engine can read the same height
   - `Cameras/` `FollowCamera` (third-person chase and first-person driver views)
   - `World/` `WorldPlace` (named real locations), `Ground` (height of the ground when several terrains are
     loaded), `EnvironmentLighting` (owns the scene's sky light)
-  - `Rendering/` `QualityLevels` (five levels, settings panel on `F2`, Auto mode driven by measured frame rate)
+  - `Rendering/` `DisplayMode` (full screen, `F11`), `QualityLevels` (five levels, settings panel on `F2`, Auto mode driven by measured frame rate)
   - `UI/` `DevHud` (temporary overlay)
   - `DevTools/` `GodMode`, `AutoScreenshot` (`-idukki-shot`)
 - `Assets/_Project/Scripts/Editor` (assembly `Idukki.Editor`): tools that never ship

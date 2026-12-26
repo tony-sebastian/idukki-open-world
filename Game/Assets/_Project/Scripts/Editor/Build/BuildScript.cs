@@ -24,7 +24,7 @@ namespace Idukki.Editor.Build
         {
             string root = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "Builds", folder));
             PlayerSettings.productName = ProductName; PlayerSettings.companyName = "Tony Sebastian";
-            PlayerSettings.fullScreenMode = FullScreenMode.Windowed; PlayerSettings.defaultScreenWidth = 1600; PlayerSettings.defaultScreenHeight = 900; PlayerSettings.resizableWindow = true;
+            PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow; PlayerSettings.defaultIsNativeResolution = true; PlayerSettings.resizableWindow = true;
             // One graphics API per platform: DirectX 11 runs on every Windows PC this game targets, and each extra API doubles shader compile time and build size.
             if (target == BuildTarget.StandaloneWindows64) { PlayerSettings.SetUseDefaultGraphicsAPIs(target, false); PlayerSettings.SetGraphicsAPIs(target, new[] { GraphicsDeviceType.Direct3D11 }); }
             if (target == BuildTarget.StandaloneLinux64) { PlayerSettings.SetUseDefaultGraphicsAPIs(target, false); PlayerSettings.SetGraphicsAPIs(target, new[] { GraphicsDeviceType.OpenGLCore }); }
