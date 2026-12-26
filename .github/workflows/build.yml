@@ -8,8 +8,8 @@ on:
     branches: [main]
   workflow_dispatch:
 concurrency:
-  group: build-windows      # one build at a time: each run holds one of the account's few Personal seats
-  cancel-in-progress: false
+  group: build-windows      # one build at a time, and the newest push wins: a new run stops the one in progress
+  cancel-in-progress: true
 env:
   UNITY_IMAGE: unityci/editor:ubuntu-6000.3.31f1-windows-mono-4    # editor version must match Game/ProjectSettings/ProjectVersion.txt
 jobs:
@@ -24,17 +24,24 @@ jobs:
           large-packages: false
           docker-images: false
       - uses: actions/checkout@v4
-      - uses: actions/cache@v4
+      # Unity's Library holds imported assets and compiled shaders. Restoring it turns an hour of shader compiling into minutes.
+      - uses: actions/cache/restore@v4
         with:
           path: Game/Library
-          key: Library-Windows-${{ hashFiles('Game/Packages/packages-lock.json') }}-${{ github.sha }}
+          key: Library-Windows-${{ hashFiles('Game/Packages/packages-lock.json') }}-${{ github.run_id }}
           restore-keys: Library-Windows-${{ hashFiles('Game/Packages/packages-lock.json') }}-
       - name: Activate Unity, import the world, build Windows
         env:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         run: |
-          docker run --rm -e UNITY_EMAIL -e UNITY_PASSWORD -v "$GITHUB_WORKSPACE:/work" -w /work "$UNITY_IMAGE" bash Tools/ci/build_windows.sh
+          docker run --rm --init -e UNITY_EMAIL -e UNITY_PASSWORD -v "$GITHUB_WORKSPACE:/work" -w /work "$UNITY_IMAGE" bash Tools/ci/build_windows.sh
+      # Saved even when the run fails or is stopped, so the work done so far is not repeated next time.
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: Game/Library
+          key: Library-Windows-${{ hashFiles('Game/Packages/packages-lock.json') }}-${{ github.run_id }}
       - uses: actions/upload-artifact@v4
         with:
           name: IdukkiOpenWorld-Windows

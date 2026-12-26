@@ -43,10 +43,14 @@ It needs two repository secrets, entered by the repository owner under Settings 
 No licence file is used. Unity Hub no longer writes the legacy `Unity_lic.ulf` that GameCI's `unity-builder`
 expects (it writes `UnityEntitlementLicense.xml`, which is bound to one machine), so the build asks Unity's
 licensing service for a Personal seat with the account's sign-in instead. Each run holds one of the account's
-few Personal seats while it runs, which is why builds never run in parallel. Two-factor sign-in on the Unity
+few Personal seats while it runs, which is why builds never run in parallel: a new push stops the run in progress
+and the newest commit is the one that gets built. The script prints one progress line a minute (stage, and the
+shader count during the build) and returns the seat when it finishes or is stopped. Unity's `Library` folder is
+cached between runs, saved even when a run fails, so only the first build compiles every shader. Two-factor sign-in on the Unity
 account will stop the activation step.
 
-The workflow has not completed a run yet; treat the first run as its test.
+Proven so far on GitHub: sign-in activation, the software graphics device and the world import. A full run to a
+finished exe has not completed yet.
 
 ## Versioning and releases
 - Version = `CHANGELOG.md` top released heading. Tag releases `vMAJOR.MINOR.PATCH`.
