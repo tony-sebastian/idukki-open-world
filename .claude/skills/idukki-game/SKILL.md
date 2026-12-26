@@ -38,7 +38,8 @@ Open-world game set in the real hills of Idukki, Kerala. Owner: Tony Sebastian. 
 
 ## Standard loop for any change
 1. Read the relevant standard and the files you will touch.
-2. Make the change on a branch (`docs/standards/GIT.md`).
+2. Commit straight to `main` (the owner's instruction while he is the only developer; `docs/standards/GIT.md`).
+   Every push to `main` starts the GitHub Windows build, so push only what imports and builds.
 3. Re-import if world code or art changed (commands below). Fix every `error CS`.
 4. Capture previews and look at every one of them at full size. Judge them as the owner would: does it look
    like a photograph of Idukki, or like a game from 2005? Check the jeep is on a road, roads meet, water sits

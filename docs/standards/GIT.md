@@ -1,6 +1,8 @@
 # Git standard
 
-- `main` always builds. Work on branches: `feature/`, `fix/`, `art/`, `world/`, `docs/`.
+- `main` always builds. While the owner is the only developer, commits go straight to `main` (owner's instruction,
+  2026-12-26); every push to `main` starts the GitHub build. When more people join, work moves to branches
+  (`feature/`, `fix/`, `art/`, `world/`, `docs/`) and pull requests.
 - Commits follow Conventional Commits: `type(scope): summary` in the imperative, under 72 characters.
   Types: `feat`, `fix`, `art`, `audio`, `world`, `docs`, `build`, `refactor`, `test`, `chore`.
   Example: `feat(vehicles): add handbrake and speed-sensitive steering`.
