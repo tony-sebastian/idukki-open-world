@@ -207,6 +207,9 @@ comparing `Builds/Previews` before and after (they must match) and by a `-idukki
 - Google Maps and Street View are a visual reference only. Nothing is extracted, measured or stored from them.
 - Build detailed from the start: do not ship a crude version of a feature and call it done.
 
+- Decision 0003: a failed test stops the GitHub build; steering wheels are on the right; town names are spelled as in
+  `docs/decisions/0003-tests-steering-places.md` (the owner dictates by voice, so never trust a transcript's spelling).
+
 ## Open decisions (ask the owner, then record the answer in `docs/decisions/`)
 - Git LFS for art (third-party textures are about 90 MB in plain git today).
 - Game title, and whether the repository will be public and under which licence.
