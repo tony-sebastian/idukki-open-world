@@ -1,0 +1,31 @@
+# Architecture
+
+## Layers
+```
+Open data  ->  Tools/geo  ->  WorldData/<region>  ->  Unity importer  ->  Generated assets + scene  ->  Game
+(DEM, OSM)     (Python)       (raw + json, neutral)   (Editor C#)         (Assets/_Project/Generated)
+```
+World data is engine-neutral on purpose: another engine can read the same heightmap and JSON.
+
+## Unity project (`Game/`)
+- `Assets/_Project/Scripts/Runtime` (assembly `Idukki.Runtime`): game code, by feature folder
+  - `Vehicles/` `VehicleController` (physics), `VehicleInput` (the only class that reads devices)
+  - `Cameras/` `FollowCamera`
+  - `World/` `WorldPlace` (named real locations)
+  - `UI/` `DevHud` (temporary overlay)
+  - `DevTools/` `GodMode`
+- `Assets/_Project/Scripts/Editor` (assembly `Idukki.Editor`): tools that never ship
+  - `World/WorldImporter` builds a region scene from `WorldData`; `VehiclePlaceholderFactory`
+  - `Build/BuildScript` (one method per platform), `Build/PreviewCapture`
+- `Assets/_Project/Generated/<Region>`: output of the importer. Never edit by hand; re-run the importer.
+- `Assets/_Project/Scenes`, `Prefabs`, `Art`, `Audio`: authored content.
+- `Assets/Settings`: URP assets. `PC_RPAsset` and `Mobile_RPAsset` are the quality tiers.
+
+## Rules that keep it portable
+- Gameplay code does not call platform or store APIs directly. Store features (achievements, cloud saves)
+  go behind an interface in a `Platform/` folder with one implementation per store.
+- Input is read only in `*Input` classes through the Input System.
+- Game state that will matter online (position, money, mission progress) lives in plain C# data classes,
+  not scattered across MonoBehaviours, so it can be saved and later synchronised.
+- Coordinates: 1 unit = 1 metre. Region origin = south-west corner. +X east, +Z north, +Y up.
+  Y = 0 is the region's `minHeight` above sea level (stored in `world.json`).

@@ -1,0 +1,28 @@
+# Unity (project lives in /Game)
+/Game/[Ll]ibrary/
+/Game/[Tt]emp/
+/Game/[Oo]bj/
+/Game/[Ll]ogs/
+/Game/[Uu]ser[Ss]ettings/
+/Game/[Bb]uild/
+/Game/[Mm]emoryCaptures/
+/Game/*.csproj
+/Game/*.sln
+/Game/*.slnx
+/Game/.vs/
+/Game/.idea/
+/Game/.vscode/
+# Build output and previews
+/Builds/
+# Downloaded source rasters (re-downloadable, large)
+/WorldData/**/source/*.tif
+# OS / tools
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc
+# Never commit licences or credentials
+*.ulf
+UnityEntitlementLicense.xml
+credentials.json
+.env

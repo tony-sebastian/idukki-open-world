@@ -1,0 +1,1 @@
+{ "name": "Idukki.Runtime", "rootNamespace": "Idukki", "references": ["Unity.InputSystem"], "autoReferenced": true }

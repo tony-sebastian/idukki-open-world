@@ -1,0 +1,28 @@
+# Manual Windows build. Needs repository secrets UNITY_EMAIL, UNITY_PASSWORD and UNITY_LICENSE (see docs/BUILD.md).
+name: Build Windows
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: Game/Library
+          key: Library-Windows-${{ hashFiles('Game/Packages/packages-lock.json') }}
+          restore-keys: Library-Windows-
+      - uses: game-ci/unity-builder@v4
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        with:
+          projectPath: Game
+          unityVersion: 6000.3.31f1
+          targetPlatform: StandaloneWindows64
+          buildName: IdukkiOpenWorld
+      - uses: actions/upload-artifact@v4
+        with:
+          name: IdukkiOpenWorld-Windows
+          path: build/StandaloneWindows64

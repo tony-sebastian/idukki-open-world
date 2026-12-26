@@ -1,0 +1,22 @@
+# Contributing
+
+## Workflow
+
+1. Create a branch from `main`: `feature/<short-name>`, `fix/<short-name>`, `art/<short-name>`, `world/<region>`.
+2. Make one logical change. Keep commits small and written as in [docs/standards/GIT.md](docs/standards/GIT.md).
+3. Check it: the project compiles with no errors or new warnings, the scene plays, and the previews look right
+   (`Idukki > Build > Capture Previews`).
+4. Update `CHANGELOG.md` under `[Unreleased]` and any documentation your change affects.
+5. Open a pull request. Describe what changed, why, and how you tested it. Attach a screenshot for visual changes.
+
+## Definition of done
+
+- Follows the [coding](docs/standards/CODING.md), [art](docs/standards/ART.md) and [audio](docs/standards/AUDIO.md) standards.
+- No placeholder is introduced without the word `Placeholder` in its asset name.
+- Every third-party asset or data source is listed in [docs/ATTRIBUTION.md](docs/ATTRIBUTION.md) with its licence.
+- Runs on the minimum target (see [docs/VISION.md](docs/VISION.md)) at the Low quality tier.
+
+## Reporting bugs
+
+Open an issue with: build version, what you did, what you expected, what happened, and `Player.log`
+(`%USERPROFILE%\AppData\LocalLow\Tony Sebastian\Idukki Open World\Player.log` on Windows).
