@@ -27,11 +27,14 @@ LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" Builds/Linux/Iduk
 Compare these with the editor previews; they must match in lighting and content.
 
 ## Continuous integration
-`.github/workflows/build.yml` runs the world importer and then builds Windows on demand (Actions tab, "Run workflow"). It needs three
-repository secrets, entered by the repository owner: `UNITY_EMAIL`, `UNITY_PASSWORD`, `UNITY_LICENSE`.
-Until they are set the workflow is manual-only and will fail at the licence step. The importer step also needs a
-graphics device on the runner (software OpenGL under `xvfb-run`); the workflow has not been run end to end yet. Unity Personal activation
-on hosted runners changes often; if it fails, check the GameCI activation guide before changing the workflow.
+`.github/workflows/build.yml` builds Windows on GitHub on every push to `main` and on demand (Actions tab,
+"Build Windows", "Run workflow"), and uploads the game as the artifact `IdukkiOpenWorld-Windows`. It rebuilds the
+world from `WorldData` first, so it starts the editor with OpenGL on the runner's software renderer.
+
+It needs three repository secrets, entered by the repository owner under Settings > Secrets and variables > Actions:
+`UNITY_EMAIL`, `UNITY_PASSWORD`, and `UNITY_LICENSE` (the text of `Unity_lic.ulf` from a PC where Unity Hub has
+activated a Personal licence; see https://game.ci/docs/github/activation). Without them it fails at the licence step.
+The workflow has not completed a run yet; treat the first run as its test.
 
 ## Versioning and releases
 - Version = `CHANGELOG.md` top released heading. Tag releases `vMAJOR.MINOR.PATCH`.

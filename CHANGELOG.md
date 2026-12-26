@@ -36,6 +36,8 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 - The world importer needs a graphics device (it bakes tree billboards); on a machine without a GPU run it under
   `xvfb-run` with software OpenGL.
 - Importer output (terrain, meshes, materials, prefabs, scene) is not committed; it is rebuilt from `WorldData`.
+- Windows builds use DirectX 11 only and Linux builds OpenGL only (one graphics API per platform).
+- The GitHub build runs on every push to `main` as well as on demand, and uploads `Builds/Windows`.
 
 ### Fixed
 - Everything outside direct sunlight rendered black: a scene that was never baked has no ambient light. Sky

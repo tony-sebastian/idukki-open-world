@@ -1,17 +1,32 @@
-# Manual Windows build. Needs repository secrets UNITY_EMAIL, UNITY_PASSWORD and UNITY_LICENSE (see docs/BUILD.md).
+# Builds the Windows game on GitHub and uploads it as a downloadable artifact.
+# Runs on every push to main and on demand (Actions tab > Build Windows > Run workflow).
+# Needs repository secrets UNITY_EMAIL, UNITY_PASSWORD and UNITY_LICENSE (see docs/BUILD.md).
 name: Build Windows
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
+concurrency:
+  group: build-windows-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 180
     steps:
+      - name: Free disk space for the Unity image
+        uses: jlumbroso/free-disk-space@v1.3.1
+        with:
+          tool-cache: false
+          large-packages: false
       - uses: actions/checkout@v4
       - uses: actions/cache@v4
         with:
           path: Game/Library
           key: Library-Windows-${{ hashFiles('Game/Packages/packages-lock.json') }}
           restore-keys: Library-Windows-
+      # The build method first rebuilds the world from WorldData (importer output is not in git), then builds.
+      # The importer bakes tree billboards, so the editor must start with a graphics device: OpenGL on the runner's software renderer.
       - uses: game-ci/unity-builder@v4
         env:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
@@ -23,7 +38,11 @@ jobs:
           targetPlatform: StandaloneWindows64
           buildName: IdukkiOpenWorld
           buildMethod: Idukki.Editor.Build.BuildScript.ImportAndBuildWindows
+          customParameters: -force-glcore
+          allowDirtyBuild: true
+          versioning: None
       - uses: actions/upload-artifact@v4
         with:
           name: IdukkiOpenWorld-Windows
-          path: build/StandaloneWindows64
+          path: Builds/Windows
+          if-no-files-found: error
