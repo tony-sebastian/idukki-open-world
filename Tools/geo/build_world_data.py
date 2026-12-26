@@ -4,8 +4,11 @@
 Inputs  (open data only - never Google Maps/Earth, see docs/WORLD_DATA.md):
   * Copernicus DEM GLO-30 tile (GeoTIFF, 1 arc-second)       -> elevation
   * OpenStreetMap extract (.osm XML) for the same bounding box -> roads, water, buildings, places
+  * ESA WorldCover 10 m land cover tile (GeoTIFF, optional)    -> where forest, crops, settlements are
 Outputs (in --out):
   * heightmap_r16.raw  unsigned 16-bit little-endian, RES x RES, row 0 = south edge
+  * landcover_u8.raw   one byte per cell, LCRES x LCRES, row 0 = south edge, ESA WorldCover class codes
+                       (10 tree cover, 20 shrub, 30 grass, 40 crop, 50 built-up, 60 bare, 80 water)
   * world.json         metadata + roads / waterways / buildings / places in local metres
 Local coordinates: origin = south-west corner, +X = east, +Z = north, metres.
 """
@@ -23,6 +26,10 @@ def main():
     ap.add_argument("--bbox", required=True, help="south,west,north,east in degrees")
     ap.add_argument("--dem-origin", required=True, help="lat,lon of the DEM tile south-west corner, e.g. 9,77")
     ap.add_argument("--res", type=int, default=2049); ap.add_argument("--region", required=True)
+    ap.add_argument("--landcover", help="ESA WorldCover GeoTIFF tile covering the bbox")
+    ap.add_argument("--lc-origin", default="9,75", help="lat,lon of the land-cover tile south-west corner")
+    ap.add_argument("--lc-span", type=float, default=3.0, help="land-cover tile size in degrees")
+    ap.add_argument("--lc-res", type=int, default=1024)
     a = ap.parse_args()
     S, W, N, E = [float(v) for v in a.bbox.split(",")]
     tlat, tlon = [float(v) for v in a.dem_origin.split(",")]
@@ -41,6 +48,13 @@ def main():
     q = np.clip((h - h_min) / (h_max - h_min), 0, 1)
     (q * 65535 + 0.5).astype("<u2").tofile(f"{a.out}/heightmap_r16.raw")
 
+    lc_res = 0
+    if a.landcover:
+        lc = tifffile.imread(a.landcover); llat, llon = [float(v) for v in a.lc_origin.split(",")]; lc_res = a.lc_res
+        lr = ((llat + a.lc_span - np.linspace(S, N, lc_res)) / a.lc_span * lc.shape[0]).astype(int).clip(0, lc.shape[0] - 1)
+        lcn = ((np.linspace(W, E, lc_res) - llon) / a.lc_span * lc.shape[1]).astype(int).clip(0, lc.shape[1] - 1)
+        lc[np.ix_(lr, lcn)].astype(np.uint8).tofile(f"{a.out}/landcover_u8.raw"); del lc
+
     roots = [ET.parse(f).getroot() for f in a.osm]
     nodes, all_ways, all_nodes, seen = {}, [], [], set()
     for root in roots:                                   # merge extracts, dropping duplicates by OSM id
@@ -54,7 +68,7 @@ def main():
     for w in all_ways:
         t = {x.get("k"): x.get("v") for x in w.findall("tag")}
         pts = [xz(*nodes[nd.get("ref")]) for nd in w.findall("nd") if nd.get("ref") in nodes]
-        if len(pts) < 2: continue
+        if len(pts) < 2 or not any(inside(p) for p in pts): continue
         flat = [v for p in pts for v in p]
         if "highway" in t and t["highway"] in ROAD_WIDTH:
             roads.append({"id": int(w.get("id")), "name": t.get("name", ""), "cls": t["highway"], "width": ROAD_WIDTH[t["highway"]],
@@ -71,9 +85,9 @@ def main():
         p = xz(float(n.get("lat")), float(n.get("lon")))
         if inside(p): places.append({"id": int(n.get("id")), "name": t["name"], "kind": kind, "x": p[0], "z": p[1]})
     meta = {"region": a.region, "bbox": {"south": S, "west": W, "north": N, "east": E}, "res": a.res,
-            "sizeX": round(size_x, 2), "sizeZ": round(size_z, 2), "minHeight": h_min, "maxHeight": h_max,
+            "sizeX": round(size_x, 2), "sizeZ": round(size_z, 2), "minHeight": h_min, "maxHeight": h_max, "landcoverRes": lc_res,
             "sources": ["Copernicus DEM GLO-30 (c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA",
-                        "(c) OpenStreetMap contributors, ODbL 1.0"],
+                        "(c) OpenStreetMap contributors, ODbL 1.0", "(c) ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium, CC BY 4.0"],
             "roads": roads, "waterways": waters, "buildings": buildings, "places": places}
     json.dump(meta, open(f"{a.out}/world.json", "w"), ensure_ascii=False, separators=(",", ":"))
     km = sum(sum(math.dist(r["pts"][i:i+2], r["pts"][i+2:i+4]) for i in range(0, len(r["pts"]) - 2, 2)) for r in roads) / 1000

@@ -3,12 +3,15 @@
 | Milestone | Goal | State |
 |---|---|---|
 | 0.1 Real Ground | Real terrain and roads for one region, drivable, project standards in place | Done |
-| 0.2 Feels Real | Driving feel first: researched vehicle physics (suspension, tyres, gears, engine braking, weight transfer), camera behaviour, engine and tyre sound; then real ground textures, vegetation (tea, cardamom, forest), sky and weather, real jeep model, road details (edges, bridges, culverts) | Next |
+| 0.2 Feels Real | Look: scanned ground, real sky and light, forest from land cover, grass, modelled jeep, houses and shops, stream banks (done for Perinjamkutty). Still to do: researched vehicle physics (suspension, tyres, gears, engine braking, weight transfer), engine and tyre sound, wind in trees, proper river water, bridges and culverts, road edges and markings | In progress |
 | 0.3 A Place With People | Landmark buildings from reference photos (church, school, shops), pedestrians, traffic on the road graph | Planned |
 | 0.4 Something To Do | Mission system, first missions (jeep taxi, spice delivery), save and load, menus | Planned |
 | 0.5 More Idukki | Second region and seamless streaming between regions | Planned |
 | 0.6 Store Ready | Steam integration (achievements, cloud saves), settings, localisation, installer | Planned |
 | Later | Festivals and art-form events, monsoon and landslides, online play, Android | Planned |
 
-Known gaps in 0.1: road junctions are not blended, bridges are flat ribbons, separate waterway segments can meet with a small step in level, the 30 m elevation source cannot show small cuttings and walls, and OpenStreetMap has only
-384 building footprints in this region, so most houses must be added from local knowledge.
+Known gaps now: houses and shops stand at generated positions and are simple (OpenStreetMap has 3 footprints in
+the playable area; real ones must come from the owner's photos and local knowledge); trees do not move in wind and
+only those within 16 m of a road have collision; the forest reads as separate trees from the air; water is a flat
+reflective surface without flow or foam; bridges are flat ribbons; the detailed area ends at an unmarked edge;
+driving physics is first-pass; there is no audio.

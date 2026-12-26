@@ -1,5 +1,6 @@
 using Idukki.Cameras;
 using Idukki.Vehicles;
+using Idukki.World;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -42,16 +43,12 @@ namespace Idukki.DevTools
             float speed = _speed * (kb.leftShiftKey.isPressed ? _fastMultiplier : 1f) * (kb.leftCtrlKey.isPressed ? _slowMultiplier : 1f);
             transform.position += transform.rotation * move.normalized * (speed * Time.unscaledDeltaTime);
 
-            Terrain terrain = Terrain.activeTerrain;
-            if (terrain)
-            {
-                float ground = terrain.SampleHeight(transform.position) + terrain.transform.position.y + 0.5f;
-                if (transform.position.y < ground) transform.position = new Vector3(transform.position.x, ground, transform.position.z);
-            }
+            if (Ground.TryHeight(transform.position, out float ground) && transform.position.y < ground + 0.5f)
+                transform.position = new Vector3(transform.position.x, ground + 0.5f, transform.position.z);
 
             if (kb.tKey.wasPressedThisFrame && _vehicle)
             {
-                Vector3 p = transform.position; if (terrain) p.y = terrain.SampleHeight(p) + terrain.transform.position.y;
+                Vector3 p = transform.position; p.y = Ground.Height(p, p.y);
                 _vehicle.transform.position = p; _vehicle.transform.rotation = Quaternion.Euler(0f, _yaw, 0f); _vehicle.Recover();
             }
         }

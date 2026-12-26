@@ -1,0 +1,50 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Idukki.Editor.Art
+{
+    /// <summary>Small helper for procedural meshes with several materials. UVs are in metres so textures tile at real scale.</summary>
+    public sealed class MeshBuilder
+    {
+        readonly List<Vector3> _v = new(); readonly List<Vector2> _uv = new(); readonly List<int>[] _tris;
+
+        public MeshBuilder(int subMeshes) { _tris = new List<int>[subMeshes]; for (int i = 0; i < subMeshes; i++) _tris[i] = new List<int>(); }
+
+        /// <summary>Quad seen from outside: a bottom-left, b bottom-right, c top-right, d top-left (the face points along up x right).</summary>
+        public void Quad(int sub, Vector3 a, Vector3 b, Vector3 c, Vector3 d)
+        {
+            int i = _v.Count; _v.Add(a); _v.Add(b); _v.Add(c); _v.Add(d);
+            float w = Vector3.Distance(a, b), h = Vector3.Distance(a, d);
+            _uv.Add(new Vector2(0, 0)); _uv.Add(new Vector2(w, 0)); _uv.Add(new Vector2(w, h)); _uv.Add(new Vector2(0, h));
+            _tris[sub].AddRange(new[] { i, i + 3, i + 2, i, i + 2, i + 1 });
+        }
+
+        public void Tri(int sub, Vector3 a, Vector3 b, Vector3 c)
+        {
+            int i = _v.Count; _v.Add(a); _v.Add(b); _v.Add(c);
+            _uv.Add(Vector2.zero); _uv.Add(new Vector2(Vector3.Distance(a, b), 0)); _uv.Add(new Vector2(Vector3.Distance(a, b) * 0.5f, Vector3.Distance(a, c)));
+            _tris[sub].AddRange(new[] { i, i + 2, i + 1 });
+        }
+
+        public void Box(int sub, Vector3 centre, Vector3 size)
+        {
+            Vector3 e = size * 0.5f, c = centre;
+            Vector3 P(float x, float y, float z) => c + new Vector3(x * e.x, y * e.y, z * e.z);
+            Quad(sub, P(1, -1, 1), P(-1, -1, 1), P(-1, 1, 1), P(1, 1, 1));       // +Z
+            Quad(sub, P(-1, -1, -1), P(1, -1, -1), P(1, 1, -1), P(-1, 1, -1));   // -Z
+            Quad(sub, P(1, -1, -1), P(1, -1, 1), P(1, 1, 1), P(1, 1, -1));       // +X
+            Quad(sub, P(-1, -1, 1), P(-1, -1, -1), P(-1, 1, -1), P(-1, 1, 1));   // -X
+            Quad(sub, P(-1, 1, -1), P(1, 1, -1), P(1, 1, 1), P(-1, 1, 1));       // +Y
+            Quad(sub, P(1, -1, -1), P(-1, -1, -1), P(-1, -1, 1), P(1, -1, 1));   // -Y
+        }
+
+        public Mesh Build(string name)
+        {
+            var m = new Mesh { name = name, indexFormat = _v.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
+            m.SetVertices(_v); m.SetUVs(0, _uv); m.subMeshCount = _tris.Length;
+            for (int i = 0; i < _tris.Length; i++) m.SetTriangles(_tris[i], i);
+            m.RecalculateNormals(); m.RecalculateTangents(); m.RecalculateBounds(); return m;
+        }
+    }
+}

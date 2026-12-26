@@ -6,17 +6,44 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 ## [Unreleased]
 
 ### Added
-- First-person driver view and an improved third-person chase view (`V` to switch): follows the direction of
-  travel, looks into the road ahead and widens the field of view with speed.
+- Realism pass on Perinjamkutty: the playable area is now a 3.2 km x 2.9 km detailed region (`perinjamkutty`,
+  1.55 m ground resolution) set inside the 11.0 km x 10.5 km `highrange` region, which is drawn as low-detail
+  backdrop so every view ends in the real ridgelines.
+- Satellite land cover (ESA WorldCover 2021) in the world data; it decides where forest, open land and settlement are.
+- Photographed sky (HDRI) with the sun matched to it, three-colour sky light, aerial haze and film-style post-processing.
+- Scanned PBR ground: leaf litter, wet earth with seedlings, grass and laterite, mixed by noise at several scales,
+  with laterite road verges and cut slopes and wet-earth stream banks.
+- Vegetation built in Blender from scanned leaves: three broadleaf trees, coconut palm and cardamom, each with
+  two mesh LODs and a baked billboard; about 184,000 plants placed from land cover. Grass as terrain detail.
+- A soft-top hill jeep modelled in Blender (right-hand drive, 15,500 triangles) replacing the placeholder box.
+- Procedural houses with verandahs and shops with shutters on level pads along the roads (OpenStreetMap has only
+  3 building footprints in this area, so positions are generated, not surveyed).
+- Road junction pinning and junction surfaces, so roads meet at one height.
+- Streams are held in by a low bank on both sides and the water surface is buried in it, so the shoreline is
+  where ground meets water.
+- First-person driver view and an improved third-person chase view (`V` to switch).
+- `-idukki-shot <folder>` command-line switch: the game saves one screenshot per camera view and quits, for
+  checking a build with nobody at the keyboard.
+- Asset tools: `Tools/assets/fetch_polyhaven.py`, `make_foliage_textures.py`, `make_environment_data.py`,
+  `Tools/blender/make_trees.py`, `make_jeep.py`. Import rules by file name (`AssetImportRules`).
 - Owner's direction recorded in `docs/decisions/0002-direction-from-owner.md`.
 
 ### Changed
-- Home region widened to 11.0 km x 10.5 km (bbox `9.853,77.022,9.948,77.122`), now covering Perinjamkutty,
-  Melechinnar, Manjappara, Karithodu, Kailasam, Ponnamala, Parathodu, Panickankudy and Mullarikudy:
-  811 roads, 455 waterways, 384 building footprints. Heightmap is now 2049 x 2049.
-- `build_world_data.py` accepts several OpenStreetMap extracts and merges them.
-- Importer output (terrain, meshes, scene, placeholder prefab) is no longer committed; it is rebuilt from
-  `WorldData` by the importer.
+- The former 11 km `perinjamkutty` world data moved to `WorldData/highrange` (1025 heightmap);
+  `WorldData/perinjamkutty` is the new detailed area, bbox `9.887,77.069,9.913,77.098`.
+- `build_world_data.py` accepts several OpenStreetMap extracts, a land-cover raster, and keeps only ways that
+  enter the bbox.
+- The world importer needs a graphics device (it bakes tree billboards); on a machine without a GPU run it under
+  `xvfb-run` with software OpenGL.
+- Importer output (terrain, meshes, materials, prefabs, scene) is not committed; it is rebuilt from `WorldData`.
+
+### Fixed
+- Everything outside direct sunlight rendered black: a scene that was never baked has no ambient light. Sky
+  light is now a gradient that needs no bake, re-applied on load by `EnvironmentLighting`.
+- Camera and god mode read the height of the wrong terrain when two terrains are loaded (`Ground` helper).
+
+### Removed
+- Placeholder box jeep and grey-box buildings.
 
 ## [0.1.0] - 2026-12-26 - "Real Ground"
 

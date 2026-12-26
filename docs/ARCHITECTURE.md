@@ -11,15 +11,20 @@ World data is engine-neutral on purpose: another engine can read the same height
 - `Assets/_Project/Scripts/Runtime` (assembly `Idukki.Runtime`): game code, by feature folder
   - `Vehicles/` `VehicleController` (physics), `VehicleInput` (the only class that reads devices)
   - `Cameras/` `FollowCamera` (third-person chase and first-person driver views)
-  - `World/` `WorldPlace` (named real locations)
+  - `World/` `WorldPlace` (named real locations), `Ground` (height of the ground when several terrains are
+    loaded), `EnvironmentLighting` (owns the scene's sky light)
   - `UI/` `DevHud` (temporary overlay)
-  - `DevTools/` `GodMode`
+  - `DevTools/` `GodMode`, `AutoScreenshot` (`-idukki-shot`)
 - `Assets/_Project/Scripts/Editor` (assembly `Idukki.Editor`): tools that never ship
-  - `World/WorldImporter` builds a region scene from `WorldData`; `VehiclePlaceholderFactory`
+  - `World/WorldImporter` builds the region scene from `WorldData`, using `WorldData` (file model),
+    `HeightField` (heights and carving), `RoadNetwork` (roads, junctions, water runs, meshes),
+    `SkyAndLighting`, `VegetationFactory`, `BuildingFactory`, `VehicleFactory`
+  - `Art/AssetImportRules` (import settings by file name), `MaterialLibrary`, `MeshBuilder`
   - `Build/BuildScript` (one method per platform), `Build/PreviewCapture`
 - `Assets/_Project/Generated/<Region>` and the region scene: output of the importer. Not in git, never edited
   by hand; re-run the importer. Hand-placed content will live in separate authored scenes loaded on top.
-- `Assets/_Project/Scenes`, `Prefabs`, `Art`, `Audio`: authored content.
+- `Assets/_Project/Scenes`, `Prefabs`, `Art`, `Audio`: authored content. `Art/ThirdParty/<Source>/` holds downloaded
+  CC0 assets; `Art/Vegetation`, `Art/Vehicles`, `Art/Environment` hold assets built by the scripts in `Tools/`.
 - `Assets/Settings`: URP assets. `PC_RPAsset` and `Mobile_RPAsset` are the quality tiers.
 
 ## Rules that keep it portable

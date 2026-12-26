@@ -4,16 +4,17 @@ An open-world game set in the real hills of Idukki district, Kerala, India. The 
 and real roads; the goal is a Kerala-first game with driving, exploration and missions around Perinjamkutty,
 Melechinnar, Nedumkandam, Kattappana and Adimali.
 
-**Status:** pre-alpha, milestone 0.1 "Real Ground". One 11.0 km x 10.5 km region (Perinjamkutty, Melechinnar,
-Manjappara, Karithodu, Kailasam, Ponnamala, Parathodu, Panickankudy, Mullarikudy) is drivable at true 1:1 scale
-on real terrain and the real road network. Buildings, vehicle and textures are grey-box placeholders.
+**Status:** pre-alpha, milestone 0.2 "Feels Real" in progress. Perinjamkutty (3.2 km x 2.9 km) is drivable at
+true 1:1 scale on real terrain and the real road network, with scanned ground textures, a photographed sky, forest
+placed from satellite land cover, grass, streams in real channels, a modelled hill jeep and generated houses and
+shops. The surrounding 11 km of hills is drawn as backdrop. Driving physics is first-pass and there is no sound yet.
 
 | | |
 |---|---|
 | Engine | Unity 6.3 LTS (`6000.3.31f1`), Universal Render Pipeline |
 | Language | C# |
 | Platforms | Windows first; Linux, macOS and Android planned |
-| World data | Copernicus DEM GLO-30 + OpenStreetMap (open data only) |
+| World data | Copernicus DEM GLO-30, OpenStreetMap, ESA WorldCover (open data only) |
 
 ## Play a build
 

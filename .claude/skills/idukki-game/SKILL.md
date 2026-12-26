@@ -21,8 +21,11 @@ Open-world game set in the real hills of Idukki, Kerala. Owner: Tony Sebastian. 
 | `Game/Assets/_Project/Scripts/Runtime` | game code, namespace `Idukki.*`, by feature |
 | `Game/Assets/_Project/Scripts/Editor` | importer, build and preview tools |
 | `Game/Assets/_Project/Generated/<Region>` | importer output - not in git, never hand-edit; run the importer after cloning |
-| `WorldData/<region>` | heightmap + `world.json` (engine-neutral) |
-| `Tools/geo/build_world_data.py` | builds `WorldData` from Copernicus DEM + OpenStreetMap |
+| `Game/Assets/_Project/Art/ThirdParty/` | downloaded CC0 assets (Poly Haven); every one listed in `docs/ATTRIBUTION.md` |
+| `Game/Assets/_Project/Art/{Vegetation,Vehicles,Environment}` | assets built by the scripts in `Tools/` (committed) |
+| `WorldData/<region>` | heightmap, land cover + `world.json` (engine-neutral): `perinjamkutty` playable, `highrange` backdrop |
+| `Tools/geo/build_world_data.py` | builds `WorldData` from Copernicus DEM + OpenStreetMap + ESA WorldCover |
+| `Tools/assets/`, `Tools/blender/` | texture fetch, foliage and sky tools; Blender scripts for trees and the jeep |
 | `docs/standards/` | CODING, ART, AUDIO, GIT - binding for people and agents |
 
 ## Rules that are never broken
@@ -36,24 +39,37 @@ Open-world game set in the real hills of Idukki, Kerala. Owner: Tony Sebastian. 
 ## Standard loop for any change
 1. Read the relevant standard and the files you will touch.
 2. Make the change on a branch (`docs/standards/GIT.md`).
-3. Compile and re-import if world code changed (commands below). Fix every `error CS`.
-4. Capture previews and look at them. Check the jeep is on a road, roads sit on the terrain, nothing floats.
-5. Build Windows. Confirm `IDUKKI_BUILD Succeeded`.
-6. Update changelog and docs, commit, push, and send the owner the build zip plus what is still wrong.
+3. Re-import if world code or art changed (commands below). Fix every `error CS`.
+4. Capture previews and look at every one of them at full size. Judge them as the owner would: does it look
+   like a photograph of Idukki, or like a game from 2005? Check the jeep is on a road, roads meet, water sits
+   in its channel, nothing floats, nothing in shade is black, no texture repeats in visible rows.
+5. Build, then check the build itself with `-idukki-shot` (Linux build under xvfb) and compare with the previews.
+6. Build Windows. Confirm `IDUKKI_BUILD Succeeded`.
+7. Update changelog and docs, commit, push, and send the owner the build zip plus what is still wrong.
+   Send a zip only when the look has been checked; the owner asked not to receive unfinished-looking builds.
 
 ## Commands (run from the repository root)
 ```
 U=/opt/unity/Editor/Unity          # or the Hub install path on a developer PC
-# import the region scene from WorldData
-$U -batchmode -nographics -projectPath Game -executeMethod Idukki.Editor.World.WorldImporter.ImportPerinjamkutty -logFile import.log
-# previews on a machine without a GPU
-LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1600x900x24" $U -batchmode -force-glcore -projectPath Game -executeMethod Idukki.Editor.Build.PreviewCapture.Capture -logFile shot.log
+X='xvfb-run -a -s "-screen 0 1280x720x24"'   # virtual display; with LIBGL_ALWAYS_SOFTWARE=1 it renders on the CPU
+# import the region scene from WorldData (needs a graphics device: it bakes tree billboards)
+LIBGL_ALWAYS_SOFTWARE=1 $X $U -batchmode -force-glcore -projectPath Game -executeMethod Idukki.Editor.World.WorldImporter.ImportPerinjamkutty -logFile import.log
+# editor previews -> Builds/Previews/preview_*.png
+LIBGL_ALWAYS_SOFTWARE=1 $X $U -batchmode -force-glcore -projectPath Game -executeMethod Idukki.Editor.Build.PreviewCapture.Capture -logFile shot.log
+# Linux build, then screenshots from the real player -> Builds/Previews/player_*.png
+$U -batchmode -nographics -projectPath Game -buildTarget StandaloneLinux64 -executeMethod Idukki.Editor.Build.BuildScript.BuildLinux -logFile linux.log
+LIBGL_ALWAYS_SOFTWARE=1 $X Builds/Linux/IdukkiOpenWorld.x86_64 -force-glcore -screen-fullscreen 0 -screen-width 1280 -screen-height 720 -idukki-shot Builds/Previews -logFile player.log
 # Windows build -> Builds/Windows
 $U -batchmode -nographics -projectPath Game -buildTarget StandaloneWindows64 -executeMethod Idukki.Editor.Build.BuildScript.BuildWindows -logFile win.log
-grep -E "error CS|IDUKKI_" import.log shot.log win.log
+grep -E "error CS|IDUKKI_" import.log shot.log linux.log player.log win.log
+# art (only when the source scripts change)
+python3 Tools/assets/fetch_polyhaven.py --manifest Tools/assets/polyhaven.json
+python3 Tools/assets/make_foliage_textures.py <LeafSet022 dir> <Foliage008 dir> <Foliage001 dir> Game/Assets/_Project/Art/Vegetation/Textures
+/opt/blender-4.1.1-linux-x64/blender -b -P Tools/blender/make_trees.py     # and make_jeep.py
 ```
-Success markers in the logs: `IDUKKI_IMPORT_OK`, `IDUKKI_PREVIEW_OK`, `IDUKKI_BUILD Succeeded`. Failure: `IDUKKI_FAIL`.
-Only one Unity process may have the project open at a time.
+Success markers in the logs: `IDUKKI_IMPORT_OK`, `IDUKKI_PREVIEW_OK`, `IDUKKI_SHOT_OK`, `IDUKKI_BUILD Succeeded`. Failure: `IDUKKI_FAIL`.
+Only one Unity process may have the project open at a time; if one is killed, delete `Game/Temp/UnityLockfile`.
+Start long Unity runs detached (`setsid nohup ... &`) and poll the log, so a tool timeout does not kill them.
 
 ## Setting up a fresh cloud Linux workspace
 1. Editor: get the release list from `https://services.api.unity.com/unity/editor/release/v1/releases?stream=LTS&platform=LINUX&architecture=X86_64`,
@@ -69,18 +85,46 @@ Only one Unity process may have the project open at a time.
    `unity license activate --personal --accept-eula`; check with `unity license status`.
    The licence is bound to the machine. A licence file copied from another computer is refused, and the stored
    sign-in cannot be moved between workspaces. If `license status` shows none later, activate again.
-6. Python for world data: `pip install numpy scipy tifffile imagecodecs`.
-The workspace has 2 CPU cores and no GPU: imports take 1-3 minutes, the first Windows build much longer.
+6. Python for world data and art tools: `pip install numpy scipy tifffile imagecodecs pillow`. Blender 4.1 for the
+   model scripts: the official Linux tarball extracted to `/opt/blender-4.1.1-linux-x64`.
+7. `apt-get install -y xvfb` for the virtual display.
+The workspace has 2 CPU cores, 7 GB of memory and no GPU: an import takes about 4 minutes, previews 2, a first
+build for a platform 10 or more. Baking lighting does not fit in this memory; do not try.
 
 ## World pipeline in one paragraph
-The home region `perinjamkutty` is 11.0 km x 10.5 km and covers Perinjamkutty, Melechinnar, Manjappara, Karithodu,
-Kailasam, Ponnamala, Parathodu, Panickankudy and Mullarikudy. `Tools/geo/build_world_data.py` resamples the
-Copernicus 30 m elevation to a 2049 x 2049 16-bit heightmap and
-converts OpenStreetMap ways to local metres (origin south-west, +X east, +Z north). `WorldImporter` reads that,
-resamples roads every 2 m, smooths each road's height profile, carves the terrain 0.30 m below the road
-surface, builds road meshes with colliders, lays water ribbons, puts placeholder buildings on OSM footprints,
-paints terrain layers by slope and spawns the jeep on the widest road near the region's main hamlet. Details
-and formats: `docs/WORLD_DATA.md`. To add a region, follow "Adding a region" there.
+Two regions: `perinjamkutty` (3.2 km x 2.9 km, the playable area at 1.55 m ground resolution) inside `highrange`
+(11.0 km x 10.5 km, drawn as low-detail backdrop so views end in real ridges). `Tools/geo/build_world_data.py`
+resamples the Copernicus 30 m elevation to a 16-bit heightmap, converts OpenStreetMap ways to local metres (origin
+south-west, +X east, +Z north) and crops ESA WorldCover land cover. `WorldImporter` adds fine relief, banks and cuts
+the waterways, resamples and smooths roads, pins junctions, carves the terrain under roads, levels building pads,
+paints four ground layers, builds road and water meshes, plants trees from land cover and grass as terrain detail,
+adds the backdrop and spawns the jeep on the widest road near the hamlet. Step by step: `docs/WORLD_DATA.md`.
+
+## What makes it look real (keep all of these true)
+- Light: one sun matched to the sky photograph, plus sky light as a three-colour gradient (zenith, horizon, ground
+  bounce) owned by `EnvironmentLighting`. A scene that was never baked has no ambient light, and Unity rebuilds its
+  ambient probe only when a value changes, so the component sets the colours on load. Shade must be about a third
+  as bright as sunlit ground, and only half as blue as the sky, or white paint turns lilac.
+- Ground: scanned PBR textures at their real size (about 2-3 m per tile), never stretched. Rows of repeats on a
+  hillside are broken by mixing layers with noise at several scales, not by enlarging the tile. At most four
+  terrain layers, so height-based blending stays on.
+- Up close the player sees grass, not ground texture: metre-wide strips of scanned blades as terrain detail,
+  growing in patches (never lone tufts), thick on verges and open land, none on roads, yards, banks or steep ground.
+- Trees: real leaf scans on cards whose normals point away from the crown centre, bark from scans, two mesh LODs
+  and a billboard baked from the model itself. Foliage materials have highlights and reflections off.
+- Water sits in a channel: bank raised first, channel cut second, water surface wider than the channel with its
+  edges underground. Banks are wet earth. The surface is mostly a mirror with faint ripples at two scales.
+- Roads: asphalt from scans, a ragged laterite verge, then grass. Kerala roadside earth is red laterite.
+- Colour comes from the scans and the sky. Tints only correct exposure; they never recolour.
+- Models come from Blender with transforms applied and origin at world zero before joining. Blender (x, y, z)
+  arrives in Unity as (-x, z, -y); the jeep body is turned 180 degrees in its prefab. India drives on the left: the
+  steering wheel is on the vehicle's right.
+- With several terrains loaded, ground height comes from `Ground`, never `Terrain.activeTerrain`.
+- The first frames after a scene loads are drawn before textures arrive: render and discard two before capturing.
+- OpenStreetMap has almost no buildings here. Generated houses are stand-ins; say so whenever showing them, and
+  replace them from the owner's photos and local knowledge.
+- Open data only. Google Maps, Earth and Street View content is never downloaded, traced, measured or stored,
+  whatever permission is offered: Google's terms forbid it and the owner's consent cannot waive them.
 
 ## The world must obey physics (check every import)
 - Scale is 1:1. One unit is one metre; terrain size, heights, road widths and vehicle size are real values.
@@ -116,6 +160,7 @@ and formats: `docs/WORLD_DATA.md`. To add a region, follow "Adding a region" the
 - Build detailed from the start: do not ship a crude version of a feature and call it done.
 
 ## Open decisions (ask the owner, then record the answer in `docs/decisions/`)
+- Git LFS for art (third-party textures are about 90 MB in plain git today).
 - Game title, and whether the repository will be public and under which licence.
 - Player character and story premise; first three missions.
 - Git LFS for art and audio once real assets arrive.

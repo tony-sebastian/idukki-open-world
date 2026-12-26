@@ -1,0 +1,80 @@
+using UnityEngine;
+
+namespace Idukki.Editor.World
+{
+    /// <summary>A square grid of heights over a rectangular area, with the "stamp then apply" carving used for roads, rivers and building pads.</summary>
+    public sealed class HeightField
+    {
+        public readonly float[,] H; public readonly int Res; public readonly float SizeX, SizeZ, Cx, Cz;
+        float[,] _dist, _target, _flat, _fall;
+
+        public HeightField(float[,] h, float sizeX, float sizeZ) { H = h; Res = h.GetLength(0); SizeX = sizeX; SizeZ = sizeZ; Cx = sizeX / (Res - 1); Cz = sizeZ / (Res - 1); }
+
+        /// <summary>Distance in metres from each cell to the nearest stamped point of the last carve (float.MaxValue where untouched), and that point's flat radius.</summary>
+        public float[,] Dist => _dist; public float[,] Flat => _flat;
+
+        public float Sample(Vector2 p)
+        {
+            float fx = Mathf.Clamp(p.x / Cx, 0, Res - 1.001f), fz = Mathf.Clamp(p.y / Cz, 0, Res - 1.001f); int x = (int)fx, z = (int)fz; float tx = fx - x, tz = fz - z;
+            return Mathf.Lerp(Mathf.Lerp(H[z, x], H[z, x + 1], tx), Mathf.Lerp(H[z + 1, x], H[z + 1, x + 1], tx), tz);
+        }
+
+        public float SlopeDegrees(int x, int z)
+        {
+            int x0 = Mathf.Max(0, x - 1), x1 = Mathf.Min(Res - 1, x + 1), z0 = Mathf.Max(0, z - 1), z1 = Mathf.Min(Res - 1, z + 1);
+            float dx = (H[z, x1] - H[z, x0]) / ((x1 - x0) * Cx), dz = (H[z1, x] - H[z0, x]) / ((z1 - z0) * Cz);
+            return Mathf.Atan(Mathf.Sqrt(dx * dx + dz * dz)) * Mathf.Rad2Deg;
+        }
+
+        public float SlopeDegrees(Vector2 p) => SlopeDegrees(Mathf.Clamp(Mathf.RoundToInt(p.x / Cx), 0, Res - 1), Mathf.Clamp(Mathf.RoundToInt(p.y / Cz), 0, Res - 1));
+
+        public void BeginCarve()
+        {
+            _dist = new float[Res, Res]; _target = new float[Res, Res]; _flat = new float[Res, Res]; _fall = new float[Res, Res];
+            for (int z = 0; z < Res; z++) for (int x = 0; x < Res; x++) _dist[z, x] = float.MaxValue;
+        }
+
+        /// <summary>Cells within flat metres of p take the target height; the change fades out over the next falloff metres.</summary>
+        public void Stamp(Vector2 p, float target, float flat, float falloff)
+        {
+            float outer = flat + falloff;
+            int x0 = Mathf.Max(0, Mathf.FloorToInt((p.x - outer) / Cx)), x1 = Mathf.Min(Res - 1, Mathf.CeilToInt((p.x + outer) / Cx));
+            int z0 = Mathf.Max(0, Mathf.FloorToInt((p.y - outer) / Cz)), z1 = Mathf.Min(Res - 1, Mathf.CeilToInt((p.y + outer) / Cz));
+            for (int z = z0; z <= z1; z++) for (int x = x0; x <= x1; x++)
+            {
+                float dx = x * Cx - p.x, dz = z * Cz - p.y, d = Mathf.Sqrt(dx * dx + dz * dz);
+                if (d < outer && d < _dist[z, x]) { _dist[z, x] = d; _target[z, x] = target; _flat[z, x] = flat; _fall[z, x] = falloff; }
+            }
+        }
+
+        /// <summary>Applies the stamps. lowerOnly never raises ground (channels); raiseOnly never lowers it (banks and levees).</summary>
+        public void EndCarve(bool lowerOnly, bool raiseOnly = false)
+        {
+            for (int z = 0; z < Res; z++) for (int x = 0; x < Res; x++)
+            {
+                if (_dist[z, x] == float.MaxValue) continue;
+                float w = Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(_flat[z, x], _flat[z, x] + _fall[z, x], _dist[z, x]));
+                float v = Mathf.Lerp(H[z, x], _target[z, x], w); H[z, x] = lowerOnly ? Mathf.Min(H[z, x], v) : raiseOnly ? Mathf.Max(H[z, x], v) : v;
+            }
+        }
+    }
+
+    /// <summary>Coarse "how far is the nearest road / river / house" grid used when placing vegetation and buildings.</summary>
+    public sealed class ProximityGrid
+    {
+        readonly float[,] _d; readonly int _n; readonly float _cx, _cz;
+        public ProximityGrid(float sizeX, float sizeZ, int n = 640) { _n = n; _cx = sizeX / n; _cz = sizeZ / n; _d = new float[n, n]; for (int z = 0; z < n; z++) for (int x = 0; x < n; x++) _d[z, x] = float.MaxValue; }
+
+        public void Stamp(Vector2 p, float radius)
+        {
+            int x0 = Mathf.Max(0, (int)((p.x - radius) / _cx)), x1 = Mathf.Min(_n - 1, (int)((p.x + radius) / _cx)), z0 = Mathf.Max(0, (int)((p.y - radius) / _cz)), z1 = Mathf.Min(_n - 1, (int)((p.y + radius) / _cz));
+            for (int z = z0; z <= z1; z++) for (int x = x0; x <= x1; x++)
+            {
+                float dx = (x + 0.5f) * _cx - p.x, dz = (z + 0.5f) * _cz - p.y, d = Mathf.Sqrt(dx * dx + dz * dz);
+                if (d < _d[z, x]) _d[z, x] = d;
+            }
+        }
+
+        public float Distance(Vector2 p) => _d[Mathf.Clamp((int)(p.y / _cz), 0, _n - 1), Mathf.Clamp((int)(p.x / _cx), 0, _n - 1)];
+    }
+}

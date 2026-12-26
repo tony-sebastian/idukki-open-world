@@ -1,0 +1,22 @@
+{
+  "defaultRes": "1k",
+  "textures": [
+    {"id": "forest_leaves_03", "name": "LeafLitter"},
+    {"id": "brown_mud_leaves_01", "name": "MudSeedlings"},
+    {"id": "forrest_ground_01", "name": "GrassGround"},
+    {"id": "rock_face_03", "name": "RockFace"},
+    {"id": "red_laterite_soil_stones", "name": "Laterite"},
+    {"id": "asphalt_02", "name": "Asphalt", "res": "2k"},
+    {"id": "stony_dirt_path", "name": "DirtRoad"},
+    {"id": "painted_plaster_wall", "name": "PaintedPlaster"},
+    {"id": "clay_roof_tiles_02", "name": "ClayRoofTiles"},
+    {"id": "corrugated_iron", "name": "CorrugatedIron"},
+    {"id": "concrete_floor_worn_001", "name": "WornConcrete"},
+    {"id": "rough_pine_door", "name": "WoodDoor"},
+    {"id": "bark_brown_02", "name": "BarkBrown"},
+    {"id": "palm_tree_bark", "name": "BarkPalm"}
+  ],
+  "hdris": [
+    {"id": "kloofendal_48d_partly_cloudy_puresky", "name": "PartlyCloudy", "res": "4k"}
+  ]
+}
