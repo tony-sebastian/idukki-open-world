@@ -59,8 +59,9 @@ fi
 say "2/3 Running the automated tests (no game is built if one fails)"
 run_unity "2/3 running tests" tests.log -runTests -testPlatform EditMode -testResults /work/test-results.xml
 tests=$?
-total=$(grep -o 'testcasecount="[0-9]*"' test-results.xml 2>/dev/null | head -n 1 | grep -o '[0-9]*' || echo 0)
-failed=$(grep -c '<test-case [^>]*result="Failed"' test-results.xml 2>/dev/null || echo 0)
+# grep -c prints the count itself and only signals "none found" through its exit code, so the count is taken as printed.
+total=$(grep -o 'testcasecount="[0-9]*"' test-results.xml 2>/dev/null | head -n 1 | grep -o '[0-9]*' || true); total=${total:-0}
+failed=$(grep -c '<test-case [^>]*result="Failed"' test-results.xml 2>/dev/null || true); failed=${failed:-0}
 say "Tests: ${total:-0} run, $failed failed"
 if [ $tests -ne 0 ] || [ ! -s test-results.xml ] || [ "$failed" != "0" ] || [ "${total:-0}" = "0" ]; then
   grep -o '<test-case [^>]*result="Failed"[^>]*>' test-results.xml 2>/dev/null | grep -o ' name="[^"]*"' | sed 's/ name=/::error::Test failed: /'
