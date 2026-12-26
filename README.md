@@ -23,7 +23,8 @@ Unzip a build and run `IdukkiOpenWorld.exe`.
 | Action | Keys |
 |---|---|
 | Drive | `W` `S` / arrow keys, steer `A` `D`, handbrake `Space`, horn `H`, recover `R` (all can be changed in Settings) |
-| View | move the mouse to look around; `V` switches third-person and first-person |
+| On foot | `F` gets out of the vehicle and back in; `W` `A` `S` `D` walk, `Shift` runs, `Space` jumps, mouse looks |
+| View | move the mouse to look around; `V` switches third-person and first-person at the wheel |
 | On screen | minimap, health and the nearest place bottom left; speed, gear and revs bottom right |
 | Display | starts full screen; `F11` switches to a window |
 | Menu | `Esc` pauses and opens the menu: Resume, Settings, Quit. Settings has Graphics (Auto, Extra Low, Low, Medium, High, Ultra, full screen), Controls (change any key, mouse sensitivity) and Sound (volumes). Everything is saved |

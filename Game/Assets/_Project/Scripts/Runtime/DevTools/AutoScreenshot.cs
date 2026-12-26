@@ -41,7 +41,16 @@ namespace Idukki.DevTools
                 health.Damage(78f); for (int f = 0; f < 3; f++) yield return null;
                 yield return new WaitForEndOfFrame();
                 var hurt = ScreenCapture.CaptureScreenshotAsTexture(); File.WriteAllBytes(Path.Combine(_folder, "hud_hurt.png"), hurt.EncodeToPNG()); Destroy(hurt);
-                health.ComeRound();
+                health.Restore();
+            }
+            // On foot beside the vehicle.
+            var player = Player.PlayerSession.Instance;
+            if (player && player.GetOut())
+            {
+                for (int f = 0; f < 12; f++) yield return null;
+                yield return new WaitForEndOfFrame();
+                var foot = ScreenCapture.CaptureScreenshotAsTexture(); File.WriteAllBytes(Path.Combine(_folder, "player_onfoot.png"), foot.EncodeToPNG()); Destroy(foot);
+                player.GetIn(true);
             }
             // Every menu page too, so a build check shows the screens a player will use.
             var menu = FindFirstObjectByType<UI.PauseMenu>();

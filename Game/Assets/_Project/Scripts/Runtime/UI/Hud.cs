@@ -17,7 +17,7 @@ namespace Idukki.UI
         const float WindowRadius = 147f;              // inside the 300 px ring (Hud.uss)
         const float NearMetres = 120f, FarMetres = 300f, FarAtKmh = 90f;   // ground the map shows from centre to rim: more at speed
 
-        [SerializeField] VehicleController _vehicle;
+        [SerializeField] PlayerSession _player;
         [SerializeField] PlayerHealth _health;
         [SerializeField] Texture2D _map;
         [SerializeField] Vector2 _worldSize;
@@ -26,12 +26,12 @@ namespace Idukki.UI
         public VisualElement Root { get; private set; }
         public Texture2D Map => _map;
 
-        VisualElement _hud, _rotor, _zoom, _image, _arrow, _healthBar, _healthFill, _revs, _revsFill, _hurt, _down, _dash; Label _north, _place, _speed, _gear;
+        VisualElement _hud, _rotor, _zoom, _image, _arrow, _healthBar, _healthFill, _revs, _revsFill, _hurt, _down, _dash; Label _north, _place, _speed, _gear, _prompt; bool _promptShown;
         WorldPlace[] _places; Texture2D _vignette; float _metres = NearMetres, _flash, _nextPlace; int _shownSpeed = -1, _shownGear = int.MinValue; string _nearest = "";
 
-        public void Configure(VehicleController vehicle, PlayerHealth health, Texture2D map, Vector2 worldSize, float seaLevel)
+        public void Configure(PlayerSession player, PlayerHealth health, Texture2D map, Vector2 worldSize, float seaLevel)
         {
-            _vehicle = vehicle; _health = health; _map = map; _worldSize = worldSize; _seaLevel = seaLevel;
+            _player = player; _health = health; _map = map; _worldSize = worldSize; _seaLevel = seaLevel;
         }
 
         void OnEnable()
@@ -40,7 +40,7 @@ namespace Idukki.UI
             Root.style.flexGrow = 1; Root.pickingMode = PickingMode.Ignore;
             _hud = Root.Q("hud"); _rotor = Root.Q("map-rotor"); _zoom = Root.Q("map-zoom"); _image = Root.Q("map-image"); _arrow = Root.Q("map-arrow");
             _healthFill = Root.Q("health-fill"); _healthBar = _healthFill.parent; _revsFill = Root.Q("revs-fill"); _revs = _revsFill.parent; _hurt = Root.Q("hurt"); _down = Root.Q("down"); _dash = Root.Q("dash");
-            _north = Root.Q<Label>("north"); _place = Root.Q<Label>("place"); _speed = Root.Q<Label>("speed"); _gear = Root.Q<Label>("gear");
+            _north = Root.Q<Label>("north"); _place = Root.Q<Label>("place"); _speed = Root.Q<Label>("speed"); _gear = Root.Q<Label>("gear"); _prompt = Root.Q<Label>("prompt");
 
             // The map is laid out at one pixel per metre and scaled by the zoom element, so nothing is laid out again while driving.
             _image.style.width = _worldSize.x; _image.style.height = _worldSize.y; if (_map) _image.style.backgroundImage = new StyleBackground(_map);
@@ -62,8 +62,17 @@ namespace Idukki.UI
         {
             if (Root == null) return;
             _hud.style.display = GameState.MenuOpen ? DisplayStyle.None : DisplayStyle.Flex; if (GameState.MenuOpen) return;
-            Camera cam = Camera.main; Transform subject = _vehicle ? _vehicle.transform : cam ? cam.transform : null; if (!subject || !cam) return;
+            Camera cam = Camera.main; VehicleController _vehicle = _player ? _player.Vehicle : null;       // null on foot
+            Transform subject = _vehicle ? _vehicle.transform : _player ? _player.transform : cam ? cam.transform : null; if (!subject || !cam) return;
             float dt = Time.unscaledDeltaTime, kmh = _vehicle ? _vehicle.SpeedKmh : 0f;
+
+            // What the player can do right now, with the key that does it.
+            bool canGetIn = _player && _player.CanGetIn;
+            if (canGetIn != _promptShown)
+            {
+                _promptShown = canGetIn; _prompt.style.display = canGetIn ? DisplayStyle.Flex : DisplayStyle.None;
+                if (canGetIn) _prompt.text = Controls.GameControls.KeyName(System.Linq.Enumerable.First(Controls.GameControls.Instance.Rebindable, e => e.Action == Controls.GameControls.Instance.EnterExit), false) + "   Get in";
+            }
 
             // Minimap: the view's heading is up; the arrow shows which way the vehicle points within it.
             float viewHeading = MapProjection.Heading(cam.transform.forward), heading = MapProjection.Heading(subject.forward);

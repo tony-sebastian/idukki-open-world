@@ -1,0 +1,118 @@
+using Idukki.Cameras;
+using Idukki.Controls;
+using Idukki.Core;
+using Idukki.Vehicles;
+using UnityEngine;
+
+namespace Idukki.Player
+{
+    /// <summary>
+    /// Where the player is: at the wheel or on foot. It owns getting in and out, hands the cameras and controls to whichever applies,
+    /// tells the player's health what the body is going through, and puts the player back somewhere safe after a knock-out. This
+    /// object's position is always the player's position, in a vehicle or out of it.
+    /// </summary>
+    [RequireComponent(typeof(PlayerWalker), typeof(PlayerHealth), typeof(CharacterController))]
+    public sealed class PlayerSession : MonoBehaviour
+    {
+        public enum Mode { Driving, OnFoot }
+
+        const float GetOutBelowKmh = 5f, ReachMetres = 2.6f, DoorSide = 1.45f;
+        static readonly Vector3 Seat = new Vector3(0.36f, 0.2f, -0.2f);     // driver's seat in the vehicle's space (right-hand drive)
+
+        [SerializeField] VehicleController _vehicle;
+        [SerializeField] FollowCamera _followCamera;
+        [SerializeField] OnFootCamera _footCamera;
+
+        public static PlayerSession Instance { get; private set; }
+        public Mode Current { get; private set; } = Mode.Driving;
+        /// <summary>The vehicle the player is driving; null on foot.</summary>
+        public VehicleController Vehicle => Current == Mode.Driving ? _vehicle : null;
+        /// <summary>True when the player is on foot and close enough to the vehicle to get in.</summary>
+        public bool CanGetIn => Current == Mode.OnFoot && _vehicle && (DoorPoint() - transform.position).sqrMagnitude < ReachMetres * ReachMetres;
+        public bool CanGetOut => Current == Mode.Driving && _vehicle && _vehicle.SpeedKmh < GetOutBelowKmh;
+
+        PlayerWalker _walker; PlayerHealth _health; CharacterController _body; GameControls _controls; Rigidbody _vehicleBody; VehicleInput _vehicleInput;
+        bool _suspended; float _safeTimer; Vector3 _safePosition; float _safeHeading; bool _hasSafe;
+
+        public void Configure(VehicleController vehicle, FollowCamera followCamera, OnFootCamera footCamera) { _vehicle = vehicle; _followCamera = followCamera; _footCamera = footCamera; }
+
+        void Awake()
+        {
+            Instance = this; _walker = GetComponent<PlayerWalker>(); _health = GetComponent<PlayerHealth>(); _body = GetComponent<CharacterController>(); _controls = GameControls.Instance;
+            if (_vehicle) { _vehicleBody = _vehicle.GetComponent<Rigidbody>(); _vehicleInput = _vehicle.GetComponent<VehicleInput>(); _vehicle.Repositioned += _health.ForgetMotion; }
+            _health.KnockedOut += Apply; _health.Restored += ReturnToSafety;
+        }
+
+        void Start() => Apply();
+
+        void OnDestroy() { if (Instance == this) Instance = null; if (_vehicle && _health) _vehicle.Repositioned -= _health.ForgetMotion; }
+
+        Vector3 DoorPoint() => _vehicle.transform.TransformPoint(new Vector3(DoorSide, 0f, Seat.z));
+
+        void Update()
+        {
+            if (Current == Mode.Driving && _vehicle) transform.SetPositionAndRotation(_vehicle.transform.TransformPoint(Seat), Quaternion.Euler(0f, _vehicle.transform.eulerAngles.y, 0f));
+            if (_suspended || GameState.MenuOpen || _health.IsDown || !_controls.EnterExit.WasPressedThisFrame()) return;
+            if (Current == Mode.Driving) GetOut(); else GetIn();
+        }
+
+        void FixedUpdate()
+        {
+            float dt = Time.fixedDeltaTime; _safeTimer -= dt;
+            if (Current == Mode.Driving && _vehicleBody)
+            {
+                _health.FeelVehicle(_vehicleBody.linearVelocity, dt);
+                if (_safeTimer <= 0f && !_health.IsDown && _vehicle.AllWheelsGrounded && _vehicle.transform.up.y > 0.9f) Remember(_vehicle.transform.position, _vehicle.transform.eulerAngles.y);
+            }
+            else if (Current == Mode.OnFoot && _safeTimer <= 0f && !_health.IsDown && _walker.Grounded) Remember(transform.position, transform.eulerAngles.y);
+        }
+
+        void Remember(Vector3 position, float heading) { _safeTimer = 1f; _safePosition = position; _safeHeading = heading; _hasSafe = true; }
+
+        /// <summary>Steps out beside the driver's door if the vehicle is nearly stopped and there is room; false if not.</summary>
+        public bool GetOut()
+        {
+            if (!CanGetOut) return false;
+            foreach (float side in new[] { DoorSide, -DoorSide })       // the driver's side first, then across the cabin
+            {
+                Vector3 beside = _vehicle.transform.TransformPoint(new Vector3(side, 1.2f, Seat.z));
+                if (!Physics.Raycast(beside, Vector3.down, out RaycastHit ground, 4f, ~0, QueryTriggerInteraction.Ignore)) continue;
+                Vector3 feet = ground.point + Vector3.up * 0.05f;
+                if (Physics.CheckCapsule(feet + Vector3.up * (_body.radius + 0.1f), feet + Vector3.up * (_body.height - _body.radius), _body.radius * 0.9f, ~0, QueryTriggerInteraction.Ignore)) continue;
+                Current = Mode.OnFoot; _walker.Teleport(feet, _vehicle.transform.eulerAngles.y); Remember(feet, _vehicle.transform.eulerAngles.y); Apply(); return true;
+            }
+            return false;
+        }
+
+        /// <summary>Gets back into the vehicle if it is within reach (or wherever it is, with <paramref name="fromAnywhere"/>).</summary>
+        public bool GetIn(bool fromAnywhere = false)
+        {
+            if (Current != Mode.OnFoot || !_vehicle || (!fromAnywhere && !CanGetIn)) return false;
+            Current = Mode.Driving; _health.ForgetMotion(); Apply(); return true;
+        }
+
+        /// <summary>Takes the cameras and controls away from the player (god mode) or gives them back.</summary>
+        public void Suspend(bool suspended) { _suspended = suspended; Apply(); }
+
+        // One place decides who is switched on, so the pieces can never disagree.
+        void Apply()
+        {
+            bool live = !_suspended, down = _health.IsDown, driving = Current == Mode.Driving;
+            _controls.Mode = driving ? ControlContext.Driving : ControlContext.OnFoot;
+            if (_vehicleInput) _vehicleInput.enabled = live && driving && !down;
+            _body.enabled = !driving; _walker.enabled = live && !driving && !down;
+            if (_followCamera) _followCamera.enabled = live && driving;
+            if (_footCamera) _footCamera.enabled = live && !driving;
+        }
+
+        void ReturnToSafety()
+        {
+            if (_hasSafe)
+            {
+                if (Current == Mode.Driving && _vehicle) _vehicle.Teleport(_safePosition + Vector3.up * 0.4f, Quaternion.Euler(0f, _safeHeading, 0f));
+                else _walker.Teleport(_safePosition + Vector3.up * 0.05f, _safeHeading);
+            }
+            Apply();
+        }
+    }
+}

@@ -5,6 +5,9 @@ using UnityEngine.InputSystem;
 
 namespace Idukki.Controls
 {
+    /// <summary>When a control applies: only at the wheel, only on foot, or always.</summary>
+    public enum ControlContext { Driving, OnFoot, Always }
+
     /// <summary>
     /// Every input the game reads, defined once. Keyboard keys can be changed by the player (two keys per action) and are saved;
     /// gamepad buttons are fixed for now. Gameplay code reads the actions; only the settings menu calls the rebinding methods.
@@ -14,7 +17,7 @@ namespace Idukki.Controls
         /// <summary>One line of the Controls page: an action the player can give a first and a second key.</summary>
         public sealed class Entry
         {
-            public string Label; public InputAction Action; public int Primary, Alternate;
+            public string Label; public ControlContext Context; public InputAction Action; public int Primary, Alternate;
             public int Slot(bool alternate) => alternate ? Alternate : Primary;
         }
 
@@ -27,33 +30,59 @@ namespace Idukki.Controls
         static void Reset() { _instance?.Asset.Disable(); _instance = null; }
 
         public readonly InputActionAsset Asset;
-        public readonly InputActionMap Driving, General;
+        public readonly InputActionMap Driving, OnFoot, General;
         public readonly InputAction Throttle, Steer, Handbrake, Horn, ChangeView, Recover, MouseLook, StickLook, Pause;
+        public readonly InputAction Walk, Run, Jump, WalkLook, WalkStickLook, EnterExit;
         public IReadOnlyList<Entry> Rebindable => _entries;
 
-        readonly List<Entry> _entries = new List<Entry>(); readonly bool _persist;
+        readonly List<Entry> _entries = new List<Entry>(); readonly bool _persist; ControlContext _mode = ControlContext.Driving; bool _paused;
+
+        /// <summary>Which set of controls is live: the driving ones or the on-foot ones. The controls marked Always work in both.</summary>
+        public ControlContext Mode { get => _mode; set { _mode = value; ApplyMaps(); } }
+        /// <summary>While paused (a menu is open) neither set is live; only the menu key is.</summary>
+        public bool Paused { get => _paused; set { _paused = value; ApplyMaps(); } }
+
+        void ApplyMaps()
+        {
+            if (!_paused && _mode == ControlContext.Driving) Driving.Enable(); else Driving.Disable();
+            if (!_paused && _mode == ControlContext.OnFoot) OnFoot.Enable(); else OnFoot.Disable();
+            if (_paused) EnterExit.Disable(); else EnterExit.Enable();
+        }
 
         /// <param name="persist">Load and save the player's keys. Tests pass false so they never touch saved settings.</param>
         public GameControls(bool persist)
         {
             _persist = persist; Asset = ScriptableObject.CreateInstance<InputActionAsset>(); Asset.hideFlags = HideFlags.HideAndDontSave;
-            Driving = Asset.AddActionMap("Driving"); General = Asset.AddActionMap("General");
+            Driving = Asset.AddActionMap("Driving"); OnFoot = Asset.AddActionMap("OnFoot"); General = Asset.AddActionMap("General");
 
             Throttle = Axis(Driving, "Throttle", "s", "w", "downArrow", "upArrow"); Throttle.AddCompositeBinding("1DAxis").With("Negative", "<Gamepad>/leftTrigger").With("Positive", "<Gamepad>/rightTrigger");
             Steer = Axis(Driving, "Steer", "a", "d", "leftArrow", "rightArrow"); Steer.AddBinding("<Gamepad>/leftStick/x");
             Handbrake = Button(Driving, "Handbrake", "space", "<Gamepad>/buttonSouth");
             Horn = Button(Driving, "Horn", "h", "<Gamepad>/leftStickPress");
             ChangeView = Button(Driving, "ChangeView", "v", "<Gamepad>/rightStickPress");
-            Recover = Button(Driving, "Recover", "r", "<Gamepad>/buttonNorth");
+            Recover = Button(Driving, "Recover", "r", "<Gamepad>/select");
             MouseLook = Driving.AddAction("MouseLook", InputActionType.Value, "<Mouse>/delta");
             StickLook = Driving.AddAction("StickLook", InputActionType.Value, "<Gamepad>/rightStick");
             Pause = General.AddAction("Pause", InputActionType.Button, "<Keyboard>/escape"); Pause.AddBinding("<Gamepad>/start");
+            EnterExit = Button(General, "EnterExit", "f", "<Gamepad>/buttonNorth");
 
-            Add("Accelerate", Throttle, 2, 5); Add("Brake and reverse", Throttle, 1, 4); Add("Steer left", Steer, 1, 4); Add("Steer right", Steer, 2, 5);
-            Add("Handbrake", Handbrake, 0, 1); Add("Horn", Horn, 0, 1); Add("Change view", ChangeView, 0, 1); Add("Put the vehicle back on its wheels", Recover, 0, 1);
+            // On foot. Bindings 0-4: the composite and its up, down, left, right keys; 5-9: the second set.
+            Walk = OnFoot.AddAction("Walk", InputActionType.Value);
+            Walk.AddCompositeBinding("2DVector").With("Up", "<Keyboard>/w").With("Down", "<Keyboard>/s").With("Left", "<Keyboard>/a").With("Right", "<Keyboard>/d");
+            Walk.AddCompositeBinding("2DVector").With("Up", "<Keyboard>/upArrow").With("Down", "<Keyboard>/downArrow").With("Left", "<Keyboard>/leftArrow").With("Right", "<Keyboard>/rightArrow");
+            Walk.AddBinding("<Gamepad>/leftStick");
+            Run = Button(OnFoot, "Run", "leftShift", "<Gamepad>/leftStickPress"); Jump = Button(OnFoot, "Jump", "space", "<Gamepad>/buttonSouth");
+            WalkLook = OnFoot.AddAction("Look", InputActionType.Value, "<Mouse>/delta"); WalkStickLook = OnFoot.AddAction("StickLook", InputActionType.Value, "<Gamepad>/rightStick");
+
+            const ControlContext D = ControlContext.Driving, F = ControlContext.OnFoot;
+            Add("Accelerate", D, Throttle, 2, 5); Add("Brake and reverse", D, Throttle, 1, 4); Add("Steer left", D, Steer, 1, 4); Add("Steer right", D, Steer, 2, 5);
+            Add("Handbrake", D, Handbrake, 0, 1); Add("Horn", D, Horn, 0, 1); Add("Change view", D, ChangeView, 0, 1); Add("Put the vehicle back on its wheels", D, Recover, 0, 1);
+            Add("Walk forward", F, Walk, 1, 6); Add("Walk back", F, Walk, 2, 7); Add("Step left", F, Walk, 3, 8); Add("Step right", F, Walk, 4, 9);
+            Add("Run", F, Run, 0, 1); Add("Jump", F, Jump, 0, 1);
+            Add("Get in or out of a vehicle", ControlContext.Always, EnterExit, 0, 1);
 
             if (_persist) Deserialize(PlayerPrefs.GetString(PrefKey, ""));
-            Asset.Enable();
+            General.Enable(); ApplyMaps();
         }
 
         // Bindings 0-2: composite and its two keys; 3-5: the second pair. Negative is always added first.
@@ -71,7 +100,7 @@ namespace Idukki.Controls
             InputAction a = map.AddAction(name, InputActionType.Button); a.AddBinding("<Keyboard>/" + key); a.AddBinding(""); a.AddBinding(gamepad); return a;
         }
 
-        void Add(string label, InputAction action, int primary, int alternate) => _entries.Add(new Entry { Label = label, Action = action, Primary = primary, Alternate = alternate });
+        void Add(string label, ControlContext context, InputAction action, int primary, int alternate) => _entries.Add(new Entry { Label = label, Context = context, Action = action, Primary = primary, Alternate = alternate });
 
         /// <summary>The control path a slot uses now, such as "&lt;Keyboard&gt;/w"; empty when the slot has no key.</summary>
         public static string Path(Entry entry, bool alternate) => entry.Action.bindings[entry.Slot(alternate)].effectivePath ?? "";
@@ -83,7 +112,10 @@ namespace Idukki.Controls
             return path.Length == 0 ? "Not set" : InputControlPath.ToHumanReadableString(path, InputControlPath.HumanReadableStringOptions.OmitDevice);
         }
 
-        /// <summary>Gives a slot a key. If another action already used that key, the two swap, so no key ever does two things.</summary>
+        /// <summary>
+        /// Gives a slot a key. If another action that is live at the same time already used that key, the two swap, so no key ever does
+        /// two things at once. A driving key and an on-foot key may be the same key.
+        /// </summary>
         public void SetKey(Entry entry, bool alternate, string path)
         {
             string previous = Path(entry, alternate); entry.Action.ApplyBindingOverride(entry.Slot(alternate), path ?? "");
@@ -92,7 +124,7 @@ namespace Idukki.Controls
 
         /// <summary>
         /// Waits for the player to press a key and gives it to the slot (Escape cancels). The Driving map must be disabled while this
-        /// runs, which it is whenever a menu is open. <paramref name="finished"/> is called either way.
+        /// runs, which they are whenever a menu is open (<see cref="Paused"/>). <paramref name="finished"/> is called either way.
         /// </summary>
         public InputActionRebindingExtensions.RebindingOperation ListenForKey(Entry entry, bool alternate, Action finished)
         {
@@ -112,6 +144,7 @@ namespace Idukki.Controls
                 for (int s = 0; s < 2; s++)
                 {
                     bool alt = s == 1; if (e == changed && alt == changedAlternate) continue;
+                    if (e.Context != changed.Context && e.Context != ControlContext.Always && changed.Context != ControlContext.Always) continue;      // never live together
                     if (string.Equals(Path(e, alt), now, StringComparison.OrdinalIgnoreCase)) e.Action.ApplyBindingOverride(e.Slot(alt), previous);
                 }
         }
@@ -122,7 +155,7 @@ namespace Idukki.Controls
         void Save() { if (_persist) { PlayerPrefs.SetString(PrefKey, Serialize()); PlayerPrefs.Save(); } }
 
         /// <summary>
-        /// The player's changed keys as text, one "action|binding|path" per line. Not the Input System's own JSON: that identifies
+        /// The player's changed keys as text, one "map/action|binding|path" per line. Not the Input System's own JSON: that identifies
         /// bindings by ids which are new every time the actions are built in code, so it would not survive a restart.
         /// </summary>
         public string Serialize()
@@ -132,7 +165,7 @@ namespace Idukki.Controls
                 for (int s = 0; s < 2; s++)
                 {
                     InputBinding b = e.Action.bindings[e.Slot(s == 1)];
-                    if (b.overridePath != null) text.Append(e.Action.name).Append('|').Append(e.Slot(s == 1)).Append('|').Append(b.overridePath).Append('\n');
+                    if (b.overridePath != null) text.Append(e.Action.actionMap.name).Append('/').Append(e.Action.name).Append('|').Append(e.Slot(s == 1)).Append('|').Append(b.overridePath).Append('\n');
                 }
             return text.ToString();
         }
@@ -144,7 +177,7 @@ namespace Idukki.Controls
             foreach (string line in (saved ?? "").Split('\n'))
             {
                 string[] part = line.Split('|'); if (part.Length != 3 || !int.TryParse(part[1], out int index)) continue;
-                InputAction action = Driving.FindAction(part[0]); if (action == null || index < 0 || index >= action.bindings.Count) continue;
+                InputAction action = Asset.FindAction(part[0]); if (action == null || index < 0 || index >= action.bindings.Count) continue;
                 action.ApplyBindingOverride(index, part[2]);
             }
         }

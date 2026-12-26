@@ -119,3 +119,6 @@
 .dialog__text { margin-top: 12px; margin-bottom: 32px; font-size: var(--size-body); color: var(--text-dim); white-space: normal; }
 .dialog__buttons { flex-direction: row; justify-content: flex-end; }
 .dialog__buttons .btn { min-width: 180px; margin-left: 12px; }
+
+/* A heading inside the key list: which situation the keys below apply to */
+.keys__group { margin-top: 10px; margin-bottom: 6px; margin-left: 4px; padding: 0; font-size: var(--size-caption); color: var(--text-dim); letter-spacing: 2px; -unity-font-style: bold; }

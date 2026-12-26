@@ -217,6 +217,9 @@ comparing `Builds/Previews` before and after (they must match) and by a `-idukki
   and its experimental value cache switched off (see `Tests/Play/DrivingPlayTests.cs` before writing another).
 - Input: a new action is added to `GameControls` with a keyboard key, a gamepad button and a line in `Rebindable`, so it
   appears in Settings > Controls by itself. Never read `Keyboard.current` in gameplay code (dev tools only).
+- The player is `Player/PlayerSession`: at the wheel or on foot. It alone switches cameras, controls and the walker on
+  and off (`Apply`), so add a new situation (passenger, boat) there and nowhere else. Its transform is always where
+  the player is; the HUD and anything else that needs "the player" uses it, never the vehicle.
 - Player choices that are saved go through `Core/GameSettings` (or `QualityLevels`, `GameControls`); each applies and
   saves at once, and each has a control in the Settings menu. There is no hidden setting and no Apply button.
 - UI: UI Toolkit (decision 0004). A screen is `Assets/_Project/UI/<Name>/<Name>.uxml` + `.uss` plus a controller in

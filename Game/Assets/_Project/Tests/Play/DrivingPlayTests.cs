@@ -24,7 +24,7 @@ namespace Idukki.Tests.Play
         // The Input System's own test harness: without it the editor gives the game no input unless its window has the keyboard's
         // attention, which a build machine never has. One harness for the whole class, set up before the scene creates its controls.
         static InputTestFixture _input; static int _inputUpdates;
-        VehicleController _vehicle; PlayerHealth _health; PauseMenu _menu; Keyboard _keys;
+        VehicleController _vehicle; PlayerHealth _health; PlayerSession _player; PauseMenu _menu; Keyboard _keys;
 
         [UnitySetUp] public IEnumerator Prepare()
         {
@@ -43,13 +43,17 @@ namespace Idukki.Tests.Play
             }
             Time.captureFramerate = FramesPerSecond;
             _keys = Keyboard.current ?? InputSystem.AddDevice<Keyboard>();
-            _vehicle = Object.FindFirstObjectByType<VehicleController>(); _health = Object.FindFirstObjectByType<PlayerHealth>(); _menu = Object.FindFirstObjectByType<PauseMenu>();
-            Assert.IsNotNull(_vehicle, "vehicle"); Assert.IsNotNull(_health, "player health"); Assert.IsNotNull(_menu, "pause menu");
+            _vehicle = Object.FindFirstObjectByType<VehicleController>(); _health = Object.FindFirstObjectByType<PlayerHealth>(); _player = Object.FindFirstObjectByType<PlayerSession>(); _menu = Object.FindFirstObjectByType<PauseMenu>();
+            Assert.IsNotNull(_vehicle, "vehicle"); Assert.IsNotNull(_health, "player health"); Assert.IsNotNull(_menu, "pause menu"); Assert.IsNotNull(_player, "player");
             Camera view = Camera.main; if (view) { view.cullingMask = 0; view.clearFlags = CameraClearFlags.SolidColor; }
 
             Hold(); _menu.Show(PauseMenu.Page.Closed);
             if (!_loaded) { _loaded = true; yield return Seconds(2f); _startPosition = _vehicle.transform.position; _startRotation = _vehicle.transform.rotation; }
-            else { if (_health.IsDown || _health.Current < PlayerHealth.Max) _health.ComeRound(); _vehicle.Teleport(_startPosition + Vector3.up * 0.15f, _startRotation); yield return Seconds(1.5f); }
+            else
+            {
+                if (_player.Current == PlayerSession.Mode.OnFoot) _player.GetIn(true);
+                _health.Restore(); _vehicle.Teleport(_startPosition + Vector3.up * 0.15f, _startRotation); yield return Seconds(1.5f);
+            }
         }
 
         [TearDown] public void LetGo() { Hold(); Time.timeScale = 1f; }
@@ -116,6 +120,50 @@ namespace Idukki.Tests.Play
             _vehicle.Teleport(_startPosition + Vector3.up * 9f, _startRotation); yield return Seconds(4f);
             Assert.Less(_health.Current, 95f, "a nine-metre drop must hurt"); Assert.Greater(_health.Current, 0f, "but not kill");
         }
+
+        [UnityTest] public IEnumerator GettingOutPutsThePlayerOnFootBesideTheVehicle()
+        {
+            yield return Tap(Key.F); yield return Seconds(1f);
+            Assert.AreEqual(PlayerSession.Mode.OnFoot, _player.Current); Assert.IsNull(_player.Vehicle, "not driving");
+            float apart = Vector3.Distance(_player.transform.position, _vehicle.transform.position);
+            Assert.That(apart, Is.InRange(0.8f, 3f), "standing beside the vehicle"); Assert.IsTrue(_player.GetComponent<PlayerWalker>().Grounded, "feet on the ground");
+            Vector3 parked = _vehicle.transform.position; Hold(Key.W); yield return Seconds(1f); Hold();
+            Assert.Less(Vector3.Distance(parked, _vehicle.transform.position), 0.3f, "the empty vehicle stays where it was left");
+        }
+
+        [UnityTest] public IEnumerator OnFootThePlayerWalksAndRunsAtAPersonsSpeed()
+        {
+            yield return Tap(Key.F); yield return Seconds(0.5f); Assert.AreEqual(PlayerSession.Mode.OnFoot, _player.Current);
+            Vector3 from = _player.transform.position; Hold(Key.W); yield return Seconds(3f); float walked = Flat(_player.transform.position - from);
+            from = _player.transform.position; Hold(Key.W, Key.LeftShift); yield return Seconds(3f); float ran = Flat(_player.transform.position - from); Hold();
+            Assert.That(walked, Is.InRange(2.5f, 5.5f), "three seconds of walking, in metres"); Assert.That(ran, Is.InRange(8f, 16f), "three seconds of running, in metres");
+            Assert.AreEqual(PlayerHealth.Max, _health.Current, 0.01f, "walking about costs nothing");
+        }
+
+        [UnityTest] public IEnumerator ThePlayerCanGetBackInAndDriveAway()
+        {
+            yield return Tap(Key.F); yield return Seconds(0.5f); Assert.IsTrue(_player.CanGetIn, "the door is within reach");
+            yield return Tap(Key.F); Assert.AreEqual(PlayerSession.Mode.Driving, _player.Current);
+            Hold(Key.W); yield return Seconds(4f); Assert.Greater(_vehicle.SpeedKmh, 15f, "driving again");
+        }
+
+        [UnityTest] public IEnumerator NobodyGetsOutOfAMovingVehicleOrIntoAFarOne()
+        {
+            Hold(Key.W); yield return Seconds(3f); yield return Tap(Key.F);
+            Assert.AreEqual(PlayerSession.Mode.Driving, _player.Current, "still at the wheel at speed");
+            Hold(Key.Space); yield return Seconds(4f); Hold(); yield return Tap(Key.F); Assert.AreEqual(PlayerSession.Mode.OnFoot, _player.Current);
+            Hold(Key.S); yield return Seconds(4f); Hold(); Assert.IsFalse(_player.CanGetIn, "walked away from it");
+            yield return Tap(Key.F); Assert.AreEqual(PlayerSession.Mode.OnFoot, _player.Current, "too far to get in");
+        }
+
+        [UnityTest] public IEnumerator AHighFallOnFootHurtsAndALowOneDoesNot()
+        {
+            yield return Tap(Key.F); yield return Seconds(0.5f); var walker = _player.GetComponent<PlayerWalker>(); Vector3 ground = _player.transform.position;
+            walker.Teleport(ground + Vector3.up * 1.2f, 0f); yield return Seconds(1.5f); Assert.AreEqual(PlayerHealth.Max, _health.Current, 0.01f, "a 1.2 m drop");
+            walker.Teleport(ground + Vector3.up * 7f, 0f); yield return Seconds(2.5f); Assert.That(_health.Current, Is.InRange(20f, 80f), "a 7 m drop");
+        }
+
+        static float Flat(Vector3 v) => new Vector2(v.x, v.z).magnitude;
 
         [UnityTest] public IEnumerator OrdinaryDrivingDoesNotHurt()
         {

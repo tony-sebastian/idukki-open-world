@@ -33,6 +33,9 @@
             </ui:VisualElement>
         </ui:VisualElement>
 
+        <!-- What the player can do here, with its key -->
+        <ui:Label name="prompt" text="" class="hud__prompt" picking-mode="Ignore" />
+
         <!-- Shown while the player is knocked out -->
         <ui:VisualElement name="down" class="hud__down" picking-mode="Ignore">
             <ui:Label text="Knocked out" class="down__title" picking-mode="Ignore" />

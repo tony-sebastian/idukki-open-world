@@ -21,10 +21,34 @@ namespace Idukki.Tests
             Assert.AreEqual("<Keyboard>/d", GameControls.Path(Entry("Steer right"), false)); Assert.AreEqual("<Keyboard>/space", GameControls.Path(Entry("Handbrake"), false));
         }
 
-        [Test] public void NoKeyDoesTwoThingsByDefault()
+        [Test] public void NoKeyDoesTwoThingsAtOnceByDefault()
         {
-            var used = _controls.Rebindable.SelectMany(e => new[] { GameControls.Path(e, false), GameControls.Path(e, true) }).Where(p => p.Length > 0).ToList();
-            Assert.AreEqual(used.Count, used.Distinct().Count());
+            foreach (ControlContext situation in new[] { ControlContext.Driving, ControlContext.OnFoot })       // the keys live together in each situation
+            {
+                var used = _controls.Rebindable.Where(e => e.Context == situation || e.Context == ControlContext.Always)
+                    .SelectMany(e => new[] { GameControls.Path(e, false), GameControls.Path(e, true) }).Where(p => p.Length > 0).ToList();
+                Assert.AreEqual(used.Count, used.Distinct().Count(), situation.ToString());
+            }
+        }
+
+        [Test] public void ADrivingKeyAndAnOnFootKeyMayBeTheSame()
+        {
+            _controls.SetKey(Entry("Jump"), false, "<Keyboard>/h");                  // H is the horn at the wheel
+            Assert.AreEqual("<Keyboard>/h", GameControls.Path(Entry("Jump"), false)); Assert.AreEqual("<Keyboard>/h", GameControls.Path(Entry("Horn"), false), "the horn keeps its key");
+        }
+
+        [Test] public void AKeyUsedEverywhereClashesWithBothSituations()
+        {
+            _controls.SetKey(Entry("Horn"), false, "<Keyboard>/f");                  // F gets in and out, at the wheel too
+            Assert.AreEqual("<Keyboard>/h", GameControls.Path(Entry("Get in or out of a vehicle"), false), "the two swapped");
+        }
+
+        [Test] public void OnlyTheControlsForTheSituationAreLive()
+        {
+            Assert.IsTrue(_controls.Driving.enabled); Assert.IsFalse(_controls.OnFoot.enabled);
+            _controls.Mode = ControlContext.OnFoot; Assert.IsFalse(_controls.Driving.enabled); Assert.IsTrue(_controls.OnFoot.enabled);
+            _controls.Paused = true; Assert.IsFalse(_controls.Driving.enabled); Assert.IsFalse(_controls.OnFoot.enabled); Assert.IsTrue(_controls.Pause.enabled, "the menu key always works");
+            _controls.Paused = false; Assert.IsTrue(_controls.OnFoot.enabled);
         }
 
         [Test] public void AKeyCanBeChanged()
@@ -53,7 +77,7 @@ namespace Idukki.Tests
 
         [Test] public void DamagedSavedKeysAreIgnored()
         {
-            _controls.Deserialize("nonsense\nThrottle|99|<Keyboard>/x\nNoSuchAction|0|<Keyboard>/x\nHorn|0|<Keyboard>/j\n");
+            _controls.Deserialize("nonsense\nDriving/Throttle|99|<Keyboard>/x\nDriving/NoSuchAction|0|<Keyboard>/x\nDriving/Horn|0|<Keyboard>/j\n");
             Assert.AreEqual("<Keyboard>/j", GameControls.Path(Entry("Horn"), false)); Assert.AreEqual("<Keyboard>/w", GameControls.Path(Entry("Accelerate"), false));
         }
 

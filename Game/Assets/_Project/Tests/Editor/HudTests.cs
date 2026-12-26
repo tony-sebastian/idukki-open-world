@@ -37,6 +37,13 @@ namespace Idukki.Tests
             Assert.That(at50, Is.InRange(30f, 60f)); Assert.GreaterOrEqual(at100, PlayerHealth.Max);
         }
 
+        [Test] public void AStepDownIsHarmlessAndAHighFallIsNot()            // landing speed is the square root of 2 x 9.81 x height
+        {
+            float Landing(float metres) => Mathf.Sqrt(2f * 9.81f * metres);
+            Assert.AreEqual(0f, PlayerHealth.DamageForFall(Landing(0.42f)), "the player's own jump"); Assert.AreEqual(0f, PlayerHealth.DamageForFall(Landing(1.5f)), "a wall you can sit on");
+            Assert.That(PlayerHealth.DamageForFall(Landing(4f)), Is.InRange(10f, 45f), "a first-floor fall hurts"); Assert.GreaterOrEqual(PlayerHealth.DamageForFall(Landing(16f)), PlayerHealth.Max, "a five-storey fall kills");
+        }
+
         [Test] public void HealthFallsRecoversAndKnocksOut()
         {
             var go = new GameObject("test player"); go.AddComponent<Rigidbody>(); var health = go.AddComponent<PlayerHealth>();
@@ -44,7 +51,7 @@ namespace Idukki.Tests
             health.Damage(30f); Assert.AreEqual(70f, health.Current, 0.01f); Assert.AreEqual(30f, lost, 0.01f); Assert.IsFalse(health.IsDown);
             health.Damage(500f); Assert.AreEqual(0f, health.Current); Assert.IsTrue(health.IsDown);
             health.Damage(10f); Assert.AreEqual(530f, lost, 0.01f, "no more damage while knocked out");
-            health.ComeRound(); Assert.AreEqual(PlayerHealth.Max, health.Current); Assert.IsFalse(health.IsDown);
+            health.Restore(); Assert.AreEqual(PlayerHealth.Max, health.Current); Assert.IsFalse(health.IsDown);
             Object.DestroyImmediate(go);
         }
     }

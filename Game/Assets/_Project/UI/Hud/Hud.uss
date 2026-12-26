@@ -39,3 +39,7 @@
 .hud__down { position: absolute; left: 0; top: 0; right: 0; bottom: 0; align-items: center; justify-content: center; background-color: rgba(6, 4, 4, 0.78); display: none; }
 .down__title { font-size: var(--size-display); -unity-font-style: bold; color: var(--text); }
 .down__text { margin-top: 8px; font-size: var(--size-label); color: var(--text-dim); }
+
+/* A prompt for something the player can do here: bottom centre, on a dark pill */
+.hud__prompt { position: absolute; bottom: 120px; left: 50%; translate: -50% 0; display: none; padding: 10px 22px; border-radius: 22px; background-color: rgba(10, 16, 12, 0.82);
+    border-width: 1px; border-color: rgba(255, 255, 255, 0.3); font-size: var(--size-label); color: var(--text); -unity-font-style: bold; }

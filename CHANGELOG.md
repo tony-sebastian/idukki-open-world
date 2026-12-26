@@ -35,6 +35,13 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 - Mouse (and right stick) camera: orbits the vehicle in third person, turns the driver's head in first person, the
   pointer is captured while driving, the camera settles back behind the vehicle when left alone, and it is pulled in
   front of anything between it and the vehicle.
+- Getting out and walking: `F` steps out beside the driver's door when the vehicle is nearly stopped and there is
+  room, and gets back in when the door is within reach (a prompt shows the key). On foot the player walks at about
+  5 km/h and runs at about 16 (`Shift`), jumps (`Space`), is stopped by slopes and steps a person could not climb, and
+  is hurt by high falls but not by low ones. The view is first person, with a slight sway in step; footsteps are
+  generated sound. No body is drawn yet, so there is no third-person view on foot.
+- Controls are grouped by situation (at the wheel, on foot, anywhere): only the right set is live, the same key may do
+  different things in the two, and the Controls page lists them under those headings.
 - Play tests (`Tests/Play`): the real scene running with simulated keys. The jeep must rest on its wheels, drive and
   change gear, steer, stop on the handbrake; Esc must pause and resume; a nine-metre drop must hurt and ordinary driving
   must not. GitHub runs them before building.

@@ -139,7 +139,7 @@ namespace Idukki.Tests
             Assert.IsNotNull(Camera.main, "main camera"); Assert.IsNotNull(Object.FindFirstObjectByType<VehicleController>(), "vehicle");
             Assert.IsNotNull(Object.FindFirstObjectByType<EnvironmentLighting>(), "sky light"); Assert.IsNotNull(RenderSettings.sun, "sun");
             var hud = Object.FindFirstObjectByType<Idukki.UI.Hud>(); Assert.IsNotNull(hud, "HUD"); Assert.IsNotNull(hud.Map, "minimap picture");
-            Assert.IsNotNull(Object.FindFirstObjectByType<Idukki.UI.PauseMenu>(), "pause menu"); Assert.IsNotNull(Object.FindFirstObjectByType<Idukki.Player.PlayerHealth>(), "player health");
+            Assert.IsNotNull(Object.FindFirstObjectByType<Idukki.UI.PauseMenu>(), "pause menu"); Assert.IsNotNull(Object.FindFirstObjectByType<Idukki.Player.PlayerHealth>(), "player health"); Assert.IsNotNull(Object.FindFirstObjectByType<Idukki.Player.PlayerSession>(), "player");
             Assert.IsNotNull(Object.FindFirstObjectByType<Idukki.Audio.GameAudio>(), "game audio");
             var voice = Object.FindFirstObjectByType<Idukki.Audio.VehicleAudio>(); Assert.IsNotNull(voice, "vehicle sound"); Assert.IsNotNull(voice.GetComponent<AudioSource>().outputAudioMixerGroup, "vehicle sound is routed to a mixer group");
             foreach (var doc in Object.FindObjectsByType<UnityEngine.UIElements.UIDocument>(FindObjectsSortMode.None)) { Assert.IsNotNull(doc.panelSettings, doc.name + " panel"); Assert.IsNotNull(doc.visualTreeAsset, doc.name + " layout"); }

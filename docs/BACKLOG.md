@@ -8,7 +8,10 @@ What the owner has asked for and is not built yet, in the order it will be done.
 2. Mouse camera: built (see changelog), not yet tried on a real PC. Tune sensitivity and settle time from the owner's feedback.
 3. Driver's seat: the steering wheel is built (on the right, turns with the road wheels). Still to do: dashboard with
    working dials, hands on the wheel, a driver's body, mirrors that reflect.
-4. Get out of the vehicle and walk: realistic human model and walk animation, enter and exit, first and third person.
+4. Getting out and walking is built in first person (see changelog). Still to do, and it is the largest job left: a
+   realistic human body (the player and everyone else) with motion-captured walk, run, sit and drive animations, clothed
+   for Kerala; then third person on foot, the driver visible in the jeep, and doors that open. Plan: MakeHuman base
+   (CC0) built in Blender, CMU motion capture (free for any use), clothes modelled in Blender. Not a cartoon figure.
 4a. Settings menu is built (see changelog). Still to do: gamepad button remapping, a resolution list, Malayalam text.
 5. HUD is built (minimap, health, place, speed, gear, revs). Still to do: place names on the map, a full-screen map,
    a waypoint, vehicle damage shown separately from the player's health.

@@ -85,9 +85,14 @@ namespace Idukki.UI
 
         void BuildKeyList()
         {
-            ScrollView list = Root.Q<ScrollView>("keys"); list.Clear(); _keys.Clear();
+            ScrollView list = Root.Q<ScrollView>("keys"); list.Clear(); _keys.Clear(); ControlContext? group = null;
             foreach (GameControls.Entry entry in _controls.Rebindable)
             {
+                if (group != entry.Context)
+                {
+                    group = entry.Context; var heading = new Label(group == ControlContext.Driving ? "At the wheel" : group == ControlContext.OnFoot ? "On foot" : "Anywhere");
+                    heading.AddToClassList("keys__group"); list.Add(heading);
+                }
                 var row = new VisualElement(); row.AddToClassList("key-row");
                 var label = new Label(entry.Label); label.AddToClassList("key-row__label"); row.Add(label);
                 for (int slot = 0; slot < 2; slot++)
@@ -154,7 +159,8 @@ namespace Idukki.UI
         void ApplyPause(bool paused)
         {
             GameState.MenuOpen = paused; Time.timeScale = paused ? 0f : 1f; AudioListener.pause = paused;
-            if (paused) { _controls.Driving.Disable(); UnityEngine.Cursor.lockState = CursorLockMode.None; UnityEngine.Cursor.visible = true; } else _controls.Driving.Enable();
+            _controls.Paused = paused;
+            if (paused) { UnityEngine.Cursor.lockState = CursorLockMode.None; UnityEngine.Cursor.visible = true; }
         }
 
         void Present()

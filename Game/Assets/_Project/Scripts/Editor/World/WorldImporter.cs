@@ -176,7 +176,13 @@ namespace Idukki.Editor.World
             var follow = cam.AddComponent<FollowCamera>(); follow.SetTarget(jeep.transform); cam.AddComponent<GodMode>().Configure(follow, jeep.GetComponent<VehicleController>());
             // The player is the jeep's driver until walking is built, so health lives on the jeep for now.
             Texture2D map = MapBaker.Bake(Gen + "/Map/T_Map.png", hf, lc, roads, waters, sites, BedHalf);
-            UI.UiAssets.AddScreen<Hud>("HUD", "Assets/_Project/UI/Hud/Hud.uxml", 0).Configure(jeep.GetComponent<VehicleController>(), jeep.AddComponent<Idukki.Player.PlayerHealth>(), map, new Vector2(data.sizeX, data.sizeZ), data.minHeight);
+            // The player: a person who starts at the wheel and can get out and walk. No body is drawn yet, so on foot the view is first person.
+            var player = new GameObject("Player"); var body = player.AddComponent<CharacterController>(); body.height = 1.75f; body.radius = 0.26f; body.center = new Vector3(0f, 0.875f, 0f); body.stepOffset = 0.32f; body.slopeLimit = 46f; body.skinWidth = 0.03f; body.enabled = false;
+            var walker = player.AddComponent<Idukki.Player.PlayerWalker>(); var health = player.AddComponent<Idukki.Player.PlayerHealth>();
+            var footCamera = cam.AddComponent<OnFootCamera>(); footCamera.Configure(walker); footCamera.enabled = false;
+            var steps = player.AddComponent<AudioSource>(); steps.outputAudioMixerGroup = Audio.AudioAssets.Group("SFX"); player.AddComponent<Idukki.Audio.FootstepAudio>().Configure(walker);
+            var session = player.AddComponent<Idukki.Player.PlayerSession>(); session.Configure(jeep.GetComponent<VehicleController>(), follow, footCamera);
+            UI.UiAssets.AddScreen<Hud>("HUD", "Assets/_Project/UI/Hud/Hud.uxml", 0).Configure(session, health, map, new Vector2(data.sizeX, data.sizeZ), data.minHeight);
             UI.UiAssets.AddScreen<PauseMenu>("Menu", "Assets/_Project/UI/Menu/PauseMenu.uxml", 10);
             new GameObject("Game Audio").AddComponent<Idukki.Audio.GameAudio>().Configure(Audio.AudioAssets.Mixer(), Audio.AudioAssets.Group("UI"));
             SkyAndLighting.EnableHaze(3600f);

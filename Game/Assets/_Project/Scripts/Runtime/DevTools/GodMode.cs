@@ -71,8 +71,8 @@ namespace Idukki.DevTools
         void SetActive(bool on)
         {
             Active = on;
-            if (_followCamera) _followCamera.enabled = !on;
-            if (_vehicle) _vehicle.GetComponent<VehicleInput>().enabled = !on;
+            var player = Player.PlayerSession.Instance;
+            if (player) player.Suspend(on); else { if (_followCamera) _followCamera.enabled = !on; if (_vehicle) _vehicle.GetComponent<VehicleInput>().enabled = !on; }
             if (!on) { Cursor.lockState = CursorLockMode.None; Cursor.visible = true; }
             if (on) { Vector3 e = transform.eulerAngles; _yaw = e.y; _pitch = e.x > 180f ? e.x - 360f : e.x; }
         }
