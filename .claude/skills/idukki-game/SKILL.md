@@ -119,6 +119,13 @@ the waterways, resamples and smooths roads, pins junctions, carves the terrain u
 paints four ground layers, builds road and water meshes, plants trees from land cover and grass as terrain detail,
 adds the backdrop and spawns the jeep on the widest road near the hamlet. Step by step: `docs/WORLD_DATA.md`.
 
+## Tests (a failed test means no build)
+`Game/Assets/_Project/Tests/Editor` holds EditMode tests: `HeightFieldTests` (carving code) and `WorldRulesTests` (the
+generated scene obeys the physics rules below). Run them after every import (command in `docs/BUILD.md`); GitHub runs
+them between the world import and the build and refuses to build if one fails. Every rule under "The world must obey
+physics" has a test; when you add a rule, add its test in the same change, and when a bug is found by eye, first write
+the test that would have caught it. Not built yet: play tests (drive and stay on the ground) and screenshot comparison.
+
 ## It must run on a modest PC
 The owner's own PC is a laptop with Intel UHD integrated graphics at 1920 x 1080, and the game has to be playable
 there. `Rendering/QualityLevels` holds five levels (Extra Low, Low, Medium, High, Ultra), a settings panel on `F2` and

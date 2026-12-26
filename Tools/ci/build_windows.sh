@@ -1,12 +1,11 @@
 #!/bin/bash
 # Runs inside the unityci/editor image on GitHub (see .github/workflows/build.yml).
-# Signs in to Unity's licensing service for a Personal seat, rebuilds the world from WorldData, builds Windows,
-# reports progress once a minute, and always gives the seat back. Needs UNITY_EMAIL and UNITY_PASSWORD in the environment.
+# Signs in to Unity's licensing service for a Personal seat, rebuilds the world from WorldData when asked, runs the automated
+# tests, and only if they all pass builds Windows. Reports progress once a minute and always gives the seat back.
+# Needs UNITY_EMAIL and UNITY_PASSWORD in the environment. IMPORT_WORLD=false skips the world import (world restored from cache).
 set -uo pipefail
 UNITY=/opt/unity/Editor/Unity
 LICENSING=/opt/unity/Editor/Data/Resources/Licensing/Client/Unity.Licensing.Client
-LOG=build.log
-METHOD=${BUILD_METHOD:-ImportAndBuildWindows}      # BuildWindows when the generated world was restored from cache
 START=$(date +%s)
 say() { printf '[%3d min] %s\n' $(( ($(date +%s) - START) / 60 )) "$*"; }
 
@@ -34,26 +33,44 @@ give_back() {
 trap give_back EXIT
 trap 'say "Stopped from outside"; exit 130' INT TERM       # a newer push cancels this run: return the seat on the way out
 
-rm -f "$LOG"
-[ "$METHOD" = BuildWindows ] && say "The generated world was restored from cache; skipping the world import"
-say "Starting the Unity editor (first run on a machine imports every asset: about 10 minutes of little output)"
-LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" "$UNITY" -batchmode -force-glcore \
-  -projectPath Game -buildTarget StandaloneWindows64 \
-  -executeMethod "Idukki.Editor.Build.BuildScript.$METHOD" -logFile "$LOG" &
-UNITY_PID=$!
+# run_unity <stage label> <log file> <editor arguments...>: runs the editor, prints one progress line a minute, returns its exit code.
+run_unity() {
+  local stage=$1 log=$2; shift 2; rm -f "$log"
+  LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" "$UNITY" -batchmode -force-glcore -projectPath Game "$@" -logFile "$log" &
+  UNITY_PID=$!
+  while kill -0 "$UNITY_PID" 2>/dev/null; do
+    for _ in $(seq 60); do kill -0 "$UNITY_PID" 2>/dev/null || break; sleep 1; done
+    kill -0 "$UNITY_PID" 2>/dev/null || break
+    local detail=""; [ -f "$log" ] && detail=$(grep -aE "variants ready|IDUKKI_|Start importing|error CS|Build Finished" "$log" | tail -n 1 | sed -E 's/ using Guid.*//; s/^ +//' | cut -c1-110)
+    say "$stage | $( [ -f "$log" ] && wc -l < "$log" || echo 0 ) log lines | ${detail:-...}"
+  done
+  wait "$UNITY_PID"; local code=$?; UNITY_PID=""; return $code
+}
 
-# One line a minute, so the run page always shows what the editor is doing.
-while kill -0 "$UNITY_PID" 2>/dev/null; do
-  for _ in $(seq 60); do kill -0 "$UNITY_PID" 2>/dev/null || break; sleep 1; done
-  [ -f "$LOG" ] || { say "waiting for the editor to start"; continue; }
-  if grep -qE "IDUKKI_IMPORT_OK|Compiling shader" "$LOG"; then stage="3/3 building the Windows game (compiling shaders is the long part)"
-  elif grep -q "IDUKKI_VEG" "$LOG"; then stage="2/3 building the world: terrain, roads, water, trees"
-  else stage="1/3 opening the project and importing assets"; fi
-  detail=$(grep -aE "variants ready|IDUKKI_|Start importing|error CS|Build Finished" "$LOG" | tail -n 1 | sed -E 's/ using Guid.*//; s/^ +//' | cut -c1-110)
-  say "$stage | $(wc -l < "$LOG") log lines | ${detail:-...}"
-done
-wait "$UNITY_PID"; code=$?; UNITY_PID=""
-say "Unity exited with code $code"
-grep -aE "IDUKKI_|error CS" "$LOG" | cut -c1-300
-grep -q "IDUKKI_BUILD Succeeded" "$LOG" || { echo "::error::Build did not succeed; the last lines of the editor log follow, the full log is the build-log artifact."; tail -n 60 "$LOG"; exit 1; }
+if [ "${IMPORT_WORLD:-true}" = "true" ]; then
+  say "1/3 Building the world: terrain, roads, water, trees (a first run also imports every asset)"
+  run_unity "1/3 building the world" import.log -executeMethod Idukki.Editor.World.WorldImporter.ImportPerinjamkutty
+  grep -aE "IDUKKI_|error CS" import.log | cut -c1-300
+  grep -q "IDUKKI_IMPORT_OK" import.log || { echo "::error::The world import failed; see the build-logs artifact."; tail -n 40 import.log; exit 1; }
+else
+  say "1/3 The generated world was restored from cache; skipping the world import"
+fi
+
+say "2/3 Running the automated tests (no game is built if one fails)"
+run_unity "2/3 running tests" tests.log -runTests -testPlatform EditMode -testResults /work/test-results.xml
+tests=$?
+total=$(grep -o 'testcasecount="[0-9]*"' test-results.xml 2>/dev/null | head -n 1 | grep -o '[0-9]*' || echo 0)
+failed=$(grep -c '<test-case [^>]*result="Failed"' test-results.xml 2>/dev/null || echo 0)
+say "Tests: ${total:-0} run, $failed failed"
+if [ $tests -ne 0 ] || [ ! -s test-results.xml ] || [ "$failed" != "0" ] || [ "${total:-0}" = "0" ]; then
+  grep -o '<test-case [^>]*result="Failed"[^>]*>' test-results.xml 2>/dev/null | grep -o ' name="[^"]*"' | sed 's/ name=/::error::Test failed: /'
+  grep -aE "error CS" tests.log | sort -u | cut -c1-300
+  echo "::error::Tests did not pass (editor exit $tests); the game was not built. Details: test-results.xml in the build-logs artifact."; exit 1
+fi
+
+say "3/3 Building the Windows game (compiling shaders is the long part when the cache is cold)"
+run_unity "3/3 building the game" build.log -buildTarget StandaloneWindows64 -executeMethod Idukki.Editor.Build.BuildScript.BuildWindows
+say "Unity exited with code $?"
+grep -aE "IDUKKI_|error CS" build.log | cut -c1-300
+grep -q "IDUKKI_BUILD Succeeded" build.log || { echo "::error::Build did not succeed; the last lines of the editor log follow, the full log is in the build-logs artifact."; tail -n 60 build.log; exit 1; }
 say "Windows build is in Builds/Windows"

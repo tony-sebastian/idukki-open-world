@@ -64,5 +64,69 @@ namespace Idukki.Editor.Build
             }
             catch (System.Exception e) { Debug.LogError("IDUKKI_FAIL " + e); if (Application.isBatchMode) EditorApplication.Exit(3); }
         }
+
+        /// <summary>
+        /// A set of twenty screenshots for review: the six standard views plus eye-level views along the roads around the start,
+        /// spread out by distance. Written to Builds/Previews/tour_NN.png. Same camera, light and quality as the game on High.
+        /// </summary>
+        [MenuItem("Idukki/Build/Capture Tour (20 screenshots)")]
+        public static void CaptureTour()
+        {
+            EditorSceneManager.OpenScene(EditorBuildSettings.scenes[0].path);
+            _framesToWait = 8; EditorApplication.update += WaitThenTour;
+        }
+
+        static void WaitThenTour()
+        {
+            EditorApplication.QueuePlayerLoopUpdate();
+            if (--_framesToWait > 0) return;
+            EditorApplication.update -= WaitThenTour;
+            try
+            {
+                var cam = Camera.main; Transform car = Object.FindFirstObjectByType<VehicleController>().transform;
+                foreach (var behaviour in cam.GetComponents<MonoBehaviour>()) if (behaviour.GetType().Namespace != null && behaviour.GetType().Namespace.StartsWith("Idukki")) behaviour.enabled = false;
+                if (Physics.Raycast(car.position + Vector3.up * 30f, Vector3.down, out RaycastHit hit, 200f)) car.position = hit.point + Vector3.up * 0.58f;
+                string dir = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "Builds", "Previews")); Directory.CreateDirectory(dir);
+                var views = new System.Collections.Generic.List<(Vector3 pos, Vector3 look, float fov)>();
+                void Rel(Vector3 off, Vector3 look, float fov) => views.Add((car.position + car.rotation * off, car.position + car.rotation * look, fov));
+                Rel(new Vector3(0f, 2.6f, -7.5f), new Vector3(0, 1.0f, 6f), 58f); Rel(new Vector3(0.36f, 0.86f, -0.12f), new Vector3(0.36f, 0.70f, 30f), 70f);
+                Rel(new Vector3(-3.4f, 1.1f, 5.5f), new Vector3(0, 0.7f, 0), 50f); Rel(new Vector3(4.2f, 1.5f, -4.5f), new Vector3(0, 0.8f, 0.5f), 50f);
+                Rel(new Vector3(-40f, 60f, -120f), new Vector3(0, 0, 160f), 55f); Rel(new Vector3(60f, 260f, -420f), new Vector3(0, 0, 300f), 50f);
+
+                // Eye-level points on the roads, nearest first, taking one every so often so they spread out from the start.
+                var points = new System.Collections.Generic.List<(Vector3 p, Vector3 fwd)>();
+                foreach (MeshFilter mf in GameObject.Find("Roads").GetComponentsInChildren<MeshFilter>())
+                {
+                    if (mf.name == "Junction") continue; Vector3[] v = mf.sharedMesh.vertices;
+                    for (int i = 0; i + 3 < v.Length; i += 2)
+                    {
+                        Vector3 a = mf.transform.TransformPoint((v[i] + v[i + 1]) * 0.5f), b = mf.transform.TransformPoint((v[i + 2] + v[i + 3]) * 0.5f);
+                        if ((b - a).sqrMagnitude > 0.01f) points.Add((a, (b - a).normalized));
+                    }
+                }
+                points.Sort((x, y) => (x.p - car.position).sqrMagnitude.CompareTo((y.p - car.position).sqrMagnitude));
+                Vector3 last = car.position; int taken = 0; float spacing = 70f;
+                foreach (var pt in points)
+                {
+                    if (taken >= 14) break;
+                    bool far = true; foreach (var v in views) if ((v.pos - pt.p).sqrMagnitude < spacing * spacing) { far = false; break; }
+                    if (!far || (pt.p - car.position).magnitude < 25f) continue;
+                    Vector3 fwd = taken % 2 == 0 ? pt.fwd : -pt.fwd, left = Vector3.Cross(fwd, Vector3.up);
+                    Vector3 eye = pt.p + Vector3.up * 1.65f + left * 1.1f;       // standing on the left side of the road, where traffic drives in India
+                    views.Add((eye, eye + fwd * 40f + Vector3.down * 1.5f, 62f)); taken++;
+                }
+
+                var warm = NewTarget(); cam.targetTexture = warm; cam.transform.position = views[0].pos; cam.Render(); cam.Render(); cam.targetTexture = null;
+                for (int i = 0; i < views.Count; i++)
+                {
+                    cam.transform.position = views[i].pos; cam.transform.LookAt(views[i].look); cam.fieldOfView = views[i].fov; cam.nearClipPlane = i == 1 ? 0.08f : 0.3f;
+                    var rt = NewTarget(); cam.targetTexture = rt; cam.Render(); RenderTexture.active = rt;
+                    var tex = new Texture2D(Width, Height, TextureFormat.RGB24, false); tex.ReadPixels(new Rect(0, 0, Width, Height), 0, 0); tex.Apply();
+                    File.WriteAllBytes(Path.Combine(dir, $"tour_{i + 1:00}.png"), tex.EncodeToPNG()); cam.targetTexture = null; RenderTexture.active = null;
+                }
+                Debug.Log("IDUKKI_TOUR_OK " + views.Count); if (Application.isBatchMode) EditorApplication.Exit(0);
+            }
+            catch (System.Exception e) { Debug.LogError("IDUKKI_FAIL " + e); if (Application.isBatchMode) EditorApplication.Exit(3); }
+        }
     }
 }

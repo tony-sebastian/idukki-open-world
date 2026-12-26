@@ -10,6 +10,14 @@ Unity -batchmode -nographics -projectPath Game -buildTarget StandaloneWindows64 
 ```
 The log line `IDUKKI_BUILD Succeeded` marks success; the process exit code is 0 on success.
 
+## Tests
+```
+LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" Unity -batchmode -force-glcore -projectPath Game \
+  -runTests -testPlatform EditMode -testResults test-results.xml -logFile tests.log
+```
+Exit code 0 means every test passed. Run the world importer first: the world-rule tests open the generated scene.
+In the editor: Window > General > Test Runner > EditMode.
+
 ## Previews without a GPU
 ```
 LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" Unity -batchmode -force-glcore -projectPath Game \
@@ -30,7 +38,10 @@ with the editor previews, which are drawn at full quality. They must match in br
 ## Continuous integration
 `.github/workflows/build.yml` builds Windows on GitHub on every push to `main` and on demand (Actions tab,
 "Build Windows", "Run workflow"), and uploads the game as the artifact `IdukkiOpenWorld-Windows` (and the editor
-log as `build-log`). It runs `Tools/ci/build_windows.sh` inside GameCI's editor image for the project's Unity
+log as `build-log`). It has three stages, each reported once a minute: build the world (skipped when restored from cache), run the
+automated tests, build the game. **A failed test stops the run before the build**, so no exe is produced; the failed
+test names appear as errors on the run page and `test-results.xml` is in the `build-logs` artifact.
+It runs `Tools/ci/build_windows.sh` inside GameCI's editor image for the project's Unity
 version (`unityci/editor:ubuntu-<version>-windows-mono-4`): activate Unity Personal with Unity's own licensing
 client (`Unity.Licensing.Client --activate-all --include-personal`), run the importer and the build in one editor
 run with OpenGL on the CPU under `xvfb-run`, then return the seat (`--deactivate-all`). When the editor version

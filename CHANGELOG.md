@@ -35,6 +35,11 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 - Mouse (and right stick) camera: orbits the vehicle in third person, turns the driver's head in first person, the
   pointer is captured while driving, the camera settles back behind the vehicle when left alone, and it is pulled in
   front of anything between it and the vehicle.
+- Automated tests (`Game/Assets/_Project/Tests/Editor`, Unity Test Framework): terrain carving code, and the rules the
+  generated world must obey (water never uphill and level across, roads on the ground and level across, buildings on
+  level ground, the jeep starts on a road, no plant on a road, ground-layer limit). The GitHub build runs them after
+  the world import and builds no game if one fails (decision 0003).
+- `Idukki > Build > Capture Tour`: twenty review screenshots around the start.
 - God mode flies on three independent axes with no ceiling: mouse look without holding a button, straight up and down
   in world space, mouse wheel for speed (1 to 20,000 m/s), position and speed shown on screen.
 - The game starts full screen at the display's resolution; `F11` switches between full screen and a window.
@@ -58,6 +63,9 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
   Unity Personal with the account's sign-in (secrets `UNITY_EMAIL`, `UNITY_PASSWORD`); no licence file is needed.
 
 ### Fixed
+- Ground standing on roads: bridge decks could sit up to 0.9 m under the terrain, and ground shaped for one road, a
+  bank or a building pad could rise onto a neighbouring road. A final pass now cuts everything on a road down to just
+  below its surface, and carve stamps from different roads resolve to the lower one. Found by the new world-rule tests.
 - Editor previews were saved from a linear HDR target and so looked far darker and harsher than the game; the look
   had been tuned against them and the real game came out washed and over-bright. Previews now use an sRGB target,
   exposure, contrast and sky light were retuned, and a Linux build's own screenshot matches the editor preview.

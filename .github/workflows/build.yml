@@ -63,13 +63,13 @@ jobs:
             Game/Assets/_Project/Scenes/Perinjamkutty.unity
             Game/Assets/_Project/Scenes/Perinjamkutty.unity.meta
           key: World-${{ hashFiles('WorldData/**', 'Game/Assets/_Project/Scripts/Editor/**', 'Game/Assets/_Project/Art/**', 'Game/Assets/Settings/**', 'Game/ProjectSettings/ProjectVersion.txt') }}
-      - name: Activate Unity, import the world, build Windows
+      - name: Activate Unity, build the world, run the tests, build Windows
         env:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
-          BUILD_METHOD: ${{ steps.world.outputs.cache-hit == 'true' && 'BuildWindows' || 'ImportAndBuildWindows' }}
+          IMPORT_WORLD: ${{ steps.world.outputs.cache-hit != 'true' }}
         run: |
-          docker run --rm --init -e UNITY_EMAIL -e UNITY_PASSWORD -e BUILD_METHOD -v "$GITHUB_WORKSPACE:/work" -w /work "$UNITY_IMAGE" bash Tools/ci/build_windows.sh
+          docker run --rm --init -e UNITY_EMAIL -e UNITY_PASSWORD -e IMPORT_WORLD -v "$GITHUB_WORKSPACE:/work" -w /work "$UNITY_IMAGE" bash Tools/ci/build_windows.sh
       # Saved even when the run fails or is stopped, so the work done so far is not repeated next time.
       - uses: actions/cache/save@v4
         if: always() && steps.library.outputs.cache-hit != 'true'
@@ -101,6 +101,10 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: build-log
-          path: build.log
+          name: build-logs
+          path: |
+            import.log
+            tests.log
+            test-results.xml
+            build.log
           if-no-files-found: ignore

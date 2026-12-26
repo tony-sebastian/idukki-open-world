@@ -7,8 +7,8 @@ What the owner has asked for and is not built yet, in the order it will be done.
 3. Driver's seat: steering wheel (on the right, decision 0003) that turns with input, dashboard, later hands.
 4. Get out of the vehicle and walk: realistic human model and walk animation, enter and exit, first and third person.
 5. HUD: minimap bottom-left (roads, water, heading, places from world data) and health (crashes, falls).
-6. Automated tests run on GitHub before every build; a failed test stops the build (decision 0003). Four kinds: world
-   rules, code tests, play tests, picture check.
+6. Tests: code tests and world-rule tests are built and gate the GitHub build. Still to do: play tests (the jeep
+   drives and stays on the ground) and the picture check (screenshots compared with approved ones).
 7. Driving physics and sound, researched: suspension, tyres, gears, engine braking, weight transfer, engine and tyre audio.
 8. Auto rickshaws (drivable) and an auto stand at every town junction.
 9. Town junctions that differ from place to place: tea shop, stationery shop, barber, bakery, signboards. Places named by

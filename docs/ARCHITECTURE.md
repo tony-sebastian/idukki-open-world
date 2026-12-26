@@ -22,6 +22,7 @@ World data is engine-neutral on purpose: another engine can read the same height
     `SkyAndLighting`, `VegetationFactory`, `BuildingFactory`, `VehicleFactory`
   - `Art/AssetImportRules` (import settings by file name), `MaterialLibrary`, `MeshBuilder`
   - `Build/BuildScript` (one method per platform), `Build/PreviewCapture`
+- `Assets/_Project/Tests/Editor` (assembly `Idukki.Tests.Editor`): EditMode tests for the carving code and the world rules
 - `Assets/_Project/Generated/<Region>` and the region scene: output of the importer. Not in git, never edited
   by hand; re-run the importer. Hand-placed content will live in separate authored scenes loaded on top.
 - `Assets/_Project/Scenes`, `Prefabs`, `Art`, `Audio`: authored content. `Art/ThirdParty/<Source>/` holds downloaded

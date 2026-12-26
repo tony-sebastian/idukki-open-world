@@ -6,7 +6,7 @@ namespace Idukki.Editor.World
     public sealed class HeightField
     {
         public readonly float[,] H; public readonly int Res; public readonly float SizeX, SizeZ, Cx, Cz;
-        float[,] _dist, _target, _flat, _fall;
+        float[,] _dist, _target, _flat, _fall; int[,] _group;
 
         public HeightField(float[,] h, float sizeX, float sizeZ) { H = h; Res = h.GetLength(0); SizeX = sizeX; SizeZ = sizeZ; Cx = sizeX / (Res - 1); Cz = sizeZ / (Res - 1); }
 
@@ -30,12 +30,16 @@ namespace Idukki.Editor.World
 
         public void BeginCarve()
         {
-            _dist = new float[Res, Res]; _target = new float[Res, Res]; _flat = new float[Res, Res]; _fall = new float[Res, Res];
+            _dist = new float[Res, Res]; _target = new float[Res, Res]; _flat = new float[Res, Res]; _fall = new float[Res, Res]; _group = new int[Res, Res];
             for (int z = 0; z < Res; z++) for (int x = 0; x < Res; x++) _dist[z, x] = float.MaxValue;
         }
 
-        /// <summary>Cells within flat metres of p take the target height; the change fades out over the next falloff metres.</summary>
-        public void Stamp(Vector2 p, float target, float flat, float falloff)
+        /// <summary>
+        /// Cells within flat metres of p take the target height; the change fades out over the next falloff metres. Normally the nearest
+        /// stamp decides a cell. Stamps can carry a group (one per road, say): where the flat zones of two different groups overlap, the
+        /// lower target wins, so ground shaped for one road never stands on another road beside it.
+        /// </summary>
+        public void Stamp(Vector2 p, float target, float flat, float falloff, int group = 0)
         {
             float outer = flat + falloff;
             int x0 = Mathf.Max(0, Mathf.FloorToInt((p.x - outer) / Cx)), x1 = Mathf.Min(Res - 1, Mathf.CeilToInt((p.x + outer) / Cx));
@@ -43,7 +47,14 @@ namespace Idukki.Editor.World
             for (int z = z0; z <= z1; z++) for (int x = x0; x <= x1; x++)
             {
                 float dx = x * Cx - p.x, dz = z * Cz - p.y, d = Mathf.Sqrt(dx * dx + dz * dz);
-                if (d < outer && d < _dist[z, x]) { _dist[z, x] = d; _target[z, x] = target; _flat[z, x] = flat; _fall[z, x] = falloff; }
+                if (d >= outer) continue;
+                bool take = d < _dist[z, x];
+                if (_dist[z, x] != float.MaxValue && group != 0 && _group[z, x] != 0 && group != _group[z, x])
+                {
+                    bool inFlat = d <= flat, otherInFlat = _dist[z, x] <= _flat[z, x];
+                    if (inFlat && otherInFlat) take = target < _target[z, x]; else if (inFlat != otherInFlat) take = inFlat;
+                }
+                if (take) { _dist[z, x] = d; _target[z, x] = target; _flat[z, x] = flat; _fall[z, x] = falloff; _group[z, x] = group; }
             }
         }
 

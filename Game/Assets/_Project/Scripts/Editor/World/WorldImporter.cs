@@ -23,6 +23,7 @@ namespace Idukki.Editor.World
     {
         const string Gen = "Assets/_Project/Generated";
         const float RoadBed = 0.12f;      // terrain sits this far under the road surface
+        const int JunctionGroup = 1000000;   // carve groups: roads are 1..n, junctions start here
         const float BackdropDrop = 1.5f;  // the low-detail surrounding terrain is lowered slightly so it never fights the detailed one
 
         [MenuItem("Idukki/World/Import Perinjamkutty")]
@@ -69,8 +70,8 @@ namespace Idukki.Editor.World
             float[,] waterDist = hf.Dist, waterFlat = hf.Flat;
             hf.BeginCarve();
             foreach (Run r in roads)
-                for (int i = 0; i < r.Count; i++) if (r.Inside[i]) { roadNear.Stamp(r.P[i], 80f); if (!r.Way.bridge) hf.Stamp(r.P[i], r.H[i] - RoadBed, r.Way.width * 0.5f + 0.9f, 4.5f); }
-            foreach (Junction j in junctions) hf.Stamp(j.P, j.H - RoadBed, j.Width * 0.62f + 0.9f, 4.5f);
+                for (int i = 0; i < r.Count; i++) if (r.Inside[i]) { roadNear.Stamp(r.P[i], 80f); if (!r.Way.bridge) hf.Stamp(r.P[i], r.H[i] - RoadBed, r.Way.width * 0.5f + 0.9f, 4.5f, roads.IndexOf(r) + 1); }
+            foreach (Junction j in junctions) hf.Stamp(j.P, j.H - RoadBed, j.Width * 0.62f + 0.9f, 4.5f, JunctionGroup + junctions.IndexOf(j));
             hf.EndCarve(false);
             float[,] roadDist = hf.Dist, roadFlat = hf.Flat;
 
@@ -83,6 +84,14 @@ namespace Idukki.Editor.World
             for (int z = 0; z < res; z++) for (int x = 0; x < res; x++)       // a building pad must never bury or undercut a road
                 if (roadDist[z, x] != float.MaxValue && roadDist[z, x] < roadFlat[z, x] + 0.6f) padDist[z, x] = float.MaxValue;
             hf.EndCarve(false);
+
+            // Last word on the ground: nothing may stand on a road. Whatever banks, pads or a neighbouring road left there is cut down
+            // to just below the road surface, across its width. (Checked by the WorldRules tests.)
+            hf.BeginCarve();
+            foreach (Run r in roads)
+                for (int i = 0; i < r.Count; i++) if (r.Inside[i]) hf.Stamp(r.P[i], r.H[i] - RoadBed, r.Way.width * 0.5f + 0.4f, 2.2f, roads.IndexOf(r) + 1);      // bridges too: this pass only ever lowers ground
+            foreach (Junction j in junctions) hf.Stamp(j.P, j.H - RoadBed, j.Width * 0.62f + 0.4f, 2.2f, JunctionGroup + junctions.IndexOf(j));
+            hf.EndCarve(true);
 
             // ------------------------------------------------------------ terrain
             float range = data.maxHeight - data.minHeight;

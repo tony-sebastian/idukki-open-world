@@ -1,0 +1,119 @@
+using System.Linq;
+using Idukki.Editor.Build;
+using Idukki.Vehicles;
+using Idukki.World;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+namespace Idukki.Tests
+{
+    /// <summary>
+    /// The rules the generated world must obey (project skill, "The world must obey physics"), checked on the scene the importer wrote.
+    /// Run the world importer first; without a generated scene these tests fail, because a build would fail too.
+    /// </summary>
+    public sealed class WorldRulesTests
+    {
+        Terrain _terrain;
+
+        [OneTimeSetUp] public void OpenGeneratedScene()
+        {
+            Assert.IsNotEmpty(EditorBuildSettings.scenes, "No scene in the build list: run Idukki > World > Import Perinjamkutty first.");
+            EditorSceneManager.OpenScene(EditorBuildSettings.scenes[0].path);
+            _terrain = Object.FindObjectsByType<Terrain>(FindObjectsSortMode.None).First(t => t.name == "Terrain");
+        }
+
+        float GroundAt(Vector3 p) => _terrain.SampleHeight(p) + _terrain.transform.position.y;
+
+        static Vector3[] WorldVertices(MeshFilter mf) => mf.sharedMesh.vertices.Select(v => mf.transform.TransformPoint(v)).ToArray();
+
+        [Test] public void WaterNeverFlowsUphill()
+        {
+            foreach (MeshFilter mf in GameObject.Find("Water").GetComponentsInChildren<MeshFilter>())
+            {
+                Vector3[] v = WorldVertices(mf);        // a ribbon: vertex pairs from the high end to the low end
+                for (int i = 2; i < v.Length; i += 2) Assert.LessOrEqual(v[i].y, v[i - 2].y + 0.002f, $"{mf.name} rises at vertex {i}");
+            }
+        }
+
+        [Test] public void WaterSurfaceIsLevelAcrossItsWidth()
+        {
+            foreach (MeshFilter mf in GameObject.Find("Water").GetComponentsInChildren<MeshFilter>())
+            {
+                Vector3[] v = WorldVertices(mf); for (int i = 0; i + 1 < v.Length; i += 2) Assert.AreEqual(v[i].y, v[i + 1].y, 0.002f, $"{mf.name} tilts sideways at vertex {i}");
+            }
+        }
+
+        [Test] public void RoadsSitOnTheGround()
+        {
+            int points = 0, floating = 0; float deepest = 0f; string where = "";
+            foreach (MeshFilter mf in GameObject.Find("Roads").GetComponentsInChildren<MeshFilter>())
+            {
+                if (mf.name == "Junction") continue;
+                Vector3[] v = WorldVertices(mf);
+                for (int i = 0; i + 1 < v.Length; i += 2)
+                {
+                    Vector3 centre = (v[i] + v[i + 1]) * 0.5f; float gap = centre.y - GroundAt(centre); points++;
+                    if (gap > 0.6f) floating++;                     // bridges are allowed to be above the ground, so this is counted, not forbidden
+                    if (gap < deepest) { deepest = gap; where = $"{mf.name} at {centre}"; }
+                }
+            }
+            Assert.Greater(points, 1000, "Too few road points: the road network is missing.");
+            Assert.Less(floating / (float)points, 0.03f, "More than 3% of road points are above the ground.");
+            Assert.Greater(deepest, -0.35f, "A road is buried under the terrain: " + where);
+        }
+
+        [Test] public void RoadsHaveALevelCrossSection()
+        {
+            foreach (MeshFilter mf in GameObject.Find("Roads").GetComponentsInChildren<MeshFilter>())
+            {
+                if (mf.name == "Junction") continue;
+                Vector3[] v = WorldVertices(mf); for (int i = 0; i + 1 < v.Length; i += 2) Assert.AreEqual(v[i].y, v[i + 1].y, 0.002f, $"{mf.name} is banked at vertex {i}");
+            }
+        }
+
+        [Test] public void BuildingsStandOnLevelGround()
+        {
+            Transform root = GameObject.Find("Buildings (procedural placement)").transform; Assert.Greater(root.childCount, 20);
+            foreach (Transform b in root)
+            {
+                float min = float.MaxValue, max = float.MinValue;
+                foreach (Vector3 o in new[] { new Vector3(2.5f, 0, 2.5f), new Vector3(-2.5f, 0, 2.5f), new Vector3(2.5f, 0, -2.5f), new Vector3(-2.5f, 0, -2.5f) })
+                { float g = GroundAt(b.position + o); min = Mathf.Min(min, g); max = Mathf.Max(max, g); }
+                Assert.Less(max - min, 0.6f, $"{b.name} at {b.position} stands on a slope");
+            }
+        }
+
+        [Test] public void TheJeepStartsOnARoad()
+        {
+            Transform jeep = Object.FindFirstObjectByType<VehicleController>().transform; Transform roads = GameObject.Find("Roads").transform;
+            Physics.SyncTransforms();
+            RaycastHit[] hits = Physics.RaycastAll(jeep.position + Vector3.up * 5f, Vector3.down, 30f);
+            Assert.IsTrue(hits.Any(h => h.collider.transform.IsChildOf(roads)), "There is no road under the jeep's starting point.");
+        }
+
+        [Test] public void TerrainsStayWithinTheGroundLayerLimit()
+        {
+            foreach (Terrain t in Object.FindObjectsByType<Terrain>(FindObjectsSortMode.None))
+                Assert.LessOrEqual(t.terrainData.terrainLayers.Length, ShaderStripping.MaxTerrainLayers, t.name);
+        }
+
+        [Test] public void NoTreeGrowsOnARoad()
+        {
+            Transform roads = GameObject.Find("Roads").transform; TerrainData td = _terrain.terrainData; TreeInstance[] trees = td.treeInstances; Physics.SyncTransforms();
+            Assert.Greater(trees.Length, 50000, "The forest is missing.");
+            for (int i = 0; i < trees.Length; i += 37)          // a sample of about 5,000 plants
+            {
+                Vector3 p = Vector3.Scale(trees[i].position, td.size) + _terrain.transform.position; p.y = GroundAt(p);
+                if (Physics.Raycast(p + Vector3.up * 3f, Vector3.down, out RaycastHit hit, 4f)) Assert.IsFalse(hit.collider.transform.IsChildOf(roads), $"A plant grows on the road at {p}");
+            }
+        }
+
+        [Test] public void TheSceneHasWhatTheGameNeeds()
+        {
+            Assert.IsNotNull(Camera.main, "main camera"); Assert.IsNotNull(Object.FindFirstObjectByType<VehicleController>(), "vehicle");
+            Assert.IsNotNull(Object.FindFirstObjectByType<EnvironmentLighting>(), "sky light"); Assert.IsNotNull(RenderSettings.sun, "sun");
+        }
+    }
+}
