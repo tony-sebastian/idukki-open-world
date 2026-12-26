@@ -51,8 +51,14 @@ namespace Idukki.Editor.World
             var original = (float[,])hf.H.Clone();
 
             var roads = new List<Run>(); foreach (Way w in data.roads) { Run r = RoadNetwork.Resample(w, hf); RoadNetwork.Smooth(r, 15, 2); roads.Add(r); }
-            List<Junction> junctions = RoadNetwork.JoinAtJunctions(roads);
             var waters = new List<Run>(); foreach (Way w in data.waterways) { Run r = RoadNetwork.Resample(w, hf); RoadNetwork.MakeFlowDownhill(r); waters.Add(r); }
+            // Where a road passes over water it becomes a bridge: the deck is lifted clear of the water, no ground is built under it, and
+            // a deck, parapets, abutments and piers are added. Decks are raised before and after junction pinning, which can pull them down.
+            List<Crossing> crossings = RoadNetwork.FindCrossings(roads, waters, w => BedHalf(w) + BankReach(w));
+            RoadNetwork.RaiseDecks(roads, crossings);
+            List<Junction> junctions = RoadNetwork.JoinAtJunctions(roads);
+            RoadNetwork.RaiseDecks(roads, crossings);
+            bool[][] overWater = RoadNetwork.OverWater(roads, crossings);
 
             var waterNear = new ProximityGrid(hf.SizeX, hf.SizeZ); var roadNear = new ProximityGrid(hf.SizeX, hf.SizeZ); var houseNear = new ProximityGrid(hf.SizeX, hf.SizeZ);
             // Water: first a low bank on both sides (raise only), so a stream that crosses a slope is held in by ground and never hangs in the air,
@@ -70,7 +76,7 @@ namespace Idukki.Editor.World
             float[,] waterDist = hf.Dist, waterFlat = hf.Flat;
             hf.BeginCarve();
             foreach (Run r in roads)
-                for (int i = 0; i < r.Count; i++) if (r.Inside[i]) { roadNear.Stamp(r.P[i], 80f); if (!r.Way.bridge) hf.Stamp(r.P[i], r.H[i] - RoadBed, r.Way.width * 0.5f + 0.9f, 4.5f, roads.IndexOf(r) + 1); }
+                for (int i = 0; i < r.Count; i++) if (r.Inside[i]) { roadNear.Stamp(r.P[i], 80f); if (!overWater[roads.IndexOf(r)][i]) hf.Stamp(r.P[i], r.H[i] - RoadBed, r.Way.width * 0.5f + 0.9f, 4.5f, roads.IndexOf(r) + 1); }
             foreach (Junction j in junctions) hf.Stamp(j.P, j.H - RoadBed, j.Width * 0.62f + 0.9f, 4.5f, JunctionGroup + junctions.IndexOf(j));
             hf.EndCarve(false);
             float[,] roadDist = hf.Dist, roadFlat = hf.Flat;
@@ -89,9 +95,20 @@ namespace Idukki.Editor.World
             // to just below the road surface, across its width. (Checked by the WorldRules tests.)
             hf.BeginCarve();
             foreach (Run r in roads)
-                for (int i = 0; i < r.Count; i++) if (r.Inside[i]) hf.Stamp(r.P[i], r.H[i] - RoadBed, r.Way.width * 0.5f + 0.4f, 2.2f, roads.IndexOf(r) + 1);      // bridges too: this pass only ever lowers ground
+                for (int i = 0; i < r.Count; i++) if (r.Inside[i] && !overWater[roads.IndexOf(r)][i]) hf.Stamp(r.P[i], r.H[i] - RoadBed, r.Way.width * 0.5f + 0.4f, 2.2f, roads.IndexOf(r) + 1);
             foreach (Junction j in junctions) hf.Stamp(j.P, j.H - RoadBed, j.Width * 0.62f + 0.4f, 2.2f, JunctionGroup + junctions.IndexOf(j));
+            // Under a bridge the ground is left alone, except where it would poke through the deck: that is cut to below the slab.
+            foreach (Crossing c in crossings)
+                for (int i = c.Start; i <= c.End; i++) hf.Stamp(roads[c.Run].P[i], roads[c.Run].H[i] - 0.75f, roads[c.Run].Way.width * 0.5f + 0.6f, 2.2f, c.Run + 1);
             hf.EndCarve(true);
+
+            // A building needs level ground under it. Where the last cuts took a bite out of a pad, that site is given up.
+            sites.RemoveAll(s =>
+            {
+                float lo = float.MaxValue, hi = float.MinValue;
+                foreach (var o in new[] { new Vector2(2.5f, 2.5f), new Vector2(-2.5f, 2.5f), new Vector2(2.5f, -2.5f), new Vector2(-2.5f, -2.5f) }) { float g = hf.Sample(s.P + o); lo = Mathf.Min(lo, g); hi = Mathf.Max(hi, g); }
+                return hi - lo > 0.45f;
+            });
 
             // ------------------------------------------------------------ terrain
             float range = data.maxHeight - data.minHeight;
@@ -128,6 +145,12 @@ namespace Idukki.Editor.World
             foreach (Junction j in junctions) Spawn(roadsRoot, "Junction", RoadNetwork.Disc(j, 0.012f), asphalt, true);
             var waterRoot = new GameObject("Water").transform;
             foreach (Run r in waters) foreach (var (a, b) in RoadNetwork.InsideSpans(r)) Spawn(waterRoot, string.IsNullOrEmpty(r.Way.name) ? r.Way.cls + " " + r.Way.id : r.Way.name, RoadNetwork.Ribbon(r, a, b, 2f * (BedHalf(r) + BankReach(r)), 0f), water, false);
+            var bridgesRoot = new GameObject("Bridges").transform; Material concrete = MaterialLibrary.Pbr("M_Bridge_Concrete", "WornConcrete", 2.5f, new Color(0.86f, 0.85f, 0.82f));
+            foreach (Crossing c in crossings)
+            {
+                GameObject bridge = Spawn(bridgesRoot, (c.River ? "Bridge " : "Culvert ") + roads[c.Run].Way.id, RoadNetwork.Bridge(roads[c.Run], c, hf), concrete, true);
+                bridge.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.On;
+            }
 
             // ------------------------------------------------------------ buildings, places, vegetation, backdrop
             var buildingsRoot = new GameObject("Buildings (procedural placement)").transform; foreach (var s in sites) BuildingFactory.Create(s, buildingsRoot);

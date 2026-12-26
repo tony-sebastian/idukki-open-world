@@ -93,6 +93,20 @@ namespace Idukki.Editor.Build
                 Rel(new Vector3(-3.4f, 1.1f, 5.5f), new Vector3(0, 0.7f, 0), 50f); Rel(new Vector3(4.2f, 1.5f, -4.5f), new Vector3(0, 0.8f, 0.5f), 50f);
                 Rel(new Vector3(-40f, 60f, -120f), new Vector3(0, 0, 160f), 55f); Rel(new Vector3(60f, 260f, -420f), new Vector3(0, 0, 300f), 50f);
 
+                // The largest crossings, seen from beside the stream.
+                GameObject bridgesRoot = GameObject.Find("Bridges");
+                if (bridgesRoot)
+                {
+                    var spans = new System.Collections.Generic.List<Bounds>(); foreach (Transform b in bridgesRoot.transform) spans.Add(b.GetComponent<MeshRenderer>().bounds);
+                    spans.Sort((x, y) => y.size.sqrMagnitude.CompareTo(x.size.sqrMagnitude));
+                    for (int i = 0; i < Mathf.Min(4, spans.Count); i++)
+                    {
+                        Bounds s = spans[i]; Vector3 across = s.size.x > s.size.z ? Vector3.forward : Vector3.right; float back = Mathf.Max(s.size.x, s.size.z) * 0.9f + 7f;
+                        Vector3 eye = s.center + across * back; eye.y = Mathf.Max(s.max.y + 1.5f, Ground.Height(eye, s.max.y) + 1.7f);
+                        views.Add((eye, s.center, 55f));
+                    }
+                }
+
                 // Eye-level points on the roads, nearest first, taking one every so often so they spread out from the start.
                 var points = new System.Collections.Generic.List<(Vector3 p, Vector3 fwd)>();
                 foreach (MeshFilter mf in GameObject.Find("Roads").GetComponentsInChildren<MeshFilter>())
@@ -108,7 +122,7 @@ namespace Idukki.Editor.Build
                 Vector3 last = car.position; int taken = 0; float spacing = 70f;
                 foreach (var pt in points)
                 {
-                    if (taken >= 14) break;
+                    if (views.Count >= 20) break;
                     bool far = true; foreach (var v in views) if ((v.pos - pt.p).sqrMagnitude < spacing * spacing) { far = false; break; }
                     if (!far || (pt.p - car.position).magnitude < 25f) continue;
                     Vector3 fwd = taken % 2 == 0 ? pt.fwd : -pt.fwd, left = Vector3.Cross(fwd, Vector3.up);

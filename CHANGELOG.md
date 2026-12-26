@@ -35,9 +35,13 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 - Mouse (and right stick) camera: orbits the vehicle in third person, turns the driver's head in first person, the
   pointer is captured while driving, the camera settles back behind the vehicle when left alone, and it is pulled in
   front of anything between it and the vehicle.
+- Real water crossings: wherever a road passes over a river or stream (found from the map geometry, 14 in the playable
+  area) the deck is lifted clear of the water with gentle approaches, the channel stays open underneath, and a concrete
+  deck slab, parapets, abutments and (on river spans) piers are built, with collision. Stream crossings are culvert
+  bridges with lower parapets. Tests check that every crossing has a bridge, an open channel and a deck above the water.
 - Automated tests (`Game/Assets/_Project/Tests/Editor`, Unity Test Framework): terrain carving code, and the rules the
   generated world must obey (water never uphill and level across, roads on the ground and level across, buildings on
-  level ground, the jeep starts on a road, no plant on a road, ground-layer limit). The GitHub build runs them after
+  level ground, the jeep starts on a road, no plant on a road, ground-layer limit). Eighteen tests in all. The GitHub build runs them after
   the world import and builds no game if one fails (decision 0003).
 - `Idukki > Build > Capture Tour`: twenty review screenshots around the start.
 - God mode flies on three independent axes with no ceiling: mouse look without holding a button, straight up and down

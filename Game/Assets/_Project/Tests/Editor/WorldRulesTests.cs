@@ -110,6 +110,30 @@ namespace Idukki.Tests
             }
         }
 
+        [Test] public void RoadsCrossWaterOnBridges()
+        {
+            Transform bridges = GameObject.Find("Bridges").transform; Assert.GreaterOrEqual(bridges.childCount, 8, "Most water crossings have no bridge.");
+            foreach (Transform b in bridges)
+            {
+                Bounds bounds = b.GetComponent<MeshRenderer>().bounds; float lowest = float.MaxValue;        // somewhere under the deck there must be a channel
+                for (int ix = 0; ix <= 8; ix++) for (int iz = 0; iz <= 8; iz++)
+                    lowest = Mathf.Min(lowest, GroundAt(new Vector3(Mathf.Lerp(bounds.min.x, bounds.max.x, ix / 8f), 0f, Mathf.Lerp(bounds.min.z, bounds.max.z, iz / 8f))));
+                Assert.Less(lowest, bounds.max.y - 1.5f, $"{b.name}: the channel under the deck is filled in");
+            }
+        }
+
+        [Test] public void BridgeDecksStandClearOfTheWater()
+        {
+            MeshFilter[] water = GameObject.Find("Water").GetComponentsInChildren<MeshFilter>();
+            foreach (Transform b in GameObject.Find("Bridges").transform)
+            {
+                Bounds bounds = b.GetComponent<MeshRenderer>().bounds; float nearest = float.MaxValue, level = 0f;
+                foreach (MeshFilter mf in water) foreach (Vector3 p in WorldVertices(mf))
+                { float d = (new Vector2(p.x, p.z) - new Vector2(bounds.center.x, bounds.center.z)).sqrMagnitude; if (d < nearest) { nearest = d; level = p.y; } }
+                Assert.Greater(bounds.max.y - level, 1.2f, $"{b.name}: the deck is in the water");
+            }
+        }
+
         [Test] public void TheSceneHasWhatTheGameNeeds()
         {
             Assert.IsNotNull(Camera.main, "main camera"); Assert.IsNotNull(Object.FindFirstObjectByType<VehicleController>(), "vehicle");

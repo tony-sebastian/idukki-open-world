@@ -190,6 +190,9 @@ comparing `Builds/Previews` before and after (they must match) and by a `-idukki
   to a running minimum, then a bed is carved below it. Still water is level. In this region the river runs from
   Melechinnar through Perinjamkutty towards Murickassery.
 - Roads sit on the ground, have a level cross-section and a smooth height profile; nothing floats or is buried.
+- A road never dams water. Where it passes over a river or stream it is a bridge: deck clear of the water, channel
+  open underneath, deck slab, parapets, abutments, piers on long spans. Crossings are found from geometry
+  (`RoadNetwork.FindCrossings`), not from map tags, because most small ones are untagged.
 - Buildings stand on level ground with their base below the surface, never hanging over a slope.
 - Vehicles have real mass, suspension travel and tyre grip; tune with real numbers, not feel alone.
 - When local knowledge from the owner contradicts the data (a flow direction, a road that does not exist),

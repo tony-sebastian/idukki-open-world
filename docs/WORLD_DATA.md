@@ -50,11 +50,12 @@ What it does, in order:
 1. Sky, sun, sky light, post-processing (`SkyAndLighting`); vegetation prefabs with LODs and billboards (`VegetationFactory`).
 2. Adds fine relief to the 30 m elevation. Orders every waterway from its high end to its low end and clamps the
    water level so it never rises downstream; raises a low bank beside it, then cuts the channel.
-3. Resamples each road every 2 m, smooths its height profile, pins all roads at a junction to one height, and
-   carves the terrain just below the road surface (`RoadNetwork`, `HeightField`).
+3. Resamples each road every 2 m, smooths its height profile, finds where roads pass over water and lifts those
+   stretches into bridge decks, pins all roads at a junction to one height, and carves the terrain just below the road
+   surface everywhere except under a bridge (`RoadNetwork`, `HeightField`). A last pass cuts down anything standing on a road.
 4. Chooses building sites along roads near the hamlet and levels a pad for each (`BuildingFactory`). These
    positions are generated: OpenStreetMap has 3 building footprints in this area.
-5. Paints four ground layers by land cover, slope, road and water distance, mixed by noise; builds road, junction
+5. Builds a bridge or culvert at every crossing. Paints four ground layers by land cover, slope, road and water distance, mixed by noise; builds road, junction
    and water meshes; plants trees from land cover and grass as terrain detail; adds the backdrop terrain.
 6. Spawns the jeep on the widest road near the hamlet and saves the scene.
 
