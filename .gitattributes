@@ -12,3 +12,6 @@
 *.glb binary
 *.wav binary
 *.ogg binary
+# Importer output can be binary: never normalise line endings
+Game/Assets/_Project/Generated/**/*.asset binary
+*.terrainlayer text eol=lf
