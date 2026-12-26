@@ -8,6 +8,9 @@ on:
     branches: [main]
     paths-ignore: ['**.md', 'docs/**', '.claude/**']      # documentation changes do not need a new game build
   workflow_dispatch:
+# The workflow only reads the repository; it cannot push, tag or change anything in it.
+permissions:
+  contents: read
 concurrency:
   group: build-windows      # one build at a time, and the newest push wins: a new run stops the one in progress
   cancel-in-progress: true
