@@ -20,7 +20,7 @@ Open-world game set in the real hills of Idukki, Kerala. Owner: Tony Sebastian. 
 | `Game/` | Unity project, editor `6000.3.31f1`, URP, Input System |
 | `Game/Assets/_Project/Scripts/Runtime` | game code, namespace `Idukki.*`, by feature |
 | `Game/Assets/_Project/Scripts/Editor` | importer, build and preview tools |
-| `Game/Assets/_Project/Generated/<Region>` | importer output - never hand-edit |
+| `Game/Assets/_Project/Generated/<Region>` | importer output - not in git, never hand-edit; run the importer after cloning |
 | `WorldData/<region>` | heightmap + `world.json` (engine-neutral) |
 | `Tools/geo/build_world_data.py` | builds `WorldData` from Copernicus DEM + OpenStreetMap |
 | `docs/standards/` | CODING, ART, AUDIO, GIT - binding for people and agents |
@@ -73,7 +73,9 @@ Only one Unity process may have the project open at a time.
 The workspace has 2 CPU cores and no GPU: imports take 1-3 minutes, the first Windows build much longer.
 
 ## World pipeline in one paragraph
-`Tools/geo/build_world_data.py` resamples the Copernicus 30 m elevation to a 1025 x 1025 16-bit heightmap and
+The home region `perinjamkutty` is 11.0 km x 10.5 km and covers Perinjamkutty, Melechinnar, Manjappara, Karithodu,
+Kailasam, Ponnamala, Parathodu, Panickankudy and Mullarikudy. `Tools/geo/build_world_data.py` resamples the
+Copernicus 30 m elevation to a 2049 x 2049 16-bit heightmap and
 converts OpenStreetMap ways to local metres (origin south-west, +X east, +Z north). `WorldImporter` reads that,
 resamples roads every 2 m, smooths each road's height profile, carves the terrain 0.30 m below the road
 surface, builds road meshes with colliders, lays water ribbons, puts placeholder buildings on OSM footprints,
@@ -106,9 +108,14 @@ and formats: `docs/WORLD_DATA.md`. To add a region, follow "Adding a region" the
 - Ask before: accepting terms, spending money, publishing anything, adding a paid tool. He does not pay for tools.
 - When something he asks for breaks a rule above (for example using Google map data), say so and offer the open alternative.
 
+## Decided direction (full record: `docs/decisions/0002-direction-from-owner.md`)
+- Present day. Malayalam speech with English subtitles. Realistic, never cartoonish.
+- Driving must feel real before anything else is added: physics, camera, first-person (`V`) and third-person views.
+- Art: CC0 libraries now, friends' Blender models later, agent-built Blender models allowed; all to the art standard.
+- Google Maps and Street View are a visual reference only. Nothing is extracted, measured or stored from them.
+- Build detailed from the start: do not ship a crude version of a feature and call it done.
+
 ## Open decisions (ask the owner, then record the answer in `docs/decisions/`)
 - Game title, and whether the repository will be public and under which licence.
 - Player character and story premise; first three missions.
-- Art source: who models (owner's friends, CC0 libraries, both) and the target realism.
-- Spoken language (Malayalam with English subtitles, or English) and sign text language.
-- Time period shown (present day or a past decade).
+- Git LFS for art and audio once real assets arrive.

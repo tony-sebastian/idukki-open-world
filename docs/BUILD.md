@@ -1,6 +1,7 @@
 # Build and release
 
 ## Local
+Run the world importer once before the first build (see WORLD_DATA); the build needs the generated scene.
 - Editor menu: `Idukki > Build > Windows 64-bit` or `Linux 64-bit`. Output: `Builds/<Platform>/`.
 - Headless:
 ```
@@ -17,7 +18,7 @@ LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a Unity -batchmode -force-glcore -projectPath 
 Writes `Builds/Previews/preview_*.png`.
 
 ## Continuous integration
-`.github/workflows/build.yml` builds Windows on demand (Actions tab, "Run workflow"). It needs three
+`.github/workflows/build.yml` runs the world importer and then builds Windows on demand (Actions tab, "Run workflow"). It needs three
 repository secrets, entered by the repository owner: `UNITY_EMAIL`, `UNITY_PASSWORD`, `UNITY_LICENSE`.
 Until they are set the workflow is manual-only and will fail at the licence step. Unity Personal activation
 on hosted runners changes often; if it fails, check the GameCI activation guide before changing the workflow.

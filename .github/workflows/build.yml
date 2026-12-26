@@ -22,6 +22,7 @@ jobs:
           unityVersion: 6000.3.31f1
           targetPlatform: StandaloneWindows64
           buildName: IdukkiOpenWorld
+          buildMethod: Idukki.Editor.Build.BuildScript.ImportAndBuildWindows
       - uses: actions/upload-artifact@v4
         with:
           name: IdukkiOpenWorld-Windows

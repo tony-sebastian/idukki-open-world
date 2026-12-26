@@ -5,6 +5,19 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 
 ## [Unreleased]
 
+### Added
+- First-person driver view and an improved third-person chase view (`V` to switch): follows the direction of
+  travel, looks into the road ahead and widens the field of view with speed.
+- Owner's direction recorded in `docs/decisions/0002-direction-from-owner.md`.
+
+### Changed
+- Home region widened to 11.0 km x 10.5 km (bbox `9.853,77.022,9.948,77.122`), now covering Perinjamkutty,
+  Melechinnar, Manjappara, Karithodu, Kailasam, Ponnamala, Parathodu, Panickankudy and Mullarikudy:
+  811 roads, 455 waterways, 384 building footprints. Heightmap is now 2049 x 2049.
+- `build_world_data.py` accepts several OpenStreetMap extracts and merges them.
+- Importer output (terrain, meshes, scene, placeholder prefab) is no longer committed; it is rebuilt from
+  `WorldData` by the importer.
+
 ## [0.1.0] - 2026-12-26 - "Real Ground"
 
 ### Added

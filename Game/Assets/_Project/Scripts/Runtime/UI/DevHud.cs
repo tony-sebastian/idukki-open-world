@@ -35,7 +35,7 @@ namespace Idukki.UI
             _small ??= new GUIStyle(GUI.skin.label) { fontSize = 15, normal = { textColor = Color.white } };
             GUI.Label(new Rect(20, 14, 900, 32), Mathf.RoundToInt(_vehicle.SpeedKmh) + " km/h    " + Mathf.RoundToInt(_vehicle.transform.position.y + _seaLevelOffset) + " m above sea level", _big);
             GUI.Label(new Rect(20, 46, 900, 26), "Near: " + _nearest, _small);
-            GUI.Label(new Rect(20, 70, 1500, 26), "W/S drive   A/D steer   Space brake   R recover   F1 god mode (WASD fly, Q/E down/up, right mouse look, Shift fast, T drop jeep here)   Esc quit", _small);
+            GUI.Label(new Rect(20, 70, 1500, 26), "W/S drive   A/D steer   Space brake   R recover   V first/third person   F1 god mode (WASD fly, Q/E down/up, right mouse look, Shift fast, T drop jeep here)   Esc quit", _small);
         }
     }
 }

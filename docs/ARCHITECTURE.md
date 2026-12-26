@@ -10,14 +10,15 @@ World data is engine-neutral on purpose: another engine can read the same height
 ## Unity project (`Game/`)
 - `Assets/_Project/Scripts/Runtime` (assembly `Idukki.Runtime`): game code, by feature folder
   - `Vehicles/` `VehicleController` (physics), `VehicleInput` (the only class that reads devices)
-  - `Cameras/` `FollowCamera`
+  - `Cameras/` `FollowCamera` (third-person chase and first-person driver views)
   - `World/` `WorldPlace` (named real locations)
   - `UI/` `DevHud` (temporary overlay)
   - `DevTools/` `GodMode`
 - `Assets/_Project/Scripts/Editor` (assembly `Idukki.Editor`): tools that never ship
   - `World/WorldImporter` builds a region scene from `WorldData`; `VehiclePlaceholderFactory`
   - `Build/BuildScript` (one method per platform), `Build/PreviewCapture`
-- `Assets/_Project/Generated/<Region>`: output of the importer. Never edit by hand; re-run the importer.
+- `Assets/_Project/Generated/<Region>` and the region scene: output of the importer. Not in git, never edited
+  by hand; re-run the importer. Hand-placed content will live in separate authored scenes loaded on top.
 - `Assets/_Project/Scenes`, `Prefabs`, `Art`, `Audio`: authored content.
 - `Assets/Settings`: URP assets. `PC_RPAsset` and `Mobile_RPAsset` are the quality tiers.
 

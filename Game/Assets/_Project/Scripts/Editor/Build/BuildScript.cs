@@ -13,6 +13,9 @@ namespace Idukki.Editor.Build
         [MenuItem("Idukki/Build/Windows 64-bit")]
         public static void BuildWindows() => Build(BuildTarget.StandaloneWindows64, "Windows", "IdukkiOpenWorld.exe");
 
+        /// <summary>CI entry point: rebuild the world from WorldData, then build Windows.</summary>
+        public static void ImportAndBuildWindows() { World.WorldImporter.Import("perinjamkutty", "Perinjamkutty"); BuildWindows(); }
+
         [MenuItem("Idukki/Build/Linux 64-bit")]
         public static void BuildLinux() => Build(BuildTarget.StandaloneLinux64, "Linux", "IdukkiOpenWorld.x86_64");
 

@@ -21,7 +21,7 @@ namespace Idukki.Editor.World
     {
         const float SampleStep = 2f;          // metres between road samples
         const float RoadBed = 0.30f;          // terrain is carved this far below the road surface so it never pokes through
-        const int AlphaRes = 1024;
+        const int AlphaRes = 2048;
 
         struct RoadSample { public Vector2 P; public float H; public bool Inside; }
         struct SpawnCandidate { public Vector3 Pos; public Vector3 Dir; public float Width; }
@@ -110,7 +110,7 @@ namespace Idukki.Editor.World
             PaintTerrain(td, gen, bestD, flatR, res);
             var terrainGo = Terrain.CreateTerrainGameObject(td); terrainGo.name = "Terrain"; terrainGo.isStatic = true;
             var terrain = terrainGo.GetComponent<Terrain>();
-            terrain.heightmapPixelError = 2; terrain.basemapDistance = 600; terrain.shadowCastingMode = ShadowCastingMode.On;
+            terrain.heightmapPixelError = 2; terrain.basemapDistance = 900; terrain.shadowCastingMode = ShadowCastingMode.On;
             if (GraphicsSettings.currentRenderPipeline != null) terrain.materialTemplate = GraphicsSettings.currentRenderPipeline.defaultTerrainMaterial;
 
             // ---- materials (placeholders until the art pass; see docs/standards/ART.md)
@@ -177,7 +177,7 @@ namespace Idukki.Editor.World
             RenderSettings.sun = sun; RenderSettings.ambientMode = AmbientMode.Trilight; RenderSettings.ambientSkyColor = new Color(0.60f, 0.70f, 0.82f);
             RenderSettings.ambientEquatorColor = new Color(0.50f, 0.56f, 0.54f); RenderSettings.ambientGroundColor = new Color(0.24f, 0.28f, 0.22f);
             RenderSettings.fog = true; RenderSettings.fogMode = FogMode.ExponentialSquared;
-            RenderSettings.fogColor = new Color(0.72f, 0.80f, 0.86f); RenderSettings.fogDensity = 0.00055f;
+            RenderSettings.fogColor = new Color(0.72f, 0.80f, 0.86f); RenderSettings.fogDensity = 0.00022f;
             var profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>("Assets/Settings/SampleSceneProfile.asset");
             if (profile) { var vol = new GameObject("Global Volume").AddComponent<Volume>(); vol.isGlobal = true; vol.sharedProfile = profile; }
 
@@ -194,7 +194,7 @@ namespace Idukki.Editor.World
             var jeep = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
             jeep.transform.SetPositionAndRotation(best.Pos + Vector3.up * 1.3f, Quaternion.LookRotation(best.Dir, Vector3.up));
 
-            var cam = new GameObject("Main Camera") { tag = "MainCamera" }; var camera = cam.AddComponent<Camera>(); camera.farClipPlane = 7000f; camera.nearClipPlane = 0.3f; camera.fieldOfView = 62f;
+            var cam = new GameObject("Main Camera") { tag = "MainCamera" }; var camera = cam.AddComponent<Camera>(); camera.farClipPlane = 16000f; camera.nearClipPlane = 0.3f; camera.fieldOfView = 62f;
             cam.AddComponent<AudioListener>(); cam.transform.position = jeep.transform.position - jeep.transform.forward * 8.5f + Vector3.up * 3.4f; cam.transform.LookAt(jeep.transform.position + Vector3.up);
             var follow = cam.AddComponent<FollowCamera>(); follow.SetTarget(jeep.transform);
             cam.AddComponent<GodMode>().Configure(follow, jeep.GetComponent<VehicleController>());

@@ -12,6 +12,13 @@
 /Game/.vs/
 /Game/.idea/
 /Game/.vscode/
+# Importer output: rebuilt from WorldData by Idukki > World > Import (never committed)
+/Game/Assets/_Project/Generated/
+/Game/Assets/_Project/Generated.meta
+/Game/Assets/_Project/Scenes/Perinjamkutty.unity
+/Game/Assets/_Project/Scenes/Perinjamkutty.unity.meta
+/Game/Assets/_Project/Prefabs/Vehicles/PF_Jeep_Placeholder.prefab
+/Game/Assets/_Project/Prefabs/Vehicles/PF_Jeep_Placeholder.prefab.meta
 # Build output and previews
 /Builds/
 # Downloaded source rasters (re-downloadable, large)

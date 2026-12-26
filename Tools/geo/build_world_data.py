@@ -19,10 +19,10 @@ WATER_WIDTH = {"river": 14.0, "stream": 2.5, "canal": 4.0, "drain": 1.5}
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--dem", required=True); ap.add_argument("--osm", required=True); ap.add_argument("--out", required=True)
+    ap.add_argument("--dem", required=True); ap.add_argument("--osm", required=True, nargs="+", help="one or more .osm extracts covering the bbox"); ap.add_argument("--out", required=True)
     ap.add_argument("--bbox", required=True, help="south,west,north,east in degrees")
     ap.add_argument("--dem-origin", required=True, help="lat,lon of the DEM tile south-west corner, e.g. 9,77")
-    ap.add_argument("--res", type=int, default=1025); ap.add_argument("--region", required=True)
+    ap.add_argument("--res", type=int, default=2049); ap.add_argument("--region", required=True)
     a = ap.parse_args()
     S, W, N, E = [float(v) for v in a.bbox.split(",")]
     tlat, tlon = [float(v) for v in a.dem_origin.split(",")]
@@ -41,12 +41,17 @@ def main():
     q = np.clip((h - h_min) / (h_max - h_min), 0, 1)
     (q * 65535 + 0.5).astype("<u2").tofile(f"{a.out}/heightmap_r16.raw")
 
-    root = ET.parse(a.osm).getroot()
-    nodes = {n.get("id"): (float(n.get("lat")), float(n.get("lon"))) for n in root.findall("node")}
+    roots = [ET.parse(f).getroot() for f in a.osm]
+    nodes, all_ways, all_nodes, seen = {}, [], [], set()
+    for root in roots:                                   # merge extracts, dropping duplicates by OSM id
+        for n in root.findall("node"):
+            if n.get("id") not in nodes: nodes[n.get("id")] = (float(n.get("lat")), float(n.get("lon"))); all_nodes.append(n)
+        for w in root.findall("way"):
+            if w.get("id") not in seen: seen.add(w.get("id")); all_ways.append(w)
     def xz(lat, lon): return [round((lon - W) * mx, 2), round((lat - S) * mz, 2)]
     def inside(p): return -50 <= p[0] <= size_x + 50 and -50 <= p[1] <= size_z + 50
     roads, waters, buildings, places = [], [], [], []
-    for w in root.findall("way"):
+    for w in all_ways:
         t = {x.get("k"): x.get("v") for x in w.findall("tag")}
         pts = [xz(*nodes[nd.get("ref")]) for nd in w.findall("nd") if nd.get("ref") in nodes]
         if len(pts) < 2: continue
@@ -59,7 +64,7 @@ def main():
         elif "building" in t and len(pts) >= 4:
             kind = t["building"] if t["building"] != "yes" else t.get("amenity", "house")
             buildings.append({"id": int(w.get("id")), "name": t.get("name", ""), "kind": kind, "levels": int(float(t.get("building:levels", "1"))), "pts": flat})
-    for n in root.findall("node"):
+    for n in all_nodes:
         t = {x.get("k"): x.get("v") for x in n.findall("tag")}
         if "name" not in t: continue
         kind = t.get("place") or t.get("amenity") or t.get("shop") or t.get("highway") or t.get("tourism") or "poi"

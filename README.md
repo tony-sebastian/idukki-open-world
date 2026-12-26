@@ -4,8 +4,9 @@ An open-world game set in the real hills of Idukki district, Kerala, India. The 
 and real roads; the goal is a Kerala-first game with driving, exploration and missions around Perinjamkutty,
 Melechinnar, Nedumkandam, Kattappana and Adimali.
 
-**Status:** pre-alpha, milestone 0.1 "Real Ground". One 4.2 km x 5.8 km region (Perinjamkutty to Melechinnar) is
-drivable on real terrain and the real road network. Buildings, vehicle and textures are grey-box placeholders.
+**Status:** pre-alpha, milestone 0.1 "Real Ground". One 11.0 km x 10.5 km region (Perinjamkutty, Melechinnar,
+Manjappara, Karithodu, Kailasam, Ponnamala, Parathodu, Panickankudy, Mullarikudy) is drivable at true 1:1 scale
+on real terrain and the real road network. Buildings, vehicle and textures are grey-box placeholders.
 
 | | |
 |---|---|
@@ -21,6 +22,7 @@ Unzip a build and run `IdukkiOpenWorld.exe`.
 | Action | Keys |
 |---|---|
 | Drive | `W` `S` / arrow keys, steer `A` `D`, brake `Space`, recover `R` |
+| View | `V` switches third-person and first-person |
 | God mode | `F1` toggles free flight: `WASD` move, `E`/`Q` up/down, hold right mouse to look, `Shift` fast, `Ctrl` slow, `T` drops the jeep under the camera |
 | Quit | `Esc` |
 
@@ -41,8 +43,9 @@ docs/                 vision, architecture, standards, decisions, roadmap
 
 1. Install Unity Hub and editor **6000.3.31f1** with Windows build support. A free Unity Personal licence is enough.
 2. Clone this repository and open the `Game` folder in Unity Hub.
-3. Open `Assets/_Project/Scenes/Perinjamkutty.unity` and press Play.
-4. Rebuild the world from data: menu **Idukki > World > Import Perinjamkutty**.
+3. Build the world from data: menu **Idukki > World > Import Perinjamkutty** (a few minutes; the generated
+   terrain, meshes and scene are not stored in git).
+4. Open `Assets/_Project/Scenes/Perinjamkutty.unity` and press Play.
 5. Build: menu **Idukki > Build > Windows 64-bit** (output in `Builds/Windows`).
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) before your first change. Coding agents start at [AGENTS.md](AGENTS.md).
