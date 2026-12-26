@@ -1,5 +1,7 @@
 # Backlog
 
+**Nothing is pushed until every item here is done or the owner says to push (his instruction, 2026-12-27).**
+
 What the owner has asked for and is not built yet, in the order it will be done. Move an item to `CHANGELOG.md` when it ships.
 
 1. Tune graphics levels on the owner's laptop (Intel UHD, 1920 x 1080) from the level and frame rate he reports.
@@ -15,7 +17,9 @@ What the owner has asked for and is not built yet, in the order it will be done.
    the owner (decision 0003): Perinjamkutty, Bethel, Melechinnar, Manjappara, Panickankudy, Mullarikudy, Parathodu,
    Murickassery. Sources: the owner's photos, Mapillary, Wikimedia Commons. Google imagery is never downloaded or copied.
 10. Review existing code against the external skills and apply what is better.
-10b. Roads done properly (owner, 2026-12-27: "don't half-do the roads"): shaped junctions with rounded corners, real
+10b. (Next.) The playable area has 14 places where a road crosses water: 7 on roads tagged as bridges (one over the
+   14 m river) and 7 untagged stream crossings that need culverts. Today the road fills the channel like a dam.
+   Roads done properly (owner, 2026-12-27: "don't half-do the roads"): shaped junctions with rounded corners, real
    bridges over water (deck, railings, abutments, pillars) that feel like crossing a river, road edges, drains and
    markings. Each rule gets a test.
 10c. Sound: vehicle (engine by revs and load, tyres by surface, horn, gears, crashes).

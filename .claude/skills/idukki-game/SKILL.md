@@ -54,8 +54,10 @@ terrain -> `edit-terrain`; traffic and pedestrians -> `initialize-ai-navigation`
 
 ## Standard loop for any change
 1. Read the relevant standard and the files you will touch.
-2. Commit straight to `main` (the owner's instruction while he is the only developer; `docs/standards/GIT.md`).
-   Every push to `main` starts the GitHub Windows build, so push only what imports and builds.
+2. Commit straight to `main` locally (the owner's instruction while he is the only developer; `docs/standards/GIT.md`).
+   **Do not push until the owner says so.** His instruction of 2026-12-27: finish every task in `docs/BACKLOG.md`
+   locally first, then push once. Until then, a Windows exe for him to try is built here and sent in the chat.
+   A push to `main` starts the GitHub build, so what is pushed must import, pass the tests and build.
 3. Re-import if world code or art changed (commands below). Fix every `error CS`.
 4. Capture previews and look at every one of them at full size. Judge them as the owner would: does it look
    like a photograph of Idukki, or like a game from 2005? Check the jeep is on a road, roads meet, water sits
