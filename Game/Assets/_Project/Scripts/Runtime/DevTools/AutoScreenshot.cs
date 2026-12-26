@@ -33,6 +33,16 @@ namespace Idukki.DevTools
                 yield return new WaitForEndOfFrame();
                 var tex = ScreenCapture.CaptureScreenshotAsTexture(); File.WriteAllBytes(Path.Combine(_folder, "player_" + view.ToString().ToLowerInvariant() + ".png"), tex.EncodeToPNG()); Destroy(tex);
             }
+            // The HUD after a hard knock (low health, red edge).
+            var health = FindFirstObjectByType<Player.PlayerHealth>();
+            if (health)
+            {
+                if (cam) cam.SetView(FollowCamera.View.Chase);
+                health.Damage(78f); for (int f = 0; f < 3; f++) yield return null;
+                yield return new WaitForEndOfFrame();
+                var hurt = ScreenCapture.CaptureScreenshotAsTexture(); File.WriteAllBytes(Path.Combine(_folder, "hud_hurt.png"), hurt.EncodeToPNG()); Destroy(hurt);
+                health.ComeRound();
+            }
             // Every menu page too, so a build check shows the screens a player will use.
             var menu = FindFirstObjectByType<UI.PauseMenu>();
             if (menu)

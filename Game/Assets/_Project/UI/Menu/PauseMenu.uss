@@ -1,25 +1,5 @@
 /* Direction: a quiet, dark, leaf-green glass panel over the dimmed live world, with one tea-green accent and warm cream text.
-   Sizes are for a 1920 x 1080 reference; the panel scales with the screen. Change the look here, in the tokens. */
-:root {
-    --ink: rgba(6, 10, 8, 0.66);
-    --panel: rgba(16, 24, 19, 0.94);
-    --panel-raised: rgba(34, 46, 38, 0.96);
-    --panel-line: rgba(255, 255, 255, 0.08);
-    --control: rgba(255, 255, 255, 0.07);
-    --control-hover: rgba(255, 255, 255, 0.14);
-    --accent: rgb(166, 208, 98);
-    --accent-ink: rgb(18, 28, 12);
-    --text: rgb(242, 239, 230);
-    --text-dim: rgb(178, 188, 176);
-    --text-off: rgb(120, 132, 122);
-    --danger: rgb(226, 112, 90);
-    --size-caption: 16px;
-    --size-body: 20px;
-    --size-label: 24px;
-    --size-heading: 36px;
-    --size-display: 76px;
-    --radius: 8px;
-}
+   Sizes are for a 1920 x 1080 reference; the panel scales with the screen. Colours and sizes come from ../Tokens.uss. */
 
 .menu { flex-grow: 1; color: var(--text); font-size: var(--size-body); }
 

@@ -22,12 +22,12 @@ namespace Idukki.Editor.UI
             return panel;
         }
 
-        /// <summary>Adds a GameObject showing a UXML screen with the shared panel, and the controller script that drives it.</summary>
-        public static T AddScreen<T>(string objectName, string uxmlPath) where T : MonoBehaviour
+        /// <summary>Adds a GameObject showing a UXML screen with the shared panel, and the controller script that drives it. A higher sorting order draws on top.</summary>
+        public static T AddScreen<T>(string objectName, string uxmlPath, int sortingOrder) where T : MonoBehaviour
         {
             var tree = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(uxmlPath);
             if (!tree) throw new System.InvalidOperationException("UI layout missing: " + uxmlPath);
-            var go = new GameObject(objectName); var doc = go.AddComponent<UIDocument>();
+            var go = new GameObject(objectName); var doc = go.AddComponent<UIDocument>(); doc.sortingOrder = sortingOrder;
             // Through SerializedObject: values set on the properties do not always reach the saved scene.
             var so = new SerializedObject(doc); so.FindProperty("m_PanelSettings").objectReferenceValue = Panel(); so.FindProperty("sourceAsset").objectReferenceValue = tree; so.ApplyModifiedPropertiesWithoutUndo();
             return go.AddComponent<T>();

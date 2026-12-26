@@ -174,8 +174,10 @@ namespace Idukki.Editor.World
             var camData = cam.AddComponent<UniversalAdditionalCameraData>(); camData.renderPostProcessing = true; camData.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing; camData.antialiasingQuality = AntialiasingQuality.High;
             cam.AddComponent<AudioListener>(); cam.transform.position = jeep.transform.position - jeep.transform.forward * 7.5f + Vector3.up * 2.8f; cam.transform.LookAt(jeep.transform.position + Vector3.up);
             var follow = cam.AddComponent<FollowCamera>(); follow.SetTarget(jeep.transform); cam.AddComponent<GodMode>().Configure(follow, jeep.GetComponent<VehicleController>());
-            new GameObject("Dev HUD").AddComponent<DevHud>().Configure(jeep.GetComponent<VehicleController>(), data.minHeight);
-            UI.UiAssets.AddScreen<PauseMenu>("Menu", "Assets/_Project/UI/Menu/PauseMenu.uxml");
+            // The player is the jeep's driver until walking is built, so health lives on the jeep for now.
+            Texture2D map = MapBaker.Bake(Gen + "/Map/T_Map.png", hf, lc, roads, waters, sites, BedHalf);
+            UI.UiAssets.AddScreen<Hud>("HUD", "Assets/_Project/UI/Hud/Hud.uxml", 0).Configure(jeep.GetComponent<VehicleController>(), jeep.AddComponent<Idukki.Player.PlayerHealth>(), map, new Vector2(data.sizeX, data.sizeZ), data.minHeight);
+            UI.UiAssets.AddScreen<PauseMenu>("Menu", "Assets/_Project/UI/Menu/PauseMenu.uxml", 10);
             new GameObject("Game Audio").AddComponent<Idukki.Audio.GameAudio>().Configure(Audio.AudioAssets.Mixer(), Audio.AudioAssets.Group("UI"));
             SkyAndLighting.EnableHaze(3600f);
 

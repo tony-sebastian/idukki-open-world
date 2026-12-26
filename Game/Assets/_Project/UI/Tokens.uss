@@ -1,0 +1,24 @@
+/* The game's UI palette, type scale and radii, defined once. Every screen's UXML links this file before its own stylesheet.
+   Direction: quiet, dark, leaf-green glass over the live world, one tea-green accent, warm cream text. Reference size 1920 x 1080. */
+:root {
+    --ink: rgba(6, 10, 8, 0.66);
+    --panel: rgba(16, 24, 19, 0.94);
+    --panel-raised: rgba(34, 46, 38, 0.96);
+    --panel-line: rgba(255, 255, 255, 0.08);
+    --control: rgba(255, 255, 255, 0.07);
+    --control-hover: rgba(255, 255, 255, 0.14);
+    --accent: rgb(166, 208, 98);
+    --accent-ink: rgb(18, 28, 12);
+    --text: rgb(242, 239, 230);
+    --text-dim: rgb(178, 188, 176);
+    --text-off: rgb(120, 132, 122);
+    --danger: rgb(226, 112, 90);
+    --water: rgb(92, 150, 190);
+    --shadow: rgba(0, 0, 0, 0.85);
+    --size-caption: 16px;
+    --size-body: 20px;
+    --size-label: 24px;
+    --size-heading: 36px;
+    --size-display: 76px;
+    --radius: 8px;
+}

@@ -24,6 +24,7 @@ Unzip a build and run `IdukkiOpenWorld.exe`.
 |---|---|
 | Drive | `W` `S` / arrow keys, steer `A` `D`, handbrake `Space`, horn `H`, recover `R` (all can be changed in Settings) |
 | View | move the mouse to look around; `V` switches third-person and first-person |
+| On screen | minimap, health and the nearest place bottom left; speed, gear and revs bottom right |
 | Display | starts full screen; `F11` switches to a window |
 | Menu | `Esc` pauses and opens the menu: Resume, Settings, Quit. Settings has Graphics (Auto, Extra Low, Low, Medium, High, Ultra, full screen), Controls (change any key, mouse sensitivity) and Sound (volumes). Everything is saved |
 | God mode | `F1` toggles free flight with no limits: mouse looks, `W`/`S` along the view, `A`/`D` sideways, `E` or `Space` up, `Q` down, mouse wheel sets speed, `Shift` fast, `Ctrl` slow, `T` drops the jeep under the camera |

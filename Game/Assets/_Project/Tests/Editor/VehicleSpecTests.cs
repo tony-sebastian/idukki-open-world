@@ -37,6 +37,12 @@ namespace Idukki.Tests
             Assert.Greater(Jeep.DriveForce(3f, 0), needed);
         }
 
+        [Test] public void TheSteeringWheelTurnsTheSameWayAsTheRoadWheels()        // right turn: clockwise for the driver, and several times further
+        {
+            Assert.Greater(SteeringWheel.WheelAngle(10f, 15f), 0f); Assert.Less(SteeringWheel.WheelAngle(-10f, 15f), 0f);
+            Assert.AreEqual(510f, SteeringWheel.WheelAngle(34f, 15f), 0.01f);                // full lock is about one and a half turns each way
+        }
+
         [Test] public void TheGovernorStopsTheEngineOverRevving() => Assert.AreEqual(0f, Jeep.TorqueAt(Jeep.GovernedRpm + 1f));
     }
 }

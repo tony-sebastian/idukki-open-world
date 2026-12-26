@@ -1,0 +1,126 @@
+using System.Collections;
+using Idukki.Core;
+using Idukki.Player;
+using Idukki.UI;
+using Idukki.Vehicles;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+
+namespace Idukki.Tests.Play
+{
+    /// <summary>
+    /// Play tests: the real scene, running, driven through the real keyboard path. They prove the game can be played: the jeep sits on
+    /// the road, drives, steers, stops; Esc pauses; a fall hurts. The world is not drawn (the camera sees no layers) and time advances
+    /// a fixed 1/50 s per frame, so the tests run the same on any machine however slow.
+    /// </summary>
+    public sealed class DrivingPlayTests
+    {
+        const int FramesPerSecond = 50;
+        static bool _loaded; static Vector3 _startPosition; static Quaternion _startRotation;
+        // The Input System's own test harness: without it the editor gives the game no input unless its window has the keyboard's
+        // attention, which a build machine never has. One harness for the whole class, set up before the scene creates its controls.
+        static InputTestFixture _input; static int _inputUpdates;
+        VehicleController _vehicle; PlayerHealth _health; PauseMenu _menu; Keyboard _keys;
+
+        [UnitySetUp] public IEnumerator Prepare()
+        {
+            if (!_loaded)
+            {
+                _input = new InputTestFixture(); _input.Setup(); InputSystem.onAfterUpdate += CountInputUpdate;
+                // The harness switches on an experimental value cache and a self-check for it. The game ships with neither, so test it as shipped.
+                InputSystem.settings.SetInternalFeatureFlag("USE_READ_VALUE_CACHING", false); InputSystem.settings.SetInternalFeatureFlag("PARANOID_READ_VALUE_CACHING_CHECKS", false);
+                // On a build machine the editor window never has the keyboard's attention; without these two the input would be
+                // handed to the editor instead of the game.
+                InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+#if UNITY_EDITOR
+                InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+#endif
+                yield return SceneManager.LoadSceneAsync(0, LoadSceneMode.Single);
+            }
+            Time.captureFramerate = FramesPerSecond;
+            _keys = Keyboard.current ?? InputSystem.AddDevice<Keyboard>();
+            _vehicle = Object.FindFirstObjectByType<VehicleController>(); _health = Object.FindFirstObjectByType<PlayerHealth>(); _menu = Object.FindFirstObjectByType<PauseMenu>();
+            Assert.IsNotNull(_vehicle, "vehicle"); Assert.IsNotNull(_health, "player health"); Assert.IsNotNull(_menu, "pause menu");
+            Camera view = Camera.main; if (view) { view.cullingMask = 0; view.clearFlags = CameraClearFlags.SolidColor; }
+
+            Hold(); _menu.Show(PauseMenu.Page.Closed);
+            if (!_loaded) { _loaded = true; yield return Seconds(2f); _startPosition = _vehicle.transform.position; _startRotation = _vehicle.transform.rotation; }
+            else { if (_health.IsDown || _health.Current < PlayerHealth.Max) _health.ComeRound(); _vehicle.Teleport(_startPosition + Vector3.up * 0.15f, _startRotation); yield return Seconds(1.5f); }
+        }
+
+        [TearDown] public void LetGo() { Hold(); Time.timeScale = 1f; }
+
+        [OneTimeTearDown] public void RestoreInput()
+        {
+            Time.captureFramerate = 0; InputSystem.onAfterUpdate -= CountInputUpdate; if (_input != null) { _input.TearDown(); _input = null; }
+            _loaded = false;
+        }
+
+        static void CountInputUpdate() => _inputUpdates++;
+
+        void Hold(params Key[] keys) => InputSystem.QueueStateEvent(_keys, new KeyboardState(keys));
+
+        // One frame. Under the test harness nothing pumps input by itself, so it is pumped here, once, at the end of the frame;
+        // if something else already did, it is left alone (two pumps in a frame would swallow "pressed this frame").
+        static IEnumerator Frame() { int before = _inputUpdates; yield return null; if (_inputUpdates == before) InputSystem.Update(); }
+        static IEnumerator Seconds(float seconds) { for (int i = 0; i < Mathf.CeilToInt(seconds * FramesPerSecond); i++) yield return Frame(); }
+        IEnumerator Tap(Key key) { Hold(key); yield return Frame(); yield return Frame(); Hold(); yield return Frame(); yield return Frame(); }
+
+        [UnityTest] public IEnumerator TheJeepRestsOnItsWheels()
+        {
+            yield return Seconds(1f);
+            Assert.IsTrue(_vehicle.AllWheelsGrounded, "all four wheels on the ground"); Assert.Greater(_vehicle.transform.up.y, 0.95f, "upright"); Assert.Less(_vehicle.SpeedKmh, 1.5f, "standing still");
+        }
+
+        [UnityTest] public IEnumerator AcceleratingDrivesItForwardThroughTheGears()
+        {
+            Hold(Key.W); yield return Seconds(5f);
+            float travelled = Vector3.Distance(_vehicle.transform.position, _startPosition);
+            Assert.Greater(_vehicle.SpeedKmh, 22f, "speed after five seconds of full throttle"); Assert.Less(_vehicle.SpeedKmh, 60f, "a 63 hp jeep is not that quick");
+            Assert.Greater(travelled, 12f, "distance covered"); Assert.GreaterOrEqual(_vehicle.Gear, 2, "changed up"); Assert.Greater(_vehicle.transform.up.y, 0.8f, "still upright");
+            Assert.Greater(Vector3.Dot(_vehicle.transform.position - _startPosition, _startRotation * Vector3.forward), 8f, "went forwards, not backwards");
+        }
+
+        [UnityTest] public IEnumerator TheHandbrakeStopsIt()
+        {
+            Hold(Key.W); yield return Seconds(3.5f); Assert.Greater(_vehicle.SpeedKmh, 12f);
+            Hold(Key.Space); yield return Seconds(5f); Assert.Less(_vehicle.SpeedKmh, 2f, "stopped by the handbrake");
+        }
+
+        [UnityTest] public IEnumerator SteeringRightTurnsRight()
+        {
+            var wheel = Object.FindFirstObjectByType<SteeringWheel>(); Quaternion wheelBefore = wheel.transform.localRotation;
+            Hold(Key.W); yield return Seconds(1.5f); float before = _vehicle.transform.eulerAngles.y;
+            Hold(Key.W, Key.D); yield return Seconds(1f); float turned = Mathf.DeltaAngle(before, _vehicle.transform.eulerAngles.y);
+            Assert.Greater(_vehicle.SteerAngle, 5f, "front wheels turned right");
+            Assert.That(turned, Is.InRange(4f, 100f), "one second of right lock turns the vehicle right, and by a believable amount");
+            Assert.Greater(Quaternion.Angle(wheelBefore, wheel.transform.localRotation), 20f, "the steering wheel in the cabin turned");
+        }
+
+        [UnityTest] public IEnumerator EscapePausesTheWorldAndResumesIt()
+        {
+            yield return Tap(Key.Escape);
+            Assert.AreEqual(PauseMenu.Page.Pause, _menu.Current); Assert.AreEqual(0f, Time.timeScale); Assert.IsTrue(GameState.MenuOpen);
+            Vector3 held = _vehicle.transform.position; Hold(Key.W); yield return Seconds(1f); Hold();
+            Assert.Less(Vector3.Distance(held, _vehicle.transform.position), 0.05f, "nothing moves while paused");
+            yield return Tap(Key.Escape);
+            Assert.AreEqual(PauseMenu.Page.Closed, _menu.Current); Assert.AreEqual(1f, Time.timeScale); Assert.IsFalse(GameState.MenuOpen);
+        }
+
+        [UnityTest] public IEnumerator AHardLandingHurts()
+        {
+            _vehicle.Teleport(_startPosition + Vector3.up * 9f, _startRotation); yield return Seconds(4f);
+            Assert.Less(_health.Current, 95f, "a nine-metre drop must hurt"); Assert.Greater(_health.Current, 0f, "but not kill");
+        }
+
+        [UnityTest] public IEnumerator OrdinaryDrivingDoesNotHurt()
+        {
+            Hold(Key.W); yield return Seconds(3f); Hold(Key.S); yield return Seconds(2.5f); Hold(); yield return Seconds(0.5f);
+            Assert.AreEqual(PlayerHealth.Max, _health.Current, 0.01f, "accelerating and braking hard must cost nothing");
+        }
+    }
+}

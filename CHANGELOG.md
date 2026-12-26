@@ -35,6 +35,19 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 - Mouse (and right stick) camera: orbits the vehicle in third person, turns the driver's head in first person, the
   pointer is captured while driving, the camera settles back behind the vehicle when left alone, and it is pulled in
   front of anything between it and the vehicle.
+- Play tests (`Tests/Play`): the real scene running with simulated keys. The jeep must rest on its wheels, drive and
+  change gear, steer, stop on the handbrake; Esc must pause and resume; a nine-metre drop must hurt and ordinary driving
+  must not. GitHub runs them before building.
+- Picture check: the standard views are compared with approved pictures in `Game/TestData/ApprovedPictures`; a black,
+  washed-out, magenta or unrecognisable render stops the build. `PreviewCapture.ApprovePictures` records a new look.
+- Driving HUD (UI Toolkit, replaces the debug text): a round minimap bottom left that turns with the view and zooms
+  out with speed, drawn from a map picture the importer bakes from the same roads, water, buildings, land cover and
+  relief as the world; the nearest place and height above sea level; speed, gear and revs bottom right.
+- Health: a sudden change of speed (a crash, a hard landing) hurts in proportion to how sudden it was; ordinary braking
+  and cornering never do. Health returns slowly to half. At zero the player is knocked out and put back where they
+  were last driving normally. The screen edge flashes red on a knock and stays red while health is low.
+- Steering wheel on the right in the cabin, on a raked column, turning with the front wheels through a 15:1 steering
+  box. Keyboard steering now winds on at the rate hands turn a wheel instead of snapping to full lock.
 - Pause menu and settings, built with UI Toolkit: `Esc` (or Start on a gamepad) pauses the world and opens Resume,
   Settings and Quit (with a confirmation). A gear icon in the top right corner shows where the menu is. Settings has
   Graphics (Auto or one of five levels with the measured frame rate, full screen, show frame rate), Controls (mouse
@@ -82,6 +95,9 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
   Unity Personal with the account's sign-in (secrets `UNITY_EMAIL`, `UNITY_PASSWORD`); no licence file is needed.
 
 ### Fixed
+- Driving input is sampled once per frame and held, instead of being read inside the physics step where the editor
+  could return nothing. Found by the first play test.
+- Saved key bindings now survive a restart (they were stored against ids that change every run). Found by a test.
 - Ground standing on roads: bridge decks could sit up to 0.9 m under the terrain, and ground shaped for one road, a
   bank or a building pad could rise onto a neighbouring road. A final pass now cuts everything on a road down to just
   below its surface, and carve stamps from different roads resolve to the lower one. Found by the new world-rule tests.

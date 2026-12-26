@@ -1,0 +1,117 @@
+using Idukki.Core;
+using Idukki.Player;
+using Idukki.Vehicles;
+using Idukki.World;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Idukki.UI
+{
+    /// <summary>
+    /// The driving HUD (UI/Hud/Hud.uxml): a minimap that turns with the view, the player's health, the nearest place and height above
+    /// sea level, and the vehicle's speed, gear and revs. Only transforms and a few texts change per frame, so it costs almost nothing.
+    /// </summary>
+    [RequireComponent(typeof(UIDocument))]
+    public sealed class Hud : MonoBehaviour
+    {
+        const float WindowRadius = 147f;              // inside the 300 px ring (Hud.uss)
+        const float NearMetres = 120f, FarMetres = 300f, FarAtKmh = 90f;   // ground the map shows from centre to rim: more at speed
+
+        [SerializeField] VehicleController _vehicle;
+        [SerializeField] PlayerHealth _health;
+        [SerializeField] Texture2D _map;
+        [SerializeField] Vector2 _worldSize;
+        [SerializeField] float _seaLevel;
+
+        public VisualElement Root { get; private set; }
+        public Texture2D Map => _map;
+
+        VisualElement _hud, _rotor, _zoom, _image, _arrow, _healthBar, _healthFill, _revs, _revsFill, _hurt, _down, _dash; Label _north, _place, _speed, _gear;
+        WorldPlace[] _places; Texture2D _vignette; float _metres = NearMetres, _flash, _nextPlace; int _shownSpeed = -1, _shownGear = int.MinValue; string _nearest = "";
+
+        public void Configure(VehicleController vehicle, PlayerHealth health, Texture2D map, Vector2 worldSize, float seaLevel)
+        {
+            _vehicle = vehicle; _health = health; _map = map; _worldSize = worldSize; _seaLevel = seaLevel;
+        }
+
+        void OnEnable()
+        {
+            Root = GetComponent<UIDocument>().rootVisualElement; if (Root == null) return;
+            Root.style.flexGrow = 1; Root.pickingMode = PickingMode.Ignore;
+            _hud = Root.Q("hud"); _rotor = Root.Q("map-rotor"); _zoom = Root.Q("map-zoom"); _image = Root.Q("map-image"); _arrow = Root.Q("map-arrow");
+            _healthFill = Root.Q("health-fill"); _healthBar = _healthFill.parent; _revsFill = Root.Q("revs-fill"); _revs = _revsFill.parent; _hurt = Root.Q("hurt"); _down = Root.Q("down"); _dash = Root.Q("dash");
+            _north = Root.Q<Label>("north"); _place = Root.Q<Label>("place"); _speed = Root.Q<Label>("speed"); _gear = Root.Q<Label>("gear");
+
+            // The map is laid out at one pixel per metre and scaled by the zoom element, so nothing is laid out again while driving.
+            _image.style.width = _worldSize.x; _image.style.height = _worldSize.y; if (_map) _image.style.backgroundImage = new StyleBackground(_map);
+            _places = FindObjectsByType<WorldPlace>(FindObjectsSortMode.None);
+            foreach (WorldPlace place in _places)
+            {
+                Vector2 at = MapProjection.ToMap(place.transform.position, _worldSize); var dot = new VisualElement { pickingMode = PickingMode.Ignore };
+                dot.AddToClassList("place-dot"); dot.style.left = at.x; dot.style.top = at.y; _image.Add(dot);
+            }
+            _vignette = MakeVignette(); _hurt.style.backgroundImage = new StyleBackground(_vignette);
+            if (_health) _health.Damaged += OnDamaged;
+        }
+
+        void OnDisable() { if (_health) _health.Damaged -= OnDamaged; if (_vignette) Destroy(_vignette); }
+
+        void OnDamaged(float amount) => _flash = Mathf.Clamp01(_flash + 0.35f + amount / 60f);
+
+        void LateUpdate()
+        {
+            if (Root == null) return;
+            _hud.style.display = GameState.MenuOpen ? DisplayStyle.None : DisplayStyle.Flex; if (GameState.MenuOpen) return;
+            Camera cam = Camera.main; Transform subject = _vehicle ? _vehicle.transform : cam ? cam.transform : null; if (!subject || !cam) return;
+            float dt = Time.unscaledDeltaTime, kmh = _vehicle ? _vehicle.SpeedKmh : 0f;
+
+            // Minimap: the view's heading is up; the arrow shows which way the vehicle points within it.
+            float viewHeading = MapProjection.Heading(cam.transform.forward), heading = MapProjection.Heading(subject.forward);
+            _metres = Mathf.Lerp(_metres, Mathf.Lerp(NearMetres, FarMetres, Mathf.Clamp01(kmh / FarAtKmh)), 1f - Mathf.Exp(-1.5f * dt));
+            float scale = WindowRadius / _metres; Vector2 at = MapProjection.ToMap(subject.position, _worldSize);
+            _rotor.style.rotate = new Rotate(-viewHeading); _zoom.style.scale = new Scale(new Vector3(scale, scale, 1f)); _image.style.translate = new Translate(-at.x, -at.y);
+            _arrow.style.rotate = new Rotate(heading - viewHeading);
+            Vector2 n = MapProjection.OnRim(0f, viewHeading, 150f); _north.style.left = 150f + n.x - 15f; _north.style.top = 150f + n.y - 15f;
+
+            // Health
+            if (_health)
+            {
+                float f = _health.Fraction; _healthFill.style.width = Length.Percent(f * 100f);
+                _healthBar.EnableInClassList("health--low", f < 0.3f); _healthBar.EnableInClassList("health--hurt", f >= 0.3f && f < 0.6f);
+                _flash = Mathf.Max(0f, _flash - dt * 1.6f); _hurt.style.opacity = Mathf.Max(_flash, Mathf.Clamp01((0.3f - f) / 0.3f) * 0.42f);
+                _down.style.display = _health.IsDown ? DisplayStyle.Flex : DisplayStyle.None;
+            }
+
+            // Vehicle
+            _dash.style.display = _vehicle ? DisplayStyle.Flex : DisplayStyle.None;
+            if (_vehicle)
+            {
+                int speed = Mathf.RoundToInt(kmh); if (speed != _shownSpeed) { _shownSpeed = speed; _speed.text = speed.ToString(); }
+                if (_vehicle.Gear != _shownGear) { _shownGear = _vehicle.Gear; _gear.text = _shownGear < 0 ? "R" : _shownGear.ToString(); }
+                float revs = Mathf.InverseLerp(0f, _vehicle.Spec.GovernedRpm, _vehicle.EngineRpm); _revsFill.style.width = Length.Percent(revs * 100f);
+                _revs.EnableInClassList("revs--high", _vehicle.EngineRpm > _vehicle.Spec.ShiftUpRpm + 300f);
+            }
+
+            // Place and height, twice a second
+            if (Time.unscaledTime >= _nextPlace)
+            {
+                _nextPlace = Time.unscaledTime + 0.5f; float best = float.MaxValue;
+                foreach (WorldPlace p in _places) { float d = (p.transform.position - subject.position).sqrMagnitude; if (d < best) { best = d; _nearest = p.DisplayName; } }
+                string height = Mathf.RoundToInt(subject.position.y + _seaLevel) + " m"; _place.text = _nearest.Length > 0 ? _nearest + "  \u00b7  " + height : height;
+            }
+        }
+
+        // A soft dark-edged frame: clear in the middle, opaque at the corners. Tinted red by the stylesheet.
+        static Texture2D MakeVignette()
+        {
+            const int n = 96; var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave }; var px = new Color32[n * n];
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    float u = (x + 0.5f) / n * 2f - 1f, v = (y + 0.5f) / n * 2f - 1f, r = Mathf.Sqrt(u * u + v * v) / 1.25f;
+                    px[y * n + x] = new Color32(255, 255, 255, (byte)(Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.55f, 1f, r)) * 255f));
+                }
+            tex.SetPixels32(px); tex.Apply(); return tex;
+        }
+    }
+}

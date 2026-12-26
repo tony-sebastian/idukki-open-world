@@ -3,15 +3,20 @@ using UnityEngine;
 
 namespace Idukki.Vehicles
 {
-    /// <summary>What the driver is asking for right now, read from the game's controls. Disable it to take the driver's hands off (god mode).</summary>
+    /// <summary>
+    /// What the driver is asking for right now. The controls are sampled once per frame, in Update, and held: physics code runs in
+    /// FixedUpdate, where the Input System's state is not reliably the game's own (in the editor it can be the editor's), so nothing
+    /// reads devices from there. Disable this component to take the driver's hands off (god mode, knocked out).
+    /// </summary>
+    [DefaultExecutionOrder(-100)]
     public sealed class VehicleInput : MonoBehaviour
     {
-        GameControls _controls;
+        GameControls _controls; float _throttle, _steer; bool _handbrake, _horn;
 
-        public float Throttle => enabled ? _controls.Throttle.ReadValue<float>() : 0f;
-        public float Steer => enabled ? _controls.Steer.ReadValue<float>() : 0f;
-        public bool Handbrake => !enabled || _controls.Handbrake.IsPressed();
-        public bool HornHeld => enabled && _controls.Horn.IsPressed();
+        public float Throttle => enabled ? _throttle : 0f;
+        public float Steer => enabled ? _steer : 0f;
+        public bool Handbrake => !enabled || _handbrake;
+        public bool HornHeld => enabled && _horn;
         public bool ToggleViewPressedThisFrame => enabled && _controls.ChangeView.WasPressedThisFrame();
         /// <summary>Mouse movement this frame, in pixels (x right, y up). Already a per-frame amount: never multiply by delta time.</summary>
         public Vector2 MouseLook => enabled ? _controls.MouseLook.ReadValue<Vector2>() : Vector2.zero;
@@ -20,5 +25,13 @@ namespace Idukki.Vehicles
         public bool ResetPressedThisFrame => enabled && _controls.Recover.WasPressedThisFrame();
 
         void Awake() => _controls = GameControls.Instance;
+
+        void Update()
+        {
+            _throttle = _controls.Throttle.ReadValue<float>(); _steer = _controls.Steer.ReadValue<float>();
+            _handbrake = _controls.Handbrake.IsPressed(); _horn = _controls.Horn.IsPressed();
+        }
+
+        void OnDisable() { _throttle = 0f; _steer = 0f; _handbrake = false; _horn = false; }
     }
 }

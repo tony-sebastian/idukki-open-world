@@ -106,5 +106,8 @@ jobs:
             import.log
             tests.log
             test-results.xml
+            tests-play.log
+            test-results-play.xml
+            Builds/Previews/picture_*.jpg
             build.log
           if-no-files-found: ignore

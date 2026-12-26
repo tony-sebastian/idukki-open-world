@@ -1,4 +1,5 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:idukki="Idukki.UI">
+    <ui:Style src="../Tokens.uss" />
     <ui:Style src="PauseMenu.uss" />
     <ui:VisualElement name="menu" class="menu" picking-mode="Ignore">
 

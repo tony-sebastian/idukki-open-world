@@ -1,0 +1,41 @@
+/* The driving HUD: minimap and health bottom left, speed, gear and revs bottom right. Everything sits 40 px in from the screen edge
+   and carries a shadow or a dark backing, because it is read over a bright, busy world. Tokens: ../Tokens.uss. */
+.hud { flex-grow: 1; color: var(--text); font-size: var(--size-body); }
+.hud__left { position: absolute; left: 40px; bottom: 40px; width: 300px; }
+.hud__right { position: absolute; right: 40px; bottom: 40px; align-items: flex-end; }
+
+/* Minimap: a round window onto a large map that turns and slides underneath it. Hud.cs assumes the 300 px size. */
+.minimap { width: 300px; height: 300px; }
+.minimap__window { position: absolute; left: 0; top: 0; width: 300px; height: 300px; border-radius: 150px; overflow: hidden;
+    border-width: 3px; border-color: rgba(255, 255, 255, 0.55); background-color: rgb(34, 46, 40); }
+.minimap__rotor { position: absolute; left: 147px; top: 147px; width: 0; height: 0; transform-origin: 0 0; }
+.minimap__zoom { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
+.minimap__image { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.minimap__arrow { position: absolute; left: 128px; top: 126px; width: 38px; height: 42px; color: rgb(255, 255, 255); }
+.minimap__north { position: absolute; width: 30px; height: 30px; margin: 0; padding: 0; border-radius: 15px; background-color: rgba(10, 16, 12, 0.9);
+    border-width: 1px; border-color: rgba(255, 255, 255, 0.5); font-size: var(--size-caption); -unity-font-style: bold; -unity-text-align: middle-center; color: var(--text); }
+.place-dot { position: absolute; width: 14px; height: 14px; margin-left: -7px; margin-top: -7px; border-radius: 7px; background-color: var(--accent); border-width: 2px; border-color: rgb(18, 28, 12); }
+
+/* Health: one bar the width of the map */
+.health { margin-top: 12px; height: 12px; border-radius: 6px; background-color: rgba(10, 16, 12, 0.75); border-width: 1px; border-color: rgba(255, 255, 255, 0.35); overflow: hidden; }
+.health__fill { height: 100%; width: 100%; background-color: var(--accent); transition-property: background-color; transition-duration: 0.3s; }
+.health--hurt .health__fill { background-color: rgb(232, 178, 76); }
+.health--low .health__fill { background-color: var(--danger); }
+.hud__place { margin-top: 8px; padding: 0; font-size: var(--size-body); color: var(--text); text-shadow: 0 1px 4px var(--shadow); }
+
+/* Speed, gear, revs */
+.speed { flex-direction: row; align-items: flex-end; }
+.speed__value { padding: 0; margin: 0; font-size: 92px; -unity-font-style: bold; color: var(--text); text-shadow: 0 2px 8px var(--shadow); -unity-text-align: lower-right; min-width: 170px; }
+.speed__unit { padding: 0; margin: 0 0 18px 10px; font-size: var(--size-label); color: var(--text); text-shadow: 0 1px 4px var(--shadow); }
+.gearline { flex-direction: row; align-items: center; margin-top: 2px; }
+.gearline__gear { width: 40px; height: 40px; margin: 0 12px 0 0; padding: 0; border-radius: 8px; background-color: rgba(10, 16, 12, 0.8); border-width: 1px; border-color: rgba(255, 255, 255, 0.35);
+    font-size: var(--size-label); -unity-font-style: bold; -unity-text-align: middle-center; color: var(--text); }
+.revs { width: 220px; height: 10px; border-radius: 5px; background-color: rgba(10, 16, 12, 0.75); border-width: 1px; border-color: rgba(255, 255, 255, 0.35); overflow: hidden; }
+.revs__fill { height: 100%; width: 0; background-color: var(--text); }
+.revs--high .revs__fill { background-color: var(--danger); }
+
+/* Hurt: a red edge that flashes on a knock and stays while health is low */
+.hud__hurt { position: absolute; left: 0; top: 0; right: 0; bottom: 0; opacity: 0; -unity-background-image-tint-color: rgb(190, 30, 20); }
+.hud__down { position: absolute; left: 0; top: 0; right: 0; bottom: 0; align-items: center; justify-content: center; background-color: rgba(6, 4, 4, 0.78); display: none; }
+.down__title { font-size: var(--size-display); -unity-font-style: bold; color: var(--text); }
+.down__text { margin-top: 8px; font-size: var(--size-label); color: var(--text-dim); }

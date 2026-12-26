@@ -122,11 +122,19 @@ paints four ground layers, builds road and water meshes, plants trees from land 
 adds the backdrop and spawns the jeep on the widest road near the hamlet. Step by step: `docs/WORLD_DATA.md`.
 
 ## Tests (a failed test means no build)
-`Game/Assets/_Project/Tests/Editor` holds EditMode tests: `HeightFieldTests` (carving code) and `WorldRulesTests` (the
-generated scene obeys the physics rules below). Run them after every import (command in `docs/BUILD.md`); GitHub runs
-them between the world import and the build and refuses to build if one fails. Every rule under "The world must obey
-physics" has a test; when you add a rule, add its test in the same change, and when a bug is found by eye, first write
-the test that would have caught it. Not built yet: play tests (drive and stay on the ground) and screenshot comparison.
+Four kinds, all run by GitHub between the world import and the build; one failure and no game is built.
+- Code tests (`Tests/Editor`): arithmetic with no scene: terrain carving, the jeep's figures, key bindings, the generated
+  sound, map projection, damage, picture statistics.
+- World-rule tests (`WorldRulesTests`): the generated scene obeys every rule under "The world must obey physics" and
+  holds what the game needs (HUD, menu, audio routed to the mixer).
+- Picture check (`PictureTests`): the standard views are drawn and compared with `Game/TestData/ApprovedPictures`. It is
+  deliberately loose: it fails on black, washed-out, magenta or a different scene, not on a moved tree. After a change
+  meant to alter the look, run `PreviewCapture.ApprovePictures`, look at the pictures, and commit them with the change.
+- Play tests (`Tests/Play`, PlayMode): the real scene running, driven through the real keyboard path: the jeep rests,
+  drives, changes gear, steers, stops; Esc pauses; a fall hurts; ordinary driving does not. The world is not drawn and
+  time steps 1/50 s per frame, so they give the same result on any machine.
+When you add a rule, add its test in the same change. When a bug is found by eye, first write the test that would have
+caught it. A feature the player can do (get out, sound the horn, open the map) gets a play test.
 
 ## It must run on a modest PC
 The owner's own PC is a laptop with Intel UHD integrated graphics at 1920 x 1080, and the game has to be playable
@@ -203,15 +211,22 @@ comparing `Builds/Previews` before and after (they must match) and by a `-idukki
 ## Code, art and audio
 - Code: `docs/standards/CODING.md`. Devices are named only in `Controls/GameControls`; gameplay reads its actions
   (through `*Input` classes); physics in `FixedUpdate`; no magic numbers.
+- Never read an input action inside `FixedUpdate`. Sample it in `Update` and hold the value (as `VehicleInput` does):
+  in the editor the Input System's state during the physics step can be the editor's, not the game's, so the read
+  returns zero. The play tests found this; they drive the game through `InputTestFixture` with the two focus settings
+  and its experimental value cache switched off (see `Tests/Play/DrivingPlayTests.cs` before writing another).
 - Input: a new action is added to `GameControls` with a keyboard key, a gamepad button and a line in `Rebindable`, so it
   appears in Settings > Controls by itself. Never read `Keyboard.current` in gameplay code (dev tools only).
 - Player choices that are saved go through `Core/GameSettings` (or `QualityLevels`, `GameControls`); each applies and
   saves at once, and each has a control in the Settings menu. There is no hidden setting and no Apply button.
 - UI: UI Toolkit (decision 0004). A screen is `Assets/_Project/UI/<Name>/<Name>.uxml` + `.uss` plus a controller in
-  `Scripts/Runtime/UI`, added to the scene by `UiAssets.AddScreen` in the importer. Look comes from the USS tokens at the
-  top of `PauseMenu.uss` (reuse them); every state has a public method so `-idukki-shot` and tests can show it. Open
+  `Scripts/Runtime/UI`, added to the scene by `UiAssets.AddScreen` in the importer. Look comes from the tokens in
+  `UI/Tokens.uss`, which every UXML links first (reuse them, add new ones there); every state has a public method so `-idukki-shot` and tests can show it. Open
   `external/Unity-Technologies_skills/skills/create-ui` and `gamedev-skills.../disciplines/game-ui-ux` first. A UI change
   is checked by building the Linux player and looking at the `menu_*.png` it writes (`/tmp/udl/play.sh` in the workspace).
+- HUD: per frame, change only transforms (`translate`, `rotate`, `scale`), opacity and texts that actually changed;
+  never sizes or positions, which force a layout. The minimap picture is baked by `MapBaker` from the world data, so a
+  new kind of thing in the world (a path, a bus stop) is added to the map there.
 - Vehicles: each is a `VehicleSpec` of published figures (`docs/VEHICLES.md`); see the physics rules above.
 - Sound: every source plays into a group of `Audio/GameMixer.mixer` (Music, SFX, Ambience, Voice, UI); sliders move
   groups. Vehicle sound is generated (`Audio/VehicleSoundSynth`, no Unity types): tune it with numbers first (render with

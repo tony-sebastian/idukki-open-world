@@ -26,7 +26,7 @@ namespace Idukki.Cameras
         [SerializeField] float _distance = 7.5f, _pivotHeight = 1.3f, _restPitch = 13f, _minPitch = -8f, _maxPitch = 60f;
         [SerializeField] float _positionSmoothing = 6f, _lookAhead = 4f, _collisionRadius = 0.3f, _minDistance = 1.4f;
         [Header("Driver view (right-hand drive)")]
-        [SerializeField] Vector3 _driverEye = new Vector3(0.36f, 0.86f, -0.12f);
+        [SerializeField] Vector3 _driverEye = new Vector3(0.36f, 0.88f, -0.22f);
         [SerializeField] float _headSmoothing = 14f, _headYawLimit = 120f, _headPitchUp = 35f, _headPitchDown = 40f;
         [Header("Field of view")]
         [SerializeField] float _chaseFov = 58f, _driverFov = 70f, _speedFovGain = 9f, _speedForFullGainKmh = 80f;

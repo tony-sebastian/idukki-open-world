@@ -56,18 +56,24 @@ else
   say "1/3 The generated world was restored from cache; skipping the world import"
 fi
 
+# run_tests <label> <EditMode|PlayMode> <log> <results>: runs one kind of test and stops everything if any fails.
+run_tests() {
+  run_unity "2/3 $1" "$3" -runTests -testPlatform "$2" -testResults "/work/$4"
+  local code=$? total failed
+  # grep -c prints the count itself and only signals "none found" through its exit code, so the count is taken as printed.
+  total=$(grep -o 'testcasecount="[0-9]*"' "$4" 2>/dev/null | head -n 1 | grep -o '[0-9]*' || true); total=${total:-0}
+  failed=$(grep -c '<test-case [^>]*result="Failed"' "$4" 2>/dev/null || true); failed=${failed:-0}
+  say "$1: ${total:-0} run, $failed failed"
+  if [ $code -ne 0 ] || [ ! -s "$4" ] || [ "$failed" != "0" ] || [ "${total:-0}" = "0" ]; then
+    grep -o '<test-case [^>]*result="Failed"[^>]*>' "$4" 2>/dev/null | grep -o ' name="[^"]*"' | sed 's/ name=/::error::Test failed: /'
+    grep -aE "error CS" "$3" | sort -u | cut -c1-300
+    echo "::error::$1 did not pass (editor exit $code); the game was not built. Details: $4 and Builds/Previews in the build-logs artifact."; exit 1
+  fi
+}
+
 say "2/3 Running the automated tests (no game is built if one fails)"
-run_unity "2/3 running tests" tests.log -runTests -testPlatform EditMode -testResults /work/test-results.xml
-tests=$?
-# grep -c prints the count itself and only signals "none found" through its exit code, so the count is taken as printed.
-total=$(grep -o 'testcasecount="[0-9]*"' test-results.xml 2>/dev/null | head -n 1 | grep -o '[0-9]*' || true); total=${total:-0}
-failed=$(grep -c '<test-case [^>]*result="Failed"' test-results.xml 2>/dev/null || true); failed=${failed:-0}
-say "Tests: ${total:-0} run, $failed failed"
-if [ $tests -ne 0 ] || [ ! -s test-results.xml ] || [ "$failed" != "0" ] || [ "${total:-0}" = "0" ]; then
-  grep -o '<test-case [^>]*result="Failed"[^>]*>' test-results.xml 2>/dev/null | grep -o ' name="[^"]*"' | sed 's/ name=/::error::Test failed: /'
-  grep -aE "error CS" tests.log | sort -u | cut -c1-300
-  echo "::error::Tests did not pass (editor exit $tests); the game was not built. Details: test-results.xml in the build-logs artifact."; exit 1
-fi
+run_tests "code, world and picture tests" EditMode tests.log test-results.xml
+run_tests "play tests" PlayMode tests-play.log test-results-play.xml
 
 say "3/3 Building the Windows game (compiling shaders is the long part when the cache is cold)"
 run_unity "3/3 building the game" build.log -buildTarget StandaloneWindows64 -executeMethod Idukki.Editor.Build.BuildScript.BuildWindows

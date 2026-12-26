@@ -12,6 +12,53 @@ namespace Idukki.Editor.World
         const string Dir = "Assets/_Project/Art/Vehicles/Jeep/";
         const float AxleHeight = 0.36f, HalfTrack = 0.66f, HalfWheelbase = 1.05f, RideHeight = 0.57f;   // model metres; RideHeight = body origin above ground at rest
 
+        /// <summary>A steering wheel in the XY plane facing -Z (towards the driver): round rim, hub, three spokes (left, right, down).</summary>
+        static Mesh SteeringWheelMesh(float radius, float tube)
+        {
+            var v = new List<Vector3>(); var n = new List<Vector3>(); var tri = new List<int>();
+            const int around = 40, across = 10;
+            for (int i = 0; i <= around; i++)
+                for (int j = 0; j <= across; j++)
+                {
+                    float a = i * Mathf.PI * 2f / around, b = j * Mathf.PI * 2f / across; var ring = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f);
+                    Vector3 normal = ring * Mathf.Cos(b) + Vector3.forward * Mathf.Sin(b); v.Add(ring * radius + normal * tube); n.Add(normal);
+                }
+            for (int i = 0; i < around; i++)
+                for (int j = 0; j < across; j++)
+                {
+                    int p = i * (across + 1) + j, q = p + across + 1; tri.Add(p); tri.Add(q); tri.Add(p + 1); tri.Add(p + 1); tri.Add(q); tri.Add(q + 1);
+                }
+            void Slab(Vector3 centre, Vector3 size, float rollDegrees)       // a flat-shaded box, turned about Z
+            {
+                Quaternion r = Quaternion.Euler(0f, 0f, rollDegrees); Vector3 h = size * 0.5f;
+                Vector3[] dirs = { Vector3.right, Vector3.left, Vector3.up, Vector3.down, Vector3.forward, Vector3.back };
+                foreach (Vector3 d in dirs)
+                {
+                    Vector3 u = Mathf.Abs(d.y) > 0.5f ? Vector3.right : Vector3.up, w = Vector3.Cross(d, u); int at = v.Count;
+                    foreach ((float su, float sw) in new[] { (-1f, -1f), (1f, -1f), (1f, 1f), (-1f, 1f) }) { v.Add(centre + r * Vector3.Scale(d + u * su + w * sw, h)); n.Add(r * d); }
+                    tri.Add(at); tri.Add(at + 1); tri.Add(at + 2); tri.Add(at); tri.Add(at + 2); tri.Add(at + 3);
+                }
+            }
+            float reach = radius - tube * 0.5f;
+            Slab(new Vector3(-reach * 0.5f, 0f, 0.012f), new Vector3(reach, 0.030f, 0.012f), 0f); Slab(new Vector3(reach * 0.5f, 0f, 0.012f), new Vector3(reach, 0.030f, 0.012f), 0f);
+            Slab(new Vector3(0f, -reach * 0.5f, 0.012f), new Vector3(0.030f, reach, 0.012f), 0f);
+            for (int k = 0; k < 8; k++) Slab(new Vector3(0f, 0f, 0.008f), new Vector3(0.078f, 0.078f * 0.414f, 0.034f), k * 22.5f);        // hub: slabs turned into a 16-sided boss
+            var mesh = new Mesh { name = "SM_Vehicle_Jeep_A_SteeringWheel" }; mesh.SetVertices(v); mesh.SetNormals(n); mesh.SetTriangles(tri, 0); mesh.RecalculateBounds(); return mesh;
+        }
+
+        /// <summary>The steering column: a tube from the wheel (at the origin) forward along +Z to the dashboard.</summary>
+        static Mesh ColumnMesh(float radius, float length)
+        {
+            var v = new List<Vector3>(); var n = new List<Vector3>(); var tri = new List<int>(); const int sides = 14;
+            for (int i = 0; i <= sides; i++)
+            {
+                float a = i * Mathf.PI * 2f / sides; var dir = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f);
+                v.Add(dir * radius + Vector3.forward * 0.02f); n.Add(dir); v.Add(dir * radius + Vector3.forward * length); n.Add(dir);
+            }
+            for (int i = 0; i < sides; i++) { int p = i * 2; tri.Add(p); tri.Add(p + 1); tri.Add(p + 2); tri.Add(p + 2); tri.Add(p + 1); tri.Add(p + 3); }
+            var mesh = new Mesh { name = "SM_Vehicle_Jeep_A_SteeringColumn" }; mesh.SetVertices(v); mesh.SetNormals(n); mesh.SetTriangles(tri, 0); mesh.RecalculateBounds(); return mesh;
+        }
+
         public static GameObject CreateJeep(string gen)
         {
             var mats = new Dictionary<string, Material>
@@ -65,11 +112,19 @@ namespace Idukki.Editor.World
                 colliders[i] = w; visuals[i] = pivot;
             }
             car.AddComponent<VehicleInput>(); car.AddComponent<VehicleController>().Configure(colliders, visuals);
+            // Steering wheel on the right (India drives on the left): a thin three-spoke wheel on a raked column in front of the driver's seat.
+            var column = new GameObject("SteeringColumn"); column.transform.SetParent(t, false); column.transform.localPosition = new Vector3(0.36f, 0.63f, 0.24f); column.transform.localRotation = Quaternion.Euler(32f, 0f, 0f);   // the column runs forward and down to the bulkhead; the wheel faces the driver
+            if (!AssetDatabase.IsValidFolder(gen + "/Vehicles")) AssetDatabase.CreateFolder(gen, "Vehicles");
+            Mesh wheelRim = SteeringWheelMesh(0.195f, 0.013f), columnMesh = ColumnMesh(0.020f, 0.30f);
+            AssetDatabase.CreateAsset(wheelRim, gen + "/Vehicles/SM_Vehicle_Jeep_A_SteeringWheel.asset"); AssetDatabase.CreateAsset(columnMesh, gen + "/Vehicles/SM_Vehicle_Jeep_A_SteeringColumn.asset");
+            column.AddComponent<MeshFilter>().sharedMesh = columnMesh; column.AddComponent<MeshRenderer>().sharedMaterial = mats["Dark"];
+            var steering = new GameObject("SteeringWheel"); steering.transform.SetParent(column.transform, false);
+            steering.AddComponent<MeshFilter>().sharedMesh = wheelRim; steering.AddComponent<MeshRenderer>().sharedMaterial = mats["Dark"];
+            steering.AddComponent<SteeringWheel>().Configure(car.GetComponent<VehicleController>());
             // One sound source at the engine; the sound itself is generated (Audio/VehicleSoundSynth).
             var voice = new GameObject("Sound"); voice.transform.SetParent(car.transform, false); voice.transform.localPosition = new Vector3(0f, 0.9f, 1.1f);
             var source = voice.AddComponent<AudioSource>(); source.outputAudioMixerGroup = Audio.AudioAssets.Group("SFX"); source.spatialBlend = 0.85f; source.rolloffMode = AudioRolloffMode.Logarithmic; source.minDistance = 7f; source.maxDistance = 260f;
             voice.AddComponent<Idukki.Audio.VehicleAudio>().Configure(car.GetComponent<VehicleController>(), car.GetComponent<VehicleInput>());
-            if (!AssetDatabase.IsValidFolder(gen + "/Vehicles")) AssetDatabase.CreateFolder(gen, "Vehicles");
             var prefab = PrefabUtility.SaveAsPrefabAsset(car, gen + "/Vehicles/PF_Vehicle_Jeep_A.prefab"); Object.DestroyImmediate(car); return prefab;
         }
     }

@@ -18,6 +18,7 @@ namespace Idukki.Vehicles
         [SerializeField] float _brakeTorque = 4500f;
         [SerializeField] float _maxSteerAngle = 34f;
         [SerializeField] float _steeringFadeKmh = 100f;       // steering lock shrinks towards this speed
+        [SerializeField] float _steerRate = 2.6f, _steerReturnRate = 4.5f;   // how fast hands turn the wheel and let it run back, in full locks per second
         [SerializeField] float _shiftPause = 0.45f;           // seconds off the power during a gear change
         [SerializeField] Vector3 _centerOfMass = new Vector3(0f, -0.45f, 0.1f);
 
@@ -30,6 +31,8 @@ namespace Idukki.Vehicles
         public int Gear { get; private set; } = 1;
         public float Throttle01 { get; private set; }
         public float Steer { get; private set; }
+        /// <summary>Angle of the front wheels in degrees; positive steers right.</summary>
+        public float SteerAngle { get; private set; }
         /// <summary>How much the tyres are sliding, 0 (gripping) to 1 (fully sliding): drives tyre squeal.</summary>
         public float Slip { get; private set; }
 
@@ -43,9 +46,12 @@ namespace Idukki.Vehicles
 
         void FixedUpdate()
         {
-            float throttle = _input.Throttle, kmh = SpeedKmh, dt = Time.fixedDeltaTime; Steer = _input.Steer;
+            float throttle = _input.Throttle, kmh = SpeedKmh, dt = Time.fixedDeltaTime;
+            // A key is either down or up, but hands take time: turn the wheel at a human rate, and let it run back faster than it was wound on.
+            float wanted = _input.Steer; bool unwinding = Mathf.Abs(wanted) < Mathf.Abs(Steer) || wanted * Steer < 0f;
+            Steer = Mathf.MoveTowards(Steer, wanted, (unwinding ? _steerReturnRate : _steerRate) * dt);
             float angle = _maxSteerAngle * Mathf.Lerp(1f, 0.35f, kmh / _steeringFadeKmh) * Steer;
-            _wheels[0].steerAngle = angle; _wheels[1].steerAngle = angle;
+            _wheels[0].steerAngle = angle; _wheels[1].steerAngle = angle; SteerAngle = angle;
 
             float forward = Vector3.Dot(_body.linearVelocity, transform.forward);
             bool reverse = throttle < -0.05f && forward < 1f;
@@ -84,6 +90,17 @@ namespace Idukki.Vehicles
 
         bool IsGrounded() { foreach (var w in _wheels) if (w.isGrounded) return true; return false; }
 
+        public bool AllWheelsGrounded { get { foreach (var w in _wheels) if (!w.isGrounded) return false; return true; } }
+        /// <summary>Raised when the vehicle is picked up and put down (recover, teleport): not a movement anything should react to as physics.</summary>
+        public event System.Action Repositioned;
+
+        /// <summary>Puts the vehicle somewhere, at rest.</summary>
+        public void Teleport(Vector3 position, Quaternion rotation)
+        {
+            transform.SetPositionAndRotation(position, rotation); _body.position = position; _body.rotation = rotation;
+            _body.linearVelocity = Vector3.zero; _body.angularVelocity = Vector3.zero; Repositioned?.Invoke();
+        }
+
         void Update()
         {
             for (int i = 0; i < _wheels.Length; i++)
@@ -97,8 +114,7 @@ namespace Idukki.Vehicles
         /// <summary>Puts the vehicle upright where it is, for when it rolls over or gets stuck.</summary>
         public void Recover()
         {
-            transform.SetPositionAndRotation(transform.position + Vector3.up * 1.5f, Quaternion.Euler(0f, transform.eulerAngles.y, 0f));
-            _body.linearVelocity = Vector3.zero; _body.angularVelocity = Vector3.zero;
+            Teleport(transform.position + Vector3.up * 1.5f, Quaternion.Euler(0f, transform.eulerAngles.y, 0f));
         }
     }
 }

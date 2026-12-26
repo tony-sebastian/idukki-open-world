@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using Idukki.Vehicles;
 using Idukki.World;
@@ -12,14 +13,14 @@ namespace Idukki.Editor.Build
     {
         const int Width = 1280, Height = 720;
 
-        static int _framesToWait;
+        static int _framesToWait; static bool _approve;
 
         /// <summary>Opens the build scene, lets the editor run a few frames so lighting settings take effect, then captures.</summary>
         [MenuItem("Idukki/Build/Capture Previews")]
         public static void Capture()
         {
             EditorSceneManager.OpenScene(EditorBuildSettings.scenes[0].path);
-            _framesToWait = 8; EditorApplication.update += WaitThenCapture;
+            _approve = false; _framesToWait = 8; EditorApplication.update += WaitThenCapture;
         }
 
         /// <summary>An sRGB colour target, like the game's screen. A linear or HDR target would save linear values, which look much darker and harsher than the game.</summary>
@@ -32,37 +33,78 @@ namespace Idukki.Editor.Build
             EditorApplication.update -= WaitThenCapture; CaptureNow();
         }
 
+        // (camera offset in the vehicle's space, look-at offset, field of view, label)
+        static readonly (Vector3 off, Vector3 look, float fov, string name)[] Shots =
+        {
+            (new Vector3(0.36f, 0.88f, -0.22f), new Vector3(0.36f, 0.72f, 30f), 70f, "driver"),
+            (new Vector3(0f, 2.6f, -7.5f), new Vector3(0, 1.0f, 6f), 58f, "chase"),
+            (new Vector3(-3.4f, 1.1f, 5.5f), new Vector3(0, 0.7f, 0), 50f, "jeep"),
+            (new Vector3(2.5f, 1.7f, 26f), new Vector3(0, 1.2f, 80f), 60f, "street"),
+            (new Vector3(5.5f, 1.3f, 2f), new Vector3(9f, 0.2f, 14f), 55f, "ground"),
+            (new Vector3(-40f, 60f, -120f), new Vector3(0, 0, 160f), 55f, "valley"),
+            (new Vector3(60f, 260f, -420f), new Vector3(0, 0, 300f), 50f, "aerial"),
+        };
+
+        /// <summary>Where the approved pictures live (in the repository, outside Assets so Unity does not import them).</summary>
+        public static string ApprovedFolder => Path.GetFullPath(Path.Combine(Application.dataPath, "..", "TestData", "ApprovedPictures"));
+        public static string PreviewFolder => Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "Builds", "Previews"));
+        /// <summary>The views the picture test compares, and the size it renders them at.</summary>
+        public static readonly string[] CheckedViews = { "driver", "chase", "street", "valley", "aerial" };
+        public const int CheckWidth = 640, CheckHeight = 360;
+
+        /// <summary>
+        /// Draws the standard views of the open scene (all of them, or only those named) with the game's camera, light and post-processing.
+        /// The scene is changed in memory (camera scripts off, vehicle set on the road) and must not be saved afterwards.
+        /// </summary>
+        public static List<(string name, Texture2D picture)> RenderStandardViews(int width, int height, string[] only = null)
+        {
+            var cam = Camera.main; Transform car = Object.FindFirstObjectByType<VehicleController>().transform; var result = new List<(string, Texture2D)>();
+            foreach (var behaviour in cam.GetComponents<MonoBehaviour>()) if (behaviour.GetType().Namespace != null && behaviour.GetType().Namespace.StartsWith("Idukki")) behaviour.enabled = false;
+            if (Physics.Raycast(car.position + Vector3.up * 30f, Vector3.down, out RaycastHit hit, 200f)) car.position = hit.point + Vector3.up * 0.58f;       // rest on the road as it will after the physics settles
+            RenderTexture Target() => new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            var warm = Target(); cam.targetTexture = warm; cam.Render(); cam.Render(); cam.targetTexture = null;   // the first frames after load are drawn before textures and terrain data have streamed in
+            foreach (var s in Shots)
+            {
+                if (only != null && System.Array.IndexOf(only, s.name) < 0) continue;
+                Vector3 p = car.position + car.rotation * s.off; float ground = Ground.Height(p, p.y - 2f) + 1.2f; if (s.off.magnitude > 20f && p.y < ground) p.y = ground;
+                cam.transform.position = p; cam.transform.LookAt(car.position + car.rotation * s.look); cam.fieldOfView = s.fov; cam.nearClipPlane = s.name == "driver" ? 0.08f : 0.3f;
+                var rt = Target(); cam.targetTexture = rt; cam.Render(); RenderTexture.active = rt;
+                var tex = new Texture2D(width, height, TextureFormat.RGB24, false); tex.ReadPixels(new Rect(0, 0, width, height), 0, 0); tex.Apply();
+                cam.targetTexture = null; RenderTexture.active = null; rt.Release(); result.Add((s.name, tex));
+            }
+            warm.Release(); return result;
+        }
+
         static void CaptureNow()
         {
             try
             {
-                var cam = Camera.main; Transform car = Object.FindFirstObjectByType<VehicleController>().transform;
-                foreach (var behaviour in cam.GetComponents<MonoBehaviour>()) if (behaviour.GetType().Namespace != null && behaviour.GetType().Namespace.StartsWith("Idukki")) behaviour.enabled = false;
-                if (Physics.Raycast(car.position + Vector3.up * 30f, Vector3.down, out RaycastHit hit, 200f)) car.position = hit.point + Vector3.up * 0.58f;       // rest on the road as it will after the physics settles
-                string dir = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "Builds", "Previews")); Directory.CreateDirectory(dir);
-                // (camera offset in the vehicle's space, look-at offset, field of view, label)
-                (Vector3 off, Vector3 look, float fov, string name)[] shots =
+                if (_approve)
                 {
-                    (new Vector3(0.36f, 0.86f, -0.12f), new Vector3(0.36f, 0.70f, 30f), 70f, "driver"),
-                    (new Vector3(0f, 2.6f, -7.5f), new Vector3(0, 1.0f, 6f), 58f, "chase"),
-                    (new Vector3(-3.4f, 1.1f, 5.5f), new Vector3(0, 0.7f, 0), 50f, "jeep"),
-                    (new Vector3(2.5f, 1.7f, 26f), new Vector3(0, 1.2f, 80f), 60f, "street"),
-                    (new Vector3(5.5f, 1.3f, 2f), new Vector3(9f, 0.2f, 14f), 55f, "ground"),
-                    (new Vector3(-40f, 60f, -120f), new Vector3(0, 0, 160f), 55f, "valley"),
-                    (new Vector3(60f, 260f, -420f), new Vector3(0, 0, 300f), 50f, "aerial"),
-                };
-                var warm = NewTarget(); cam.targetTexture = warm; cam.Render(); cam.Render(); cam.targetTexture = null;   // the first frames after load are drawn before textures and terrain data have streamed in
-                foreach (var s in shots)
-                {
-                    Vector3 p = car.position + car.rotation * s.off; float ground = Ground.Height(p, p.y - 2f) + 1.2f; if (s.off.magnitude > 20f && p.y < ground) p.y = ground;
-                    cam.transform.position = p; cam.transform.LookAt(car.position + car.rotation * s.look); cam.fieldOfView = s.fov; cam.nearClipPlane = s.name == "driver" ? 0.08f : 0.3f;
-                    var rt = NewTarget(); cam.targetTexture = rt; cam.Render(); RenderTexture.active = rt;
-                    var tex = new Texture2D(Width, Height, TextureFormat.RGB24, false); tex.ReadPixels(new Rect(0, 0, Width, Height), 0, 0); tex.Apply();
-                    File.WriteAllBytes(Path.Combine(dir, "preview_" + s.name + ".png"), tex.EncodeToPNG()); cam.targetTexture = null; RenderTexture.active = null;
+                    Directory.CreateDirectory(ApprovedFolder);
+                    foreach ((string name, Texture2D picture) in RenderStandardViews(CheckWidth, CheckHeight, CheckedViews)) File.WriteAllBytes(Path.Combine(ApprovedFolder, name + ".jpg"), picture.EncodeToJPG(88));
+                    Debug.Log("IDUKKI_APPROVED " + ApprovedFolder);
                 }
-                Debug.Log("IDUKKI_PREVIEW_OK"); if (Application.isBatchMode) EditorApplication.Exit(0);
+                else
+                {
+                    Directory.CreateDirectory(PreviewFolder);
+                    foreach ((string name, Texture2D picture) in RenderStandardViews(Width, Height)) File.WriteAllBytes(Path.Combine(PreviewFolder, "preview_" + name + ".png"), picture.EncodeToPNG());
+                    Debug.Log("IDUKKI_PREVIEW_OK");
+                }
+                if (Application.isBatchMode) EditorApplication.Exit(0);
             }
             catch (System.Exception e) { Debug.LogError("IDUKKI_FAIL " + e); if (Application.isBatchMode) EditorApplication.Exit(3); }
+        }
+
+        /// <summary>
+        /// Saves the current standard views as the approved pictures that the picture test compares against. Run it after a change
+        /// that is meant to alter how the world looks, look at the pictures, and commit them with the change.
+        /// </summary>
+        [MenuItem("Idukki/Build/Approve Pictures (after an intended visual change)")]
+        public static void ApprovePictures()
+        {
+            EditorSceneManager.OpenScene(EditorBuildSettings.scenes[0].path);
+            _approve = true; _framesToWait = 8; EditorApplication.update += WaitThenCapture;
         }
 
         /// <summary>
