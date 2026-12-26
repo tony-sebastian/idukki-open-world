@@ -37,6 +37,8 @@ namespace Idukki.Rendering
 
         public Level Current { get; private set; } = Level.Medium;
         public float Fps { get; private set; }
+        /// <summary>True while the settings panel is on screen; the camera then frees the mouse pointer.</summary>
+        public static bool PanelOpen { get; private set; }
 
         bool _automatic, _steppedDown, _panel; float _clock, _settle = SettleSeconds * 2f; int _frames; GUIStyle _label, _title;
 
@@ -66,7 +68,7 @@ namespace Idukki.Rendering
             var kb = Keyboard.current;
             if (kb != null)
             {
-                if (kb.f2Key.wasPressedThisFrame) _panel = !_panel;
+                if (kb.f2Key.wasPressedThisFrame) { _panel = !_panel; PanelOpen = _panel; }
                 if (_panel)
                 {
                     if (kb.digit0Key.wasPressedThisFrame) Choose(-1);

@@ -3,7 +3,7 @@
 What the owner has asked for and is not built yet, in the order it will be done. Move an item to `CHANGELOG.md` when it ships.
 
 1. Tune graphics levels on the owner's laptop (Intel UHD, 1920 x 1080) from the level and frame rate he reports.
-2. Mouse camera as in GTA V: orbit in third person, look around in first person, cursor captured, camera returns behind the vehicle.
+2. Mouse camera: built (see changelog), not yet tried on a real PC. Tune sensitivity and settle time from the owner's feedback.
 3. Driver's seat: steering wheel (on the right, decision 0003) that turns with input, dashboard, later hands.
 4. Get out of the vehicle and walk: realistic human model and walk animation, enter and exit, first and third person.
 5. HUD: minimap bottom-left (roads, water, heading, places from world data) and health (crashes, falls).

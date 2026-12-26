@@ -32,6 +32,9 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
   `Tools/blender/make_trees.py`, `make_jeep.py`, and `Tools/ci/build_windows.sh` for the GitHub build. Import rules by file name (`AssetImportRules`).
 - Four public Unity skill repositories linked under the project skill as submodules, with `Tools/skills/update_skills.sh`
   and a rule in `CLAUDE.md` and `AGENTS.md` to update and load them before each day's work.
+- Mouse (and right stick) camera: orbits the vehicle in third person, turns the driver's head in first person, the
+  pointer is captured while driving, the camera settles back behind the vehicle when left alone, and it is pulled in
+  front of anything between it and the vehicle.
 - The game starts full screen at the display's resolution; `F11` switches between full screen and a window.
 - Owner's direction recorded in `docs/decisions/0002-direction-from-owner.md`.
 
