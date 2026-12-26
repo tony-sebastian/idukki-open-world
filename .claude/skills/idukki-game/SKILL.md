@@ -150,6 +150,9 @@ comparing `Builds/Previews` before and after (they must match) and by a `-idukki
   steering wheel is on the vehicle's right.
 - With several terrains loaded, ground height comes from `Ground`, never `Terrain.activeTerrain`.
 - The first frames after a scene loads are drawn before textures arrive: render and discard two before capturing.
+- Editor previews are only trustworthy because they render into an sRGB target (`PreviewCapture.NewTarget`); a linear or
+  HDR target saves a picture much darker than the game. After any change to light, exposure or colour, build Linux and
+  compare `player_chase.png` (run with `-idukki-quality 4 -idukki-shot`) with `preview_chase.png`: same overall brightness.
 - OpenStreetMap has almost no buildings here. Generated houses are stand-ins; say so whenever showing them, and
   replace them from the owner's photos and local knowledge.
 - Open data only. Google Maps, Earth and Street View content is never downloaded, traced, measured or stored,

@@ -50,6 +50,9 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
   Unity Personal with the account's sign-in (secrets `UNITY_EMAIL`, `UNITY_PASSWORD`); no licence file is needed.
 
 ### Fixed
+- Editor previews were saved from a linear HDR target and so looked far darker and harsher than the game; the look
+  had been tuned against them and the real game came out washed and over-bright. Previews now use an sRGB target,
+  exposure, contrast and sky light were retuned, and a Linux build's own screenshot matches the editor preview.
 - Everything outside direct sunlight rendered black: a scene that was never baked has no ambient light. Sky
   light is now a gradient that needs no bake, re-applied on load by `EnvironmentLighting`.
 - Camera and god mode read the height of the wrong terrain when two terrains are loaded (`Ground` helper).

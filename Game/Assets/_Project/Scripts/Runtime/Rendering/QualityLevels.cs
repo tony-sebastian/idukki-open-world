@@ -46,6 +46,9 @@ namespace Idukki.Rendering
         void Start()
         {
             QualitySettings.vSyncCount = 0; Application.targetFrameRate = 120;
+            // -idukki-quality <1-5> forces a level for this run without saving it (build checks, bug reports).
+            string[] args = System.Environment.GetCommandLineArgs(); int at = System.Array.IndexOf(args, "-idukki-quality");
+            if (at >= 0 && at + 1 < args.Length && int.TryParse(args[at + 1], out int forced) && forced >= 1 && forced <= Table.Length) { Apply((Level)(forced - 1)); return; }
             int saved = PlayerPrefs.GetInt(PrefKey, -1);
             if (saved >= 0 && saved < Table.Length) Apply((Level)saved); else StartAutomatic();
         }

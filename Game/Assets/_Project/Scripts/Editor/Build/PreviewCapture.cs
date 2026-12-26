@@ -22,6 +22,9 @@ namespace Idukki.Editor.Build
             _framesToWait = 8; EditorApplication.update += WaitThenCapture;
         }
 
+        /// <summary>An sRGB colour target, like the game's screen. A linear or HDR target would save linear values, which look much darker and harsher than the game.</summary>
+        static RenderTexture NewTarget() => new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+
         static void WaitThenCapture()
         {
             EditorApplication.QueuePlayerLoopUpdate();
@@ -48,12 +51,12 @@ namespace Idukki.Editor.Build
                     (new Vector3(-40f, 60f, -120f), new Vector3(0, 0, 160f), 55f, "valley"),
                     (new Vector3(60f, 260f, -420f), new Vector3(0, 0, 300f), 50f, "aerial"),
                 };
-                var warm = new RenderTexture(Width, Height, 24, RenderTextureFormat.DefaultHDR); cam.targetTexture = warm; cam.Render(); cam.Render(); cam.targetTexture = null;   // the first frames after load are drawn before textures and terrain data have streamed in
+                var warm = NewTarget(); cam.targetTexture = warm; cam.Render(); cam.Render(); cam.targetTexture = null;   // the first frames after load are drawn before textures and terrain data have streamed in
                 foreach (var s in shots)
                 {
                     Vector3 p = car.position + car.rotation * s.off; float ground = Ground.Height(p, p.y - 2f) + 1.2f; if (s.off.magnitude > 20f && p.y < ground) p.y = ground;
                     cam.transform.position = p; cam.transform.LookAt(car.position + car.rotation * s.look); cam.fieldOfView = s.fov; cam.nearClipPlane = s.name == "driver" ? 0.08f : 0.3f;
-                    var rt = new RenderTexture(Width, Height, 24, RenderTextureFormat.DefaultHDR); cam.targetTexture = rt; cam.Render(); RenderTexture.active = rt;
+                    var rt = NewTarget(); cam.targetTexture = rt; cam.Render(); RenderTexture.active = rt;
                     var tex = new Texture2D(Width, Height, TextureFormat.RGB24, false); tex.ReadPixels(new Rect(0, 0, Width, Height), 0, 0); tex.Apply();
                     File.WriteAllBytes(Path.Combine(dir, "preview_" + s.name + ".png"), tex.EncodeToPNG()); cam.targetTexture = null; RenderTexture.active = null;
                 }

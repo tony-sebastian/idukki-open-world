@@ -24,7 +24,8 @@ Any build accepts `-idukki-shot <folder>`: it waits for the scene to settle, sav
 LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" Builds/Linux/IdukkiOpenWorld.x86_64 \
   -force-glcore -screen-fullscreen 0 -screen-width 1280 -screen-height 720 -idukki-shot Builds/Previews
 ```
-Compare these with the editor previews; they must match in lighting and content.
+Add `-idukki-quality <1-5>` to force a graphics level for that run (1 Extra Low ... 5 Ultra); use `4` when comparing
+with the editor previews, which are drawn at full quality. They must match in brightness and content.
 
 ## Continuous integration
 `.github/workflows/build.yml` builds Windows on GitHub on every push to `main` and on demand (Actions tab,

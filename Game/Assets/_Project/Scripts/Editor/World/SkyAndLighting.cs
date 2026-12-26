@@ -57,8 +57,7 @@ namespace Idukki.Editor.World
             var profile = ScriptableObject.CreateInstance<VolumeProfile>(); AssetDatabase.CreateAsset(profile, gen + "/Sky/VP_World.asset");
             T Add<T>() where T : VolumeComponent { var c = profile.Add<T>(true); AssetDatabase.AddObjectToAsset(c, profile); return c; }
             Add<Tonemapping>().mode.Override(TonemappingMode.ACES);
-            var ca = Add<ColorAdjustments>(); ca.postExposure.Override(0.9f); ca.contrast.Override(-6f); ca.saturation.Override(-6f);
-            var smh = Add<ShadowsMidtonesHighlights>(); smh.shadows.Override(new Vector4(1f, 1f, 1.04f, 0.18f)); smh.shadowsEnd.Override(0.32f);       // open the shadows: the eye sees into shade far better than a film curve does
+            var ca = Add<ColorAdjustments>(); ca.postExposure.Override(0.15f); ca.contrast.Override(12f); ca.saturation.Override(4f);
             var wb = Add<WhiteBalance>(); wb.temperature.Override(6f);
             var bloom = Add<Bloom>(); bloom.threshold.Override(1.1f); bloom.intensity.Override(0.22f); bloom.scatter.Override(0.65f);
             Add<Vignette>().intensity.Override(0.18f);
@@ -79,7 +78,7 @@ namespace Idukki.Editor.World
             Color Lum(Color c, float y) => c * (y / Mathf.Max(0.001f, c.r * 0.2126f + c.g * 0.7152f + c.b * 0.0722f));
             // Half the photograph's blue: fully blue shade turns white walls and paint lilac, which the eye (and a camera's white balance) never shows.
             Color Soften(Color c) => Color.Lerp(new Color(1f, 1f, 1f) * (c.r * 0.2126f + c.g * 0.7152f + c.b * 0.0722f), c, 0.5f);
-            Color sky = Soften(Lum(e[0], 0.78f)), horizon = Soften(Lum(e[1] + e[2] + e[3] + e[4], 0.60f)), ground = new Color(0.36f, 0.37f, 0.24f);
+            Color sky = Soften(Lum(e[0], 0.58f)), horizon = Soften(Lum(e[1] + e[2] + e[3] + e[4], 0.44f)), ground = new Color(0.27f, 0.28f, 0.18f);
             Debug.Log($"Sky light: sky {sky} horizon {horizon} ground {ground}");
             sky.a = horizon.a = ground.a = 1f;
             host.AddComponent<EnvironmentLighting>().Configure(sky, horizon, ground);
