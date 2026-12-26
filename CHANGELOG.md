@@ -37,7 +37,8 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
   `xvfb-run` with software OpenGL.
 - Importer output (terrain, meshes, materials, prefabs, scene) is not committed; it is rebuilt from `WorldData`.
 - Windows builds use DirectX 11 only and Linux builds OpenGL only (one graphics API per platform).
-- The GitHub build runs on every push to `main` as well as on demand, and uploads `Builds/Windows`.
+- The GitHub build runs on every push to `main` as well as on demand and uploads `Builds/Windows`. It activates
+  Unity Personal with the account's sign-in (secrets `UNITY_EMAIL`, `UNITY_PASSWORD`); no licence file is needed.
 
 ### Fixed
 - Everything outside direct sunlight rendered black: a scene that was never baked has no ambient light. Sky

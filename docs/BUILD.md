@@ -28,12 +28,22 @@ Compare these with the editor previews; they must match in lighting and content.
 
 ## Continuous integration
 `.github/workflows/build.yml` builds Windows on GitHub on every push to `main` and on demand (Actions tab,
-"Build Windows", "Run workflow"), and uploads the game as the artifact `IdukkiOpenWorld-Windows`. It rebuilds the
-world from `WorldData` first, so it starts the editor with OpenGL on the runner's software renderer.
+"Build Windows", "Run workflow"), and uploads the game as the artifact `IdukkiOpenWorld-Windows` (and the editor
+log as `build-log`). Steps: install the editor named in `ProjectVersion.txt` with Windows build support
+(`RageAgainstThePixel/unity-setup`), activate Unity Personal (`RageAgainstThePixel/activate-unity-license`),
+then run the importer and the build in one editor run, with OpenGL on the CPU under `xvfb-run`.
 
-It needs three repository secrets, entered by the repository owner under Settings > Secrets and variables > Actions:
-`UNITY_EMAIL`, `UNITY_PASSWORD`, and `UNITY_LICENSE` (the text of `Unity_lic.ulf` from a PC where Unity Hub has
-activated a Personal licence; see https://game.ci/docs/github/activation). Without them it fails at the licence step.
+It needs two repository secrets, entered by the repository owner under Settings > Secrets and variables > Actions:
+- `UNITY_EMAIL`: the Unity account's email.
+- `UNITY_PASSWORD`: the Unity ID's own password. An account that signs in with Google still needs a password
+  set on the Unity ID itself (id.unity.com, Security).
+
+No licence file is used. Unity Hub no longer writes the legacy `Unity_lic.ulf` that GameCI's `unity-builder`
+expects (it writes `UnityEntitlementLicense.xml`, which is bound to one machine), so the runner asks Unity's
+licensing service for a Personal seat with the account's sign-in instead. Each run holds one of the account's
+few Personal seats while it runs, which is why builds never run in parallel. Two-factor sign-in on the Unity
+account will stop the activation step.
+
 The workflow has not completed a run yet; treat the first run as its test.
 
 ## Versioning and releases

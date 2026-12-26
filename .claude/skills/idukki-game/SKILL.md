@@ -69,6 +69,8 @@ python3 Tools/assets/make_foliage_textures.py <LeafSet022 dir> <Foliage008 dir> 
 /opt/blender-4.1.1-linux-x64/blender -b -P Tools/blender/make_trees.py     # and make_jeep.py
 ```
 Success markers in the logs: `IDUKKI_IMPORT_OK`, `IDUKKI_PREVIEW_OK`, `IDUKKI_SHOT_OK`, `IDUKKI_BUILD Succeeded`. Failure: `IDUKKI_FAIL`.
+GitHub builds Windows on every push to `main` (`.github/workflows/build.yml`, secrets `UNITY_EMAIL` and `UNITY_PASSWORD`,
+no licence file; details in `docs/BUILD.md`). Check a run: `gh api "repos/tony-sebastian/idukki-open-world/actions/runs?per_page=3"`.
 Only one Unity process may have the project open at a time; if one is killed, delete `Game/Temp/UnityLockfile`.
 Start long Unity runs detached (`setsid nohup ... &`) and poll the log, so a tool timeout does not kill them.
 
