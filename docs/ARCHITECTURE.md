@@ -9,7 +9,7 @@ World data is engine-neutral on purpose: another engine can read the same height
 
 ## Unity project (`Game/`)
 - `Assets/_Project/Scripts/Runtime` (assembly `Idukki.Runtime`): game code, by feature folder
-  - `Vehicles/` `VehicleController` (physics), `VehicleInput` (the only class that reads devices)
+  - `Vehicles/` `VehicleSpec` (the real vehicle's figures), `VehicleController` (physics driven by the spec), `VehicleInput` (the only class that reads devices)
   - `Cameras/` `FollowCamera` (third-person chase and first-person driver views)
   - `World/` `WorldPlace` (named real locations), `Ground` (height of the ground when several terrains are
     loaded), `EnvironmentLighting` (owns the scene's sky light)

@@ -11,8 +11,8 @@ What the owner has asked for and is not built yet, in the order it will be done.
 5. HUD: minimap bottom-left (roads, water, heading, places from world data) and health (crashes, falls).
 6. Tests: code tests and world-rule tests are built and gate the GitHub build. Still to do: play tests (the jeep
    drives and stays on the ground) and the picture check (screenshots compared with approved ones).
-7a. Jeep speed is not like the real jeep (owner, 2026-12-27). Take engine power and torque, weight and gear ratios from the
-   real model's published figures, and add a play test for top speed and 0-60 km/h time. Model to be confirmed by the owner.
+7a. Jeep speed: built from the Mahindra Major's published figures (`docs/VEHICLES.md`). To confirm with the owner: that
+   the Major is the jeep he means, and how it feels. Low range, fifth-gear ratio and a measured 0-60 time are unknowns.
 7. Driving physics and sound, researched: suspension, tyres, gears, engine braking, weight transfer, engine and tyre audio.
 8. Auto rickshaws (drivable) and an auto stand at every town junction.
 9. Town junctions that differ from place to place: tea shop, stationery shop, barber, bakery, signboards. Places named by

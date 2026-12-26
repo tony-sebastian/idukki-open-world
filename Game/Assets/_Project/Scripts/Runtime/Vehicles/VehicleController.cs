@@ -2,7 +2,11 @@ using UnityEngine;
 
 namespace Idukki.Vehicles
 {
-    /// <summary>Four-wheel-drive vehicle on WheelColliders: engine torque, speed-sensitive steering, brakes, wheel visuals.</summary>
+    /// <summary>
+    /// Four-wheel-drive vehicle on WheelColliders, driven by the real vehicle's figures (VehicleSpec): engine torque curve, gear ratios,
+    /// weight, tyre size and drag decide acceleration, hill climbing and top speed. The driver changes gear automatically. Exposes engine
+    /// speed, gear and throttle for the sound and the HUD.
+    /// </summary>
     [RequireComponent(typeof(Rigidbody), typeof(VehicleInput))]
     public sealed class VehicleController : MonoBehaviour
     {
@@ -10,33 +14,67 @@ namespace Idukki.Vehicles
         [SerializeField] WheelCollider[] _wheels = new WheelCollider[4];
         [SerializeField] Transform[] _wheelVisuals = new Transform[4];
 
-        [Header("Tuning")]
-        [SerializeField] float _motorTorque = 1700f;
+        [Header("Handling")]
         [SerializeField] float _brakeTorque = 4500f;
         [SerializeField] float _maxSteerAngle = 34f;
-        [SerializeField] float _topSpeedKmh = 85f;
+        [SerializeField] float _steeringFadeKmh = 100f;       // steering lock shrinks towards this speed
+        [SerializeField] float _shiftPause = 0.45f;           // seconds off the power during a gear change
         [SerializeField] Vector3 _centerOfMass = new Vector3(0f, -0.45f, 0.1f);
 
-        Rigidbody _body; VehicleInput _input;
+        Rigidbody _body; VehicleInput _input; float _shiftTimer;
 
+        public VehicleSpec Spec { get; private set; } = VehicleSpec.MahindraMajor();
         public float SpeedKmh => _body ? _body.linearVelocity.magnitude * 3.6f : 0f;
+        public float EngineRpm { get; private set; }
+        /// <summary>1 = first gear; -1 = reverse.</summary>
+        public int Gear { get; private set; } = 1;
+        public float Throttle01 { get; private set; }
+        public float Steer { get; private set; }
 
         public void Configure(WheelCollider[] wheels, Transform[] visuals) { _wheels = wheels; _wheelVisuals = visuals; }
 
-        void Awake() { _body = GetComponent<Rigidbody>(); _input = GetComponent<VehicleInput>(); _body.centerOfMass = _centerOfMass; }
+        void Awake()
+        {
+            _body = GetComponent<Rigidbody>(); _input = GetComponent<VehicleInput>(); _body.centerOfMass = _centerOfMass; _body.mass = Spec.MassKg;
+            EngineRpm = Spec.IdleRpm;
+        }
 
         void FixedUpdate()
         {
-            float throttle = _input.Throttle, steer = _input.Steer, kmh = SpeedKmh;
-            float angle = _maxSteerAngle * Mathf.Lerp(1f, 0.35f, kmh / _topSpeedKmh) * steer;
+            float throttle = _input.Throttle, kmh = SpeedKmh, dt = Time.fixedDeltaTime; Steer = _input.Steer;
+            float angle = _maxSteerAngle * Mathf.Lerp(1f, 0.35f, kmh / _steeringFadeKmh) * Steer;
             _wheels[0].steerAngle = angle; _wheels[1].steerAngle = angle;
 
             float forward = Vector3.Dot(_body.linearVelocity, transform.forward);
-            bool reversingAgainstMotion = (throttle > 0.05f && forward < -1f) || (throttle < -0.05f && forward > 1f);
-            float torque = (kmh > _topSpeedKmh || reversingAgainstMotion) ? 0f : throttle * _motorTorque;
-            float brake = _input.Handbrake ? _brakeTorque : reversingAgainstMotion ? _brakeTorque * 0.7f : Mathf.Abs(throttle) < 0.05f ? 300f : 0f;
-            foreach (var w in _wheels) { w.motorTorque = torque; w.brakeTorque = brake; }
+            bool reverse = throttle < -0.05f && forward < 1f;
+            bool againstMotion = (throttle > 0.05f && forward < -1f) || (throttle < -0.05f && forward > 1f);
+
+            // Gearbox: reverse, or the forward gear a driver would pick for this speed.
+            int index = Mathf.Clamp(Gear - 1, 0, Spec.GearRatios.Length - 1);
+            if (reverse) Gear = -1;
+            else
+            {
+                if (Gear < 1) { Gear = 1; index = 0; }
+                int next = Spec.NextGear(Mathf.Max(0f, forward), index);
+                if (next != index) { index = next; Gear = index + 1; _shiftTimer = _shiftPause; }
+            }
+            float ratio = (Gear == -1 ? Spec.ReverseRatio : Spec.GearRatios[index]) * Spec.FinalDrive;
+            EngineRpm = Mathf.Lerp(EngineRpm, Mathf.Max(Spec.IdleRpm, Mathf.Abs(forward) / Spec.TyreRadius * ratio * 60f / (2f * Mathf.PI)), 1f - Mathf.Exp(-12f * dt));
+
+            // Engine: full-throttle torque from the curve, scaled by the pedal, through the gears to four wheels.
+            _shiftTimer -= dt; float pedal = againstMotion || _shiftTimer > 0f ? 0f : Mathf.Abs(throttle); Throttle01 = pedal;
+            float wheelTorque = Spec.TorqueAt(EngineRpm) * pedal * ratio * Spec.DrivelineEfficiency / _wheels.Length * (Gear == -1 ? -1f : 1f);
+            // With the pedal up the engine holds the vehicle back, more in the low gears: this is what makes hill descents safe.
+            float engineBrake = pedal > 0.02f ? 0f : Spec.EngineBrakingNm * Mathf.InverseLerp(Spec.IdleRpm, Spec.GovernedRpm, EngineRpm) * ratio / _wheels.Length;
+            float brake = _input.Handbrake ? _brakeTorque : againstMotion ? _brakeTorque * 0.7f : engineBrake + (Mathf.Abs(throttle) < 0.05f ? 60f : 0f);
+            foreach (var w in _wheels) { w.motorTorque = wheelTorque; w.brakeTorque = brake; }
+
+            // Air and rolling resistance, which WheelColliders do not model. These, not a speed limit, set the top speed.
+            Vector3 v = _body.linearVelocity; float speed = v.magnitude;
+            if (speed > 0.2f) _body.AddForce(-v / speed * (0.5f * 1.2f * Spec.DragArea * speed * speed + Spec.RollingResistance * Spec.MassKg * 9.81f * (IsGrounded() ? 1f : 0f)));
         }
+
+        bool IsGrounded() { foreach (var w in _wheels) if (w.isGrounded) return true; return false; }
 
         void Update()
         {

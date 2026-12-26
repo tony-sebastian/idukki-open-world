@@ -1,0 +1,42 @@
+using Idukki.Vehicles;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace Idukki.Tests
+{
+    /// <summary>The jeep must perform like the real Mahindra Major. Published figures and how each bound was chosen: docs/VEHICLES.md.</summary>
+    public sealed class VehicleSpecTests
+    {
+        static readonly VehicleSpec Jeep = VehicleSpec.MahindraMajor();
+
+        [Test] public void PeakPowerMatchesThePublishedFigure()        // 63 hp at 3200 rpm
+        {
+            float kilowatts = Jeep.TorqueAt(3200f) * 3200f * 2f * Mathf.PI / 60f / 1000f;
+            Assert.AreEqual(63f, kilowatts / 0.7457f, 1.5f);
+        }
+
+        [Test] public void PeakTorqueMatchesThePublishedFigure()       // 176.5 Nm at 1500 rpm
+        {
+            float best = 0f, at = 0f; for (float rpm = 800f; rpm < 3600f; rpm += 50f) if (Jeep.TorqueAt(rpm) > best) { best = Jeep.TorqueAt(rpm); at = rpm; }
+            Assert.AreEqual(176.5f, best, 0.5f); Assert.AreEqual(1500f, at, 60f);
+        }
+
+        [Test] public void TopSpeedIsThatOfTheRealJeep()               // published: "around 120 km/h"; owners report 100 to 110 in practice
+        {
+            float top = Jeep.FullThrottleRun().topSpeedKmh; Assert.That(top, Is.InRange(100f, 124f), $"top speed {top:0} km/h");
+        }
+
+        [Test] public void ItIsNotQuickOffTheLine()                    // no published time; 63 hp moving 1.4 tonnes cannot be brisk
+        {
+            float t = Jeep.FullThrottleRun().zeroToSixtySeconds; Assert.That(t, Is.InRange(7f, 15f), $"0-60 km/h in {t:0.0} s");
+        }
+
+        [Test] public void ItClimbsASteepHillInFirstGear()             // a 1 in 3 slope (33%), which Idukki estate roads reach
+        {
+            float needed = Jeep.MassKg * 9.81f * Mathf.Sin(Mathf.Atan(0.33f)) + Jeep.Resistance(3f);
+            Assert.Greater(Jeep.DriveForce(3f, 0), needed);
+        }
+
+        [Test] public void TheGovernorStopsTheEngineOverRevving() => Assert.AreEqual(0f, Jeep.TorqueAt(Jeep.GovernedRpm + 1f));
+    }
+}
