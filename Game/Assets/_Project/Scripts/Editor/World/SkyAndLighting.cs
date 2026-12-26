@@ -100,6 +100,9 @@ namespace Idukki.Editor.World
             void I(string n, int v) { var p = so.FindProperty(n); if (p != null) p.intValue = v; }
             F("m_ShadowDistance", 240f); I("m_MainLightShadowmapResolution", 4096); I("m_ShadowCascadeCount", 4); I("m_SoftShadowsSupported", 1); I("m_SupportsHDR", 1);
             var split = so.FindProperty("m_Cascade4Split"); if (split != null) split.vector3Value = new Vector3(0.05f, 0.15f, 0.42f);
+            // Second renderer for the low quality levels: forward rendering without ambient occlusion (QualityLevels switches the camera to it).
+            var light = AssetDatabase.LoadAssetAtPath<UnityEngine.Object>("Assets/Settings/Mobile_Renderer.asset"); var list = so.FindProperty("m_RendererDataList");
+            if (light != null && list != null && list.arraySize == 1) { list.InsertArrayElementAtIndex(1); list.GetArrayElementAtIndex(1).objectReferenceValue = light; }
             so.ApplyModifiedPropertiesWithoutUndo(); EditorUtility.SetDirty(asset);
         }
     }

@@ -104,10 +104,13 @@ paints four ground layers, builds road and water meshes, plants trees from land 
 adds the backdrop and spawns the jeep on the widest road near the hamlet. Step by step: `docs/WORLD_DATA.md`.
 
 ## It must run on a modest PC
-The owner's own PC is a basic one and the game has to be playable there. `Rendering/QualityLevels` holds four levels
-and steps down by measured frame rate; every new visual feature needs a value per level in that table (how far, how
-dense), and Very Low must stay playable on integrated graphics. Costs in order: shadow cascades (each redraws the
-forest), grass, resolution, tree distance. Ask testers for the level and frame rate shown top right.
+The owner's own PC is a laptop with Intel UHD integrated graphics at 1920 x 1080, and the game has to be playable
+there. `Rendering/QualityLevels` holds five levels (Extra Low, Low, Medium, High, Ultra), a settings panel on `F2` and
+an Auto mode that steps down by measured frame rate. Every new visual feature needs a value per level in that table
+(how far, how dense), and Extra Low must stay playable on integrated graphics. Costs in order: shadow cascades (each
+redraws the forest), grass, resolution, tree distance. Every generated material has GPU instancing on; without it the
+terrain issues one draw call per tree. Low and Extra Low switch the camera to the second renderer on `PC_RPAsset`
+(forward, no ambient occlusion), which the importer adds. Ask testers for the level and frame rate shown top right.
 
 ## What makes it look real (keep all of these true)
 - Light: one sun matched to the sky photograph, plus sky light as a three-colour gradient (zenith, horizon, ground

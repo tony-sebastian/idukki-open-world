@@ -20,7 +20,8 @@ namespace Idukki.Editor.Art
         }
 
         static Material Save(Material m, string name) { m.enableInstancing = true; AssetDatabase.CreateAsset(m, _out + "/" + name + ".mat"); return m; }
-        static Material NewLit() => new Material(Shader.Find("Universal Render Pipeline/Lit"));
+        // GPU instancing on every material: the terrain draws its 180,000 trees in batches only when their materials allow it.
+        static Material NewLit() => new Material(Shader.Find("Universal Render Pipeline/Lit")) { enableInstancing = true };
 
         /// <summary>Photo-scanned surface: albedo, normal and mask (metallic R, occlusion G, smoothness A). metresPerTile is applied through UVs in metres.</summary>
         public static Material Pbr(string name, string set, float metresPerTile, Color tint, float normalScale = 1f)

@@ -22,8 +22,10 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 - Streams are held in by a low bank on both sides and the water surface is buried in it, so the shoreline is
   where ground meets water.
 - First-person driver view and an improved third-person chase view (`V` to switch).
-- Quality levels (Very Low, Low, Medium, High): the game starts on Medium, measures its frame rate and steps down
-  until it runs smoothly; `F2` picks a level by hand. Level and frame rate are shown top right.
+- Graphics settings (`F2`): Extra Low, Low, Medium, High, Ultra, or Auto. Auto starts from a level suited to the
+  graphics chip, measures the frame rate and steps down until the game runs smoothly. The choice is remembered.
+  Level and frame rate are shown top right. Low and Extra Low use a lighter renderer without ambient occlusion.
+- GPU instancing on all generated materials, so the terrain draws its trees in batches.
 - `-idukki-shot <folder>` command-line switch: the game saves one screenshot per camera view and quits, for
   checking a build with nobody at the keyboard.
 - Asset tools: `Tools/assets/fetch_polyhaven.py`, `make_foliage_textures.py`, `make_environment_data.py`,
