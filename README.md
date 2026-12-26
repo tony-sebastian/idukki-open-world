@@ -26,7 +26,7 @@ Unzip a build and run `IdukkiOpenWorld.exe`.
 | View | move the mouse to look around; `V` switches third-person and first-person |
 | Display | starts full screen; `F11` switches to a window |
 | Graphics | `F2` opens the settings: Auto, or `1`-`5` for Extra Low, Low, Medium, High, Ultra (click or press the number) |
-| God mode | `F1` toggles free flight: `WASD` move, `E`/`Q` up/down, hold right mouse to look, `Shift` fast, `Ctrl` slow, `T` drops the jeep under the camera |
+| God mode | `F1` toggles free flight with no limits: mouse looks, `W`/`S` along the view, `A`/`D` sideways, `E` or `Space` up, `Q` down, mouse wheel sets speed, `Shift` fast, `Ctrl` slow, `T` drops the jeep under the camera |
 | Quit | `Esc` |
 
 ## Repository layout

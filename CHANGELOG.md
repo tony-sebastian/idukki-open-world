@@ -35,6 +35,8 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 - Mouse (and right stick) camera: orbits the vehicle in third person, turns the driver's head in first person, the
   pointer is captured while driving, the camera settles back behind the vehicle when left alone, and it is pulled in
   front of anything between it and the vehicle.
+- God mode flies on three independent axes with no ceiling: mouse look without holding a button, straight up and down
+  in world space, mouse wheel for speed (1 to 20,000 m/s), position and speed shown on screen.
 - The game starts full screen at the display's resolution; `F11` switches between full screen and a window.
 - Owner's direction recorded in `docs/decisions/0002-direction-from-owner.md`.
 

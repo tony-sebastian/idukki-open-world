@@ -42,6 +42,14 @@ jobs:
             Game/Library/Bee
           key: Library-Windows-${{ hashFiles('Game/ProjectSettings/ProjectVersion.txt', 'Game/Packages/packages-lock.json') }}-${{ hashFiles('Game/Assets/**', 'Game/ProjectSettings/**') }}
           restore-keys: Library-Windows-${{ hashFiles('Game/ProjectSettings/ProjectVersion.txt', 'Game/Packages/packages-lock.json') }}-
+      # Caches saved before the paths were narrowed used the whole Library folder and an older key; start from one of those
+      # when nothing newer exists. Remove this step once a cache in the current format has been saved.
+      - uses: actions/cache/restore@v4
+        if: steps.library.outputs.cache-matched-key == ''
+        with:
+          path: Game/Library
+          key: Library-Windows-${{ hashFiles('Game/Packages/packages-lock.json') }}-none
+          restore-keys: Library-Windows-${{ hashFiles('Game/Packages/packages-lock.json') }}-
       # The generated world (terrain, roads, water, plants, scene). Rebuilt only when the map data, the art or the importer changed.
       - uses: actions/cache/restore@v4
         id: world
