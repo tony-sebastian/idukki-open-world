@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Idukki.Editor.World
@@ -55,6 +56,40 @@ namespace Idukki.Editor.World
                     if (inFlat && otherInFlat) take = target < _target[z, x]; else if (inFlat != otherInFlat) take = inFlat;
                 }
                 if (take) { _dist[z, x] = d; _target[z, x] = target; _flat[z, x] = flat; _fall[z, x] = falloff; _group[z, x] = group; }
+            }
+        }
+
+        /// <summary>
+        /// Shapes the ground beside roads the way road builders do: outside each point's flat width the ground may rise no faster than
+        /// <paramref name="cutRise"/> (a cut face) and fall no faster than <paramref name="fillDrop"/> (an embankment), in metres per
+        /// metre. Whatever stood steeper is cut back or filled to that line; ground already inside the limits is not touched. Where two
+        /// roads at different levels disagree about the ground between them, the lower limit wins. Inside a point's own flat width the
+        /// ground is simply at the height of the nearest point: a neighbouring road never undermines it, and a road on a
+        /// gradient is not dragged down to its lower end.
+        /// </summary>
+        public void LimitSlopes(IEnumerable<(Vector2 p, float height, float flat)> points, float cutRise, float fillDrop, float reach, System.Func<int, int, bool> leaveAlone = null)
+        {
+            var ceiling = new float[Res, Res]; var floor = new float[Res, Res]; var bed = new float[Res, Res]; var nearest = new float[Res, Res];
+            for (int z = 0; z < Res; z++) for (int x = 0; x < Res; x++) { ceiling[z, x] = float.MaxValue; floor[z, x] = float.MinValue; nearest[z, x] = float.MaxValue; }
+            foreach ((Vector2 p, float height, float flat) in points)
+            {
+                float outer = flat + reach;
+                int x0 = Mathf.Max(0, Mathf.FloorToInt((p.x - outer) / Cx)), x1 = Mathf.Min(Res - 1, Mathf.CeilToInt((p.x + outer) / Cx));
+                int z0 = Mathf.Max(0, Mathf.FloorToInt((p.y - outer) / Cz)), z1 = Mathf.Min(Res - 1, Mathf.CeilToInt((p.y + outer) / Cz));
+                for (int z = z0; z <= z1; z++) for (int x = x0; x <= x1; x++)
+                {
+                    float dx = x * Cx - p.x, dz = z * Cz - p.y, d = Mathf.Sqrt(dx * dx + dz * dz); if (d >= outer) continue;
+                    if (d <= flat) { if (d < nearest[z, x]) { nearest[z, x] = d; bed[z, x] = height; } continue; }
+                    float beyond = d - flat;
+                    ceiling[z, x] = Mathf.Min(ceiling[z, x], height + beyond * cutRise); floor[z, x] = Mathf.Max(floor[z, x], height - beyond * fillDrop);
+                }
+            }
+            for (int z = 0; z < Res; z++) for (int x = 0; x < Res; x++)
+            {
+                if (leaveAlone != null && leaveAlone(x, z)) continue;
+                if (nearest[z, x] != float.MaxValue) { H[z, x] = bed[z, x]; continue; }
+                if (ceiling[z, x] == float.MaxValue) continue;
+                H[z, x] = Mathf.Min(Mathf.Max(H[z, x], floor[z, x]), ceiling[z, x]);       // the ceiling is applied last: lower wins
             }
         }
 

@@ -208,6 +208,13 @@ comparing `Builds/Previews` before and after (they must match) and by a `-idukki
 - When local knowledge from the owner contradicts the data (a flow direction, a road that does not exist),
   local knowledge wins: fix it in the data source and note it in the changelog.
 
+Roads are engineered, in this order (all in `RoadNetwork` and the importer, each with a unit test): decks raised over
+water; the lesser road conformed to the greater wherever their surfaces overlap (`ConformOverlaps`); steps closed where
+roads share a point (`CloseSteps`); ground carved; cut and fill slopes limited beside every road
+(`HeightField.LimitSlopes`: 1 in 1 up, 1 in 1.5 down); a last lower-only pass so nothing stands on a road. Never let two
+roads lift each other in turn: it runs away. A rule that is known not to hold yet is written as a test and marked
+`Ignore` with the measured failure, never left unwritten and never loosened until it passes.
+
 ## Code, art and audio
 - Code: `docs/standards/CODING.md`. Devices are named only in `Controls/GameControls`; gameplay reads its actions
   (through `*Input` classes); physics in `FixedUpdate`; no magic numbers.

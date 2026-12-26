@@ -58,6 +58,8 @@ namespace Idukki.Editor.World
             RoadNetwork.RaiseDecks(roads, crossings);
             List<Junction> junctions = RoadNetwork.JoinAtJunctions(roads);
             RoadNetwork.RaiseDecks(roads, crossings);
+            RoadNetwork.ConformOverlaps(roads, crossings);     // road surfaces that overlap on the map are one surface: the lesser road meets the greater flush
+            RoadNetwork.CloseSteps(roads, junctions);          // a raised approach must not leave a step where it meets the next road
             bool[][] overWater = RoadNetwork.OverWater(roads, crossings);
 
             var waterNear = new ProximityGrid(hf.SizeX, hf.SizeZ); var roadNear = new ProximityGrid(hf.SizeX, hf.SizeZ); var houseNear = new ProximityGrid(hf.SizeX, hf.SizeZ);
@@ -90,6 +92,14 @@ namespace Idukki.Editor.World
             for (int z = 0; z < res; z++) for (int x = 0; x < res; x++)       // a building pad must never bury or undercut a road
                 if (roadDist[z, x] != float.MaxValue && roadDist[z, x] < roadFlat[z, x] + 0.6f) padDist[z, x] = float.MaxValue;
             hf.EndCarve(false);
+
+            // Cut faces and embankments: beside a road the ground rises at most 1 in 1 (a laterite cutting stands that steep) and falls
+            // at most 1 in 1.5 (loose fill does not hold more), starting a verge's width from the tarmac. This removes the heaps and
+            // steps the blended stamps leave between close roads. Stream channels, their banks and building pads are left as shaped.
+            var roadEdges = new List<(Vector2, float, float)>();
+            foreach (Run r in roads) for (int i = 0; i < r.Count; i++) if (r.Inside[i] && !overWater[roads.IndexOf(r)][i]) roadEdges.Add((r.P[i], r.H[i] - RoadBed, r.Way.width * 0.5f + 0.9f));
+            foreach (Junction j in junctions) roadEdges.Add((j.P, j.H - RoadBed, j.Width * 0.62f + 0.9f));
+            hf.LimitSlopes(roadEdges, 1f, 1f / 1.5f, 30f, (x, z) => (waterDist[z, x] != float.MaxValue && waterDist[z, x] <= waterFlat[z, x] + 2.5f) || (padDist[z, x] != float.MaxValue && padDist[z, x] <= padFlat[z, x]));
 
             // Last word on the ground: nothing may stand on a road. Whatever banks, pads or a neighbouring road left there is cut down
             // to just below the road surface, across its width. (Checked by the WorldRules tests.)
@@ -142,7 +152,41 @@ namespace Idukki.Editor.World
                 bool paved = r.Way.cls is "primary" or "secondary" or "tertiary" or "unclassified" or "residential";
                 foreach (var (a, b) in RoadNetwork.InsideSpans(r)) { Spawn(roadsRoot, string.IsNullOrEmpty(r.Way.name) ? "Road " + r.Way.id : r.Way.name, RoadNetwork.Ribbon(r, a, b, r.Way.width, 0f), paved ? asphalt : dirt, true); roadMeshes++; }
             }
-            foreach (Junction j in junctions) Spawn(roadsRoot, "Junction", RoadNetwork.Disc(j, 0.012f), asphalt, true);
+            foreach (Junction j in junctions) Spawn(roadsRoot, "Junction", RoadNetwork.Disc(j, roads, 0.012f), asphalt, true);
+            // Paint, on the main road only (village lanes in Idukki have none): a broken white centre line (3 m marks, 4.5 m gaps) and a
+            // solid line near each edge. Lines stop at junctions.
+            Material paint = MaterialLibrary.Plain("M_Road_Paint", new Color(0.80f, 0.80f, 0.76f), 0.30f); var markingsRoot = new GameObject("Road Markings").transform; int marked = 0;
+            // Where another road's surface lies over this one (a side road joining at an angle), there is no paint: found with a grid of
+            // every road's points, eight metres to a cell.
+            const float Cell = 8f; var nearby = new Dictionary<(int, int), List<(Vector2 p, int road, float half)>>();
+            for (int ri = 0; ri < roads.Count; ri++)
+                for (int i = 0; i < roads[ri].Count; i++)
+                {
+                    var key = (Mathf.FloorToInt(roads[ri].P[i].x / Cell), Mathf.FloorToInt(roads[ri].P[i].y / Cell));
+                    if (!nearby.TryGetValue(key, out var list)) nearby[key] = list = new List<(Vector2, int, float)>(); list.Add((roads[ri].P[i], ri, roads[ri].Way.width * 0.5f));
+                }
+            int painting = -1;
+            bool InJunction(Vector2 p)
+            {
+                foreach (Junction j in junctions) if ((j.P - p).sqrMagnitude < j.Width * j.Width * 0.75f) return true;
+                int cx = Mathf.FloorToInt(p.x / Cell), cy = Mathf.FloorToInt(p.y / Cell);
+                for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++)
+                    if (nearby.TryGetValue((cx + dx, cy + dy), out var list))
+                        foreach ((Vector2 q, int road, float half) in list) if (road != painting && (q - p).sqrMagnitude < (half + 4f) * (half + 4f)) return true;
+                return false;
+            }
+            foreach (Run r in roads)
+            {
+                if (r.Way.cls is not ("primary" or "secondary") || r.Way.width < 6f) continue;
+                painting = roads.IndexOf(r);
+                foreach (var (a, b) in RoadNetwork.InsideSpans(r))
+                {
+                    float edge = r.Way.width * 0.5f - 0.22f;
+                    foreach (Mesh line in new[] { RoadNetwork.Stripe(r, a, b, 0f, 0.10f, 3f, 4.5f, 0.02f, InJunction), RoadNetwork.Stripe(r, a, b, edge, 0.10f, 1f, 0f, 0.02f, InJunction), RoadNetwork.Stripe(r, a, b, -edge, 0.10f, 1f, 0f, 0.02f, InJunction) })
+                        if (line != null) { Spawn(markingsRoot, "Markings " + r.Way.id, line, paint, false); marked++; }
+                }
+            }
+            Debug.Log($"IDUKKI_MARKINGS {marked} line meshes");
             var waterRoot = new GameObject("Water").transform;
             foreach (Run r in waters) foreach (var (a, b) in RoadNetwork.InsideSpans(r)) Spawn(waterRoot, string.IsNullOrEmpty(r.Way.name) ? r.Way.cls + " " + r.Way.id : r.Way.name, RoadNetwork.Ribbon(r, a, b, 2f * (BedHalf(r) + BankReach(r)), 0f), water, false);
             var bridgesRoot = new GameObject("Bridges").transform; Material concrete = MaterialLibrary.Pbr("M_Bridge_Concrete", "WornConcrete", 2.5f, new Color(0.86f, 0.85f, 0.82f));

@@ -35,6 +35,13 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 - Mouse (and right stick) camera: orbits the vehicle in third person, turns the driver's head in first person, the
   pointer is captured while driving, the camera settles back behind the vehicle when left alone, and it is pulled in
   front of anything between it and the vehicle.
+- Roads: the ground beside a road is now shaped like earthworks, rising no steeper than 1 in 1 (a cutting) and
+  falling no steeper than 1 in 1.5 (an embankment) from a verge's width beyond the tarmac, instead of whatever the
+  blended terrain left there. The main road has paint: a broken white centre line and a solid line near each edge,
+  stopping at junctions. Junction patches tilt to fit the roads arriving at them instead of lying level.
+- Roads that meet: a road raised onto a bridge approach no longer leaves a step where the next road begins, and where
+  two road surfaces overlap the lesser road takes the height of the greater. This removes about a third of the steps
+  between meeting roads; the rest are a known defect (see `docs/BACKLOG.md`).
 - Getting out and walking: `F` steps out beside the driver's door when the vehicle is nearly stopped and there is
   room, and gets back in when the door is within reach (a prompt shows the key). On foot the player walks at about
   5 km/h and runs at about 16 (`Shift`), jumps (`Space`), is stopped by slopes and steps a person could not climb, and

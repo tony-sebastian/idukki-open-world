@@ -134,6 +134,45 @@ namespace Idukki.Tests
             }
         }
 
+        // Not yet true, and so not yet enforced: 103 of 386 sampled points fail (164 before the lesser road was made to conform to the
+        // greater). The rule stays written down here so that the fix has a finish line. See docs/BACKLOG.md, roads.
+        [Test, Ignore("Known defect: roads still meet with steps at about a quarter of the points checked. Tracked in docs/BACKLOG.md.")]
+        public void RoadsThatMeetHaveNoStepBetweenThem()
+        {
+            // Where two road surfaces overlap on the map and are within a metre of each other in height they are meant to be one
+            // surface (a join); further apart they are separate levels (hairpin legs) and are not this test's business.
+            Physics.SyncTransforms(); Transform roads = GameObject.Find("Roads").transform; int joins = 0, steps = 0; string worst = ""; float worstGap = 0f;
+            foreach (MeshFilter road in roads.GetComponentsInChildren<MeshFilter>())
+            {
+                Vector3[] v = road.sharedMesh.vertices;
+                for (int i = 0; i < v.Length; i += 5)
+                {
+                    float lo = float.MaxValue, hi = float.MinValue; int surfaces = 0;
+                    foreach (RaycastHit h in Physics.RaycastAll(v[i] + Vector3.up * 3f, Vector3.down, 6f)) if (h.collider.transform.IsChildOf(roads)) { surfaces++; lo = Mathf.Min(lo, h.point.y); hi = Mathf.Max(hi, h.point.y); }
+                    if (surfaces < 2 || hi - lo >= 1f) continue;
+                    joins++; if (hi - lo > 0.15f) { steps++; if (hi - lo > worstGap) { worstGap = hi - lo; worst = $"{road.name} at {v[i]}"; } }
+                }
+            }
+            Assert.Greater(joins, 20, "roads that meet"); Assert.Less(steps, Mathf.Max(3, joins / 25), $"{steps} of {joins} points where roads meet have a step over 15 cm; worst {worstGap:0.00} m, {worst}");
+        }
+
+        [Test] public void TheMainRoadIsPainted()
+        {
+            GameObject markings = GameObject.Find("Road Markings"); Assert.IsNotNull(markings, "road markings");
+            Assert.Greater(markings.transform.childCount, 5, "centre and edge lines along the main road");
+            Physics.SyncTransforms();
+            foreach (MeshFilter line in markings.GetComponentsInChildren<MeshFilter>())                 // paint lies on a road or a bridge deck: not in the air, not buried
+            {
+                Vector3 v = line.sharedMesh.vertices[0];
+                Assert.IsTrue(Physics.Raycast(v + Vector3.up * 0.5f, Vector3.down, out RaycastHit hit, 1.5f), line.name + ": nothing under the paint");
+                if (hit.distance - 0.5f < -0.02f || hit.distance - 0.5f > 0.15f)
+                {
+                    string all = ""; foreach (RaycastHit h in Physics.RaycastAll(v + Vector3.up * 5f, Vector3.down, 12f)) all += $" {h.collider.name}@{h.point.y:0.00}";
+                    Assert.Fail($"{line.name} at {v}: the paint is {hit.distance - 0.5f:0.00} m above the surface under it ({hit.collider.name}). Everything on that vertical:{all}");
+                }
+            }
+        }
+
         [Test] public void TheSceneHasWhatTheGameNeeds()
         {
             Assert.IsNotNull(Camera.main, "main camera"); Assert.IsNotNull(Object.FindFirstObjectByType<VehicleController>(), "vehicle");

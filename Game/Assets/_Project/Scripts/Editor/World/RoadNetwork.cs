@@ -161,6 +161,96 @@ namespace Idukki.Editor.World
             }
         }
 
+        /// <summary>
+        /// Roads that meet must meet at one height. Raising a bridge deck can leave the road that ends on its approach standing above
+        /// the road it continues into: a step in the tarmac. Wherever points of different roads coincide, the lower ones are brought
+        /// up to the highest (a deck never comes down) and each road is eased to its new height over <paramref name="blend"/> points.
+        /// Junctions at those places take the same height.
+        /// </summary>
+        public static void CloseSteps(List<Run> runs, List<Junction> junctions, int blend = 14)
+        {
+            static (int, int) Key(Vector2 p) => (Mathf.RoundToInt(p.x * 4f), Mathf.RoundToInt(p.y * 4f));       // quarter-metre grid
+            for (int pass = 0; pass < 4; pass++)                                                                   // easing one joint can nudge its neighbour
+            {
+                var meeting = new Dictionary<(int, int), List<(int run, int idx)>>();
+                for (int r = 0; r < runs.Count; r++)
+                    for (int i = 0; i < runs[r].Count; i++)
+                        if (runs[r].IsNode[i] || i == 0 || i == runs[r].Count - 1)
+                        {
+                            if (!meeting.TryGetValue(Key(runs[r].P[i]), out var list)) meeting[Key(runs[r].P[i])] = list = new List<(int, int)>(); list.Add((r, i));
+                        }
+                bool moved = false;
+                foreach (List<(int run, int idx)> group in meeting.Values)
+                {
+                    if (group.Count < 2) continue;
+                    float top = float.MinValue; foreach ((int run, int idx) in group) top = Mathf.Max(top, runs[run].H[idx]);
+                    foreach ((int run, int idx) in group)
+                    {
+                        Run r = runs[run]; float lift = top - r.H[idx]; if (lift < 0.005f) continue;
+                        moved = true;
+                        for (int k = -blend; k <= blend; k++) { int i = idx + k; if (i >= 0 && i < r.Count) r.H[i] += lift * Mathf.SmoothStep(1f, 0f, Mathf.Abs(k) / (float)blend); }
+                    }
+                }
+                if (!moved) break;
+            }
+            if (junctions == null) return;
+            for (int j = 0; j < junctions.Count; j++)
+            {
+                Junction junction = junctions[j]; float top = junction.H;
+                foreach (Run r in runs) for (int i = 0; i < r.Count; i++) if ((r.IsNode[i] || i == 0 || i == r.Count - 1) && (r.P[i] - junction.P).sqrMagnitude < 0.09f) top = Mathf.Max(top, r.H[i]);
+                junction.H = top; junctions[j] = junction;
+            }
+        }
+
+        /// <summary>
+        /// Two road surfaces that overlap on the map must be one surface. Where a road runs into another (a side road meeting the main
+        /// road, two roads parting at a shallow angle) their tarmac overlaps for several metres around the point where they officially
+        /// join. Over that overlap the lesser road takes the height of the greater one, and is eased back to its own height over
+        /// <paramref name="ease"/> points. The greater road never moves, so the result does not depend on repetition: a road with a
+        /// bridge outranks any without, then the wider road, then the one listed first. Roads more than a metre apart in height are
+        /// left alone: those are separate levels (the two legs of a hairpin), not one surface.
+        /// </summary>
+        public static void ConformOverlaps(List<Run> runs, List<Crossing> crossings, int ease = 10)
+        {
+            const float Cell = 8f, SeparateLevels = 1f;      // further apart than this in height, two roads are not one surface (the legs of a hairpin)
+            int n = runs.Count; var rank = new float[n];
+            for (int r = 0; r < n; r++) rank[r] = runs[r].Way.width * 10f - r * 0.001f;
+            if (crossings != null) foreach (Crossing c in crossings) rank[c.Run] += 1000f;
+            var order = new List<int>(); for (int r = 0; r < n; r++) order.Add(r); order.Sort((x, y) => rank[y].CompareTo(rank[x]));
+
+            var grid = new Dictionary<(int, int), List<(int run, int idx)>>();
+            foreach (int r in order)                                   // greater roads first: each conforms only to roads already final
+            {
+                Run run = runs[r]; float half = run.Way.width * 0.5f; var delta = new float[run.Count]; var over = new bool[run.Count]; bool any = false;
+                for (int i = 0; i < run.Count; i++)
+                {
+                    int cx = Mathf.FloorToInt(run.P[i].x / Cell), cy = Mathf.FloorToInt(run.P[i].y / Cell); float best = float.MaxValue;
+                    for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++)
+                        if (grid.TryGetValue((cx + dx, cy + dy), out var list))
+                            foreach ((int other, int idx) in list)
+                            {
+                                float reach = (half + runs[other].Way.width * 0.5f) * 0.9f, d = (runs[other].P[idx] - run.P[i]).sqrMagnitude;
+                                if (d < reach * reach && d < best && Mathf.Abs(runs[other].H[idx] - run.H[i]) < SeparateLevels) { best = d; delta[i] = runs[other].H[idx] - run.H[i]; over[i] = true; any = true; }
+                            }
+                }
+                if (any)
+                    for (int i = 0; i < run.Count; i++)
+                    {
+                        if (over[i]) { run.H[i] += delta[i]; continue; }
+                        for (int k = 1; k <= ease; k++)                 // not overlapping: follow the nearest overlapping point, less the further away
+                        {
+                            int j = i - k >= 0 && over[i - k] ? i - k : i + k < run.Count && over[i + k] ? i + k : -1;
+                            if (j >= 0) { run.H[i] += delta[j] * Mathf.SmoothStep(1f, 0f, k / (float)(ease + 1)); break; }
+                        }
+                    }
+                for (int i = 0; i < run.Count; i++)
+                {
+                    var key = (Mathf.FloorToInt(run.P[i].x / Cell), Mathf.FloorToInt(run.P[i].y / Cell));
+                    if (!grid.TryGetValue(key, out var list)) grid[key] = list = new List<(int, int)>(); list.Add((r, i));
+                }
+            }
+        }
+
         /// <summary>For each road, which samples are on a crossing (no ground is built under those).</summary>
         public static bool[][] OverWater(List<Run> roads, List<Crossing> crossings)
         {
@@ -256,6 +346,46 @@ namespace Idukki.Editor.World
         }
 
         /// <summary>A flat-topped strip along the run between two sample indices. UVs are in metres.</summary>
+        /// <summary>
+        /// A painted line along a road: <paramref name="offset"/> metres left of the centre line (negative is right), in dashes of
+        /// <paramref name="dash"/> metres with <paramref name="gap"/> between (gap 0 for a continuous line). Dashes whose middle
+        /// satisfies <paramref name="skip"/> are left out (inside junctions). Null if nothing was drawn.
+        /// </summary>
+        public static Mesh Stripe(Run r, int start, int end, float offset, float width, float dash, float gap, float lift, System.Func<Vector2, bool> skip)
+        {
+            var v = new List<Vector3>(); var uv = new List<Vector2>(); var tri = new List<int>(); float period = dash + gap, travelled = 0f;
+            Vector3 At(int s, float t, float side)
+            {
+                Vector2 a = r.P[s], b = r.P[s + 1], dir = (b - a).normalized, left = new Vector2(-dir.y, dir.x), p = Vector2.Lerp(a, b, t) + left * (offset + side);
+                return new Vector3(p.x, Mathf.Lerp(r.H[s], r.H[s + 1], t) + lift, p.y);
+            }
+            for (int s = start; s < end; s++)
+            {
+                float length = Vector2.Distance(r.P[s], r.P[s + 1]); if (length < 1e-4f) continue;
+                // The part of this segment that is paint: from where the current dash starts to where it ends, clipped to the segment.
+                float from = 0f;
+                while (from < length - 1e-4f)
+                {
+                    float inPeriod = (travelled + from) % period;
+                    if (inPeriod >= dash) { from += period - inPeriod; continue; }                    // in a gap: jump to the next dash
+                    float to = Mathf.Min(length, from + (dash - inPeriod));
+                    Vector2 middle = Vector2.Lerp(r.P[s], r.P[s + 1], (from + to) * 0.5f / length);
+                    if (skip == null || !skip(middle))
+                    {
+                        int at = v.Count; float t0 = from / length, t1 = to / length;
+                        v.Add(At(s, t0, width * 0.5f)); v.Add(At(s, t0, -width * 0.5f)); v.Add(At(s, t1, width * 0.5f)); v.Add(At(s, t1, -width * 0.5f));
+                        uv.Add(new Vector2(0, 0)); uv.Add(new Vector2(1, 0)); uv.Add(new Vector2(0, 1)); uv.Add(new Vector2(1, 1));
+                        tri.Add(at); tri.Add(at + 2); tri.Add(at + 1); tri.Add(at + 1); tri.Add(at + 2); tri.Add(at + 3);
+                    }
+                    from = to + (gap <= 0f ? 0f : 1e-3f);
+                }
+                travelled += length;
+            }
+            if (v.Count == 0) return null;
+            var m = new Mesh { indexFormat = v.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 }; m.SetVertices(v); m.SetUVs(0, uv); m.SetTriangles(tri, 0);
+            m.RecalculateNormals(); m.RecalculateBounds(); return m;
+        }
+
         public static Mesh Ribbon(Run r, int start, int end, float width, float lift)
         {
             int n = end - start + 1; var v = new Vector3[n * 2]; var uv = new Vector2[n * 2]; var tri = new int[(n - 1) * 6]; float dist = 0;
@@ -273,14 +403,43 @@ namespace Idukki.Editor.World
         }
 
         /// <summary>A round patch that fills the gap where road strips meet.</summary>
-        public static Mesh Disc(Junction j, float lift, int segments = 18)
+        /// <summary>
+        /// The patch of tarmac at a junction. Roads on a hill meet on a slope, so the patch is not level: it is the plane that best fits
+        /// the roads arriving at it (their points within reach of the centre), which makes it lie flush with each of them.
+        /// </summary>
+        public static Mesh Disc(Junction j, List<Run> runs, float lift, int segments = 18)
         {
-            float radius = j.Width * 0.60f; var v = new Vector3[segments + 1]; var uv = new Vector2[segments + 1]; var tri = new int[segments * 3];
-            v[0] = new Vector3(j.P.x, j.H + lift, j.P.y); uv[0] = j.P;
+            float radius = j.Width * 0.60f, reach = radius * 1.7f; double n = 0, sx = 0, sz = 0, sh = 0, sxx = 0, szz = 0, sxz = 0, sxh = 0, szh = 0;
+            foreach (Run r in runs)
+                for (int i = 0; i < r.Count; i++)
+                {
+                    Vector2 d = r.P[i] - j.P; if (d.sqrMagnitude > reach * reach) continue;
+                    n++; sx += d.x; sz += d.y; sh += r.H[i]; sxx += d.x * d.x; szz += d.y * d.y; sxz += d.x * d.y; sxh += d.x * r.H[i]; szh += d.y * r.H[i];
+                }
+            // Least squares for h = a + b x + c z, about the centroid of the points.
+            float a = j.H, bx = 0f, cz = 0f;
+            if (n >= 3)
+            {
+                double mx = sx / n, mz = sz / n, mh = sh / n, vxx = sxx - n * mx * mx, vzz = szz - n * mz * mz, vxz = sxz - n * mx * mz, vxh = sxh - n * mx * mh, vzh = szh - n * mz * mh, det = vxx * vzz - vxz * vxz;
+                if (det > 1e-3 * (vxx + vzz) * (vxx + vzz))       // points spread in two directions; a single straight road gives no cross slope
+                {
+                    bx = Mathf.Clamp((float)((vxh * vzz - vzh * vxz) / det), -0.2f, 0.2f); cz = Mathf.Clamp((float)((vzh * vxx - vxh * vxz) / det), -0.2f, 0.2f);
+                }
+                else if (vxx + vzz > 1e-6)                          // one line of points: slope along it only
+                {
+                    double along = (vxh * vxx + vzh * vzz) / (vxx * vxx + vzz * vzz + 2 * vxz * vxz + 1e-9);
+                    Vector2 dir = new Vector2((float)vxx, (float)vzz).sqrMagnitude > 0f ? new Vector2((float)System.Math.Sqrt(vxx), (float)(System.Math.Sign(vxz == 0 ? 1 : vxz) * System.Math.Sqrt(vzz))).normalized : Vector2.right;
+                    float slope = Mathf.Clamp((float)((vxh * dir.x + vzh * dir.y) / (vxx * dir.x * dir.x + 2 * vxz * dir.x * dir.y + vzz * dir.y * dir.y + 1e-9)), -0.2f, 0.2f);
+                    bx = slope * dir.x; cz = slope * dir.y;
+                }
+                a = (float)(mh - bx * mx - cz * mz);
+            }
+            var v = new Vector3[segments + 1]; var uv = new Vector2[segments + 1]; var tri = new int[segments * 3];
+            v[0] = new Vector3(j.P.x, a + lift, j.P.y); uv[0] = j.P;
             for (int i = 0; i < segments; i++)
             {
-                float a = i * Mathf.PI * 2 / segments; var p = j.P + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * radius;
-                v[i + 1] = new Vector3(p.x, j.H + lift, p.y); uv[i + 1] = p;
+                float angle = i * Mathf.PI * 2 / segments; var o = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius; var p = j.P + o;
+                v[i + 1] = new Vector3(p.x, a + bx * o.x + cz * o.y + lift, p.y); uv[i + 1] = p;
                 tri[i * 3] = 0; tri[i * 3 + 1] = 1 + (i + 1) % segments; tri[i * 3 + 2] = 1 + i;
             }
             var m = new Mesh { vertices = v, uv = uv, triangles = tri }; m.RecalculateNormals(); m.RecalculateTangents(); m.RecalculateBounds(); return m;
