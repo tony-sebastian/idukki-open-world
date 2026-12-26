@@ -15,4 +15,6 @@ What the owner has asked for and is not built yet, in the order it will be done.
    the owner (decision 0003): Perinjamkutty, Bethel, Melechinnar, Manjappara, Panickankudy, Mullarikudy, Parathodu,
    Murickassery. Sources: the owner's photos, Mapillary, Wikimedia Commons. Google imagery is never downloaded or copied.
 10. Review existing code against the external skills and apply what is better.
+10a. Road cuttings: where a road is cut into a hillside the bank beside it is a lumpy heap of earth. Shape these as proper
+   cut faces (steady slope, drain at the foot, retaining wall where steep), and keep fine terrain relief away from roads.
 11. Later: traffic and pedestrians, missions, festivals, weather, online play (see `ROADMAP.md`).
