@@ -103,6 +103,12 @@ the waterways, resamples and smooths roads, pins junctions, carves the terrain u
 paints four ground layers, builds road and water meshes, plants trees from land cover and grass as terrain detail,
 adds the backdrop and spawns the jeep on the widest road near the hamlet. Step by step: `docs/WORLD_DATA.md`.
 
+## It must run on a modest PC
+The owner's own PC is a basic one and the game has to be playable there. `Rendering/QualityLevels` holds four levels
+and steps down by measured frame rate; every new visual feature needs a value per level in that table (how far, how
+dense), and Very Low must stay playable on integrated graphics. Costs in order: shadow cascades (each redraws the
+forest), grass, resolution, tree distance. Ask testers for the level and frame rate shown top right.
+
 ## What makes it look real (keep all of these true)
 - Light: one sun matched to the sky photograph, plus sky light as a three-colour gradient (zenith, horizon, ground
   bounce) owned by `EnvironmentLighting`. A scene that was never baked has no ambient light, and Unity rebuilds its

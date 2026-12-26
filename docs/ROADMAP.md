@@ -10,7 +10,8 @@
 | 0.6 Store Ready | Steam integration (achievements, cloud saves), settings, localisation, installer | Planned |
 | Later | Festivals and art-form events, monsoon and landslides, online play, Android | Planned |
 
-Known gaps now: houses and shops stand at generated positions and are simple (OpenStreetMap has 3 footprints in
+Known gaps now: the first build stuttered on the owner's PC, so quality levels were added but are not yet tuned
+on real hardware; houses and shops stand at generated positions and are simple (OpenStreetMap has 3 footprints in
 the playable area; real ones must come from the owner's photos and local knowledge); trees do not move in wind and
 only those within 16 m of a road have collision; the forest reads as separate trees from the air; water is a flat
 reflective surface without flow or foam; bridges are flat ribbons; the detailed area ends at an unmarked edge;

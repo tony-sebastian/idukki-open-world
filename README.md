@@ -24,6 +24,7 @@ Unzip a build and run `IdukkiOpenWorld.exe`.
 |---|---|
 | Drive | `W` `S` / arrow keys, steer `A` `D`, brake `Space`, recover `R` |
 | View | `V` switches third-person and first-person |
+| Quality | chosen automatically from the frame rate in the first seconds; `F2` steps through Very Low, Low, Medium, High |
 | God mode | `F1` toggles free flight: `WASD` move, `E`/`Q` up/down, hold right mouse to look, `Shift` fast, `Ctrl` slow, `T` drops the jeep under the camera |
 | Quit | `Esc` |
 
