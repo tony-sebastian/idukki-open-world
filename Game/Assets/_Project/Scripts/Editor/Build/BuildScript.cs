@@ -28,6 +28,8 @@ namespace Idukki.Editor.Build
             // One graphics API per platform: DirectX 11 runs on every Windows PC this game targets, and each extra API doubles shader compile time and build size.
             if (target == BuildTarget.StandaloneWindows64) { PlayerSettings.SetUseDefaultGraphicsAPIs(target, false); PlayerSettings.SetGraphicsAPIs(target, new[] { GraphicsDeviceType.Direct3D11 }); }
             if (target == BuildTarget.StandaloneLinux64) { PlayerSettings.SetUseDefaultGraphicsAPIs(target, false); PlayerSettings.SetGraphicsAPIs(target, new[] { GraphicsDeviceType.OpenGLCore }); }
+            // -idukki-strict: a missing shader variant draws as an error instead of being silently replaced. For verification builds after stripping changes.
+            PlayerSettings.strictShaderVariantMatching = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-idukki-strict") >= 0;
             var scenes = System.Array.ConvertAll(EditorBuildSettings.scenes, s => s.path);
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = scenes, locationPathName = Path.Combine(root, fileName), target = target, options = BuildOptions.None });
             Debug.Log($"IDUKKI_BUILD {report.summary.result} {target} size={report.summary.totalSize} errors={report.summary.totalErrors} -> {root}");

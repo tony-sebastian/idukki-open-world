@@ -45,8 +45,9 @@ expects (it writes `UnityEntitlementLicense.xml`, which is bound to one machine)
 licensing service for a Personal seat with the account's sign-in instead. Each run holds one of the account's
 few Personal seats while it runs, which is why builds never run in parallel: a new push stops the run in progress
 and the newest commit is the one that gets built. The script prints one progress line a minute (stage, and the
-shader count during the build) and returns the seat when it finishes or is stopped. Unity's `Library` folder is
-cached between runs, saved even when a run fails, so only the first build compiles every shader. Two-factor sign-in on the Unity
+shader count during the build) and returns the seat when it finishes or is stopped. Two caches keep runs short: the useful parts of Unity's `Library` (imported assets, compiled shaders, packages),
+saved even when a run fails, and the generated world, reused until `WorldData`, the art, the editor scripts or the
+render settings change. Pushes that only touch documentation do not start a build. Two-factor sign-in on the Unity
 account will stop the activation step.
 
 Proven so far on GitHub: sign-in activation, the software graphics device and the world import. A full run to a

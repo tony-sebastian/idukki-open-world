@@ -99,6 +99,15 @@ namespace Idukki.Editor.World
             void F(string n, float v) { var p = so.FindProperty(n); if (p != null) p.floatValue = v; }
             void I(string n, int v) { var p = so.FindProperty(n); if (p != null) p.intValue = v; }
             F("m_ShadowDistance", 240f); I("m_MainLightShadowmapResolution", 4096); I("m_ShadowCascadeCount", 4); I("m_SoftShadowsSupported", 1); I("m_SupportsHDR", 1);
+            // Features this game does not use yet. Turning one off makes URP leave its shader variants out of the build, which is most of
+            // the build time. Each line names what brings it back: switch it on when that arrives (list kept in the project skill).
+            I("m_AdditionalLightShadowsSupported", 0);    // shadows from lights other than the sun: headlights, street lamps
+            I("m_SupportsLightCookies", 0);               // patterned lights (projected textures)
+            // Light layers stay on: switching them off moves shadow and foliage edges by a few grey levels (measured), so it is not a free saving.
+            I("m_MixedLightingSupported", 0);             // baked lighting mixed with realtime
+            I("m_ReflectionProbeBlending", 0); I("m_ReflectionProbeBoxProjection", 0);   // placed reflection probes (interiors, wet streets)
+            I("m_SupportsTerrainHoles", 0);               // caves and tunnels cut through terrain
+            I("m_EnableLODCrossFade", 0);                 // dithered fading between tree detail levels
             var split = so.FindProperty("m_Cascade4Split"); if (split != null) split.vector3Value = new Vector3(0.05f, 0.15f, 0.42f);
             // Second renderer for the low quality levels: forward rendering without ambient occlusion (QualityLevels switches the camera to it).
             var light = AssetDatabase.LoadAssetAtPath<UnityEngine.Object>("Assets/Settings/Mobile_Renderer.asset"); var list = so.FindProperty("m_RendererDataList");

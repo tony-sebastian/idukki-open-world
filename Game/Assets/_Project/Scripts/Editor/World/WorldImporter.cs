@@ -145,6 +145,8 @@ namespace Idukki.Editor.World
             new GameObject("Dev HUD").AddComponent<DevHud>().Configure(jeep.GetComponent<VehicleController>(), data.minHeight);
             SkyAndLighting.EnableHaze(3600f);
 
+            foreach (Terrain t in Terrain.activeTerrains)        // the build leaves out the shader for a fifth ground layer (Build/ShaderStripping)
+                if (t.terrainData.terrainLayers.Length > Build.ShaderStripping.MaxTerrainLayers) throw new System.InvalidOperationException($"{t.name} has {t.terrainData.terrainLayers.Length} ground layers; the limit is {Build.ShaderStripping.MaxTerrainLayers}. Raise it in ShaderStripping and stop stripping the terrain Add Pass first.");
             store.Save(); AssetDatabase.SaveAssets();
             string scenePath = "Assets/_Project/Scenes/" + sceneName + ".unity"; EditorSceneManager.SaveScene(scene, scenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(scenePath, true) };

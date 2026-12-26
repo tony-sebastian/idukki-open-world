@@ -6,6 +6,7 @@ set -uo pipefail
 UNITY=/opt/unity/Editor/Unity
 LICENSING=/opt/unity/Editor/Data/Resources/Licensing/Client/Unity.Licensing.Client
 LOG=build.log
+METHOD=${BUILD_METHOD:-ImportAndBuildWindows}      # BuildWindows when the generated world was restored from cache
 START=$(date +%s)
 say() { printf '[%3d min] %s\n' $(( ($(date +%s) - START) / 60 )) "$*"; }
 
@@ -34,17 +35,18 @@ trap give_back EXIT
 trap 'say "Stopped from outside"; exit 130' INT TERM       # a newer push cancels this run: return the seat on the way out
 
 rm -f "$LOG"
+[ "$METHOD" = BuildWindows ] && say "The generated world was restored from cache; skipping the world import"
 say "Starting the Unity editor (first run on a machine imports every asset: about 10 minutes of little output)"
 LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" "$UNITY" -batchmode -force-glcore \
   -projectPath Game -buildTarget StandaloneWindows64 \
-  -executeMethod Idukki.Editor.Build.BuildScript.ImportAndBuildWindows -logFile "$LOG" &
+  -executeMethod "Idukki.Editor.Build.BuildScript.$METHOD" -logFile "$LOG" &
 UNITY_PID=$!
 
 # One line a minute, so the run page always shows what the editor is doing.
 while kill -0 "$UNITY_PID" 2>/dev/null; do
   for _ in $(seq 60); do kill -0 "$UNITY_PID" 2>/dev/null || break; sleep 1; done
   [ -f "$LOG" ] || { say "waiting for the editor to start"; continue; }
-  if grep -q "IDUKKI_IMPORT_OK" "$LOG"; then stage="3/3 building the Windows game (compiling shaders is the long part)"
+  if grep -qE "IDUKKI_IMPORT_OK|Compiling shader" "$LOG"; then stage="3/3 building the Windows game (compiling shaders is the long part)"
   elif grep -q "IDUKKI_VEG" "$LOG"; then stage="2/3 building the world: terrain, roads, water, trees"
   else stage="1/3 opening the project and importing assets"; fi
   detail=$(grep -aE "variants ready|IDUKKI_|Start importing|error CS|Build Finished" "$LOG" | tail -n 1 | sed -E 's/ using Guid.*//; s/^ +//' | cut -c1-110)

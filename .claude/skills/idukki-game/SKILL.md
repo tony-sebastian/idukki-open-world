@@ -112,6 +112,23 @@ redraws the forest), grass, resolution, tree distance. Every generated material 
 terrain issues one draw call per tree. Low and Extra Low switch the camera to the second renderer on `PC_RPAsset`
 (forward, no ambient occlusion), which the importer adds. Ask testers for the level and frame rate shown top right.
 
+## Build time: features that are switched off until needed
+Shader compiling is nearly all of a build, and four shaders (Lit and the three terrain shaders) are nearly all of that.
+Features the game does not have are off so their variants are never compiled. Switch one on when its trigger arrives,
+in `SkyAndLighting.TuneRenderPipeline` or Project Settings > Graphics, and expect a longer build:
+| Off | Switch on when |
+|---|---|
+| Additional-light shadows | headlights, street lamps or any light besides the sun must cast shadows |
+| Light cookies | a light needs a projected pattern |
+| Mixed lighting, all lightmap modes | lighting is baked |
+| Reflection-probe blending and box projection | reflection probes are placed (interiors, wet streets) |
+| Terrain holes | a cave or tunnel is cut through terrain |
+| LOD cross-fade | a LODGroup uses a fade mode |
+| Fog modes Linear and Exponential | the haze stops using Exponential Squared |
+| Terrain "Add Pass" shader (`Build/ShaderStripping`) | a terrain needs a fifth ground layer; the importer throws until the limit is raised |
+Light layers stay on: switching them off changed shadow and foliage edges. Any change to this list is checked by
+comparing `Builds/Previews` before and after (they must match) and by a `-idukki-strict` build run with `-idukki-shot`.
+
 ## What makes it look real (keep all of these true)
 - Light: one sun matched to the sky photograph, plus sky light as a three-colour gradient (zenith, horizon, ground
   bounce) owned by `EnvironmentLighting`. A scene that was never baked has no ambient light, and Unity rebuilds its

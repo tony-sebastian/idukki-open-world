@@ -41,6 +41,11 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
   `xvfb-run` with software OpenGL.
 - Importer output (terrain, meshes, materials, prefabs, scene) is not committed; it is rebuilt from `WorldData`.
 - Windows builds use DirectX 11 only and Linux builds OpenGL only (one graphics API per platform).
+- Shorter builds with an unchanged picture: render features the game does not have are switched off so their shader
+  variants are not compiled (additional-light shadows, light cookies, mixed lighting, reflection-probe blending,
+  terrain holes, LOD cross-fade, lightmap modes, unused fog modes), and the terrain shader for a fifth ground layer is
+  left out. Editor screenshots before and after match. `-idukki-strict` builds report any missing shader variant.
+- The GitHub build caches the generated world and skips documentation-only pushes.
 - The GitHub build runs on every push to `main` as well as on demand and uploads `Builds/Windows`. It activates
   Unity Personal with the account's sign-in (secrets `UNITY_EMAIL`, `UNITY_PASSWORD`); no licence file is needed.
 
