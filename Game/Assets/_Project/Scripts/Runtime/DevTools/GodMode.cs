@@ -27,15 +27,15 @@ namespace Idukki.DevTools
         void Update()
         {
             var kb = Keyboard.current; if (kb == null) return;
-            if (kb.f1Key.wasPressedThisFrame) SetActive(!Active);
-            if (!Active) return;
+            if (kb.f1Key.wasPressedThisFrame && !Core.GameState.MenuOpen) SetActive(!Active);
+            if (!Active || Core.GameState.MenuOpen) return;
 
             // The mouse always looks; the pointer comes back only while the settings panel is open.
-            bool capture = !Rendering.QualityLevels.PanelOpen; Cursor.lockState = capture ? CursorLockMode.Locked : CursorLockMode.None; Cursor.visible = !capture;
+            bool capture = !Core.GameState.MenuOpen; Cursor.lockState = capture ? CursorLockMode.Locked : CursorLockMode.None; Cursor.visible = !capture;
             var mouse = Mouse.current;
             if (mouse != null && capture)
             {
-                Vector2 d = mouse.delta.ReadValue() * _lookSensitivity;
+                Vector2 d = mouse.delta.ReadValue() * (_lookSensitivity * Core.GameSettings.MouseSensitivity); if (Core.GameSettings.InvertLookY) d.y = -d.y;
                 _yaw += d.x; _pitch = Mathf.Clamp(_pitch - d.y, -89f, 89f);
                 float notches = mouse.scroll.ReadValue().y; if (Mathf.Abs(notches) > 0.01f) _speed = Mathf.Clamp(_speed * Mathf.Pow(SpeedStepPerNotch, Mathf.Sign(notches)), MinSpeed, MaxSpeed);
             }

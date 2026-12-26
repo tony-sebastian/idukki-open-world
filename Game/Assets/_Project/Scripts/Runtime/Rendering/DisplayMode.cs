@@ -16,16 +16,24 @@ namespace Idukki.Rendering
         static void Boot()
         {
             if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-screen-fullscreen") >= 0) return;      // an explicit command-line choice wins (build checks)
-            new GameObject("Display Mode").AddComponent<DisplayMode>().Apply(PlayerPrefs.GetInt(PrefKey, 0) == 1);
+            new GameObject("Display Mode").AddComponent<DisplayMode>(); Apply(PlayerPrefs.GetInt(PrefKey, 0) == 1);
+        }
+
+        public static bool Windowed => Screen.fullScreenMode == FullScreenMode.Windowed;
+
+        /// <summary>Switches between a window and full screen at the display's own resolution, and remembers it.</summary>
+        public static void SetWindowed(bool windowed)
+        {
+            PlayerPrefs.SetInt(PrefKey, windowed ? 1 : 0); PlayerPrefs.Save(); Apply(windowed);
         }
 
         void Update()
         {
             var kb = Keyboard.current;
-            if (kb != null && kb.f11Key.wasPressedThisFrame) { bool windowed = Screen.fullScreenMode != FullScreenMode.Windowed; PlayerPrefs.SetInt(PrefKey, windowed ? 1 : 0); PlayerPrefs.Save(); Apply(windowed); }
+            if (kb != null && kb.f11Key.wasPressedThisFrame) SetWindowed(!Windowed);
         }
 
-        void Apply(bool windowed)
+        static void Apply(bool windowed)
         {
             if (windowed) Screen.SetResolution(WindowWidth, WindowHeight, FullScreenMode.Windowed);
             else { Resolution native = Screen.currentResolution; Screen.SetResolution(native.width, native.height, FullScreenMode.FullScreenWindow); }

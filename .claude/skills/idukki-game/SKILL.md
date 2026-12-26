@@ -130,7 +130,7 @@ the test that would have caught it. Not built yet: play tests (drive and stay on
 
 ## It must run on a modest PC
 The owner's own PC is a laptop with Intel UHD integrated graphics at 1920 x 1080, and the game has to be playable
-there. `Rendering/QualityLevels` holds five levels (Extra Low, Low, Medium, High, Ultra), a settings panel on `F2` and
+there. `Rendering/QualityLevels` holds five levels (Extra Low, Low, Medium, High, Ultra), chosen in Settings > Graphics, and
 an Auto mode that steps down by measured frame rate. Every new visual feature needs a value per level in that table
 (how far, how dense), and Extra Low must stay playable on integrated graphics. Costs in order: shadow cascades (each
 redraws the forest), grass, resolution, tree distance. Every generated material has GPU instancing on; without it the
@@ -201,7 +201,24 @@ comparing `Builds/Previews` before and after (they must match) and by a `-idukki
   local knowledge wins: fix it in the data source and note it in the changelog.
 
 ## Code, art and audio
-- Code: `docs/standards/CODING.md`. Input only in `*Input` classes; physics in `FixedUpdate`; no magic numbers.
+- Code: `docs/standards/CODING.md`. Devices are named only in `Controls/GameControls`; gameplay reads its actions
+  (through `*Input` classes); physics in `FixedUpdate`; no magic numbers.
+- Input: a new action is added to `GameControls` with a keyboard key, a gamepad button and a line in `Rebindable`, so it
+  appears in Settings > Controls by itself. Never read `Keyboard.current` in gameplay code (dev tools only).
+- Player choices that are saved go through `Core/GameSettings` (or `QualityLevels`, `GameControls`); each applies and
+  saves at once, and each has a control in the Settings menu. There is no hidden setting and no Apply button.
+- UI: UI Toolkit (decision 0004). A screen is `Assets/_Project/UI/<Name>/<Name>.uxml` + `.uss` plus a controller in
+  `Scripts/Runtime/UI`, added to the scene by `UiAssets.AddScreen` in the importer. Look comes from the USS tokens at the
+  top of `PauseMenu.uss` (reuse them); every state has a public method so `-idukki-shot` and tests can show it. Open
+  `external/Unity-Technologies_skills/skills/create-ui` and `gamedev-skills.../disciplines/game-ui-ux` first. A UI change
+  is checked by building the Linux player and looking at the `menu_*.png` it writes (`/tmp/udl/play.sh` in the workspace).
+- Vehicles: each is a `VehicleSpec` of published figures (`docs/VEHICLES.md`); see the physics rules above.
+- Sound: every source plays into a group of `Audio/GameMixer.mixer` (Music, SFX, Ambience, Voice, UI); sliders move
+  groups. Vehicle sound is generated (`Audio/VehicleSoundSynth`, no Unity types): tune it with numbers first (render with
+  `AudioAssets.RenderVehiclePreview`, measure level and spectrum), keep peaks under -3 dBFS, then send the WAV to the
+  owner, because the agent cannot hear. The workspace has no sound card, so the player itself is silent there.
+- The world pauses while a menu is open (`GameState.MenuOpen`, time scale 0): anything that must keep running in a menu
+  uses unscaled time, and any sound that must be heard there sets `ignoreListenerPause`.
 - Art: `docs/standards/ART.md`. Metres, naming prefixes (`SM_`, `M_`, `T_`, `PF_`, `TL_`), LODs, budgets, licences.
   Detailed real models are required for anything the player looks at closely; primitives are placeholders only.
 - Audio: `docs/standards/AUDIO.md`. Original Kerala-rooted score composed and rendered in code as adaptive
@@ -221,6 +238,7 @@ comparing `Builds/Previews` before and after (they must match) and by a `-idukki
 - Google Maps and Street View are a visual reference only. Nothing is extracted, measured or stored from them.
 - Build detailed from the start: do not ship a crude version of a feature and call it done.
 
+- Decision 0004: game UI is UI Toolkit; settings apply and save at once; vehicle sound is generated in code.
 - Decision 0003: a failed test stops the GitHub build; steering wheels are on the right; town names are spelled as in
   `docs/decisions/0003-tests-steering-places.md` (the owner dictates by voice, so never trust a transcript's spelling).
 

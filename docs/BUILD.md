@@ -26,8 +26,9 @@ LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" Unity -batchmode 
 Writes `Builds/Previews/preview_{driver,chase,jeep,street,ground,valley,aerial}.png` from the editor.
 
 ## Checking a build with nobody at the keyboard
-Any build accepts `-idukki-shot <folder>`: it waits for the scene to settle, saves `player_chase.png` and
-`player_driver.png` into the folder and quits. On Linux without a GPU:
+Any build accepts `-idukki-shot <folder>`: it waits for the scene to settle, saves `player_chase.png`,
+`player_driver.png` and one picture of every menu page (`menu_pause.png`, `menu_graphics.png`, `menu_controls.png`,
+`menu_sound.png`, `menu_confirmquit.png`) into the folder and quits. On Linux without a GPU:
 ```
 LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" Builds/Linux/IdukkiOpenWorld.x86_64 \
   -force-glcore -screen-fullscreen 0 -screen-width 1280 -screen-height 720 -idukki-shot Builds/Previews

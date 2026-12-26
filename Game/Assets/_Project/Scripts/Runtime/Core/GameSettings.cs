@@ -1,0 +1,66 @@
+using System;
+using UnityEngine;
+
+namespace Idukki.Core
+{
+    /// <summary>
+    /// The player's saved choices that are not graphics levels or key bindings: mouse feel, sound volumes, on-screen extras.
+    /// One place reads and writes them (PlayerPrefs); everything else reads the properties and listens to <see cref="Changed"/>.
+    /// </summary>
+    public static class GameSettings
+    {
+        public const float MinMouseSensitivity = 0.2f, MaxMouseSensitivity = 3f;
+        const string Prefix = "Idukki.Settings.";
+
+        static float _mouse = 1f, _master = 0.8f, _vehicles = 0.85f, _nature = 0.8f, _music = 0.6f; static bool _invertY, _showFps, _loaded;
+
+        /// <summary>Raised after any value changes, so sound and cameras can follow without polling.</summary>
+        public static event Action Changed;
+
+        /// <summary>Multiplier on mouse look speed; 1 is the designed feel.</summary>
+        public static float MouseSensitivity { get { Load(); return _mouse; } set => Set(ref _mouse, Mathf.Clamp(value, MinMouseSensitivity, MaxMouseSensitivity), "Mouse"); }
+        public static bool InvertLookY { get { Load(); return _invertY; } set => Set(ref _invertY, value, "InvertY"); }
+        public static bool ShowFps { get { Load(); return _showFps; } set => Set(ref _showFps, value, "ShowFps"); }
+        /// <summary>Volumes are slider positions, 0 to 1. Audio/GameAudio turns them into mixer group levels.</summary>
+        public static float MasterVolume { get { Load(); return _master; } set => Set(ref _master, Mathf.Clamp01(value), "Master"); }
+        public static float EffectsVolume { get { Load(); return _vehicles; } set => Set(ref _vehicles, Mathf.Clamp01(value), "Vehicles"); }
+        public static float NatureVolume { get { Load(); return _nature; } set => Set(ref _nature, Mathf.Clamp01(value), "Nature"); }
+        public static float MusicVolume { get { Load(); return _music; } set => Set(ref _music, Mathf.Clamp01(value), "Music"); }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void Reset() { _loaded = false; Changed = null; }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        static void Boot() => Load();
+
+        static void Load()
+        {
+            if (_loaded) return; _loaded = true;
+            _mouse = Mathf.Clamp(PlayerPrefs.GetFloat(Prefix + "Mouse", 1f), MinMouseSensitivity, MaxMouseSensitivity);
+            _invertY = PlayerPrefs.GetInt(Prefix + "InvertY", 0) == 1; _showFps = PlayerPrefs.GetInt(Prefix + "ShowFps", 0) == 1;
+            _master = Mathf.Clamp01(PlayerPrefs.GetFloat(Prefix + "Master", 0.8f)); _vehicles = Mathf.Clamp01(PlayerPrefs.GetFloat(Prefix + "Vehicles", 0.85f));
+            _nature = Mathf.Clamp01(PlayerPrefs.GetFloat(Prefix + "Nature", 0.8f)); _music = Mathf.Clamp01(PlayerPrefs.GetFloat(Prefix + "Music", 0.6f));
+        }
+
+        static void Set(ref float field, float value, string key)
+        {
+            Load(); if (Mathf.Approximately(field, value)) return;
+            field = value; PlayerPrefs.SetFloat(Prefix + key, value); PlayerPrefs.Save(); Changed?.Invoke();
+        }
+
+        static void Set(ref bool field, bool value, string key)
+        {
+            Load(); if (field == value) return;
+            field = value; PlayerPrefs.SetInt(Prefix + key, value ? 1 : 0); PlayerPrefs.Save(); Changed?.Invoke();
+        }
+    }
+
+    /// <summary>What the whole game needs to know about the moment: is a menu on screen (the pointer is free and the world is paused).</summary>
+    public static class GameState
+    {
+        public static bool MenuOpen { get; set; }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void Reset() => MenuOpen = false;
+    }
+}

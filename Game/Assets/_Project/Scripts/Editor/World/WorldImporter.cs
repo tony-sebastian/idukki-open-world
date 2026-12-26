@@ -175,6 +175,8 @@ namespace Idukki.Editor.World
             cam.AddComponent<AudioListener>(); cam.transform.position = jeep.transform.position - jeep.transform.forward * 7.5f + Vector3.up * 2.8f; cam.transform.LookAt(jeep.transform.position + Vector3.up);
             var follow = cam.AddComponent<FollowCamera>(); follow.SetTarget(jeep.transform); cam.AddComponent<GodMode>().Configure(follow, jeep.GetComponent<VehicleController>());
             new GameObject("Dev HUD").AddComponent<DevHud>().Configure(jeep.GetComponent<VehicleController>(), data.minHeight);
+            UI.UiAssets.AddScreen<PauseMenu>("Menu", "Assets/_Project/UI/Menu/PauseMenu.uxml");
+            new GameObject("Game Audio").AddComponent<Idukki.Audio.GameAudio>().Configure(Audio.AudioAssets.Mixer(), Audio.AudioAssets.Group("UI"));
             SkyAndLighting.EnableHaze(3600f);
 
             foreach (Terrain t in Terrain.activeTerrains)        // the build leaves out the shader for a fifth ground layer (Build/ShaderStripping)

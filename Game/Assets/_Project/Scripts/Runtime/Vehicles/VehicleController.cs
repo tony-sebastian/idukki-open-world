@@ -30,6 +30,8 @@ namespace Idukki.Vehicles
         public int Gear { get; private set; } = 1;
         public float Throttle01 { get; private set; }
         public float Steer { get; private set; }
+        /// <summary>How much the tyres are sliding, 0 (gripping) to 1 (fully sliding): drives tyre squeal.</summary>
+        public float Slip { get; private set; }
 
         public void Configure(WheelCollider[] wheels, Transform[] visuals) { _wheels = wheels; _wheelVisuals = visuals; }
 
@@ -59,15 +61,21 @@ namespace Idukki.Vehicles
                 if (next != index) { index = next; Gear = index + 1; _shiftTimer = _shiftPause; }
             }
             float ratio = (Gear == -1 ? Spec.ReverseRatio : Spec.GearRatios[index]) * Spec.FinalDrive;
-            EngineRpm = Mathf.Lerp(EngineRpm, Mathf.Max(Spec.IdleRpm, Mathf.Abs(forward) / Spec.TyreRadius * ratio * 60f / (2f * Mathf.PI)), 1f - Mathf.Exp(-12f * dt));
 
             // Engine: full-throttle torque from the curve, scaled by the pedal, through the gears to four wheels.
             _shiftTimer -= dt; float pedal = againstMotion || _shiftTimer > 0f ? 0f : Mathf.Abs(throttle); Throttle01 = pedal;
+            // In first and reverse the clutch slips on the way off the line, so the revs rise with the pedal before the wheels catch up.
+            float slipping = Gear == -1 || index == 0 ? Mathf.Lerp(Spec.IdleRpm, Spec.LaunchRpm, pedal) : Spec.IdleRpm;
+            EngineRpm = Mathf.Lerp(EngineRpm, Mathf.Max(slipping, Mathf.Abs(forward) / Spec.TyreRadius * ratio * 60f / (2f * Mathf.PI)), 1f - Mathf.Exp(-12f * dt));
             float wheelTorque = Spec.TorqueAt(EngineRpm) * pedal * ratio * Spec.DrivelineEfficiency / _wheels.Length * (Gear == -1 ? -1f : 1f);
             // With the pedal up the engine holds the vehicle back, more in the low gears: this is what makes hill descents safe.
             float engineBrake = pedal > 0.02f ? 0f : Spec.EngineBrakingNm * Mathf.InverseLerp(Spec.IdleRpm, Spec.GovernedRpm, EngineRpm) * ratio / _wheels.Length;
             float brake = _input.Handbrake ? _brakeTorque : againstMotion ? _brakeTorque * 0.7f : engineBrake + (Mathf.Abs(throttle) < 0.05f ? 60f : 0f);
             foreach (var w in _wheels) { w.motorTorque = wheelTorque; w.brakeTorque = brake; }
+
+            float slide = 0f;
+            foreach (var w in _wheels) if (w.GetGroundHit(out WheelHit hit)) slide = Mathf.Max(slide, Mathf.Max(Mathf.Abs(hit.sidewaysSlip), Mathf.Abs(hit.forwardSlip)));
+            Slip = Mathf.InverseLerp(0.3f, 0.95f, slide);
 
             // Air and rolling resistance, which WheelColliders do not model. These, not a speed limit, set the top speed.
             Vector3 v = _body.linearVelocity; float speed = v.magnitude;

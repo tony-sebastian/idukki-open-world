@@ -8,6 +8,7 @@ What the owner has asked for and is not built yet, in the order it will be done.
 2. Mouse camera: built (see changelog), not yet tried on a real PC. Tune sensitivity and settle time from the owner's feedback.
 3. Driver's seat: steering wheel (on the right, decision 0003) that turns with input, dashboard, later hands.
 4. Get out of the vehicle and walk: realistic human model and walk animation, enter and exit, first and third person.
+4a. Settings menu is built (see changelog). Still to do: gamepad button remapping, a resolution list, Malayalam text.
 5. HUD: minimap bottom-left (roads, water, heading, places from world data) and health (crashes, falls).
 6. Tests: code tests and world-rule tests are built and gate the GitHub build. Still to do: play tests (the jeep
    drives and stays on the ground) and the picture check (screenshots compared with approved ones).
@@ -24,7 +25,8 @@ What the owner has asked for and is not built yet, in the order it will be done.
    Roads done properly (owner, 2026-12-27: "don't half-do the roads"): shaped junctions with rounded corners, real
    bridges over water (deck, railings, abutments, pillars) that feel like crossing a river, road edges, drains and
    markings. Each rule gets a test.
-10c. Sound: vehicle (engine by revs and load, tyres by surface, horn, gears, crashes).
+10c. Vehicle sound is built (generated in code, see changelog) but has only been measured, never heard: it needs the
+   owner's ears. Still to do: gear-change and crash sounds, surface-dependent tyre noise, cabin sound in first person.
 10d. Birds: many Kerala kinds, heard (dozens of species, by place and time of day, never too loud; free-licensed
    recordings with attribution) and seen (flying and perched, common ones first). Animals: village and forest animals.
 10a. Road cuttings: where a road is cut into a hillside the bank beside it is a lumpy heap of earth. Shape these as proper

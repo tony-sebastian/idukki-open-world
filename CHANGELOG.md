@@ -22,9 +22,9 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 - Streams are held in by a low bank on both sides and the water surface is buried in it, so the shoreline is
   where ground meets water.
 - First-person driver view and an improved third-person chase view (`V` to switch).
-- Graphics settings (`F2`): Extra Low, Low, Medium, High, Ultra, or Auto. Auto starts from a level suited to the
+- Graphics settings (now in the menu, Settings > Graphics): Extra Low, Low, Medium, High, Ultra, or Auto. Auto starts from a level suited to the
   graphics chip, measures the frame rate and steps down until the game runs smoothly. The choice is remembered.
-  Level and frame rate are shown top right. Low and Extra Low use a lighter renderer without ambient occlusion.
+  Low and Extra Low use a lighter renderer without ambient occlusion.
 - GPU instancing on all generated materials, so the terrain draws its trees in batches.
 - `-idukki-shot <folder>` command-line switch: the game saves one screenshot per camera view and quits, for
   checking a build with nobody at the keyboard.
@@ -35,6 +35,17 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 - Mouse (and right stick) camera: orbits the vehicle in third person, turns the driver's head in first person, the
   pointer is captured while driving, the camera settles back behind the vehicle when left alone, and it is pulled in
   front of anything between it and the vehicle.
+- Pause menu and settings, built with UI Toolkit: `Esc` (or Start on a gamepad) pauses the world and opens Resume,
+  Settings and Quit (with a confirmation). A gear icon in the top right corner shows where the menu is. Settings has
+  Graphics (Auto or one of five levels with the measured frame rate, full screen, show frame rate), Controls (mouse
+  sensitivity, invert, and every driving key with a second key each; pressing a key that is already used swaps the
+  two) and Sound (four volume sliders). Every change applies and saves at once.
+- All input is defined in one place (`GameControls`); the `F2` panel, the on-screen key hints and "Esc quits" are gone.
+- Vehicle sound generated in code (`VehicleSoundSynth`): a four-cylinder diesel with one combustion pulse per firing,
+  tyre roar, wind, tyre squeal and a two-tone horn (`H`), driven by engine speed, pedal, road speed and slip. One Audio
+  Mixer with Music, SFX, Ambience, Voice and UI groups; the volume sliders move the groups. Menu click sound.
+  `AudioAssets.RenderVehiclePreview` writes the sound to a WAV file for checking without running the game.
+- The engine revs against a slipping clutch when pulling away, as a driver does.
 - The jeep is driven by the real Mahindra Major's figures (`VehicleSpec`, sources in `docs/VEHICLES.md`): 63 hp and
   176.5 Nm diesel torque curve, five gears with automatic changes, 3.73 axle, 1310 kg, 235/75 R15 tyres, air and rolling
   resistance, engine braking. Top speed and acceleration now come from those figures (about 109 km/h, 0-60 km/h in

@@ -1,7 +1,6 @@
 using Idukki.Vehicles;
 using Idukki.World;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace Idukki.UI
 {
@@ -18,7 +17,6 @@ namespace Idukki.UI
 
         void Update()
         {
-            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) Application.Quit();
             if (!_vehicle || Time.time < _nextScan) return;
             _nextScan = Time.time + 0.5f; float best = float.MaxValue;
             foreach (var p in _places)
@@ -30,12 +28,11 @@ namespace Idukki.UI
 
         void OnGUI()
         {
-            if (!_vehicle) return;
+            if (!_vehicle || Core.GameState.MenuOpen) return;
             _big ??= new GUIStyle(GUI.skin.label) { fontSize = 22, fontStyle = FontStyle.Bold, normal = { textColor = Color.white } };
             _small ??= new GUIStyle(GUI.skin.label) { fontSize = 15, normal = { textColor = Color.white } };
             GUI.Label(new Rect(20, 14, 900, 32), Mathf.RoundToInt(_vehicle.SpeedKmh) + " km/h    " + Mathf.RoundToInt(_vehicle.transform.position.y + _seaLevelOffset) + " m above sea level", _big);
             GUI.Label(new Rect(20, 46, 900, 26), "Near: " + _nearest, _small);
-            GUI.Label(new Rect(20, 70, 1500, 26), "W/S drive   A/D steer   Space brake   R recover   Mouse look   V first/third person   F1 god mode (WASD fly, Q/E down/up, right mouse look, Shift fast, T drop jeep here)   Esc quit", _small);
         }
     }
 }

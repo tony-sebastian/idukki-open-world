@@ -65,6 +65,10 @@ namespace Idukki.Editor.World
                 colliders[i] = w; visuals[i] = pivot;
             }
             car.AddComponent<VehicleInput>(); car.AddComponent<VehicleController>().Configure(colliders, visuals);
+            // One sound source at the engine; the sound itself is generated (Audio/VehicleSoundSynth).
+            var voice = new GameObject("Sound"); voice.transform.SetParent(car.transform, false); voice.transform.localPosition = new Vector3(0f, 0.9f, 1.1f);
+            var source = voice.AddComponent<AudioSource>(); source.outputAudioMixerGroup = Audio.AudioAssets.Group("SFX"); source.spatialBlend = 0.85f; source.rolloffMode = AudioRolloffMode.Logarithmic; source.minDistance = 7f; source.maxDistance = 260f;
+            voice.AddComponent<Idukki.Audio.VehicleAudio>().Configure(car.GetComponent<VehicleController>(), car.GetComponent<VehicleInput>());
             if (!AssetDatabase.IsValidFolder(gen + "/Vehicles")) AssetDatabase.CreateFolder(gen, "Vehicles");
             var prefab = PrefabUtility.SaveAsPrefabAsset(car, gen + "/Vehicles/PF_Vehicle_Jeep_A.prefab"); Object.DestroyImmediate(car); return prefab;
         }

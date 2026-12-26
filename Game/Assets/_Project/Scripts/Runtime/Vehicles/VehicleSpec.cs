@@ -11,6 +11,7 @@ namespace Idukki.Vehicles
         public string Name;
         public float KerbWeightKg, DriverKg = 75f;
         public float IdleRpm, GovernedRpm;                 // the governor cuts fuel above GovernedRpm
+        public float LaunchRpm;                            // what a driver holds on the clutch when pulling away at full throttle
         public Vector2[] TorqueCurve;                      // (rpm, Nm) at full throttle, ascending rpm
         public float[] GearRatios;                         // first gear first
         public float ReverseRatio, FinalDrive, DrivelineEfficiency;
@@ -29,7 +30,7 @@ namespace Idukki.Vehicles
         /// </summary>
         public static VehicleSpec MahindraMajor() => new VehicleSpec
         {
-            Name = "Mahindra Major (CL 550 MDI)", KerbWeightKg = 1310f, IdleRpm = 800f, GovernedRpm = 3600f,
+            Name = "Mahindra Major (CL 550 MDI)", KerbWeightKg = 1310f, IdleRpm = 800f, GovernedRpm = 3600f, LaunchRpm = 1500f,
             TorqueCurve = new[] { new Vector2(800f, 128f), new Vector2(1200f, 165f), new Vector2(1500f, 176.5f), new Vector2(2200f, 170f), new Vector2(2800f, 154f), new Vector2(3200f, 140.2f), new Vector2(3600f, 112f) },
             GearRatios = new[] { 3.986f, 2.368f, 1.473f, 1.000f, 0.80f }, ReverseRatio = 5.315f, FinalDrive = 3.73f, DrivelineEfficiency = 0.88f,
             TyreRadius = 0.367f, DragArea = 1.70f, RollingResistance = 0.018f, ShiftUpRpm = 2900f, ShiftDownRpm = 1250f, EngineBrakingNm = 55f,
@@ -45,8 +46,15 @@ namespace Idukki.Vehicles
             return TorqueCurve[^1].y;
         }
 
-        /// <summary>Engine speed for a road speed in a gear (0-based); never below idle, because the clutch slips.</summary>
-        public float RpmAt(float metresPerSecond, int gear) => Mathf.Max(IdleRpm, Mathf.Abs(metresPerSecond) / TyreRadius * GearRatios[gear] * FinalDrive * 60f / (2f * Mathf.PI));
+        /// <summary>
+        /// Engine speed for a road speed in a gear (0-based). Never below idle; in first gear the driver slips the clutch, holding the
+        /// revs up in proportion to the pedal until the road speed catches up.
+        /// </summary>
+        public float RpmAt(float metresPerSecond, int gear, float pedal = 1f)
+        {
+            float locked = Mathf.Abs(metresPerSecond) / TyreRadius * GearRatios[gear] * FinalDrive * 60f / (2f * Mathf.PI);
+            return Mathf.Max(gear == 0 ? Mathf.Lerp(IdleRpm, LaunchRpm, pedal) : IdleRpm, locked);
+        }
 
         /// <summary>Total force at the tyres, in newtons, at full throttle.</summary>
         public float DriveForce(float metresPerSecond, int gear) => TorqueAt(RpmAt(metresPerSecond, gear)) * GearRatios[gear] * FinalDrive * DrivelineEfficiency / TyreRadius;

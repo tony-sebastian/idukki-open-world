@@ -20,7 +20,12 @@ References are for analysis only; nothing is copied or sampled from commercial r
 
 ## In Unity
 - One Audio Mixer with groups `Music`, `SFX`, `Ambience`, `Voice`, `UI`; every source is routed to a group.
-- 3D sounds are mono; music and ambience beds are stereo. Engine sounds are loops driven by RPM and load.
+- 3D sounds are mono; music and ambience beds are stereo.
+- Vehicle sound is generated sample by sample from engine speed, pedal, road speed and slip (`Audio/VehicleSoundSynth`),
+  not played from loops: it follows the revs exactly and needs no recordings. It has no Unity types, so tests measure
+  it (firing rate, level, peak under -3 dBFS) and `AudioAssets.RenderVehiclePreview` writes it to a WAV file to listen to.
+- Volume sliders hold a position from 0 to 1; `GameAudio.Decibels` squares it and converts to decibels for the mixer
+  group, and 0 is silence. Sliders move groups, never single sounds.
 
 ## Language
 Spoken dialogue language and subtitles are an open decision (see the skill's open questions).

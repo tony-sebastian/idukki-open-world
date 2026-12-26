@@ -1,13 +1,12 @@
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
 namespace Idukki.Rendering
 {
     /// <summary>
-    /// Graphics quality: five levels (Extra Low to Ultra), a settings panel to choose one (F2), and an Auto mode that measures the
-    /// frame rate and steps down until the game runs smoothly. The choice is remembered between sessions.
+    /// Graphics quality: five levels (Extra Low to Ultra) and an Auto mode that measures the frame rate and steps down until the game
+    /// runs smoothly. The player chooses in Settings > Graphics (UI/PauseMenu); the choice is remembered between sessions.
     /// Each level only changes how far and how densely things are drawn; nothing in the world itself changes.
     /// </summary>
     public sealed class QualityLevels : MonoBehaviour
@@ -37,13 +36,28 @@ namespace Idukki.Rendering
 
         public Level Current { get; private set; } = Level.Medium;
         public float Fps { get; private set; }
-        /// <summary>True while the settings panel is on screen; the camera then frees the mouse pointer.</summary>
-        public static bool PanelOpen { get; private set; }
+        /// <summary>True when the game picks the level itself from the measured frame rate.</summary>
+        public bool Automatic => _automatic;
+        public static QualityLevels Instance { get; private set; }
+        public static string NameOf(Level level) => Names[(int)level];
 
-        bool _automatic, _steppedDown, _panel; float _clock, _settle = SettleSeconds * 2f; int _frames; GUIStyle _label, _title;
+        /// <summary>What a level means in plain figures, for the settings screen: name and value pairs.</summary>
+        public static (string name, string value)[] Describe(Level level)
+        {
+            Settings s = Table[(int)level];
+            return new[]
+            {
+                ("Shadows", "to " + Mathf.RoundToInt(s.ShadowDistance) + " m"),
+                ("Grass", s.DetailDistance <= 0f ? "off" : "to " + Mathf.RoundToInt(s.DetailDistance) + " m"),
+                ("Trees", "to " + (s.TreeDistance / 1000f).ToString("0.0") + " km"),
+                ("Picture", Mathf.RoundToInt(s.RenderScale * 100f) + "% sharp"),
+            };
+        }
+
+        bool _automatic, _steppedDown; float _clock, _settle = SettleSeconds * 2f; int _frames;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        static void Boot() => new GameObject("Quality Levels").AddComponent<QualityLevels>();
+        static void Boot() => Instance = new GameObject("Quality Levels").AddComponent<QualityLevels>();
 
         void Start()
         {
@@ -65,16 +79,6 @@ namespace Idukki.Rendering
 
         void Update()
         {
-            var kb = Keyboard.current;
-            if (kb != null)
-            {
-                if (kb.f2Key.wasPressedThisFrame) { _panel = !_panel; PanelOpen = _panel; }
-                if (_panel)
-                {
-                    if (kb.digit0Key.wasPressedThisFrame) Choose(-1);
-                    for (int i = 0; i < Table.Length; i++) if (kb[Key.Digit1 + i].wasPressedThisFrame) Choose(i);
-                }
-            }
             if (_settle > 0f) { _settle -= Time.unscaledDeltaTime; _clock = 0f; _frames = 0; return; }       // ignore the frames spent loading or switching
             _clock += Time.unscaledDeltaTime; _frames++;
             if (_clock < MeasureSeconds) return;
@@ -105,33 +109,6 @@ namespace Idukki.Rendering
             }
             Camera cam = Camera.main;
             if (cam && cam.TryGetComponent(out UniversalAdditionalCameraData data)) { data.antialiasing = s.Antialiasing; data.SetRenderer(s.Renderer); }
-        }
-
-        void OnGUI()
-        {
-            _label ??= new GUIStyle(GUI.skin.label) { fontSize = 15, alignment = TextAnchor.UpperRight, normal = { textColor = Color.white } };
-            _title ??= new GUIStyle(GUI.skin.label) { fontSize = 18, fontStyle = FontStyle.Bold, normal = { textColor = Color.white } };
-            string fps = Fps > 0f ? Mathf.RoundToInt(Fps) + " fps" : "measuring";
-            GUI.Label(new Rect(Screen.width - 520, 14, 500, 24), "Graphics: " + Names[(int)Current] + (_automatic ? " (auto)" : "") + "   " + fps + "   F2 settings", _label);
-            if (!_panel) return;
-
-            const float w = 340f, row = 40f; float h = 70f + row * (Table.Length + 1) + 34f; var box = new Rect((Screen.width - w) * 0.5f, (Screen.height - h) * 0.5f, w, h);
-            GUI.Box(box, GUIContent.none); GUI.Box(box, GUIContent.none);
-            GUI.Label(new Rect(box.x + 20, box.y + 14, w - 40, 28), "Graphics quality", _title);
-            float y = box.y + 54f;
-            if (Button(box.x + 20, y, w - 40, "0   Auto (picks for this PC)", _automatic)) Choose(-1);
-            for (int i = Table.Length - 1; i >= 0; i--)
-            {
-                y += row;
-                if (Button(box.x + 20, y, w - 40, (i + 1) + "   " + Names[i], !_automatic && (int)Current == i)) Choose(i);
-            }
-            GUI.Label(new Rect(box.x + 20, y + row + 4, w - 40, 24), "Now: " + fps + "    F2 closes", new GUIStyle(GUI.skin.label) { fontSize = 14, normal = { textColor = Color.white } });
-        }
-
-        static bool Button(float x, float y, float width, string text, bool selected)
-        {
-            Color old = GUI.backgroundColor; if (selected) GUI.backgroundColor = new Color(0.35f, 0.85f, 0.45f);
-            bool pressed = GUI.Button(new Rect(x, y, width, 34f), text); GUI.backgroundColor = old; return pressed;
         }
     }
 }

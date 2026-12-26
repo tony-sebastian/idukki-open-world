@@ -1,6 +1,7 @@
 using Idukki.Rendering;
 using Idukki.Vehicles;
 using Idukki.World;
+using Idukki.Core;
 using UnityEngine;
 
 namespace Idukki.Cameras
@@ -49,8 +50,8 @@ namespace Idukki.Cameras
         void LateUpdate()
         {
             if (!_target) return;
-            // The pointer belongs to the camera while driving and to the settings panel while that is open.
-            bool capture = !QualityLevels.PanelOpen; Cursor.lockState = capture ? CursorLockMode.Locked : CursorLockMode.None; Cursor.visible = !capture;
+            // The pointer belongs to the camera while driving and to the menu while that is open.
+            bool capture = !GameState.MenuOpen; Cursor.lockState = capture ? CursorLockMode.Locked : CursorLockMode.None; Cursor.visible = !capture;
 
             if (_input && _input.ToggleViewPressedThisFrame) CurrentView = CurrentView == View.Chase ? View.Driver : View.Chase;
             float kmh = _body ? _body.linearVelocity.magnitude * 3.6f : 0f, dt = Time.deltaTime;
@@ -58,7 +59,11 @@ namespace Idukki.Cameras
 
             // Mouse movement is already "this frame"; the stick is a rate. Both end up as degrees.
             Vector2 look = Vector2.zero;
-            if (_input && capture) look = _input.MouseLook * _mouseDegreesPerPixel + _input.StickLook * (_stickDegreesPerSecond * dt);
+            if (_input && capture)
+            {
+                look = _input.MouseLook * (_mouseDegreesPerPixel * GameSettings.MouseSensitivity) + _input.StickLook * (_stickDegreesPerSecond * dt);
+                if (GameSettings.InvertLookY) look.y = -look.y;
+            }
             bool looking = look.sqrMagnitude > 1e-6f; if (looking) _lastLookTime = Time.unscaledTime;
             bool settle = Time.unscaledTime - _lastLookTime > _recenterDelay; float settleK = 1f - Mathf.Exp(-_recenterRate * dt);
 

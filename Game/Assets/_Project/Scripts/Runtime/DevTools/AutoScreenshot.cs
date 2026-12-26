@@ -33,6 +33,16 @@ namespace Idukki.DevTools
                 yield return new WaitForEndOfFrame();
                 var tex = ScreenCapture.CaptureScreenshotAsTexture(); File.WriteAllBytes(Path.Combine(_folder, "player_" + view.ToString().ToLowerInvariant() + ".png"), tex.EncodeToPNG()); Destroy(tex);
             }
+            // Every menu page too, so a build check shows the screens a player will use.
+            var menu = FindFirstObjectByType<UI.PauseMenu>();
+            if (menu)
+                foreach (UI.PauseMenu.Page page in new[] { UI.PauseMenu.Page.Pause, UI.PauseMenu.Page.Graphics, UI.PauseMenu.Page.Controls, UI.PauseMenu.Page.Sound, UI.PauseMenu.Page.ConfirmQuit, UI.PauseMenu.Page.Closed })
+                {
+                    menu.Show(page);
+                    for (int f = 0; f < 4; f++) yield return null;
+                    yield return new WaitForEndOfFrame();
+                    var tex = ScreenCapture.CaptureScreenshotAsTexture(); File.WriteAllBytes(Path.Combine(_folder, "menu_" + page.ToString().ToLowerInvariant() + ".png"), tex.EncodeToPNG()); Destroy(tex);
+                }
             Debug.Log("IDUKKI_SHOT_OK " + _folder); Application.Quit(0);
         }
     }

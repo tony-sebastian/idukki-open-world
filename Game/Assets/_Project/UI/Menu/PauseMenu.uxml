@@ -1,0 +1,100 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:idukki="Idukki.UI">
+    <ui:Style src="PauseMenu.uss" />
+    <ui:VisualElement name="menu" class="menu" picking-mode="Ignore">
+
+        <!-- Always on screen while playing: shows where the menu is. -->
+        <ui:VisualElement name="corner" class="corner" picking-mode="Ignore">
+            <ui:Button name="gear" class="gear" tooltip="Menu">
+                <idukki:GearIcon class="gear__icon" picking-mode="Ignore" />
+            </ui:Button>
+            <ui:Label text="Esc" class="corner__key" picking-mode="Ignore" />
+            <ui:Label name="fps" text="" class="corner__fps" picking-mode="Ignore" />
+        </ui:VisualElement>
+
+        <ui:VisualElement name="overlay" class="overlay">
+
+            <!-- Pause -->
+            <ui:VisualElement name="page-pause" class="pause">
+                <ui:Label text="IDUKKI" class="pause__game" />
+                <ui:Label text="Paused" class="pause__title" />
+                <ui:Label name="pause-place" text="Perinjamkutty" class="pause__place" />
+                <ui:VisualElement class="pause__buttons">
+                    <ui:Button name="resume" text="Resume" class="btn btn--main" />
+                    <ui:Button name="open-settings" text="Settings" class="btn btn--main" />
+                    <ui:Button name="quit" text="Quit to desktop" class="btn btn--main" />
+                </ui:VisualElement>
+                <ui:Label text="Esc  Resume" class="hint" />
+                <ui:Label name="version" text="" class="hint hint--version" />
+            </ui:VisualElement>
+
+            <!-- Settings -->
+            <ui:VisualElement name="page-settings" class="settings">
+                <ui:VisualElement class="settings__side">
+                    <ui:Label text="Settings" class="settings__title" />
+                    <ui:Button name="tab-graphics" text="Graphics" class="btn tab" />
+                    <ui:Button name="tab-controls" text="Controls" class="btn tab" />
+                    <ui:Button name="tab-sound" text="Sound" class="btn tab" />
+                    <ui:VisualElement class="spacer" />
+                    <ui:Button name="back" text="Back" class="btn tab tab--back" />
+                    <ui:Label text="Esc  Back" class="hint" />
+                </ui:VisualElement>
+
+                <ui:VisualElement class="settings__body">
+
+                    <ui:VisualElement name="tabpage-graphics" class="tabpage">
+                        <ui:Label text="Graphics" class="heading" />
+                        <ui:Label text="Quality" class="caption" />
+                        <ui:VisualElement class="choices">
+                            <ui:Button name="q-auto" class="btn choice"><ui:Label text="Auto" class="choice__name" /><ui:Label text="Measures this PC and picks" class="choice__note" /></ui:Button>
+                            <ui:Button name="q-0" class="btn choice"><ui:Label text="Extra Low" class="choice__name" /><ui:Label text="Oldest laptops" class="choice__note" /></ui:Button>
+                            <ui:Button name="q-1" class="btn choice"><ui:Label text="Low" class="choice__name" /><ui:Label text="Built-in graphics" class="choice__note" /></ui:Button>
+                            <ui:Button name="q-2" class="btn choice"><ui:Label text="Medium" class="choice__name" /><ui:Label text="Entry graphics card" class="choice__note" /></ui:Button>
+                            <ui:Button name="q-3" class="btn choice"><ui:Label text="High" class="choice__name" /><ui:Label text="Gaming PC" class="choice__note" /></ui:Button>
+                            <ui:Button name="q-4" class="btn choice"><ui:Label text="Ultra" class="choice__name" /><ui:Label text="Farthest view, finest shadows" class="choice__note" /></ui:Button>
+                        </ui:VisualElement>
+                        <ui:Label name="quality-status" text="" class="status" />
+                        <ui:VisualElement name="level-facts" class="facts" />
+                        <ui:Label text="Display" class="caption" />
+                        <ui:VisualElement class="row"><ui:Label text="Full screen" class="row__label" /><ui:Label text="F11" class="row__key" /><ui:Toggle name="fullscreen" class="switch" /></ui:VisualElement>
+                        <ui:VisualElement class="row"><ui:Label text="Show frame rate while playing" class="row__label" /><ui:Toggle name="show-fps" class="switch" /></ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <ui:VisualElement name="tabpage-controls" class="tabpage">
+                        <ui:Label text="Controls" class="heading" />
+                        <ui:Label text="Mouse" class="caption" />
+                        <ui:VisualElement class="row"><ui:Label text="Look sensitivity" class="row__label" /><ui:Slider name="mouse" low-value="0.2" high-value="3" class="slider" /><ui:Label name="mouse-value" text="1.0" class="row__value" /></ui:VisualElement>
+                        <ui:VisualElement class="row"><ui:Label text="Invert up and down" class="row__label" /><ui:Toggle name="invert-y" class="switch" /></ui:VisualElement>
+                        <ui:VisualElement class="keys__head"><ui:Label text="Keyboard" class="caption caption--inline" /><ui:Label text="Key" class="keys__col" /><ui:Label text="Second key" class="keys__col" /></ui:VisualElement>
+                        <ui:ScrollView name="keys" class="keys" />
+                        <ui:VisualElement class="row row--foot">
+                            <ui:Label name="keys-note" text="Click a key, then press the new one. Esc cancels.   Menu: Esc   Look: Mouse   Full screen: F11" class="note" />
+                            <ui:Button name="keys-reset" text="Reset keys" class="btn btn--small" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <ui:VisualElement name="tabpage-sound" class="tabpage">
+                        <ui:Label text="Sound" class="heading" />
+                        <ui:Label text="Volume" class="caption" />
+                        <ui:VisualElement class="row"><ui:Label text="Everything" class="row__label" /><ui:Slider name="vol-master" low-value="0" high-value="100" class="slider" /><ui:Label name="vol-master-value" text="80" class="row__value" /></ui:VisualElement>
+                        <ui:VisualElement class="row"><ui:Label text="Vehicles and effects" class="row__label" /><ui:Slider name="vol-vehicles" low-value="0" high-value="100" class="slider" /><ui:Label name="vol-vehicles-value" text="85" class="row__value" /></ui:VisualElement>
+                        <ui:VisualElement class="row"><ui:Label text="Birds, water and weather" class="row__label" /><ui:Slider name="vol-nature" low-value="0" high-value="100" class="slider" /><ui:Label name="vol-nature-value" text="80" class="row__value" /></ui:VisualElement>
+                        <ui:VisualElement class="row"><ui:Label text="Music" class="row__label" /><ui:Slider name="vol-music" low-value="0" high-value="100" class="slider" /><ui:Label name="vol-music-value" text="60" class="row__value" /></ui:VisualElement>
+                        <ui:Label text="Vehicles have sound now. Birds, water, weather and music are still being made; their sliders are ready for them." class="note note--block" />
+                    </ui:VisualElement>
+
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <!-- Quit confirmation -->
+            <ui:VisualElement name="page-quit" class="dialog">
+                <ui:Label text="Quit to desktop?" class="dialog__title" />
+                <ui:Label text="The game closes. Your settings are already saved." class="dialog__text" />
+                <ui:VisualElement class="dialog__buttons">
+                    <ui:Button name="quit-no" text="Keep playing" class="btn btn--small" />
+                    <ui:Button name="quit-yes" text="Quit" class="btn btn--small btn--danger" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

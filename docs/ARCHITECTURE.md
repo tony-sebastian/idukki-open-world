@@ -9,12 +9,15 @@ World data is engine-neutral on purpose: another engine can read the same height
 
 ## Unity project (`Game/`)
 - `Assets/_Project/Scripts/Runtime` (assembly `Idukki.Runtime`): game code, by feature folder
-  - `Vehicles/` `VehicleSpec` (the real vehicle's figures), `VehicleController` (physics driven by the spec), `VehicleInput` (the only class that reads devices)
+  - `Vehicles/` `VehicleSpec` (the real vehicle's figures), `VehicleController` (physics driven by the spec), `VehicleInput` (what the driver is asking for)
+  - `Controls/` `GameControls` (every input action, defined once; keyboard keys can be rebound and are saved; the only class that names devices)
+  - `Core/` `GameSettings` (saved player choices: mouse, volumes), `GameState` (is a menu open)
+  - `Audio/` `VehicleSoundSynth` (engine, tyres, wind, horn generated sample by sample), `VehicleAudio` (plays it from a vehicle), `GameAudio` (mixer groups and volume sliders)
   - `Cameras/` `FollowCamera` (third-person chase and first-person driver views)
   - `World/` `WorldPlace` (named real locations), `Ground` (height of the ground when several terrains are
     loaded), `EnvironmentLighting` (owns the scene's sky light)
-  - `Rendering/` `DisplayMode` (full screen, `F11`), `QualityLevels` (five levels, settings panel on `F2`, Auto mode driven by measured frame rate)
-  - `UI/` `DevHud` (temporary overlay)
+  - `Rendering/` `DisplayMode` (full screen, `F11`), `QualityLevels` (five levels, Auto mode driven by measured frame rate; chosen in Settings)
+  - `UI/` `PauseMenu` (pause and settings, UI Toolkit: `Assets/_Project/UI/Menu/PauseMenu.uxml` + `.uss`), `GearIcon`, `DevHud` (temporary overlay)
   - `DevTools/` `GodMode`, `AutoScreenshot` (`-idukki-shot`)
 - `Assets/_Project/Scripts/Editor` (assembly `Idukki.Editor`): tools that never ship
   - `World/WorldImporter` builds the region scene from `WorldData`, using `WorldData` (file model),
