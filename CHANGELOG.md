@@ -25,7 +25,7 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 - `-idukki-shot <folder>` command-line switch: the game saves one screenshot per camera view and quits, for
   checking a build with nobody at the keyboard.
 - Asset tools: `Tools/assets/fetch_polyhaven.py`, `make_foliage_textures.py`, `make_environment_data.py`,
-  `Tools/blender/make_trees.py`, `make_jeep.py`. Import rules by file name (`AssetImportRules`).
+  `Tools/blender/make_trees.py`, `make_jeep.py`, and `Tools/ci/build_windows.sh` for the GitHub build. Import rules by file name (`AssetImportRules`).
 - Owner's direction recorded in `docs/decisions/0002-direction-from-owner.md`.
 
 ### Changed

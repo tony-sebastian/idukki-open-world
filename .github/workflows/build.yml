@@ -1,7 +1,7 @@
 # Builds the Windows game on GitHub and uploads it as a downloadable artifact.
 # Runs on every push to main and on demand (Actions tab > Build Windows > Run workflow).
 # Needs two repository secrets: UNITY_EMAIL and UNITY_PASSWORD (see docs/BUILD.md). No licence file is used:
-# the runner signs in to Unity's licensing service and is given a Personal seat for the length of the job.
+# the build signs in to Unity's licensing service and is given a Personal seat for the length of the job.
 name: Build Windows
 on:
   push:
@@ -10,38 +10,31 @@ on:
 concurrency:
   group: build-windows      # one build at a time: each run holds one of the account's few Personal seats
   cancel-in-progress: false
+env:
+  UNITY_IMAGE: unityci/editor:ubuntu-6000.3.31f1-windows-mono-4    # editor version must match Game/ProjectSettings/ProjectVersion.txt
 jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 240
     steps:
+      - name: Free disk space for the Unity image
+        uses: jlumbroso/free-disk-space@v1.3.1
+        with:
+          tool-cache: false
+          large-packages: false
+          docker-images: false
       - uses: actions/checkout@v4
       - uses: actions/cache@v4
         with:
           path: Game/Library
           key: Library-Windows-${{ hashFiles('Game/Packages/packages-lock.json') }}-${{ github.sha }}
           restore-keys: Library-Windows-${{ hashFiles('Game/Packages/packages-lock.json') }}-
-      - name: Install the Unity editor with Windows build support
-        uses: RageAgainstThePixel/unity-setup@v2
-        with:
-          version-file: Game/ProjectSettings/ProjectVersion.txt
-          build-targets: StandaloneWindows64
-      - name: Activate Unity Personal
-        uses: RageAgainstThePixel/activate-unity-license@v2
-        with:
-          license: Personal
-          username: ${{ secrets.UNITY_EMAIL }}
-          password: ${{ secrets.UNITY_PASSWORD }}
-      # The build method first rebuilds the world from WorldData (importer output is not in git), then builds.
-      # The importer bakes tree billboards, so the editor needs a graphics device: OpenGL on the CPU under a virtual display.
-      - name: Import the world and build Windows
+      - name: Activate Unity, import the world, build Windows
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri
-          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" "$UNITY_EDITOR_PATH" -batchmode -force-glcore \
-            -projectPath Game -buildTarget StandaloneWindows64 \
-            -executeMethod Idukki.Editor.Build.BuildScript.ImportAndBuildWindows -logFile build.log || true
-          grep -E "IDUKKI_|error CS" build.log || true
-          grep -q "IDUKKI_BUILD Succeeded" build.log
+          docker run --rm -e UNITY_EMAIL -e UNITY_PASSWORD -v "$GITHUB_WORKSPACE:/work" -w /work "$UNITY_IMAGE" bash Tools/ci/build_windows.sh
       - uses: actions/upload-artifact@v4
         with:
           name: IdukkiOpenWorld-Windows

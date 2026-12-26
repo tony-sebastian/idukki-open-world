@@ -29,9 +29,11 @@ Compare these with the editor previews; they must match in lighting and content.
 ## Continuous integration
 `.github/workflows/build.yml` builds Windows on GitHub on every push to `main` and on demand (Actions tab,
 "Build Windows", "Run workflow"), and uploads the game as the artifact `IdukkiOpenWorld-Windows` (and the editor
-log as `build-log`). Steps: install the editor named in `ProjectVersion.txt` with Windows build support
-(`RageAgainstThePixel/unity-setup`), activate Unity Personal (`RageAgainstThePixel/activate-unity-license`),
-then run the importer and the build in one editor run, with OpenGL on the CPU under `xvfb-run`.
+log as `build-log`). It runs `Tools/ci/build_windows.sh` inside GameCI's editor image for the project's Unity
+version (`unityci/editor:ubuntu-<version>-windows-mono-4`): activate Unity Personal with Unity's own licensing
+client (`Unity.Licensing.Client --activate-all --include-personal`), run the importer and the build in one editor
+run with OpenGL on the CPU under `xvfb-run`, then return the seat (`--deactivate-all`). When the editor version
+changes, change `UNITY_IMAGE` in the workflow to match.
 
 It needs two repository secrets, entered by the repository owner under Settings > Secrets and variables > Actions:
 - `UNITY_EMAIL`: the Unity account's email.
@@ -39,7 +41,7 @@ It needs two repository secrets, entered by the repository owner under Settings 
   set on the Unity ID itself (id.unity.com, Security).
 
 No licence file is used. Unity Hub no longer writes the legacy `Unity_lic.ulf` that GameCI's `unity-builder`
-expects (it writes `UnityEntitlementLicense.xml`, which is bound to one machine), so the runner asks Unity's
+expects (it writes `UnityEntitlementLicense.xml`, which is bound to one machine), so the build asks Unity's
 licensing service for a Personal seat with the account's sign-in instead. Each run holds one of the account's
 few Personal seats while it runs, which is why builds never run in parallel. Two-factor sign-in on the Unity
 account will stop the activation step.
