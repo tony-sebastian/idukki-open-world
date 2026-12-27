@@ -129,6 +129,8 @@ namespace Idukki.UI
         void Update()
         {
             if (Root == null) return;
+            if (_corner != null && Current == Page.Closed) _corner.style.display = WorldMap.Instance && WorldMap.Instance.Open ? DisplayStyle.None : DisplayStyle.Flex;
+            if (WorldMap.Instance && (WorldMap.Instance.Open || Time.frameCount == WorldMap.ClosedOnFrame)) return;        // the map has the Esc key while it is open
             // Esc while a key is being chosen cancels that, and must not also close the page.
             if (_listening == null && Time.frameCount != _listenEndedFrame && _controls.Pause.WasPressedThisFrame()) Back();
             if (Time.unscaledTime < _nextStatus) return;

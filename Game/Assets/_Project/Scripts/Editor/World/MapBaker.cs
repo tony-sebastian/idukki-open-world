@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using Idukki.World;
 using UnityEditor;
 using UnityEngine;
 
@@ -54,6 +55,23 @@ namespace Idukki.Editor.World
             var map = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
             if (!UnityEngine.Experimental.Rendering.GraphicsFormatUtility.IsCompressedFormat(map.graphicsFormat)) Debug.LogWarning("IDUKKI_WARN minimap picture is not compressed: " + map.graphicsFormat);
             return map;
+        }
+
+        /// <summary>
+        /// The names for the large map: places first, then the longest road and river of each name, written at its middle. Weight is the zoom (pixels to
+        /// the metre) from which a name is worth showing.
+        /// </summary>
+        public static MapNames.Entry[] Names(WorldBuild build)
+        {
+            var names = new List<MapNames.Entry>(); var said = new HashSet<string>();
+            foreach (string kind in new[] { "town", "village", "hamlet", "locality" }) foreach (Place p in build.Data.places) if (p.kind == kind && !string.IsNullOrEmpty(p.name) && said.Add(p.name)) names.Add(new MapNames.Entry { Name = p.name, At = new Vector2(p.x, p.z), What = MapNames.Kind.Place, Weight = kind is "town" or "village" ? 0f : kind == "hamlet" ? 0.05f : 0.12f });
+            foreach (Place p in build.Data.places) if (p.kind is not ("town" or "village" or "hamlet" or "locality" or "bus_stop") && !string.IsNullOrEmpty(p.name) && said.Add(p.name)) names.Add(new MapNames.Entry { Name = p.name, At = new Vector2(p.x, p.z), What = MapNames.Kind.Spot, Weight = 0.7f });
+            void Lines(List<Run> runs, MapNames.Kind what, float weight)
+            {
+                var longest = new Dictionary<string, Run>(); foreach (Run r in runs) if (!string.IsNullOrEmpty(r.Way.name) && (!longest.TryGetValue(r.Way.name, out Run had) || r.Count > had.Count)) longest[r.Way.name] = r;
+                foreach (var pair in longest) { Run r = pair.Value; int mid = r.Count / 2; if (r.Count > 40 && r.Inside[mid]) names.Add(new MapNames.Entry { Name = char.ToUpperInvariant(pair.Key[0]) + pair.Key.Substring(1), At = r.P[mid], What = what, Weight = weight }); }
+            }
+            Lines(build.Roads, MapNames.Kind.Road, 0.28f); Lines(build.Waters, MapNames.Kind.Water, 0.2f); return names.ToArray();
         }
 
         // A line of the given half-width in metres, with edges softened over one pixel.

@@ -73,7 +73,8 @@ namespace Idukki.Editor.World
             Vector3 Grounded(Vector3 at)
             {
                 float best = float.MinValue;
-                foreach (RaycastHit hit in Physics.RaycastAll(at + Vector3.up * 3f, Vector3.down, 8f)) if (!hit.collider.attachedRigidbody && !hit.collider.GetComponentInParent<Person>()) best = Mathf.Max(best, hit.point.y);
+                foreach (RaycastHit hit in Physics.RaycastAll(at + Vector3.up * 3f, Vector3.down, 8f)) if (hit.point.y < at.y + 1.4f && !hit.collider.attachedRigidbody && !hit.collider.GetComponentInParent<Person>())        // under an awning, not on it
+                    best = Mathf.Max(best, hit.point.y);
                 if (best > float.MinValue) at.y = best;
                 return at;
             }
@@ -98,6 +99,11 @@ namespace Idukki.Editor.World
             {
                 if (!site.Shop || keepers >= 8) continue;
                 Vector2 face = new Vector2(Mathf.Sin(site.Yaw * Mathf.Deg2Rad), Mathf.Cos(site.Yaw * Mathf.Deg2Rad)), at = site.P + face * (site.Depth * 0.5f + 1.0f);
+                // Not in a post of the awning or the counter: a step to one side or the other.
+                Vector2 along = new Vector2(face.y, -face.x), clear = at; bool found = false;
+                foreach (float aside in new[] { 0f, 0.8f, -0.8f, 1.6f, -1.6f, 2.4f, -2.4f })
+                { Vector2 q = at + along * aside; Vector3 feet = Grounded(new Vector3(q.x, site.PadHeight, q.y)); if (System.Linq.Enumerable.Any(Physics.OverlapCapsule(feet + Vector3.up * 0.6f, feet + Vector3.up * 1.5f, 0.24f), c => !(c is TerrainCollider))) continue; clear = q; found = true; break; }
+                if (!found) continue; at = clear;
                 Place($"Shopkeeper {keepers + 1}", Person.Role.Shopkeeper, new Vector3(at.x, site.PadHeight, at.y), site.Yaw, false, Vector3.zero); keepers++;
             }
             Debug.Log($"IDUKKI_PEOPLE {count} people, {prefabs.Count} looks, {keepers} shopkeepers");

@@ -174,6 +174,16 @@ namespace Idukki.Tests.Play
             Assert.Greater(Quaternion.Angle(wheelBefore, wheel.transform.localRotation), 20f, "the steering wheel in the cabin turned");
         }
 
+        [UnityTest] public IEnumerator TheLargeMapOpensNamesPlacesAndShowsTheWayByRoad()
+        {
+            WorldMap map = Object.FindFirstObjectByType<WorldMap>(); Assert.IsNotNull(map, "the map"); yield return Tap(Key.M); yield return Seconds(0.2f); Assert.IsTrue(map.Open, "M opens it"); Assert.AreEqual(0f, Time.timeScale, "the world waits");
+            var written = new List<string>(); map.Root.Query<UnityEngine.UIElements.Label>(className: "mark__name").ForEach(l => written.Add(l.text)); CollectionAssert.Contains(written, "Perinjamkutty"); CollectionAssert.Contains(written, "Your house"); Assert.Greater(written.Count, 6, string.Join(", ", written));
+            var sale = Idukki.World.House.All.First(h => h.Price > 0); map.Mark(sale.transform.position); Assert.Greater(WorldMap.Way.Count, 10, "a way by road"); float straight = Vector3.Distance(_player.transform.position, sale.transform.position), way = Idukki.World.Route.Length(WorldMap.Way); Assert.That(way, Is.InRange(straight * 0.8f, straight * 8f + 200f), "of a sensible length");
+            for (int i = 1; i < WorldMap.Way.Count; i++) Assert.Less(Vector3.Distance(WorldMap.Way[i - 1], WorldMap.Way[i]), 14f, "without jumps");
+            yield return Tap(Key.Escape); yield return Seconds(0.2f); Assert.IsFalse(map.Open, "Esc closes it"); Assert.AreEqual(PauseMenu.Page.Closed, _menu.Current, "and nothing else opens"); Assert.AreEqual(1f, Time.timeScale); Assert.IsNotNull(WorldMap.Goal);
+            _vehicle.Teleport(sale.Parking.position, sale.Parking.rotation); yield return Seconds(2.5f); Assert.IsNull(WorldMap.Goal, "the mark goes once he is there");
+        }
+
         [UnityTest] public IEnumerator EscapePausesTheWorldAndResumesIt()
         {
             yield return Tap(Key.Escape);

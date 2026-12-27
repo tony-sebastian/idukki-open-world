@@ -63,6 +63,13 @@ namespace Idukki.DevTools
                 var front = ScreenCapture.CaptureScreenshotAsTexture(); File.WriteAllBytes(Path.Combine(_folder, "player_front.png"), front.EncodeToPNG()); Destroy(front);
                 cam.enabled = true;
             }
+            // The large map, with a way marked on it.
+            UI.WorldMap map = UI.WorldMap.Instance;
+            if (map)
+            {
+                foreach (World.House h in World.House.All) if (h.Price > 0) map.Mark(h.transform.position);
+                map.Show(true); for (int f = 0; f < 6; f++) yield return null; yield return new WaitForEndOfFrame(); var sheet = ScreenCapture.CaptureScreenshotAsTexture(); File.WriteAllBytes(Path.Combine(_folder, "map.png"), sheet.EncodeToPNG()); Destroy(sheet); map.Show(false); yield return null;
+            }
             // The HUD after a hard knock (low health, red edge).
             var health = FindFirstObjectByType<Player.PlayerHealth>();
             if (health)

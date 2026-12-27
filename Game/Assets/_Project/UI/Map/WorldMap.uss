@@ -1,0 +1,29 @@
+/* The large map: the whole world as a drawn sheet under a thin dark frame. Names are haloed so they read on any ground. Tokens: ../Tokens.uss. */
+.map { position: absolute; left: 0; top: 0; right: 0; bottom: 0; display: none; background-color: rgb(14, 20, 16); color: var(--text); font-size: var(--size-body); }
+.map__window { position: absolute; left: 40px; top: 96px; right: 40px; bottom: 84px; overflow: hidden; border-radius: var(--radius); border-width: 1px; border-color: var(--panel-line); background-color: rgb(30, 40, 34); }
+.map__sheet { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.map__picture { position: absolute; left: 0; top: 0; }
+.map__marks { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+.map__bar { position: absolute; left: 40px; right: 40px; top: 24px; height: 56px; flex-direction: row; align-items: center; }
+.map__title { font-size: var(--size-heading); -unity-font-style: bold; margin: 0 40px 0 0; padding: 0; }
+.map__key { flex-direction: row; align-items: center; margin-right: 28px; color: var(--text-dim); }
+.map__space { flex-grow: 1; }
+.map__money { font-size: var(--size-label); -unity-font-style: bold; color: var(--accent); }
+.map__foot { position: absolute; left: 40px; right: 40px; bottom: 20px; height: 48px; flex-direction: row; align-items: center; justify-content: space-between; }
+.map__scale { flex-direction: row; align-items: center; }
+.map__line { height: 6px; width: 120px; margin-right: 12px; border-width: 2px; border-top-width: 0; border-color: var(--text); }
+.map__help { color: var(--text-dim); }
+
+.mark { position: absolute; width: 0; height: 0; align-items: center; overflow: visible; }
+.mark__name { position: absolute; top: 8px; width: 320px; left: -160px; margin: 0; padding: 0; -unity-text-align: upper-center; color: rgb(255, 252, 240); text-shadow: 0 1px 5px rgb(8, 14, 10); font-size: 19px; white-space: normal; }
+.mark--place .mark__name { font-size: 30px; -unity-font-style: bold; top: 6px; }
+.mark--road .mark__name { font-size: 18px; top: -12px; color: rgb(244, 230, 184); }
+.mark--water .mark__name { font-size: 18px; top: -12px; color: rgb(176, 216, 242); }
+.dot { position: absolute; width: 16px; height: 16px; left: -8px; top: -8px; border-radius: 8px; border-width: 2px; border-color: rgb(16, 24, 18); background-color: rgb(240, 236, 222); }
+.map__key .dot { position: relative; left: 0; top: 0; margin-right: 8px; }
+.dot--place { width: 12px; height: 12px; left: -6px; top: -6px; }
+.dot--home { background-color: var(--accent); border-radius: 3px; }
+.dot--sale { background-color: rgb(236, 180, 70); border-radius: 3px; }
+.dot--car { background-color: rgb(110, 176, 226); }
+.dot--goal { background-color: var(--danger); }
+.mark__arrow { position: absolute; left: -19px; top: -21px; width: 38px; height: 42px; color: rgb(255, 255, 255); }

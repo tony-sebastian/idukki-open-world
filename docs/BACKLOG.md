@@ -111,7 +111,7 @@ Decided: "Adikaniti club and court" is not in the map data. The nearest thing it
 near that (4,50,000 rupees; he starts with 5,00,000). The owner should say where the real place is. Still to come: ways to earn money.
 
 ### Map and signs
-M1. A large map over the whole world, besides the small one in the corner, with place names.
+M1. [x] A large map over the whole world, besides the small one in the corner, with place names.
 M2. Road signs at junctions showing which place lies left, right and ahead.
 
 ### The world grows

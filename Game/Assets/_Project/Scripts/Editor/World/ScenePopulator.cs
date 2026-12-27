@@ -169,6 +169,8 @@ namespace Idukki.Editor.World
         {
             var mapSize = new Vector2(build.Data.sizeX, build.Data.sizeZ);
             UiAssets.AddScreen<Hud>("HUD", "Assets/_Project/UI/Hud/Hud.uxml", 0).Configure(session, session.GetComponent<PlayerHealth>(), map, mapSize, build.Data.minHeight);
+            UiAssets.AddScreen<WorldMap>("Map", "Assets/_Project/UI/Map/WorldMap.uxml", 5).Configure(map, mapSize);
+            new GameObject("Map Names").AddComponent<MapNames>().Configure(MapBaker.Names(build));
             UiAssets.AddScreen<PauseMenu>("Menu", "Assets/_Project/UI/Menu/PauseMenu.uxml", 10);
         }
 

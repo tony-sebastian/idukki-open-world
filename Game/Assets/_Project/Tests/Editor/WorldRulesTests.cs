@@ -157,6 +157,11 @@ namespace Idukki.Tests
             }
         }
 
+        [Test] public void NobodyStandsOnARoof()
+        {
+            foreach (var person in Object.FindObjectsByType<Idukki.People.Person>(FindObjectsInactive.Include, FindObjectsSortMode.None)) Assert.Less(person.transform.position.y - GroundAt(person.transform.position), 1.2f, person.name + " stands high above the ground");
+        }
+
         [Test] public void TheSceneHasBirdsToSeeAndToHear()
         {
             var nature = Object.FindFirstObjectByType<Idukki.Audio.NatureSound>(); Assert.IsNotNull(nature, "nature sound"); Assert.IsNotNull(nature.Bank, "its recordings");

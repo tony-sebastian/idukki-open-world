@@ -1,0 +1,25 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:idukki="Idukki.UI">
+    <ui:Style src="../Tokens.uss" />
+    <ui:Style src="WorldMap.uss" />
+    <ui:VisualElement name="map" class="map">
+        <ui:VisualElement name="window" class="map__window">
+            <ui:VisualElement name="sheet" class="map__sheet" picking-mode="Ignore">
+                <ui:VisualElement name="picture" class="map__picture" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement name="marks" class="map__marks" picking-mode="Ignore" />
+        </ui:VisualElement>
+        <ui:VisualElement class="map__bar" picking-mode="Ignore">
+            <ui:Label name="title" text="Idukki" class="map__title" picking-mode="Ignore" />
+            <ui:VisualElement class="map__key" picking-mode="Ignore"><ui:VisualElement class="dot dot--home" /><ui:Label text="Your house" /></ui:VisualElement>
+            <ui:VisualElement class="map__key" picking-mode="Ignore"><ui:VisualElement class="dot dot--sale" /><ui:Label text="House for sale" /></ui:VisualElement>
+            <ui:VisualElement class="map__key" picking-mode="Ignore"><ui:VisualElement class="dot dot--car" /><ui:Label text="Your vehicle" /></ui:VisualElement>
+            <ui:VisualElement class="map__key" picking-mode="Ignore"><ui:VisualElement class="dot dot--goal" /><ui:Label text="Marked spot" /></ui:VisualElement>
+            <ui:VisualElement class="map__space" picking-mode="Ignore" />
+            <ui:Label name="money" text="" class="map__money" picking-mode="Ignore" />
+        </ui:VisualElement>
+        <ui:VisualElement class="map__foot" picking-mode="Ignore">
+            <ui:VisualElement class="map__scale" picking-mode="Ignore"><ui:VisualElement name="scale-line" class="map__line" /><ui:Label name="scale-text" text="500 m" /></ui:VisualElement>
+            <ui:Label name="help" text="" class="map__help" picking-mode="Ignore" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

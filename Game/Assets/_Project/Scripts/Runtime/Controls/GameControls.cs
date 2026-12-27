@@ -31,7 +31,7 @@ namespace Idukki.Controls
 
         public readonly InputActionAsset Asset;
         public readonly InputActionMap Driving, OnFoot, General;
-        public readonly InputAction Throttle, Steer, Handbrake, Horn, ChangeView, Recover, MouseLook, StickLook, Pause;
+        public readonly InputAction Throttle, Steer, Handbrake, Horn, ChangeView, Recover, MouseLook, StickLook, Pause, Map;
         public readonly InputAction Walk, Run, Jump, WalkView, WalkLook, WalkStickLook, EnterExit, Talk;
         public IReadOnlyList<Entry> Rebindable => _entries;
 
@@ -64,7 +64,7 @@ namespace Idukki.Controls
             MouseLook = Driving.AddAction("MouseLook", InputActionType.Value, "<Mouse>/delta");
             StickLook = Driving.AddAction("StickLook", InputActionType.Value, "<Gamepad>/rightStick");
             Pause = General.AddAction("Pause", InputActionType.Button, "<Keyboard>/escape"); Pause.AddBinding("<Gamepad>/start");
-            EnterExit = Button(General, "EnterExit", "f", "<Gamepad>/buttonNorth");
+            EnterExit = Button(General, "EnterExit", "f", "<Gamepad>/buttonNorth"); Map = Button(General, "Map", "m", "<Gamepad>/dpad/up");
 
             // On foot. Bindings 0-4: the composite and its up, down, left, right keys; 5-9: the second set.
             Walk = OnFoot.AddAction("Walk", InputActionType.Value);
@@ -81,7 +81,7 @@ namespace Idukki.Controls
             Add("Handbrake", D, Handbrake, 0, 1); Add("Horn", D, Horn, 0, 1); Add("Change view", D, ChangeView, 0, 1); Add("Put the vehicle back on its wheels", D, Recover, 0, 1);
             Add("Walk forward", F, Walk, 1, 6); Add("Walk back", F, Walk, 2, 7); Add("Step left", F, Walk, 3, 8); Add("Step right", F, Walk, 4, 9);
             Add("Run", F, Run, 0, 1); Add("Jump", F, Jump, 0, 1); Add("Change view on foot", F, WalkView, 0, 1); Add("Talk to someone", F, Talk, 0, 1);
-            Add("Get in or out of a vehicle", ControlContext.Always, EnterExit, 0, 1);
+            Add("Get in or out of a vehicle", ControlContext.Always, EnterExit, 0, 1); Add("Map", ControlContext.Always, Map, 0, 1);
 
             if (_persist) Deserialize(PlayerPrefs.GetString(PrefKey, ""));
             General.Enable(); ApplyMaps();

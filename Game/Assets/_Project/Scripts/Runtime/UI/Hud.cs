@@ -27,7 +27,7 @@ namespace Idukki.UI
         public Texture2D Map => _map;
 
         VisualElement _hud, _rotor, _zoom, _image, _arrow, _healthBar, _healthFill, _revs, _revsFill, _hurt, _down, _dash; Label _north, _place, _speed, _gear, _prompt, _said, _means; VisualElement _subtitle; People.Talk _talk; int _offered; string _saidShown = ""; bool _promptShown;
-        HomeLife _home; string _homeOffer; Label _notice; VisualElement _sleep; WorldPlace[] _places; Texture2D _vignette; float _metres = NearMetres, _flash, _nextPlace; int _shownSpeed = -1, _shownGear = int.MinValue; string _nearest = "";
+        RouteLine _way; VisualElement _goal; int _wayShown = -1; HomeLife _home; string _homeOffer; Label _notice; VisualElement _sleep; WorldPlace[] _places; Texture2D _vignette; float _metres = NearMetres, _flash, _nextPlace; int _shownSpeed = -1, _shownGear = int.MinValue; string _nearest = "";
 
         public void Configure(PlayerSession player, PlayerHealth health, Texture2D map, Vector2 worldSize, float seaLevel)
         {
@@ -50,6 +50,7 @@ namespace Idukki.UI
                 Vector2 at = MapProjection.ToMap(place.transform.position, _worldSize); var dot = new VisualElement { pickingMode = PickingMode.Ignore };
                 dot.AddToClassList("place-dot"); dot.style.left = at.x; dot.style.top = at.y; _image.Add(dot);
             }
+            _way = new RouteLine(); _way.style.width = _worldSize.x; _way.style.height = _worldSize.y; _image.Add(_way); _goal = new VisualElement { pickingMode = PickingMode.Ignore }; _goal.AddToClassList("goal-dot"); _image.Add(_goal);
             _vignette = MakeVignette(); _hurt.style.backgroundImage = new StyleBackground(_vignette);
             if (_health) _health.Damaged += OnDamaged;
         }
@@ -96,6 +97,12 @@ namespace Idukki.UI
             _rotor.style.rotate = new Rotate(-viewHeading); _zoom.style.scale = new Scale(new Vector3(scale, scale, 1f)); _image.style.translate = new Translate(-at.x, -at.y);
             _arrow.style.rotate = new Rotate(heading - viewHeading);
             Vector2 n = MapProjection.OnRim(0f, viewHeading, 150f); _north.style.left = 150f + n.x - 15f; _north.style.top = 150f + n.y - 15f;
+
+            if (_wayShown != WorldMap.WayVersion)
+            {
+                _wayShown = WorldMap.WayVersion; var line = new System.Collections.Generic.List<Vector2>(); foreach (Vector3 w in WorldMap.Way) line.Add(MapProjection.ToMap(w, _worldSize)); _way.Show(line, 6f);
+                _goal.style.display = WorldMap.Goal != null ? DisplayStyle.Flex : DisplayStyle.None; if (WorldMap.Goal is { } goal) { Vector2 g = MapProjection.ToMap(goal, _worldSize); _goal.style.left = g.x; _goal.style.top = g.y; }
+            }
 
             // Health
             if (_health)

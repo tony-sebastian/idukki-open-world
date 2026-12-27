@@ -6,6 +6,8 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 ## [Unreleased]
 
 ### Added
+- A large map of the whole world (`M`): names of places, roads and rivers, his house, houses for sale, his vehicle. Drag, zoom, and click to mark a spot:
+  the way there by road is drawn on it and on the small map.
 - Vehicle damage: bodywork is pushed in where it is hit, glass breaks, the engine smokes, loses power, catches fire and the tank explodes, throwing and
   hurting whatever is near. A burnt-out wreck cannot be used and is cleared away when nobody is near. Settings > Graphics > Game > Vehicle damage
   switches it off. If his own jeep is destroyed he wakes at home with it repaired in the yard; sleeping also brings it home.
@@ -239,6 +241,8 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 ## [0.1.0] - 2026-12-26 - "Real Ground"
 
 ### Added
+- A large map of the whole world (`M`): names of places, roads and rivers, his house, houses for sale, his vehicle. Drag, zoom, and click to mark a spot:
+  the way there by road is drawn on it and on the small map.
 - Unity 6.3 LTS project on the Universal Render Pipeline with the Input System.
 - World data pipeline (`Tools/geo/build_world_data.py`): Copernicus DEM GLO-30 elevation and OpenStreetMap
   roads, waterways, buildings and places converted to engine-neutral data in local metres.
