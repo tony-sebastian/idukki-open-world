@@ -17,6 +17,10 @@
 | Booleans | read as a question | `isGrounded`, `HasFuel` |
 Units go in the name when not metres, seconds or degrees: `SpeedKmh`, `_topSpeedKmh`.
 
+## Shape
+- One statement a line, one job a method. A method that needs section comments wants to be several methods.
+- A long condition gets a name (`bool byWater = ...`). A line longer than about 160 characters is split.
+
 ## Unity rules
 - Serialize with `[SerializeField] private`, never public fields (data-only components such as `WorldPlace` excepted).
 - `sealed` by default. Cache component lookups in `Awake`. No `Find*` calls or allocations in `Update`.

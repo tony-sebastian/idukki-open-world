@@ -24,8 +24,13 @@ World data is engine-neutral on purpose: another engine can read the same height
   - `UI/` `PauseMenu` (pause and settings, UI Toolkit: `Assets/_Project/UI/Menu/PauseMenu.uxml` + `.uss`), `Hud` (minimap, health, place, speed, gear, revs: `UI/Hud/Hud.uxml`), `MapProjection` (world to map), `GearIcon`, `MapArrow`; shared look in `UI/Tokens.uss`
   - `DevTools/` `GodMode`, `AutoScreenshot` (`-idukki-shot`)
 - `Assets/_Project/Scripts/Editor` (assembly `Idukki.Editor`): tools that never ship
-  - `World/WorldImporter` builds the region scene from `WorldData`, using `WorldData` (file model),
-    `HeightField` (heights and carving), `RoadNetwork` (roads, junctions, water runs, meshes),
+  - `World/WorldImporter` builds the region scene from `WorldData`. It is only the order of the steps; the steps share one
+    `WorldBuild` and are: `RoadPlanner` (course and height of roads and water), `GroundShaper` (relief, channels, road beds,
+    pads, cuttings), `TerrainBuilder` (the terrain and its paint), `RoadAndWaterBuilder` (roads, junctions, paint, water,
+    bridges), `VegetationPlanter`, `BackdropBuilder`, `ScenePopulator` (buildings, player, cameras, people, screens, sound)
+    and `AutoStands`. To change what is built, open the step; to add something, add a step. `WorldFingerprint` and
+    `SceneListing` say whether a change altered the world.
+  - What the steps use: `HeightField` (heights and carving), `RoadNetwork` (road and junction geometry),
     `SkyAndLighting`, `VegetationFactory`, `BuildingFactory`, `VehicleFactory`, `MapBaker` (the minimap's picture)
   - `Art/AssetImportRules` (import settings by file name), `MaterialLibrary`, `MeshBuilder`
   - `Build/BuildScript` (one method per platform), `Build/PreviewCapture`

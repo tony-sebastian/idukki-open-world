@@ -20,7 +20,7 @@ namespace Idukki.Editor.Build
 
         public void OnProcessShader(Shader shader, ShaderSnippetData snippet, IList<ShaderCompilerData> data)
         {
-            if (shader.name == TerrainAddPass) data.Clear();      // WorldImporter refuses to create a terrain with more than MaxTerrainLayers
+            if (shader.name == TerrainAddPass) data.Clear();      // TerrainBuilder refuses a terrain with more than MaxTerrainLayers
         }
     }
 }

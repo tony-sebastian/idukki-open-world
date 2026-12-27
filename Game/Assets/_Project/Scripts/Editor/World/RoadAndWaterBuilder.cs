@@ -1,0 +1,190 @@
+using System.Collections.Generic;
+using Idukki.Editor.Art;
+using Idukki.World;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Idukki.Editor.World
+{
+    /// <summary>Import step: puts the roads, junctions, road paint, water and bridges into the scene.</summary>
+    public static class RoadAndWaterBuilder
+    {
+        const float PaintLift = 0.02f, PaintWidth = 0.10f;
+
+        public static void Create(WorldBuild build)
+        {
+            Material asphalt = MaterialLibrary.Pbr("M_Road_Asphalt", "Asphalt", 4f, new Color(0.78f, 0.78f, 0.78f));
+            Material dirt = MaterialLibrary.Pbr("M_Road_Dirt", "DirtRoad", 3f, new Color(0.92f, 0.82f, 0.74f));
+            Transform roads = new GameObject("Roads").transform;
+            foreach ((Run road, Mesh mesh) in build.Strips)
+                Spawn(build, roads, NameOf(road, "Road"), mesh, WorldBuild.Paved(road) ? asphalt : dirt, true);
+            CreateJunctions(build, roads, asphalt, dirt);
+            RecordCentreLines(build, roads);
+            PaintMainRoads(build);
+            CreateWater(build);
+            CreateBridges(build);
+        }
+
+        static string NameOf(Run run, string kind) => string.IsNullOrEmpty(run.Way.name) ? kind + " " + run.Way.id : run.Way.name;
+
+        static GameObject Spawn(WorldBuild build, Transform parent, string name, Mesh mesh, Material material, bool collide)
+        {
+            var go = new GameObject(name) { isStatic = true };
+            go.transform.SetParent(parent, false);
+            build.Meshes.Add(mesh, name);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var renderer = go.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            if (collide) go.AddComponent<MeshCollider>().sharedMesh = mesh;
+            return go;
+        }
+
+        /// <summary>A junction is tarmac if any road at it is; where two earth tracks meet it is earth.</summary>
+        static void CreateJunctions(WorldBuild build, Transform roads, Material asphalt, Material dirt)
+        {
+            // Where the ground falls away beside a junction, what shows under its edge is a bank of laterite, as beside any hill road.
+            Transform skirts = new GameObject("Junction Skirts").transform;
+            Material bank = MaterialLibrary.Pbr("M_Road_Bank", "Laterite", 3f, new Color(0.52f, 0.50f, 0.47f));
+            for (int j = 0; j < build.Junctions.Count; j++)
+            {
+                if (build.PatchOf.TryGetValue(j, out JunctionPatch patch))
+                {
+                    bool paved = patch.Roads.Exists(road => WorldBuild.Paved(build.Roads[road]));
+                    Spawn(build, roads, "Junction", patch.Surface, paved ? asphalt : dirt, true);
+                    if (patch.Skirt) Spawn(build, skirts, "Skirt", patch.Skirt, bank, false);
+                }
+                else if (build.DiscOf.TryGetValue(j, out Mesh disc))
+                {
+                    bool paved = build.Junctions[j].Nodes.Exists(node => WorldBuild.Paved(build.Roads[node.run]));
+                    Spawn(build, roads, "Junction (disc)", disc, paved ? asphalt : dirt, true);
+                }
+            }
+            Debug.Log($"IDUKKI_JUNCTIONS {build.Patches.Count} of {build.Junctions.Count} built as one surface");
+        }
+
+        /// <summary>Where every road runs, kept with the roads: the test that the tarmac has no holes reads it.</summary>
+        static void RecordCentreLines(WorldBuild build, Transform roads)
+        {
+            var points = new List<Vector3>();
+            for (int r = 0; r < build.Roads.Count; r++)
+            {
+                Run road = build.Roads[r];
+                for (int i = 0; i < road.Count; i++)
+                    if (road.Inside[i] && !build.OverWater[r][i]) points.Add(new Vector3(road.P[i].x, road.H[i], road.P[i].y));
+            }
+            roads.gameObject.AddComponent<RoadSamples>().Configure(points.ToArray());
+        }
+
+        /// <summary>
+        /// Paint, on the main road only (village lanes in Idukki have none): a broken white centre line (3 m marks, 4.5 m gaps) and a solid
+        /// line near each edge. Lines stop at junctions and where another road's surface lies over this one.
+        /// </summary>
+        static void PaintMainRoads(WorldBuild build)
+        {
+            Material paint = MaterialLibrary.Plain("M_Road_Paint", new Color(0.80f, 0.80f, 0.76f), 0.30f);
+            Transform markings = new GameObject("Road Markings").transform;
+            var others = new RoadPointGrid(build.Roads);
+            int lines = 0;
+            for (int r = 0; r < build.Roads.Count; r++)
+            {
+                Run road = build.Roads[r];
+                bool main = road.Way.cls is "primary" or "secondary" && road.Way.width >= 6f;
+                if (!main) continue;
+                int self = r;
+                bool NoPaint(Vector2 p) => InJunction(build, p) || others.AnotherRoadNear(p, self);
+                float edge = road.Way.width * 0.5f - 0.22f;
+                foreach (var (start, end) in RoadNetwork.Spans(road, build.InJunction[r]))
+                {
+                    var stripes = new[]
+                    {
+                        RoadNetwork.Stripe(road, start, end, 0f, PaintWidth, 3f, 4.5f, PaintLift, NoPaint),
+                        RoadNetwork.Stripe(road, start, end, edge, PaintWidth, 1f, 0f, PaintLift, NoPaint),
+                        RoadNetwork.Stripe(road, start, end, -edge, PaintWidth, 1f, 0f, PaintLift, NoPaint),
+                    };
+                    foreach (Mesh stripe in stripes)
+                    {
+                        if (stripe == null) continue;
+                        Spawn(build, markings, "Markings " + road.Way.id, stripe, paint, false);
+                        lines++;
+                    }
+                }
+            }
+            Debug.Log($"IDUKKI_MARKINGS {lines} line meshes");
+        }
+
+        static bool InJunction(WorldBuild build, Vector2 p)
+        {
+            for (int j = 0; j < build.Junctions.Count; j++)
+            {
+                if (build.PatchOf.TryGetValue(j, out JunctionPatch patch))
+                {
+                    float reach = patch.Reach + 0.5f;
+                    if ((patch.Centre - p).sqrMagnitude < reach * reach) return true;
+                }
+                float clear = build.Junctions[j].Width * 0.87f;
+                if ((build.Junctions[j].P - p).sqrMagnitude < clear * clear) return true;
+            }
+            return false;
+        }
+
+        static void CreateWater(WorldBuild build)
+        {
+            var ripples = MaterialLibrary.Load<Texture2D>("Assets/_Project/Art/Environment/T_Water_Ripples_Normal.png");
+            Material material = MaterialLibrary.Water("M_Water_River", ripples, 6f);
+            Transform root = new GameObject("Water").transform;
+            foreach (Run water in build.Waters)
+            {
+                float width = 2f * (WorldBuild.BedHalf(water) + WorldBuild.BankReach(water));
+                foreach (var (start, end) in RoadNetwork.InsideSpans(water))
+                    Spawn(build, root, NameOf(water, water.Way.cls), RoadNetwork.Ribbon(water, start, end, width, 0f), material, false);
+            }
+        }
+
+        static void CreateBridges(WorldBuild build)
+        {
+            Transform root = new GameObject("Bridges").transform;
+            Material concrete = MaterialLibrary.Pbr("M_Bridge_Concrete", "WornConcrete", 2.5f, new Color(0.86f, 0.85f, 0.82f));
+            foreach (Crossing crossing in build.Crossings)
+            {
+                Run road = build.Roads[crossing.Run];
+                string name = (crossing.River ? "Bridge " : "Culvert ") + road.Way.id;
+                GameObject bridge = Spawn(build, root, name, RoadNetwork.Bridge(road, crossing, build.Ground), concrete, true);
+                bridge.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.On;
+            }
+        }
+
+        /// <summary>Every point of every road in a grid of eight-metre cells, to find quickly whether another road passes close by.</summary>
+        sealed class RoadPointGrid
+        {
+            const float Cell = 8f, Margin = 4f;
+            readonly Dictionary<(int, int), List<(Vector2 p, int road, float half)>> _cells = new Dictionary<(int, int), List<(Vector2, int, float)>>();
+
+            public RoadPointGrid(List<Run> roads)
+            {
+                for (int r = 0; r < roads.Count; r++)
+                    foreach (Vector2 p in roads[r].P)
+                    {
+                        (int, int) key = (Index(p.x), Index(p.y));
+                        if (!_cells.TryGetValue(key, out var points)) _cells[key] = points = new List<(Vector2, int, float)>();
+                        points.Add((p, r, roads[r].Way.width * 0.5f));
+                    }
+            }
+
+            static int Index(float metres) => Mathf.FloorToInt(metres / Cell);
+
+            public bool AnotherRoadNear(Vector2 p, int self)
+            {
+                int cx = Index(p.x), cy = Index(p.y);
+                for (int dx = -1; dx <= 1; dx++)
+                    for (int dy = -1; dy <= 1; dy++)
+                    {
+                        if (!_cells.TryGetValue((cx + dx, cy + dy), out var points)) continue;
+                        foreach ((Vector2 q, int road, float half) in points)
+                            if (road != self && (q - p).sqrMagnitude < (half + Margin) * (half + Margin)) return true;
+                    }
+                return false;
+            }
+        }
+    }
+}

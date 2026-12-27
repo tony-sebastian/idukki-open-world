@@ -101,6 +101,8 @@ blender-4.2 -b --python Tools/blender/make_human.py -- <mpfb user dir> <out dir>
 ```
 The import log's `IDUKKI_FINGERPRINT` line sums up the terrain and every road mesh to the millimetre and repeats exactly
 from one import to the next on the same machine: a change meant to alter nothing in the world must leave it unchanged.
+It covers the ground and the roads only. For everything else, list the scene before and after and `diff` the files:
+`$U -batchmode -force-glcore ... -quit -executeMethod Idukki.Editor.World.SceneListing.Write` -> `Builds/scene-listing.txt`.
 Success markers in the logs: `IDUKKI_IMPORT_OK`, `IDUKKI_PREVIEW_OK`, `IDUKKI_SHOT_OK`, `IDUKKI_BUILD Succeeded`. Failure: `IDUKKI_FAIL`.
 GitHub builds Windows on every push to `main` (`.github/workflows/build.yml`, secrets `UNITY_EMAIL` and `UNITY_PASSWORD`,
 no licence file; details in `docs/BUILD.md`). Check a run: `gh api "repos/tony-sebastian/idukki-open-world/actions/runs?per_page=3"`.

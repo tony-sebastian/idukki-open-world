@@ -24,22 +24,21 @@ Keep it true: when a task here is done, move it to `CHANGELOG.md` and delete it 
 ## Next tasks, in order
 Each has a check that says when it is done. Do one at a time.
 
-1. **Make the world importer readable.** `WorldImporter.ImportRegion` is one long method with several statements on a
-   line. Split it into named steps (roads, junctions, ground, terrain, meshes, vehicles, people) and one statement a line.
-   Change nothing it does. *Done when:* `check.sh` passes and the line `IDUKKI_FINGERPRINT` in the import log is the same
-   as before the change (it sums up the terrain and every road mesh).
-2. **Numbers on the dials** of the jeep and the auto (0 to 120 and 0 to 80 km/h), readable from the driver's seat.
+1. **Numbers on the dials** of the jeep and the auto (0 to 120 and 0 to 80 km/h), readable from the driver's seat.
    *Done when:* a play test reads the needle against the vehicle's speed at three speeds, and `player_driver.png` and
    `player_auto_driver.png` show the numbers.
-3. **Place names on the minimap and a full-screen map** (key `M`). *Done when:* a play test opens the map, finds the
+2. **Place names on the minimap and a full-screen map** (key `M`). *Done when:* a play test opens the map, finds the
    label "Perinjamkutty" and closes it, and the key appears under Settings > Controls.
-4. **Layers for physics.** Vehicles, people and scenery each on their own layer; every raycast passes a mask instead of
+3. **Layers for physics.** Vehicles, people and scenery each on their own layer; every raycast passes a mask instead of
    `~0`. *Done when:* no `~0` is left in `Scripts/Runtime` and all tests pass.
-5. **The last road steps** (two places, listed with their numbers in `docs/BACKLOG.md` 10b; the step test prints them as
+4. **The last road steps** (two places, listed with their numbers in `docs/BACKLOG.md` 10b; the step test prints them as
    `IDUKKI_ROAD_STEPS` in the edit-test log). *Done when:* the count is 0 and the limit in
    `RoadsThatMeetHaveNoStepBetweenThem` is 1.
-6. **Retaining walls where hairpin legs overlap** on the map. *Done when:* a new world-rule test finds no road strip
+5. **Retaining walls where hairpin legs overlap** on the map. *Done when:* a new world-rule test finds no road strip
    hanging more than 0.6 m over ground that belongs to the leg below without a wall under its edge.
+
+6. **The other dense files**, the same way as the importer was done (list the scene before and after; no difference):
+   `RoadNetwork`, `VehicleFactory`, `BuildingFactory`, `VegetationFactory`. One file at a time, when next touching it.
 
 Needs the owner first (ask, do not guess): photos for the town shops; how each graphics level runs on his laptop; how
 animals are to be made; the autos' colours; whether the bird calls and the engine sound right; the Malayalam lines.
@@ -48,6 +47,8 @@ animals are to be made; the autos' colours; whether the bird calls and the engin
 - **Two Unitys.** One Unity or game process at a time; a second is killed for memory (exit code 137). `check.sh` and
   `shots.sh` wait their turn. If you write your own wait, use `pgrep -x "Unity|IdukkiOpenWorld.*"`: with `pgrep -f`
   inside `bash -c` the shell finds itself and waits for ever.
+- **Changing the world by accident.** For a tidy-up, list the scene before and after (`Idukki > World > List Scene`) and
+  `diff` the two files. No difference is the proof; the fingerprint alone covers only the ground and the roads.
 - **An old report.** A loop that waits for `DONE` in a report file ends at once on the last run's file. The scripts delete
   theirs when they start, so sleep a few seconds before polling.
 - **Editing during a build.** A build must be of one commit. Commit, then build, then touch nothing until it ends.

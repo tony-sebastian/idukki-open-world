@@ -59,6 +59,8 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 - The face under a junction's edge, where the ground falls away, is stone-textured instead of a sheet of tarmac.
 - `docs/HANDOVER.md`: where the project stands, the next tasks with a check for each, and what goes wrong.
 - `Tools/dev/shots.sh`: pictures from the real game (Linux player drawing on the CPU), with a time limit it can meet.
+- `Idukki > World > List Scene`: writes every component of the generated scene with a sum of its settings to
+  `Builds/scene-listing.txt`, so `diff` shows exactly what a change to the importer altered.
 - `Tools/dev/check.sh`: one command for the whole check (import, edit tests, play tests) with a short summary, so every
   developer and agent checks a change the same way.
 - `Idukki > Build > Capture Junctions`: pictures of the twelve largest junctions and every round patch, for review
@@ -145,6 +147,10 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 - Owner's direction recorded in `docs/decisions/0002-direction-from-owner.md`.
 
 ### Changed
+- The world importer, one method of about 310 lines with several statements to a line, is now one short list of steps, each a class
+  of its own (`RoadPlanner`, `GroundShaper`, `TerrainBuilder`, `RoadAndWaterBuilder`, `VegetationPlanter`,
+  `BackdropBuilder`, `ScenePopulator`, `AutoStands`) sharing one `WorldBuild`. The world it builds is unchanged: same
+  fingerprint, and no difference in any of the scene's 7,095 components.
 - The former 11 km `perinjamkutty` world data moved to `WorldData/highrange` (1025 heightmap);
   `WorldData/perinjamkutty` is the new detailed area, bbox `9.887,77.069,9.913,77.098`.
 - `build_world_data.py` accepts several OpenStreetMap extracts, a land-cover raster, and keeps only ways that

@@ -1,0 +1,170 @@
+using Idukki.Editor.Art;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Idukki.Editor.World
+{
+    /// <summary>Import step: turns the shaped ground into a Unity terrain and paints it with four ground layers.</summary>
+    public static class TerrainBuilder
+    {
+        public static Terrain Create(WorldBuild build)
+        {
+            float range = build.Data.maxHeight - build.Data.minHeight;
+            int res = build.Ground.Res;
+            TerrainData data = CreateData("Terrain_" + build.SceneName, build.Ground.H, new Vector3(build.Data.sizeX, range, build.Data.sizeZ), res - 1);
+            data.terrainLayers = new[]
+            {
+                Layer("TL_LeafLitter", "LeafLitter", 2.1f, new Color(0.92f, 0.86f, 0.74f)),
+                Layer("TL_MudSeedlings", "MudSeedlings", 2.7f, new Color(0.74f, 0.80f, 0.62f)),
+                Layer("TL_GrassGround", "GrassGround", 3.3f, new Color(0.46f, 0.60f, 0.34f)),
+                Layer("TL_Laterite", "Laterite", 3.0f, new Color(0.52f, 0.50f, 0.47f)),
+            };
+            build.Terrain = data;
+            Paint(build);
+
+            Material material = LayeredMaterial("M_Terrain_" + build.SceneName);
+            GameObject go = Terrain.CreateTerrainGameObject(data);
+            go.name = "Terrain";
+            go.isStatic = true;
+            var terrain = go.GetComponent<Terrain>();
+            terrain.materialTemplate = material;
+            terrain.drawInstanced = true;
+            terrain.heightmapPixelError = 4;
+            terrain.basemapDistance = 350;
+            terrain.shadowCastingMode = ShadowCastingMode.On;
+            terrain.treeDistance = 5000;
+            terrain.treeCrossFadeLength = 0;
+            terrain.detailObjectDistance = 85;
+            terrain.detailObjectDensity = 1f;
+            return terrain;
+        }
+
+        /// <summary>A terrain asset with the given heights (in metres above its base) and size.</summary>
+        public static TerrainData CreateData(string name, float[,] heights, Vector3 size, int paintResolution)
+        {
+            int res = heights.GetLength(0);
+            var data = new TerrainData { heightmapResolution = res };
+            data.size = size;
+            data.alphamapResolution = paintResolution;
+            data.baseMapResolution = 1024;
+            AssetDatabase.CreateAsset(data, WorldBuild.Gen + "/" + name + ".asset");
+            var fractions = new float[res, res];
+            for (int z = 0; z < res; z++)
+                for (int x = 0; x < res; x++)
+                    fractions[z, x] = Mathf.Clamp01(heights[z, x] / size.y);
+            data.SetHeights(0, 0, fractions);
+            return data;
+        }
+
+        public static TerrainLayer Layer(string name, string set, float tile, Color tint)
+        {
+            string textures = MaterialLibrary.PolyHaven + set + "/T_" + set;
+            var layer = new TerrainLayer
+            {
+                diffuseTexture = MaterialLibrary.Load<Texture2D>(textures + "_Albedo.jpg"),
+                normalMapTexture = MaterialLibrary.Load<Texture2D>(textures + "_Normal.jpg"),
+                maskMapTexture = MaterialLibrary.Load<Texture2D>(textures + "_Mask.png"),
+                tileSize = new Vector2(tile, tile),
+                normalScale = 1f,
+                diffuseRemapMax = new Vector4(tint.r, tint.g, tint.b, 1f),
+            };
+            AssetDatabase.CreateAsset(layer, WorldBuild.Gen + "/" + name + ".terrainlayer");
+            return layer;
+        }
+
+        public static Material LayeredMaterial(string name)
+        {
+            var material = new Material(Shader.Find("Universal Render Pipeline/Terrain/Lit"));
+            material.SetFloat("_EnableHeightBlend", 1f);
+            material.EnableKeyword("_TERRAIN_BLEND_HEIGHT");
+            material.SetFloat("_HeightTransition", 0.18f);
+            material.SetFloat("_EnableInstancedPerPixelNormal", 1f);
+            material.enableInstancing = true;
+            AssetDatabase.CreateAsset(material, WorldBuild.Gen + "/" + name + ".mat");
+            return material;
+        }
+
+        /// <summary>The build leaves out the shader for a fifth ground layer (Build/ShaderStripping), so no terrain may have one.</summary>
+        public static void RequireAllowedLayerCount()
+        {
+            const int Most = Build.ShaderStripping.MaxTerrainLayers;
+            foreach (Terrain terrain in Terrain.activeTerrains)
+            {
+                int layers = terrain.terrainData.terrainLayers.Length;
+                if (layers <= Most) continue;
+                throw new System.InvalidOperationException($"{terrain.name} has {layers} ground layers; the limit is {Most}. "
+                    + "Raise it in ShaderStripping and stop stripping the terrain Add Pass first.");
+            }
+        }
+
+        /// <summary>Two scales of noise mixed, 0 to 1.</summary>
+        public static float Noise(float wx, float wz, float scale, float seed)
+            => (Mathf.PerlinNoise(wx / scale + seed, wz / scale + seed * 1.7f) * 0.6f + Mathf.PerlinNoise(wx / (scale * 0.37f) + seed * 2.3f, wz / (scale * 0.37f) + seed) * 0.4f);
+
+        /// <summary>0 up to <paramref name="from"/>, 1 from <paramref name="to"/>, eased between.</summary>
+        static float Rise(float from, float to, float value) => Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(from, to, value));
+
+        /// <summary>1 up to <paramref name="from"/>, 0 from <paramref name="to"/>, eased between.</summary>
+        static float Fade(float from, float to, float value) => Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(from, to, value));
+
+        /// <summary>
+        /// Layers: 0 leaf litter, 1 wet earth with seedlings, 2 grass, 3 laterite (road verges, cut slopes, yards, very steep ground).
+        /// Under trees the ground is litter broken by patches of seedlings and grass; open land is mostly grass. Mixing by noise at several
+        /// scales is what stops a tiled texture from reading as rows on a hillside.
+        /// </summary>
+        static void Paint(WorldBuild build)
+        {
+            HeightField ground = build.Ground;
+            int n = build.Terrain.alphamapResolution;
+            var weights = new float[n, n, 4];
+            for (int z = 0; z < n; z++)
+                for (int x = 0; x < n; x++)
+                {
+                    float wx = x * ground.Cx, wz = z * ground.Cz;
+                    float earth = BareEarth(build, z, x, wx, wz);
+                    float bank = WetBank(build.Water, z, x, wx, wz);
+                    float open = WorldBuild.Openness(WorldBuild.CoverAt(build.LandCover, x, z, n));
+
+                    float grass = Mathf.Clamp01(Mathf.Max(open * 0.85f, SunlitVerge(build.Road, z, x) * 0.8f)
+                        + Mathf.SmoothStep(0.56f, 0.74f, Noise(wx, wz, 31f, 5f)) * 0.75f + (Noise(wx, wz, 5.5f, 23f) - 0.5f) * 0.5f);
+                    float seedlings = Mathf.Clamp01(Mathf.SmoothStep(0.40f, 0.62f, Noise(wx, wz, 14f, 37f)) * 0.9f + (Noise(wx, wz, 4.2f, 71f) - 0.5f) * 0.6f) * (1f - grass);
+                    grass *= 1f - bank;
+                    seedlings = Mathf.Clamp01(seedlings * (1f - bank) + bank * 0.92f);
+
+                    float rest = 1f - earth;
+                    weights[z, x, 0] = rest * (1f - grass - seedlings);
+                    weights[z, x, 1] = rest * seedlings;
+                    weights[z, x, 2] = rest * grass;
+                    weights[z, x, 3] = earth;
+                }
+            build.Terrain.SetAlphamaps(0, 0, weights);
+            EditorUtility.SetDirty(build.Terrain);
+        }
+
+        /// <summary>How much of the ground here is bare laterite.</summary>
+        static float BareEarth(WorldBuild build, int z, int x, float wx, float wz)
+        {
+            Zones road = build.Road, pad = build.Pad;
+            float earth = 0f;
+            if (road.Reaches(z, x))
+            {
+                float raggedEdge = road.Flat[z, x] + 0.1f + 0.9f * Mathf.PerlinNoise(wx / 5f + 41f, wz / 5f + 3f);      // not a ruled stripe
+                earth = Fade(road.Flat[z, x] - 0.7f, raggedEdge, road.Distance[z, x]);
+                float cutOrFilled = Mathf.Abs(build.Untouched[z, x] - build.Ground.H[z, x]);
+                earth = Mathf.Max(earth, 0.9f * Rise(0.7f, 2.2f, cutOrFilled));
+            }
+            if (pad.Reaches(z, x)) earth = Mathf.Max(earth, 0.8f * Fade(pad.Flat[z, x], pad.Flat[z, x] + 2.5f, pad.Distance[z, x]));
+            float steepness = build.Ground.SlopeDegrees(x, z) + (Noise(wx, wz, 9f, 61f) - 0.5f) * 10f;
+            return Mathf.Max(earth, 0.85f * Rise(43f, 56f, steepness));
+        }
+
+        /// <summary>Sunlit roadsides grow grass.</summary>
+        static float SunlitVerge(Zones road, int z, int x)
+            => road.Reaches(z, x) ? Fade(road.Flat[z, x] + 2f, road.Flat[z, x] + 9f, road.Distance[z, x]) : 0f;
+
+        /// <summary>Stream beds and banks are wet earth, not lawn.</summary>
+        static float WetBank(Zones water, int z, int x, float wx, float wz)
+            => water.Reaches(z, x) ? Fade(water.Flat[z, x] + 2.4f, water.Flat[z, x] + 4.2f + 3.5f * Noise(wx, wz, 6f, 47f), water.Distance[z, x]) : 0f;
+    }
+}
