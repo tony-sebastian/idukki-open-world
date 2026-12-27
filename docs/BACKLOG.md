@@ -79,7 +79,9 @@ What the owner has asked for and is not built yet, in the order it will be done.
 He finds the present body and movement robotic. Every step applies to every character: one Humanoid setup, so a move made once
 plays on all; children, women, men and old people get their own proportions and their own walks, not a scaled adult.
 
-P1. Realistic human body and movement: proportions, walk, jog, run, start, stop, turn, arms, feet on uneven ground.
+P1. Realistic human body and movement. Done 2026-12-27: walk, jog, run, standing, hands, feet on uneven ground, turning to face the way
+    he walks; waits for the owner's verdict. Left: captured starts, stops and turns (100STYLE has them), the body and face themselves.
+    Sources for P2, P4 and P5: Universal Animation Library 1 and 2 by Quaternius (CC0: jumps, rolls, climbing, swimming, sword).
 P2. Jump, vault and climb over things, fall, land, roll out of a fall, hurt by big falls.
 P3. Bridge railings at hip height on both sides; going over one means falling into the river.
 P4. Water: splash, swim, dive, climb out on the bank.
@@ -87,6 +89,26 @@ P5. Acrobatics a little beyond human: flips, rolls, long leaps, short wall runs.
 P6. Urumi (Kalaripayattu whip-sword): draw, swing, combos; 18+ gore including beheading. Missions come later on top of this.
 
 Rule: children walk, run, play and talk, and can never be hit, cut or killed.
+
+## Vehicle faults found by the owner (2026-12-27; right after P1)
+
+V1. Auto and jeep stick on steep roads. Both must climb every road on the map in first gear, from a standstill, loaded; top speed stays as
+    it is. Test: drive the steepest road of the real data, not a made-up slope.
+V2. On a climb the gearbox hunts between first and second and is heard doing it. Hold first until second can really pull the hill;
+    first gear under load is one steady, strong sound.
+V3. A vehicle on its side or roof: instead of "get in", an option to push it upright, with the person pushing and the vehicle rolling
+    over onto its wheels. Any vehicle.
+
+## Dress the Kerala way (owner, 2026-12-27; after P1)
+
+Look up photographs of what people really wear, footwear included, before modelling. Styles only: no brand names or logos.
+
+- Men above 30 to 40: mundu with shirt or T-shirt; at home often a mundu and no shirt. Younger men: pants or mundu, T-shirts.
+- Women: nightie or maxi at home; churidar or saree outside.
+- Schoolchildren (classes 1 to 4): uniform with trousers; at home trousers with shirt or T-shirt. Under 18: pants or three-quarters, T-shirts.
+- Larger towns: more pants and shirts. Small towns like ours: more mundu.
+- Feet: rubber slippers, strap sandals (school), some shoes, bare feet at home.
+- Later: a dress shop where the player changes clothes.
 
 ## The look (owner, 2026-12-27): trippy, the Kerala way
 

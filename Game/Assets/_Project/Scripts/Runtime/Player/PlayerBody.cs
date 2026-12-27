@@ -31,7 +31,7 @@ namespace Idukki.Player
         };
         Transform[] _fingers; Transform _leftHand, _rightHand; float _holding;
 
-        Animator _animator; Renderer[] _renderers; Transform _head; VehicleController _seatedIn; VehicleCabin _cabin; SteeringWheel _steering; bool _hidden, _headless; float _shownSpeed;
+        Animator _animator; Renderer[] _renderers; Transform _head; VehicleController _seatedIn; VehicleCabin _cabin; SteeringWheel _steering; bool _hidden, _headless, _justStood = true, _facing; float _shownSpeed, _heading, _turning; Idukki.People.FootPlacement _feet;
 
         public bool SeatedAtTheWheel => _seatedIn;
         public bool Drawn => !_hidden;
@@ -46,7 +46,7 @@ namespace Idukki.Player
             _player = player; _walker = walker; _vehicleCamera = vehicleCamera; _footCamera = footCamera; _walkClipSpeed = walkClipSpeed; _runClipSpeed = runClipSpeed;
         }
 
-        void Awake() { _animator = GetComponent<Animator>(); _renderers = GetComponentsInChildren<Renderer>(); _head = _animator.isHuman ? _animator.GetBoneTransform(HumanBodyBones.Head) : null;
+        void Awake() { _animator = GetComponent<Animator>(); _feet = GetComponent<Idukki.People.FootPlacement>(); _renderers = GetComponentsInChildren<Renderer>(); _head = _animator.isHuman ? _animator.GetBoneTransform(HumanBodyBones.Head) : null;
             if (_animator.isHuman)
             {
                 _fingers = new Transform[FingerBones.Length]; for (int i = 0; i < _fingers.Length; i++) _fingers[i] = _animator.GetBoneTransform(FingerBones[i]);
@@ -86,11 +86,12 @@ namespace Idukki.Player
             VehicleController vehicle = _player.Vehicle;
             if (vehicle != _seatedIn)
             {
-                _seatedIn = vehicle; _animator.SetBool(Driving, vehicle);
+                _seatedIn = vehicle; _justStood = true; _animator.SetBool(Driving, vehicle);
                 _cabin = vehicle ? vehicle.GetComponent<VehicleCabin>() : null; _steering = _cabin ? _cabin.Steering : null;
             }
             if (vehicle) transform.SetPositionAndRotation(vehicle.transform.TransformPoint(_cabin ? _cabin.BodySeat : Vector3.zero), vehicle.transform.rotation);
-            else transform.SetPositionAndRotation(_player.transform.position, _player.transform.rotation);
+            else transform.SetPositionAndRotation(_player.transform.position, Quaternion.Euler(0f, Heading(), 0f));
+            if (_feet) _feet.Planted = !vehicle && _walker && _walker.Grounded;
 
             // The clips were captured at their own speeds; between and beyond them the animation is played faster or slower so the feet keep up with the ground.
             float speed = vehicle || !_walker ? 0f : new Vector2(_walker.Velocity.x, _walker.Velocity.z).magnitude;
@@ -107,6 +108,18 @@ namespace Idukki.Player
                 _hidden = walkersEyes;
                 foreach (Renderer r in _renderers) r.shadowCastingMode = _hidden ? UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly : UnityEngine.Rendering.ShadowCastingMode.On;
             }
+        }
+
+        // A person turns to walk where they are going; they do not slide sideways facing the camera. Standing still they keep the way they
+        // last faced until the view has gone well round, and then turn after it.
+        float Heading()
+        {
+            float view = _player.transform.eulerAngles.y; Vector3 going = _walker ? _walker.Velocity : Vector3.zero; going.y = 0f; float dt = Time.deltaTime;
+            if (_justStood) { _justStood = false; return _heading = view; }
+            if (going.sqrMagnitude > 0.09f) { float wanted = Mathf.Atan2(going.x, going.z) * Mathf.Rad2Deg; return _heading = Mathf.SmoothDampAngle(_heading, wanted, ref _turning, 0.13f, 720f, dt); }
+            if (Mathf.Abs(Mathf.DeltaAngle(_heading, view)) > 75f) _facing = true;
+            if (_facing) { _heading = Mathf.SmoothDampAngle(_heading, view, ref _turning, 0.22f, 260f, dt); if (Mathf.Abs(Mathf.DeltaAngle(_heading, view)) < 6f) _facing = false; }
+            return _heading;
         }
 
         // Hands on the steering wheel or the handlebar, wherever the vehicle says they go (SteeringWheel.GripWorld).

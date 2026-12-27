@@ -320,6 +320,9 @@ Look at junctions after any change to roads: `Idukki > Build > Capture Junctions
   the HUD), `People/Lines` (what each kind of person says: Malayalam in Latin letters plus English, to be corrected by the
   owner, never machine-translated silently). `PeopleFactory` places them and dyes their clothes. Place people with their
   feet found by a raycast, never at a height worked out from something nearby.
+- People: read "What makes a captured walk look robotic" in `docs/CHARACTERS.md` before touching a clip or the character's import. Look at
+  `CharacterPreview.Strips` and `Film` before saying a movement is right.
+- Changing an import rule (`AssetImportRules`): raise its `GetVersion`, or Unity and the build server keep the old result.
 - Nature: `Audio/NatureSound` plays real recordings on the schedule of `Audio/WildlifeSchedule`; birds are seen through `Nature/BirdLife`.
   Read "Nature" in `docs/standards/AUDIO.md` before touching it: sparse, random, never irritating. The agent cannot hear: identify
   and measure (a bird model can name the species), send an MP3, and never claim a sound is right until the owner says so.

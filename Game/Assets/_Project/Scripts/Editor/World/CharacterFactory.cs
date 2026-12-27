@@ -10,7 +10,7 @@ namespace Idukki.Editor.World
 {
     /// <summary>
     /// Builds the people prefabs from the models made by Tools/blender/make_human.py (MakeHuman base, CC0) and the motion-capture clips
-    /// made by make_human_anims.py (CMU, free for any use): materials, a Humanoid animator with standing, walking, running and driving,
+    /// made by make_human_anims.py (CMU, free for any use): materials, a Humanoid animator with standing, walking, jogging, running and driving,
     /// and the prefab. Sources and licences: docs/CHARACTERS.md and docs/ATTRIBUTION.md.
     /// </summary>
     public static class CharacterFactory
@@ -36,15 +36,15 @@ namespace Idukki.Editor.World
                 if (!clip) throw new FileNotFoundException("Missing animation clip: " + name); if (!clip.isHumanMotion) throw new System.InvalidOperationException(name + " did not import as a Humanoid clip.");
                 return clip;
             }
-            AnimationClip idle = Clip("Idle"), walk = Clip("Walk"), run = Clip("Run"), drive = Clip("Drive");
-            gait = new Gait { Walk = walk.averageSpeed.magnitude > 0.3f ? walk.averageSpeed.magnitude : 1.35f, Run = run.averageSpeed.magnitude > 1.5f ? run.averageSpeed.magnitude : 4.2f };
+            AnimationClip idle = Clip("Idle"), walk = Clip("Walk"), jog = Clip("Jog"), run = Clip("Run"), drive = Clip("Drive");
+            gait = new Gait { Walk = walk.averageSpeed.magnitude > 0.3f ? walk.averageSpeed.magnitude : 1.35f, Run = run.averageSpeed.magnitude > 1.5f ? run.averageSpeed.magnitude : 3.4f };
 
             // Animator: one blend from standing through walking to running by speed, and a seated driving state.
             string controllerPath = gen + "/Characters/AC_Human.controller"; AssetDatabase.DeleteAsset(controllerPath);
             AnimatorController controller = AnimatorController.CreateAnimatorControllerAtPath(controllerPath);
             controller.AddParameter("Speed", AnimatorControllerParameterType.Float); controller.AddParameter("Driving", AnimatorControllerParameterType.Bool);
             AnimatorState moving = controller.CreateBlendTreeInController("Locomotion", out BlendTree tree, 0);
-            tree.blendParameter = "Speed"; tree.useAutomaticThresholds = false; tree.AddChild(idle, 0f); tree.AddChild(walk, gait.Walk); tree.AddChild(run, gait.Run);
+            tree.blendParameter = "Speed"; tree.useAutomaticThresholds = false; tree.AddChild(idle, 0f); tree.AddChild(walk, gait.Walk); tree.AddChild(jog, Mathf.Clamp(jog.averageSpeed.magnitude, gait.Walk + 0.4f, gait.Run - 0.3f)); tree.AddChild(run, gait.Run);
             AnimatorStateMachine machine = controller.layers[0].stateMachine; AnimatorState seated = machine.AddState("Drive"); seated.motion = drive; machine.defaultState = moving;
             AnimatorStateTransition sit = moving.AddTransition(seated); sit.AddCondition(AnimatorConditionMode.If, 0f, "Driving"); sit.hasExitTime = false; sit.duration = 0.15f;
             AnimatorStateTransition stand = seated.AddTransition(moving); stand.AddCondition(AnimatorConditionMode.IfNot, 0f, "Driving"); stand.hasExitTime = false; stand.duration = 0.15f;
@@ -78,8 +78,9 @@ namespace Idukki.Editor.World
             foreach (SkinnedMeshRenderer part in person.GetComponentsInChildren<SkinnedMeshRenderer>()) { part.rootBone = hips; part.localBounds = new Bounds(Vector3.zero, Vector3.one * (2f * Reach)); }
             var animator = person.GetComponent<Animator>(); if (!animator) animator = person.AddComponent<Animator>();
             animator.avatar = avatar; animator.runtimeAnimatorController = controller; animator.applyRootMotion = false; animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
+            person.AddComponent<Idukki.People.FootPlacement>();
             var prefab = PrefabUtility.SaveAsPrefabAsset(person, gen + "/Characters/PF_Character_Human_A.prefab"); Object.DestroyImmediate(person);
-            Debug.Log($"IDUKKI_HUMAN avatar ok, walk {gait.Walk:0.00} m/s, run {gait.Run:0.00} m/s, clips {idle.length:0.0}/{walk.length:0.00}/{run.length:0.00}/{drive.length:0.0} s");
+            Debug.Log($"IDUKKI_HUMAN avatar ok, walk {gait.Walk:0.00} m/s, jog {jog.averageSpeed.magnitude:0.00} m/s, run {gait.Run:0.00} m/s, clips {idle.length:0.0}/{walk.length:0.00}/{run.length:0.00}/{drive.length:0.0} s");
             return prefab;
         }
 

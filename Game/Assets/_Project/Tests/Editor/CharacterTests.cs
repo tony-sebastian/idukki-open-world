@@ -70,6 +70,43 @@ namespace Idukki.Tests
             finally { AnimationMode.StopAnimationMode(); Object.DestroyImmediate(person); }
         }
 
+        static AnimationClip Clip(string name) => AssetDatabase.LoadAllAssetsAtPath(Dir + "Animations/ANIM_Human_" + name + ".fbx").OfType<AnimationClip>().First(c => !c.name.StartsWith("__preview__"));
+
+        [Test] public void EveryClipIsMeasuredAgainstTheCharactersOwnBody()
+        {
+            foreach (string name in new[] { "Idle", "Walk", "Jog", "Run", "Drive" })
+            {
+                var importer = (ModelImporter)AssetImporter.GetAtPath(Dir + "Animations/ANIM_Human_" + name + ".fbx");
+                Assert.AreEqual(ModelImporterAvatarSetup.CopyFromOther, importer.avatarSetup, name + ": Unity guessed a body for this clip, which turns feet on their side and lifts them off the ground");
+            }
+        }
+
+        [Test] public void FeetStayInOnePieceInEveryClip()
+        {
+            // Unity's own measure of a joint: 1 is as far as it goes in a person. The run once had a foot at 3.3.
+            foreach (string name in new[] { "Idle", "Walk", "Jog", "Run" })
+                foreach (EditorCurveBinding b in AnimationUtility.GetCurveBindings(Clip(name)))
+                    if (b.propertyName.EndsWith("Foot Twist In-Out") || b.propertyName.EndsWith("Lower Leg Twist In-Out") || b.propertyName.EndsWith("Foot Up-Down"))
+                        foreach (Keyframe k in AnimationUtility.GetEditorCurve(Clip(name), b).keys) Assert.Less(Mathf.Abs(k.value), 1.35f, $"{name}: {b.propertyName} at {k.time:0.00} s");
+        }
+
+        [Test] public void MovingFeetTouchTheGround()
+        {
+            string path = AssetDatabase.FindAssets("PF_Character_Human_A t:Prefab").Select(AssetDatabase.GUIDToAssetPath).First(); var person = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(path)); var animator = person.GetComponent<Animator>();
+            float Toe() => Mathf.Min(animator.GetBoneTransform(HumanBodyBones.LeftToes).position.y, animator.GetBoneTransform(HumanBodyBones.RightToes).position.y);
+            try
+            {
+                float rest = Toe();
+                foreach (string name in new[] { "Idle", "Walk", "Jog", "Run" })
+                {
+                    AnimationClip clip = Clip(name); float lowest = 9f; AnimationMode.StartAnimationMode();
+                    for (int i = 0; i < 40; i++) { AnimationMode.BeginSampling(); AnimationMode.SampleAnimationClip(person, clip, clip.length * i / 40f); AnimationMode.EndSampling(); lowest = Mathf.Min(lowest, Toe()); }
+                    AnimationMode.StopAnimationMode(); Assert.That(lowest - rest, Is.InRange(-0.035f, 0.025f), $"{name}: the lower foot never comes nearer the floor than this many metres from where it rests");
+                }
+            }
+            finally { AnimationMode.StopAnimationMode(); Object.DestroyImmediate(person); }
+        }
+
         [Test] public void InEveryClipThePersonFacesTheWayTheGameSaysTheyFace()
         {
             // The actor faced whichever way the studio allowed; the clips are turned so the hips face forward. Otherwise the player walks north looking north-east.

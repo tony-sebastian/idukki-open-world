@@ -9,6 +9,9 @@ namespace Idukki.Editor.Art
     {
         const string Root = "Assets/_Project/";
 
+        /// <summary>Raise this with every change to a rule. Unity keeps earlier import results, here and on the build server, until it changes.</summary>
+        public override uint GetVersion() => 3;
+
         void OnPreprocessTexture()
         {
             if (!assetPath.StartsWith(Root)) return;
@@ -55,12 +58,22 @@ namespace Idukki.Editor.Art
             // character's own skeleton in Blender (Tools/blender/make_human_anims.py); Unity is not asked to carry it across skeletons.
             mi.animationType = ModelImporterAnimationType.Human; mi.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel; mi.optimizeGameObjects = false;
             // The character and its clips are exported from Blender with the same settings and hold the same skeleton, and are
-            // imported the same way here, so the avatar Unity works out for a clip is the avatar it works out for the character.
+            // imported the same way here.
             mi.bakeAxisConversion = false;
             // Work the bone mapping out afresh on every import. A mapping kept from an earlier skeleton names bones the file no
             // longer has, and the avatar then fails to build ("Transform 'Hips' for human bone 'Hips' not found").
             mi.autoGenerateAvatarMappingIfUnspecified = true;
             HumanDescription none = mi.humanDescription; none.human = new HumanBone[0]; none.skeleton = new SkeletonBone[0]; mi.humanDescription = none;
+            if (assetPath.Contains("/Animations/"))
+            {
+                // A clip is measured against the character's own avatar. Left to itself Unity guesses a neutral pose for every file, and guesses
+                // differently each time: one clip had the right foot turned on its side, and all had the feet in the air.
+                string folder = assetPath.Substring(0, assetPath.IndexOf("/Animations/")), name = Path.GetFileName(folder), character = folder + "/SM_Character_" + name + ".fbx";
+                mi.preserveHierarchy = true;        // a file holding one skeleton would otherwise lose its top node and no longer match the character's
+                context.DependsOnArtifact(character); Avatar avatar = null;
+                foreach (Object part in AssetDatabase.LoadAllAssetsAtPath(character)) if (part is Avatar a) avatar = a;
+                if (avatar) { mi.avatarSetup = ModelImporterAvatarSetup.CopyFromOther; mi.sourceAvatar = avatar; }
+            }
             mi.materialImportMode = ModelImporterMaterialImportMode.None; mi.importAnimation = assetPath.Contains("/Animations/");
         }
 

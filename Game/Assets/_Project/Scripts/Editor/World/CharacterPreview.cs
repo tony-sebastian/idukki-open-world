@@ -1,0 +1,75 @@
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+
+namespace Idukki.Editor.World
+{
+    /// <summary>
+    /// Pictures of a person moving, frame by frame, on a plain floor: how the walk is judged without running the game.
+    /// Writes Builds/Previews/person_[state]_[view].png, eight moments of the movement side by side.
+    /// </summary>
+    public static class CharacterPreview
+    {
+        const int Moments = 8, W = 240, H = 440;
+
+        public static void Strips()
+        {
+            Stage(out GameObject person, out Camera eye);
+            var animator = person.GetComponent<Animator>(); animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;        // outside play mode Unity otherwise leaves the limbs still
+            Directory.CreateDirectory("Builds/Previews");
+            foreach ((string name, float speed) in new[] { ("stand", 0f), ("walk", 1.45f), ("jog", 2.5f), ("run", 4f) })
+                foreach ((string view, Vector3 from) in new[] { ("side", new Vector3(5f, 1.0f, 0f)), ("front", new Vector3(0.6f, 1.1f, 5f)) })
+                {
+                    var sheet = new Texture2D(W * Moments, H, TextureFormat.RGB24, false); var target = new RenderTexture(W, H, 24) { antiAliasing = 4 }; eye.targetTexture = target; eye.aspect = W / (float)H;
+                    animator.Rebind(); animator.SetFloat("Speed", speed); animator.Update(0f); animator.Update(0.5f); float length = animator.GetCurrentAnimatorStateInfo(0).length;
+                    for (int i = 0; i < Moments; i++)
+                    {
+                        animator.Update(length / Moments); person.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity); GameObject frozen = Freeze(person);
+                        eye.transform.position = from; eye.transform.LookAt(new Vector3(0f, 0.86f, 0f)); eye.Render(); RenderTexture.active = target; sheet.ReadPixels(new Rect(0, 0, W, H), i * W, 0); Object.DestroyImmediate(frozen);
+                    }
+                    RenderTexture.active = null; sheet.Apply(); File.WriteAllBytes($"Builds/Previews/person_{name}_{view}.png", sheet.EncodeToPNG());
+                    Debug.Log($"IDUKKI_PERSON {name} {view} cycle {length:0.00} s");
+                }
+        }
+
+        static void Stage(out GameObject person, out Camera eye)
+        {
+            UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene);
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Generated/Characters/PF_Character_Human_A.prefab"); person = (GameObject)Object.Instantiate(prefab);
+            var sun = new GameObject("Sun").AddComponent<Light>(); sun.type = LightType.Directional; sun.intensity = 1.6f; sun.shadows = LightShadows.Soft; sun.transform.rotation = Quaternion.Euler(45f, 145f, 0f);
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat; RenderSettings.ambientLight = new Color(0.55f, 0.58f, 0.62f);
+            var floor = GameObject.CreatePrimitive(PrimitiveType.Plane); floor.transform.localScale = Vector3.one * 20f;
+            eye = new GameObject("Eye").AddComponent<Camera>(); eye.clearFlags = CameraClearFlags.SolidColor; eye.backgroundColor = new Color(0.62f, 0.68f, 0.74f); eye.fieldOfView = 24f;
+        }
+
+        /// <summary>Writes Builds/Previews/film/0000.jpg...: standing, walking, jogging and running past the camera at the speed the feet move, 30 frames a second.</summary>
+        public static void Film()
+        {
+            Stage(out GameObject person, out Camera eye); var animator = person.GetComponent<Animator>(); animator.cullingMode = AnimatorCullingMode.AlwaysAnimate; animator.Rebind();
+            const int w = 960, h = 540; var target = new RenderTexture(w, h, 24) { antiAliasing = 4 }; eye.targetTexture = target; eye.aspect = w / (float)h; eye.fieldOfView = 25f; var frame = new Texture2D(w, h, TextureFormat.RGB24, false);
+            for (int i = -30; i <= 60; i++) { var line = GameObject.CreatePrimitive(PrimitiveType.Cube); line.transform.position = new Vector3(0f, 0f, i); line.transform.localScale = new Vector3(6f, 0.02f, 0.05f); }        // a line every metre shows any sliding
+            string folder = "Builds/Previews/film"; if (Directory.Exists(folder)) Directory.Delete(folder, true); Directory.CreateDirectory(folder); float z = 0f, speed = 0f; int n = 0;
+            foreach ((float seconds, float wanted) in new[] { (2.5f, 0f), (4.5f, 1.45f), (3f, 2.7f), (3.5f, 4f), (1.5f, 0f) })
+                for (float t = 0f; t < seconds; t += 1f / 30f)
+                {
+                    speed = Mathf.MoveTowards(speed, wanted, 7f / 30f); animator.SetFloat("Speed", speed, 0.1f, 1f / 30f); float shown = animator.GetFloat("Speed"); animator.speed = Mathf.Max(1f, shown / 3.5f); animator.Update(1f / 30f); z += speed / 30f;
+                    person.transform.SetPositionAndRotation(new Vector3(0f, 0f, z), Quaternion.identity); GameObject frozen = Freeze(person);
+                    eye.transform.position = new Vector3(3.9f, 1.25f, z + 1.9f); eye.transform.LookAt(new Vector3(0f, 0.86f, z)); eye.Render(); RenderTexture.active = target; frame.ReadPixels(new Rect(0, 0, w, h), 0, 0); RenderTexture.active = null;
+                    File.WriteAllBytes($"{folder}/{n++:0000}.jpg", frame.EncodeToJPG(92)); Object.DestroyImmediate(frozen);
+                }
+            Debug.Log($"IDUKKI_PERSON film {n} frames");
+        }
+
+        // The skin is worked out once per drawn frame, and all these pictures are taken within one, so each pose is baked into plain meshes.
+        static GameObject Freeze(GameObject person)
+        {
+            var frozen = new GameObject("Frozen");
+            foreach (SkinnedMeshRenderer skin in person.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                skin.enabled = false; var mesh = new Mesh(); skin.BakeMesh(mesh, true); var part = new GameObject(skin.name); part.transform.SetParent(frozen.transform); part.transform.SetPositionAndRotation(skin.transform.position, skin.transform.rotation); part.transform.localScale = skin.transform.lossyScale;
+                part.AddComponent<MeshFilter>().sharedMesh = mesh; part.AddComponent<MeshRenderer>().sharedMaterials = skin.sharedMaterials;
+            }
+            return frozen;
+        }
+    }
+}

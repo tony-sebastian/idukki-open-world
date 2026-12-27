@@ -246,6 +246,20 @@ namespace Idukki.Tests.Play
             Assert.Greater(animator.GetFloat("Speed"), 0.8f, "the walk animation follows the movement"); Assert.IsFalse(body.SeatedAtTheWheel);
         }
 
+        [UnityTest] public IEnumerator FeetFollowTheGroundOnASlopeAndTheBodyTurnsWhereItWalks()
+        {
+            yield return Tap(Key.F); yield return Seconds(0.5f); var walker = _player.GetComponent<PlayerWalker>(); var body = Object.FindFirstObjectByType<PlayerBody>(); var animator = body.GetComponent<Animator>(); animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            // A ramp of 20 degrees, well above everything else, to stand on sideways: one foot has to be higher than the other.
+            var ramp = GameObject.CreatePrimitive(PrimitiveType.Cube); ramp.transform.localScale = new Vector3(8f, 0.5f, 8f); ramp.transform.SetPositionAndRotation(_startPosition + Vector3.up * 40f, Quaternion.Euler(0f, 0f, 20f)); Physics.SyncTransforms();
+            walker.Teleport(ramp.transform.position + Vector3.up * 0.8f, 0f); yield return Seconds(2f);
+            float Above(HumanBodyBones bone) { Vector3 p = animator.GetBoneTransform(bone).position; return Physics.Raycast(p + Vector3.up * 0.3f, Vector3.down, out RaycastHit hit, 1f, ~0, QueryTriggerInteraction.Ignore) ? p.y - hit.point.y : 9f; }
+            float left = Above(HumanBodyBones.LeftFoot), right = Above(HumanBodyBones.RightFoot); float step = Mathf.Abs(animator.GetBoneTransform(HumanBodyBones.LeftFoot).position.y - animator.GetBoneTransform(HumanBodyBones.RightFoot).position.y);
+            Assert.That(left, Is.InRange(0.02f, 0.16f), "left ankle above the slope"); Assert.That(right, Is.InRange(0.02f, 0.16f), "right ankle above the slope"); Assert.Greater(step, 0.03f, "one foot is higher than the other");
+            Object.Destroy(ramp); walker.Teleport(_startPosition + Vector3.up * 0.3f, _startRotation.eulerAngles.y); yield return Seconds(1f);
+            Hold(Key.D); yield return Seconds(1.5f); Vector3 going = walker.Velocity; going.y = 0f;
+            Assert.Greater(going.magnitude, 0.5f, "walking to the right"); Assert.Less(Vector3.Angle(body.transform.forward, going), 20f, "he faces the way he walks, he does not slide sideways"); Hold();
+        }
+
         [UnityTest] public IEnumerator TheDriverSitsInsideTheVehicleWithHandsOnTheWheel()
         {
             var body = Object.FindFirstObjectByType<PlayerBody>(); var animator = body.GetComponent<Animator>(); animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;

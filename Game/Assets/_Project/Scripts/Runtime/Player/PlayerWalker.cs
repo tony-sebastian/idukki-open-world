@@ -6,14 +6,14 @@ namespace Idukki.Player
 {
     /// <summary>
     /// The player on foot: walks, runs, jumps and falls like a person, at a person's speeds (a walk of about 5 km/h, a run of about
-    /// 16), and cannot climb what a person could not. Turning is done by whoever owns the view (OnFootCamera sets the heading).
+    /// 14), and cannot climb what a person could not. Turning is done by whoever owns the view (OnFootCamera sets the heading).
     /// </summary>
     [RequireComponent(typeof(CharacterController))]
     public sealed class PlayerWalker : MonoBehaviour
     {
         public const float EyeHeight = 1.62f;
 
-        [SerializeField] float _walkSpeed = 1.45f, _runSpeed = 4.4f, _acceleration = 12f, _airControl = 2f;
+        [SerializeField] float _walkSpeed = 1.45f, _runSpeed = 4.0f, _acceleration = 7f, _airControl = 2f;
         [SerializeField] float _jumpHeight = 0.42f, _gravity = 9.81f, _walkStride = 0.72f, _runStride = 1.15f;
 
         CharacterController _body; GameControls _controls; PlayerHealth _health; Vector3 _velocity; float _sinceStep; bool _wasGrounded = true;

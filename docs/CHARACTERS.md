@@ -10,7 +10,8 @@ One character exists so far: `Human_A`, the player.
 | Body, face, proportions | MakeHuman base mesh and shape targets, set through the MPFB2 add-on | CC0 |
 | Skeleton and skin weights | MPFB2 built-in rig `mixamo_unity` (64 bones, fingers included) | CC0 |
 | Skin, eyes, eyebrows, eyelashes, hair, shirt and trousers, shoes | MakeHuman system assets pack | CC0 |
-| Walk, run, standing and seated movement | CMU Graphics Lab Motion Capture Database, BVH conversion by B. Hahne | free for research and commercial projects |
+| Walk, jog, run and seated movement | CMU Graphics Lab Motion Capture Database, BVH conversion by B. Hahne | free for research and commercial projects |
+| Standing | 100STYLE (I. Mason, S. Starke, T. Komura), style "Neutral" | CC BY 4.0 |
 
 Nothing is traced or copied from a photograph of a real person, and no asset without a recorded licence is used.
 `docs/ATTRIBUTION.md` has the rows and the acknowledgment CMU asks for.
@@ -33,7 +34,8 @@ blender --command extension install-file -r user_default mpfb-*.zip
 # MakeHuman system assets (CC0, 281 MB): unpack into the MPFB user data folder
 curl -fsSLO https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip
 # CMU motion capture as BVH (only the subjects used)
-git clone --depth 1 --filter=blob:none --sparse https://github.com/una-dinosauria/cmu-mocap && git -C cmu-mocap sparse-checkout set data/007 data/014 data/016 data/082
+git clone --depth 1 --filter=blob:none --sparse https://github.com/una-dinosauria/cmu-mocap && git -C cmu-mocap sparse-checkout set data/009 data/014 data/016 data/039
+# 100STYLE: only Neutral/Neutral_ID.bvh is used (1.4 GB zip on zenodo.org, record 8127870)
 ```
 
 None of these downloads is committed. Only the results are: `Game/Assets/_Project/Art/Characters/Human_A/`.
@@ -42,18 +44,30 @@ None of these downloads is committed. Only the results are: `Game/Assets/_Projec
 
 ```bash
 blender -b --python Tools/blender/make_human.py       -- <mpfb user dir> <out dir> [preview.png]
-blender -b --python Tools/blender/make_human_anims.py -- <cmu-mocap>/data <out dir>
+blender -b --python Tools/blender/make_human_anims.py -- <folder with the BVH files> <out dir>
 # copy the FBX, textures and materials.json into Art/Characters/Human_A/ (clips into Animations/), then import the world
 ```
 
 `make_human.py` prints `HUMAN skeleton: hips ... head ... foot ...` and refuses to export if the bones are not inside the body.
 
-Clips, all from CMU: Walk 07_01 (one full stride, 1.09 s), Run 16_55 (0.59 s), Idle 82_08 (5 s of standing), Drive 14_30
-(a seated stretch). Each is cut to a loop and then **carried over to the character's own skeleton in Blender**
+Clips: Walk 39_04 (two different strides, 2.1 s), Jog 16_36, Run 09_09, Idle Neutral_ID (10 s of standing), Drive 14_30 (a
+seated stretch). `Tools/blender/find_gaits.py` ranks a folder of captures by speed, straightness and how well they loop. Each is cut to a loop and then **carried over to the character's own skeleton in Blender**
 (`make_human_anims.py`): every limb of the character is made to point where the captured limb points, the hips travel in
 proportion to leg length, and the whole clip is turned so the figure faces forward. The script rebuilds the character's
 skeleton from `Tools/blender/data/human_a_rig.json`, which `make_human.py` writes, and prints how closely the limbs follow
 the capture (it refuses anything over 4 degrees; the clips are at 0.0).
+
+### What makes a captured walk look robotic (each of these was in the game)
+
+- **Every clip must use the character's own avatar** (`CopyFromOther`, with `preserveHierarchy`). Unity otherwise guesses a neutral pose
+  for each file: stiff knees, feet on their side, feet in the air. `CharacterTests` guards this.
+- Each file is saved from frame 0, the character at rest, not from the middle of a stride.
+- Back, neck, head and collarbones take the captured *movement* and keep the character's own posture. Pointing them exactly where the
+  actor's bones point makes a plank with raised shoulders. Limbs are pointed; feet are matched only in the direction they face.
+- The hand is rolled so the palm faces the thigh, and the fingers are half bent. Open flat hands are a doll's hands.
+- The lowest ankle of a clip is the character's resting ankle: feet touch the floor whatever shoes the actor wore.
+- Judge from pictures: `CharacterPreview.Strips` (eight moments side by side) and `CharacterPreview.Film` (a moving film, a line every
+  metre). Outside play mode set `AlwaysAnimate` and bake each pose, or the limbs look frozen when they are not.
 
 ## In Unity
 
@@ -62,9 +76,11 @@ the capture (it refuses anything over 4 degrees; the clips are at 0.0).
   the game can read how fast the walk and run really are. Because a clip is already on the character's skeleton, Unity
   works out the same avatar for the clip as for the character and nothing is lost between them; another character with a
   different skeleton can still play the clip through Humanoid.
-- `CharacterFactory.CreateHuman` builds the prefab: one material per part, the `AC_Human` controller (Idle, Walk and Run
-  blended by `Speed`; `Drive` while `Driving` is set), inverse kinematics on. It measures the gait (walk 1.47 m/s, run
-  4.36 m/s) and refuses a model that is the wrong height or has a scaled bone.
+- `CharacterFactory.CreateHuman` builds the prefab: one material per part, the `AC_Human` controller (Idle, Walk, Jog and Run
+  blended by `Speed`; `Drive` while `Driving` is set), inverse kinematics on. It measures the gait (walk 1.5 m/s, jog 2.7, run
+  3.5) and refuses a model that is the wrong height or has a scaled bone.
+- `FootPlacement` puts each foot on the ground that is really there, slopes and steps included, for the player and everybody else.
+- On foot the body turns to where it is walking, not to where the camera looks.
 - `PlayerBody` puts the body where the player is: walking and running in step with the ground speed, or in the driver's
   seat with the wrists on the steering wheel rim at nine and three (or on a handlebar's grips: the vehicle's
   `SteeringWheel` says where). The hands go round with the rim for 55 degrees and let it slide beyond that. The clips have
