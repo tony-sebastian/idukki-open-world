@@ -47,6 +47,11 @@ material: where one disagrees with this file or `docs/standards/`, this project 
 | `tjboudreaux_cc-plugin-unity-gamedev/skills/` | TJ Boudreaux (MIT) | `tools-unity-cinemachine` (cameras), `tools-unity-physics`, `tools-unity-test-framework`, `tools-unity-profiling`, `tools-unity-object-pooling`, `tools-unity-state-machine`, `tools-unity-navmesh`, `tools-unity-animation`, `tools-unity-ugui`, `tools-unity-scriptable-objects`, `tools-unity-addressables` |
 | `gamedev-skills_awesome-gamedev-agent-skills/skills/` | gamedev-skills (Apache 2.0) | engine-neutral design: `camera-systems`, `input-systems`, `physics-tuning`, `game-feel`, `game-ui-ux`, `level-design`, `performance-optimization`, `audio-design`, `game-ai` (ignore the Godot, Phaser, Bevy and other-engine skills) |
 | `Besty0728_Unity-Skills/` | Besty0728 (MIT) | a Unity editor automation package (`SkillsForUnity`) and its skill; needs a running editor, so use it as a reference for editor scripting until an editor session is available |
+When Unity behaves in a way the manual does not explain, read Unity's own C# source before guessing:
+`git clone --depth 1 --branch 6000.3.31f1 https://github.com/Unity-Technologies/UnityCsReference /tmp/unity-source` (if that tag
+is missing, the nearest 6000.3 tag). It shows the C# side only, not the C++ core (PhysX, FMOD). Its licence is for reading:
+never copy its code into this repository, which is public. Fix our side with a workaround and note the Unity file and
+line that explains it.
 Topic to skill, for work already planned: mouse and follow camera -> `camera-systems`, `tools-unity-cinemachine`; on-foot
 character -> `tools-unity-animation`, `tools-unity-state-machine`, `fix-3d-physics-collisions`; driving -> `physics-tuning`,
 `tools-unity-physics`; minimap, health, menus -> `create-ui`, `game-ui-ux`; tests -> `tools-unity-test-framework`;
