@@ -54,11 +54,13 @@ terrain -> `edit-terrain`; traffic and pedestrians -> `initialize-ai-navigation`
 
 ## Standard loop for any change
 1. Read the relevant standard and the files you will touch.
-2. Commit straight to `main` locally (the owner's instruction while he is the only developer; `docs/standards/GIT.md`).
-   **Do not push until the owner says so.** His instruction of 2026-12-27: finish every task in `docs/BACKLOG.md`
-   locally first, then push once. Until then, a Windows exe for him to try is built here and sent in the chat.
-   A push to `main` starts the GitHub build, so what is pushed must import, pass the tests and build.
-3. Re-import if world code or art changed (commands below). Fix every `error CS`.
+2. Commit straight to `main` (the owner's instruction while he is the only developer; `docs/standards/GIT.md`). Push
+   when a piece of work is finished and `Tools/dev/check.sh` passes: a push to `main` starts the GitHub build, so what is
+   pushed must import, pass the tests and build. If the owner says to hold pushes, keep committing locally, send him a
+   Windows zip built here, and push only when he says "push".
+3. Run the check after every change: `Tools/dev/check.sh` imports the world and runs the edit and play tests
+   (`noimport` when the importer, world data and art are untouched; a test name as a filter while working on one thing).
+   Fix every `error CS` and every failed test before anything else.
 4. Capture previews and look at every one of them at full size. Judge them as the owner would: does it look
    like a photograph of Idukki, or like a game from 2005? Check the jeep is on a road, roads meet, water sits
    in its channel, nothing floats, nothing in shade is black, no texture repeats in visible rows.
@@ -81,6 +83,8 @@ LIBGL_ALWAYS_SOFTWARE=1 $X Builds/Linux/IdukkiOpenWorld.x86_64 -force-glcore -sc
 # Windows build -> Builds/Windows
 $U -batchmode -nographics -projectPath Game -buildTarget StandaloneWindows64 -executeMethod Idukki.Editor.Build.BuildScript.BuildWindows -logFile win.log
 grep -E "error CS|IDUKKI_" import.log shot.log linux.log player.log win.log
+# the whole check: import, edit tests, play tests -> /tmp/idukki-check/summary.txt (start detached; see the script's header)
+Tools/dev/check.sh            # or: Tools/dev/check.sh noimport edit Idukki.Tests.HeightFieldTests
 # junction pictures -> Builds/Previews/junction_NN.png (look at them after any change to roads)
 LIBGL_ALWAYS_SOFTWARE=1 $X $U -batchmode -force-glcore -projectPath Game -executeMethod Idukki.Editor.Build.PreviewCapture.CaptureJunctions -logFile junctions.log
 # missing scripts, broken or duplicate GUIDs, files moved without their .meta (reads only; must report 0 errors)
@@ -95,8 +99,14 @@ blender-4.2 -b --python Tools/blender/make_human.py -- <mpfb user dir> <out dir>
 Success markers in the logs: `IDUKKI_IMPORT_OK`, `IDUKKI_PREVIEW_OK`, `IDUKKI_SHOT_OK`, `IDUKKI_BUILD Succeeded`. Failure: `IDUKKI_FAIL`.
 GitHub builds Windows on every push to `main` (`.github/workflows/build.yml`, secrets `UNITY_EMAIL` and `UNITY_PASSWORD`,
 no licence file; details in `docs/BUILD.md`). Check a run: `gh api "repos/tony-sebastian/idukki-open-world/actions/runs?per_page=3"`.
-Only one Unity process may have the project open at a time; if one is killed, delete `Game/Temp/UnityLockfile`.
-Start long Unity runs detached (`setsid nohup ... &`) and poll the log, so a tool timeout does not kill them.
+Only one Unity or game process at a time, ever. The project can be open in one Unity only (if one is killed, delete
+`Game/Temp/UnityLockfile`), and the workspace's memory holds one: a second Unity, or the Linux player beside a Unity, is
+killed by the system (exit code 137) and its results are lost. Wait for `pgrep -f "Unity -batchmode|IdukkiOpenWorld.x86_64"`
+to be empty before starting the next; `Tools/dev/check.sh` does this itself.
+Start long Unity runs detached (`setsid nohup ... &`) and poll for the result, so a tool timeout does not kill them. When
+polling for a marker in a report file, make sure the old report is gone first, or the loop ends at once on the old one.
+After a code change, compile first (`$U -batchmode -nographics -projectPath Game -quit -logFile compile.log`, then
+`grep "error CS" compile.log`): a compile error found four minutes into an import is four minutes lost.
 Never edit project files while a build is running: a build must be of one commit. Build after the commit, not before.
 Physics rules that hold for all new code (from the external-skills review, `docs/decisions/0005`): a collider that moves
 has a Rigidbody (kinematic if a script moves it); a body with interpolation on is moved through its Rigidbody

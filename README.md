@@ -38,6 +38,7 @@ Game/                 Unity project (open this folder in Unity Hub)
   Assets/Settings/    URP quality tiers (PC, Mobile)
 WorldData/<region>/   engine-neutral world data: heightmap + roads/water/buildings/places
 Tools/geo/            scripts that build WorldData from open sources
+Tools/dev/            check.sh: import, edit tests and play tests in one command
 docs/                 vision, architecture, standards, decisions, roadmap
 .claude/skills/       the agent skill for this project (read by Claude and other coding agents)
 .github/workflows/    CI builds

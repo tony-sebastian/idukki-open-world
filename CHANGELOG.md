@@ -53,6 +53,8 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 - Code tests for the new road work, with no scene: a T-junction built as one surface meets every strip end and leaves
   nothing unpaved; fan heights; the round patch on its own roads; paint on a steep hairpin; exact ground cells; ground
   kept below a triangle of tarmac. 90 edit tests and 17 play tests in all.
+- `Tools/dev/check.sh`: one command for the whole check (import, edit tests, play tests) with a short summary, so every
+  developer and agent checks a change the same way.
 - `Idukki > Build > Capture Junctions`: pictures of the twelve largest junctions and every round patch, for review
   (`Builds/Previews/junction_NN.png`).
 - Getting out and walking: `F` steps out beside the driver's door when the vehicle is nearly stopped and there is
