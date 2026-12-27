@@ -74,6 +74,29 @@ namespace Idukki.DevTools
                 }
                 player.GetIn(true);
             }
+            // The auto rickshaw near the start: from behind with the driver in it, from the front, and from its seat.
+            Vehicles.VehicleController auto = null; foreach (Vehicles.VehicleController v in Vehicles.VehicleController.All) if (v.name.Contains("start")) auto = v;
+            if (auto && player && cam && player.GetOut())
+            {
+                var cabin = auto.GetComponent<Vehicles.VehicleCabin>();
+                player.GetComponent<Player.PlayerWalker>().Teleport(auto.transform.TransformPoint(new Vector3(cabin.DoorSide, -0.36f, cabin.SeatPoint.z)), auto.transform.eulerAngles.y);
+                yield return null; yield return null;
+                if (player.GetIn())
+                {
+                    cam.SetView(FollowCamera.View.Chase); for (int f = 0; f < SettleFrames; f++) yield return null;
+                    yield return new WaitForEndOfFrame();
+                    var behind = ScreenCapture.CaptureScreenshotAsTexture(); File.WriteAllBytes(Path.Combine(_folder, "player_auto.png"), behind.EncodeToPNG()); Destroy(behind);
+                    cam.enabled = false; Camera lens = cam.GetComponent<Camera>(); float fov = lens.fieldOfView;
+                    lens.transform.position = auto.transform.TransformPoint(new Vector3(-2.3f, 1.0f, 3.4f)); lens.transform.LookAt(auto.transform.TransformPoint(new Vector3(0f, 0.45f, 0f))); lens.fieldOfView = 40f;
+                    for (int f = 0; f < 4; f++) yield return null;
+                    yield return new WaitForEndOfFrame();
+                    var front = ScreenCapture.CaptureScreenshotAsTexture(); File.WriteAllBytes(Path.Combine(_folder, "player_auto_front.png"), front.EncodeToPNG()); Destroy(front);
+                    lens.fieldOfView = fov; cam.enabled = true; cam.SetView(FollowCamera.View.Driver); for (int f = 0; f < SettleFrames; f++) yield return null;
+                    yield return new WaitForEndOfFrame();
+                    var seat = ScreenCapture.CaptureScreenshotAsTexture(); File.WriteAllBytes(Path.Combine(_folder, "player_auto_driver.png"), seat.EncodeToPNG()); Destroy(seat);
+                    cam.SetView(FollowCamera.View.Chase);
+                }
+            }
             // Every menu page too, so a build check shows the screens a player will use.
             var menu = FindFirstObjectByType<UI.PauseMenu>();
             if (menu)

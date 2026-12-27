@@ -20,7 +20,7 @@ namespace Idukki.Tests.Play
     public sealed class DrivingPlayTests
     {
         const int FramesPerSecond = 50;
-        static bool _loaded; static Vector3 _startPosition; static Quaternion _startRotation;
+        static bool _loaded; static Vector3 _startPosition, _autoPosition; static Quaternion _startRotation, _autoRotation; static VehicleController _jeep, _auto;
         // The Input System's own test harness: without it the editor gives the game no input unless its window has the keyboard's
         // attention, which a build machine never has. One harness for the whole class, set up before the scene creates its controls.
         static InputTestFixture _input; static int _inputUpdates;
@@ -43,20 +43,26 @@ namespace Idukki.Tests.Play
             }
             Time.captureFramerate = FramesPerSecond;
             _keys = Keyboard.current ?? InputSystem.AddDevice<Keyboard>();
-            _vehicle = Object.FindFirstObjectByType<VehicleController>(); _health = Object.FindFirstObjectByType<PlayerHealth>(); _player = Object.FindFirstObjectByType<PlayerSession>(); _menu = Object.FindFirstObjectByType<PauseMenu>();
+            _health = Object.FindFirstObjectByType<PlayerHealth>(); _player = Object.FindFirstObjectByType<PlayerSession>(); if (!_loaded) _jeep = _player.Vehicle; _vehicle = _jeep; _menu = Object.FindFirstObjectByType<PauseMenu>();
             Assert.IsNotNull(_vehicle, "vehicle"); Assert.IsNotNull(_health, "player health"); Assert.IsNotNull(_menu, "pause menu"); Assert.IsNotNull(_player, "player");
             Camera view = Camera.main; if (view) { view.cullingMask = 0; view.clearFlags = CameraClearFlags.SolidColor; }
 
             Hold(); _menu.Show(PauseMenu.Page.Closed);
-            if (!_loaded) { _loaded = true; yield return Seconds(2f); _startPosition = _vehicle.transform.position; _startRotation = _vehicle.transform.rotation; }
+            if (!_loaded)
+            {
+                _loaded = true; yield return Seconds(2f); _startPosition = _vehicle.transform.position; _startRotation = _vehicle.transform.rotation;
+                foreach (VehicleController v in VehicleController.All) if (v != _jeep && v.name.Contains("start")) { _auto = v; _autoPosition = v.transform.position; _autoRotation = v.transform.rotation; }
+            }
             else
             {
-                if (_player.Current == PlayerSession.Mode.OnFoot) _player.GetIn(true);
-                _health.Restore(); _vehicle.Teleport(_startPosition + Vector3.up * 0.15f, _startRotation); yield return Seconds(1.5f);
+                // Every test starts the same way: in the jeep at the start, with the auto back where it was parked.
+                _player.GetInto(_vehicle); _health.Restore();
+                if (_auto) _auto.Teleport(_autoPosition + Vector3.up * 0.05f, _autoRotation);
+                _vehicle.Teleport(_startPosition + Vector3.up * 0.15f, _startRotation); yield return Seconds(1.5f);
             }
         }
 
-        [TearDown] public void LetGo() { Hold(); Time.timeScale = 1f; }
+        [TearDown] public void LetGo() { Hold(); Time.timeScale = 1f; if (_jeep) _jeep.gameObject.SetActive(true); }
 
         [OneTimeTearDown] public void RestoreInput()
         {
@@ -97,7 +103,7 @@ namespace Idukki.Tests.Play
 
         [UnityTest] public IEnumerator SteeringRightTurnsRight()
         {
-            var wheel = Object.FindFirstObjectByType<SteeringWheel>(); Quaternion wheelBefore = wheel.transform.localRotation;
+            var wheel = _vehicle.GetComponent<VehicleCabin>().Steering; Quaternion wheelBefore = wheel.transform.localRotation;
             Hold(Key.W); yield return Seconds(1.5f); float before = _vehicle.transform.eulerAngles.y;
             Hold(Key.W, Key.D); yield return Seconds(1f); float turned = Mathf.DeltaAngle(before, _vehicle.transform.eulerAngles.y);
             Assert.Greater(_vehicle.SteerAngle, 5f, "front wheels turned right");
@@ -147,6 +153,28 @@ namespace Idukki.Tests.Play
             Hold(Key.W); yield return Seconds(4f); Assert.Greater(_vehicle.SpeedKmh, 15f, "driving again");
         }
 
+        [UnityTest] public IEnumerator ThePlayerCanTakeAnAutoRickshaw()
+        {
+            VehicleController auto = _auto;
+            Assert.IsNotNull(auto, "an auto near the start"); Assert.IsFalse(auto.Occupied); VehicleCabin cabin = auto.GetComponent<VehicleCabin>();
+            yield return Seconds(1f); Assert.Greater(auto.transform.up.y, 0.97f, "it stands level on its three wheels"); Assert.Less(auto.SpeedKmh, 1f, "and does not roll away");
+            yield return Tap(Key.F); Assert.AreEqual(PlayerSession.Mode.OnFoot, _player.Current);
+            _player.GetComponent<PlayerWalker>().Teleport(auto.transform.TransformPoint(new Vector3(cabin.DoorSide, -0.36f, cabin.SeatPoint.z)), auto.transform.eulerAngles.y);
+            yield return Seconds(0.3f); Assert.AreSame(auto, _player.Nearby, "standing beside the auto"); Assert.IsTrue(_player.CanGetIn);
+            yield return Tap(Key.F); Assert.AreSame(auto, _player.Vehicle, "at the auto's handlebar"); Assert.IsTrue(auto.Occupied); Assert.IsFalse(_vehicle.Occupied, "the jeep is left empty");
+            var body = Object.FindFirstObjectByType<PlayerBody>(); var animator = body.GetComponent<Animator>(); animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            // It is parked at the edge of the road, where a blind straight run ends in the verge. Give it the jeep's place, and the road to itself.
+            _vehicle.gameObject.SetActive(false); auto.Teleport(_startPosition + Vector3.up * 0.1f, _startRotation); yield return Seconds(1f);
+            Hold(Key.W); yield return Seconds(7f);
+            Assert.That(auto.SpeedKmh, Is.InRange(18f, 70f), $"it pulls away and stays within what an auto can do (gear {auto.Gear}, {auto.EngineRpm:0} rpm, nose {auto.transform.forward.y:+0.00;-0.00}, throttle {auto.Throttle01:0.0})"); Assert.Greater(auto.transform.up.y, 0.9f, "upright");
+            Assert.Less(Vector3.Distance(animator.GetBoneTransform(HumanBodyBones.LeftHand).position, cabin.Steering.GripWorld(true)), 0.15f, "left hand on its grip");
+            Assert.Less(Vector3.Distance(animator.GetBoneTransform(HumanBodyBones.RightHand).position, cabin.Steering.GripWorld(false)), 0.15f, "right hand on its grip");
+            Assert.Less(Mathf.Abs(auto.transform.InverseTransformPoint(animator.GetBoneTransform(HumanBodyBones.Hips).position).x), 0.12f, "the driver sits in the middle");
+            Hold(Key.W, Key.D); yield return Seconds(3f); Hold();
+            Assert.Greater(auto.transform.up.y, 0.85f, "full lock at speed does not tip it over");
+            Hold(Key.Space); yield return Seconds(4f); Hold(); yield return Tap(Key.F); Assert.AreEqual(PlayerSession.Mode.OnFoot, _player.Current, "and the driver can step out again");
+        }
+
         [UnityTest] public IEnumerator NobodyGetsOutOfAMovingVehicleOrIntoAFarOne()
         {
             Hold(Key.W); yield return Seconds(3f); yield return Tap(Key.F);
@@ -185,7 +213,7 @@ namespace Idukki.Tests.Play
             Vector3 In(HumanBodyBones bone) => _vehicle.transform.InverseTransformPoint(animator.GetBoneTransform(bone).position);
             Assert.That(In(HumanBodyBones.Head).y, Is.InRange(0.55f, 1.15f), "the head is under the roof and above the dashboard");
             Assert.That(In(HumanBodyBones.Hips).y, Is.InRange(0.15f, 0.6f), "the hips are on the seat"); Assert.That(In(HumanBodyBones.Hips).x, Is.InRange(0.15f, 0.6f), "on the right-hand seat");
-            Transform column = Object.FindFirstObjectByType<SteeringWheel>().transform.parent;
+            Transform column = _vehicle.GetComponent<VehicleCabin>().Steering.transform.parent;
             Vector3 left = column.InverseTransformPoint(animator.GetBoneTransform(HumanBodyBones.LeftHand).position), right = column.InverseTransformPoint(animator.GetBoneTransform(HumanBodyBones.RightHand).position);
             Assert.That(new Vector2(left.x, left.y).magnitude, Is.InRange(0.12f, 0.30f), "left wrist at the rim"); Assert.That(new Vector2(right.x, right.y).magnitude, Is.InRange(0.12f, 0.30f), "right wrist at the rim");
             Assert.Less(left.x, -0.08f, "left hand on the left of the wheel"); Assert.Greater(right.x, 0.08f, "right hand on the right of the wheel");

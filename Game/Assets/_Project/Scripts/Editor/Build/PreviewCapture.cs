@@ -58,10 +58,10 @@ namespace Idukki.Editor.Build
         /// </summary>
         public static List<(string name, Texture2D picture)> RenderStandardViews(int width, int height, string[] only = null)
         {
-            var cam = Camera.main; Transform car = Object.FindFirstObjectByType<VehicleController>().transform; var result = new List<(string, Texture2D)>();
+            var cam = Camera.main; Transform car = Object.FindFirstObjectByType<Idukki.Player.PlayerSession>().Vehicle.transform; var result = new List<(string, Texture2D)>();
             foreach (var behaviour in cam.GetComponents<MonoBehaviour>()) if (behaviour.GetType().Namespace != null && behaviour.GetType().Namespace.StartsWith("Idukki")) behaviour.enabled = false;
             if (Physics.Raycast(car.position + Vector3.up * 30f, Vector3.down, out RaycastHit hit, 200f)) car.position = hit.point + Vector3.up * 0.58f;       // rest on the road as it will after the physics settles
-            var body = Object.FindFirstObjectByType<Idukki.Player.PlayerBody>(); if (body) body.transform.SetPositionAndRotation(car.TransformPoint(Idukki.Player.PlayerBody.SeatInVehicle), car.rotation);       // the driver goes with it
+            var body = Object.FindFirstObjectByType<Idukki.Player.PlayerBody>(); if (body) body.transform.SetPositionAndRotation(car.TransformPoint(car.GetComponent<VehicleCabin>().BodySeat), car.rotation);       // the driver goes with it
             RenderTexture Target() => new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
             var warm = Target(); cam.targetTexture = warm; cam.Render(); cam.Render(); cam.targetTexture = null;   // the first frames after load are drawn before textures and terrain data have streamed in
             foreach (var s in Shots)
@@ -126,7 +126,7 @@ namespace Idukki.Editor.Build
             EditorApplication.update -= WaitThenTour;
             try
             {
-                var cam = Camera.main; Transform car = Object.FindFirstObjectByType<VehicleController>().transform;
+                var cam = Camera.main; Transform car = Object.FindFirstObjectByType<Idukki.Player.PlayerSession>().Vehicle.transform;
                 foreach (var behaviour in cam.GetComponents<MonoBehaviour>()) if (behaviour.GetType().Namespace != null && behaviour.GetType().Namespace.StartsWith("Idukki")) behaviour.enabled = false;
                 if (Physics.Raycast(car.position + Vector3.up * 30f, Vector3.down, out RaycastHit hit, 200f)) car.position = hit.point + Vector3.up * 0.58f;
                 string dir = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "Builds", "Previews")); Directory.CreateDirectory(dir);

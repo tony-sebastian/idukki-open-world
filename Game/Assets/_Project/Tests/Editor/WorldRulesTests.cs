@@ -87,10 +87,30 @@ namespace Idukki.Tests
 
         [Test] public void TheJeepStartsOnARoad()
         {
-            Transform jeep = Object.FindFirstObjectByType<VehicleController>().transform; Transform roads = GameObject.Find("Roads").transform;
+            Transform jeep = Object.FindFirstObjectByType<Idukki.Player.PlayerSession>().Vehicle.transform; Transform roads = GameObject.Find("Roads").transform;
             Physics.SyncTransforms();
             RaycastHit[] hits = Physics.RaycastAll(jeep.position + Vector3.up * 5f, Vector3.down, 30f);
             Assert.IsTrue(hits.Any(h => h.collider.transform.IsChildOf(roads)), "There is no road under the jeep's starting point.");
+        }
+
+        [Test] public void AutoRickshawsWaitAtStandsOnTheRoadWithNobodyInThem()
+        {
+            GameObject stands = GameObject.Find("Auto Stands"); Assert.IsNotNull(stands, "auto stands");
+            VehicleController[] autos = stands.GetComponentsInChildren<VehicleController>(true); Transform roads = GameObject.Find("Roads").transform; Physics.SyncTransforms();
+            Assert.GreaterOrEqual(autos.Length, 4, "one at the start and at least one stand of three");
+            Assert.IsTrue(autos.Any(a => a.name.Contains("start")), "an auto near where the player starts");
+            foreach (VehicleController auto in autos)
+            {
+                Assert.AreEqual(3, auto.GetComponentsInChildren<WheelCollider>().Length, auto.name + ": three wheels");
+                Assert.IsFalse(auto.GetComponent<VehicleInput>().enabled, auto.name + ": nobody at the controls");
+                Assert.IsNotNull(auto.GetComponent<VehicleCabin>().Steering, auto.name + ": a handlebar to hold");
+                RaycastHit[] hits = Physics.RaycastAll(auto.transform.position + Vector3.up * 5f, Vector3.down, 30f);
+                Assert.IsTrue(hits.Any(h => h.collider.transform.IsChildOf(roads)), $"{auto.name} at {auto.transform.position} is not standing on a road.");
+                float ground = hits.Where(h => h.collider.transform.IsChildOf(roads)).Max(h => h.point.y);
+                Assert.That(auto.transform.position.y - ground, Is.InRange(0.3f, 0.75f), auto.name + ": set down just above the road, not in it or in the air");
+            }
+            Transform jeep = Object.FindFirstObjectByType<Idukki.Player.PlayerSession>().Vehicle.transform;
+            foreach (VehicleController auto in autos) Assert.Greater(Vector3.Distance(auto.transform.position, jeep.position), 4f, auto.name + " is parked on top of the jeep");
         }
 
         [Test] public void TerrainsStayWithinTheGroundLayerLimit()

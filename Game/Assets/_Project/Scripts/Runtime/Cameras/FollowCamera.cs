@@ -41,6 +41,8 @@ namespace Idukki.Cameras
         public void SetTarget(Transform target)
         {
             _target = target; _input = target ? target.GetComponent<VehicleInput>() : null; _body = target ? target.GetComponent<Rigidbody>() : null;
+            var cabin = target ? target.GetComponent<VehicleCabin>() : null;          // each vehicle says where its driver's eyes are and how far back to stand
+            if (cabin) { _driverEye = cabin.DriverEye; _distance = cabin.ChaseDistance; _pivotHeight = cabin.ChasePivotHeight; }
         }
 
         void Awake() { _camera = GetComponent<Camera>(); _orbitPitch = _restPitch; if (_target) SetTarget(_target); }

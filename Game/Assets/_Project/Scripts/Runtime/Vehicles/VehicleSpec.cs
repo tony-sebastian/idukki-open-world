@@ -36,6 +36,22 @@ namespace Idukki.Vehicles
             TyreRadius = 0.367f, DragArea = 1.70f, RollingResistance = 0.018f, ShiftUpRpm = 2900f, ShiftDownRpm = 1250f, EngineBrakingNm = 55f,
         };
 
+        /// <summary>
+        /// Bajaj RE petrol auto rickshaw: 236.2 cc single cylinder, 7.6 kW (10.2 hp) at 4500 rpm, 19.2 Nm at 3250 rpm, kerb weight
+        /// 362 kg, four gears and reverse, top speed 65 km/h. The gear ratios and final drive are not published: they are chosen so that
+        /// top gear reaches 65 km/h at about 5000 rpm and first climbs the published 20% gradient fully loaded. Tyres 4.00-8 assumed.
+        /// </summary>
+        public static VehicleSpec BajajRE() => new VehicleSpec
+        {
+            Name = "Bajaj RE (petrol)", KerbWeightKg = 362f, IdleRpm = 1300f, GovernedRpm = 5300f, LaunchRpm = 2600f,
+            TorqueCurve = new[] { new Vector2(1300f, 13.5f), new Vector2(2200f, 17.2f), new Vector2(3250f, 19.2f), new Vector2(4000f, 17.8f), new Vector2(4500f, 16.13f), new Vector2(5000f, 13.6f), new Vector2(5300f, 11.5f) },
+            GearRatios = new[] { 5.10f, 2.90f, 1.80f, 1.26f }, ReverseRatio = 5.60f, FinalDrive = 4.60f, DrivelineEfficiency = 0.85f,
+            TyreRadius = 0.205f, DragArea = 1.05f, RollingResistance = 0.020f, ShiftUpRpm = 4300f, ShiftDownRpm = 2000f, EngineBrakingNm = 6f,
+        };
+
+        /// <summary>The figures for a vehicle by the short name its prefab carries.</summary>
+        public static VehicleSpec ByModel(string model) => model == "BajajRE" ? BajajRE() : MahindraMajor();
+
         /// <summary>Full-throttle engine torque in Nm at an engine speed; zero above the governor.</summary>
         public float TorqueAt(float rpm)
         {

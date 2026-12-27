@@ -1,18 +1,22 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Idukki.Vehicles
 {
     /// <summary>
-    /// Four-wheel-drive vehicle on WheelColliders, driven by the real vehicle's figures (VehicleSpec): engine torque curve, gear ratios,
+    /// A vehicle on WheelColliders (the four-wheel-drive jeep, the three-wheeled auto rickshaw), driven by the real vehicle's figures (VehicleSpec): engine torque curve, gear ratios,
     /// weight, tyre size and drag decide acceleration, hill climbing and top speed. The driver changes gear automatically. Exposes engine
     /// speed, gear and throttle for the sound and the HUD.
     /// </summary>
     [RequireComponent(typeof(Rigidbody), typeof(VehicleInput))]
     public sealed class VehicleController : MonoBehaviour
     {
-        [Header("Wheels (front-left, front-right, rear-left, rear-right)")]
+        [Header("Wheels (a jeep: front-left, front-right, rear-left, rear-right; an auto: front, rear-left, rear-right)")]
         [SerializeField] WheelCollider[] _wheels = new WheelCollider[4];
         [SerializeField] Transform[] _wheelVisuals = new Transform[4];
+        [SerializeField] int[] _steered = { 0, 1 };
+        [SerializeField] int[] _driven = { 0, 1, 2, 3 };
+        [SerializeField] string _model = "MahindraMajor";      // which VehicleSpec this is
 
         [Header("Handling")]
         [SerializeField] float _brakeTorque = 4500f;
@@ -21,6 +25,16 @@ namespace Idukki.Vehicles
         [SerializeField] float _steerRate = 2.6f, _steerReturnRate = 4.5f;   // how fast hands turn the wheel and let it run back, in full locks per second
         [SerializeField] float _shiftPause = 0.45f;           // seconds off the power during a gear change
         [SerializeField] Vector3 _centerOfMass = new Vector3(0f, -0.45f, 0.1f);
+        // A driver does not turn the bars further than the vehicle can take at the speed it is doing. Zero leaves the lock unlimited
+        // (the jeep slides before it tips); a three-wheeler tips first, so its lock is held to this much sideways acceleration.
+        [SerializeField] float _steerWithinG = 0f, _wheelbase = 2.1f;
+        // Wheel physics steps per physics step. Small light wheels need more: with Unity's default (fewer steps above 5 m/s) an auto
+        // rickshaw's wheels lock up and spin at random from 20 km/h and the vehicle brakes itself to a stop. Zero keeps the default.
+        [SerializeField] int _wheelSubsteps = 0;
+
+        static readonly List<VehicleController> Vehicles = new List<VehicleController>();
+        /// <summary>Every vehicle in the world that is switched on.</summary>
+        public static IReadOnlyList<VehicleController> All => Vehicles;
 
         Rigidbody _body; VehicleInput _input; float _shiftTimer;
 
@@ -36,22 +50,42 @@ namespace Idukki.Vehicles
         /// <summary>How much the tyres are sliding, 0 (gripping) to 1 (fully sliding): drives tyre squeal.</summary>
         public float Slip { get; private set; }
 
+        /// <summary>True while somebody is at the controls. An empty vehicle stands with its engine off and its brakes on.</summary>
+        public bool Occupied => _input && _input.enabled;
+
         public void Configure(WheelCollider[] wheels, Transform[] visuals) { _wheels = wheels; _wheelVisuals = visuals; }
+
+        public void Configure(WheelCollider[] wheels, Transform[] visuals, string model, int[] steered, int[] driven, float brakeTorque, float maxSteerAngle, Vector3 centreOfMass, float steerWithinG, float wheelbase, int wheelSubsteps)
+        {
+            _wheels = wheels; _wheelVisuals = visuals; _model = model; _steered = steered; _driven = driven; _brakeTorque = brakeTorque; _maxSteerAngle = maxSteerAngle; _centerOfMass = centreOfMass;
+            _steerWithinG = steerWithinG; _wheelbase = wheelbase; _wheelSubsteps = wheelSubsteps; Spec = VehicleSpec.ByModel(model);
+        }
+
+        void OnEnable() => Vehicles.Add(this);
+        void OnDisable() => Vehicles.Remove(this);
 
         void Awake()
         {
+            Spec = VehicleSpec.ByModel(_model);
+            if (_wheelSubsteps > 0 && _wheels.Length > 0) _wheels[0].ConfigureVehicleSubsteps(5f, _wheelSubsteps, _wheelSubsteps);        // one call covers the whole vehicle
             _body = GetComponent<Rigidbody>(); _input = GetComponent<VehicleInput>(); _body.centerOfMass = _centerOfMass; _body.mass = Spec.MassKg;
             EngineRpm = Spec.IdleRpm;
         }
 
         void FixedUpdate()
         {
+            // A parked vehicle's body goes to sleep, and torque at a wheel does not wake it: without this a vehicle that has stood
+            // for a while sits still for seconds after the driver puts a foot down.
+            if (Occupied && _body.IsSleeping()) _body.WakeUp();
             float throttle = _input.Throttle, kmh = SpeedKmh, dt = Time.fixedDeltaTime;
             // A key is either down or up, but hands take time: turn the wheel at a human rate, and let it run back faster than it was wound on.
             float wanted = _input.Steer; bool unwinding = Mathf.Abs(wanted) < Mathf.Abs(Steer) || wanted * Steer < 0f;
             Steer = Mathf.MoveTowards(Steer, wanted, (unwinding ? _steerReturnRate : _steerRate) * dt);
-            float angle = _maxSteerAngle * Mathf.Lerp(1f, 0.35f, kmh / _steeringFadeKmh) * Steer;
-            _wheels[0].steerAngle = angle; _wheels[1].steerAngle = angle; SteerAngle = angle;
+            float lockNow = _maxSteerAngle * Mathf.Lerp(1f, 0.35f, kmh / _steeringFadeKmh), metresPerSecond = kmh / 3.6f;
+            if (_steerWithinG > 0f && metresPerSecond > 1f) lockNow = Mathf.Min(lockNow, Mathf.Atan(_wheelbase * _steerWithinG * 9.81f / (metresPerSecond * metresPerSecond)) * Mathf.Rad2Deg);
+            float angle = lockNow * Steer;
+            foreach (int i in _steered) _wheels[i].steerAngle = angle;
+            SteerAngle = angle;
 
             float forward = Vector3.Dot(_body.linearVelocity, transform.forward);
             bool reverse = throttle < -0.05f && forward < 1f;
@@ -73,11 +107,12 @@ namespace Idukki.Vehicles
             // In first and reverse the clutch slips on the way off the line, so the revs rise with the pedal before the wheels catch up.
             float slipping = Gear == -1 || index == 0 ? Mathf.Lerp(Spec.IdleRpm, Spec.LaunchRpm, pedal) : Spec.IdleRpm;
             EngineRpm = Mathf.Lerp(EngineRpm, Mathf.Max(slipping, Mathf.Abs(forward) / Spec.TyreRadius * ratio * 60f / (2f * Mathf.PI)), 1f - Mathf.Exp(-12f * dt));
-            float wheelTorque = Spec.TorqueAt(EngineRpm) * pedal * ratio * Spec.DrivelineEfficiency / _wheels.Length * (Gear == -1 ? -1f : 1f);
+            float wheelTorque = Spec.TorqueAt(EngineRpm) * pedal * ratio * Spec.DrivelineEfficiency / _driven.Length * (Gear == -1 ? -1f : 1f);
             // With the pedal up the engine holds the vehicle back, more in the low gears: this is what makes hill descents safe.
-            float engineBrake = pedal > 0.02f ? 0f : Spec.EngineBrakingNm * Mathf.InverseLerp(Spec.IdleRpm, Spec.GovernedRpm, EngineRpm) * ratio / _wheels.Length;
+            float engineBrake = pedal > 0.02f ? 0f : Spec.EngineBrakingNm * Mathf.InverseLerp(Spec.IdleRpm, Spec.GovernedRpm, EngineRpm) * ratio / _driven.Length;
             float brake = _input.Handbrake ? _brakeTorque : againstMotion ? _brakeTorque * 0.7f : engineBrake + (Mathf.Abs(throttle) < 0.05f ? 60f : 0f);
-            foreach (var w in _wheels) { w.motorTorque = wheelTorque; w.brakeTorque = brake; }
+            foreach (var w in _wheels) { w.motorTorque = 0f; w.brakeTorque = brake; }
+            foreach (int i in _driven) _wheels[i].motorTorque = wheelTorque;
 
             float slide = 0f;
             foreach (var w in _wheels) if (w.GetGroundHit(out WheelHit hit)) slide = Mathf.Max(slide, Mathf.Max(Mathf.Abs(hit.sidewaysSlip), Mathf.Abs(hit.forwardSlip)));

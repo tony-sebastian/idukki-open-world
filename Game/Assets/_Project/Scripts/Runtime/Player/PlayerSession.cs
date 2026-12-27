@@ -16,8 +16,7 @@ namespace Idukki.Player
     {
         public enum Mode { Driving, OnFoot }
 
-        const float GetOutBelowKmh = 5f, ReachMetres = 2.6f, DoorSide = 1.45f;
-        static readonly Vector3 Seat = new Vector3(0.36f, 0.2f, -0.2f);     // driver's seat in the vehicle's space (right-hand drive)
+        const float GetOutBelowKmh = 5f, ReachMetres = 2.6f;
 
         [SerializeField] VehicleController _vehicle;
         [SerializeField] FollowCamera _followCamera;
@@ -27,11 +26,13 @@ namespace Idukki.Player
         public Mode Current { get; private set; } = Mode.Driving;
         /// <summary>The vehicle the player is driving; null on foot.</summary>
         public VehicleController Vehicle => Current == Mode.Driving ? _vehicle : null;
-        /// <summary>True when the player is on foot and close enough to the vehicle to get in.</summary>
-        public bool CanGetIn => Current == Mode.OnFoot && _vehicle && (DoorPoint() - transform.position).sqrMagnitude < ReachMetres * ReachMetres;
+        /// <summary>On foot: the vehicle whose door is within reach, the nearest if there are several; otherwise null.</summary>
+        public VehicleController Nearby { get; private set; }
+        /// <summary>True when the player is on foot and close enough to a vehicle to get in.</summary>
+        public bool CanGetIn => Current == Mode.OnFoot && FindNearby();
         public bool CanGetOut => Current == Mode.Driving && _vehicle && _vehicle.SpeedKmh < GetOutBelowKmh;
 
-        PlayerWalker _walker; PlayerHealth _health; CharacterController _body; GameControls _controls; Rigidbody _vehicleBody; VehicleInput _vehicleInput;
+        PlayerWalker _walker; PlayerHealth _health; CharacterController _body; GameControls _controls; Rigidbody _vehicleBody; VehicleInput _vehicleInput; VehicleCabin _cabin;
         bool _suspended; float _safeTimer; Vector3 _safePosition; float _safeHeading; bool _hasSafe;
 
         public void Configure(VehicleController vehicle, FollowCamera followCamera, OnFootCamera footCamera) { _vehicle = vehicle; _followCamera = followCamera; _footCamera = footCamera; }
@@ -39,7 +40,7 @@ namespace Idukki.Player
         void Awake()
         {
             Instance = this; _walker = GetComponent<PlayerWalker>(); _health = GetComponent<PlayerHealth>(); _body = GetComponent<CharacterController>(); _controls = GameControls.Instance;
-            if (_vehicle) { _vehicleBody = _vehicle.GetComponent<Rigidbody>(); _vehicleInput = _vehicle.GetComponent<VehicleInput>(); _vehicle.Repositioned += _health.ForgetMotion; }
+            VehicleController first = _vehicle; _vehicle = null; Take(first);
             _health.KnockedOut += Apply; _health.Restored += ReturnToSafety;
         }
 
@@ -47,11 +48,39 @@ namespace Idukki.Player
 
         void OnDestroy() { if (Instance == this) Instance = null; if (_vehicle && _health) _vehicle.Repositioned -= _health.ForgetMotion; }
 
-        Vector3 DoorPoint() => _vehicle.transform.TransformPoint(new Vector3(DoorSide, 0f, Seat.z));
+        static readonly Vector3 DefaultSeat = new Vector3(0.36f, 0.2f, -0.2f);
+        Vector3 Seat => _cabin ? _cabin.SeatPoint : DefaultSeat;
+        float DoorSide => _cabin ? _cabin.DoorSide : 1.45f;
+
+        // Makes a vehicle the player's: its body, its controls and the camera that follows it. The one before is left standing.
+        void Take(VehicleController vehicle)
+        {
+            if (vehicle == _vehicle) return;
+            if (_vehicle) { _vehicle.Repositioned -= _health.ForgetMotion; if (_vehicleInput) _vehicleInput.enabled = false; }
+            _vehicle = vehicle; _vehicleBody = vehicle ? vehicle.GetComponent<Rigidbody>() : null; _vehicleInput = vehicle ? vehicle.GetComponent<VehicleInput>() : null; _cabin = vehicle ? vehicle.GetComponent<VehicleCabin>() : null;
+            if (vehicle) { vehicle.Repositioned += _health.ForgetMotion; if (_followCamera) _followCamera.SetTarget(vehicle.transform); }
+        }
+
+        // The nearest vehicle with a door (either side) within reach of where the player stands.
+        VehicleController FindNearby()
+        {
+            VehicleController best = null; float bestSqr = ReachMetres * ReachMetres;
+            foreach (VehicleController v in VehicleController.All)
+            {
+                var cabin = v.GetComponent<VehicleCabin>(); float side = cabin ? cabin.DoorSide : 1.45f, along = cabin ? cabin.SeatPoint.z : -0.2f;
+                for (int s = -1; s <= 1; s += 2)
+                {
+                    float sqr = (v.transform.TransformPoint(new Vector3(s * side, 0f, along)) - transform.position).sqrMagnitude;
+                    if (sqr < bestSqr) { bestSqr = sqr; best = v; }
+                }
+            }
+            return Nearby = best;
+        }
 
         void Update()
         {
             if (Current == Mode.Driving && _vehicle) transform.SetPositionAndRotation(_vehicle.transform.TransformPoint(Seat), Quaternion.Euler(0f, _vehicle.transform.eulerAngles.y, 0f));
+            if (Current == Mode.OnFoot) FindNearby(); else Nearby = null;
             if (_suspended || GameState.MenuOpen || _health.IsDown || !_controls.EnterExit.WasPressedThisFrame()) return;
             if (Current == Mode.Driving) GetOut(); else GetIn();
         }
@@ -84,11 +113,23 @@ namespace Idukki.Player
             return false;
         }
 
-        /// <summary>Gets back into the vehicle if it is within reach (or wherever it is, with <paramref name="fromAnywhere"/>).</summary>
+        /// <summary>
+        /// Gets into the vehicle whose door is within reach. With <paramref name="fromAnywhere"/> and nothing within reach, gets back
+        /// into the last vehicle driven wherever it is.
+        /// </summary>
         public bool GetIn(bool fromAnywhere = false)
         {
-            if (Current != Mode.OnFoot || !_vehicle || (!fromAnywhere && !CanGetIn)) return false;
-            Current = Mode.Driving; _health.ForgetMotion(); Apply(); return true;
+            if (Current != Mode.OnFoot) return false;
+            VehicleController target = FindNearby(); if (!target && fromAnywhere) target = _vehicle;
+            if (!target) return false;
+            Take(target); Current = Mode.Driving; Nearby = null; _health.ForgetMotion(); Apply(); return true;
+        }
+
+        /// <summary>Puts the player at the controls of a particular vehicle from wherever they are (a mission, a recovery, a test).</summary>
+        public bool GetInto(VehicleController vehicle)
+        {
+            if (!vehicle) return false;
+            Take(vehicle); Current = Mode.Driving; Nearby = null; _health.ForgetMotion(); Apply(); return true;
         }
 
         /// <summary>Takes the cameras and controls away from the player (god mode) or gives them back.</summary>

@@ -120,12 +120,94 @@ namespace Idukki.Editor.World
             column.AddComponent<MeshFilter>().sharedMesh = columnMesh; column.AddComponent<MeshRenderer>().sharedMaterial = mats["Dark"];
             var steering = new GameObject("SteeringWheel"); steering.transform.SetParent(column.transform, false);
             steering.AddComponent<MeshFilter>().sharedMesh = wheelRim; steering.AddComponent<MeshRenderer>().sharedMaterial = mats["Dark"];
-            steering.AddComponent<SteeringWheel>().Configure(car.GetComponent<VehicleController>());
+            var wheelInHand = steering.AddComponent<SteeringWheel>(); wheelInHand.Configure(car.GetComponent<VehicleController>());
+            // Right-hand drive: seat, eyes and door on the right.
+            car.AddComponent<VehicleCabin>().Configure(new Vector3(0.36f, 0.2f, -0.2f), new Vector3(0.36f, -0.11f, -0.22f), new Vector3(0.36f, 0.88f, -0.22f), 1.45f, 7.5f, 1.3f, wheelInHand);
             // One sound source at the engine; the sound itself is generated (Audio/VehicleSoundSynth).
             var voice = new GameObject("Sound"); voice.transform.SetParent(car.transform, false); voice.transform.localPosition = new Vector3(0f, 0.9f, 1.1f);
             var source = voice.AddComponent<AudioSource>(); source.outputAudioMixerGroup = Audio.AudioAssets.Group("SFX"); source.spatialBlend = 0.85f; source.rolloffMode = AudioRolloffMode.Logarithmic; source.minDistance = 7f; source.maxDistance = 260f;
             voice.AddComponent<Idukki.Audio.VehicleAudio>().Configure(car.GetComponent<VehicleController>(), car.GetComponent<VehicleInput>());
             var prefab = PrefabUtility.SaveAsPrefabAsset(car, gen + "/Vehicles/PF_Vehicle_Jeep_A.prefab"); Object.DestroyImmediate(car); return prefab;
+        }
+
+        const string AutoDir = "Assets/_Project/Art/Vehicles/Auto/";
+
+        /// <summary>
+        /// The auto rickshaw: three wheels (one steered at the front, two driven at the back), the driver in the middle behind a
+        /// handlebar, open sides. Built from the Blender model (Tools/blender/make_auto.py) and the Bajaj RE's figures (VehicleSpec.BajajRE).
+        /// It stands empty, engine off and brakes on, until somebody gets in.
+        /// </summary>
+        public static GameObject CreateAuto(string gen)
+        {
+            const float radius = 0.205f, ride = 0.40f, halfTrack = 0.575f, halfBase = 1.0f, travel = 0.12f;      // ride = body origin above the ground at rest
+            var mats = new Dictionary<string, Material>
+            {
+                ["Paint"] = MaterialLibrary.Plain("M_Auto_Paint", new Color(0.018f, 0.018f, 0.02f), 0.82f, 0.2f),
+                ["Yellow"] = MaterialLibrary.Plain("M_Auto_Yellow", new Color(0.93f, 0.76f, 0.28f), 0.7f, 0.1f),
+                ["Rubber"] = MaterialLibrary.Plain("M_Auto_Rubber", new Color(0.03f, 0.03f, 0.032f), 0.28f),
+                ["Rim"] = MaterialLibrary.Plain("M_Auto_Rim", new Color(0.62f, 0.62f, 0.60f), 0.5f, 0.3f),
+                ["Metal"] = MaterialLibrary.Plain("M_Auto_Chrome", new Color(0.82f, 0.82f, 0.84f), 0.9f, 1f),
+                ["Glass"] = MaterialLibrary.Glass("M_Auto_Glass", new Color(0.70f, 0.80f, 0.82f, 0.10f)),
+                ["Canvas"] = MaterialLibrary.Plain("M_Auto_Canvas", new Color(0.05f, 0.05f, 0.048f), 0.2f),
+                ["Seat"] = MaterialLibrary.Plain("M_Auto_Seat", new Color(0.13f, 0.09f, 0.065f), 0.34f),
+                ["Dark"] = MaterialLibrary.Plain("M_Auto_DarkTrim", new Color(0.035f, 0.035f, 0.038f), 0.38f, 0.3f),
+                ["Lights"] = MaterialLibrary.Plain("M_Auto_Headlight", new Color(0.92f, 0.93f, 0.90f), 0.95f, 0.1f, new Color(0.25f, 0.24f, 0.20f)),
+                ["Amber"] = MaterialLibrary.Plain("M_Auto_Indicator", new Color(0.95f, 0.50f, 0.05f), 0.85f),
+                ["RedLight"] = MaterialLibrary.Plain("M_Auto_TailLight", new Color(0.60f, 0.03f, 0.03f), 0.85f),
+                ["Plate"] = MaterialLibrary.Plain("M_Auto_Plate", new Color(0.92f, 0.80f, 0.20f), 0.4f),       // yellow plate: a hired vehicle
+                ["Dial"] = MaterialLibrary.Plain("M_Auto_Dial", new Color(0.86f, 0.86f, 0.82f), 0.45f),
+            };
+            (Mesh mesh, Material[] materials) Part(string file)
+            {
+                var model = MaterialLibrary.Load<GameObject>(AutoDir + file + ".fbx"); var src = model.GetComponentInChildren<MeshRenderer>().sharedMaterials; var result = new Material[src.Length];
+                for (int i = 0; i < src.Length; i++) result[i] = mats.TryGetValue(src[i] ? src[i].name : "", out var m) ? m : mats["Dark"];
+                return (model.GetComponentInChildren<MeshFilter>().sharedMesh, result);
+            }
+            var bodyPart = Part("SM_Vehicle_Auto_A_Body"); var wheelPart = Part("SM_Vehicle_Auto_A_Wheel"); var forkPart = Part("SM_Vehicle_Auto_A_Fork"); var barPart = Part("SM_Vehicle_Auto_A_Handlebar");
+            Debug.Log($"IDUKKI_AUTO body bounds {bodyPart.mesh.bounds.center} {bodyPart.mesh.bounds.size}, wheel {wheelPart.mesh.bounds.size}");
+            GameObject Show(string name, Transform parent, Vector3 at, (Mesh mesh, Material[] materials) part, float turn = 180f)
+            {
+                var go = new GameObject(name); go.transform.SetParent(parent, false); go.transform.localPosition = at; go.transform.localRotation = Quaternion.Euler(0f, turn, 0f);     // the model's nose points to -Z
+                go.AddComponent<MeshFilter>().sharedMesh = part.mesh; go.AddComponent<MeshRenderer>().sharedMaterials = part.materials; return go;
+            }
+
+            var car = new GameObject("PF_Vehicle_Auto_A"); var t = car.transform;
+            var rb = car.AddComponent<Rigidbody>(); rb.mass = 437f; rb.linearDamping = 0.03f; rb.angularDamping = 0.3f; rb.interpolation = RigidbodyInterpolation.Interpolate; rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+            Show("Body", t, new Vector3(0f, -ride, 0f), bodyPart);
+            void Collider(Vector3 centre, Vector3 size) { var c = car.AddComponent<BoxCollider>(); c.center = centre + Vector3.down * ride; c.size = size; }
+            Collider(new Vector3(0f, 0.64f, -0.10f), new Vector3(1.26f, 0.62f, 2.50f)); Collider(new Vector3(0f, 1.38f, -0.22f), new Vector3(1.22f, 0.56f, 2.05f));
+
+            Vector3[] at = { new Vector3(0f, 0f, halfBase), new Vector3(-halfTrack, 0f, -halfBase), new Vector3(halfTrack, 0f, -halfBase) }; string[] names = { "F", "RL", "RR" };
+            var colliders = new WheelCollider[3]; var visuals = new Transform[3];
+            for (int i = 0; i < 3; i++)
+            {
+                var wgo = new GameObject("WheelCollider_" + names[i]); wgo.transform.SetParent(t, false); wgo.transform.localPosition = at[i] + new Vector3(0f, radius - ride + travel * 0.5f, 0f);
+                var w = wgo.AddComponent<WheelCollider>(); w.radius = radius; w.mass = 10f; w.suspensionDistance = travel; w.forceAppPointDistance = 0.06f; w.wheelDampingRate = 0.3f;
+                w.suspensionSpring = new JointSpring { spring = 24000f, damper = 2100f, targetPosition = 0.5f };
+                var ff = w.forwardFriction; ff.extremumSlip = 0.35f; ff.extremumValue = 1f; ff.asymptoteSlip = 0.8f; ff.asymptoteValue = 0.65f; ff.stiffness = 1.25f; w.forwardFriction = ff;
+                var sf = w.sidewaysFriction; sf.extremumSlip = 0.22f; sf.extremumValue = 1f; sf.asymptoteSlip = 0.5f; sf.asymptoteValue = 0.72f; sf.stiffness = 1.3f; w.sidewaysFriction = sf;
+                var pivot = new GameObject("Wheel_" + names[i]).transform; pivot.SetParent(t, false); pivot.localPosition = at[i] + new Vector3(0f, radius - ride, 0f);
+                Show("Mesh", pivot, Vector3.zero, wheelPart, at[i].x < 0f ? 180f : 0f);       // hub faces outwards
+                colliders[i] = w; visuals[i] = pivot;
+            }
+            car.AddComponent<VehicleInput>().enabled = false;          // nobody at the controls
+            var controller = car.AddComponent<VehicleController>();
+            // Lock 42 degrees gives the published 2.88 m turning radius on a 2 m wheelbase. A three-wheeler tips before it slides, so the
+            // driver's lock is held to what 0.42 g of sideways acceleration allows at the speed it is doing.
+            controller.Configure(colliders, visuals, "BajajRE", new[] { 0 }, new[] { 1, 2 }, 450f, 42f, new Vector3(0f, -0.08f, -0.30f), 0.42f, 2f * halfBase, 16);
+            // The fork and mudguard turn with the front wheel; the handlebar turns with them, one for one, and carries the driver's hands.
+            var forkPivot = new GameObject("Fork"); forkPivot.transform.SetParent(t, false); forkPivot.transform.localPosition = new Vector3(0f, radius - ride, halfBase);
+            Show("Mesh", forkPivot.transform, Vector3.zero, forkPart); forkPivot.AddComponent<SteeringWheel>().ConfigureHandlebar(controller, Vector3.zero);
+            var barPivot = new GameObject("Handlebar"); barPivot.transform.SetParent(t, false); barPivot.transform.localPosition = new Vector3(0f, 1.02f - ride, 0.56f);
+            Show("Mesh", barPivot.transform, Vector3.zero, barPart); var bar = barPivot.AddComponent<SteeringWheel>(); bar.ConfigureHandlebar(controller, new Vector3(0.345f, 0.06f, -0.19f));       // the wrist: a palm's length behind the middle of the grip
+            // The driver sits in the middle and can step out either side.
+            // The driver sits well forward on the bench, close to the bars, as auto drivers do: arms bent, not stretched.
+            car.AddComponent<VehicleCabin>().Configure(new Vector3(0f, 0.30f, 0.08f), new Vector3(0f, -0.16f, 0.08f), new Vector3(0f, 0.83f, 0.12f), 1.0f, 5.6f, 1.15f, bar);
+            // One sound source at the engine, under the back seat: a single cylinder.
+            var voice = new GameObject("Sound"); voice.transform.SetParent(t, false); voice.transform.localPosition = new Vector3(0f, 0.2f, -1.0f);
+            var source = voice.AddComponent<AudioSource>(); source.outputAudioMixerGroup = Audio.AudioAssets.Group("SFX"); source.spatialBlend = 0.85f; source.rolloffMode = AudioRolloffMode.Logarithmic; source.minDistance = 5f; source.maxDistance = 200f;
+            voice.AddComponent<Idukki.Audio.VehicleAudio>().Configure(controller, car.GetComponent<VehicleInput>(), 1);
+            var prefab = PrefabUtility.SaveAsPrefabAsset(car, gen + "/Vehicles/PF_Vehicle_Auto_A.prefab"); Object.DestroyImmediate(car); return prefab;
         }
     }
 }

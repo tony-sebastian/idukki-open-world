@@ -84,7 +84,7 @@ grep -E "error CS|IDUKKI_" import.log shot.log linux.log player.log win.log
 # art (only when the source scripts change)
 python3 Tools/assets/fetch_polyhaven.py --manifest Tools/assets/polyhaven.json
 python3 Tools/assets/make_foliage_textures.py <LeafSet022 dir> <Foliage008 dir> <Foliage001 dir> Game/Assets/_Project/Art/Vegetation/Textures
-/opt/blender-4.1.1-linux-x64/blender -b -P Tools/blender/make_trees.py     # and make_jeep.py
+/opt/blender-4.1.1-linux-x64/blender -b -P Tools/blender/make_trees.py     # and make_jeep.py, make_auto.py -- <out> [preview.png]
 # people need Blender 4.2 LTS with the MPFB2 extension (docs/CHARACTERS.md)
 blender-4.2 -b --python Tools/blender/make_human.py -- <mpfb user dir> <out dir>    # and make_human_anims.py
 ```
@@ -135,7 +135,7 @@ Four kinds, all run by GitHub between the world import and the build; one failur
   meant to alter the look, run `PreviewCapture.ApprovePictures`, look at the pictures, and commit them with the change.
 - Play tests (`Tests/Play`, PlayMode): the real scene running, driven through the real keyboard path: the jeep rests,
   drives, changes gear, steers, stops; Esc pauses; a fall hurts; ordinary driving does not; getting out, walking,
-  running and getting back in; the body's proportions and the driver's seat and hands. The world is not drawn and
+  running and getting back in; the body's proportions and the driver's seat and hands; taking the auto rickshaw. The world is not drawn and
   time steps 1/50 s per frame, so they give the same result on any machine.
 When you add a rule, add its test in the same change. When a bug is found by eye, first write the test that would have
 caught it. A feature the player can do (get out, sound the horn, open the map) gets a play test.
@@ -241,7 +241,11 @@ roads lift each other in turn: it runs away. A rule that is known not to hold ye
 - HUD: per frame, change only transforms (`translate`, `rotate`, `scale`), opacity and texts that actually changed;
   never sizes or positions, which force a layout. The minimap picture is baked by `MapBaker` from the world data, so a
   new kind of thing in the world (a path, a bus stop) is added to the map there.
-- Vehicles: each is a `VehicleSpec` of published figures (`docs/VEHICLES.md`); see the physics rules above.
+- Vehicles: each is a `VehicleSpec` of published figures (`docs/VEHICLES.md`); see the physics rules above. A new vehicle
+  is a Blender script, a spec, a factory method and a `VehicleCabin` (seat, eyes, door side, steering): nothing else in the
+  game may assume which vehicle the player is in (ask `PlayerSession.Vehicle`). Never look a vehicle up with
+  `FindFirstObjectByType<VehicleController>()`: there are many. Small wheels need `_wheelSubsteps`; a three-wheeler needs
+  `_steerWithinG` or keyboard steering tips it over. An empty vehicle sleeps: wake its body when the driver pulls away.
 - People: read `docs/CHARACTERS.md` before touching a character. MakeHuman base through MPFB2 in Blender 4.2 (not 4.1),
   CMU motion capture, Unity Humanoid. A rigged figure can look perfect at rest and be torn apart when animated, so the
   build script asserts the bones are inside the body and `CharacterTests` measures the animated skin against the

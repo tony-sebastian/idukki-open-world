@@ -20,7 +20,9 @@ What the owner has asked for and is not built yet, in the order it will be done.
 7a. Jeep speed: built from the Mahindra Major's published figures (`docs/VEHICLES.md`). To confirm with the owner: that
    the Major is the jeep he means, and how it feels. Low range, fifth-gear ratio and a measured 0-60 time are unknowns.
 7. Driving physics and sound, researched: suspension, tyres, gears, engine braking, weight transfer, engine and tyre audio.
-8. Auto rickshaws (drivable) and an auto stand at every town junction.
+8. Auto rickshaws are built (see changelog): drivable, one near the start, stands of three at the four busiest junctions.
+   Still to do: its own horn and a sound checked by ear, the hand gear change, passengers and fares, drivers waiting at
+   the stands, a stand at every named town once the towns are built, the colour scheme confirmed by the owner, dents and dirt.
 9. Town junctions that differ from place to place: tea shop, stationery shop, barber, bakery, signboards. Places named by
    the owner (decision 0003): Perinjamkutty, Bethel, Melechinnar, Manjappara, Panickankudy, Mullarikudy, Parathodu,
    Murickassery. Sources: the owner's photos, Mapillary, Wikimedia Commons. Google imagery is never downloaded or copied.

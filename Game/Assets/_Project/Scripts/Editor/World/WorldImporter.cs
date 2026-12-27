@@ -214,6 +214,7 @@ namespace Idukki.Editor.World
             (Vector3 pos, Vector3 dir) spawn = FindSpawn(roads, hamlet);
             var jeep = (GameObject)PrefabUtility.InstantiatePrefab(VehicleFactory.CreateJeep(Gen));
             jeep.transform.SetPositionAndRotation(spawn.pos + Vector3.up * 0.75f, Quaternion.LookRotation(spawn.dir, Vector3.up));
+            int autos = ParkAutos(roads, junctions, spawn.pos, spawn.dir);
             var cam = new GameObject("Main Camera") { tag = "MainCamera" }; var camera = cam.AddComponent<Camera>(); camera.farClipPlane = 14000f; camera.nearClipPlane = 0.3f; camera.fieldOfView = 58f;
             var camData = cam.AddComponent<UniversalAdditionalCameraData>(); camData.renderPostProcessing = true; camData.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing; camData.antialiasingQuality = AntialiasingQuality.High;
             cam.AddComponent<AudioListener>(); cam.transform.position = jeep.transform.position - jeep.transform.forward * 7.5f + Vector3.up * 2.8f; cam.transform.LookAt(jeep.transform.position + Vector3.up);
@@ -228,7 +229,7 @@ namespace Idukki.Editor.World
             var session = player.AddComponent<Idukki.Player.PlayerSession>(); session.Configure(jeep.GetComponent<VehicleController>(), follow, footCamera);
             // The body everyone sees: seated at the wheel to begin with (posed here so that edit-mode previews show a driver).
             var person = (GameObject)PrefabUtility.InstantiatePrefab(CharacterFactory.CreateHuman(Gen, out CharacterFactory.Gait gait)); person.name = "Player Body";
-            person.transform.SetPositionAndRotation(jeep.transform.TransformPoint(Idukki.Player.PlayerBody.SeatInVehicle), jeep.transform.rotation); CharacterFactory.Pose(person, "Drive");
+            person.transform.SetPositionAndRotation(jeep.transform.TransformPoint(jeep.GetComponent<VehicleCabin>().BodySeat), jeep.transform.rotation); CharacterFactory.Pose(person, "Drive");
             person.AddComponent<Idukki.Player.PlayerBody>().Configure(session, walker, follow, footCamera, gait.Walk, gait.Run);
             UI.UiAssets.AddScreen<Hud>("HUD", "Assets/_Project/UI/Hud/Hud.uxml", 0).Configure(session, health, map, new Vector2(data.sizeX, data.sizeZ), data.minHeight);
             UI.UiAssets.AddScreen<PauseMenu>("Menu", "Assets/_Project/UI/Menu/PauseMenu.uxml", 10);
@@ -428,6 +429,73 @@ namespace Idukki.Editor.World
         }
 
         /// <summary>Start on the widest road, a short walk from the hamlet centre, facing it.</summary>
+        /// <summary>
+        /// Auto rickshaws: one a few steps up the road from where the player starts, and a stand of three at each of the busiest
+        /// junctions, parked nose to tail at the edge of the carriageway on the left, facing the junction, as they wait in any Kerala town.
+        /// </summary>
+        static int ParkAutos(List<Run> roads, List<Junction> junctions, Vector3 spawn, Vector3 spawnDir)
+        {
+            GameObject prefab = VehicleFactory.CreateAuto(Gen); Transform root = new GameObject("Auto Stands").transform; int parked = 0;
+            // A point a given distance along a road from one of its points, if the road runs that far on open ground.
+            bool Along(Run r, int from, int step, float metres, out Vector2 p, out float h, out Vector2 dir)
+            {
+                float left = metres;
+                for (int i = from; i + step >= 1 && i + step < r.Count - 1; i += step)
+                {
+                    float seg = Vector2.Distance(r.P[i], r.P[i + step]);
+                    if (seg >= left) { float t = left / seg; p = Vector2.Lerp(r.P[i], r.P[i + step], t); h = Mathf.Lerp(r.H[i], r.H[i + step], t); dir = (r.P[i + step] - r.P[i]).normalized; return r.Inside[i] && r.Inside[i + step]; }
+                    left -= seg;
+                }
+                p = default; h = 0f; dir = default; return false;
+            }
+            void Park(Transform parent, string name, Vector2 p, float h, Vector2 heading, float roadWidth)
+            {
+                Vector2 kerb = new Vector2(-heading.y, heading.x) * Mathf.Max(0.9f, roadWidth * 0.5f - 0.85f);         // to the left of the way it faces
+                var auto = (GameObject)PrefabUtility.InstantiatePrefab(prefab); auto.name = name; auto.transform.SetParent(parent, true);
+                auto.transform.SetPositionAndRotation(new Vector3(p.x + kerb.x, h + 0.47f, p.y + kerb.y), Quaternion.LookRotation(new Vector3(heading.x, 0f, heading.y), Vector3.up)); parked++;
+            }
+            (Run run, int index) Nearest(Vector2 p, float within)
+            {
+                Run best = null; int at = -1; float bestScore = float.MaxValue;
+                foreach (Run r in roads)
+                {
+                    if (r.Way.bridge || r.Way.width < 4.5f) continue;
+                    for (int i = 2; i < r.Count - 2; i++) { float d = Vector2.Distance(r.P[i], p); if (d > within) continue; float score = d - r.Way.width * 3f; if (score < bestScore) { bestScore = score; best = r; at = i; } }
+                }
+                return (best, at);
+            }
+            // Beside the start: ten metres ahead of the jeep, so the first thing a player can do is walk over and take it.
+            var here = Nearest(new Vector2(spawn.x, spawn.z), 6f);
+            if (here.run != null)
+            {
+                Vector2 ahead = new Vector2(spawnDir.x, spawnDir.z); int step = Vector2.Dot(here.run.P[here.index + 1] - here.run.P[here.index], ahead) >= 0f ? 1 : -1;
+                if (Along(here.run, here.index, step, 14f, out Vector2 p, out float h, out Vector2 dir)) Park(root, "Auto (start)", p, h, dir, here.run.Way.width);
+            }
+            // Stands: widest junctions first, well apart, away from the start.
+            var chosen = new List<Vector2>(); var order = new List<Junction>(junctions); order.Sort((a, b) => b.Width.CompareTo(a.Width));
+            foreach (Junction j in order)
+            {
+                if (chosen.Count >= 4) break;
+                if (Vector2.Distance(j.P, new Vector2(spawn.x, spawn.z)) < 120f) continue;
+                bool crowded = false; foreach (Vector2 c in chosen) if (Vector2.Distance(c, j.P) < 300f) crowded = true;
+                if (crowded) continue;
+                var near = Nearest(j.P, j.Width * 0.9f); if (near.run == null) continue;
+                foreach (int step in new[] { 1, -1 })
+                {
+                    var spots = new List<(Vector2 p, float h, Vector2 dir)>();
+                    for (int k = 0; k < 3; k++) if (Along(near.run, near.index, step, j.Width * 0.6f + 6f + k * 3.5f, out Vector2 p, out float h, out Vector2 dir)) spots.Add((p, h, dir));
+                    if (spots.Count < 3) continue;
+                    bool clear = true; foreach (var s in spots) foreach (Junction other in junctions) if (!other.P.Equals(j.P) && Vector2.Distance(other.P, s.p) < other.Width + 3f) clear = false;
+                    if (!clear) continue;
+                    Transform stand = new GameObject("Stand " + (chosen.Count + 1)).transform; stand.SetParent(root, false); stand.position = new Vector3(j.P.x, j.H, j.P.y);
+                    for (int k = 0; k < 3; k++) Park(stand, "Auto " + (k + 1), spots[k].p, spots[k].h, -spots[k].dir, near.run.Way.width);
+                    chosen.Add(j.P); break;
+                }
+            }
+            Debug.Log($"IDUKKI_AUTOS {parked} parked, {chosen.Count} stands");
+            return parked;
+        }
+
         static (Vector3, Vector3) FindSpawn(List<Run> roads, Vector2 hamlet)
         {
             float best = float.MaxValue; Vector3 pos = new Vector3(hamlet.x, 0, hamlet.y), dir = Vector3.forward;

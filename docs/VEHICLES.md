@@ -24,3 +24,48 @@ is tuned "by feel" except where a figure could not be found, and those are marke
 What the model gives on a level road, full throttle (`VehicleSpec.FullThrottleRun`, checked by `VehicleSpecTests`): top speed
 between 100 and 124 km/h and 0-60 km/h between 7 and 15 seconds. No published acceleration time was found, so that bound is a
 plausibility check, not a match to a measured figure.
+
+## Bajaj RE (petrol) auto rickshaw
+
+The three-wheeled taxi that waits at every junction. One steered wheel at the front, two driven wheels at the back, the driver
+in the middle behind a handlebar, open sides. Figures in `VehicleSpec.BajajRE`; model built by `Tools/blender/make_auto.py`.
+
+| Figure | Value | Source |
+|---|---|---|
+| Engine | 236.2 cc, single cylinder, four stroke | bajajauto.com, Bajaj RE specifications |
+| Power | 7.6 kW (10.2 hp) | bajajauto.com (7.6 kW); trucksbuses.com gives 10.2 hp at 4500 rpm, the only rpm found |
+| Torque | 19.2 Nm at 3250 rpm | trucks.tractorjunction.com, trucksbuses.com |
+| Kerb weight, gross weight | 362 kg, 672 kg | bajajauto.com |
+| Gearbox | 4 forward, 1 reverse | trucks.cardekho.com |
+| Length, width, height | 2635, 1300, 1700 mm | bajajauto.com |
+| Wheelbase, ground clearance | 2000 mm, 170 mm | bajajauto.com |
+| Minimum turning radius | 2.88 m | trucks.tractorjunction.com |
+| Top speed, gradeability | 65 km/h, 20% | trucks.tractorjunction.com |
+| Gear ratios and final drive | 5.10, 2.90, 1.80, 1.26; reverse 5.60; final 4.60 | **assumed**: not published. Chosen so top gear gives 65 km/h at about 5000 rpm and first gear climbs 20% at gross weight |
+| Tyres | 4.00-8, radius 0.205 m | **assumed**: the usual size for this class |
+| Rear track | 1.15 m | **assumed** from the 1.30 m overall width |
+| Idle, rev limit | 1300, 5300 rpm | **assumed** |
+| Drag area, rolling resistance, driveline efficiency | 1.05 m2, 0.020, 0.85 | **estimated** |
+| Torque curve away from the two published points | see `VehicleSpec` | **shaped** to pass through 19.2 Nm at 3250 rpm and 7.6 kW at 4500 rpm |
+
+Steering lock is 42 degrees, which gives the published turning radius on the 2 m wheelbase. A three-wheeler tips over before
+it slides, and keys are either down or up, so the driver's lock is limited to what 0.42 g of sideways acceleration allows at
+the speed it is doing (`VehicleController._steerWithinG`): full lock in a yard, a few degrees at 50 km/h. The centre of mass
+is set lower than the real vehicle's for the same reason. Both are choices made for play, not measurements.
+
+Colours: black body, cream-yellow band along the top of the metal body, black canvas hood, as autos commonly look in Kerala.
+A rule text was found that prescribes exactly this ("the hood ... painted in cream yellow and the rest of the body in black",
+with a 75 mm cream-yellow band where the hood is removable) but the page did not say which state's rules it was from, so
+the scheme is **to be confirmed by the owner**. The number plate is yellow, as for any hired vehicle.
+
+What the model gives on a level road at full throttle (`VehicleSpecTests`): top speed between 60 and 71 km/h.
+
+Not modelled: the real machine's sequential hand gear change on the left grip and its kick/pull start, passengers, the fare
+meter, the horn's own sound (it uses the jeep's), and the lean of the body on its suspension is only what the physics gives.
+
+## Getting into vehicles
+
+Every vehicle carries a `VehicleCabin`: where the driver sits, where the driver's eyes are, which side the driver steps out
+on, what the hands hold (`SteeringWheel`, which also serves as a handlebar), and how far back the outside camera stands.
+`PlayerSession` takes whichever vehicle has a door within reach (`F`), and everything else (cameras, body, hands, sound, HUD)
+follows the vehicle the player is in. A vehicle with nobody in it has its engine off and its brakes on.

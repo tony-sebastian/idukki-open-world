@@ -53,6 +53,13 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
   right-hand seat holding the rim at nine and three, the hands go round with small steering corrections, and from the
   driver's own eyes the arms are on the wheel. How it is made, and the eleven mistakes that spoil such a figure,
   are in `docs/CHARACTERS.md`.
+- Auto rickshaws. A three-wheeler built from the Bajaj RE's published figures (236 cc, 7.6 kW, 362 kg, 65 km/h; sources and
+  every assumed number in `docs/VEHICLES.md`) and modelled in Blender: black body with the cream-yellow band, canvas hood,
+  one steered wheel at the front, the driver in the middle behind a handlebar that turns with the wheel. One is parked a
+  few steps up the road from the start and three wait at each of the four busiest junctions (13 in all).
+- Any vehicle can be taken: walk up to its side and press `F`. The camera, the driver's body and hands, the sound, the
+  speedometer and the gears all follow the vehicle the player is in; the one left behind stands with its engine off and its
+  brakes on. Each vehicle describes its own cabin (`VehicleCabin`: seat, eyes, door side, what the hands hold).
 - Character tests: in every animation the skin must stay on the skeleton and inside its culling box, and the figure
   must stay a person's size; play tests check the walking body's proportions and the driver's seat and hands.
 - `-idukki-shot` also saves the driver seen through the windscreen and the player face on.
@@ -118,6 +125,10 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
   Unity Personal with the account's sign-in (secrets `UNITY_EMAIL`, `UNITY_PASSWORD`); no licence file is needed.
 
 ### Fixed
+- A vehicle that had stood for a while did not move for seconds after the driver pulled away: its body had gone to sleep
+  and torque at the wheels does not wake it. Found by the auto rickshaw's play test.
+- Small, light wheels locked and spun at random above 20 km/h and braked the vehicle to a stop (too few wheel-physics steps
+  at speed). Each vehicle can now ask for more (`VehicleController._wheelSubsteps`).
 - Driving input is sampled once per frame and held, instead of being read inside the physics step where the editor
   could return nothing. Found by the first play test.
 - Saved key bindings now survive a restart (they were stored against ids that change every run). Found by a test.

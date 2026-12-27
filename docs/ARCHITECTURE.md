@@ -9,7 +9,7 @@ World data is engine-neutral on purpose: another engine can read the same height
 
 ## Unity project (`Game/`)
 - `Assets/_Project/Scripts/Runtime` (assembly `Idukki.Runtime`): game code, by feature folder
-  - `Vehicles/` `VehicleSpec` (the real vehicle's figures), `VehicleController` (physics driven by the spec), `VehicleInput` (what the driver is asking for), `SteeringWheel` (the wheel in the cabin)
+  - `Vehicles/` `VehicleSpec` (the real vehicle's figures), `VehicleController` (physics driven by the spec), `VehicleInput` (what the driver is asking for), `SteeringWheel` (the wheel or handlebar the driver holds, and where the hands go on it), `VehicleCabin` (where a person fits in this vehicle: seat, eyes, door side, steering)
   - `Player/` `PlayerSession` (at the wheel or on foot: getting in and out, who has the cameras and controls, where to come round), `PlayerWalker` (walking, running, jumping, falling), `PlayerHealth` (impact and fall damage, recovery, knock-out), `PlayerBody` (the visible person: in step with the ground on foot, seated with hands on the wheel when driving)
   - `Controls/` `GameControls` (every input action, defined once; keyboard keys can be rebound and are saved; the only class that names devices)
   - `Core/` `GameSettings` (saved player choices: mouse, volumes), `GameState` (is a menu open)

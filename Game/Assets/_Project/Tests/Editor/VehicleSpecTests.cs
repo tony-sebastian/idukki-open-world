@@ -9,6 +9,17 @@ namespace Idukki.Tests
     {
         static readonly VehicleSpec Jeep = VehicleSpec.MahindraMajor();
 
+        [Test] public void TheAutoRickshawMatchesItsPublishedFigures()      // Bajaj RE petrol: 7.6 kW, 19.2 Nm, 65 km/h, climbs 1 in 5 fully loaded
+        {
+            VehicleSpec auto = VehicleSpec.BajajRE();
+            Assert.AreEqual(7.6f, auto.TorqueAt(4500f) * 4500f * 2f * Mathf.PI / 60f / 1000f, 0.1f, "power at 4500 rpm, kW");
+            Assert.AreEqual(19.2f, auto.TorqueAt(3250f), 0.01f, "peak torque, Nm");
+            (float top, float _) = auto.FullThrottleRun(150f); Assert.That(top, Is.InRange(60f, 71f), "top speed, km/h");
+            const float loaded = 672f; float push = auto.TorqueAt(3250f) * auto.GearRatios[0] * auto.FinalDrive * auto.DrivelineEfficiency / auto.TyreRadius;
+            Assert.Greater(push, loaded * 9.81f * (0.196f + auto.RollingResistance), "first gear climbs the published 20% gradient at gross weight");
+            Assert.AreSame(typeof(VehicleSpec), VehicleSpec.ByModel("BajajRE").GetType()); Assert.AreEqual(auto.Name, VehicleSpec.ByModel("BajajRE").Name);
+        }
+
         [Test] public void PeakPowerMatchesThePublishedFigure()        // 63 hp at 3200 rpm
         {
             float kilowatts = Jeep.TorqueAt(3200f) * 3200f * 2f * Mathf.PI / 60f / 1000f;
