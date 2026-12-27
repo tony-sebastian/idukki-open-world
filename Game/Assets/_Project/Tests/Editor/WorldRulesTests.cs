@@ -324,6 +324,7 @@ namespace Idukki.Tests
             Assert.IsNotNull(Object.FindFirstObjectByType<Idukki.UI.PauseMenu>(), "pause menu"); Assert.IsNotNull(Object.FindFirstObjectByType<Idukki.Player.PlayerHealth>(), "player health"); Assert.IsNotNull(Object.FindFirstObjectByType<Idukki.Player.PlayerSession>(), "player");
             Assert.IsNotNull(Object.FindFirstObjectByType<Idukki.Audio.GameAudio>(), "game audio");
             var voice = Object.FindFirstObjectByType<Idukki.Audio.VehicleAudio>(); Assert.IsNotNull(voice, "vehicle sound"); Assert.IsNotNull(voice.GetComponent<AudioSource>().outputAudioMixerGroup, "vehicle sound is routed to a mixer group");
+            Assert.IsTrue(System.Array.Exists(Object.FindObjectsByType<Idukki.Audio.VehicleAudio>(FindObjectsSortMode.None), a => a.Bank), "the jeep has its recorded sounds");
             foreach (var doc in Object.FindObjectsByType<UnityEngine.UIElements.UIDocument>(FindObjectsSortMode.None)) { Assert.IsNotNull(doc.panelSettings, doc.name + " panel"); Assert.IsNotNull(doc.visualTreeAsset, doc.name + " layout"); }
         }
     }

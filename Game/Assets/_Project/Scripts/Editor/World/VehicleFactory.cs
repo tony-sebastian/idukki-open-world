@@ -154,10 +154,10 @@ namespace Idukki.Editor.World
             AddDial(t, new Vector3(0.36f, 0.615f, 0.455f), new Vector3(0f, 0.28f, -1f), 0.044f, true, car.GetComponent<VehicleController>(), 120f, mats["Plate"], mats["Dark"], mats["RedLight"]);
             // Right-hand drive: seat, eyes and door on the right.
             car.AddComponent<VehicleCabin>().Configure(new Vector3(0.36f, 0.2f, -0.2f), new Vector3(0.36f, -0.11f, -0.22f), new Vector3(0.36f, 0.88f, -0.22f), 1.45f, 7.5f, 1.3f, wheelInHand);
-            // One sound source at the engine; the sound itself is generated (Audio/VehicleSoundSynth).
+            // One sound source at the engine; recordings mixed by engine speed (Audio/VehicleSoundSampler).
             var voice = new GameObject("Sound"); voice.transform.SetParent(car.transform, false); voice.transform.localPosition = new Vector3(0f, 0.9f, 1.1f);
             var source = voice.AddComponent<AudioSource>(); source.outputAudioMixerGroup = Audio.AudioAssets.Group("SFX"); source.spatialBlend = 0.85f; source.rolloffMode = AudioRolloffMode.Logarithmic; source.minDistance = 7f; source.maxDistance = 260f;
-            voice.AddComponent<Idukki.Audio.VehicleAudio>().Configure(car.GetComponent<VehicleController>(), car.GetComponent<VehicleInput>());
+            voice.AddComponent<Idukki.Audio.VehicleAudio>().Configure(car.GetComponent<VehicleController>(), car.GetComponent<VehicleInput>(), 4, Audio.AudioAssets.JeepSounds());
             var prefab = PrefabUtility.SaveAsPrefabAsset(car, gen + "/Vehicles/PF_Vehicle_Jeep_A.prefab"); Object.DestroyImmediate(car); return prefab;
         }
 

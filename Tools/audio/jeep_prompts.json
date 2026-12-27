@@ -1,0 +1,12 @@
+[
+ {"name": "moss_jeep_idle", "seconds": 15, "prompt": "An old four-cylinder diesel jeep idling steadily while parked. Slow, heavy, clattering diesel knock with a deep exhaust and a light rattle of loose metal. Close recording, constant engine speed, no other sounds.", "seed": 0},
+ {"name": "moss_jeep_start", "seconds": 8, "prompt": "The starter motor of an old diesel jeep cranks for a second, the engine catches with a shudder and roar, then settles into a slow clattering idle. Close recording outdoors.", "seed": 0},
+ {"name": "moss_jeep_hill", "seconds": 15, "prompt": "An old diesel jeep climbing a steep hill in low gear at full throttle. Loud, deep, hammering diesel roar under heavy load, steady pitch, body rattling. Close recording.", "seed": 0},
+ {"name": "j_medium", "seconds": 20, "seed": 1, "prompt": "Under the bonnet of an old four-cylinder diesel off-road vehicle revving at a constant 2000 rpm. Rapid, even diesel clatter, much faster than idle, with a droning exhaust hum. Close recording, constant pitch, no other sounds."},
+ {"name": "j_overrun", "seconds": 15, "seed": 2, "prompt": "An old diesel jeep rolling downhill in second gear with the accelerator released. The engine holds the vehicle back with a soft hollow burbling exhaust and a whining gearbox, constant speed. Close recording."},
+ {"name": "j_tyres", "seconds": 20, "seed": 3, "prompt": "Rubber tyres of a vehicle rolling fast on a rough asphalt road, steady low roar and hiss of tread, recorded close to the wheel. No engine sound, no wind, no other traffic."},
+ {"name": "j_rattle", "seconds": 15, "seed": 4, "prompt": "Loose metal panels, chains and a tailgate rattling and shaking on an old off-road vehicle driving over a very bumpy dirt track. Constant metallic rattling and creaking, no engine sound."},
+ {"name": "j_clunk", "seconds": 6, "seed": 5, "prompt": "A long metal gear lever of an old jeep is pushed firmly into gear, a single solid mechanical clunk, three times with a pause between each. Close recording inside a quiet cabin, no engine sound."},
+ {"name": "j_stop", "seconds": 6, "seed": 6, "prompt": "An old diesel engine idles for two seconds, then is switched off. It shudders, knocks a few last times and stops, followed by silence. Close recording."},
+ {"name": "j_horn", "seconds": 6, "seed": 7, "prompt": "An old jeep's electric car horn. One short beep, a pause, then one long steady honk. Loud, slightly hoarse single tone, close recording outdoors, no engine sound."}
+]

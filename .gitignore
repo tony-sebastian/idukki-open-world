@@ -19,6 +19,7 @@
 /Game/Assets/_Project/Scenes/Perinjamkutty.unity.meta
 # Build output and previews
 /Builds/
+/Game/Builds/Previews/*.wav
 # Downloaded source rasters (re-downloadable, large)
 /WorldData/**/source/*.tif
 # OS / tools

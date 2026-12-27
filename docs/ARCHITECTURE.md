@@ -15,7 +15,7 @@ World data is engine-neutral on purpose: another engine can read the same height
   - `Player/` `PlayerSession` (at the wheel or on foot: getting in and out, who has the cameras and controls, where to come round), `PlayerWalker` (walking, running, jumping, falling), `PlayerHealth` (impact and fall damage, recovery, knock-out), `PlayerBody` (the visible person: in step with the ground on foot, seated with hands on the wheel when driving)
   - `Controls/` `GameControls` (every input action, defined once; keyboard keys can be rebound and are saved; the only class that names devices)
   - `Core/` `GameSettings` (saved player choices: mouse, volumes), `GameState` (is a menu open)
-  - `Audio/` `VehicleSoundSynth` (engine, tyres, wind, horn generated sample by sample), `VehicleAudio` (plays it from a vehicle), `GameAudio` (mixer groups and volume sliders)
+  - `Audio/` `VehicleVoice` (what a vehicle sounds like), made by `VehicleSoundSampler` (recorded loops from a `VehicleSoundBank`: the jeep) or `VehicleSoundSynth` (generated: the auto), `VehicleAudio` (plays it from a vehicle), `GameAudio` (mixer groups and volume sliders)
   - `Cameras/` `FollowCamera` (third-person chase and first-person driver views), `OnFootCamera` (first person on foot)
   - `World/` `WorldPlace` (named real locations), `Ground` (height of the ground when several terrains are
     loaded), `EnvironmentLighting` (owns the scene's sky light), `RoadSamples` (every road's centre line as built,

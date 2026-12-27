@@ -311,9 +311,11 @@ Look at junctions after any change to roads: `Idukki > Build > Capture Junctions
   (`make_human_anims.py`), never by Unity, every clip turned to face forward, and look at the four `player_*.png`
   pictures from the real player.
 - Sound: every source plays into a group of `Audio/GameMixer.mixer` (Music, SFX, Ambience, Voice, UI); sliders move
-  groups. Vehicle sound is generated (`Audio/VehicleSoundSynth`, no Unity types): tune it with numbers first (render with
-  `AudioAssets.RenderVehiclePreview`, measure level and spectrum), keep peaks under -3 dBFS, then send the WAV to the
-  owner, because the agent cannot hear. The workspace has no sound card, so the player itself is silent there.
+  groups. The jeep plays recorded steady loops (`Audio/VehicleSoundSampler`); vehicles without a sound bank
+  are generated (`Audio/VehicleSoundSynth`). New effects are made from descriptions with `Tools/audio/moss_sfx.py`: read "Vehicle
+  recordings" and "Sound effects from descriptions" in `docs/standards/AUDIO.md` first. Render with `AudioAssets.RenderVehiclePreview`,
+  measure level and spectrum, keep peaks under -3 dBFS, then send the owner an MP3 (not HTML, not a zip): the agent cannot
+  hear. The workspace has no sound card, so the player itself is silent there.
 - Other people: `People/Person` (stands, walks a beat, attends to the player), `People/Talk` (speak with `E`, subtitle on
   the HUD), `People/Lines` (what each kind of person says: Malayalam in Latin letters plus English, to be corrected by the
   owner, never machine-translated silently). `PeopleFactory` places them and dyes their clothes. Place people with their
@@ -345,7 +347,7 @@ Look at junctions after any change to roads: `Idukki > Build > Capture Junctions
 - Google Maps and Street View are a visual reference only. Nothing is extracted, measured or stored from them.
 - Build detailed from the start: do not ship a crude version of a feature and call it done.
 
-- Decision 0004: game UI is UI Toolkit; settings apply and save at once; vehicle sound is generated in code.
+- Decision 0004: game UI is UI Toolkit; settings apply and save at once; vehicle sound is generated in code (replaced for the jeep by recordings: decision 0006).
 - Decision 0003: a failed test stops the GitHub build; steering wheels are on the right; town names are spelled as in
   `docs/decisions/0003-tests-steering-places.md` (the owner dictates by voice, so never trust a transcript's spelling).
 

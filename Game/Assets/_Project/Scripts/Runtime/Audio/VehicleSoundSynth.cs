@@ -3,21 +3,14 @@ using System;
 namespace Idukki.Audio
 {
     /// <summary>
-    /// A vehicle's sound made from nothing but arithmetic: a four-cylinder diesel (one combustion pulse per firing, ringing through the
+    /// A vehicle's sound made from nothing but arithmetic: the engine (one combustion pulse per firing, ringing through the
     /// block and exhaust), tyres on the road, wind, tyre squeal and a two-tone horn. No Unity types, so it runs on the audio thread, in
-    /// tests and in the offline preview renderer alike. Set the targets from the game; call <see cref="Next"/> once per sample.
+    /// tests and in the offline preview renderer alike. Used for vehicles that have no recorded sounds (<see cref="VehicleSoundBank"/>).
     /// </summary>
-    public sealed class VehicleSoundSynth
+    public sealed class VehicleSoundSynth : VehicleVoice
     {
-        // Targets, written by the game thread and read by the audio thread. Plain floats: a torn read is impossible and a late one is inaudible.
-        public volatile float Rpm = 800f;          // engine speed
-        public volatile float Load;                // 0 = pedal up, 1 = full throttle
-        public volatile float SpeedKmh;            // road speed
-        public volatile float Slip;                // 0..1 tyre slide
-        public volatile bool Horn;
-
         readonly float _dt; readonly int _cylinders; uint _noise = 0x9E3779B9u;
-        float _rpm = 800f, _load, _speed, _slip, _horn;
+        float _rpm = 800f, _load, _speed, _slip, _horn, _running = 1f;
         double _cycle;                               // position in the four-stroke cycle, 0..1 = two crank turns
         int _nextCylinder; float _pulse, _pulseDecay, _burst, _burstDecay;
         readonly float[] _cylinderGain, _cylinderLate;
@@ -40,8 +33,7 @@ namespace Idukki.Audio
 
         float Noise() { _noise ^= _noise << 13; _noise ^= _noise >> 17; _noise ^= _noise << 5; return (_noise & 0xFFFFFF) / 8388608f - 1f; }
 
-        /// <summary>The next mono sample, roughly within -1..1 (soft-limited).</summary>
-        public float Next()
+        public override float Next()
         {
             // Follow the targets smoothly: an engine has inertia, and stepping a filter clicks.
             _rpm += (Rpm - _rpm) * (1f - (float)Math.Exp(-_dt * 14f)); _load += (Load - _load) * (1f - (float)Math.Exp(-_dt * 18f));
@@ -80,6 +72,7 @@ namespace Idukki.Audio
             float tyres = _tyre.Run(white, 160f + 620f * v, 1.1f) * 0.20f * (float)Math.Pow(v, 1.3f) + _rumble.Low(white, 70f) * 0.40f * v;
             float wind = _wind.Run(Noise(), 300f + 500f * v, 0.7f) * 0.24f * v * v;
             float squeal = _squeal.Run(Noise(), 1050f + 380f * _slip, 14f) * 0.05f * _slip * _slip * Clamp01(_speed / 15f);
+            _running += ((EngineOn ? 1f : 0f) - _running) * (1f - (float)Math.Exp(-_dt * 5f));
 
             // --- Horn: two reedy tones a major third apart through a small metal trumpet. Phases keep running so it never clicks.
             _hornA += 415.0 * _dt; _hornA -= Math.Floor(_hornA); _hornB += 523.0 * _dt; _hornB -= Math.Floor(_hornB);
@@ -90,35 +83,9 @@ namespace Idukki.Audio
                 horn = (_hornBody.Run(reedA + reedB, 2300f, 2.2f) * 0.20f + (reedA + reedB) * 0.035f) * _horn;
             }
 
-            float mix = engine + tyres + wind + squeal + horn;
+            float mix = engine * _running + tyres + wind + squeal + horn;
             return 0.7f * (float)Math.Tanh(mix * 0.95f);                  // limiter: never above -3 dBFS, and loud moments round off instead of clipping
         }
 
-        /// <summary>Fills an interleaved buffer; every channel gets the same signal multiplied by what was already there (Unity puts a 3D source's distance and pan there).</summary>
-        public void Render(float[] data, int channels)
-        {
-            for (int i = 0; i < data.Length; i += channels) { float s = Next(); for (int c = 0; c < channels; c++) data[i + c] *= s; }
-        }
-
-        static float Clamp01(float x) => x < 0f ? 0f : x > 1f ? 1f : x;
-
-        /// <summary>A two-pole band-pass whose centre and sharpness can move every sample (state-variable form, stable to a quarter of the sample rate).</summary>
-        struct Resonator
-        {
-            readonly float _dt; float _low, _band;
-            public Resonator(float dt) { _dt = dt; _low = 0f; _band = 0f; }
-            public float Run(float input, float hz, float q)
-            {
-                float f = 2f * (float)Math.Sin(Math.PI * Math.Min(hz * _dt, 0.24f));
-                _low += f * _band; float high = input - _low - _band / q; _band += f * high; return _band;
-            }
-        }
-
-        struct OnePole
-        {
-            readonly float _dt; float _y;
-            public OnePole(float dt) { _dt = dt; _y = 0f; }
-            public float Low(float input, float hz) { _y += (input - _y) * (1f - (float)Math.Exp(-2.0 * Math.PI * hz * _dt)); return _y; }
-        }
     }
 }

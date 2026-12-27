@@ -1,0 +1,27 @@
+{
+ "pulling": [
+  {
+   "file": "SFX_Jeep_Idle",
+   "note": 44.7
+  },
+  {
+   "file": "SFX_Jeep_Medium",
+   "note": 57.0
+  },
+  {
+   "file": "SFX_Jeep_Hill",
+   "note": 90.0
+  }
+ ],
+ "coasting": [
+  {
+   "file": "SFX_Jeep_Idle",
+   "note": 44.7
+  },
+  {
+   "file": "SFX_Jeep_Overrun",
+   "note": 72.0
+  }
+ ],
+ "startFiresAt": 0.55
+}

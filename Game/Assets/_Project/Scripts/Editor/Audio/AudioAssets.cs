@@ -12,7 +12,7 @@ namespace Idukki.Editor.Audio
 {
     /// <summary>
     /// Editor side of the game's sound: the one Audio Mixer and its groups (docs/standards/AUDIO.md), and an offline renderer that
-    /// writes the code-generated vehicle sound to WAV files so it can be checked and listened to without running the game.
+    /// writes the vehicle sound to WAV files so it can be checked and listened to without running the game.
     /// </summary>
     public static class AudioAssets
     {
@@ -28,6 +28,24 @@ namespace Idukki.Editor.Audio
             foreach (string name in new[] { "MasterVolume", "MusicVolume", "SfxVolume", "AmbienceVolume", "VoiceVolume", "UiVolume" })
                 if (!mixer.GetFloat(name, out _)) throw new InvalidOperationException("Audio mixer has no exposed parameter " + name + ": delete " + MixerPath + " and import again.");
             return mixer;
+        }
+
+        const string JeepFolder = "Assets/_Project/Audio/Vehicles/Jeep/";
+        [Serializable] sealed class SoundSheet { public EngineRow[] pulling, coasting; public float startFiresAt; }
+        [Serializable] sealed class EngineRow { public string file; public float note; }
+
+        /// <summary>The jeep's recordings as one asset, rebuilt from the files and the sheet that Tools/audio/make_vehicle_sounds.py writes beside them.</summary>
+        public static VehicleSoundBank JeepSounds()
+        {
+            AudioClip Clip(string name) { var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(JeepFolder + name + ".wav"); if (!clip) throw new FileNotFoundException("Jeep sound missing: " + name); return clip; }
+            VehicleSoundBank.EngineLoop[] Loops(EngineRow[] rows) => Array.ConvertAll(rows, r => new VehicleSoundBank.EngineLoop { Clip = Clip(r.file), Note = r.note });
+            const string path = JeepFolder + "SB_Jeep.asset"; var bank = AssetDatabase.LoadAssetAtPath<VehicleSoundBank>(path);
+            if (!bank) { bank = ScriptableObject.CreateInstance<VehicleSoundBank>(); AssetDatabase.CreateAsset(bank, path); }
+            var sheet = JsonUtility.FromJson<SoundSheet>(File.ReadAllText(JeepFolder + "jeep_sounds.json"));
+            bank.Pulling = Loops(sheet.pulling); bank.Coasting = Loops(sheet.coasting); bank.StartFiresAt = sheet.startFiresAt;
+            bank.Tyres = Clip("SFX_Jeep_Tyres"); bank.Rattle = Clip("SFX_Jeep_Rattle"); bank.Horn = Clip("SFX_Jeep_Horn");
+            bank.Start = Clip("SFX_Jeep_Start"); bank.Stop = Clip("SFX_Jeep_Stop"); bank.Lever = Clip("SFX_Jeep_Lever");
+            EditorUtility.SetDirty(bank); AssetDatabase.SaveAssetIfDirty(bank); return bank;
         }
 
         public static AudioMixerGroup Group(string name)
@@ -92,29 +110,31 @@ namespace Idukki.Editor.Audio
         }
 
         /// <summary>
-        /// Writes Builds/Previews/vehicle_sound.wav: idle, a full-throttle run up through the gears, a cruise, lifting off, and the horn.
-        /// Run with -executeMethod; the figures it logs (peak, level, idle firing rate) are what the sound is checked against.
+        /// Writes Builds/Previews/vehicle_sound.wav: the jeep driven by its own figures, exactly as the game mixes it. Start, idle, full
+        /// throttle up through the gears, cruise, a hill that forces a change down, lifting off, bumps, horn, switch-off, then the same
+        /// pull-away from the driver's seat. Run with -executeMethod; it logs when each part begins.
         /// </summary>
         public static void RenderVehiclePreview()
         {
-            const int rate = 48000; VehicleSpec spec = VehicleSpec.MahindraMajor(); var synth = new VehicleSoundSynth(rate, 4, 7u);
-            var samples = new List<float>(); float v = 0f, pause = 0f; int gear = 0; const float step = 1f / rate;
-            void Run(float seconds, Func<float, float> pedalAt, bool horn = false)
+            const int rate = 48000; VehicleSpec spec = VehicleSpec.MahindraMajor(); VehicleVoice voice = new VehicleSoundSampler(rate, JeepSounds().Load(), 7u) { EngineOn = false };
+            var samples = new List<float>(); float v = 0f, pause = 0f, slope = 0f, rpm = 0f; int gear = 0; const float step = 1f / rate; string log = "";
+            void Part(string name, float seconds, float pedal, bool horn = false, float shake = 0f)
             {
+                log += $" {samples.Count / (float)rate:0.0}={name}";
                 for (float t = 0f; t < seconds; t += step)
                 {
-                    float pedal = pedalAt(t); int next = spec.NextGear(v, gear); if (next != gear) { gear = next; pause = 0.45f; }
+                    int next = spec.NextGear(v, gear); if (next != gear) { gear = next; pause = 0.45f; log += $" {samples.Count / (float)rate:0.0}=gear{gear + 1}"; }
                     float push = pause > 0f ? 0f : pedal; pause -= step;
-                    float force = spec.DriveForce(v, gear) * push - spec.Resistance(v) * (v > 0.05f ? 1f : 0f) - (push < 0.02f ? spec.EngineBrakingNm * spec.GearRatios[gear] * spec.FinalDrive / spec.TyreRadius * 0.5f : 0f);
-                    v = Mathf.Max(0f, v + force / spec.MassKg * step);
-                    synth.Rpm = spec.RpmAt(v, gear, push); synth.Load = push; synth.SpeedKmh = v * 3.6f; synth.Horn = horn; samples.Add(synth.Next());
+                    float force = spec.DriveForce(v, gear) * push - spec.Resistance(v) * (v > 0.05f ? 1f : 0f) - slope * spec.MassKg * 9.81f - (push < 0.02f && v > 0.05f ? spec.EngineBrakingNm * spec.GearRatios[gear] * spec.FinalDrive / spec.TyreRadius * 0.5f : 0f);
+                    v = Mathf.Max(0f, v + force / spec.MassKg * step); rpm += (spec.RpmAt(v, gear, push) - rpm) * step * 12f;
+                    voice.Rpm = rpm; voice.Load = push; voice.SpeedKmh = v * 3.6f; voice.Horn = horn; voice.Gear = gear + 1; voice.Shake = shake; samples.Add(voice.Next());
                 }
             }
-            Run(4f, _ => 0f); int idleEnd = samples.Count;                 // idle
-            Run(16f, _ => 1f);                                             // flat out through the gears
-            Run(4f, _ => 0.35f);                                           // steady cruise
-            Run(4f, _ => 0f);                                              // lift off: engine braking
-            v = 0f; gear = 0; Run(1f, _ => 0f); Run(1.2f, _ => 0f, true); Run(0.4f, _ => 0f); Run(0.5f, _ => 0f, true); Run(1f, _ => 0f);      // two horn blasts at a standstill
+            Part("off", 0.5f, 0f); voice.EngineOn = true; Part("start", 3.5f, 0f); int idleEnd = samples.Count;
+            Part("flat-out", 15f, 1f); Part("cruise", 4f, 0.35f);
+            slope = 0.20f; Part("hill", 9f, 1f); slope = 0f; Part("bumps", 1.5f, 0.3f, false, 0.8f); Part("lift-off", 7f, 0f);
+            v = 0f; gear = 0; Part("standing", 1.5f, 0f); Part("horn", 1.2f, 0f, true); Part("idle", 1f, 0f); voice.EngineOn = false; Part("switch-off", 3f, 0f);
+            voice.Inside = true; voice.EngineOn = true; Part("inside", 1.2f, 0f); Part("inside-drive", 10f, 1f);
 
             float peak = 0f; double sum = 0; foreach (float s in samples) { peak = Mathf.Max(peak, Mathf.Abs(s)); sum += s * s; }
             Directory.CreateDirectory("Builds/Previews"); string file = "Builds/Previews/vehicle_sound.wav";
@@ -124,7 +144,7 @@ namespace Idukki.Editor.Audio
                 w.Write(rate); w.Write(rate * 2); w.Write((short)2); w.Write((short)16); w.Write(System.Text.Encoding.ASCII.GetBytes("data")); w.Write(bytes);
                 foreach (float s in samples) w.Write((short)Mathf.RoundToInt(Mathf.Clamp(s, -1f, 1f) * 32767f));
             }
-            Debug.Log($"IDUKKI_SOUND_OK {file} seconds={samples.Count / (float)rate:0.0} peak={peak:0.000} rms={Math.Sqrt(sum / samples.Count):0.000} idleSamples={idleEnd} mixer={Mixer().name}");
+            Debug.Log($"IDUKKI_SOUND_OK {file} seconds={samples.Count / (float)rate:0.0} peak={peak:0.000} rms={Math.Sqrt(sum / samples.Count):0.000} idleSamples={idleEnd} parts:{log}");
         }
     }
 }

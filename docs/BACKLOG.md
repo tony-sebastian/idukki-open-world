@@ -53,8 +53,10 @@ What the owner has asked for and is not built yet, in the order it will be done.
    (2) Hairpin legs overlap in plan and need retaining walls. (3) The river is drawn too wide under its bridge. (4) No
    roadside drains, kerbs, expansion joints or railings detail. (5) A heap of earth remains beside the shop at the main
    junction (inside its building pad).
-10c. Vehicle sound is built (generated in code, see changelog) but has only been measured, never heard: it needs the
-   owner's ears. Still to do: gear-change and crash sounds, surface-dependent tyre noise, cabin sound in first person.
+10c. Jeep sound: recorded loops mixed by engine speed (the generated engine was marked 1 out of 100 by the owner, the birds 0).
+   He judged the gear-change method "okay". Next, in this order: his verdict in the game; the auto the same way (single
+   cylinder, about 11 firings a second at idle); then insects, rain, river; birds from real recordings whose licence allows
+   a game that is sold. Later: crash sounds, tyre noise by surface.
 10d. Birds are built (see changelog): 26 kinds heard, 6 kinds seen flying. Still to do: the owner's ears on every call
    (`Builds/Previews/bird_calls.wav`; the recipes are from written descriptions and some will be wrong), real recordings
    under a free licence as the better end state (xeno-canto cannot be reached from the cloud workspace), calls by place

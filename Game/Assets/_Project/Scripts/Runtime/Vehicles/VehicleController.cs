@@ -36,7 +36,8 @@ namespace Idukki.Vehicles
         /// <summary>Every vehicle in the world that is switched on.</summary>
         public static IReadOnlyList<VehicleController> All => Vehicles;
 
-        Rigidbody _body; VehicleInput _input; float _shiftTimer;
+        const float StartSeconds = 0.6f;                        // key to running engine; Audio/VehicleSoundBank's start recording is cut to match
+        Rigidbody _body; VehicleInput _input; float _shiftTimer, _runningFor, _rise;
 
         public VehicleSpec Spec { get; private set; } = VehicleSpec.MahindraMajor();
         public float SpeedKmh => _body ? _body.linearVelocity.magnitude * 3.6f : 0f;
@@ -49,6 +50,11 @@ namespace Idukki.Vehicles
         public float SteerAngle { get; private set; }
         /// <summary>How much the tyres are sliding, 0 (gripping) to 1 (fully sliding): drives tyre squeal.</summary>
         public float Slip { get; private set; }
+
+        /// <summary>How hard the road is throwing the body about, 0 (smooth) to 1 (a heavy bump), fading over a moment: drives the rattling.</summary>
+        public float Shake { get; private set; }
+        /// <summary>True once the engine has been cranked and has fired. Getting in starts it; there is nothing for the player to do.</summary>
+        public bool EngineRunning => _runningFor >= StartSeconds;
 
         /// <summary>True while somebody is at the controls. An empty vehicle stands with its engine off and its brakes on.</summary>
         public bool Occupied => _input && _input.enabled;
@@ -77,6 +83,7 @@ namespace Idukki.Vehicles
             // A parked vehicle's body goes to sleep, and torque at a wheel does not wake it: without this a vehicle that has stood
             // for a while sits still for seconds after the driver puts a foot down.
             if (Occupied && _body.IsSleeping()) _body.WakeUp();
+            _runningFor = Occupied ? _runningFor + Time.fixedDeltaTime : 0f;
             float throttle = _input.Throttle, kmh = SpeedKmh, dt = Time.fixedDeltaTime;
             // A key is either down or up, but hands take time: turn the wheel at a human rate, and let it run back faster than it was wound on.
             float wanted = _input.Steer; bool unwinding = Mathf.Abs(wanted) < Mathf.Abs(Steer) || wanted * Steer < 0f;
@@ -103,7 +110,7 @@ namespace Idukki.Vehicles
             float ratio = (Gear == -1 ? Spec.ReverseRatio : Spec.GearRatios[index]) * Spec.FinalDrive;
 
             // Engine: full-throttle torque from the curve, scaled by the pedal, through the gears to four wheels.
-            _shiftTimer -= dt; float pedal = againstMotion || _shiftTimer > 0f ? 0f : Mathf.Abs(throttle); Throttle01 = pedal;
+            _shiftTimer -= dt; float pedal = againstMotion || _shiftTimer > 0f || !EngineRunning ? 0f : Mathf.Abs(throttle); Throttle01 = pedal;
             // In first and reverse the clutch slips on the way off the line, so the revs rise with the pedal before the wheels catch up.
             float slipping = Gear == -1 || index == 0 ? Mathf.Lerp(Spec.IdleRpm, Spec.LaunchRpm, pedal) : Spec.IdleRpm;
             EngineRpm = Mathf.Lerp(EngineRpm, Mathf.Max(slipping, Mathf.Abs(forward) / Spec.TyreRadius * ratio * 60f / (2f * Mathf.PI)), 1f - Mathf.Exp(-12f * dt));
@@ -117,6 +124,9 @@ namespace Idukki.Vehicles
             float slide = 0f;
             foreach (var w in _wheels) if (w.GetGroundHit(out WheelHit hit)) slide = Mathf.Max(slide, Mathf.Max(Mathf.Abs(hit.sidewaysSlip), Mathf.Abs(hit.forwardSlip)));
             Slip = Mathf.InverseLerp(0.3f, 0.95f, slide);
+
+            float rise = Vector3.Dot(_body.linearVelocity, transform.up), jolt = Mathf.Abs(rise - _rise) / dt; _rise = rise;
+            Shake = Mathf.Max(Shake - dt * 3f, Mathf.InverseLerp(1.5f, 9f, jolt));
 
             // Air and rolling resistance, which WheelColliders do not model. These, not a speed limit, set the top speed.
             Vector3 v = _body.linearVelocity; float speed = v.magnitude;
@@ -133,7 +143,7 @@ namespace Idukki.Vehicles
         public void Teleport(Vector3 position, Quaternion rotation)
         {
             transform.SetPositionAndRotation(position, rotation); _body.position = position; _body.rotation = rotation;
-            _body.linearVelocity = Vector3.zero; _body.angularVelocity = Vector3.zero; Repositioned?.Invoke();
+            _body.linearVelocity = Vector3.zero; _body.angularVelocity = Vector3.zero; _rise = 0f; Shake = 0f; Repositioned?.Invoke();
         }
 
         void Update()

@@ -6,6 +6,11 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 ## [Unreleased]
 
 ### Added
+- Jeep sound from recordings instead of arithmetic: steady engine loops at idle, medium and hard-pulling speed, and one for
+  coasting, mixed by the real engine speed and pedal, so every change up and down is heard. With it: a half-second start, a
+  switch-off, gear lever, tyres, body rattle on bumps, a horn, and a duller sound from the driver's seat.
+- Engines are started when the driver gets in (0.6 s of cranking, no power until then) and stop when the driver gets out.
+- `Tools/audio/`: `moss_sfx.py` makes sound effects from written descriptions, `make_vehicle_sounds.py` cuts them for the game.
 - Realism pass on Perinjamkutty: the playable area is now a 3.2 km x 2.9 km detailed region (`perinjamkutty`,
   1.55 m ground resolution) set inside the 11.0 km x 10.5 km `highrange` region, which is drawn as low-detail
   backdrop so every view ends in the real ridgelines.

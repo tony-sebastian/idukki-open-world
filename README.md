@@ -7,7 +7,7 @@ Melechinnar, Nedumkandam, Kattappana and Adimali.
 **Status:** pre-alpha, milestone 0.2 "Feels Real" in progress. Perinjamkutty (3.2 km x 2.9 km) is drivable at
 true 1:1 scale on real terrain and the real road network, with scanned ground textures, a photographed sky, forest
 placed from satellite land cover, grass, streams in real channels, a modelled hill jeep and generated houses and
-shops. The surrounding 11 km of hills is drawn as backdrop. Driving physics is first-pass and there is no sound yet.
+shops. The surrounding 11 km of hills is drawn as backdrop. Driving physics follows the real vehicles' figures; sound is being replaced piece by piece, the jeep first.
 
 | | |
 |---|---|

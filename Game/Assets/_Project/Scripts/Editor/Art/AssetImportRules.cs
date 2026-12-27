@@ -35,6 +35,15 @@ namespace Idukki.Editor.Art
             return changed;
         }
 
+        // Vehicle recordings are mixed sample by sample in code (Audio/VehicleSoundSampler), so they have to be readable in memory.
+        void OnPreprocessAudio()
+        {
+            if (!assetPath.StartsWith(Root + "Audio/Vehicles/")) return;
+            var ai = (AudioImporter)assetImporter; ai.forceToMono = true; ai.loadInBackground = false; ai.ambisonic = false;
+            var normalise = new SerializedObject(ai); normalise.FindProperty("m_Normalize").boolValue = false; normalise.ApplyModifiedPropertiesWithoutUndo();        // the levels in the files are deliberate
+            AudioImporterSampleSettings s = ai.defaultSampleSettings; s.loadType = AudioClipLoadType.DecompressOnLoad; s.compressionFormat = AudioCompressionFormat.Vorbis; s.quality = 0.75f; s.sampleRateSetting = AudioSampleRateSetting.PreserveSampleRate; s.preloadAudioData = true; ai.defaultSampleSettings = s;
+        }
+
         void OnPreprocessModel()
         {
             if (!assetPath.StartsWith(Root)) return;

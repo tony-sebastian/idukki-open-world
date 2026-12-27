@@ -9,7 +9,7 @@ Keep it true: when a task here is done, move it to `CHANGELOG.md` and delete it 
   built. A failed test means no game.
 - Playable: the Perinjamkutty area (3.2 km x 2.9 km) on real elevation, roads with junctions and bridges, a jeep and
   auto rickshaws to drive, walking, people to talk to, birds, a settings menu with graphics levels and key mapping.
-- Never done: a run on a real PC with someone watching the frame rate, and anyone listening to the sound. This
+- Never done: a run on a real PC with someone watching the frame rate, and Claude hearing any sound (the owner listens and marks it). This
   workspace has no graphics card and no sound card. Treat every number about speed or loudness as unproven.
 
 ## How to work, every time
