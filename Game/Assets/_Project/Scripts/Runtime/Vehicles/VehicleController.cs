@@ -23,7 +23,6 @@ namespace Idukki.Vehicles
         [SerializeField] float _maxSteerAngle = 34f;
         [SerializeField] float _steeringFadeKmh = 100f;       // steering lock shrinks towards this speed
         [SerializeField] float _steerRate = 2.6f, _steerReturnRate = 4.5f;   // how fast hands turn the wheel and let it run back, in full locks per second
-        [SerializeField] float _shiftPause = 0.45f;           // seconds off the power during a gear change
         [SerializeField] Vector3 _centerOfMass = new Vector3(0f, -0.45f, 0.1f);
         // A driver does not turn the bars further than the vehicle can take at the speed it is doing. Zero leaves the lock unlimited
         // (the jeep slides before it tips); a three-wheeler tips first, so its lock is held to this much sideways acceleration.
@@ -37,7 +36,7 @@ namespace Idukki.Vehicles
         public static IReadOnlyList<VehicleController> All => Vehicles;
 
         const float StartSeconds = 0.6f;                        // key to running engine; Audio/VehicleSoundBank's start recording is cut to match
-        Rigidbody _body; VehicleInput _input; float _shiftTimer, _runningFor, _rise;
+        Rigidbody _body; VehicleInput _input; float _shiftTimer, _runningFor, _rise, _hill;
 
         public VehicleSpec Spec { get; private set; } = VehicleSpec.MahindraMajor();
         public float SpeedKmh => _body ? _body.linearVelocity.magnitude * 3.6f : 0f;
@@ -104,10 +103,12 @@ namespace Idukki.Vehicles
             else
             {
                 if (Gear < 1) { Gear = 1; index = 0; }
-                int next = Spec.NextGear(Mathf.Max(0f, forward), index);
-                if (next != index) { index = next; Gear = index + 1; _shiftTimer = _shiftPause; }
+                if (IsGrounded()) _hill = Mathf.Lerp(_hill, transform.forward.y * Spec.MassKg * 9.81f, 1f - Mathf.Exp(-3f * dt));        // the slope he feels, not every bump
+                int next = Spec.NextGear(Mathf.Max(0f, forward), index, _hill);
+                if (next != index) { index = next; Gear = index + 1; _shiftTimer = VehicleSpec.ShiftSeconds; }
             }
             float ratio = (Gear == -1 ? Spec.ReverseRatio : Spec.GearRatios[index]) * Spec.FinalDrive;
+            if (Gear == -1 || index == 0) ratio *= Spec.Crawl(forward, transform.forward.y * (Gear == -1 ? -1f : 1f) * Spec.MassKg * 9.81f);        // the last, steepest metres
 
             // Engine: full-throttle torque from the curve, scaled by the pedal, through the gears to four wheels.
             _shiftTimer -= dt; float pedal = againstMotion || _shiftTimer > 0f || !EngineRunning ? 0f : Mathf.Abs(throttle); Throttle01 = pedal;
@@ -116,7 +117,7 @@ namespace Idukki.Vehicles
             EngineRpm = Mathf.Lerp(EngineRpm, Mathf.Max(slipping, Mathf.Abs(forward) / Spec.TyreRadius * ratio * 60f / (2f * Mathf.PI)), 1f - Mathf.Exp(-12f * dt));
             float wheelTorque = Spec.TorqueAt(EngineRpm) * pedal * ratio * Spec.DrivelineEfficiency / _driven.Length * (Gear == -1 ? -1f : 1f);
             // With the pedal up the engine holds the vehicle back, more in the low gears: this is what makes hill descents safe.
-            float engineBrake = pedal > 0.02f ? 0f : Spec.EngineBrakingNm * Mathf.InverseLerp(Spec.IdleRpm, Spec.GovernedRpm, EngineRpm) * ratio / _driven.Length;
+            float engineBrake = pedal > 0.02f || _shiftTimer > 0f ? 0f : Spec.EngineBrakingNm * Mathf.InverseLerp(Spec.IdleRpm, Spec.GovernedRpm, EngineRpm) * ratio / _driven.Length;
             float brake = _input.Handbrake ? _brakeTorque : againstMotion ? _brakeTorque * 0.7f : engineBrake + (Mathf.Abs(throttle) < 0.05f ? 60f : 0f);
             foreach (var w in _wheels) { w.motorTorque = 0f; w.brakeTorque = brake; }
             foreach (int i in _driven) _wheels[i].motorTorque = wheelTorque;

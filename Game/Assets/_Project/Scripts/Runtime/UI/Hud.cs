@@ -67,14 +67,14 @@ namespace Idukki.UI
             float dt = Time.unscaledDeltaTime, kmh = _vehicle ? _vehicle.SpeedKmh : 0f;
 
             // What the player can do right now, with the key that does it.
-            bool canGetIn = _player && _player.CanGetIn; if (_player && !_talk) _talk = _player.GetComponent<People.Talk>();
-            int offer = (canGetIn ? 1 : 0) + (_talk && _talk.Near && !_talk.Speaking ? 2 : 0);
+            bool canGetIn = _player && _player.CanGetIn, canRight = !canGetIn && _player && _player.CanRight; if (_player && !_talk) _talk = _player.GetComponent<People.Talk>();
+            int offer = (canRight ? 4 : 0) + (canGetIn ? 1 : 0) + (_talk && _talk.Near && !_talk.Speaking ? 2 : 0);
             if (offer != _offered)
             {
                 _offered = offer; _prompt.style.display = offer != 0 ? DisplayStyle.Flex : DisplayStyle.None; var controls = Controls.GameControls.Instance;
                 string Key(UnityEngine.InputSystem.InputAction action) => Controls.GameControls.KeyName(System.Linq.Enumerable.First(controls.Rebindable, e => e.Action == action), false);
                 string getIn = Key(controls.EnterExit) + "   Get in", speak = Key(controls.Talk) + "   Talk";
-                _prompt.text = offer == 3 ? getIn + "          " + speak : offer == 2 ? speak : getIn;
+                _prompt.text = offer >= 4 ? Key(controls.EnterExit) + "   Push it back onto its wheels" : offer == 3 ? getIn + "          " + speak : offer == 2 ? speak : getIn;
             }
             // What somebody has just said: their words, and what they mean.
             string said = _talk && _talk.Speaking ? _talk.Said : "";

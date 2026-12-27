@@ -23,7 +23,7 @@ OUT_FPS = 30
 CLIPS = {
     # Straight, even strides whose last pose is within a centimetre of their first, found by Tools/blender/find_gaits.py.
     "Walk": ("39_04.bvh", ("frames", 23, 278)), "Jog": ("16_36.bvh", ("frames", 80, 175)), "Run": ("09_09.bvh", ("frames", 36, 128)),
-    "Idle": ("Neutral_ID.bvh", ("still", 10.0)), "Drive": ("14_30.bvh", ("seated", 3.0)),        # sitting on a low stool: the pose of a driver; the hands are placed by the game
+    "Idle": ("Neutral_ID.bvh", ("still", 10.0)), "Drive": ("14_30.bvh", ("seated", 1.5)),        # sitting on a low stool: the pose of a driver; the hands are placed by the game
 }
 TRIM = {"Neutral_FW.bvh": (327, 7445), "Neutral_FR.bvh": (357, 4227), "Neutral_ID.bvh": (655, 1555)}        # 100STYLE's own Frame_Cuts.csv: without the T-pose at each end
 # 100STYLE joint -> the CMU name used below. In this order: a name is free before it is given again.
@@ -92,7 +92,7 @@ def build_person():
     for pb in person.pose.bones: pb.rotation_mode = "QUATERNION"
     return person
 
-def carry_over(source, name, start, end, STEP):
+def carry_over(source, name, start, end, STEP, feet="lowest"):
     """Makes an action on the character's skeleton in which every paired bone turns, in the world, exactly as its capture joint turns."""
     scene = bpy.context.scene; person = build_person(); person.animation_data_create(); person.animation_data.action = bpy.data.actions.new("ANIM_Human_" + name)
     sw = source.matrix_world.to_3x3()
@@ -151,6 +151,8 @@ def carry_over(source, name, start, end, STEP):
     ankles = []
     for f in range(start, end + 1, STEP): scene.frame_set(f); ankles.append(min((source.matrix_world @ source.pose.bones[n].head).z for n in ("LeftFoot", "RightFoot")))
     floor = min(person.data.bones[P + n].head_local.z for n in ("LeftFoot", "RightFoot")) - k * float(np.percentile(ankles, 4))
+    # A jump, a swim or a climb has no lowest step to stand on: there the two skeletons' resting ankles are matched instead.
+    if feet == "rest": floor = min(person.data.bones[P + n].head_local.z for n in ("LeftFoot", "RightFoot")) - k * min((source.matrix_world @ source.data.bones[n].head_local).z for n in ("LeftFoot", "RightFoot"))
     order = [pb for pb in person.pose.bones]            # parents come before children in a pose's bone list
     paired = {P + b: a for a, b in PAIRS}; worst = 0.0; hands = []; origin = None
     for i, f in enumerate(range(start, end + 1, STEP)):
@@ -180,35 +182,9 @@ def carry_over(source, name, start, end, STEP):
     feet = min(person.pose.bones[P + "LeftFoot"].head.z, person.pose.bones[P + "RightFoot"].head.z)
     return worst, f"turned {math.degrees(math.atan2(own.y, own.x) - math.atan2(mean.y, mean.x)) % 360:.0f} deg, stride scale {k:.2f}, hands at least {min(hands):+.2f} m below the hips, last frame ankle at {feet:.2f} m"
 
-for name, (file, cut) in CLIPS.items():
-    if not find(SRC, file): print(f"ANIM {name}: {file} is not here, the clip already made is kept"); continue
-    styled = file in TRIM; fps = 60 if styled else 120; STEP = fps // OUT_FPS
-    for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)
-    for a in list(bpy.data.actions): bpy.data.actions.remove(a)
-    for a in list(bpy.data.armatures): bpy.data.armatures.remove(a)
-    bpy.ops.import_anim.bvh(filepath=find(SRC, file), axis_forward="-Z", axis_up="Y", rotate_mode="NATIVE", global_scale=0.01 if styled else 0.056, frame_start=1, use_fps_scale=False, update_scene_fps=False, update_scene_duration=True)
-    rig = bpy.context.object; rig.name = "Mocap"; scene = bpy.context.scene; scene.render.fps = fps
-    if styled:
-        for old, new in RENAME: rig.data.bones[old].name = new
-    first, last = int(rig.animation_data.action.frame_range[0]) + 1, int(rig.animation_data.action.frame_range[1])       # frame 1 is the T-pose
-    if styled: first, last = TRIM[file]
-    if cut[0] == "frames": start, end = cut[1], cut[2]
-    elif cut[0] == "strides":
-        found = strides(rig, first, last, cut[1], fps)
-        if not found: print(f"ANIM {name}: no even strides in {file} ({last - first} frames), skipped"); continue
-        start, end = found
-    elif cut[0] == "seated":
-        # The stretch of the clip where the hips are lowest and stillest: the person is sitting, not on the way down or up.
-        heights = []
-        for f in range(first, last + 1, STEP): scene.frame_set(f); heights.append(rig.pose.bones["Hips"].head.z)
-        span = int(cut[1] * fps / STEP); best, at = 1e9, 0
-        for i in range(0, max(1, len(heights) - span)):
-            window = heights[i:i + span]; mean = sum(window) / len(window); score = mean + 4.0 * (max(window) - min(window))
-            if score < best: best, at = score, i
-        start, end = first + at * STEP, first + (at + span) * STEP
-        print(f"ANIM {name}: seated with hips at {sum(heights[at:at + span]) / span:.2f} m (standing {max(heights):.2f} m)")
-    else: start, end = still(rig, first, last, cut[1], fps)
-    worst, facts = carry_over(rig, name, start, end, STEP)
+def save(name, frames):
+    """Writes the character's skeleton and its movement (frames 1 to 1 + `frames`) as OUT/ANIM_Human_<name>.fbx."""
+    scene = bpy.context.scene
     # Frame 0 is the character at rest, and the file is saved from there: Unity reads the skeleton's shape from the pose the file is saved
     # in, and a skeleton measured in mid-stride makes it play every movement wrongly (feet in the air, limbs bent too little or too much).
     for pb in bpy.data.objects[RIG["name"]].pose.bones:
@@ -216,11 +192,46 @@ for name, (file, cut) in CLIPS.items():
         if not pb.parent: pb.location = (0, 0, 0); pb.keyframe_insert("location", frame=0)
     path = os.path.join(OUT, f"ANIM_Human_{name}.fbx")
     for o in bpy.data.objects: o.select_set(o.name == RIG["name"])
-    person = bpy.data.objects[RIG["name"]]; bpy.context.view_layer.objects.active = person; scene.frame_start, scene.frame_end = 1, 1 + (end - start) // STEP; scene.render.fps = OUT_FPS; scene.frame_set(0)
+    person = bpy.data.objects[RIG["name"]]; bpy.context.view_layer.objects.active = person; scene.frame_start, scene.frame_end = 1, 1 + frames; scene.render.fps = OUT_FPS; scene.frame_set(0)
     # Same settings as the character's own file, so Unity sees the same skeleton in both.
     bpy.ops.export_scene.fbx(filepath=path, use_selection=True, object_types={"ARMATURE"}, apply_scale_options="FBX_SCALE_UNITS", bake_space_transform=False, axis_forward="-Z", axis_up="Y",
                              add_leaf_bones=False, use_armature_deform_only=True, bake_anim=True, bake_anim_use_all_bones=True, bake_anim_use_nla_strips=False, bake_anim_use_all_actions=False,
                              bake_anim_force_startend_keying=True, bake_anim_step=1, bake_anim_simplify_factor=0.0)
-    print(f"ANIM {name}: {file} frames {start}-{end} ({(end - start) / fps:.2f} s); limbs within {worst:.1f} deg of the capture; {facts} -> {path}")
-    assert worst < 4.0, f"{name}: the character's limbs do not follow the capture"
-print("ANIM_OK")
+    return path
+
+def main():
+    for name, (file, cut) in CLIPS.items():
+        if not find(SRC, file): print(f"ANIM {name}: {file} is not here, the clip already made is kept"); continue
+        styled = file in TRIM; fps = 60 if styled else 120; STEP = fps // OUT_FPS
+        for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)
+        for a in list(bpy.data.actions): bpy.data.actions.remove(a)
+        for a in list(bpy.data.armatures): bpy.data.armatures.remove(a)
+        bpy.ops.import_anim.bvh(filepath=find(SRC, file), axis_forward="-Z", axis_up="Y", rotate_mode="NATIVE", global_scale=0.01 if styled else 0.056, frame_start=1, use_fps_scale=False, update_scene_fps=False, update_scene_duration=True)
+        rig = bpy.context.object; rig.name = "Mocap"; scene = bpy.context.scene; scene.render.fps = fps
+        if styled:
+            for old, new in RENAME: rig.data.bones[old].name = new
+        first, last = int(rig.animation_data.action.frame_range[0]) + 1, int(rig.animation_data.action.frame_range[1])       # frame 1 is the T-pose
+        if styled: first, last = TRIM[file]
+        if cut[0] == "frames": start, end = cut[1], cut[2]
+        elif cut[0] == "strides":
+            found = strides(rig, first, last, cut[1], fps)
+            if not found: print(f"ANIM {name}: no even strides in {file} ({last - first} frames), skipped"); continue
+            start, end = found
+        elif cut[0] == "seated":
+            # The stretch of the clip where the hips are lowest and stillest: the person is sitting, not on the way down or up.
+            heights = []
+            for f in range(first, last + 1, STEP): scene.frame_set(f); heights.append(rig.pose.bones["Hips"].head.z)
+            span = int(cut[1] * fps / STEP); best, at = 1e9, 0
+            for i in range(0, max(1, len(heights) - span)):
+                window = heights[i:i + span]; mean = sum(window) / len(window); score = mean + 4.0 * (max(window) - min(window))
+                if score < best: best, at = score, i
+            start, end = first + at * STEP, first + (at + span) * STEP
+            print(f"ANIM {name}: seated with hips at {sum(heights[at:at + span]) / span:.2f} m (standing {max(heights):.2f} m)")
+        else: start, end = still(rig, first, last, cut[1], fps)
+        worst, facts = carry_over(rig, name, start, end, STEP)
+        path = save(name, (end - start) // STEP)
+        print(f"ANIM {name}: {file} frames {start}-{end} ({(end - start) / fps:.2f} s); limbs within {worst:.1f} deg of the capture; {facts} -> {path}")
+        assert worst < 4.0, f"{name}: the character's limbs do not follow the capture"
+    print("ANIM_OK")
+
+if __name__ == "__main__": main()

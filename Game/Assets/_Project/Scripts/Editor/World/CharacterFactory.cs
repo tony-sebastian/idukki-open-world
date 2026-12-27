@@ -23,6 +23,9 @@ namespace Idukki.Editor.World
         /// <summary>Farthest any part of a person gets from their hips, in metres: an arm stretched overhead, with room to spare.</summary>
         public const float Reach = 1.3f;
 
+        /// <summary>The clips that are things people do, besides getting about.</summary>
+        public static readonly string[] Actions = { "JumpStart", "Fall", "Land", "Roll", "Climb", "Swim", "Tread", "Push", "FlipStart", "FlipLoop", "FlipLand", "Slide" };
+
         public static GameObject CreateHuman(string gen, out Gait gait)
         {
             if (!AssetDatabase.IsValidFolder(gen + "/Characters")) AssetDatabase.CreateFolder(gen, "Characters");
@@ -48,6 +51,9 @@ namespace Idukki.Editor.World
             AnimatorStateMachine machine = controller.layers[0].stateMachine; AnimatorState seated = machine.AddState("Drive"); seated.motion = drive; machine.defaultState = moving;
             AnimatorStateTransition sit = moving.AddTransition(seated); sit.AddCondition(AnimatorConditionMode.If, 0f, "Driving"); sit.hasExitTime = false; sit.duration = 0.15f;
             AnimatorStateTransition stand = seated.AddTransition(moving); stand.AddCondition(AnimatorConditionMode.IfNot, 0f, "Driving"); stand.hasExitTime = false; stand.duration = 0.15f;
+            // Actions: started by name from PlayerBody, played at "ActSpeed". Any person with this controller can do them all.
+            controller.AddParameter("ActSpeed", AnimatorControllerParameterType.Float); AnimatorControllerParameter[] parameters = controller.parameters; foreach (AnimatorControllerParameter p in parameters) if (p.name == "ActSpeed") p.defaultFloat = 1f; controller.parameters = parameters;
+            foreach (string action in Actions) { AnimatorState act = machine.AddState(action); act.motion = Clip(action); act.speedParameterActive = true; act.speedParameter = "ActSpeed"; }
             AnimatorControllerLayer[] layers = controller.layers; layers[0].iKPass = true; controller.layers = layers;       // hands go to the steering wheel by IK
             EditorUtility.SetDirty(controller);
 

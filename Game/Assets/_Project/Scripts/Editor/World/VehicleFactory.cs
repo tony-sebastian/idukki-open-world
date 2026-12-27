@@ -154,6 +154,7 @@ namespace Idukki.Editor.World
             AddDial(t, new Vector3(0.36f, 0.615f, 0.455f), new Vector3(0f, 0.28f, -1f), 0.044f, true, car.GetComponent<VehicleController>(), 120f, mats["Plate"], mats["Dark"], mats["RedLight"]);
             // Right-hand drive: seat, eyes and door on the right.
             car.AddComponent<VehicleCabin>().Configure(new Vector3(0.36f, 0.2f, -0.2f), new Vector3(0.36f, -0.11f, -0.22f), new Vector3(0.36f, 0.88f, -0.22f), 1.45f, 7.5f, 1.3f, wheelInHand);
+            car.GetComponent<VehicleCabin>().ConfigureFeet(new Vector3(0.21f, 0.15f, 0.20f), 10f, new Vector3(0.49f, 0.16f, 0.26f), 32f, 0.625f - RideHeight);
             // One sound source at the engine; recordings mixed by engine speed (Audio/VehicleSoundSampler).
             var voice = new GameObject("Sound"); voice.transform.SetParent(car.transform, false); voice.transform.localPosition = new Vector3(0f, 0.9f, 1.1f);
             var source = voice.AddComponent<AudioSource>(); source.outputAudioMixerGroup = Audio.AudioAssets.Group("SFX"); source.spatialBlend = 0.85f; source.rolloffMode = AudioRolloffMode.Logarithmic; source.minDistance = 7f; source.maxDistance = 260f;
@@ -230,12 +231,13 @@ namespace Idukki.Editor.World
             var forkPivot = new GameObject("Fork"); forkPivot.transform.SetParent(t, false); forkPivot.transform.localPosition = new Vector3(0f, radius - ride, halfBase);
             Show("Mesh", forkPivot.transform, Vector3.zero, forkPart); forkPivot.AddComponent<SteeringWheel>().ConfigureHandlebar(controller, Vector3.zero);
             var barPivot = new GameObject("Handlebar"); barPivot.transform.SetParent(t, false); barPivot.transform.localPosition = new Vector3(0f, 1.02f - ride, 0.56f);
-            Show("Mesh", barPivot.transform, Vector3.zero, barPart); var bar = barPivot.AddComponent<SteeringWheel>(); bar.ConfigureHandlebar(controller, new Vector3(0.345f, 0.06f, -0.19f));       // the wrist: a palm's length behind the middle of the grip
+            Show("Mesh", barPivot.transform, Vector3.zero, barPart); var bar = barPivot.AddComponent<SteeringWheel>(); bar.ConfigureHandlebar(controller, new Vector3(0.345f, 0.028f, -0.182f));       // the wrist: a palm's length behind the middle of the grip
             // The driver sits in the middle and can step out either side.
             // The speedometer's needle, on the face modelled into the handlebar's pod.
             AddDial(barPivot.transform, new Vector3(0f, 0.058f, -0.040f), new Vector3(0f, 0.45f, -0.89f), 0.036f, false, controller, 80f, mats["Dial"], mats["Dark"], mats["RedLight"]);
             // The driver sits well forward on the bench, close to the bars, as auto drivers do: arms bent, not stretched.
             car.AddComponent<VehicleCabin>().Configure(new Vector3(0f, 0.30f, 0.08f), new Vector3(0f, -0.16f, 0.08f), new Vector3(0f, 0.83f, 0.12f), 1.0f, 5.6f, 1.15f, bar);
+            car.GetComponent<VehicleCabin>().ConfigureFeet(new Vector3(-0.17f, 0.022f, 0.40f), 0f, new Vector3(0.17f, 0.022f, 0.40f), 8f, 0.332f - ride);
             // One sound source at the engine, under the back seat: a single cylinder.
             var voice = new GameObject("Sound"); voice.transform.SetParent(t, false); voice.transform.localPosition = new Vector3(0f, 0.2f, -1.0f);
             var source = voice.AddComponent<AudioSource>(); source.outputAudioMixerGroup = Audio.AudioAssets.Group("SFX"); source.spatialBlend = 0.85f; source.rolloffMode = AudioRolloffMode.Logarithmic; source.minDistance = 5f; source.maxDistance = 200f;

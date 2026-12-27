@@ -132,13 +132,15 @@ namespace Idukki.Editor.World
         {
             var ripples = MaterialLibrary.Load<Texture2D>("Assets/_Project/Art/Environment/T_Water_Ripples_Normal.png");
             Material material = MaterialLibrary.Water("M_Water_River", ripples, 6f);
-            Transform root = new GameObject("Water").transform;
+            Transform root = new GameObject("Water").transform; var points = new List<Vector4>();
             foreach (Run water in build.Waters)
             {
                 float width = 2f * (WorldBuild.BedHalf(water) + WorldBuild.BankReach(water));
                 foreach (var (start, end) in RoadNetwork.InsideSpans(water))
                     Spawn(build, root, NameOf(water, water.Way.cls), RoadNetwork.Ribbon(water, start, end, width, 0f), material, false);
+                for (int i = 0; i < water.Count; i++) if (water.Inside[i]) points.Add(new Vector4(water.P[i].x, water.H[i], water.P[i].y, width * 0.5f));
             }
+            root.gameObject.AddComponent<WaterMap>().Configure(points.ToArray());
         }
 
         static void CreateBridges(WorldBuild build)

@@ -16,6 +16,9 @@ namespace Idukki.Vehicles
         [SerializeField] float _doorSide = 1.45f;
         [SerializeField] float _chaseDistance = 7.5f, _chasePivotHeight = 1.3f;
         [SerializeField] SteeringWheel _steering;
+        [Header("Feet: ankles on the floor and pedals, and the height of the floor")]
+        [SerializeField] Vector3 _leftFoot = new Vector3(0.20f, 0.155f, 0.22f), _rightFoot = new Vector3(0.50f, 0.165f, 0.26f);
+        [SerializeField] float _leftToesUp = 12f, _rightToesUp = 32f, _floor = 0.06f;
 
         /// <summary>Where the player "is" while driving: the middle of the driver's chest, more or less.</summary>
         public Vector3 SeatPoint => _seatPoint;
@@ -28,6 +31,16 @@ namespace Idukki.Vehicles
         public float ChasePivotHeight => _chasePivotHeight;
         /// <summary>The steering wheel or handlebar the driver holds.</summary>
         public SteeringWheel Steering => _steering;
+
+        /// <summary>Height of the cabin floor. Nothing of a seated person may be below it.</summary>
+        public float Floor => _floor;
+        /// <summary>Where a seated driver's ankle goes, and how far the toes point up (degrees): the left foot rests, the right one works the pedals.</summary>
+        public Vector3 Foot(bool left, out float toesUp) { toesUp = left ? _leftToesUp : _rightToesUp; return left ? _leftFoot : _rightFoot; }
+
+        public void ConfigureFeet(Vector3 left, float leftToesUp, Vector3 right, float rightToesUp, float floor)
+        {
+            _leftFoot = left; _leftToesUp = leftToesUp; _rightFoot = right; _rightToesUp = rightToesUp; _floor = floor;
+        }
 
         public void Configure(Vector3 seatPoint, Vector3 bodySeat, Vector3 driverEye, float doorSide, float chaseDistance, float chasePivotHeight, SteeringWheel steering)
         {

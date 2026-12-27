@@ -61,5 +61,17 @@ namespace Idukki.Tests
         }
 
         [Test] public void TheGovernorStopsTheEngineOverRevving() => Assert.AreEqual(0f, Jeep.TorqueAt(Jeep.GovernedRpm + 1f));
+
+        [Test] public void ClimbsEveryGradeWithoutHuntingBetweenGears([Values("MahindraMajor", "BajajRE")] string model, [Values(0f, 0.03f, 0.06f, 0.08f, 0.10f, 0.12f, 0.15f, 0.18f, 0.20f, 0.25f, 0.30f, 0.35f)] float grade)
+        {
+            VehicleSpec spec = VehicleSpec.ByModel(model); (float speed, int gear, int changes) = spec.Climb(grade);
+            Assert.Greater(speed, grade > 0.25f ? 4f : 8f, $"km/h up {grade * 100f:0}%"); Assert.AreEqual(gear - 1, changes, $"up {grade * 100f:0}% it goes up through the gears once and stays in {gear}");
+        }
+
+        [Test] public void TheShortCrawlingGearTakesNothingOffTheTopSpeedAndIsOutOfTheWayOnTheLevel([Values("MahindraMajor", "BajajRE")] string model)
+        {
+            VehicleSpec spec = VehicleSpec.ByModel(model); float weight = spec.MassKg * 9.81f;
+            Assert.AreEqual(1f, spec.Crawl(0f, 0f), 0.001f, "level"); Assert.AreEqual(1f, spec.Crawl(spec.CrawlKmh / 3.6f, weight * 0.35f), 0.001f, "at speed"); Assert.Greater(spec.Crawl(0f, weight * 0.40f), 1.3f, "standing on 40%");
+        }
     }
 }

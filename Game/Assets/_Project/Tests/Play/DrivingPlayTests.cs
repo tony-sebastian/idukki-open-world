@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using System.Collections;
 using Idukki.Core;
 using Idukki.Player;
@@ -74,6 +76,8 @@ namespace Idukki.Tests.Play
         static void CountInputUpdate() => _inputUpdates++;
 
         void Hold(params Key[] keys) => InputSystem.QueueStateEvent(_keys, new KeyboardState(keys));
+
+        void Press(params Key[] keys) => Hold(keys);        // let go again with Hold()
 
         // One frame. Under the test harness nothing pumps input by itself, so it is pumped here, once, at the end of the frame;
         // if something else already did, it is left alone (two pumps in a frame would swallow "pressed this frame").
@@ -205,14 +209,16 @@ namespace Idukki.Tests.Play
             var body = Object.FindFirstObjectByType<PlayerBody>(); var animator = body.GetComponent<Animator>(); animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
             // It is parked at the edge of the road, where a blind straight run ends in the verge. Give it the jeep's place, and the road to itself.
             _vehicle.gameObject.SetActive(false); auto.Teleport(_startPosition + Vector3.up * 0.1f, _startRotation); yield return Seconds(1f);
-            Hold(Key.W); yield return Seconds(7f);
-            Assert.That(auto.SpeedKmh, Is.InRange(18f, 70f), $"it pulls away and stays within what an auto can do (gear {auto.Gear}, {auto.EngineRpm:0} rpm, nose {auto.transform.forward.y:+0.00;-0.00}, throttle {auto.Throttle01:0.0})"); Assert.Greater(auto.transform.up.y, 0.9f, "upright");
+            string log = ""; Hold(Key.W); for (int i = 0; i < 14; i++) { yield return Seconds(0.5f); log += $"{auto.SpeedKmh:0}/{auto.Gear}/{auto.EngineRpm:0}/{auto.transform.position:0.0}/{auto.transform.eulerAngles.y:0} "; }
+            Assert.That(auto.SpeedKmh, Is.InRange(18f, 70f), $"it pulls away and stays within what an auto can do (gear {auto.Gear}, {auto.EngineRpm:0} rpm, nose {auto.transform.forward.y:+0.00;-0.00}, throttle {auto.Throttle01:0.0}; km/h, gear, rpm, place, heading every half second: {log})"); Assert.Greater(auto.transform.up.y, 0.9f, "upright");
             Assert.Less(Vector3.Distance(animator.GetBoneTransform(HumanBodyBones.LeftHand).position, cabin.Steering.GripWorld(true)), 0.15f, "left hand on its grip");
             Assert.Less(Vector3.Distance(animator.GetBoneTransform(HumanBodyBones.RightHand).position, cabin.Steering.GripWorld(false)), 0.15f, "right hand on its grip");
             Assert.Less(Mathf.Abs(auto.transform.InverseTransformPoint(animator.GetBoneTransform(HumanBodyBones.Hips).position).x), 0.12f, "the driver sits in the middle");
-            Hold(Key.W, Key.D); yield return Seconds(3f); Hold();
-            Assert.Greater(auto.transform.up.y, 0.85f, "full lock at speed does not tip it over");
-            Hold(Key.Space); yield return Seconds(4f); Hold(); yield return Tap(Key.F); Assert.AreEqual(PlayerSession.Mode.OnFoot, _player.Current, "and the driver can step out again");
+            // Full lock at speed, on a wide level floor: beside the road he would meet the hillside before the auto could tip.
+            GameObject floor = Platform(_startPosition + Vector3.up * 60f, new Vector3(260f, 1f, 260f)); auto.Teleport(_startPosition + new Vector3(0f, 60.6f, -100f), Quaternion.identity); yield return Seconds(1f); Hold(Key.W); yield return Seconds(9f); float fast = auto.SpeedKmh, lean = 1f;
+            Hold(Key.W, Key.D); for (int i = 0; i < 200; i++) { yield return Frame(); lean = Mathf.Min(lean, auto.transform.up.y); } Hold();
+            Assert.Greater(fast, 25f, "it was going at a good speed"); Assert.Greater(lean, 0.95f, $"full lock at {fast:0} km/h does not tip it over");
+            Hold(Key.Space); yield return Seconds(4f); Hold(); yield return Tap(Key.F); Assert.AreEqual(PlayerSession.Mode.OnFoot, _player.Current, "and the driver can step out again"); Object.Destroy(floor); _player.GetComponent<PlayerWalker>().Teleport(_startPosition + Vector3.up * 0.3f, 0f);
         }
 
         [UnityTest] public IEnumerator NobodyGetsOutOfAMovingVehicleOrIntoAFarOne()
@@ -246,6 +252,108 @@ namespace Idukki.Tests.Play
             Assert.Greater(animator.GetFloat("Speed"), 0.8f, "the walk animation follows the movement"); Assert.IsFalse(body.SeatedAtTheWheel);
         }
 
+        // ---- What a person can do on foot.
+
+        IEnumerator OnFoot() { if (_player.Current == PlayerSession.Mode.Driving) { yield return Tap(Key.F); yield return Seconds(0.5f); } Assert.AreEqual(PlayerSession.Mode.OnFoot, _player.Current); }
+
+        GameObject Platform(Vector3 at, Vector3 size) { var g = GameObject.CreatePrimitive(PrimitiveType.Cube); g.transform.localScale = size; g.transform.position = at - Vector3.up * (size.y * 0.5f); Physics.SyncTransforms(); return g; }
+
+        [UnityTest] public IEnumerator ThePlayerJumpsClimbsAWallAndVaultsARailing()
+        {
+            yield return OnFoot(); var walker = _player.GetComponent<PlayerWalker>(); Vector3 high = _startPosition + Vector3.up * 60f;
+            GameObject floor = Platform(high, new Vector3(30f, 1f, 30f)), wall = Platform(high + new Vector3(0f, 1.5f, 4f), new Vector3(4f, 1.5f, 3f)), rail = Platform(high + new Vector3(8f, 0.95f, 4f), new Vector3(4f, 0.95f, 0.24f));
+            walker.Teleport(high + Vector3.up * 0.1f, 0f); yield return Seconds(0.5f); float ground = _player.transform.position.y, top = ground;
+            Press(Key.Space); for (int i = 0; i < 45; i++) { yield return Frame(); top = Mathf.Max(top, _player.transform.position.y); }
+            Assert.That(top - ground, Is.InRange(0.3f, 0.6f), "a standing jump, in metres"); Hold(); Assert.AreEqual(Doing.Walking, walker.Now, "back on his feet");
+            // Up on a wall as high as his chest.
+            walker.Teleport(high + new Vector3(0f, 0.1f, 1.9f), 0f); yield return Seconds(0.4f); Press(Key.Space); yield return Frame(); yield return Frame(); Assert.AreEqual(Doing.Climbing, walker.Now, "the jump key climbs when there is something to climb");
+            Hold(); yield return Seconds(1.6f); Assert.That(_player.transform.position.y - high.y, Is.InRange(1.4f, 1.65f), "standing on top of the wall"); Assert.IsTrue(walker.Grounded);
+            // Over a railing, and down on the other side.
+            walker.Teleport(high + new Vector3(8f, 0.1f, 3.2f), 0f); yield return Seconds(0.4f); Press(Key.Space); yield return Seconds(1.8f); Hold();
+            Assert.Greater(_player.transform.position.z, high.z + 4.2f, "over the railing"); Assert.That(_player.transform.position.y - high.y, Is.InRange(-0.1f, 0.2f), "and down on the far side"); Assert.AreEqual(PlayerHealth.Max, _health.Current, 0.01f);
+            Object.Destroy(floor); Object.Destroy(wall); Object.Destroy(rail); walker.Teleport(_startPosition + Vector3.up * 0.3f, 0f); yield return Seconds(0.5f);
+        }
+
+        [UnityTest] public IEnumerator AHardLandingAtARunIsRolledOut()
+        {
+            yield return OnFoot(); var walker = _player.GetComponent<PlayerWalker>(); Vector3 high = _startPosition + Vector3.up * 60f; GameObject step = Platform(high + Vector3.up * 3.2f, new Vector3(4f, 1f, 8f)), floor = Platform(high, new Vector3(20f, 1f, 60f));
+            walker.Teleport(high + new Vector3(0f, 3.3f, -2f), 0f); yield return Seconds(0.4f); Hold(Key.W, Key.LeftShift); bool fell = false, rolled = false;
+            for (int i = 0; i < 180; i++) { yield return Frame(); fell |= walker.Now == Doing.Falling; rolled |= walker.Now == Doing.Rolling; }
+            Hold(); Assert.IsTrue(fell, "he fell"); Assert.IsTrue(rolled, "and rolled as he landed"); Assert.That(_health.Current, Is.InRange(80f, 99.9f), "a 3 m drop rolled out hurts a little"); Assert.AreEqual(Doing.Walking, walker.Now, "up and running again");
+            _health.Restore(); Object.Destroy(step); Object.Destroy(floor); walker.Teleport(_startPosition + Vector3.up * 0.3f, 0f); yield return Seconds(0.5f);
+        }
+
+        [UnityTest] public IEnumerator OverABridgeParapetIsDownIntoTheRiverAndHeSwimsOut()
+        {
+            yield return OnFoot(); var walker = _player.GetComponent<PlayerWalker>(); var water = Idukki.World.WaterMap.Instance; Assert.IsNotNull(water, "the world knows where its water is");
+            // Every river bridge of the map: from the middle of the deck, over the wall on one side.
+            int tried = 0;
+            foreach (MeshCollider bridge in Object.FindObjectsByType<MeshCollider>(FindObjectsSortMode.None))
+            {
+                if (!bridge.name.StartsWith("Bridge ")) continue;
+                Vector3 mid = bridge.bounds.center; Vector4 nearest = default; float best = 1e9f; int at = 0; Vector4[] p = water.Points; for (int i = 0; i < p.Length; i++) { float d = (p[i].x - mid.x) * (p[i].x - mid.x) + (p[i].z - mid.z) * (p[i].z - mid.z); if (d < best) { best = d; nearest = p[i]; at = i; } }
+                Vector4 other = p[Mathf.Min(p.Length - 1, at + 1)]; if ((other - nearest).magnitude > 6f) other = p[at - 1]; Vector3 flow = new Vector3(other.x - nearest.x, 0f, other.z - nearest.z).normalized;       // the river runs across the road: downstream is over the side
+                if (!Physics.Raycast(new Vector3(nearest.x, bridge.bounds.max.y + 3f, nearest.z), Vector3.down, out RaycastHit deck, 8f, ~0, QueryTriggerInteraction.Ignore) || deck.point.y < nearest.y + 1.5f) continue;
+                tried++; walker.Teleport(deck.point + Vector3.up * 0.1f, Quaternion.LookRotation(flow).eulerAngles.y); yield return Seconds(0.4f);
+                float wall = -1f; Hold(Key.W); for (int i = 0; i < 240 && walker.Now != Doing.Climbing; i++) { yield return Frame(); if (walker.FindClimb(flow, out _, out _, out wall)) Press(Key.Space, Key.W); }
+                Assert.AreEqual(Doing.Climbing, walker.Now, bridge.name + ": he can get over the wall"); Assert.That(walker.ClimbHeight, Is.InRange(0.8f, 1.2f), bridge.name + ": the wall is hip high"); Hold();
+                bool swam = false; for (int i = 0; i < 240 && !swam; i++) { yield return Frame(); swam = walker.Now == Doing.Swimming; }
+                Assert.IsTrue(swam, bridge.name + ": he is in the river, swimming (depth " + walker.WaterDepth.ToString("0.0") + " m)"); Assert.AreEqual(PlayerHealth.Max, _health.Current, 0.01f, "the water broke his fall");
+                yield return Seconds(1.5f); Assert.That(walker.WaterDepth, Is.InRange(1.1f, 1.6f), bridge.name + ": afloat with his head out");
+                Vector3 bank = Quaternion.Euler(0f, 90f, 0f) * flow; walker.transform.rotation = Quaternion.LookRotation(bank); Hold(Key.W, Key.LeftShift); float swimming = 0f; for (int i = 0; i < 1500 && walker.WaterDepth > 0.3f; i++) { yield return Frame(); if (walker.Now == Doing.Swimming) swimming = Mathf.Max(swimming, new Vector2(walker.Velocity.x, walker.Velocity.z).magnitude); }
+                Hold(); Assert.That(swimming, Is.InRange(1.2f, 2f), "swimming speed"); Physics.Raycast(_player.transform.position + Vector3.up, Vector3.down, out RaycastHit under, 3f, ~0, QueryTriggerInteraction.Ignore); Assert.Less(walker.WaterDepth, 0.31f, $"{bridge.name}: he gets out on the bank ({walker.Now} at {_player.transform.position}, bed slopes {Vector3.Angle(under.normal, Vector3.up):0}, on {(under.collider ? under.collider.name : "nothing")})"); Assert.AreEqual(Doing.Walking, walker.Now); break;
+            }
+            Assert.Greater(tried, 0, "a river bridge to jump from"); walker.Teleport(_startPosition + Vector3.up * 0.3f, 0f); yield return Seconds(0.5f);
+        }
+
+        // ---- Vehicles.
+
+        [UnityTest] public IEnumerator AnOverturnedVehicleIsPushedBackOntoItsWheels()
+        {
+            yield return OnFoot(); VehicleController auto = _auto; Assert.IsNotNull(auto, "an auto");
+            foreach (VehicleController vehicle in new[] { _vehicle, auto })
+                foreach (float lean in new[] { 90f, -90f, 180f })
+                {
+                    vehicle.gameObject.SetActive(true); vehicle.Teleport(_startPosition + Vector3.up * 1.6f, _startRotation * Quaternion.Euler(0f, 0f, lean)); yield return Seconds(2.5f); string what = $"{vehicle.Spec.Name} rolled {lean:0} degrees";
+                    if (!VehicleRighting.Overturned(vehicle)) continue;                                     // it fell back onto its wheels by itself
+                    _player.GetComponent<PlayerWalker>().Teleport(VehicleRighting.Stand(vehicle, VehicleRighting.PushFrom(vehicle)) + Vector3.up * 0.1f, 0f); yield return Seconds(0.4f);
+                    Assert.IsFalse(_player.CanGetIn, what + ": nobody gets into it like that"); Assert.IsTrue(_player.CanRight, what + ": it can be pushed over"); yield return Tap(Key.F); Assert.IsTrue(_player.Righting, what);
+                    yield return Seconds(5f); Assert.IsFalse(_player.Righting, what + ": done"); Assert.Greater(vehicle.transform.up.y, 0.9f, what + ": it stands on its wheels"); Assert.AreEqual(PlayerSession.Mode.OnFoot, _player.Current);
+                    Assert.Less(Vector3.Distance(vehicle.transform.position, _player.transform.position), 5f, what + ": and is beside him"); vehicle.Teleport(_startPosition + Vector3.up * 0.3f + _startRotation * Vector3.forward * (vehicle == auto ? 14f : 0f), _startRotation); yield return Seconds(1f);
+                }
+        }
+
+        [UnityTest, Timeout(900000)] public IEnumerator JeepAndAutoClimbTheSteepestRoadsOfTheMapFromAStandstillInFirst()
+        {
+            Vector3[] p = Object.FindFirstObjectByType<Idukki.World.RoadSamples>().Points; const int Run = 12; var climbs = new List<(float grade, int at, int way)>();
+            for (int i = 0; i + Run < p.Length; i++)
+            {
+                bool one = true; for (int k = 0; k < Run && one; k++) one = (p[i + k + 1] - p[i + k]).sqrMagnitude < 16f; if (!one) continue;
+                Vector3 d = p[i + Run] - p[i]; float flat = new Vector2(d.x, d.z).magnitude; if (flat < 20f) continue; climbs.Add((Mathf.Abs(d.y) / flat, d.y > 0f ? i : i + Run, d.y > 0f ? 1 : -1));       // straight enough to need no steering
+            }
+            VehicleController auto = _auto; Assert.IsNotNull(auto, "an auto"); var chosen = new List<(float grade, int at, int way)>();
+            foreach (var c in climbs.OrderByDescending(c => c.grade)) { if (chosen.All(o => (p[o.at] - p[c.at]).sqrMagnitude > 6400f)) chosen.Add(c); if (chosen.Count == 4) break; }
+            Assert.Greater(chosen[0].grade, 0.2f, "there is a steep road to try"); Vector3 home = _vehicle.transform.position; string failed = "";
+            foreach (VehicleController vehicle in new[] { _vehicle, auto })
+            {
+                foreach (var c in chosen)
+                {
+                    Vector3 bottom = p[c.at], next = p[c.at + c.way * 3], up = (next - bottom).normalized; _player.GetInto(vehicle); vehicle.Teleport(bottom + Vector3.up * 0.6f, Quaternion.LookRotation(up)); yield return Seconds(1.5f);
+                    int changes = 0, gear = vehicle.Gear; Vector3 target = p[c.at + c.way * Run]; float nearest = 99f; Hold(Key.W);
+                    for (int i = 0; i < 60 * 14 && nearest > 4f; i++)
+                    {
+                        // Drive like somebody: look a few metres up the road and turn towards it.
+                        int here = 0; float close = 1e9f; for (int k = 0; k <= Run; k++) { float d = (p[c.at + c.way * k] - vehicle.transform.position).sqrMagnitude; if (d < close) { close = d; here = k; } }
+                        Vector3 aim = p[c.at + c.way * Mathf.Min(Run, here + 3)] - vehicle.transform.position; aim.y = 0f; Vector3 nose = vehicle.transform.forward; nose.y = 0f; float off = Vector3.SignedAngle(nose, aim, Vector3.up) - vehicle.SteerAngle * 0.6f;
+                        if (off > 4f) Hold(Key.W, Key.D); else if (off < -4f) Hold(Key.W, Key.A); else Hold(Key.W);
+                        yield return Frame(); nearest = Mathf.Min(nearest, Vector3.Distance(vehicle.transform.position, target)); if (vehicle.Gear != gear) { gear = vehicle.Gear; changes++; } }
+                    Hold(); if (nearest > 6f || changes > 2) failed += $"{vehicle.Spec.Name} on {c.grade * 100f:0}% at {bottom}: stopped {nearest:0.0} m short, {changes} gear changes, gear {vehicle.Gear}, {vehicle.EngineRpm:0} rpm, {vehicle.SpeedKmh:0} km/h; ";
+                }
+                vehicle.Teleport(home + Vector3.up * 0.4f + (vehicle == auto ? Vector3.forward * 14f : Vector3.zero), _startRotation); yield return Seconds(0.5f);
+            }
+            _player.GetInto(_vehicle); Assert.IsEmpty(failed);
+        }
+
         [UnityTest] public IEnumerator FeetFollowTheGroundOnASlopeAndTheBodyTurnsWhereItWalks()
         {
             yield return Tap(Key.F); yield return Seconds(0.5f); var walker = _player.GetComponent<PlayerWalker>(); var body = Object.FindFirstObjectByType<PlayerBody>(); var animator = body.GetComponent<Animator>(); animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
@@ -258,6 +366,34 @@ namespace Idukki.Tests.Play
             Object.Destroy(ramp); walker.Teleport(_startPosition + Vector3.up * 0.3f, _startRotation.eulerAngles.y); yield return Seconds(1f);
             Hold(Key.D); yield return Seconds(1.5f); Vector3 going = walker.Velocity; going.y = 0f;
             Assert.Greater(going.magnitude, 0.5f, "walking to the right"); Assert.Less(Vector3.Angle(body.transform.forward, going), 20f, "he faces the way he walks, he does not slide sideways"); Hold();
+        }
+
+        [UnityTest] public IEnumerator NothingOfTheDriverGoesThroughTheFloorOfTheJeepOrTheAuto()
+        {
+            var body = Object.FindFirstObjectByType<PlayerBody>(); var animator = body.GetComponent<Animator>(); animator.cullingMode = AnimatorCullingMode.AlwaysAnimate; string wrong = "";
+            foreach (VehicleController vehicle in new[] { _vehicle, _auto })
+            {
+                _player.GetInto(vehicle); vehicle.Teleport(_startPosition + Vector3.up * 0.2f, _startRotation); if (vehicle == _auto) _jeep.gameObject.SetActive(false); yield return Seconds(1.5f); var cabin = vehicle.GetComponent<VehicleCabin>();
+                for (int part = 0; part < 3; part++)            // standing still, foot down, turning
+                {
+                    if (part == 1) Hold(Key.W); if (part == 2) Hold(Key.W, Key.A); yield return Seconds(0.8f);
+                    foreach ((HumanBodyBones bone, float above) in new[] { (HumanBodyBones.LeftFoot, 0.05f), (HumanBodyBones.RightFoot, 0.05f), (HumanBodyBones.LeftToes, 0.005f), (HumanBodyBones.RightToes, 0.005f), (HumanBodyBones.LeftLowerLeg, 0.2f), (HumanBodyBones.RightLowerLeg, 0.2f) })
+                    { Vector3 at = vehicle.transform.InverseTransformPoint(animator.GetBoneTransform(bone).position); if (at.y < cabin.Floor + above || at.y > cabin.Floor + 0.75f) wrong += $"{vehicle.Spec.Name} part {part}: {bone} at {at:0.00}, floor {cabin.Floor:0.00}; "; }
+                    if (part == 0) Picture(vehicle, cabin);
+                }
+                Hold(Key.Space); yield return Seconds(3f); Hold();
+            }
+            _jeep.gameObject.SetActive(true); _player.GetInto(_vehicle); Assert.IsEmpty(wrong);
+        }
+
+        // The driver from six sides, for looking at: Builds/Previews/seated_[vehicle].png.
+        static void Picture(VehicleController vehicle, VehicleCabin cabin)
+        {
+            var eye = new GameObject("Eye").AddComponent<Camera>(); eye.clearFlags = CameraClearFlags.SolidColor; eye.backgroundColor = new Color(0.62f, 0.68f, 0.74f); eye.farClipPlane = 25f; const int w = 640, h = 480; var target = new RenderTexture(w, h, 24); eye.targetTexture = target;
+            var sheet = new Texture2D(w * 3, h * 2, TextureFormat.RGB24, false); Vector3 middle = cabin.BodySeat + new Vector3(0f, 0.65f, 0.25f); int n = 0;
+            foreach ((Vector3 from, Vector3 at, float fov) in new[] { (middle + new Vector3(3f, 0.2f, 0f), middle, 32f), (middle + new Vector3(-3f, 0.2f, 0f), middle, 32f), (middle + new Vector3(1.6f, 0.4f, 2.6f), middle, 32f), (middle + new Vector3(-0.6f, 0.35f, 0.75f), middle + new Vector3(0f, -0.25f, 0f), 75f), (middle + new Vector3(-0.55f, 0.55f, -0.55f), middle + new Vector3(0f, -0.1f, 0.2f), 65f), (cabin.DriverEye + new Vector3(0f, 0.02f, 0.14f), cabin.DriverEye + new Vector3(0f, -0.65f, 1f), 70f) })
+            { eye.transform.position = vehicle.transform.TransformPoint(from); eye.transform.LookAt(vehicle.transform.TransformPoint(at), vehicle.transform.up); eye.fieldOfView = fov; eye.nearClipPlane = fov < 50f ? 0.5f : 0.08f; eye.Render(); RenderTexture.active = target; sheet.ReadPixels(new Rect(0, 0, w, h), n % 3 * w, (1 - n / 3) * h); RenderTexture.active = null; n++; }
+            sheet.Apply(); System.IO.Directory.CreateDirectory("Builds/Previews"); System.IO.File.WriteAllBytes($"Builds/Previews/seated_{vehicle.name.Replace("(Clone)", "")}.png", sheet.EncodeToPNG()); Object.Destroy(eye.gameObject); Object.Destroy(target); Object.Destroy(sheet);
         }
 
         [UnityTest] public IEnumerator TheDriverSitsInsideTheVehicleWithHandsOnTheWheel()

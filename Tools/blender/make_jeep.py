@@ -70,8 +70,9 @@ mirror(box, 0.04, 1.35, 0.66, 0.755, -1.125, 1.445, "Canvas", 0.015); mirror(box
 # ---------------------------------------------------------------- cabin
 mirror(box, 0.48, 0.50, 0.14, 0.36, -0.10, 0.80, "Seat", 0.045); mirror(box, 0.48, 0.12, 0.56, 0.36, -0.39, 1.10, "Seat", 0.045, rot=(-0.12, 0, 0))
 mirror(box, 0.30, 1.20, 0.10, 0.34, -1.15, 0.97, "Seat", 0.035); box(1.42, 0.16, 0.20, 0, 0.42, 1.02, "Dark", 0.03)
-A = PI / 2 - 0.45; cyl(0.02, 0.46, 0.36, 0.25, 1.06, "Dark", rot=(A, 0, 0), verts=12, bev=0)
-bpy.ops.mesh.primitive_torus_add(major_radius=0.19, minor_radius=0.018, major_segments=28, minor_segments=8, location=(0.36, 0.06, 1.16), rotation=(A + PI / 2, 0, 0)); finish(bpy.context.object, "Dark", 0)
+# No steering wheel here: it turns, so it is a part of its own, made in Unity (VehicleFactory). Pedals for the right-hand driver: clutch, brake, accelerator.
+for x, high in ((0.22, 0.10), (0.36, 0.10), (0.50, 0.07)):
+    box(0.065, 0.012, high, x, 0.405, 0.735, "Rubber", 0.004, rot=(-0.55, 0, 0)); cyl(0.009, 0.24, x, 0.445, 0.845, "Dark", rot=(-0.25, 0, 0), verts=8, bev=0)
 cyl(0.015, 0.36, 0.0, 0.05, 0.80, "Dark", rot=(0.35, 0, 0), verts=10, bev=0); bpy.ops.mesh.primitive_uv_sphere_add(radius=0.035, segments=12, ring_count=8, location=(0, -0.01, 0.975)); finish(bpy.context.object, "Dark", 0)
 mirror(box, 0.20, 0.02, 0.02, 0.85, 0.52, 1.26, "Dark", 0); mirror(box, 0.13, 0.025, 0.18, 0.96, 0.50, 1.29, "Dark", 0.012)
 export(bake_and_join("SM_Vehicle_Jeep_A_Body"), "SM_Vehicle_Jeep_A_Body")

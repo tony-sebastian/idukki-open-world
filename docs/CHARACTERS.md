@@ -90,6 +90,12 @@ the capture (it refuses anything over 4 degrees; the clips are at 0.0).
   a play test reads Unity's own finger muscles to make sure they close the right way and not backwards. Through the driver's eyes the head is shrunk to nothing so the arms and knees can be seen
   without a face in the lens.
 
+### Moves
+
+`PlayerWalker.Now` (the `Doing` list) says what he is doing; `PlayerBody.Act` plays the state of that name; `CharacterFactory.Actions` lists clip, speed and
+looping. A new move is a clip `ANIM_Human_[Name].fbx`, a line in `Actions` and a `Doing`. Climbs are 0.45 to 2.15 m; anything thinner than 0.6 m is gone over. In
+water deeper than 1.3 m he swims; wet banks up to 66 degrees can be scrambled up. All pictures of clips: `CharacterPreview.Clips`.
+
 ## Other people
 
 `PeopleFactory` makes five looks from the one character: the clothes picture is dyed (blue pixels are the trousers, the rest

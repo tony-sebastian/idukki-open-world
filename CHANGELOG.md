@@ -6,6 +6,13 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 ## [Unreleased]
 
 ### Added
+- On foot he jumps, climbs onto anything up to 2.1 m, goes over walls and railings, falls, lands heavily or rolls out of a running
+  landing, and swims. Going over a bridge's side wall drops him into the river, which breaks the fall; he climbs out up the bank.
+- Bridges have hip-height side walls.
+- An overturned vehicle can be pushed back onto its wheels (F), with the person pushing it over.
+- Steep roads hold no vehicle back: the jeep has its low range and the auto a slipped clutch for the last, steepest metres, and roads are
+  no steeper than hill roads are built (20% on main roads, 30% on lanes, 35% on tracks).
+- The driver's feet rest on the floor and work the pedals, and his eyes follow the road.
 - The player looks like a man of the hills: a man's shoulders, chest and stance from every side, moustache, stubble, dark eyes.
 - People move like people: new captured walk, jog, run and standing, relaxed hands, feet that stay in shape and on the ground, also on
   slopes and steps, and a body that turns to where it walks. The robotic look came from Unity guessing a different body for every clip.
@@ -180,6 +187,8 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
   Unity Personal with the account's sign-in (secrets `UNITY_EMAIL`, `UNITY_PASSWORD`); no licence file is needed.
 
 ### Fixed
+- The gearbox no longer hunts between first and second on a climb: a gear is taken only if it still pulls after the speed lost in the change.
+- The jeep's body no longer carries a second, fixed steering wheel and column pointing at the driver, and no driver's legs go through a floor.
 - On a slow PC one slow frame could ask for 16 physics steps and make the next frame slower still. Physics now takes at
   most 5 steps a frame (Maximum Allowed Timestep 0.1 s); below 10 frames a second the game slows down instead of stalling.
 - Four components with no script behind them, left in the default volume profile by Unity's project template, are removed.

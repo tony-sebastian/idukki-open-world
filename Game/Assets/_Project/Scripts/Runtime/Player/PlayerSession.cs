@@ -29,11 +29,15 @@ namespace Idukki.Player
         /// <summary>On foot: the vehicle whose door is within reach, the nearest if there are several; otherwise null.</summary>
         public VehicleController Nearby { get; private set; }
         /// <summary>True when the player is on foot and close enough to a vehicle to get in.</summary>
-        public bool CanGetIn => Current == Mode.OnFoot && FindNearby();
+        public bool CanGetIn => Current == Mode.OnFoot && !_righting && _walker.Now == Doing.Walking && FindNearby() && !VehicleRighting.Overturned(Nearby);
+        /// <summary>True when the vehicle within reach lies on its side or roof and can be pushed back onto its wheels.</summary>
+        public bool CanRight => Current == Mode.OnFoot && !_righting && FindNearby() && VehicleRighting.Overturned(Nearby);
+        /// <summary>True while the player is pushing a vehicle over.</summary>
+        public bool Righting => _righting;
         public bool CanGetOut => Current == Mode.Driving && _vehicle && _vehicle.SpeedKmh < GetOutBelowKmh;
 
         PlayerWalker _walker; PlayerHealth _health; CharacterController _body; GameControls _controls; Rigidbody _vehicleBody; VehicleInput _vehicleInput; VehicleCabin _cabin;
-        bool _suspended; float _safeTimer; Vector3 _safePosition; float _safeHeading; bool _hasSafe;
+        bool _suspended, _righting; float _safeTimer; Vector3 _safePosition; float _safeHeading; bool _hasSafe;
 
         public void Configure(VehicleController vehicle, FollowCamera followCamera, OnFootCamera footCamera) { _vehicle = vehicle; _followCamera = followCamera; _footCamera = footCamera; }
 
@@ -67,6 +71,11 @@ namespace Idukki.Player
             VehicleController best = null; float bestSqr = ReachMetres * ReachMetres;
             foreach (VehicleController v in VehicleController.All)
             {
+                if (VehicleRighting.Overturned(v))        // its doors are anywhere: beside any part of it will do
+                {
+                    float away = VehicleRighting.Box(v).SqrDistance(transform.position + Vector3.up * 0.8f); if (away < 1.8f * 1.8f && away < bestSqr) { bestSqr = away; best = v; }
+                    continue;
+                }
                 var cabin = v.GetComponent<VehicleCabin>(); float side = cabin ? cabin.DoorSide : 1.45f, along = cabin ? cabin.SeatPoint.z : -0.2f;
                 for (int s = -1; s <= 1; s += 2)
                 {
@@ -81,8 +90,28 @@ namespace Idukki.Player
         {
             if (Current == Mode.Driving && _vehicle) transform.SetPositionAndRotation(_vehicle.transform.TransformPoint(Seat), Quaternion.Euler(0f, _vehicle.transform.eulerAngles.y, 0f));
             if (Current == Mode.OnFoot) FindNearby(); else Nearby = null;
-            if (_suspended || GameState.MenuOpen || _health.IsDown || !_controls.EnterExit.WasPressedThisFrame()) return;
-            if (Current == Mode.Driving) GetOut(); else GetIn();
+            if (_suspended || GameState.MenuOpen || _health.IsDown || _righting || !_controls.EnterExit.WasPressedThisFrame()) return;
+            if (Current == Mode.Driving) GetOut(); else if (!PushUpright()) GetIn();
+        }
+
+        /// <summary>Pushes the overturned vehicle within reach back onto its wheels. False if there is none.</summary>
+        public bool PushUpright()
+        {
+            if (!CanRight) return false;
+            StartCoroutine(PushOver(Nearby)); return true;
+        }
+
+        System.Collections.IEnumerator PushOver(VehicleController vehicle)
+        {
+            const float Seconds = 2.8f; _righting = true; _walker.Push(true); Vector3 from = VehicleRighting.PushFrom(vehicle), start = transform.position, stand = VehicleRighting.Stand(vehicle, from);
+            for (float t = 0f; t < 0.35f; t += Time.deltaTime) { Stand(Vector3.Lerp(start, stand, t / 0.35f), -from); yield return null; }        // up to it, hands on
+            yield return VehicleRighting.Right(vehicle, Seconds, Stand);
+            _walker.Push(false); _righting = false;
+        }
+
+        void Stand(Vector3 at, Vector3 facing)
+        {
+            _body.enabled = false; transform.SetPositionAndRotation(at, Quaternion.LookRotation(facing)); _body.enabled = Current == Mode.OnFoot;
         }
 
         void FixedUpdate()
@@ -93,7 +122,7 @@ namespace Idukki.Player
                 _health.FeelVehicle(_vehicleBody.linearVelocity, dt);
                 if (_safeTimer <= 0f && !_health.IsDown && _vehicle.AllWheelsGrounded && _vehicle.transform.up.y > 0.9f) Remember(_vehicle.transform.position, _vehicle.transform.eulerAngles.y);
             }
-            else if (Current == Mode.OnFoot && _safeTimer <= 0f && !_health.IsDown && _walker.Grounded) Remember(transform.position, transform.eulerAngles.y);
+            else if (Current == Mode.OnFoot && _safeTimer <= 0f && !_health.IsDown && _walker.Grounded && _walker.WaterDepth < 0.5f) Remember(transform.position, transform.eulerAngles.y);
         }
 
         void Remember(Vector3 position, float heading) { _safeTimer = 1f; _safePosition = position; _safeHeading = heading; _hasSafe = true; }
@@ -102,11 +131,14 @@ namespace Idukki.Player
         public bool GetOut()
         {
             if (!CanGetOut) return false;
-            foreach (float side in new[] { DoorSide, -DoorSide })       // the driver's side first, then across the cabin
+            // The driver's side first, then across the cabin; out of one that has rolled over, wherever there is room round it.
+            var ways = new System.Collections.Generic.List<Vector3>();
+            if (_vehicle.transform.up.y > 0.7f) foreach (float side in new[] { DoorSide, -DoorSide }) ways.Add(_vehicle.transform.TransformPoint(new Vector3(side, 1.2f, Seat.z)));
+            else { Vector3 roof = VehicleRighting.PushFrom(_vehicle); for (int i = 0; i < 8; i++) ways.Add(_vehicle.transform.position + Quaternion.Euler(0f, i * 45f, 0f) * roof * 2.5f + Vector3.up * 1.6f); }
+            foreach (Vector3 beside in ways)
             {
-                Vector3 beside = _vehicle.transform.TransformPoint(new Vector3(side, 1.2f, Seat.z));
                 if (!Physics.Raycast(beside, Vector3.down, out RaycastHit ground, 4f, ~0, QueryTriggerInteraction.Ignore)) continue;
-                Vector3 feet = ground.point + Vector3.up * 0.05f;
+                Vector3 feet = ground.point + Vector3.up * 0.05f; if (ground.collider.attachedRigidbody) continue;
                 if (Physics.CheckCapsule(feet + Vector3.up * (_body.radius + 0.1f), feet + Vector3.up * (_body.height - _body.radius), _body.radius * 0.9f, ~0, QueryTriggerInteraction.Ignore)) continue;
                 Current = Mode.OnFoot; _walker.Teleport(feet, _vehicle.transform.eulerAngles.y); Remember(feet, _vehicle.transform.eulerAngles.y); Apply(); return true;
             }

@@ -52,6 +52,25 @@ namespace Idukki.Editor.World
             portrait.Apply(); File.WriteAllBytes("Builds/Previews/person_face.png", portrait.EncodeToPNG()); Debug.Log("IDUKKI_PERSON round");
         }
 
+        /// <summary>Writes Builds/Previews/person_clips.png: every clip in the character's folder, one row each, eight moments from the side. Logs the order.</summary>
+        public static void Clips()
+        {
+            Stage(out GameObject person, out Camera eye); const string folder = "Assets/_Project/Art/Characters/Human_A/Animations"; string[] files = Directory.GetFiles(folder, "*.fbx"); System.Array.Sort(files);
+            const int w = 200, h = 200; var target = new RenderTexture(w, h, 24) { antiAliasing = 4 }; eye.targetTexture = target; eye.aspect = 1f; eye.fieldOfView = 28f; var sheet = new Texture2D(w * Moments, h * files.Length, TextureFormat.RGB24, false); string order = "";
+            person.GetComponent<Animator>().cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            for (int f = 0; f < files.Length; f++)
+            {
+                AnimationClip clip = null; foreach (Object o in AssetDatabase.LoadAllAssetsAtPath(files[f].Replace('\\', '/'))) if (o is AnimationClip c && !c.name.StartsWith("__")) clip = c;
+                order += $"{f + 1} {clip.name} {clip.length:0.00}s; ";
+                for (int i = 0; i < Moments; i++)
+                {
+                    AnimationMode.StartAnimationMode(); AnimationMode.BeginSampling(); AnimationMode.SampleAnimationClip(person, clip, clip.length * (i + 0.5f) / Moments); AnimationMode.EndSampling(); GameObject frozen = Freeze(person); AnimationMode.StopAnimationMode();
+                    eye.transform.position = new Vector3(4.6f, 1.1f, 0.6f); eye.transform.LookAt(new Vector3(0f, 0.85f, 0f)); eye.Render(); RenderTexture.active = target; sheet.ReadPixels(new Rect(0, 0, w, h), i * w, (files.Length - 1 - f) * h); RenderTexture.active = null; Object.DestroyImmediate(frozen);
+                }
+            }
+            sheet.Apply(); Directory.CreateDirectory("Builds/Previews"); File.WriteAllBytes("Builds/Previews/person_clips.png", sheet.EncodeToPNG()); Debug.Log("IDUKKI_PERSON clips " + order);
+        }
+
         static void Stage(out GameObject person, out Camera eye)
         {
             UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene);

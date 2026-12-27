@@ -10,7 +10,7 @@ namespace Idukki.Editor.Art
         const string Root = "Assets/_Project/";
 
         /// <summary>Raise this with every change to a rule. Unity keeps earlier import results, here and on the build server, until it changes.</summary>
-        public override uint GetVersion() => 3;
+        public override uint GetVersion() => 4;
 
         void OnPreprocessTexture()
         {
@@ -84,8 +84,10 @@ namespace Idukki.Editor.Art
             if (!assetPath.StartsWith(Root) || !assetPath.Contains("/Characters/") || !assetPath.Contains("/Animations/")) return;
             var mi = (ModelImporter)assetImporter; ModelImporterClipAnimation[] clips = mi.defaultClipAnimations; if (clips.Length == 0) return;
             string name = Path.GetFileNameWithoutExtension(assetPath); name = name.Substring(name.LastIndexOf('_') + 1);
-            ModelImporterClipAnimation clip = clips[0]; clip.name = name; clip.loopTime = true; clip.loopPose = true;
-            clip.lockRootRotation = true; clip.keepOriginalOrientation = false; clip.lockRootHeightY = true; clip.keepOriginalPositionY = true; clip.heightFromFeet = false;
+            ModelImporterClipAnimation clip = clips[0]; clip.name = name;
+            // Things done once play through and stop. A climb's rise belongs to the game, which knows how high the wall is.
+            bool once = name is "JumpStart" or "Land" or "Roll" or "Climb" or "FlipStart" or "FlipLand"; clip.loopTime = !once; clip.loopPose = !once;
+            clip.lockRootRotation = true; clip.keepOriginalOrientation = false; clip.lockRootHeightY = name != "Climb"; clip.keepOriginalPositionY = true; clip.heightFromFeet = false;
             clip.lockRootPositionXZ = false; clip.keepOriginalPositionXZ = false;
             mi.clipAnimations = new[] { clip };
         }

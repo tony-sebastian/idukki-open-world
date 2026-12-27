@@ -75,7 +75,7 @@ namespace Idukki.Editor.World
             ground.BeginCarve();
             foreach (Run water in build.Waters)
             {
-                float depth = water.Way.cls == "river" ? 1.4f : 0.55f;
+                float depth = water.Way.cls == "river" ? 2.8f : 0.55f;
                 for (int i = 0; i < water.Count; i++)
                 {
                     if (!water.Inside[i]) continue;

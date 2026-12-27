@@ -63,6 +63,25 @@ What the model gives on a level road at full throttle (`VehicleSpecTests`): top 
 The speedometer on the handlebar pod works (`Dial`). Not modelled: the real machine's sequential hand gear change on the left grip and its kick/pull start, passengers, the fare
 meter, the horn's own sound (it uses the jeep's), and the lean of the body on its suspension is only what the physics gives.
 
+## Hills
+
+- `VehicleSpec.NextGear` gets the force the slope pulls back with. It changes up only if the next gear, after the speed lost in the 0.45 s of
+  the change, still pulls 15% more than the hill and is not labouring. Test: `ClimbsEveryGradeWithoutHuntingBetweenGears`, 0 to 35%, both vehicles.
+- `VehicleSpec.Crawl` shortens first gear (jeep's low range 2.3, auto 1.8) only when first alone is close to failing, and fades out by
+  about 15 km/h, so top speed is untouched.
+- Satellite heights gave roads of 50 to 60%. `RoadNetwork.LimitGrades` holds the whole network to what is really built.
+- The clutch is down during a gear change: no engine braking then, or every change on a hill loses too much speed.
+
+## The cabin
+
+`VehicleCabin` says where a driver's hips, eyes, hands and feet go. `ConfigureFeet` gives both ankles, how far the toes point up and the height
+of the floor; the test `NothingOfTheDriverGoesThroughTheFloorOfTheJeepOrTheAuto` checks it and writes `Builds/Previews/seated_*.png`. Look at them
+after any change to a vehicle, a seat or the Drive clip. A vehicle's body model holds nothing that moves: steering wheel, handlebar, dials are parts of their own.
+
+## Overturned
+
+`VehicleRighting`: a vehicle whose up points less than halfway up can be pushed over (F). It turns about its lower edge for 2.8 s and is let go on its wheels.
+
 ## Getting into vehicles
 
 Every vehicle carries a `VehicleCabin`: where the driver sits, where the driver's eyes are, which side the driver steps out

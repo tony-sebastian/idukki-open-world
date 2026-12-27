@@ -106,6 +106,47 @@ namespace Idukki.Editor.World
             return junctions;
         }
 
+        /// <summary>The steepest a road is built, as rise over run: a main road, the concrete side roads of these hills, a jeep track.</summary>
+        public static float SteepestGrade(Way way) => way.cls switch { "primary" or "secondary" or "tertiary" or "trunk" => 0.20f, "track" or "path" => 0.35f, _ => 0.30f };
+
+        /// <summary>
+        /// Holds every road to a slope a road can have. Heights from satellites are 30 m apart and catch tree tops and gullies, so a road
+        /// laid on them has pitches of 50 or 60 per cent that no engineer would build and no vehicle can climb. The whole network is one
+        /// problem: at each point the lowest height the rest of the network allows, and the highest, are found by walking out along the
+        /// roads in every direction, and the road takes the middle of the two. That is never steeper than allowed anywhere, meets at
+        /// every junction, and changes nothing where the ground was gentle. The land is then cut or filled to it (GroundShaper).
+        /// </summary>
+        /// <returns>The largest change of height made, in metres.</returns>
+        public static float LimitGrades(List<Run> runs)
+        {
+            static (int, int) Key(Vector2 p) => (Mathf.RoundToInt(p.x * 4f), Mathf.RoundToInt(p.y * 4f));
+            var shared = new Dictionary<(int, int), List<(int run, int idx)>>();
+            for (int r = 0; r < runs.Count; r++) for (int i = 0; i < runs[r].Count; i++) if (runs[r].IsNode[i] || i == 0 || i == runs[r].Count - 1) { if (!shared.TryGetValue(Key(runs[r].P[i]), out var l)) shared[Key(runs[r].P[i])] = l = new List<(int, int)>(); l.Add((r, i)); }
+            var meets = new List<List<(int run, int idx)>>(); foreach (var l in shared.Values) if (l.Count > 1) meets.Add(l);
+
+            // sign +1: the lowest heights that still reach every neighbour; -1: the highest (the same walk upside down).
+            float[][] Envelope(float sign)
+            {
+                var h = new float[runs.Count][]; for (int r = 0; r < runs.Count; r++) { h[r] = runs[r].H.ToArray(); if (sign < 0f) for (int i = 0; i < h[r].Length; i++) h[r][i] = -h[r][i]; }
+                for (int pass = 0; pass < 400; pass++)
+                {
+                    bool moved = false;
+                    for (int r = 0; r < runs.Count; r++)
+                    {
+                        float grade = SteepestGrade(runs[r].Way); float[] a = h[r];
+                        for (int i = 1; i < a.Length; i++) { float most = a[i - 1] + grade * Vector2.Distance(runs[r].P[i], runs[r].P[i - 1]); if (a[i] > most + 1e-4f) { a[i] = most; moved = true; } }
+                        for (int i = a.Length - 2; i >= 0; i--) { float most = a[i + 1] + grade * Vector2.Distance(runs[r].P[i], runs[r].P[i + 1]); if (a[i] > most + 1e-4f) { a[i] = most; moved = true; } }
+                    }
+                    foreach (var meet in meets) { float low = float.MaxValue; foreach (var (r, i) in meet) low = Mathf.Min(low, h[r][i]); foreach (var (r, i) in meet) if (h[r][i] > low + 1e-4f) { h[r][i] = low; moved = true; } }
+                    if (!moved) break;
+                }
+                return h;
+            }
+            float[][] below = Envelope(1f), above = Envelope(-1f); float largest = 0f; int points = 0, far = 0;
+            for (int r = 0; r < runs.Count; r++) for (int i = 0; i < runs[r].Count; i++) { float h = 0.5f * (below[r][i] - above[r][i]); points++; if (Mathf.Abs(h - runs[r].H[i]) > 3f) far++; largest = Mathf.Max(largest, Mathf.Abs(h - runs[r].H[i])); runs[r].H[i] = h; }
+            Debug.Log($"IDUKKI_GRADES {far} of {points} road points moved more than 3 m, the most {largest:0.0} m"); return largest;
+        }
+
         /// <summary>
         /// Finds where roads pass over water. A road sample is over water when it lies within the channel (bed plus banks) of the nearest
         /// waterway; neighbouring samples form one crossing. Long stretches are a road running beside a stream, not a crossing, and are left out.
@@ -326,7 +367,7 @@ namespace Idukki.Editor.World
         public static Mesh Bridge(Run r, Crossing c, HeightField hf)
         {
             const float SlabThickness = 0.5f, DeckOverhang = 0.45f, ParapetThickness = 0.24f, PierSpacing = 9f, PierThickness = 0.9f, AbutmentLength = 1.4f, AbutmentDepth = 2.8f;
-            float parapet = c.River ? 0.9f : 0.62f, halfRoad = r.Way.width * 0.5f;
+            float parapet = c.River ? 1.0f : 0.9f, halfRoad = r.Way.width * 0.5f;
             var v = new List<Vector3>(); var uv = new List<Vector2>(); var tri = new List<int>();
             void Quad(Vector3 a, Vector3 b, Vector3 cc, Vector3 d, Vector3 outward)
             {

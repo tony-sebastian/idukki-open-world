@@ -26,6 +26,8 @@ namespace Idukki.Editor.World
                 build.Waters.Add(water);
             }
 
+            RoadNetwork.LimitGrades(build.Roads);
+
             // Where a road passes over water it becomes a bridge: the deck is lifted clear of the water, no ground is built under it, and
             // a deck, parapets, abutments and piers are added. Decks are raised before and after junction pinning, which can pull them down.
             build.Crossings = RoadNetwork.FindCrossings(build.Roads, build.Waters, w => WorldBuild.BedHalf(w) + WorldBuild.BankReach(w));

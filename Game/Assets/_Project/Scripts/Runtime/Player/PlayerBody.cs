@@ -13,7 +13,7 @@ namespace Idukki.Player
     [RequireComponent(typeof(Animator))]
     public sealed class PlayerBody : MonoBehaviour
     {
-        static readonly int Speed = Animator.StringToHash("Speed"), Driving = Animator.StringToHash("Driving");
+        static readonly int Speed = Animator.StringToHash("Speed"), Driving = Animator.StringToHash("Driving"), ActSpeed = Animator.StringToHash("ActSpeed");
 
         [SerializeField] PlayerSession _player;
         [SerializeField] PlayerWalker _walker;
@@ -31,7 +31,7 @@ namespace Idukki.Player
         };
         Transform[] _fingers; Transform _leftHand, _rightHand; float _holding;
 
-        Animator _animator; Renderer[] _renderers; Transform _head; VehicleController _seatedIn; VehicleCabin _cabin; SteeringWheel _steering; bool _hidden, _headless, _justStood = true, _facing; float _shownSpeed, _heading, _turning; Idukki.People.FootPlacement _feet;
+        Animator _animator; Renderer[] _renderers; Transform _head; VehicleController _seatedIn; VehicleCabin _cabin; SteeringWheel _steering; float _pedal, _glance; string _act; bool _hidden, _headless, _justStood = true, _facing; float _shownSpeed, _heading, _turning; Idukki.People.FootPlacement _feet;
 
         public bool SeatedAtTheWheel => _seatedIn;
         public bool Drawn => !_hidden;
@@ -89,9 +89,10 @@ namespace Idukki.Player
                 _seatedIn = vehicle; _justStood = true; _animator.SetBool(Driving, vehicle);
                 _cabin = vehicle ? vehicle.GetComponent<VehicleCabin>() : null; _steering = _cabin ? _cabin.Steering : null;
             }
+            Act(vehicle);
             if (vehicle) transform.SetPositionAndRotation(vehicle.transform.TransformPoint(_cabin ? _cabin.BodySeat : Vector3.zero), vehicle.transform.rotation);
             else transform.SetPositionAndRotation(_player.transform.position, Quaternion.Euler(0f, Heading(), 0f));
-            if (_feet) _feet.Planted = !vehicle && _walker && _walker.Grounded;
+            if (_feet) _feet.Planted = !vehicle && _walker && _walker.Now is Doing.Walking or Doing.Landing && _walker.Grounded;
 
             // The clips were captured at their own speeds; between and beyond them the animation is played faster or slower so the feet keep up with the ground.
             float speed = vehicle || !_walker ? 0f : new Vector2(_walker.Velocity.x, _walker.Velocity.z).magnitude;
@@ -110,16 +111,51 @@ namespace Idukki.Player
             }
         }
 
+        // Which movement the body makes. Walking, jogging, running and standing are one blend by speed; everything else is a clip of its own.
+        void Act(VehicleController vehicle)
+        {
+            string wanted = vehicle || !_walker ? null : _walker.Now switch
+            {
+                Doing.Jumping => "JumpStart", Doing.Falling => "Fall", Doing.Landing => "Land", Doing.Rolling => "Roll", Doing.Climbing => "Climb", Doing.Pushing => "Push",
+                Doing.Swimming => new Vector2(_walker.Velocity.x, _walker.Velocity.z).magnitude > 0.3f ? "Swim" : "Tread", _ => null,
+            };
+            if (vehicle && _act != null) { _animator.CrossFadeInFixedTime("Drive", 0.15f, 0); _act = null; }        // into a seat straight from a fall or a climb
+            if (wanted != _act)
+            {
+                // A jump's wind-up is skipped: the feet have already left the ground.
+                if (wanted != null) _animator.CrossFadeInFixedTime(wanted, wanted is "Climb" or "JumpStart" or "Land" ? 0.08f : 0.18f, 0, wanted == "JumpStart" ? 0.22f : 0f);
+                else if (!vehicle) _animator.CrossFadeInFixedTime("Locomotion", _act is "Roll" or "Land" ? 0.25f : 0.18f, 0);
+                _act = wanted;
+            }
+            _animator.SetFloat(ActSpeed, wanted switch { "Climb" => 0.667f / Mathf.Max(0.2f, _walker.ClimbSeconds), "JumpStart" => 1.5f, "Land" => 1.4f, "Roll" => 1.45f, "Swim" => Mathf.Clamp(_walker.Velocity.magnitude / 1.1f, 0.7f, 1.5f), _ => 1f });
+        }
+
         // A person turns to walk where they are going; they do not slide sideways facing the camera. Standing still they keep the way they
         // last faced until the view has gone well round, and then turn after it.
         float Heading()
         {
             float view = _player.transform.eulerAngles.y; Vector3 going = _walker ? _walker.Velocity : Vector3.zero; going.y = 0f; float dt = Time.deltaTime;
             if (_justStood) { _justStood = false; return _heading = view; }
+            if (_walker && _walker.Now == Doing.Pushing) return _heading = view;
+            if (_walker && _walker.Now == Doing.Climbing) going = _walker.Climbing;
             if (going.sqrMagnitude > 0.09f) { float wanted = Mathf.Atan2(going.x, going.z) * Mathf.Rad2Deg; return _heading = Mathf.SmoothDampAngle(_heading, wanted, ref _turning, 0.13f, 720f, dt); }
             if (Mathf.Abs(Mathf.DeltaAngle(_heading, view)) > 75f) _facing = true;
             if (_facing) { _heading = Mathf.SmoothDampAngle(_heading, view, ref _turning, 0.22f, 260f, dt); if (Mathf.Abs(Mathf.DeltaAngle(_heading, view)) < 6f) _facing = false; }
             return _heading;
+        }
+
+        // Feet on the floor and the pedals of this vehicle, never through them, whatever the clip was recorded on. The right foot goes down with
+        // the accelerator. The eyes are on the road, a little into the bend.
+        void SeatedLegsAndEyes()
+        {
+            Transform car = _seatedIn.transform; float dt = Time.deltaTime; _pedal = Mathf.MoveTowards(_pedal, _seatedIn.Throttle01, dt * 5f); _glance = Mathf.Lerp(_glance, _seatedIn.SteerAngle, 1f - Mathf.Exp(-5f * dt));
+            foreach (bool left in new[] { true, false })
+            {
+                AvatarIKGoal goal = left ? AvatarIKGoal.LeftFoot : AvatarIKGoal.RightFoot; AvatarIKHint knee = left ? AvatarIKHint.LeftKnee : AvatarIKHint.RightKnee; Vector3 ankle = _cabin.Foot(left, out float toes); if (!left) toes -= 14f * _pedal;
+                _animator.SetIKPositionWeight(goal, 1f); _animator.SetIKPosition(goal, car.TransformPoint(ankle)); _animator.SetIKRotationWeight(goal, 1f); _animator.SetIKRotation(goal, car.rotation * Quaternion.Euler(-toes, left ? -8f : 8f, 0f));
+                Vector3 seat = _cabin.BodySeat; _animator.SetIKHintPositionWeight(knee, 0.9f); _animator.SetIKHintPosition(knee, car.TransformPoint(new Vector3(Mathf.Lerp(seat.x, ankle.x, 1.25f), ankle.y + 0.7f, ankle.z + 0.15f)));
+            }
+            _animator.SetLookAtWeight(1f, 0f, 0.85f, 0f, 0.55f); _animator.SetLookAtPosition(car.TransformPoint(_cabin.DriverEye + Quaternion.Euler(3f, _glance * 0.8f, 0f) * Vector3.forward * 20f));
         }
 
         // Hands on the steering wheel or the handlebar, wherever the vehicle says they go (SteeringWheel.GripWorld).
@@ -128,7 +164,8 @@ namespace Idukki.Player
             float weight = _seatedIn && _steering ? 1f : 0f;
             _animator.SetIKPositionWeight(AvatarIKGoal.LeftHand, weight); _animator.SetIKPositionWeight(AvatarIKGoal.RightHand, weight);
             _animator.SetIKHintPositionWeight(AvatarIKHint.LeftElbow, weight * 0.6f); _animator.SetIKHintPositionWeight(AvatarIKHint.RightElbow, weight * 0.6f);
-            if (weight <= 0f) return;
+            if (weight <= 0f) { _animator.SetLookAtWeight(0f); return; }
+            SeatedLegsAndEyes();
             _animator.SetIKPosition(AvatarIKGoal.LeftHand, _steering.GripWorld(true)); _animator.SetIKPosition(AvatarIKGoal.RightHand, _steering.GripWorld(false));
             // Elbows out and down, as they hang when holding a wheel, not tucked into the ribs.
             _animator.SetIKHintPosition(AvatarIKHint.LeftElbow, transform.TransformPoint(new Vector3(-0.42f, 0.72f, -0.03f))); _animator.SetIKHintPosition(AvatarIKHint.RightElbow, transform.TransformPoint(new Vector3(0.42f, 0.72f, -0.03f)));
