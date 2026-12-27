@@ -311,8 +311,8 @@ Look at junctions after any change to roads: `Idukki > Build > Capture Junctions
   (`make_human_anims.py`), never by Unity, every clip turned to face forward, and look at the four `player_*.png`
   pictures from the real player.
 - Sound: every source plays into a group of `Audio/GameMixer.mixer` (Music, SFX, Ambience, Voice, UI); sliders move
-  groups. The jeep plays recorded steady loops (`Audio/VehicleSoundSampler`); vehicles without a sound bank
-  are generated (`Audio/VehicleSoundSynth`). New effects are made from descriptions with `Tools/audio/moss_sfx.py`: read "Vehicle
+  groups. Vehicles play recorded steady loops (`Audio/VehicleSoundSampler`). Look for a real recording first; effects can
+  also be made from descriptions with `Tools/audio/moss_sfx.py`: read "Vehicle
   recordings" and "Sound effects from descriptions" in `docs/standards/AUDIO.md` first. Render with `AudioAssets.RenderVehiclePreview`,
   measure level and spectrum, keep peaks under -3 dBFS, then send the owner an MP3 (not HTML, not a zip): the agent cannot
   hear. The workspace has no sound card, so the player itself is silent there.
@@ -320,12 +320,9 @@ Look at junctions after any change to roads: `Idukki > Build > Capture Junctions
   the HUD), `People/Lines` (what each kind of person says: Malayalam in Latin letters plus English, to be corrected by the
   owner, never machine-translated silently). `PeopleFactory` places them and dyes their clothes. Place people with their
   feet found by a raycast, never at a height worked out from something nearby.
-- Birds: heard (`Audio/BirdCalls`: one recipe per species, rendered by arithmetic; `BirdSong` places a call somewhere
-  around the listener every few seconds on the Ambience group) and seen (`Nature/BirdLife`: soaring kinds circle, the
-  rest cross in parties; `BirdFactory` makes each kind from one model by span and colour). To add a bird: a recipe with
-  the call in words, and if it is seen, a `Kind` with its real wingspan, speed and wing-beat. Render
-  `AudioAssets.RenderBirdPreview` and send it to the owner: the agent cannot hear. Never claim a call is right; say it
-  was measured.
+- Nature: `Audio/NatureSound` plays real recordings on the schedule of `Audio/WildlifeSchedule`; birds are seen through `Nature/BirdLife`.
+  Read "Nature" in `docs/standards/AUDIO.md` before touching it: sparse, random, never irritating. The agent cannot hear: identify
+  and measure (a bird model can name the species), send an MP3, and never claim a sound is right until the owner says so.
 - The world pauses while a menu is open (`GameState.MenuOpen`, time scale 0): anything that must keep running in a menu
   uses unscaled time, and any sound that must be heard there sets `ignoreListenerPause`.
 - Art: `docs/standards/ART.md`. Metres, naming prefixes (`SM_`, `M_`, `T_`, `PF_`, `TL_`), LODs, budgets, licences.

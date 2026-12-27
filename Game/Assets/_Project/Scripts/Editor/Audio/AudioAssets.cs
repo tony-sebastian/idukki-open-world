@@ -30,21 +30,25 @@ namespace Idukki.Editor.Audio
             return mixer;
         }
 
-        const string JeepFolder = "Assets/_Project/Audio/Vehicles/Jeep/";
-        [Serializable] sealed class SoundSheet { public EngineRow[] pulling, coasting; public float startFiresAt; }
+        [Serializable] sealed class SoundSheet { public EngineRow[] pulling, coasting; public float startFiresAt, idleRpm, idleNote, noteRise, revRange; }
         [Serializable] sealed class EngineRow { public string file; public float note; }
 
-        /// <summary>The jeep's recordings as one asset, rebuilt from the files and the sheet that Tools/audio/make_vehicle_sounds.py writes beside them.</summary>
-        public static VehicleSoundBank JeepSounds()
+        public static VehicleSoundBank JeepSounds() => VehicleSounds("Jeep");
+        public static VehicleSoundBank AutoSounds() => VehicleSounds("Auto");
+
+        /// <summary>A vehicle's recordings as one asset, rebuilt from the files and the sheet that Tools/audio/make_vehicle_sounds.py writes beside them.</summary>
+        static VehicleSoundBank VehicleSounds(string vehicle)
         {
-            AudioClip Clip(string name) { var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(JeepFolder + name + ".wav"); if (!clip) throw new FileNotFoundException("Jeep sound missing: " + name); return clip; }
+            string folder = "Assets/_Project/Audio/Vehicles/" + vehicle + "/";
+            AudioClip Clip(string name) { var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(folder + name + ".wav"); if (!clip) throw new FileNotFoundException("Vehicle sound missing: " + name); return clip; }
+            AudioClip Part(string name) => Clip("SFX_" + vehicle + "_" + name);
             VehicleSoundBank.EngineLoop[] Loops(EngineRow[] rows) => Array.ConvertAll(rows, r => new VehicleSoundBank.EngineLoop { Clip = Clip(r.file), Note = r.note });
-            const string path = JeepFolder + "SB_Jeep.asset"; var bank = AssetDatabase.LoadAssetAtPath<VehicleSoundBank>(path);
+            string path = folder + "SB_" + vehicle + ".asset"; var bank = AssetDatabase.LoadAssetAtPath<VehicleSoundBank>(path);
             if (!bank) { bank = ScriptableObject.CreateInstance<VehicleSoundBank>(); AssetDatabase.CreateAsset(bank, path); }
-            var sheet = JsonUtility.FromJson<SoundSheet>(File.ReadAllText(JeepFolder + "jeep_sounds.json"));
+            var sheet = JsonUtility.FromJson<SoundSheet>(File.ReadAllText(folder + vehicle.ToLowerInvariant() + "_sounds.json"));
             bank.Pulling = Loops(sheet.pulling); bank.Coasting = Loops(sheet.coasting); bank.StartFiresAt = sheet.startFiresAt;
-            bank.Tyres = Clip("SFX_Jeep_Tyres"); bank.Rattle = Clip("SFX_Jeep_Rattle"); bank.Horn = Clip("SFX_Jeep_Horn");
-            bank.Start = Clip("SFX_Jeep_Start"); bank.Stop = Clip("SFX_Jeep_Stop"); bank.Lever = Clip("SFX_Jeep_Lever");
+            bank.IdleRpm = sheet.idleRpm; bank.IdleNote = sheet.idleNote; bank.NoteRise = sheet.noteRise; bank.RevRange = sheet.revRange;
+            bank.Tyres = Part("Tyres"); bank.Rattle = Part("Rattle"); bank.Horn = Part("Horn"); bank.Start = Part("Start"); bank.Stop = Part("Stop"); bank.Lever = Part("Lever");
             EditorUtility.SetDirty(bank); AssetDatabase.SaveAssetIfDirty(bank); return bank;
         }
 
@@ -88,35 +92,15 @@ namespace Idukki.Editor.Audio
         }
 
         /// <summary>
-        /// Writes Builds/Previews/bird_calls.wav: every bird in turn, one performance each, in the order of BirdCalls.All, with a second
-        /// of quiet between them, and logs each call's length and measured pitch. For listening: nobody has heard these yet.
-        /// </summary>
-        public static void RenderBirdPreview()
-        {
-            const int rate = 44100; var all = new List<float>(); var report = new System.Text.StringBuilder();
-            for (int b = 0; b < BirdCalls.All.Length; b++)
-            {
-                float[] call = BirdCalls.Render(BirdCalls.All[b], rate, (uint)(b * 31 + 5)); all.AddRange(call); for (int i = 0; i < rate; i++) all.Add(0f);
-                report.Append($"{(all.Count - call.Length - rate) / (float)rate:0.0}s {BirdCalls.All[b].Bird} ({call.Length / (float)rate:0.0}s); ");
-            }
-            Directory.CreateDirectory("Builds/Previews"); string file = "Builds/Previews/bird_calls.wav";
-            using (var w = new BinaryWriter(File.Create(file)))
-            {
-                int bytes = all.Count * 2; w.Write(System.Text.Encoding.ASCII.GetBytes("RIFF")); w.Write(36 + bytes); w.Write(System.Text.Encoding.ASCII.GetBytes("WAVEfmt ")); w.Write(16); w.Write((short)1); w.Write((short)1);
-                w.Write(rate); w.Write(rate * 2); w.Write((short)2); w.Write((short)16); w.Write(System.Text.Encoding.ASCII.GetBytes("data")); w.Write(bytes);
-                foreach (float s in all) w.Write((short)Mathf.RoundToInt(Mathf.Clamp(s, -1f, 1f) * 32767f));
-            }
-            Debug.Log($"IDUKKI_BIRDS {BirdCalls.All.Length} birds, {all.Count / (float)rate:0} s -> {file}. Starts: {report}");
-        }
-
-        /// <summary>
-        /// Writes Builds/Previews/vehicle_sound.wav: the jeep driven by its own figures, exactly as the game mixes it. Start, idle, full
+        /// Writes Builds/Previews/jeep_sound.wav and auto_sound.wav: the vehicle driven by its own figures, exactly as the game mixes it. Start, idle, full
         /// throttle up through the gears, cruise, a hill that forces a change down, lifting off, bumps, horn, switch-off, then the same
         /// pull-away from the driver's seat. Run with -executeMethod; it logs when each part begins.
         /// </summary>
-        public static void RenderVehiclePreview()
+        public static void RenderVehiclePreview() { Drive("jeep", VehicleSpec.MahindraMajor(), JeepSounds()); Drive("auto", VehicleSpec.BajajRE(), AutoSounds()); }
+
+        static void Drive(string vehicle, VehicleSpec spec, VehicleSoundBank sounds)
         {
-            const int rate = 48000; VehicleSpec spec = VehicleSpec.MahindraMajor(); VehicleVoice voice = new VehicleSoundSampler(rate, JeepSounds().Load(), 7u) { EngineOn = false };
+            const int rate = 48000; VehicleVoice voice = new VehicleSoundSampler(rate, sounds.Load(), 7u) { EngineOn = false };
             var samples = new List<float>(); float v = 0f, pause = 0f, slope = 0f, rpm = 0f; int gear = 0; const float step = 1f / rate; string log = "";
             void Part(string name, float seconds, float pedal, bool horn = false, float shake = 0f)
             {
@@ -132,12 +116,12 @@ namespace Idukki.Editor.Audio
             }
             Part("off", 0.5f, 0f); voice.EngineOn = true; Part("start", 3.5f, 0f); int idleEnd = samples.Count;
             Part("flat-out", 15f, 1f); Part("cruise", 4f, 0.35f);
-            slope = 0.20f; Part("hill", 9f, 1f); slope = 0f; Part("bumps", 1.5f, 0.3f, false, 0.8f); Part("lift-off", 7f, 0f);
+            slope = vehicle == "auto" ? 0.09f : 0.20f; Part("hill", 9f, 1f); slope = 0f; Part("bumps", 1.5f, 0.3f, false, 0.8f); Part("lift-off", 7f, 0f);
             v = 0f; gear = 0; Part("standing", 1.5f, 0f); Part("horn", 1.2f, 0f, true); Part("idle", 1f, 0f); voice.EngineOn = false; Part("switch-off", 3f, 0f);
             voice.Inside = true; voice.EngineOn = true; Part("inside", 1.2f, 0f); Part("inside-drive", 10f, 1f);
 
             float peak = 0f; double sum = 0; foreach (float s in samples) { peak = Mathf.Max(peak, Mathf.Abs(s)); sum += s * s; }
-            Directory.CreateDirectory("Builds/Previews"); string file = "Builds/Previews/vehicle_sound.wav";
+            Directory.CreateDirectory("Builds/Previews"); string file = "Builds/Previews/" + vehicle + "_sound.wav";
             using (var w = new BinaryWriter(File.Create(file)))
             {
                 int bytes = samples.Count * 2; w.Write(System.Text.Encoding.ASCII.GetBytes("RIFF")); w.Write(36 + bytes); w.Write(System.Text.Encoding.ASCII.GetBytes("WAVEfmt ")); w.Write(16); w.Write((short)1); w.Write((short)1);

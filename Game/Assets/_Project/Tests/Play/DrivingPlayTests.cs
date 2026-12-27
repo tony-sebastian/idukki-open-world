@@ -177,9 +177,9 @@ namespace Idukki.Tests.Play
 
         [UnityTest] public IEnumerator BirdsAreSeenInTheSkyAndHeardInTheTrees()
         {
-            var sky = Idukki.Nature.BirdLife.Instance; var song = Object.FindFirstObjectByType<Idukki.Audio.BirdSong>(); Assert.IsNotNull(sky, "bird life"); Assert.IsNotNull(song, "bird song");
+            var sky = Idukki.Nature.BirdLife.Instance; var song = Object.FindFirstObjectByType<Idukki.Audio.NatureSound>(); Assert.IsNotNull(sky, "bird life"); Assert.IsNotNull(song, "bird song");
             yield return Seconds(20f);
-            Assert.GreaterOrEqual(sky.InTheAir, 3, "kites circling and at least one party crossing"); Assert.GreaterOrEqual(song.CallsStarted, 2, "birds have called"); Assert.IsNotEmpty(song.LastBird);
+            Assert.GreaterOrEqual(sky.InTheAir, 3, "kites circling and at least one party crossing"); Assert.GreaterOrEqual(song.CallsStarted, 1, "birds have called"); Assert.IsNotEmpty(song.LastBird);
             Transform flapper = null; Quaternion before = Quaternion.identity; Vector3 was = Vector3.zero; bool soaring = false;
             foreach ((string kind, Transform body, Transform left, Transform right) in sky.Birds())
             {

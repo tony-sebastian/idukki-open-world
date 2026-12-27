@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2ac86068b0562ff2d9958084e8600aa1, type: 3}
+  m_Name: SB_Auto
+  m_EditorClassIdentifier: Idukki.Runtime::Idukki.Audio.VehicleSoundBank
+  Pulling:
+  - Clip: {fileID: 8300000, guid: 9c9afe22e712087c7a24b3cdc078af6f, type: 3}
+    Note: 10
+  - Clip: {fileID: 8300000, guid: d4627c4c792fe17e9b822609faa4b94c, type: 3}
+    Note: 23.6
+  - Clip: {fileID: 8300000, guid: b5bf83a65044ed4da9347a5c4502a258, type: 3}
+    Note: 45
+  Coasting:
+  - Clip: {fileID: 8300000, guid: 9c9afe22e712087c7a24b3cdc078af6f, type: 3}
+    Note: 10
+  - Clip: {fileID: 8300000, guid: f39e39930de290928acefa8a0250f76b, type: 3}
+    Note: 49.5
+  Tyres: {fileID: 8300000, guid: e0ef525edd56500858031efe0c232e06, type: 3}
+  Rattle: {fileID: 8300000, guid: 1c8d3001fbb0c1078b36107ad742919e, type: 3}
+  Horn: {fileID: 8300000, guid: 981f5682ce66dbe02bb4df1f95df1052, type: 3}
+  Start: {fileID: 8300000, guid: f4c22d7e9f28307728333bbd5ced9abf, type: 3}
+  Stop: {fileID: 8300000, guid: ba52f6d85ba6016e69e7974aae3c3911, type: 3}
+  Lever: {fileID: 8300000, guid: bf9d409a476994f608dc36967c5e38b4, type: 3}
+  StartFiresAt: 0.5
+  IdleRpm: 1300
+  IdleNote: 10.4
+  NoteRise: 1
+  RevRange: 3000

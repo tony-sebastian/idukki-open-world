@@ -1,0 +1,4 @@
+[
+ {"name": "a_horn", "seconds": 6, "seed": 17, "prompt": "A small auto rickshaw's electric horn. One short beep, a pause, then one long steady beep. High, thin, nasal single tone, close recording outdoors, no engine sound."},
+ {"name": "a_rattle", "seconds": 15, "seed": 19, "prompt": "Thin sheet metal panels, a canvas roof frame and a loose windscreen rattling and buzzing on a small three-wheeled vehicle driving over a rough road. Constant light tinny rattling, no engine sound."}
+]

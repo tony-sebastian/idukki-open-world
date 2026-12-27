@@ -9,6 +9,7 @@ It did not sound like a machine. Measurements can show a sound is wrong; they ca
 ## Decision
 - Driving games' usual method: steady loops at several engine speeds, pitch-shifted and cross-faded by engine speed and load.
 - The loops are made from written descriptions with MOSS-SoundEffect v2.0 on this machine. Apache 2.0, so they can be sold.
+- Real recordings under CC0 or CC BY come first where they exist: the auto is built from a real Bajaj.
 - The synthesiser stays for vehicles without recordings.
 
 ## Looked at and not used

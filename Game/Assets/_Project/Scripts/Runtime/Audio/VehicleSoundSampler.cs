@@ -20,12 +20,10 @@ namespace Idukki.Audio
             public float[] Tyres, Rattle, Horn;    // loops
             public float[] Start, Stop, Lever;     // played once
             public float StartFiresAt;             // seconds into Start at which the engine is running
+            // The loops are played at IdleNote (Hz) at IdleRpm, rising a little slower than the revs. Rising exactly with the revs
+            // stretches a loop so far from its own pitch that it stops sounding like metal. RevRange above idle it is at its loudest.
+            public float IdleRpm = 850f, IdleNote = 45f, NoteRise = 0.75f, RevRange = 2000f;
         }
-
-        // The note the engine loops are played at: 45 Hz at 850 rpm, rising a little slower than the revs. Rising exactly with the revs
-        // stretches a loop so far from its own pitch that it stops sounding like metal.
-        const float IdleNote = 45f, IdleRpm = 850f, NoteRise = 0.75f;
-        const float LoopLevel = 0.125f;
 
         struct Shot { public float[] Data; public double At; public float Gain; }
 
@@ -37,10 +35,10 @@ namespace Idukki.Audio
         public VehicleSoundSampler(int outputRate, Bank bank, uint seed = 1u, bool running = false)
         {
             _dt = 1f / outputRate; _bank = bank; _rate = bank.SampleRate / (float)outputRate; _noise = seed * 2654435761u; if (_noise == 0u) _noise = 1u;
-            _rpm = running ? IdleRpm : 0f; _on = running; _engine = running ? 1f : 0f; _sinceStart = 99f; _gear = Gear;
+            _rpm = running ? bank.IdleRpm : 0f; _on = running; _engine = running ? 1f : 0f; _sinceStart = 99f; _gear = Gear;
             _cabin = new OnePole(_dt); _wind = new Resonator(_dt); _squeal = new Resonator(_dt);
             // Two of the same vehicle side by side must not play the same recording in step.
-            _bank = new Bank { SampleRate = bank.SampleRate, Pulling = Copy(bank.Pulling), Coasting = Copy(bank.Coasting), Tyres = bank.Tyres, Rattle = bank.Rattle, Horn = bank.Horn, Start = bank.Start, Stop = bank.Stop, Lever = bank.Lever, StartFiresAt = bank.StartFiresAt };
+            _bank = new Bank { SampleRate = bank.SampleRate, Pulling = Copy(bank.Pulling), Coasting = Copy(bank.Coasting), Tyres = bank.Tyres, Rattle = bank.Rattle, Horn = bank.Horn, Start = bank.Start, Stop = bank.Stop, Lever = bank.Lever, StartFiresAt = bank.StartFiresAt, IdleRpm = bank.IdleRpm, IdleNote = bank.IdleNote, NoteRise = bank.NoteRise, RevRange = bank.RevRange };
         }
 
         // Shares the samples, keeps its own play position.
@@ -87,7 +85,7 @@ namespace Idukki.Audio
             if (EngineOn != _on)
             {
                 _on = EngineOn;
-                if (_on) { Play(StartShot, _bank.Start, 1f); Play(StopShot, null, 0f); _sinceStart = 0f; _rpm = IdleRpm; }
+                if (_on) { Play(StartShot, _bank.Start, 1f); Play(StopShot, null, 0f); _sinceStart = 0f; _rpm = _bank.IdleRpm; }
                 else { Play(StopShot, _bank.Stop, 1f); Play(StartShot, null, 0f); }
             }
             if (Gear != _gear) { _gear = Gear; if (_on) Play(LeverShot, _bank.Lever, 0.55f); }
@@ -98,7 +96,7 @@ namespace Idukki.Audio
             _engine += ((turning ? 1f : 0f) - _engine) * _dt * (turning ? 5f : 14f);
 
             // --- Engine. Two families: pulling, and holding the vehicle back with the pedal up. The pedal fades between them.
-            float rev01 = Clamp01((_rpm - IdleRpm) / 2000f), note = IdleNote * (float)Math.Pow(Math.Max(_rpm, 500f) / IdleRpm, NoteRise);
+            float rev01 = Clamp01((_rpm - _bank.IdleRpm) / _bank.RevRange), note = _bank.IdleNote * (float)Math.Pow(Math.Max(_rpm, 500f) / _bank.IdleRpm, _bank.NoteRise);
             float pull = Clamp01(_load * 2.5f), engine = Engine(_bank.Pulling, note) * (float)Math.Sqrt(pull) + Engine(_bank.Coasting, note) * (float)Math.Sqrt(1f - pull);
             engine *= (0.80f + 0.45f * rev01 + 1.00f * _load) * _engine;
             engine += Once(StartShot) * (1f - 0.6f * _engine) + Once(StopShot);

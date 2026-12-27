@@ -23,5 +23,9 @@
    "note": 72.0
   }
  ],
- "startFiresAt": 0.55
+ "startFiresAt": 0.55,
+ "idleRpm": 850,
+ "idleNote": 45,
+ "noteRise": 0.75,
+ "revRange": 2000
 }

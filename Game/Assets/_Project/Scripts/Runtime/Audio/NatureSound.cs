@@ -1,0 +1,87 @@
+using Idukki.Core;
+using UnityEngine;
+using UnityEngine.Audio;
+
+namespace Idukki.Audio
+{
+    /// <summary>
+    /// The hills as you hear them: a breeze in the leaves that swells and falls, crickets that drift in and out now and then, and birds
+    /// calling from trees round about, seldom and never in a pattern (<see cref="WildlifeSchedule"/>). Far birds are fainter and duller.
+    /// </summary>
+    public sealed class NatureSound : MonoBehaviour
+    {
+        const float BreezeLow = 0.07f, BreezeHigh = 0.30f, InsectLevel = 0.13f;
+        public const float BirdLevel = 1.4f;
+
+        [SerializeField] AudioMixerGroup _group;
+        [SerializeField] WildlifeBank _bank;
+
+        readonly AudioSource[] _birds = new AudioSource[3]; readonly AudioLowPassFilter[] _air = new AudioLowPassFilter[3];
+        AudioSource _breeze, _insects; WildlifeSchedule _schedule; PassingSound _crickets; int _insectVisit = -1; Vector3 _perch; float _wind;
+
+        /// <summary>How many calls have been started since the scene began.</summary>
+        public int CallsStarted { get; private set; }
+        /// <summary>The bird that called most recently, or null.</summary>
+        public string LastBird { get; private set; }
+        public WildlifeBank Bank => _bank;
+
+        public void Configure(AudioMixerGroup group, WildlifeBank bank) { _group = group; _bank = bank; }
+
+        void Awake()
+        {
+            _schedule = new WildlifeSchedule(WildlifeSpecies.All, _bank.Counts(), (uint)System.DateTime.Now.Ticks | 1u); _crickets = Crickets(_schedule); _wind = _schedule.Random01() * 1000f;
+            for (int i = 0; i < _birds.Length; i++)
+            {
+                AudioSource s = _birds[i] = Source("Bird " + (i + 1), 1f); s.rolloffMode = AudioRolloffMode.Linear; s.minDistance = 8f; s.spread = 25f;
+                _air[i] = s.gameObject.AddComponent<AudioLowPassFilter>();
+            }
+            _breeze = Source("Breeze", 0f); _breeze.clip = _bank.Breeze; _breeze.loop = true; _breeze.time = _schedule.Random01() * _bank.Breeze.length * 0.9f; _breeze.Play();
+            _insects = Source("Insects", 0f); _insects.loop = true;
+        }
+
+        AudioSource Source(string label, float spatial)
+        {
+            var go = new GameObject(label); go.transform.SetParent(transform, false); var s = go.AddComponent<AudioSource>();
+            s.outputAudioMixerGroup = _group; s.playOnAwake = false; s.spatialBlend = spatial; s.dopplerLevel = 0f; s.volume = 0f; return s;
+        }
+
+        public static PassingSound Crickets(WildlifeSchedule dice) => new PassingSound(dice, 100f, 280f, 12f, 40f, 14f);
+        /// <summary>The breeze's level at a moment: slow swells of unequal length.</summary>
+        public static float Breeze(float time) => Mathf.Lerp(BreezeLow, BreezeHigh, Mathf.Pow(Mathf.PerlinNoise(time * 0.045f, 3.7f), 1.5f));
+        public static float InsectVolume(PassingSound crickets) => crickets.Level * InsectLevel;
+
+        /// <summary>Where a bird sits relative to the listener. More are far than near, because there is more forest far away.</summary>
+        public static Vector3 Perch(WildlifeSpecies s, WildlifeSchedule dice)
+        {
+            float bearing = dice.Random01() * Mathf.PI * 2f, distance = Mathf.Lerp(22f, s.ReachMetres * 0.72f, Mathf.Sqrt(dice.Random01())), height = s.Soars ? dice.Between(45f, 110f) : dice.Between(5f, 22f);
+            return new Vector3(Mathf.Cos(bearing) * distance, height, Mathf.Sin(bearing) * distance);
+        }
+
+        /// <summary>Air and leaves take the high notes first: the cut-off in Hz at a distance.</summary>
+        public static float AirCutoff(float metres) => Mathf.Lerp(11000f, 3200f, Mathf.InverseLerp(20f, 260f, metres));
+
+        void Update()
+        {
+            if (GameState.MenuOpen) return;
+            float dt = Time.deltaTime; _breeze.volume = Breeze(_wind + Time.time); _insects.volume = InsectVolume(_crickets);
+            _crickets.Tick(dt);
+            if (_crickets.Level <= 0f) { if (_insects.isPlaying) _insects.Stop(); }
+            else if (!_insects.isPlaying && _insectVisit != _crickets.Visits)
+            {
+                _insectVisit = _crickets.Visits; AudioClip clip = _bank.Insects[(int)(_schedule.Random01() * _bank.Insects.Length)]; _insects.clip = clip; _insects.time = _schedule.Random01() * clip.length * 0.9f; _insects.Play();
+            }
+            Camera ears = Camera.main; if (!ears || !_schedule.Tick(dt, out WildlifeSchedule.Call call)) return;
+            int free = System.Array.FindIndex(_birds, s => !s.isPlaying); if (free < 0) return;
+            Sing(free, ears.transform.position, call);
+        }
+
+        void Sing(int voice, Vector3 listener, WildlifeSchedule.Call call)
+        {
+            WildlifeSpecies species = WildlifeSpecies.All[call.Species]; AudioSource s = _birds[voice];
+            if (!call.SamePlace) _perch = listener + Perch(species, _schedule);
+            s.transform.position = _perch; s.maxDistance = species.ReachMetres; s.clip = _bank.Birds[call.Species].Clips[call.Clip];
+            s.volume = species.Loudness * BirdLevel * _schedule.Between(0.6f, 1f); s.pitch = _schedule.Between(0.97f, 1.03f); _air[voice].cutoffFrequency = AirCutoff(Vector3.Distance(listener, _perch));
+            s.Play(); CallsStarted++; LastBird = species.Name;
+        }
+    }
+}

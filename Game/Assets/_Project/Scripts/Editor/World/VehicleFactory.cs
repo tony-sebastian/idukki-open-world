@@ -239,7 +239,7 @@ namespace Idukki.Editor.World
             // One sound source at the engine, under the back seat: a single cylinder.
             var voice = new GameObject("Sound"); voice.transform.SetParent(t, false); voice.transform.localPosition = new Vector3(0f, 0.2f, -1.0f);
             var source = voice.AddComponent<AudioSource>(); source.outputAudioMixerGroup = Audio.AudioAssets.Group("SFX"); source.spatialBlend = 0.85f; source.rolloffMode = AudioRolloffMode.Logarithmic; source.minDistance = 5f; source.maxDistance = 200f;
-            voice.AddComponent<Idukki.Audio.VehicleAudio>().Configure(controller, car.GetComponent<VehicleInput>(), 1);
+            voice.AddComponent<Idukki.Audio.VehicleAudio>().Configure(controller, car.GetComponent<VehicleInput>(), 1, Audio.AudioAssets.AutoSounds());
             var prefab = PrefabUtility.SaveAsPrefabAsset(car, gen + "/Vehicles/PF_Vehicle_Auto_A.prefab"); Object.DestroyImmediate(car); return prefab;
         }
     }

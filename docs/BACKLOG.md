@@ -54,9 +54,8 @@ What the owner has asked for and is not built yet, in the order it will be done.
    roadside drains, kerbs, expansion joints or railings detail. (5) A heap of earth remains beside the shop at the main
    junction (inside its building pad).
 10c. Jeep sound: recorded loops mixed by engine speed (the generated engine was marked 1 out of 100 by the owner, the birds 0).
-   He judged the gear-change method "okay". Next, in this order: his verdict in the game; the auto the same way (single
-   cylinder, about 11 firings a second at idle); then insects, rain, river; birds from real recordings whose licence allows
-   a game that is sold. Later: crash sounds, tyre noise by surface.
+   He judged the gear-change method "okay". Auto (real Bajaj recordings), birds, breeze and crickets are done the same
+   day and wait for his verdict. Next: rain, river, and a credits screen naming the CC BY recordists. Later: crash sounds, tyre noise by surface.
 10d. Birds are built (see changelog): 26 kinds heard, 6 kinds seen flying. Still to do: the owner's ears on every call
    (`Builds/Previews/bird_calls.wav`; the recipes are from written descriptions and some will be wrong), real recordings
    under a free licence as the better end state (xeno-canto cannot be reached from the cloud workspace), calls by place
@@ -74,3 +73,26 @@ What the owner has asked for and is not built yet, in the order it will be done.
    sweep, wait for a bus, ride as passengers); a lighter model for people far away (each is 30,000 triangles and they are
    simply switched off beyond 110 m); stepping out of the way of a vehicle.
 11. Later: traffic and pedestrians, missions, festivals, weather, online play (see `ROADMAP.md`).
+
+## The person (owner, 2026-12-27; in this order, each step needs the one before)
+
+He finds the present body and movement robotic. Every step applies to every character: one Humanoid setup, so a move made once
+plays on all; children, women, men and old people get their own proportions and their own walks, not a scaled adult.
+
+P1. Realistic human body and movement: proportions, walk, jog, run, start, stop, turn, arms, feet on uneven ground.
+P2. Jump, vault and climb over things, fall, land, roll out of a fall, hurt by big falls.
+P3. Bridge railings at hip height on both sides; going over one means falling into the river.
+P4. Water: splash, swim, dive, climb out on the bank.
+P5. Acrobatics a little beyond human: flips, rolls, long leaps, short wall runs. No flying, no super speed.
+P6. Urumi (Kalaripayattu whip-sword): draw, swing, combos; 18+ gore including beheading. Missions come later on top of this.
+
+Rule: children walk, run, play and talk, and can never be hit, cut or killed.
+
+## The look (owner, 2026-12-27): trippy, the Kerala way
+
+"Everything is completely green" is wrong for a first look. The major theme of the game is Kerala's art forms.
+Make one test view with pictures for him before changing the world.
+
+- Real colour: gulmohar, jacaranda, bougainvillea, crotons, mixed tea greens, laterite, painted houses, churches and temples, posters, buses.
+- Art in the land: Theyyam, Kathakali, kalamezhuthu, mural and pookalam patterns, visible from above in tea rows and hills.
+- A second state of the world (dawn, mist, festivals, missions) where colour deepens and patterns move.

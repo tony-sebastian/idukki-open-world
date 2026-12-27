@@ -22,7 +22,7 @@ References are for analysis only; nothing is copied or sampled from commercial r
 - One Audio Mixer with groups `Music`, `SFX`, `Ambience`, `Voice`, `UI`; every source is routed to a group.
 - 3D sounds are mono; music and ambience beds are stereo.
 - Vehicle sound has two makers behind one interface (`Audio/VehicleVoice`). `VehicleSoundSampler` plays recordings (the jeep);
-  `VehicleSoundSynth` generates everything (vehicles without a `VehicleSoundBank`: the auto, for now). Neither has Unity
+  `VehicleSoundSynth` generates everything (any vehicle without a `VehicleSoundBank`). Neither has Unity
   types, so tests measure them and `AudioAssets.RenderVehiclePreview` writes a whole drive to a WAV file to listen to.
 - Volume sliders hold a position from 0 to 1; `GameAudio.Decibels` squares it and converts to decibels for the mixer
   group, and 0 is silence. Sliders move groups, never single sounds.
@@ -36,15 +36,16 @@ References are for analysis only; nothing is copied or sampled from commercial r
 - The start is about half a second of cranking. The engine gives no power until `StartSeconds`, which matches it.
 - Files come from `Tools/audio/make_vehicle_sounds.py`; do not edit them by hand.
 
-## Sound effects from descriptions
+## Sound effects from descriptions (second choice)
 
 Raw sounds are made by `Tools/audio/moss_sfx.py` (MOSS-SoundEffect v2.0, Apache 2.0, runs without a GPU in about 5 to 8 minutes
-a sound) from prompts kept in the repository (`Tools/audio/jeep_prompts.json`). This is for sound effects only, never music.
+a sound) from prompts kept in the repository (`Tools/audio/*_prompts.json`). This is for sound effects only, never music.
 
 - One steady thing per prompt works: what makes the sound, its speed, "constant", how close, and what must not be heard.
 - A sequence does not work: "through first, second and third gear" gave one drop. Make steady parts; let the game make the change.
 - "Medium speed" gave the pitch of an idle. Give a number ("constant 2000 rpm, much faster than idle").
 - Things that happen a few times (a lever clunk "three times with a pause between each") give several takes to choose from.
+- A single-cylinder engine's separate beats, and quiet outdoor beds, do not come out: use recordings.
 - Speech models (Gemini TTS) are not for this: they read the description aloud or drift between textures.
 - Measure every sound, then have the owner listen. A sound counts as right only when he says so.
 - Steam asks for generated content to be declared on the store page: keep `docs/ATTRIBUTION.md` complete so that it can be.
@@ -52,16 +53,22 @@ a sound) from prompts kept in the repository (`Tools/audio/jeep_prompts.json`). 
 ## Language
 Spoken dialogue language and subtitles are an open decision (see the skill's open questions).
 
-## Bird calls
+## Nature
 
-Every call is a recipe in `Audio/BirdCalls.cs`: the notes of one phrase (pitch slide, length, how rough, any trill), how
-often the phrase repeats and how it changes as it repeats, how loud the bird is and how far it carries. The recipe carries
-the call in words (`Sounds`), which is the specification a listener checks it against.
+The owner's rule: **it must never get on your nerves.** Outdoors is mostly quiet.
 
-- Recipes are written from descriptions of the real call. They are checked by tests for length, level, silence at both
-  ends and pitch, and by looking at a spectrogram. None of that says a koel sounds like a koel: only a listener can.
-  `AudioAssets.RenderBirdPreview` writes every call in order to `Builds/Previews/bird_calls.wav` for that.
-- A call is never the loudest thing in the scene: peak is 0.8 x the bird's `Loudness`, sources are fully positional, linear
-  rolloff to `ReachMetres`, on the Ambience group (the Nature slider).
-- Real recordings under a free licence (xeno-canto) are the better end state. When they come, each gets a row in
-  `docs/ATTRIBUTION.md` with recordist and licence, and the recipe stays as the fallback.
+- Real recordings only (generated breeze and crickets had a constant whine). Measure every loop: no steady tone, little above 6 kHz.
+- `WildlifeSchedule` decides what is heard: a hush with no birds, then a while with a call here and there, all of random length.
+  A recording rests at least 8 minutes, a bird at least 3.5 after its few calls, and only one bird calls at a time.
+- Insistent callers (hawk-cuckoo, lapwing, coppersmith) are rare and faint. Far birds are fainter and duller.
+- Crickets come in so slowly that nobody notices, stay under a minute and are away for minutes. The breeze swells and falls.
+- `WildlifeTests` runs hours of this and fails if it becomes busy, regular or repetitive. Keep it that way when adding anything.
+- To hear it: `NatureAssets.RenderNaturePlan`, then `Tools/audio/render_nature.py`.
+- Bird files: `Tools/audio/wildlife/README.md`. Loops: `Tools/audio/make_nature_beds.py`.
+
+## Where to look for a real sound first
+
+1. Birds, insects, frogs: iNaturalist (`wildlife/1_find.py`), CC0 or CC BY only.
+2. Everything else: freesound.org recordings, CC0 or CC BY only. The site asks for a login; its open copy on Hugging Face
+   (`benjamin-paine/freesound-laion-640k`) can be searched by title without downloading the audio. Go slowly: it answers 429.
+3. Only when nothing real exists, a generated one (below).

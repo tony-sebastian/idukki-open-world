@@ -152,7 +152,7 @@ namespace Idukki.Editor.World
         static void CreateSoundAndBirds()
         {
             new GameObject("Game Audio").AddComponent<GameAudio>().Configure(AudioAssets.Mixer(), AudioAssets.Group("UI"));
-            new GameObject("Bird Song").AddComponent<BirdSong>().Configure(AudioAssets.Group("Ambience"));
+            new GameObject("Nature Sound").AddComponent<NatureSound>().Configure(AudioAssets.Group("Ambience"), NatureAssets.Bank());
             new GameObject("Bird Life").AddComponent<BirdLife>().Configure(BirdFactory.CreateAll(Gen));
         }
     }

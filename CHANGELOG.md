@@ -6,6 +6,10 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 ## [Unreleased]
 
 ### Added
+- Birds are real: 119 recordings of 30 birds of these hills replace the generated calls, chosen by a schedule that keeps the
+  outdoors mostly quiet, never repeats a recording within 8 minutes and never lets one bird go on and on.
+- A breeze in the leaves that swells and falls, and crickets that drift in for under a minute every few minutes.
+- The auto rickshaw sounds like a Bajaj: lever start, idle, pulling, coasting and switch-off are real recordings.
 - Jeep sound from recordings instead of arithmetic: steady engine loops at idle, medium and hard-pulling speed, and one for
   coasting, mixed by the real engine speed and pedal, so every change up and down is heard. With it: a half-second start, a
   switch-off, gear lever, tyres, body rattle on bumps, a horn, and a duller sound from the driver's seat.

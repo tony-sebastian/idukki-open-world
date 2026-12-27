@@ -1,0 +1,31 @@
+{
+ "pulling": [
+  {
+   "file": "SFX_Auto_Idle",
+   "note": 10.0
+  },
+  {
+   "file": "SFX_Auto_Medium",
+   "note": 23.6
+  },
+  {
+   "file": "SFX_Auto_High",
+   "note": 45.0
+  }
+ ],
+ "coasting": [
+  {
+   "file": "SFX_Auto_Idle",
+   "note": 10.0
+  },
+  {
+   "file": "SFX_Auto_Overrun",
+   "note": 49.5
+  }
+ ],
+ "startFiresAt": 0.5,
+ "idleRpm": 1300,
+ "idleNote": 10.4,
+ "noteRise": 1.0,
+ "revRange": 3000
+}

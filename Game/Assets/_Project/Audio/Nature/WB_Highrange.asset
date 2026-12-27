@@ -1,0 +1,198 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 606fd99e31a31d889be89025c5b6cff1, type: 3}
+  m_Name: WB_Highrange
+  m_EditorClassIdentifier: Idukki.Runtime::Idukki.Audio.WildlifeBank
+  Birds:
+  - Key: whistling_thrush
+    Clips:
+    - {fileID: 8300000, guid: f4765173108cf9b7396a861270d64721, type: 3}
+    - {fileID: 8300000, guid: 91f57ce80015d9b0e9433af68b07e0ed, type: 3}
+    - {fileID: 8300000, guid: 7f3c58a66fa817b828c540dfae872205, type: 3}
+    - {fileID: 8300000, guid: 2639cf4113d8dd3148524ecca11f24f8, type: 3}
+    - {fileID: 8300000, guid: 31405df7ddabe908f816dbd63078fe5f, type: 3}
+  - Key: magpie_robin
+    Clips:
+    - {fileID: 8300000, guid: e1bc50c306ebff3809938fc1fe31df9b, type: 3}
+    - {fileID: 8300000, guid: 5f262bbad55c0c5dc865d280dce5e195, type: 3}
+    - {fileID: 8300000, guid: 1da33816191fab2bcbe4740df4a840b7, type: 3}
+    - {fileID: 8300000, guid: c42692301cd2a766c9db2ac85380ba3d, type: 3}
+    - {fileID: 8300000, guid: e0b28db91990b7c2f9b18a5bf7749ce3, type: 3}
+  - Key: bulbul_whiskered
+    Clips:
+    - {fileID: 8300000, guid: 3dec9ecdbf08910bd952d27c0cf1aa88, type: 3}
+    - {fileID: 8300000, guid: 057c7aa17a285c66fa44c68cd3610e01, type: 3}
+    - {fileID: 8300000, guid: 63ec95430a2a3ce7baad224dcef6364c, type: 3}
+    - {fileID: 8300000, guid: 82121be3cf2540d55bc213f907c22f04, type: 3}
+    - {fileID: 8300000, guid: 72dfdf7f692c11885a5055e937b251f4, type: 3}
+  - Key: bulbul_vented
+    Clips:
+    - {fileID: 8300000, guid: 2aab4a2bfe90f0dc685a6dd1611d4c7f, type: 3}
+    - {fileID: 8300000, guid: 6e412206c7927d5d598518d729a7c1ca, type: 3}
+  - Key: dove
+    Clips:
+    - {fileID: 8300000, guid: 8b9126a74d1a483baa00ffab84bf6567, type: 3}
+    - {fileID: 8300000, guid: 3e3839c14ab0f8a8f84b338ca7a9e790, type: 3}
+    - {fileID: 8300000, guid: d2c82798c84625b75a0309e2742d0c3d, type: 3}
+    - {fileID: 8300000, guid: 6ff3ecec7a45056209d5ae98044fd6c5, type: 3}
+    - {fileID: 8300000, guid: 4b143e3e304c2b748b51d6c91cd319fa, type: 3}
+  - Key: barbet_white_cheeked
+    Clips:
+    - {fileID: 8300000, guid: c2af321bc140cd14e8532339cda738e8, type: 3}
+    - {fileID: 8300000, guid: ab30fd0295f128182a6dc1387c90cd61, type: 3}
+    - {fileID: 8300000, guid: 57a16cec32caf2f52aac1ea384e658cc, type: 3}
+    - {fileID: 8300000, guid: f10de6235cc22001db240842b0f9093c, type: 3}
+    - {fileID: 8300000, guid: e414a3788613f5684bc1ee0a527a1c7e, type: 3}
+  - Key: iora
+    Clips:
+    - {fileID: 8300000, guid: 64f14147ed5cb9175bcbff8bd5961c56, type: 3}
+    - {fileID: 8300000, guid: c84abf1b85231ee15af3ebb5e8e3b553, type: 3}
+    - {fileID: 8300000, guid: d6328e95af9ac8e4990f164e55d02280, type: 3}
+  - Key: treepie
+    Clips:
+    - {fileID: 8300000, guid: a8a9b99be28fc77acadcd2e6dce602c2, type: 3}
+    - {fileID: 8300000, guid: 90eea094e82d7f901b831b90c8968c62, type: 3}
+    - {fileID: 8300000, guid: af1bca833c7787f8da4aa8f09982b6a6, type: 3}
+  - Key: hill_myna
+    Clips:
+    - {fileID: 8300000, guid: 6277f11e90bc83652ad9fdc7cc77b95f, type: 3}
+  - Key: scimitar_babbler
+    Clips:
+    - {fileID: 8300000, guid: c8ae6ed66a0385f348b76a6d5c22beba, type: 3}
+  - Key: racket_drongo
+    Clips:
+    - {fileID: 8300000, guid: 258fa6b01530fdad38ae32053d6d266a, type: 3}
+    - {fileID: 8300000, guid: 522069afda35178d29bcf4796634b272, type: 3}
+  - Key: koel
+    Clips:
+    - {fileID: 8300000, guid: 8cae5677a437687b48273dd1628bbf6a, type: 3}
+    - {fileID: 8300000, guid: b95309ef025180a77bd0bccf0c0aa878, type: 3}
+    - {fileID: 8300000, guid: 74169c8fb6ac252c3a3c25669c3ec04b, type: 3}
+    - {fileID: 8300000, guid: 65f6c77004cf9235d946093ad89c1507, type: 3}
+    - {fileID: 8300000, guid: e0e13b4942b346889b210f8ab0bb3165, type: 3}
+  - Key: coucal
+    Clips:
+    - {fileID: 8300000, guid: 373f917547e8a115f97d25765362af18, type: 3}
+    - {fileID: 8300000, guid: 21fd0e9147b9c0c958d471d6cd50c8d3, type: 3}
+    - {fileID: 8300000, guid: 0355b822e2db4aada9aba0d024cf5f05, type: 3}
+    - {fileID: 8300000, guid: 9b10fa82f448d17dc98299f8142c1707, type: 3}
+    - {fileID: 8300000, guid: f37a3802c90678b18b2781d5010d583a, type: 3}
+  - Key: cuckoo
+    Clips:
+    - {fileID: 8300000, guid: d02c6d267c8389e70a7d6e537fe03ad7, type: 3}
+    - {fileID: 8300000, guid: 4ed61b9a516205618aaaa05180acbb07, type: 3}
+    - {fileID: 8300000, guid: 6b757425563b0b5c19c1da586ed68eb2, type: 3}
+    - {fileID: 8300000, guid: ac57a734b5dc1130cb217bee115d8568, type: 3}
+    - {fileID: 8300000, guid: 5343c1618b85aeb9b8d989dc4b9282d8, type: 3}
+  - Key: myna
+    Clips:
+    - {fileID: 8300000, guid: 3fb9314616120d09782a7556da3e1d11, type: 3}
+    - {fileID: 8300000, guid: 76e25e9e311cf28fb8506b02b7644eeb, type: 3}
+    - {fileID: 8300000, guid: 6d1d2be7a40a318fe9e7f1868ba3454f, type: 3}
+    - {fileID: 8300000, guid: 589708c1fab94f97187fa8ae2519e5fb, type: 3}
+    - {fileID: 8300000, guid: d6b9d00a02549fd71a58470cc784beb8, type: 3}
+  - Key: tailorbird
+    Clips:
+    - {fileID: 8300000, guid: 4a463c187a0948b16a76d44d0d8a4494, type: 3}
+    - {fileID: 8300000, guid: 8130833d070b60ce18a89c3508aa7af3, type: 3}
+    - {fileID: 8300000, guid: fae449c2d7ef8c5f78bfe4ae42fbfb8e, type: 3}
+    - {fileID: 8300000, guid: aa570d66b145954d49910594589c30c5, type: 3}
+  - Key: crow_house
+    Clips:
+    - {fileID: 8300000, guid: 001220e9cd131aeb28d16b024dc4e3da, type: 3}
+    - {fileID: 8300000, guid: 2527bb22808832593adc9e506a97eea5, type: 3}
+    - {fileID: 8300000, guid: b49be33ace604da20865f116c8035184, type: 3}
+    - {fileID: 8300000, guid: 42c27be187aaed495b348ef04d3889ee, type: 3}
+    - {fileID: 8300000, guid: f2449e9400aa5082e93bfb56e5a131f4, type: 3}
+  - Key: crow_large
+    Clips:
+    - {fileID: 8300000, guid: fa7e8dc4e91188942bc7731d06d41260, type: 3}
+    - {fileID: 8300000, guid: 4973f4d8243c244849fe8fee625feb2e, type: 3}
+    - {fileID: 8300000, guid: 27d89b61434037481addcdda97a1ed8b, type: 3}
+  - Key: kingfisher
+    Clips:
+    - {fileID: 8300000, guid: 773432ec8911723aab96bd1c7408eb6b, type: 3}
+    - {fileID: 8300000, guid: c1552526f132269f0b11ce3e2f90211a, type: 3}
+    - {fileID: 8300000, guid: 97258115e99fa89be881e6a386bd20b0, type: 3}
+    - {fileID: 8300000, guid: bebca189f7792b67f8d545c36f810912, type: 3}
+  - Key: owlet
+    Clips:
+    - {fileID: 8300000, guid: f9c71f74401e690fabf2fa49bfd36d54, type: 3}
+    - {fileID: 8300000, guid: a54af098ebae6dec1aed9e322460427d, type: 3}
+    - {fileID: 8300000, guid: 8854df32358d70a54ad12773e5b1390c, type: 3}
+    - {fileID: 8300000, guid: 1c7db8903e35a2d6f9ef01ac86541029, type: 3}
+    - {fileID: 8300000, guid: 63db365c23b59eaf6b6a047b37f92ff2, type: 3}
+  - Key: babbler
+    Clips:
+    - {fileID: 8300000, guid: a87fab29e5dc1e9529bf111f4c56510e, type: 3}
+    - {fileID: 8300000, guid: be8d655a22a7a82fa82c93c8c8da947c, type: 3}
+    - {fileID: 8300000, guid: e04abc4dfdf813571ae3e573bc0d1fdb, type: 3}
+    - {fileID: 8300000, guid: fa8f3943596c52dc6a44e4b0c4aba083, type: 3}
+  - Key: parakeet
+    Clips:
+    - {fileID: 8300000, guid: 6bd10a7fbb8f0274fb195e5f771875e4, type: 3}
+    - {fileID: 8300000, guid: 6a86de9b00ab849ffb4a9f02ea5c752d, type: 3}
+    - {fileID: 8300000, guid: a1f2d2005ad090cb7889a315bbd5c2d3, type: 3}
+    - {fileID: 8300000, guid: bf0f01459fbb080ae81fbf52f41b56a7, type: 3}
+  - Key: kite
+    Clips:
+    - {fileID: 8300000, guid: cbacb9f6f51a07d8b9d26531f60d0a2b, type: 3}
+    - {fileID: 8300000, guid: da22fd300d10dab0b89c339aae754ad1, type: 3}
+    - {fileID: 8300000, guid: 9b4d497ea1ae4548a801813b48a1c3c8, type: 3}
+    - {fileID: 8300000, guid: 6a62c4dcf210b6ee8a4c08d96a50401f, type: 3}
+    - {fileID: 8300000, guid: 63471dd5ad4650be6985b30720a43c1a, type: 3}
+  - Key: serpent_eagle
+    Clips:
+    - {fileID: 8300000, guid: ebf0301f83cc02f0388ebbaeb1204b81, type: 3}
+    - {fileID: 8300000, guid: c408321fc53db68f2a3c1adc754adb57, type: 3}
+    - {fileID: 8300000, guid: c4b61789d2ab62e3896dd5df8fa4a556, type: 3}
+    - {fileID: 8300000, guid: 4166266772d4e9d7a99b06e64233ad9d, type: 3}
+    - {fileID: 8300000, guid: dccbdecb2092593338ae2585eb1b9105, type: 3}
+  - Key: hornbill
+    Clips:
+    - {fileID: 8300000, guid: e18872fe07677df75a4c76ff2d9ec61d, type: 3}
+    - {fileID: 8300000, guid: 99ce8d2044e7876c28ac9f706d19d61b, type: 3}
+  - Key: junglefowl
+    Clips:
+    - {fileID: 8300000, guid: 774b9c01dec012b38a2db20dd552b78c, type: 3}
+    - {fileID: 8300000, guid: 92a5c45990a6936a4b25908256bc9493, type: 3}
+  - Key: peafowl
+    Clips:
+    - {fileID: 8300000, guid: 0d10129ae783bdc0aadc456f6e5fce1a, type: 3}
+    - {fileID: 8300000, guid: a8f4260003f9fa5d2b126c58927b3434, type: 3}
+    - {fileID: 8300000, guid: 4debf4152ddf0b8f7889fcc48849b621, type: 3}
+    - {fileID: 8300000, guid: f013efe3f650fd143b4a6e17351b76f3, type: 3}
+    - {fileID: 8300000, guid: 9f98ed0f0fe13994d8ce01d05192fff0, type: 3}
+  - Key: barbet_coppersmith
+    Clips:
+    - {fileID: 8300000, guid: 26b67f397e6050075b11119014214a46, type: 3}
+    - {fileID: 8300000, guid: cc9c02c419cca441499e55595a7d721d, type: 3}
+    - {fileID: 8300000, guid: 4ea030b91537f69d1ae3a43e2574f3c0, type: 3}
+    - {fileID: 8300000, guid: b1838ef8c472fbd2cada4bf9fdc67496, type: 3}
+    - {fileID: 8300000, guid: c09a1a7a3ff70f37ca563194589d06b1, type: 3}
+  - Key: lapwing
+    Clips:
+    - {fileID: 8300000, guid: 9ac9c5a5dd13843f794910bdfd7a1001, type: 3}
+    - {fileID: 8300000, guid: 2a8c60ea662c27c139e460bc3773426d, type: 3}
+    - {fileID: 8300000, guid: dc6bffe468c2414c1809f9d3e27a7fac, type: 3}
+    - {fileID: 8300000, guid: 3692d0978da481c128cc4cdd3cecd7aa, type: 3}
+    - {fileID: 8300000, guid: edcab2ab9cf7bb4608f00ef99e1cfabd, type: 3}
+  - Key: hawk_cuckoo
+    Clips:
+    - {fileID: 8300000, guid: 6672686596365c78cb463f376302aa55, type: 3}
+    - {fileID: 8300000, guid: 2f080723ef3720e96823c36776703927, type: 3}
+    - {fileID: 8300000, guid: 7de6254c02862494c8fc97edb934b343, type: 3}
+    - {fileID: 8300000, guid: d17b8436c30d1193db970092d90c9c7c, type: 3}
+  Breeze: {fileID: 8300000, guid: 1447c7555ba71311690ba43850dacaef, type: 3}
+  Insects:
+  - {fileID: 8300000, guid: de014c8429f2ab2d39df4a4078cbbff9, type: 3}
+  - {fileID: 8300000, guid: de490d7fa33f514fe80ce77d2a143259, type: 3}

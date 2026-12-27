@@ -31,3 +31,7 @@ MonoBehaviour:
   Stop: {fileID: 8300000, guid: 7b922188deb3d502cbabb838d70d637a, type: 3}
   Lever: {fileID: 8300000, guid: f0eea671509df2ab49ac539d9fa0e62a, type: 3}
   StartFiresAt: 0.55
+  IdleRpm: 850
+  IdleNote: 45
+  NoteRise: 0.75
+  RevRange: 2000

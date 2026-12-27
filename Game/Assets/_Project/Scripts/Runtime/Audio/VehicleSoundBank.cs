@@ -9,7 +9,7 @@ namespace Idukki.Audio
 
         public EngineLoop[] Pulling, Coasting;
         public AudioClip Tyres, Rattle, Horn, Start, Stop, Lever;
-        public float StartFiresAt;
+        public float StartFiresAt, IdleRpm = 850f, IdleNote = 45f, NoteRise = 0.75f, RevRange = 2000f;
 
         VehicleSoundSampler.Bank _loaded;
 
@@ -21,6 +21,7 @@ namespace Idukki.Audio
             {
                 SampleRate = Tyres.frequency, Pulling = Loops(Pulling), Coasting = Loops(Coasting), Tyres = Samples(Tyres), Rattle = Samples(Rattle), Horn = Samples(Horn),
                 Start = Samples(Start), Stop = Samples(Stop), Lever = Samples(Lever), StartFiresAt = StartFiresAt,
+                IdleRpm = IdleRpm, IdleNote = IdleNote, NoteRise = NoteRise, RevRange = RevRange,
             };
         }
 

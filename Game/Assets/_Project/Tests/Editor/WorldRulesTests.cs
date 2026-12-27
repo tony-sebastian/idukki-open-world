@@ -159,7 +159,7 @@ namespace Idukki.Tests
 
         [Test] public void TheSceneHasBirdsToSeeAndToHear()
         {
-            Assert.IsNotNull(Object.FindFirstObjectByType<Idukki.Audio.BirdSong>(), "bird song");
+            var nature = Object.FindFirstObjectByType<Idukki.Audio.NatureSound>(); Assert.IsNotNull(nature, "nature sound"); Assert.IsNotNull(nature.Bank, "its recordings");
             var sky = Object.FindFirstObjectByType<Idukki.Nature.BirdLife>(); Assert.IsNotNull(sky, "bird life"); Assert.GreaterOrEqual(sky.Kinds.Count, 5, "several kinds of bird in the sky");
             Assert.IsTrue(sky.Kinds.Any(k => k.Soars) && sky.Kinds.Any(k => !k.Soars), "birds that soar and birds that fly across");
             foreach (var kind in sky.Kinds)
@@ -324,7 +324,7 @@ namespace Idukki.Tests
             Assert.IsNotNull(Object.FindFirstObjectByType<Idukki.UI.PauseMenu>(), "pause menu"); Assert.IsNotNull(Object.FindFirstObjectByType<Idukki.Player.PlayerHealth>(), "player health"); Assert.IsNotNull(Object.FindFirstObjectByType<Idukki.Player.PlayerSession>(), "player");
             Assert.IsNotNull(Object.FindFirstObjectByType<Idukki.Audio.GameAudio>(), "game audio");
             var voice = Object.FindFirstObjectByType<Idukki.Audio.VehicleAudio>(); Assert.IsNotNull(voice, "vehicle sound"); Assert.IsNotNull(voice.GetComponent<AudioSource>().outputAudioMixerGroup, "vehicle sound is routed to a mixer group");
-            Assert.IsTrue(System.Array.Exists(Object.FindObjectsByType<Idukki.Audio.VehicleAudio>(FindObjectsSortMode.None), a => a.Bank), "the jeep has its recorded sounds");
+            foreach (var v in Object.FindObjectsByType<Idukki.Audio.VehicleAudio>(FindObjectsSortMode.None)) Assert.IsNotNull(v.Bank, v.transform.root.name + " has its recorded sounds");
             foreach (var doc in Object.FindObjectsByType<UnityEngine.UIElements.UIDocument>(FindObjectsSortMode.None)) { Assert.IsNotNull(doc.panelSettings, doc.name + " panel"); Assert.IsNotNull(doc.visualTreeAsset, doc.name + " layout"); }
         }
     }
