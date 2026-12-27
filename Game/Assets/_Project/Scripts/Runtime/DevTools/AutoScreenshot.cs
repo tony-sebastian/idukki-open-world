@@ -33,6 +33,25 @@ namespace Idukki.DevTools
                 yield return new WaitForEndOfFrame();
                 var tex = ScreenCapture.CaptureScreenshotAsTexture(); File.WriteAllBytes(Path.Combine(_folder, "player_" + view.ToString().ToLowerInvariant() + ".png"), tex.EncodeToPNG()); Destroy(tex);
             }
+            // The birds: the nearest one in the sky through a long lens, and the same patch of sky as the eye sees it.
+            var sky = Nature.BirdLife.Instance;
+            if (sky && cam)
+            {
+                for (int f = 0; f < 40; f++) yield return null;         // let a party set off
+                Transform nearest = null; float best = float.MaxValue; Camera lens = cam.GetComponent<Camera>();
+                foreach ((string kind, Transform body, Transform left, Transform right) in sky.Birds()) { float d = Vector3.Distance(body.position, lens.transform.position); if (d < best) { best = d; nearest = body; } }
+                if (nearest)
+                {
+                    cam.enabled = false; float fov = lens.fieldOfView; lens.transform.position += Vector3.up * 4.5f;        // out through the roof: the last view was from the driver's seat
+                    foreach ((string file, float angle) in new[] { ("player_bird.png", Mathf.Clamp(Mathf.Atan(2.2f / Mathf.Max(5f, best)) * Mathf.Rad2Deg * 2f, 1.2f, 30f)), ("player_sky.png", 50f) })
+                    {
+                        lens.fieldOfView = angle; lens.transform.LookAt(nearest.position); yield return null; lens.transform.LookAt(nearest.position);
+                        yield return new WaitForEndOfFrame();
+                        var shot = ScreenCapture.CaptureScreenshotAsTexture(); File.WriteAllBytes(Path.Combine(_folder, file), shot.EncodeToPNG()); Destroy(shot);
+                    }
+                    lens.fieldOfView = fov; cam.enabled = true;
+                }
+            }
             // The driver, seen through the windscreen from in front of the vehicle.
             var driver = FindFirstObjectByType<Player.PlayerBody>();
             if (driver && cam)

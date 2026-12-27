@@ -234,6 +234,8 @@ namespace Idukki.Editor.World
             UI.UiAssets.AddScreen<Hud>("HUD", "Assets/_Project/UI/Hud/Hud.uxml", 0).Configure(session, health, map, new Vector2(data.sizeX, data.sizeZ), data.minHeight);
             UI.UiAssets.AddScreen<PauseMenu>("Menu", "Assets/_Project/UI/Menu/PauseMenu.uxml", 10);
             new GameObject("Game Audio").AddComponent<Idukki.Audio.GameAudio>().Configure(Audio.AudioAssets.Mixer(), Audio.AudioAssets.Group("UI"));
+            new GameObject("Bird Song").AddComponent<Idukki.Audio.BirdSong>().Configure(Audio.AudioAssets.Group("Ambience"));
+            new GameObject("Bird Life").AddComponent<Idukki.Nature.BirdLife>().Configure(BirdFactory.CreateAll(Gen));
             SkyAndLighting.EnableHaze(3600f);
 
             foreach (Terrain t in Terrain.activeTerrains)        // the build leaves out the shader for a fifth ground layer (Build/ShaderStripping)

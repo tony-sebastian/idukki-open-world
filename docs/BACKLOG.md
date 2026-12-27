@@ -39,6 +39,10 @@ What the owner has asked for and is not built yet, in the order it will be done.
    junction (inside its building pad).
 10c. Vehicle sound is built (generated in code, see changelog) but has only been measured, never heard: it needs the
    owner's ears. Still to do: gear-change and crash sounds, surface-dependent tyre noise, cabin sound in first person.
-10d. Birds: many Kerala kinds, heard (dozens of species, by place and time of day, never too loud; free-licensed
-   recordings with attribution) and seen (flying and perched, common ones first). Animals: village and forest animals.
+10d. Birds are built (see changelog): 26 kinds heard, 6 kinds seen flying. Still to do: the owner's ears on every call
+   (`Builds/Previews/bird_calls.wav`; the recipes are from written descriptions and some will be wrong), real recordings
+   under a free licence as the better end state (xeno-canto cannot be reached from the cloud workspace), calls by place
+   (water birds by the river, forest birds in forest) and by time of day once there is one, perched birds, birds that take
+   off when the player comes near, more kinds seen (swifts, bee-eaters, a kingfisher over the river).
+   Animals: village and forest animals, not started.
 11. Later: traffic and pedestrians, missions, festivals, weather, online play (see `ROADMAP.md`).

@@ -126,7 +126,7 @@ adds the backdrop and spawns the jeep on the widest road near the hamlet. Step b
 ## Tests (a failed test means no build)
 Four kinds, all run by GitHub between the world import and the build; one failure and no game is built.
 - Code tests (`Tests/Editor`): arithmetic with no scene: terrain carving, the jeep's figures, key bindings, the generated
-  sound, map projection, damage, picture statistics, and the character (animated skin stays on its skeleton and in its
+  sound, bird calls (length, level, pitch where the recipe says), map projection, damage, picture statistics, and the character (animated skin stays on its skeleton and in its
   culling box).
 - World-rule tests (`WorldRulesTests`): the generated scene obeys every rule under "The world must obey physics" and
   holds what the game needs (HUD, menu, audio routed to the mixer).
@@ -258,6 +258,12 @@ roads lift each other in turn: it runs away. A rule that is known not to hold ye
   groups. Vehicle sound is generated (`Audio/VehicleSoundSynth`, no Unity types): tune it with numbers first (render with
   `AudioAssets.RenderVehiclePreview`, measure level and spectrum), keep peaks under -3 dBFS, then send the WAV to the
   owner, because the agent cannot hear. The workspace has no sound card, so the player itself is silent there.
+- Birds: heard (`Audio/BirdCalls`: one recipe per species, rendered by arithmetic; `BirdSong` places a call somewhere
+  around the listener every few seconds on the Ambience group) and seen (`Nature/BirdLife`: soaring kinds circle, the
+  rest cross in parties; `BirdFactory` makes each kind from one model by span and colour). To add a bird: a recipe with
+  the call in words, and if it is seen, a `Kind` with its real wingspan, speed and wing-beat. Render
+  `AudioAssets.RenderBirdPreview` and send it to the owner: the agent cannot hear. Never claim a call is right; say it
+  was measured.
 - The world pauses while a menu is open (`GameState.MenuOpen`, time scale 0): anything that must keep running in a menu
   uses unscaled time, and any sound that must be heard there sets `ignoreListenerPause`.
 - Art: `docs/standards/ART.md`. Metres, naming prefixes (`SM_`, `M_`, `T_`, `PF_`, `TL_`), LODs, budgets, licences.

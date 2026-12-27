@@ -70,6 +70,28 @@ namespace Idukki.Editor.Audio
         }
 
         /// <summary>
+        /// Writes Builds/Previews/bird_calls.wav: every bird in turn, one performance each, in the order of BirdCalls.All, with a second
+        /// of quiet between them, and logs each call's length and measured pitch. For listening: nobody has heard these yet.
+        /// </summary>
+        public static void RenderBirdPreview()
+        {
+            const int rate = 44100; var all = new List<float>(); var report = new System.Text.StringBuilder();
+            for (int b = 0; b < BirdCalls.All.Length; b++)
+            {
+                float[] call = BirdCalls.Render(BirdCalls.All[b], rate, (uint)(b * 31 + 5)); all.AddRange(call); for (int i = 0; i < rate; i++) all.Add(0f);
+                report.Append($"{(all.Count - call.Length - rate) / (float)rate:0.0}s {BirdCalls.All[b].Bird} ({call.Length / (float)rate:0.0}s); ");
+            }
+            Directory.CreateDirectory("Builds/Previews"); string file = "Builds/Previews/bird_calls.wav";
+            using (var w = new BinaryWriter(File.Create(file)))
+            {
+                int bytes = all.Count * 2; w.Write(System.Text.Encoding.ASCII.GetBytes("RIFF")); w.Write(36 + bytes); w.Write(System.Text.Encoding.ASCII.GetBytes("WAVEfmt ")); w.Write(16); w.Write((short)1); w.Write((short)1);
+                w.Write(rate); w.Write(rate * 2); w.Write((short)2); w.Write((short)16); w.Write(System.Text.Encoding.ASCII.GetBytes("data")); w.Write(bytes);
+                foreach (float s in all) w.Write((short)Mathf.RoundToInt(Mathf.Clamp(s, -1f, 1f) * 32767f));
+            }
+            Debug.Log($"IDUKKI_BIRDS {BirdCalls.All.Length} birds, {all.Count / (float)rate:0} s -> {file}. Starts: {report}");
+        }
+
+        /// <summary>
         /// Writes Builds/Previews/vehicle_sound.wav: idle, a full-throttle run up through the gears, a cruise, lifting off, and the horn.
         /// Run with -executeMethod; the figures it logs (peak, level, idle firing rate) are what the sound is checked against.
         /// </summary>

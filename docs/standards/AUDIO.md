@@ -29,3 +29,17 @@ References are for analysis only; nothing is copied or sampled from commercial r
 
 ## Language
 Spoken dialogue language and subtitles are an open decision (see the skill's open questions).
+
+## Bird calls
+
+Every call is a recipe in `Audio/BirdCalls.cs`: the notes of one phrase (pitch slide, length, how rough, any trill), how
+often the phrase repeats and how it changes as it repeats, how loud the bird is and how far it carries. The recipe carries
+the call in words (`Sounds`), which is the specification a listener checks it against.
+
+- Recipes are written from descriptions of the real call. They are checked by tests for length, level, silence at both
+  ends and pitch, and by looking at a spectrogram. None of that says a koel sounds like a koel: only a listener can.
+  `AudioAssets.RenderBirdPreview` writes every call in order to `Builds/Previews/bird_calls.wav` for that.
+- A call is never the loudest thing in the scene: peak is 0.8 x the bird's `Loudness`, sources are fully positional, linear
+  rolloff to `ReachMetres`, on the Ambience group (the Nature slider).
+- Real recordings under a free licence (xeno-canto) are the better end state. When they come, each gets a row in
+  `docs/ATTRIBUTION.md` with recordist and licence, and the recipe stays as the fallback.

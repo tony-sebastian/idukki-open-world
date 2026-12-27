@@ -63,6 +63,14 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 - Speedometers with a working needle: on the jeep's dashboard and on the auto rickshaw's handlebar. They read the vehicle
   itself, as the HUD does.
 - The driver's fingers close round the steering wheel's rim or the handlebar's grips, and open again on foot.
+- Birds heard: 26 kinds of the hill country (koel, barbets, crows, myna, bulbuls, magpie-robin, Malabar whistling thrush,
+  dove, coucal, tailorbird, sunbird, parakeet, kingfisher, cuckoos, babbler, drongo, lapwing, junglefowl, peafowl, hornbill,
+  kite, serpent eagle) call from the trees and the sky around the player, one every few seconds, never the same bird twice
+  running, on the Nature volume slider. Each call is a recipe played by arithmetic (`BirdCalls`), written from descriptions
+  of the real call and checked by measurement; nobody has listened to them yet.
+- Birds seen: Brahminy kites and a serpent eagle circle overhead on still wings; parties of crows, mynas, cattle egrets and
+  parakeets cross the sky at tree-top height, each at its own speed and wing-beat (`BirdLife`). One bird model, built in
+  Blender, sized and coloured per species.
 - Character tests: in every animation the skin must stay on the skeleton and inside its culling box, and the figure
   must stay a person's size; play tests check the walking body's proportions and the driver's seat and hands.
 - `-idukki-shot` also saves the driver seen through the windscreen and the player face on.

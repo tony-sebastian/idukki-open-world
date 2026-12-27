@@ -93,6 +93,19 @@ namespace Idukki.Tests
             Assert.IsTrue(hits.Any(h => h.collider.transform.IsChildOf(roads)), "There is no road under the jeep's starting point.");
         }
 
+        [Test] public void TheSceneHasBirdsToSeeAndToHear()
+        {
+            Assert.IsNotNull(Object.FindFirstObjectByType<Idukki.Audio.BirdSong>(), "bird song");
+            var sky = Object.FindFirstObjectByType<Idukki.Nature.BirdLife>(); Assert.IsNotNull(sky, "bird life"); Assert.GreaterOrEqual(sky.Kinds.Count, 5, "several kinds of bird in the sky");
+            Assert.IsTrue(sky.Kinds.Any(k => k.Soars) && sky.Kinds.Any(k => !k.Soars), "birds that soar and birds that fly across");
+            foreach (var kind in sky.Kinds)
+            {
+                Assert.IsNotNull(kind.Prefab, kind.Name); Assert.IsNotNull(kind.Prefab.transform.Find("WingL"), kind.Name + ": left wing"); Assert.IsNotNull(kind.Prefab.transform.Find("WingR"), kind.Name + ": right wing");
+                float span = kind.Prefab.GetComponentsInChildren<MeshRenderer>().Select(r => r.bounds).Aggregate((a, b) => { a.Encapsulate(b); return a; }).size.x;
+                Assert.That(span, Is.InRange(0.3f, 1.8f), kind.Name + ": wingspan in metres");
+            }
+        }
+
         [Test] public void AutoRickshawsWaitAtStandsOnTheRoadWithNobodyInThem()
         {
             GameObject stands = GameObject.Find("Auto Stands"); Assert.IsNotNull(stands, "auto stands");

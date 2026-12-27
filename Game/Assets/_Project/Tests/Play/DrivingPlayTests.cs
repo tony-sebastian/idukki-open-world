@@ -153,6 +153,24 @@ namespace Idukki.Tests.Play
             Hold(Key.W); yield return Seconds(4f); Assert.Greater(_vehicle.SpeedKmh, 15f, "driving again");
         }
 
+        [UnityTest] public IEnumerator BirdsAreSeenInTheSkyAndHeardInTheTrees()
+        {
+            var sky = Idukki.Nature.BirdLife.Instance; var song = Object.FindFirstObjectByType<Idukki.Audio.BirdSong>(); Assert.IsNotNull(sky, "bird life"); Assert.IsNotNull(song, "bird song");
+            yield return Seconds(20f);
+            Assert.GreaterOrEqual(sky.InTheAir, 3, "kites circling and at least one party crossing"); Assert.GreaterOrEqual(song.CallsStarted, 2, "birds have called"); Assert.IsNotEmpty(song.LastBird);
+            Transform flapper = null; Quaternion before = Quaternion.identity; Vector3 was = Vector3.zero; bool soaring = false;
+            foreach ((string kind, Transform body, Transform left, Transform right) in sky.Birds())
+            {
+                Assert.Greater(body.position.y - Idukki.Nature.BirdLife.Ground(body.position), 5f, kind + " is clear of the ground");
+                Assert.Less(Vector3.Distance(body.position, _vehicle.transform.position), 450f, kind + " is within sight");
+                Assert.AreEqual(Quaternion.Angle(Quaternion.identity, left.localRotation), Quaternion.Angle(Quaternion.identity, right.localRotation), 0.5f, kind + ": both wings do the same");
+                if (kind.Contains("kite") || kind.Contains("eagle")) soaring = true; else if (!flapper) { flapper = right; before = right.localRotation; was = body.position; }
+            }
+            Assert.IsTrue(soaring, "a kite or an eagle is up"); Assert.IsNotNull(flapper, "a party of smaller birds is crossing");
+            float moved = 0f; for (int i = 0; i < 12 && flapper; i++) { yield return Frame(); moved = Mathf.Max(moved, Quaternion.Angle(before, flapper.localRotation)); }
+            Assert.Greater(moved, 8f, "its wings beat"); if (flapper) Assert.Greater(Vector3.Distance(was, flapper.parent.position), 1f, "and it flies");
+        }
+
         [UnityTest] public IEnumerator ThePlayerCanTakeAnAutoRickshaw()
         {
             VehicleController auto = _auto;
