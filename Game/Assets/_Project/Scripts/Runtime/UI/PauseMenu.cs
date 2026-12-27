@@ -47,6 +47,7 @@ namespace Idukki.UI
             Switch("fullscreen", !DisplayMode.Windowed, on => DisplayMode.SetWindowed(!on));
             Switch("show-fps", GameSettings.ShowFps, on => GameSettings.ShowFps = on);
 
+            Switch("gore", GameSettings.Gore, on => GameSettings.Gore = on);
             Switch("vehicle-damage", GameSettings.VehicleDamage, on => GameSettings.VehicleDamage = on);
 
             // Controls

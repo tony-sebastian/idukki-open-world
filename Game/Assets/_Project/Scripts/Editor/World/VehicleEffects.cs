@@ -21,6 +21,15 @@ namespace Idukki.Editor.World
             vehicle.AddComponent<VehicleDamage>().Configure(bodywork, engineAt, _prefab, _burnt);
         }
 
+        /// <summary>A burst of blood drops, for the urumi (Combat/Gore).</summary>
+        public static GameObject Blood(string gen)
+        {
+            Material drop = Sprite("M_FX_BloodDrop", "T_FX_BloodDrop", false); AssetDatabase.CreateAsset(drop, gen + "/Characters/M_FX_BloodDrop.mat"); var go = new GameObject("PF_FX_Blood"); var p = go.AddComponent<ParticleSystem>(); p.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            ParticleSystem.MainModule m = p.main; m.playOnAwake = false; m.loop = true; m.duration = 5f; m.startLifetime = new ParticleSystem.MinMaxCurve(0.35f, 0.9f); m.startSpeed = new ParticleSystem.MinMaxCurve(1.2f, 4.6f); m.startSize = new ParticleSystem.MinMaxCurve(0.012f, 0.05f); m.gravityModifier = 1f; m.maxParticles = 90; m.simulationSpace = ParticleSystemSimulationSpace.World;
+            ParticleSystem.EmissionModule e = p.emission; e.rateOverTime = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, 70f, 1f, 0f)); ParticleSystem.ShapeModule s = p.shape; s.shapeType = ParticleSystemShapeType.Cone; s.angle = 21f; s.radius = 0.03f; var look = go.GetComponent<ParticleSystemRenderer>(); look.sharedMaterial = drop; look.renderMode = ParticleSystemRenderMode.Stretch; look.velocityScale = 0.035f; look.lengthScale = 1.1f; look.shadowCastingMode = ShadowCastingMode.Off;
+            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(go, gen + "/Characters/PF_FX_Blood.prefab"); Object.DestroyImmediate(go); return prefab;
+        }
+
         static Material Sprite(string name, string texture, bool glows)
         {
             var m = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit")) { name = name }; m.SetTexture("_BaseMap", MaterialLibrary.Load<Texture2D>(Dir + texture + ".png"));

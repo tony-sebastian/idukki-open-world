@@ -22,6 +22,9 @@ namespace Idukki.Core
         public static bool InvertLookY { get { Load(); return _invertY; } set => Set(ref _invertY, value, "InvertY"); }
         public static bool ShowFps { get { Load(); return _showFps; } set => Set(ref _showFps, value, "ShowFps"); }
         /// <summary>Whether crashes dent, burn and destroy vehicles. Off: they shrug everything off.</summary>
+        /// <summary>Blood, and heads that come off. The game is for adults; it can be switched off all the same.</summary>
+        public static bool Gore { get { Load(); return _gore; } set => Set(ref _gore, value, "Gore"); }
+        static bool _gore = true;
         public static bool VehicleDamage { get { Load(); return _damage; } set => Set(ref _damage, value, "VehicleDamage"); }
         /// <summary>Volumes are slider positions, 0 to 1. Audio/GameAudio turns them into mixer group levels.</summary>
         public static float MasterVolume { get { Load(); return _master; } set => Set(ref _master, Mathf.Clamp01(value), "Master"); }
@@ -39,7 +42,7 @@ namespace Idukki.Core
         {
             if (_loaded) return; _loaded = true;
             _mouse = Mathf.Clamp(PlayerPrefs.GetFloat(Prefix + "Mouse", 1f), MinMouseSensitivity, MaxMouseSensitivity);
-            _invertY = PlayerPrefs.GetInt(Prefix + "InvertY", 0) == 1; _showFps = PlayerPrefs.GetInt(Prefix + "ShowFps", 0) == 1; _damage = PlayerPrefs.GetInt(Prefix + "VehicleDamage", 1) == 1;
+            _invertY = PlayerPrefs.GetInt(Prefix + "InvertY", 0) == 1; _showFps = PlayerPrefs.GetInt(Prefix + "ShowFps", 0) == 1; _damage = PlayerPrefs.GetInt(Prefix + "VehicleDamage", 1) == 1; _gore = PlayerPrefs.GetInt(Prefix + "Gore", 1) == 1;
             _master = Mathf.Clamp01(PlayerPrefs.GetFloat(Prefix + "Master", 0.8f)); _vehicles = Mathf.Clamp01(PlayerPrefs.GetFloat(Prefix + "Vehicles", 0.85f));
             _nature = Mathf.Clamp01(PlayerPrefs.GetFloat(Prefix + "Nature", 0.8f)); _music = Mathf.Clamp01(PlayerPrefs.GetFloat(Prefix + "Music", 0.6f));
         }

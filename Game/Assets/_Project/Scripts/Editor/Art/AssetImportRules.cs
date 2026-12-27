@@ -54,7 +54,7 @@ namespace Idukki.Editor.Art
         {
             if (!assetPath.StartsWith(Root)) return;
             var mi = (ModelImporter)assetImporter; mi.importCameras = false; mi.importLights = false; mi.importBlendShapes = false;
-            mi.importNormals = ModelImporterNormals.Import; mi.isReadable = assetPath.Contains("/Vehicles/");        // vehicles are dented at run time (VehicleDamage)
+            mi.importNormals = ModelImporterNormals.Import; mi.isReadable = assetPath.Contains("/Vehicles/") || (assetPath.Contains("/Characters/") && !assetPath.Contains("/Animations/"));        // vehicles are dented at run time (VehicleDamage)
             if (!assetPath.Contains("/Characters/")) { mi.animationType = ModelImporterAnimationType.None; return; }
             // People: Unity's Humanoid, so a clip made for one character plays on any other. The captured movement is put on the
             // character's own skeleton in Blender (Tools/blender/make_human_anims.py); Unity is not asked to carry it across skeletons.
@@ -88,7 +88,7 @@ namespace Idukki.Editor.Art
             string name = Path.GetFileNameWithoutExtension(assetPath); name = name.Substring(name.LastIndexOf('_') + 1);
             ModelImporterClipAnimation clip = clips[0]; clip.name = name;
             // Things done once play through and stop. A climb's rise belongs to the game, which knows how high the wall is.
-            bool once = name is "JumpStart" or "Land" or "Roll" or "Climb" or "FlipStart" or "FlipLand"; clip.loopTime = !once; clip.loopPose = !once;
+            bool once = name is "JumpStart" or "Land" or "Roll" or "Climb" or "FlipStart" or "FlipLand" or "SlashA" or "SlashB" or "SlashC" or "Death" or "Struck"; clip.loopTime = !once; clip.loopPose = !once;
             clip.lockRootRotation = true; clip.keepOriginalOrientation = false; clip.lockRootHeightY = name != "Climb"; clip.keepOriginalPositionY = true; clip.heightFromFeet = false;
             clip.lockRootPositionXZ = false; clip.keepOriginalPositionXZ = false;
             mi.clipAnimations = new[] { clip };

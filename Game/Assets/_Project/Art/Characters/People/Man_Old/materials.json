@@ -1,0 +1,35 @@
+{
+ "parts": [
+  {
+   "part": "Body",
+   "textures": [
+    "T_Man_Old_Body.png"
+   ]
+  },
+  {
+   "part": "Eyes",
+   "textures": [
+    "T_Man_Old_Eyes.png"
+   ]
+  },
+  {
+   "part": "Eyebrows",
+   "textures": [
+    "T_Man_Old_Eyebrows.png"
+   ]
+  },
+  {
+   "part": "Hair",
+   "textures": [
+    "T_Man_Old_Hair.png"
+   ]
+  },
+  {
+   "part": "Clothes",
+   "textures": [
+    "T_Man_Old_Clothes.png",
+    "T_Man_Old_Clothes1.png"
+   ]
+  }
+ ]
+}

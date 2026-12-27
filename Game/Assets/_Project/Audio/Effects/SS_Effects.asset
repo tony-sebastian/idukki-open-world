@@ -13,6 +13,12 @@ MonoBehaviour:
   m_Name: SS_Effects
   m_EditorClassIdentifier: Idukki.Runtime::Idukki.Audio.SoundSet
   Groups:
+  - Name: Body_Fall
+    Clips:
+    - {fileID: 8300000, guid: 4ed6fc88498edf3c2b856d9824fe117f, type: 3}
+    - {fileID: 8300000, guid: 90c12440d5de7d82db73bf31f71a8eb6, type: 3}
+    - {fileID: 8300000, guid: f5a5e5f7cede478e08968f229f7d53c0, type: 3}
+    - {fileID: 8300000, guid: 288f43185ce706ec0aab53f20ea2d1d8, type: 3}
   - Name: Crash
     Clips:
     - {fileID: 8300000, guid: f609991e12e246e05ac611d3680f82e5, type: 3}
@@ -25,6 +31,13 @@ MonoBehaviour:
     - {fileID: 8300000, guid: 39402b780db4328eeab79a2a54f3d452, type: 3}
     - {fileID: 8300000, guid: 3e13cc231a18340cc86eed9256345256, type: 3}
     - {fileID: 8300000, guid: b05253635e4e7aaebb1979437a2c6eb7, type: 3}
+  - Name: Cut
+    Clips:
+    - {fileID: 8300000, guid: 9232bcba3c6f0966b82a0f4ef1eded08, type: 3}
+    - {fileID: 8300000, guid: 6477ef27431b93392abbab2fc8da2e48, type: 3}
+    - {fileID: 8300000, guid: 11eb725009f19cb50aadb8c7076949de, type: 3}
+    - {fileID: 8300000, guid: 5ea6b75d54add56c4b64124e61b6f4da, type: 3}
+    - {fileID: 8300000, guid: 8101d63a2c97acb89a8923562c853f3b, type: 3}
   - Name: Door
     Clips:
     - {fileID: 8300000, guid: dada464e80df1313c9ca7a9b532b914f, type: 3}
@@ -48,6 +61,17 @@ MonoBehaviour:
     - {fileID: 8300000, guid: 5188128358f6926869d21f117c05a132, type: 3}
     - {fileID: 8300000, guid: 1951f471ab507dadbae12d24e12efb3b, type: 3}
     - {fileID: 8300000, guid: 56a833cdc8ebbaeb4bacc5c637a7fb02, type: 3}
+  - Name: Hurt_Man
+    Clips:
+    - {fileID: 8300000, guid: 47375d875c11900adb22f01561553187, type: 3}
+    - {fileID: 8300000, guid: 3b7ce8bae3c61e345b4b3db6cb7ea898, type: 3}
+    - {fileID: 8300000, guid: 16a14e45f5c0c2c13b168aaed1cc1c43, type: 3}
+    - {fileID: 8300000, guid: 6ffe2804d4d50bc31940eb59f53952fa, type: 3}
+    - {fileID: 8300000, guid: 2142f88fb745b664ba846932da89aa0a, type: 3}
+    - {fileID: 8300000, guid: e17948129d7d05d3881101ca75b9b885, type: 3}
+  - Name: Hurt_Woman
+    Clips:
+    - {fileID: 8300000, guid: f3bc2bd5f4137e6ea80e75ac47b820ec, type: 3}
   - Name: Knock
     Clips:
     - {fileID: 8300000, guid: 3acbf9062e13323889042a90dbfc512d, type: 3}
@@ -65,6 +89,12 @@ MonoBehaviour:
     - {fileID: 8300000, guid: dd3da92d398a99a5a89350711229afcf, type: 3}
     - {fileID: 8300000, guid: 852baf8f4e040bf61b9e34152e210097, type: 3}
     - {fileID: 8300000, guid: 8e7054454eadf19b794a957fcdf27be8, type: 3}
+  - Name: Steel
+    Clips:
+    - {fileID: 8300000, guid: 8ba42250a1e609ad2b090bfab17f3357, type: 3}
+    - {fileID: 8300000, guid: f84035261665aeb3ea464f01482c59af, type: 3}
+    - {fileID: 8300000, guid: 526d8100911d82966891a4ad9a16f9e8, type: 3}
+    - {fileID: 8300000, guid: 1a720f84fb79f776fb4337de1d294989, type: 3}
   - Name: Step_Concrete
     Clips:
     - {fileID: 8300000, guid: 5a301b2fdef2e35b18a5b7f8d7d4588b, type: 3}
@@ -159,3 +189,9 @@ MonoBehaviour:
     - {fileID: 8300000, guid: efeae7e2298946630b2bff3e203a9134, type: 3}
     - {fileID: 8300000, guid: 1ccfbc89247497a8f880b049f78a48a1, type: 3}
     - {fileID: 8300000, guid: a127e6dd2ad7d6d90b758e1522ac01e6, type: 3}
+  - Name: Whoosh
+    Clips:
+    - {fileID: 8300000, guid: d4360915fa4c9cac585c96eb3cac7528, type: 3}
+    - {fileID: 8300000, guid: fcb5f005dd10764d9b1b0d422f66de81, type: 3}
+    - {fileID: 8300000, guid: 30796123571139ed7a8296f7e4b00cc0, type: 3}
+    - {fileID: 8300000, guid: a5b28ea8bcb96bccaaebcaafa804a36f, type: 3}

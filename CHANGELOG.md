@@ -6,6 +6,11 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 ## [Unreleased]
 
 ### Added
+- Colour, the Kerala way: gulmohar, konna, jacaranda, tulip trees and copper-leaved trees among greens of five kinds, bananas and coconuts by the houses, bougainvillea and crotons in the
+  gardens; houses painted in bold pairs of colours, a new two-storey concrete house with balcony; shops of up to three floors with painted Malayalam boards and goods on the shelves.
+- People of the hills: ten new characters in mundu, lungi, saree, set-mundu, churidar, nightie and school uniform, at shops, on the road and at home.
+- Acrobatics: a flip in the air, long running leaps, rolls and slides, short runs along walls with a kick off.
+- The urumi: draw it from the waist with Q and strike with the left mouse button, three strokes in a row; blood and severed heads (18+, can be switched off). Children are never harmed.
 - The world is 40 times larger: 16.4 km x 24.6 km with Kattappana, Nedumkandam, Erattayar, Santhigram, Eettithoppu, Melechinnar, Panickankudy, Muniyara, Parathode and all the
   other places asked for, joined by 1,599 km of real roads. It is loaded in squares round the player, so a weak computer carries only what is near.
 - Lakes: the Idukki reservoir and seven others, with a level surface, a bed that falls away and water to swim in.
@@ -185,6 +190,7 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 - Owner's direction recorded in `docs/decisions/0002-direction-from-owner.md`.
 
 ### Changed
+- Shade is brighter, as under a tropical sky; woods no longer turn black.
 - The world importer, one method of about 310 lines with several statements to a line, is now one short list of steps, each a class
   of its own (`RoadPlanner`, `GroundShaper`, `TerrainBuilder`, `RoadAndWaterBuilder`, `VegetationPlanter`,
   `BackdropBuilder`, `ScenePopulator`, `AutoStands`) sharing one `WorldBuild`. The world it builds is unchanged: same

@@ -1,0 +1,42 @@
+{
+ "parts": [
+  {
+   "part": "Body",
+   "textures": [
+    "T_Man_Mundu_Body.png"
+   ]
+  },
+  {
+   "part": "Eyes",
+   "textures": [
+    "T_Man_Mundu_Eyes.png"
+   ]
+  },
+  {
+   "part": "Eyebrows",
+   "textures": [
+    "T_Man_Mundu_Eyebrows.png"
+   ]
+  },
+  {
+   "part": "Hair",
+   "textures": [
+    "T_Man_Mundu_Hair.png"
+   ]
+  },
+  {
+   "part": "Clothes",
+   "textures": [
+    "T_Man_Mundu_Clothes.png",
+    "T_Man_Mundu_Clothes1.png"
+   ]
+  },
+  {
+   "part": "Shoes",
+   "textures": [
+    "T_Man_Mundu_Shoes.png",
+    "T_Man_Mundu_Shoes1.png"
+   ]
+  }
+ ]
+}

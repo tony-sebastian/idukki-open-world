@@ -26,10 +26,13 @@ namespace Idukki.Editor.World
                     float house = build.HouseNear.Distance(p);
                     if (planter.OnRoad(p, 2.4f) || build.SignNear.Distance(p) < 5f || build.WaterNear.Distance(p) < 5.5f || house < 11f || ground.SlopeDegrees(p) > 56f) continue;
 
-                    float pick = planter.Chance();
-                    string kind = house < 45f && pick < 0.30f ? "Tree_Coconut_A" : pick < 0.60f ? "Tree_Broadleaf_A" : pick < 0.82f ? "Tree_Broadleaf_B" : "Tree_Broadleaf_C";
+                    // Coconut, banana and flowering trees where people live; along the roads the trees that were planted for their flowers; in the forest here and
+                    // there a tulip tree or a konna alight among the greens. Jacaranda and silver oak belong to the cooler heights.
+                    float pick = planter.Chance(), special = planter.Chance(), road = build.RoadNear.Distance(p), height = ground.Sample(p) + build.Plan.Region.minHeight; bool high = height > 850f; string flowering = high && pick < 0.45f ? "Tree_Jacaranda_A" : pick < 0.62f ? "Tree_Gulmohar_A" : pick < 0.82f ? "Tree_Konna_A" : "Tree_TulipTree_A";
+                    string kind = house < 45f && special < 0.26f ? "Tree_Coconut_A" : house < 38f && special < 0.40f ? "Plant_Banana_A" : (house < 45f || road < 20f) && special > 0.86f ? flowering : special > 0.985f ? (pick < 0.6f ? "Tree_TulipTree_A" : "Tree_Konna_A") : special > 0.93f ? "Tree_Copper_A" : high && special > 0.80f ? "Tree_SilverOak_A"
+                        : pick < 0.52f ? "Tree_Broadleaf_A" : pick < 0.80f ? "Tree_Broadleaf_B" : "Tree_Broadleaf_C";
                     bool solid = build.RoadNear.Distance(p) < 16f;           // only trees a vehicle can reach need a collider
-                    planter.Add(solid ? kind + "_Solid" : kind, p, 0.80f, 1.30f);
+                    planter.Add(solid && kind != "Plant_Banana_A" ? kind + "_Solid" : kind, p, 0.80f, 1.30f);
                 }
 
             for (float z = build.Core.yMin - ShrubCell * 0.5f; z < build.Core.yMax + ShrubCell; z += ShrubCell)
@@ -41,6 +44,13 @@ namespace Idukki.Editor.World
                     if (planter.OnRoad(p, 1.3f) || build.SignNear.Distance(p) < 3f || build.WaterNear.Distance(p) < 4f || build.HouseNear.Distance(p) < 9f || ground.SlopeDegrees(p) > 50f) continue;
                     planter.Add("Shrub_Cardamom_A", p, 0.65f, 1.15f);
                 }
+            // Gardens: crotons by the wall, a bougainvillea at one corner, bananas behind the kitchen.
+            foreach (BuildingFactory.Site site in build.Sites)
+            {
+                if (site.Shop) continue; var turn = Quaternion.Euler(0f, site.Yaw, 0f); float w = site.Width * 0.5f, d = site.Depth * 0.5f; if (site.Home.HasValue) continue;
+                void Put(string kind, float x, float z, float small, float large) { Vector3 o = turn * new Vector3(x + (planter.Chance() - 0.5f) * 0.8f, 0f, z + (planter.Chance() - 0.5f) * 0.8f); var p = new Vector2(site.P.x + o.x, site.P.y + o.z); if (!planter.OnRoad(p, 1.4f) && build.WaterNear.Distance(p) > 3f && build.SignNear.Distance(p) > 4f) planter.Add(kind, p, small, large); }
+                float side = planter.Chance() < 0.5f ? 1f : -1f; for (int i = 0; i < 5; i++) if (planter.Chance() < 0.7f) Put("Shrub_Croton_A", side * (w + 1.0f), d + 2.2f - i * 1.3f, 0.8f, 1.3f); if (planter.Chance() < 0.55f) Put("Shrub_Bougainvillea_A", -side * (w + 1.9f), d + 1.6f, 0.8f, 1.25f); if (planter.Chance() < 0.6f) for (int i = 0; i < 3; i++) Put("Plant_Banana_A", side * (w * 0.6f - i * 2.4f), -d - 3.2f, 0.75f, 1.15f);
+            }
             return planter.Finish();
         }
 

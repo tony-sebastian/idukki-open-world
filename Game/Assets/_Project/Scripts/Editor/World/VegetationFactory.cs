@@ -25,7 +25,11 @@ namespace Idukki.Editor.World
             AssetDatabase.CreateFolder(gen, "Vegetation");
             Material bark = MaterialLibrary.Pbr("M_Bark_Brown", "BarkBrown", 2f, new Color(0.80f, 0.74f, 0.68f));
             Material palmBark = MaterialLibrary.Pbr("M_Bark_Palm", "BarkPalm", 1.5f, new Color(0.85f, 0.82f, 0.76f));
-            Material leaf = MaterialLibrary.Foliage("M_Leaves_Broadleaf", MaterialLibrary.Load<Texture2D>(Textures + "T_LeafCluster_Broadleaf_Albedo.png"), new Color(0.80f, 0.92f, 0.64f));
+            // No two kinds of tree have the same green: fresh, blue-dark, yellowish, silver, and the copper red of young mango and cinnamon leaves.
+            Material Leaves(string kind, Color tint) => MaterialLibrary.Foliage("M_Leaves_" + kind, MaterialLibrary.Load<Texture2D>(Textures + "T_LeafCluster_Broadleaf_Albedo.png"), tint);
+            Material leaf = Leaves("Broadleaf", new Color(1.04f, 0.86f, 0.92f)), dark = Leaves("Dark", new Color(0.86f, 0.82f, 0.92f)), light = Leaves("Light", new Color(1.20f, 0.94f, 0.80f)), copper = Leaves("Copper", new Color(1.75f, 0.82f, 0.62f)), silver = Leaves("Silver", new Color(1.12f, 1.10f, 1.16f));
+            Material Flowers(string kind) => MaterialLibrary.Foliage("M_Leaves_" + kind, MaterialLibrary.Load<Texture2D>(Textures + "T_LeafCluster_" + kind + "_Albedo.png"), Color.white);
+            Material Garden(string kind, string picture) => MaterialLibrary.Foliage("M_Leaves_" + kind, MaterialLibrary.Load<Texture2D>(Textures + picture + "_Albedo.png"), Color.white);
             Material frond = MaterialLibrary.Foliage("M_Leaves_PalmFrond", MaterialLibrary.Load<Texture2D>(Textures + "T_Palm_Frond_Albedo.png"), new Color(0.82f, 0.94f, 0.68f));
             Material cardamom = MaterialLibrary.Foliage("M_Leaves_Cardamom", MaterialLibrary.Load<Texture2D>(Textures + "T_Cardamom_Fan_Albedo.png"), new Color(0.86f, 1.0f, 0.80f));
 
@@ -36,18 +40,27 @@ namespace Idukki.Editor.World
             var list = new List<Prototype>
             {
                 Make(gen, "Tree_Broadleaf_A", bark, leaf, 0.34f, 0.10f, 0.004f, 0.30f, true),
-                Make(gen, "Tree_Broadleaf_B", bark, leaf, 0.34f, 0.10f, 0.004f, 0.36f, true),
-                Make(gen, "Tree_Broadleaf_C", bark, leaf, 0.34f, 0.10f, 0.004f, 0.22f, true),
+                Make(gen, "Tree_Broadleaf_B", bark, dark, 0.34f, 0.10f, 0.004f, 0.36f, true),
+                Make(gen, "Tree_Broadleaf_C", bark, light, 0.34f, 0.10f, 0.004f, 0.22f, true),
                 Make(gen, "Tree_Coconut_A", palmBark, frond, 0.30f, 0.09f, 0.004f, 0.20f, true),
                 Make(gen, "Shrub_Cardamom_A", bark, cardamom, 0.20f, 0.018f, 0.018f, 0f, false),
+                Make(gen, "Tree_Copper_A", bark, copper, 0.34f, 0.10f, 0.004f, 0.22f, true, "Tree_Flowering_A"),
+                Make(gen, "Tree_SilverOak_A", bark, silver, 0.34f, 0.10f, 0.004f, 0.30f, true, "Tree_Broadleaf_B"),
+                Make(gen, "Tree_Gulmohar_A", bark, Flowers("Gulmohar"), 0.34f, 0.10f, 0.004f, 0.26f, true),
+                Make(gen, "Tree_Konna_A", bark, Flowers("Konna"), 0.34f, 0.10f, 0.004f, 0.20f, true, "Tree_Flowering_A"),
+                Make(gen, "Tree_Jacaranda_A", bark, Flowers("Jacaranda"), 0.34f, 0.10f, 0.004f, 0.24f, true, "Tree_Broadleaf_C"),
+                Make(gen, "Tree_TulipTree_A", bark, Flowers("TulipTree"), 0.34f, 0.10f, 0.004f, 0.30f, true, "Tree_Broadleaf_A"),
+                Make(gen, "Plant_Banana_A", MaterialLibrary.Plain("M_Banana_Stem", new Color(0.36f, 0.42f, 0.16f), 0.35f), Garden("Banana", "T_Banana_Leaf"), 0.25f, 0.05f, 0.012f, 0f, true),
+                Make(gen, "Shrub_Bougainvillea_A", bark, Garden("Bougainvillea", "T_Bougainvillea_Spray"), 0.22f, 0.012f, 0.012f, 0f, false),
+                Make(gen, "Shrub_Croton_A", bark, Garden("Croton", "T_Croton_Fan"), 0.16f, 0.018f, 0.018f, 0f, false),
             };
             sun.transform.rotation = sunWas; return list;
         }
 
-        static Prototype Make(string gen, string name, Material bark, Material leaves, float lod1At, float billboardAt, float cullAt, float trunkRadius, bool billboard)
+        static Prototype Make(string gen, string name, Material bark, Material leaves, float lod1At, float billboardAt, float cullAt, float trunkRadius, bool billboard, string model = null)
         {
-            Mesh m0 = MaterialLibrary.Load<GameObject>(Models + "SM_" + name + "_LOD0.fbx").GetComponentInChildren<MeshFilter>().sharedMesh;
-            Mesh m1 = MaterialLibrary.Load<GameObject>(Models + "SM_" + name + "_LOD1.fbx").GetComponentInChildren<MeshFilter>().sharedMesh;
+            Mesh m0 = MaterialLibrary.Load<GameObject>(Models + "SM_" + (model ?? name) + "_LOD0.fbx").GetComponentInChildren<MeshFilter>().sharedMesh;
+            Mesh m1 = MaterialLibrary.Load<GameObject>(Models + "SM_" + (model ?? name) + "_LOD1.fbx").GetComponentInChildren<MeshFilter>().sharedMesh;
             Bounds b = m0.bounds; var mats = m0.subMeshCount > 1 ? new[] { bark, leaves } : new[] { leaves };     // card-only plants have no bark part
             Debug.Log($"IDUKKI_VEG {name} bounds centre {b.center} size {b.size} submeshes {m0.subMeshCount}");
 

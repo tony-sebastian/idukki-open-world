@@ -83,8 +83,8 @@ Nothing is left "to fix later": an item is done when it is tested, looked at in 
 4. [x] The start of the game (S1 to S3 below).
 5. [x] The large map and road signs (M1, M2).
 6. [x] The world grows (W1, W2); W3, the whole district, later.
-7. [ ] The look (Kerala art), then clothes.
-8. [ ] P5 acrobatics, P6 urumi.
+7. [x] The look: real colour (done); clothes (done). Art in the land and the second state of the world: a test view first.
+8. [x] P5 acrobatics, P6 urumi.
 
 ### The driver and the jeep's cabin (owner, 2026-12-28)
 D1. [x] The jeep's steering has an extra piece sticking out towards the driver, in both views: an old wheel and column left inside the body model.
@@ -131,8 +131,8 @@ P1. Realistic human body and movement. Done 2026-12-27: walk, jog, run, standing
 P2. [x] Jump, vault and climb over things, fall, land, roll out of a fall, hurt by big falls.
 P3. [x] Bridge railings at hip height on both sides; going over one means falling into the river.
 P4. [x] Water: splash, swim, dive, climb out on the bank.
-P5. Acrobatics a little beyond human: flips, rolls, long leaps, short wall runs. No flying, no super speed.
-P6. Urumi (Kalaripayattu whip-sword): draw, swing, combos; 18+ gore including beheading. Missions come later on top of this.
+P5. [x] Acrobatics a little beyond human: flips, rolls, long leaps, short wall runs. No flying, no super speed.
+P6. [x] Urumi (Kalaripayattu whip-sword): draw, swing, combos; 18+ gore including beheading. Missions come later on top of this.
 
 Rule: children walk, run, play and talk, and can never be hit, cut or killed.
 
@@ -161,6 +161,6 @@ Look up photographs of what people really wear, footwear included, before modell
 "Everything is completely green" is wrong for a first look. The major theme of the game is Kerala's art forms.
 Make one test view with pictures for him before changing the world.
 
-- Real colour: gulmohar, jacaranda, bougainvillea, crotons, mixed tea greens, laterite, painted houses, churches and temples, posters, buses.
+- [x] Real colour: gulmohar, jacaranda, bougainvillea, crotons, mixed tea greens, laterite, painted houses, churches and temples, posters, buses.
 - Art in the land: Theyyam, Kathakali, kalamezhuthu, mural and pookalam patterns, visible from above in tea rows and hills.
 - A second state of the world (dawn, mist, festivals, missions) where colour deepens and patterns move.

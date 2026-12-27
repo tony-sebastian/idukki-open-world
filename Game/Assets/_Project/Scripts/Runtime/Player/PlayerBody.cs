@@ -31,7 +31,7 @@ namespace Idukki.Player
         };
         Transform[] _fingers; Transform _leftHand, _rightHand; float _holding;
 
-        Animator _animator; Renderer[] _renderers; Transform _head; VehicleController _seatedIn; VehicleCabin _cabin; SteeringWheel _steering; readonly People.SeatedPose _pose = new People.SeatedPose(); string _act; bool _hidden, _headless, _justStood = true, _facing; float _shownSpeed, _heading, _turning; Idukki.People.FootPlacement _feet;
+        Animator _animator; Renderer[] _renderers; Transform _head; VehicleController _seatedIn; VehicleCabin _cabin; SteeringWheel _steering; readonly People.SeatedPose _pose = new People.SeatedPose(); string _act; float _leaning; bool _hidden, _headless, _justStood = true, _facing; float _shownSpeed, _heading, _turning; Idukki.People.FootPlacement _feet;
 
         public bool SeatedAtTheWheel => _seatedIn;
         public bool Drawn => !_hidden;
@@ -59,10 +59,10 @@ namespace Idukki.Player
 
         // Closes the fingers round whatever the hands are on. The clips carry no finger movement, so this turns each joint towards the
         // palm after the animation has run. Every joint must be there: a hand with a finger missing is left as it is.
-        void CloseHands(float amount)
+        void CloseHands(float amount, int firstHand = 0)
         {
             if (_fingers == null || !_leftHand || !_rightHand) return;
-            for (int hand = 0; hand < 2; hand++)
+            for (int hand = firstHand; hand < 2; hand++)
             {
                 int first = hand * 12; bool whole = true; for (int i = 0; i < 12; i++) if (!_fingers[first + i]) whole = false;
                 if (!whole) continue;
@@ -91,7 +91,12 @@ namespace Idukki.Player
             }
             Act(vehicle);
             if (vehicle) transform.SetPositionAndRotation(vehicle.transform.TransformPoint(_cabin ? _cabin.BodySeat : Vector3.zero), vehicle.transform.rotation);
-            else transform.SetPositionAndRotation(_player.transform.position, Quaternion.Euler(0f, Heading(), 0f));
+            else
+            {
+                Quaternion facing = Quaternion.Euler(0f, Heading(), 0f); _leaning = Mathf.MoveTowards(_leaning, _walker ? _walker.WallSide * 20f : 0f, 140f * Time.deltaTime); float spin = _walker ? _walker.Spin : 0f; Vector3 feet = _player.transform.position;
+                if (spin != 0f || _leaning != 0f) { Quaternion turned = facing * Quaternion.Euler(spin, 0f, _leaning); Vector3 middle = feet + Vector3.up * (spin != 0f ? 0.95f : 0f); transform.SetPositionAndRotation(middle - turned * Vector3.up * (spin != 0f ? 0.95f : 0f), turned); }        // round his own middle in a flip, tilted off the wall in a wall run
+                else transform.SetPositionAndRotation(feet, facing);
+            }
             if (_feet) _feet.Planted = !vehicle && _walker && _walker.Now is Doing.Walking or Doing.Landing && _walker.Grounded;
 
             // The clips were captured at their own speeds; between and beyond them the animation is played faster or slower so the feet keep up with the ground.
@@ -102,7 +107,7 @@ namespace Idukki.Player
             bool driversEyes = vehicle && _vehicleCamera && _vehicleCamera.enabled && _vehicleCamera.CurrentView == FollowCamera.View.Driver;
             bool walkersEyes = !vehicle && _footCamera && _footCamera.enabled && !_footCamera.ThirdPerson;
             // The head and everything on it (hair, eyes, teeth) shrinks to a point at the neck. Nothing animates a bone's size, so it is put back by hand.
-            _holding = Mathf.MoveTowards(_holding, vehicle && _steering ? 1f : 0f, Time.deltaTime * 4f); if (_holding > 0.01f) CloseHands(_holding);
+            _holding = Mathf.MoveTowards(_holding, vehicle && _steering ? 1f : 0f, Time.deltaTime * 4f); if (_holding > 0.01f) CloseHands(_holding); else if (Combat.Urumi.Instance && Combat.Urumi.Instance.Drawn) CloseHands(1f, 1);
             if (_head && (driversEyes || _headless)) { _headless = driversEyes; _head.localScale = driversEyes ? Vector3.one * 0.0001f : Vector3.one; }
             if (walkersEyes != _hidden)
             {
@@ -116,18 +121,19 @@ namespace Idukki.Player
         {
             string wanted = vehicle || !_walker ? null : _walker.Now switch
             {
-                Doing.Jumping => "JumpStart", Doing.Falling => "Fall", Doing.Landing => "Land", Doing.Rolling => "Roll", Doing.Climbing => "Climb", Doing.Pushing => "Push",
+                Doing.Jumping => "JumpStart", Doing.Falling => "Fall", Doing.Landing => "Land", Doing.Rolling => "Roll", Doing.Climbing => "Climb", Doing.Pushing => "Push", Doing.Flipping => "FlipLoop", Doing.Sliding => "Slide",
                 Doing.Swimming => new Vector2(_walker.Velocity.x, _walker.Velocity.z).magnitude > 0.3f ? "Swim" : "Tread", _ => null,
             };
+            if (wanted == null && !vehicle && Combat.Urumi.Instance && Combat.Urumi.Instance.Clip != null) wanted = Combat.Urumi.Instance.Clip;
             if (vehicle && _act != null) { _animator.CrossFadeInFixedTime("Drive", 0.15f, 0); _act = null; }        // into a seat straight from a fall or a climb
             if (wanted != _act)
             {
                 // A jump's wind-up is skipped: the feet have already left the ground.
-                if (wanted != null) _animator.CrossFadeInFixedTime(wanted, wanted is "Climb" or "JumpStart" or "Land" ? 0.08f : 0.18f, 0, wanted == "JumpStart" ? 0.22f : 0f);
+                if (wanted != null) _animator.CrossFadeInFixedTime(wanted, wanted is "Climb" or "JumpStart" or "Land" or "FlipLoop" or "Slide" or "SlashA" or "SlashB" or "SlashC" ? 0.08f : 0.18f, 0, wanted == "JumpStart" ? 0.22f : 0f);
                 else if (!vehicle) _animator.CrossFadeInFixedTime("Locomotion", _act is "Roll" or "Land" ? 0.25f : 0.18f, 0);
                 _act = wanted;
             }
-            _animator.SetFloat(ActSpeed, wanted switch { "Climb" => 0.667f / Mathf.Max(0.2f, _walker.ClimbSeconds), "JumpStart" => 1.5f, "Land" => 1.4f, "Roll" => 1.45f, "Swim" => Mathf.Clamp(_walker.Velocity.magnitude / 1.1f, 0.7f, 1.5f), _ => 1f });
+            _animator.SetFloat(ActSpeed, wanted switch { "Climb" => 0.667f / Mathf.Max(0.2f, _walker.ClimbSeconds), "JumpStart" => 1.5f, "Land" => 1.4f, "Roll" => 1.45f, "FlipLoop" => 1.2f, "SlashA" or "SlashB" or "SlashC" => Combat.Urumi.Instance.ClipSpeed, "Swim" => Mathf.Clamp(_walker.Velocity.magnitude / 1.1f, 0.7f, 1.5f), _ => 1f });
         }
 
         // A person turns to walk where they are going; they do not slide sideways facing the camera. Standing still they keep the way they

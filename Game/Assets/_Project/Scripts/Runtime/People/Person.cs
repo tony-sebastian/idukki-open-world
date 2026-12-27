@@ -30,6 +30,37 @@ namespace Idukki.People
 
         Animator _animator; Renderer[] _renderers; Collider _own; Vector3 _beatStart; bool _outbound = true, _shown = true; float _rest, _moving, _line;
 
+        /// <summary>Under age: no blade, vehicle or anything else in the game ever harms them. Set by the importer from the body, never from code that fights.</summary>
+        [SerializeField] bool _child;
+        public bool IsChild => _child;
+        public void SetChild() => _child = true;
+        public bool Dead { get; private set; }
+        int _wounds; float _fear; Vector3 _awayFrom;
+
+        /// <summary>He is cut. The first time he staggers and runs if he can; the second, or a stroke that beheads, kills. Returns whether he died. Nothing happens to a child.</summary>
+        public bool Struck(Vector3 from, Vector3 way, bool beheads)
+        {
+            if (_child || Dead) return Dead; _wounds++; Vector3 chest = transform.position + Vector3.up * 1.25f; bool gore = Core.GameSettings.Gore; _awayFrom = from;
+            foreach (Person other in Everyone.ToArray()) if (other != this && (other.transform.position - transform.position).sqrMagnitude < 30f * 30f) other.Frighten(from);
+            if (_wounds < 2 && !beheads) { if (gore) Combat.Gore.Spray(chest, way, 0.45f); _animator.CrossFadeInFixedTime("Struck", 0.06f, 0); _fear = 14f; _reeling = 0.35f; Audio.EffectSounds.Play(_woman ? "Hurt_Woman" : "Hurt_Man", chest, 1f, 5f); return false; }
+            Dead = true; Attending = false; if (_own) _own.enabled = false; _animator.speed = 1f; _animator.cullingMode = AnimatorCullingMode.AlwaysAnimate; _animator.CrossFadeInFixedTime("Death", 0.1f, 0); var feet = GetComponent<FootPlacement>(); if (feet) feet.enabled = false; Everyone.Remove(this);
+            if (beheads && gore) { Combat.Gore.Behead(_animator, way); Transform neck = _animator.GetBoneTransform(HumanBodyBones.Neck); Combat.Gore.Spray(neck ? neck.position : chest, Vector3.up * 2f + way, 1f, neck); } else { if (gore) Combat.Gore.Spray(chest, way, 0.9f); Audio.EffectSounds.Play(_woman ? "Hurt_Woman" : "Hurt_Man", chest, 1f, 5f); }
+            _fallen = 1.35f; return true;
+        }
+        [SerializeField] bool _woman; public void SetWoman() => _woman = true;
+        float _reeling, _fallen;
+
+        /// <summary>He has seen something terrible and runs from it.</summary>
+        public void Frighten(Vector3 from) { if (Dead) return; _awayFrom = from; _fear = Mathf.Max(_fear, 10f + _voice % 5); }
+
+        void RunAway(float dt)
+        {
+            _fear -= dt; Vector3 way = transform.position - _awayFrom; way.y = 0f; if (way.sqrMagnitude < 0.01f) way = transform.forward; way.Normalize();
+            // Round what stands in the way: the clearest of a few directions, nearest to straight away.
+            foreach (float turn in new[] { 0f, 35f, -35f, 75f, -75f, 115f, -115f }) { Vector3 d = Quaternion.Euler(0f, turn, 0f) * way; if (Physics.SphereCast(transform.position + Vector3.up * 0.9f, 0.25f, d, out RaycastHit hit, 1.6f, ~0, QueryTriggerInteraction.Ignore) && hit.collider != _own) continue; Face(d, dt * 2f); break; }
+            Vector3 next = OnTheGround(transform.position + transform.forward * (3.5f * dt)); if (Mathf.Abs(next.y - transform.position.y) < 0.5f) transform.position = next; if (_fear <= 0f) { _beatStart = transform.position; _outbound = true; }
+        }
+
         public Role Is => _role;
         public bool Walks => _walks;
         /// <summary>True while he has stopped to attend to the player.</summary>
@@ -61,13 +92,16 @@ namespace Idukki.People
         {
             Camera eye = Camera.main; float dt = Time.deltaTime;
             bool shown = !eye || (eye.transform.position - transform.position).sqrMagnitude < _drawnWithin * _drawnWithin;
+            if (Dead) { if (_fallen > 0f && (_fallen -= dt) <= 0f) { Audio.EffectSounds.Play("Body_Fall", transform.position, 0.9f, 3f); if (Core.GameSettings.Gore) for (int i = 0; i < 3; i++) Combat.Gore.Stain(transform.position + Vector3.up + Random.insideUnitSphere * 0.4f, 0.9f); } return; }
             if (shown != _shown) { _shown = shown; _animator.enabled = shown; foreach (Renderer r in _renderers) r.enabled = shown; }
             if (!shown) return;
 
             PlayerSession player = PlayerSession.Instance; Vector3 toPlayer = player ? player.transform.position - transform.position : Vector3.zero; toPlayer.y = 0f;
             Attending = player && player.Current == PlayerSession.Mode.OnFoot && toPlayer.sqrMagnitude < _noticesWithin * _noticesWithin;
             float speed = 0f;
-            if (Attending) Face(toPlayer, dt);
+            if (_reeling > 0f) { _reeling -= dt; if (_reeling <= 0f) _animator.CrossFadeInFixedTime("Locomotion", 0.15f, 0); _animator.speed = 1f; return; }
+            if (_fear > 0f) { Attending = false; RunAway(dt); speed = 3.5f; }
+            else if (Attending) Face(toPlayer, dt);
             else if (_walks)
             {
                 _rest -= dt; Vector3 target = _outbound ? _beatEnd : _beatStart, to = target - transform.position; to.y = 0f;

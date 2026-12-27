@@ -20,6 +20,12 @@ namespace Idukki.Editor.Art
             _tris[sub].AddRange(new[] { i, i + 3, i + 2, i, i + 2, i + 1 });
         }
 
+        /// <summary>A quad that shows one part of a picture (0 to 1 each way) instead of a tiling surface.</summary>
+        public void Picture(int sub, Vector3 a, Vector3 b, Vector3 c, Vector3 d, Rect part)
+        {
+            Quad(sub, a, b, c, d); int i = _uv.Count - 4; _uv[i] = new Vector2(part.xMin, part.yMin); _uv[i + 1] = new Vector2(part.xMax, part.yMin); _uv[i + 2] = new Vector2(part.xMax, part.yMax); _uv[i + 3] = new Vector2(part.xMin, part.yMax);
+        }
+
         public void Tri(int sub, Vector3 a, Vector3 b, Vector3 c)
         {
             int i = _v.Count; _v.Add(a); _v.Add(b); _v.Add(c);
@@ -37,6 +43,12 @@ namespace Idukki.Editor.Art
             Quad(sub, P(-1, -1, 1), P(-1, -1, -1), P(-1, 1, -1), P(-1, 1, 1));   // -X
             Quad(sub, P(-1, 1, -1), P(1, 1, -1), P(1, 1, 1), P(-1, 1, 1));       // +Y
             Quad(sub, P(1, -1, -1), P(-1, -1, -1), P(-1, -1, 1), P(1, -1, 1));   // -Y
+        }
+
+        /// <summary>Builds the mesh with only the parts that have something in them; <paramref name="used"/> says which.</summary>
+        public Mesh Build(string name, out int[] used)
+        {
+            var keep = new List<int>(); for (int i = 0; i < _tris.Length; i++) if (_tris[i].Count > 0) keep.Add(i); used = keep.ToArray(); Mesh m = Build(name); var parts = keep.ConvertAll(k => m.GetTriangles(k)); m.subMeshCount = keep.Count; for (int i = 0; i < parts.Count; i++) m.SetTriangles(parts[i], i); return m;
         }
 
         public Mesh Build(string name)

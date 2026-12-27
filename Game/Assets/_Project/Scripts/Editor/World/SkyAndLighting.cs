@@ -57,7 +57,7 @@ namespace Idukki.Editor.World
             var profile = ScriptableObject.CreateInstance<VolumeProfile>(); AssetDatabase.CreateAsset(profile, gen + "/Sky/VP_World.asset");
             T Add<T>() where T : VolumeComponent { var c = profile.Add<T>(true); AssetDatabase.AddObjectToAsset(c, profile); return c; }
             Add<Tonemapping>().mode.Override(TonemappingMode.ACES);
-            var ca = Add<ColorAdjustments>(); ca.postExposure.Override(0.15f); ca.contrast.Override(12f); ca.saturation.Override(4f);
+            var ca = Add<ColorAdjustments>(); ca.postExposure.Override(0.22f); ca.contrast.Override(4f); ca.saturation.Override(-8f);
             var wb = Add<WhiteBalance>(); wb.temperature.Override(6f);
             var bloom = Add<Bloom>(); bloom.threshold.Override(1.1f); bloom.intensity.Override(0.22f); bloom.scatter.Override(0.65f);
             Add<Vignette>().intensity.Override(0.18f);
@@ -74,11 +74,11 @@ namespace Idukki.Editor.World
         static void ApplySkyLight(SphericalHarmonicsL2 probe, GameObject host)
         {
             var dirs = new[] { Vector3.up, Vector3.forward, Vector3.right, Vector3.back, Vector3.left }; var e = new Color[5]; probe.Evaluate(dirs, e);
-            // Hue from the sky photograph, strength set against the sun (1.9): open shade about a third as bright as sunlit ground, as on a bright hazy day.
+            // Hue from the sky photograph, strength set against the sun (1.9): open shade about half as bright as sunlit ground, as under a bright tropical sky; less, and a wood of dark trees turns black.
             Color Lum(Color c, float y) => c * (y / Mathf.Max(0.001f, c.r * 0.2126f + c.g * 0.7152f + c.b * 0.0722f));
             // Half the photograph's blue: fully blue shade turns white walls and paint lilac, which the eye (and a camera's white balance) never shows.
             Color Soften(Color c) => Color.Lerp(new Color(1f, 1f, 1f) * (c.r * 0.2126f + c.g * 0.7152f + c.b * 0.0722f), c, 0.5f);
-            Color sky = Soften(Lum(e[0], 0.58f)), horizon = Soften(Lum(e[1] + e[2] + e[3] + e[4], 0.44f)), ground = new Color(0.27f, 0.28f, 0.18f);
+            Color sky = Soften(Lum(e[0], 0.92f)), horizon = Soften(Lum(e[1] + e[2] + e[3] + e[4], 0.72f)), ground = new Color(0.40f, 0.38f, 0.26f);
             Debug.Log($"Sky light: sky {sky} horizon {horizon} ground {ground}");
             sky.a = horizon.a = ground.a = 1f;
             host.AddComponent<EnvironmentLighting>().Configure(sky, horizon, ground);

@@ -71,7 +71,7 @@ def croton(leaves, out, n=1024):
 
 if __name__ == "__main__":
     broad, lance, out = sys.argv[1:4]; B = cut_leaves(broad)
-    cluster(B, out + "/T_LeafCluster_Gulmohar_Albedo.png", lambda r: flower(r.randint(36, 50), 5, (190, 20, 8), r.choice([(250, 60, 14), (244, 36, 12), (255, 92, 20)]), r, 0.56, streak=(255, 226, 170), heart=(150, 10, 10)), 430, (0.62, 0.86, 0.40), (0.05, 0.09), 0.9, seed=11, fill=(196, 44, 16))
+    cluster(B, out + "/T_LeafCluster_Gulmohar_Albedo.png", lambda r: flower(r.randint(36, 50), 5, (190, 20, 8), r.choice([(250, 60, 14), (244, 36, 12), (255, 92, 20)]), r, 0.56, streak=(255, 226, 170), heart=(150, 10, 10)), 210, (0.62, 0.86, 0.40), (0.05, 0.09), 0.9, seed=11, fill=(196, 44, 16))
     cluster(B, out + "/T_LeafCluster_Konna_Albedo.png", lambda r: flower(r.randint(24, 34), 5, (236, 166, 0), r.choice([(255, 214, 20), (255, 226, 60), (250, 196, 10)]), r, 0.62, heart=(196, 130, 10)), 640, (0.70, 0.98, 0.44), (0.08, 0.13), 0.55, seed=12, fill=(220, 170, 20), hang=True)
     cluster(B, out + "/T_LeafCluster_Jacaranda_Albedo.png", lambda r: flower(r.randint(24, 34), 5, (84, 56, 170), r.choice([(146, 112, 226), (128, 92, 214), (164, 134, 236)]), r, 0.58, heart=(226, 214, 240)), 700, (0.60, 0.88, 0.46), (0.05, 0.09), 0.45, seed=13, fill=(112, 84, 190))
     cluster(B, out + "/T_LeafCluster_TulipTree_Albedo.png", lambda r: flower(r.randint(44, 60), 5, (214, 40, 6), r.choice([(255, 96, 16), (246, 70, 10)]), r, 0.70, heart=(255, 190, 60)), 70, (0.44, 0.66, 0.34), (0.13, 0.19), 1.0, seed=14, fill=(60, 74, 24))

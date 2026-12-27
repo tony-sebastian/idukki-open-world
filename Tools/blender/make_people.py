@@ -284,7 +284,8 @@ def make(name, p):
     for rule in hidden: b.__init__(body, rig); hide(b, (lambda r: lambda c, m: r(c - Vector((0, 0, rig.location.z + floor)), m))(rule))
     parts += clothes; folder = os.path.join(OUT, name); os.makedirs(folder, exist_ok=True); seen, table = {}, {}
     def save(image, title, cap, change=None):
-        image = image.copy(); image.scale(min(image.size[0], cap), min(image.size[1], cap)); px = np.empty(image.size[0] * image.size[1] * 4, np.float32); image.pixels.foreach_get(px); px = px.reshape(-1, 4)
+        px = np.empty(image.size[0] * image.size[1] * 4, np.float32); image.pixels.foreach_get(px); own = bpy.data.images.new("save", image.size[0], image.size[1], alpha=True); own.pixels.foreach_set(px); image = own        # Image.copy() forgets pictures made in memory
+        image.scale(min(image.size[0], cap), min(image.size[1], cap)); px = np.empty(image.size[0] * image.size[1] * 4, np.float32); image.pixels.foreach_get(px); px = px.reshape(-1, 4)
         if change is not None: px[:, :3] = np.clip(change(px[:, :3]), 0, 1)
         image.pixels.foreach_set(px.ravel()); image.filepath_raw = os.path.join(folder, title + ".png"); image.file_format = "PNG"; image.save(); return image.filepath_raw
     for o in parts:

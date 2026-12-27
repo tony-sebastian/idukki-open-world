@@ -1,0 +1,42 @@
+{
+ "parts": [
+  {
+   "part": "Body",
+   "textures": [
+    "T_Boy_School_Body.png"
+   ]
+  },
+  {
+   "part": "Eyes",
+   "textures": [
+    "T_Boy_School_Eyes.png"
+   ]
+  },
+  {
+   "part": "Eyebrows",
+   "textures": [
+    "T_Boy_School_Eyebrows.png"
+   ]
+  },
+  {
+   "part": "Hair",
+   "textures": [
+    "T_Boy_School_Hair.png"
+   ]
+  },
+  {
+   "part": "Clothes",
+   "textures": [
+    "T_Boy_School_Clothes.png",
+    "T_Boy_School_Clothes1.png"
+   ]
+  },
+  {
+   "part": "Shoes",
+   "textures": [
+    "T_Boy_School_Shoes.png",
+    "T_Boy_School_Shoes1.png"
+   ]
+  }
+ ]
+}

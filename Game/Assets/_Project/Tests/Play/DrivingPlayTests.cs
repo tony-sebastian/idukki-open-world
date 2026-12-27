@@ -351,6 +351,38 @@ namespace Idukki.Tests.Play
             Object.Destroy(floor); Object.Destroy(wall); Object.Destroy(rail); walker.Teleport(_startPosition + Vector3.up * 0.3f, 0f); yield return Seconds(0.5f);
         }
 
+        [UnityTest] public IEnumerator HeFlipsRollsSlidesLeapsAndRunsAlongAWall()
+        {
+            yield return OnFoot(); var walker = _player.GetComponent<PlayerWalker>(); Vector3 high = _startPosition + Vector3.up * 60f; GameObject floor = Platform(high, new Vector3(60f, 1f, 60f)), wall = null, beam = null; Press(); walker.Teleport(high + new Vector3(0f, 0.1f, -20f), 0f); yield return Seconds(0.4f);
+            // A flip: up, a second push in the air, once round, and on his feet unhurt.
+            yield return Tap(Key.Space); yield return Seconds(0.24f); yield return Tap(Key.Space); float round = 0f, top = 0f; bool flipped = false; for (int i = 0; i < 80; i++) { yield return Frame(); flipped |= walker.Now == Doing.Flipping; round = Mathf.Max(round, Mathf.Abs(walker.Spin)); top = Mathf.Max(top, _player.transform.position.y - high.y); }
+            Assert.IsTrue(flipped, "he flips"); Assert.Greater(round, 300f, "right round"); Assert.That(top, Is.InRange(0.8f, 1.8f), "higher than a jump, but no superman"); Assert.AreEqual(Doing.Walking, walker.Now); Assert.AreEqual(0f, walker.Spin, 0.01f); Assert.AreEqual(PlayerHealth.Max, _health.Current, 0.01f);
+            // A roll from standing; a slide at a run, low enough to pass under a beam a metre up.
+            walker.Teleport(high + new Vector3(0f, 0.1f, -20f), 0f); yield return Seconds(0.3f); yield return Tap(Key.LeftCtrl); Assert.AreEqual(Doing.Rolling, walker.Now, "rolls"); yield return Seconds(1.2f);
+            beam = Platform(high + new Vector3(0f, 1.6f, -9f), new Vector3(4f, 0.4f, 0.4f)); walker.Teleport(high + new Vector3(0f, 0.1f, -16f), 0f); yield return Seconds(0.3f); Hold(Key.W, Key.LeftShift); while (_player.transform.position.z < high.z - 11.4f) yield return Frame(); Hold(Key.W, Key.LeftShift, Key.LeftCtrl); yield return Frame(); yield return Frame(); Assert.AreEqual(Doing.Sliding, walker.Now, "slides"); Hold(); yield return Seconds(1.4f); Assert.Greater(_player.transform.position.z, high.z - 8.6f, "under the beam and through"); Assert.AreEqual(Doing.Walking, walker.Now, "up again");
+            // Along a wall: at a run, a jump beside it, and he is carried on by it longer than the jump alone would last.
+            wall = Platform(high + new Vector3(0.95f, 4f, 0f), new Vector3(0.3f, 4f, 40f)); walker.Teleport(high + new Vector3(0.3f, 0.1f, -16f), 0f); yield return Seconds(0.3f); Hold(Key.W, Key.LeftShift); yield return Seconds(1.2f); Hold(Key.W, Key.LeftShift, Key.Space); yield return Frame(); yield return Frame(); Hold(Key.W, Key.LeftShift);
+            bool onWall = false; float air = 0f; for (int i = 0; i < 90; i++) { yield return Frame(); onWall |= walker.Now == Doing.WallRunning; if (!walker.Grounded) air += 0.02f; } Hold(); Assert.IsTrue(onWall, "runs along the wall"); Assert.That(air, Is.InRange(0.8f, 1.9f), "a few steps, no more"); yield return Seconds(0.6f); Assert.AreEqual(Doing.Walking, walker.Now);
+            Object.Destroy(floor); Object.Destroy(wall); Object.Destroy(beam); walker.Teleport(_startPosition + Vector3.up * 0.3f, 0f);
+        }
+
+        [UnityTest] public IEnumerator TheUrumiCutsMenAndTakesAHeadButNeverHarmsAChild()
+        {
+            yield return OnFoot(); var walker = _player.GetComponent<PlayerWalker>(); var urumi = Idukki.Combat.Urumi.Instance; Assert.IsNotNull(urumi); Mouse mouse = Mouse.current ?? InputSystem.AddDevice<Mouse>(); Vector3 high = _startPosition + Vector3.up * 60f; GameObject floor = Platform(high, new Vector3(30f, 1f, 30f)); walker.Teleport(high + Vector3.up * 0.1f, 0f); yield return Seconds(0.4f);
+            Idukki.People.Person model = Idukki.People.Person.All.First(p => !p.IsChild); Idukki.People.Person Stand(string name, Vector3 at, bool child) { var p = Object.Instantiate(model, high + at, Quaternion.Euler(0f, 180f, 0f)); p.name = name; p.GetComponent<Animator>().enabled = true; foreach (Renderer r in p.GetComponentsInChildren<Renderer>()) r.enabled = true; p.Configure(Idukki.People.Person.Role.Bystander, 0, false, Vector3.zero, 1.5f); if (child) p.SetChild(); return p; }
+            var man = Stand("Man", new Vector3(0.2f, 0f, 1.7f), false); var boy = Stand("Child", new Vector3(-0.6f, 0f, 1.5f), true); yield return Seconds(0.3f); Physics.SyncTransforms();
+            IEnumerator Strike() { InputSystem.QueueStateEvent(mouse, new MouseState().WithButton(UnityEngine.InputSystem.LowLevel.MouseButton.Left)); yield return Frame(); yield return Frame(); InputSystem.QueueStateEvent(mouse, new MouseState()); yield return Frame(); }
+            Assert.IsFalse(urumi.Drawn); yield return Strike(); Assert.AreEqual(-1, urumi.Striking, "nothing to strike with"); yield return Tap(Key.Q); Assert.IsTrue(urumi.Drawn, "drawn"); yield return Seconds(0.5f);
+            yield return Strike(); Assert.AreEqual(0, urumi.Striking, "the first stroke"); float reach = 0f; for (int i = 0; i < 30; i++) { yield return Frame(); reach = Mathf.Max(reach, urumi.FurthestTip); } Assert.That(reach, Is.InRange(0.9f, 1.8f), "the blades fly out"); Assert.IsFalse(man.Dead, "wounded, not dead");
+            var second = Stand("Second", new Vector3(0.1f, 0f, 1.6f), false); var behind = Stand("Behind", new Vector3(0f, 0f, -1.6f), false); yield return Frame(); while (urumi.Striking >= 0) yield return Frame(); yield return Strike(); Assert.AreEqual(1, urumi.Striking, "the second follows on"); while (urumi.Striking >= 0) yield return Frame(); Assert.IsFalse(behind.Dead, "the second does not reach behind him"); Object.Destroy(behind.gameObject);
+            // A fresh man, because the first ran for his life as soon as he saw somebody cut.
+            behind = Stand("Fresh", new Vector3(0f, 0f, -1.6f), false); yield return Frame(); Physics.SyncTransforms();
+            yield return Strike(); Assert.AreEqual(2, urumi.Striking, "the third turns all the way round"); while (urumi.Striking >= 0) yield return Frame(); yield return Frame();
+            Assert.IsTrue(behind.Dead, "it reaches behind him"); Assert.IsNotNull(GameObject.Find("Severed Head"), "and takes the head"); Assert.Greater(GameObject.Find("Severed Head").GetComponentsInChildren<MeshFilter>().Sum(m => m.sharedMesh.vertexCount), 500, "a whole head"); Assert.IsFalse(boy.Dead, "the child is not touched"); Assert.IsTrue(Idukki.People.Person.All.Contains(boy));
+            yield return Seconds(1.6f); Look("urumi", high + new Vector3(3.2f, 1.9f, 1.2f), high + new Vector3(0f, 0.7f, -0.6f)); yield return Strike(); yield return Seconds(0.2f); Look("urumi_stroke", high + new Vector3(1.4f, 1.8f, 3.4f), high + new Vector3(0f, 1f, 0f)); while (urumi.Striking >= 0) yield return Frame(); yield return Tap(Key.Q); Assert.IsFalse(urumi.Drawn, "round the waist again");
+            foreach (var p in new[] { man, boy, second, behind }) if (p) Object.Destroy(p.gameObject); foreach (GameObject g in Object.FindObjectsByType<Transform>(FindObjectsSortMode.None).Where(t => t.name is "Severed Head" or "Blood Stain").Select(t => t.gameObject).ToArray()) Object.Destroy(g); Object.Destroy(floor); walker.Teleport(_startPosition + Vector3.up * 0.3f, 0f);
+        }
+
         [UnityTest] public IEnumerator AHardLandingAtARunIsRolledOut()
         {
             yield return OnFoot(); var walker = _player.GetComponent<PlayerWalker>(); Vector3 high = _startPosition + Vector3.up * 60f; GameObject step = Platform(high + Vector3.up * 3.2f, new Vector3(4f, 1f, 8f)), floor = Platform(high, new Vector3(20f, 1f, 60f));
@@ -403,6 +435,13 @@ namespace Idukki.Tests.Play
             for (int i = 0; i < 10 * FramesPerSecond && _health.IsDown; i++) yield return Frame(); yield return Seconds(0.5f); var home = Idukki.World.House.All.First(h => h.Price == 0);
             Assert.AreEqual(PlayerSession.Mode.OnFoot, _player.Current, "he wakes"); Assert.Less(Vector3.Distance(_player.transform.position, home.Outside.position), 5f, "at home"); Assert.Less(Vector3.Distance(_vehicle.transform.position, home.Parking.position), 2f, "with his jeep in the yard"); Assert.AreEqual(VehicleDamage.Full, damage.Health, "repaired"); Assert.IsFalse(damage.Wrecked);
             Object.Destroy(floor); _player.GetInto(_vehicle);
+        }
+
+        // A look at anything: Builds/Previews/look_[what].png.
+        static void Look(string what, Vector3 from, Vector3 to)
+        {
+            var eye = new GameObject("Eye").AddComponent<Camera>(); eye.farClipPlane = 900f; eye.fieldOfView = 45f; var target = new RenderTexture(1280, 720, 24); eye.targetTexture = target; eye.transform.position = from; eye.transform.LookAt(to); eye.Render(); RenderTexture.active = target; var shot = new Texture2D(1280, 720, TextureFormat.RGB24, false); shot.ReadPixels(new Rect(0, 0, 1280, 720), 0, 0); shot.Apply();
+            RenderTexture.active = null; string dir = System.IO.Path.Combine("Builds", "Previews"); System.IO.Directory.CreateDirectory(dir); System.IO.File.WriteAllBytes(System.IO.Path.Combine(dir, "look_" + what + ".png"), shot.EncodeToPNG()); eye.targetTexture = null; Object.DestroyImmediate(eye.gameObject); target.Release();
         }
 
         // A look at a damaged vehicle: Builds/Previews/damage_[what].png.

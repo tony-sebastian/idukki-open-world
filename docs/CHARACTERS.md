@@ -1,7 +1,7 @@
 # Characters
 
 How the people in the game are made, where every part comes from, and the mistakes that are easy to make and hard to see.
-One character exists so far: `Human_A`, the player.
+`Human_A` is the player; ten others live in the world ("Other people" below).
 
 ## What a character is made of
 
@@ -19,8 +19,8 @@ Nothing is traced or copied from a photograph of a real person, and no asset wit
 `Human_A`: a man of about 35, 1.70 m, lean and strong (`BUILD` in `make_human.py`), black hair, moustache and a day's stubble
 (painted into the skin by the same script), thick brows, no added lashes, striped shirt, jeans, leather shoes.
 Look at `CharacterPreview.Round` (five sides and three portraits) after any change to him: his back and his face are where it went wrong.
-About 30,000 triangles in seven parts (the build script prints the exact count), textures up to 2048 px. Clothes for Kerala (mundu, lungi, sari, churidar) are not in the
-MakeHuman pack and will be modelled in Blender; until then nobody else is in the world.
+About 30,000 triangles in seven parts (the build script prints the exact count), textures up to 2048 px. Clothes for Kerala are not in the
+MakeHuman pack; `make_people.py` makes them.
 
 ## Tools (workspace setup, once)
 
@@ -93,13 +93,19 @@ the capture (it refuses anything over 4 degrees; the clips are at 0.0).
 ### Moves
 
 `PlayerWalker.Now` (the `Doing` list) says what he is doing; `PlayerBody.Act` plays the state of that name; `CharacterFactory.Actions` lists clip, speed and
-looping. A new move is a clip `ANIM_Human_[Name].fbx`, a line in `Actions` and a `Doing`. Climbs are 0.45 to 2.15 m; anything thinner than 0.6 m is gone over. In
+looping. Beyond a person, a little: a second jump in the air is a flip (`Spin` turns the whole body round its middle), a running jump leaves at 5.6 m/s, Ctrl rolls or, at a run, slides (0.92 m high),
+and a jump beside a wall at a run becomes up to 0.95 s of running along it, with a kick off on jump. A new move is a clip `ANIM_Human_[Name].fbx`, a line in `Actions` and a `Doing`. Climbs are 0.45 to 2.15 m; anything thinner than 0.6 m is gone over. In
 water deeper than 1.3 m he swims; wet banks up to 66 degrees can be scrambled up. All pictures of clips: `CharacterPreview.Clips`.
 
 ## Other people
 
-`PeopleFactory` makes five looks from the one character: the clothes picture is dyed (blue pixels are the trousers, the rest
-the shirt, whose stripes are kept), the skin is tinted and the figure scaled a few per cent. `People/Person` is somebody
+`Tools/blender/make_people.py` makes ten people, each a body of its own (age, build, height, skin, hair) with the player's skeleton, so every clip plays on all of them:
+men in mundu and shirt, in lungi and T-shirt, at home in a lungi without a shirt, an old man with a thorthu on his shoulder; women in saree, set-mundu, churidar and nightie; a boy and
+a girl in school uniform. What MakeHuman does not have is made from the body itself: `wrap` (a cloth that hangs from the widest line above it and falls in folds: mundu, lungi, saree,
+skirt, nightie), `sew` (the body's own surface moved outwards: blouse, shirt, trousers), `drape` (a long cloth over the shoulder: pallu, shawl, towel), `slippers`. Skin under cloth is
+removed so that it cannot show through. MPFB gives every body the bones of an average man: `fit_bones` moves them with the flesh. `PeopleFactory` dyes some of the clothes another
+colour and puts people at shops, on the roads and in front of their houses; auto and jeep drivers are the player's character in khaki.
+**Children** (`Person.IsChild`, set by the importer) can never be hurt by anything. `People/Person` is somebody
 standing or walking a beat; he turns to a player on foot within 4.5 m, is solid, and is neither drawn nor animated beyond
 110 m. `People/Talk` (on the player) finds whoever the player is facing within 2.8 m and, on `E`, shows that person's next
 line (`People/Lines`: as said, and what it means). The lines were written by a non-speaker and need the owner's correction.
@@ -141,4 +147,4 @@ Each of these produced a figure that looked right in one check and wrong in the 
 
 The wrists keep the animation's angle when the hands hold something (only the fingers close), the thumbs do not move, there are no facial expressions, lip movement or blinking, doors do not open and
 there is no getting-in or getting-out movement (the player is simply in the seat or beside the door), the body is not
-drawn in first person on foot (shadow only), and there is one face and one outfit.
+drawn in first person on foot (shadow only), and nobody but the player's character has finger movement.

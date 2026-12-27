@@ -198,8 +198,8 @@ comparing `Builds/Previews` before and after (they must match) and by a `-idukki
 ## What makes it look real (keep all of these true)
 - Light: one sun matched to the sky photograph, plus sky light as a three-colour gradient (zenith, horizon, ground
   bounce) owned by `EnvironmentLighting`. A scene that was never baked has no ambient light, and Unity rebuilds its
-  ambient probe only when a value changes, so the component sets the colours on load. Shade must be about a third
-  as bright as sunlit ground, and only half as blue as the sky, or white paint turns lilac.
+  ambient probe only when a value changes, so the component sets the colours on load. Shade must be about half
+  as bright as sunlit ground (less, and a wood of dark trees turns black), and only half as blue as the sky, or white paint turns lilac.
 - Ground: scanned PBR textures at their real size (about 2-3 m per tile), never stretched. Rows of repeats on a
   hillside are broken by mixing layers with noise at several scales, not by enlarging the tile. At most four
   terrain layers, so height-based blending stays on.
@@ -210,7 +210,10 @@ comparing `Builds/Previews` before and after (they must match) and by a `-idukki
 - Water sits in a channel: bank raised first, channel cut second, water surface wider than the channel with its
   edges underground. Banks are wet earth. The surface is mostly a mirror with faint ripples at two scales.
 - Roads: asphalt from scans, a ragged laterite verge, then grass. Kerala roadside earth is red laterite.
-- Colour comes from the scans and the sky. Tints only correct exposure; they never recolour.
+- Colour comes from the scans and the sky; tints on scans only correct exposure. But the land is not all green (the owner's rule): every kind of tree has its own green, gulmohar,
+  konna, jacaranda, tulip tree, copper leaves, banana, bougainvillea and croton stand where they do in Kerala, and houses and shops are painted boldly (`BuildingFactory` paints).
+- Lettering in Malayalam is drawn with Pillow and raqm (`Tools/assets/make_sign_atlas.py`, `make_shop_boards.py`), and looked at: some fonts do not join doubled letters. Trade words only,
+  never a real business or brand.
 - Models come from Blender with transforms applied and origin at world zero before joining. Blender (x, y, z)
   arrives in Unity as (-x, z, -y); the jeep body is turned 180 degrees in its prefab. India drives on the left: the
   steering wheel is on the vehicle's right.
@@ -223,6 +226,9 @@ comparing `Builds/Previews` before and after (they must match) and by a `-idukki
   replace them from the owner's photos and local knowledge.
 - Open data only. Google Maps, Earth and Street View content is never downloaded, traced, measured or stored,
   whatever permission is offered: Google's terms forbid it and the owner's consent cannot waive them.
+
+## People and violence
+Children can never be hit, cut or killed by anything (`Person.IsChild`); a test holds it. Gore is for adults and can be switched off. See `docs/COMBAT.md` and `docs/CHARACTERS.md`.
 
 ## The world must obey physics (check every import)
 - Scale is 1:1. One unit is one metre; terrain size, heights, road widths and vehicle size are real values.
