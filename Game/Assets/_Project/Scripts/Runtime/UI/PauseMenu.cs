@@ -47,6 +47,8 @@ namespace Idukki.UI
             Switch("fullscreen", !DisplayMode.Windowed, on => DisplayMode.SetWindowed(!on));
             Switch("show-fps", GameSettings.ShowFps, on => GameSettings.ShowFps = on);
 
+            Switch("vehicle-damage", GameSettings.VehicleDamage, on => GameSettings.VehicleDamage = on);
+
             // Controls
             Slide("mouse", "mouse-value", GameSettings.MouseSensitivity, v => GameSettings.MouseSensitivity = v, v => v.ToString("0.0"));
             Switch("invert-y", GameSettings.InvertLookY, on => GameSettings.InvertLookY = on);

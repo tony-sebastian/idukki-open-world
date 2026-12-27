@@ -159,6 +159,7 @@ namespace Idukki.Editor.World
             var voice = new GameObject("Sound"); voice.transform.SetParent(car.transform, false); voice.transform.localPosition = new Vector3(0f, 0.9f, 1.1f);
             var source = voice.AddComponent<AudioSource>(); source.outputAudioMixerGroup = Audio.AudioAssets.Group("SFX"); source.spatialBlend = 0.85f; source.rolloffMode = AudioRolloffMode.Logarithmic; source.minDistance = 7f; source.maxDistance = 260f;
             voice.AddComponent<Idukki.Audio.VehicleAudio>().Configure(car.GetComponent<VehicleController>(), car.GetComponent<VehicleInput>(), 4, Audio.AudioAssets.JeepSounds());
+            VehicleEffects.AddDamage(car, visual.GetComponent<MeshFilter>(), 1f, gen);
             var prefab = PrefabUtility.SaveAsPrefabAsset(car, gen + "/Vehicles/PF_Vehicle_Jeep_A.prefab"); Object.DestroyImmediate(car); return prefab;
         }
 
@@ -205,7 +206,7 @@ namespace Idukki.Editor.World
 
             var car = new GameObject("PF_Vehicle_Auto_A"); var t = car.transform;
             var rb = car.AddComponent<Rigidbody>(); rb.mass = 437f; rb.linearDamping = 0.03f; rb.angularDamping = 0.3f; rb.interpolation = RigidbodyInterpolation.Interpolate; rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
-            Show("Body", t, new Vector3(0f, -ride, 0f), bodyPart);
+            GameObject shell = Show("Body", t, new Vector3(0f, -ride, 0f), bodyPart);
             void Collider(Vector3 centre, Vector3 size) { var c = car.AddComponent<BoxCollider>(); c.center = centre + Vector3.down * ride; c.size = size; }
             Collider(new Vector3(0f, 0.64f, -0.10f), new Vector3(1.26f, 0.62f, 2.50f)); Collider(new Vector3(0f, 1.38f, -0.22f), new Vector3(1.22f, 0.56f, 2.05f));
 
@@ -242,6 +243,7 @@ namespace Idukki.Editor.World
             var voice = new GameObject("Sound"); voice.transform.SetParent(t, false); voice.transform.localPosition = new Vector3(0f, 0.2f, -1.0f);
             var source = voice.AddComponent<AudioSource>(); source.outputAudioMixerGroup = Audio.AudioAssets.Group("SFX"); source.spatialBlend = 0.85f; source.rolloffMode = AudioRolloffMode.Logarithmic; source.minDistance = 5f; source.maxDistance = 200f;
             voice.AddComponent<Idukki.Audio.VehicleAudio>().Configure(controller, car.GetComponent<VehicleInput>(), 1, Audio.AudioAssets.AutoSounds());
+            VehicleEffects.AddDamage(car, shell.GetComponent<MeshFilter>(), -1f, gen);
             var prefab = PrefabUtility.SaveAsPrefabAsset(car, gen + "/Vehicles/PF_Vehicle_Auto_A.prefab"); Object.DestroyImmediate(car); return prefab;
         }
     }

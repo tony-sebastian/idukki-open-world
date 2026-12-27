@@ -29,9 +29,11 @@ namespace Idukki.Player
         /// <summary>On foot: the vehicle whose door is within reach, the nearest if there are several; otherwise null.</summary>
         public VehicleController Nearby { get; private set; }
         /// <summary>True when the player is on foot and close enough to a vehicle to get in.</summary>
-        public bool CanGetIn => Current == Mode.OnFoot && !_righting && _walker.Now == Doing.Walking && FindNearby() && !VehicleRighting.Overturned(Nearby);
+        public bool CanGetIn => Current == Mode.OnFoot && !_righting && _walker.Now == Doing.Walking && FindNearby() && !VehicleRighting.Overturned(Nearby) && Usable(Nearby);
         /// <summary>True when the vehicle within reach lies on its side or roof and can be pushed back onto its wheels.</summary>
-        public bool CanRight => Current == Mode.OnFoot && !_righting && FindNearby() && VehicleRighting.Overturned(Nearby);
+        public bool CanRight => Current == Mode.OnFoot && !_righting && FindNearby() && VehicleRighting.Overturned(Nearby) && Usable(Nearby);
+        // Not while it burns, and not once it is a wreck.
+        static bool Usable(VehicleController v) => !v.TryGetComponent(out VehicleDamage damage) || (!damage.Wrecked && !damage.OnFire);
         /// <summary>True while the player is pushing a vehicle over.</summary>
         public bool Righting => _righting;
         public bool CanGetOut => Current == Mode.Driving && _vehicle && _vehicle.SpeedKmh < GetOutBelowKmh;
@@ -41,8 +43,12 @@ namespace Idukki.Player
 
         public void Configure(VehicleController vehicle, FollowCamera followCamera, OnFootCamera footCamera) { _vehicle = vehicle; _followCamera = followCamera; _footCamera = footCamera; }
 
+        /// <summary>The vehicle he had at the start of the game: his own.</summary>
+        public VehicleController FirstVehicle { get; private set; }
+
         void Awake()
         {
+            FirstVehicle = _vehicle;
             Instance = this; _walker = GetComponent<PlayerWalker>(); _health = GetComponent<PlayerHealth>(); _body = GetComponent<CharacterController>(); _controls = GameControls.Instance;
             VehicleController first = _vehicle; _vehicle = null; Take(first);
             _health.KnockedOut += Apply; _health.Restored += ReturnToSafety;
@@ -154,7 +160,7 @@ namespace Idukki.Player
         {
             if (Current != Mode.OnFoot) return false;
             VehicleController target = FindNearby(); if (!target && fromAnywhere) target = _vehicle;
-            if (!target) return false;
+            if (!target || !Usable(target)) return false;
             TurnOut(target); Take(target); Current = Mode.Driving; Nearby = null; _health.ForgetMotion(); Apply(); return true;
         }
 
@@ -190,6 +196,8 @@ namespace Idukki.Player
 
         void ReturnToSafety()
         {
+            // His vehicle has gone up in flames round him: he wakes at home.
+            if (Current == Mode.Driving && _vehicle && !Usable(_vehicle) && TryGetComponent(out HomeLife life) && HomeLife.Home()) { life.ComeOutOf(HomeLife.Home()); life.BringVehicleHome(); Apply(); return; }
             if (_hasSafe)
             {
                 if (Current == Mode.Driving && _vehicle) _vehicle.Teleport(_safePosition + Vector3.up * 0.4f, Quaternion.Euler(0f, _safeHeading, 0f));

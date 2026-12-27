@@ -21,6 +21,27 @@ namespace Idukki.World
             return found;
         }
 
+        static readonly RaycastHit[] Under = new RaycastHit[8]; static Transform _roads;
+
+        /// <summary>
+        /// What is underfoot, for the sound of a step: Water, Tarmac, Gravel (earth roads), Soil, Leaves, Grass or Concrete (floors, bridges, steps).
+        /// </summary>
+        public static string Kind(Vector3 feet, float waterDepth)
+        {
+            if (waterDepth > 0.04f) return "Water";
+            int n = Physics.RaycastNonAlloc(feet + Vector3.up * 0.5f, Vector3.down, Under, 1.2f, ~0, QueryTriggerInteraction.Ignore); Collider on = null; float best = float.MaxValue;
+            for (int i = 0; i < n; i++) if (Under[i].distance < best && !(Under[i].collider is CharacterController) && !Under[i].collider.attachedRigidbody) { best = Under[i].distance; on = Under[i].collider; }
+            if (!on) return "Soil"; if (!(on is TerrainCollider))
+            {
+                if (!_roads) { GameObject roads = GameObject.Find("Roads"); if (roads) _roads = roads.transform; }
+                if (!_roads || !on.transform.IsChildOf(_roads)) return "Concrete"; var look = on.GetComponent<Renderer>(); return look && look.sharedMaterial && look.sharedMaterial.name.Contains("Asphalt") ? "Tarmac" : "Gravel";
+            }
+            // The four layers of the terrain, in TerrainBuilder's order: leaf litter, mud with seedlings, grass, laterite.
+            Terrain terrain = on.GetComponent<Terrain>(); TerrainData data = terrain.terrainData; Vector3 local = feet - terrain.transform.position; int res = data.alphamapResolution;
+            float[,,] mix = data.GetAlphamaps(Mathf.Clamp((int)(local.x / data.size.x * res), 0, res - 1), Mathf.Clamp((int)(local.z / data.size.z * res), 0, res - 1), 1, 1); int most = 0; for (int i = 1; i < mix.GetLength(2); i++) if (mix[0, 0, i] > mix[0, 0, most]) most = i;
+            return most switch { 0 => "Leaves", 2 => "Grass", _ => "Soil" };
+        }
+
         public static float Height(Vector3 position, float fallback = 0f) => TryHeight(position, out float h) ? h : fallback;
     }
 }

@@ -52,6 +52,16 @@ namespace Idukki.Editor.Audio
             EditorUtility.SetDirty(bank); AssetDatabase.SaveAssetIfDirty(bank); return bank;
         }
 
+        /// <summary>Every short effect, grouped by file name: SFX_[Group]_[number].wav in Audio/Effects (written by Tools/audio/make_effects.py).</summary>
+        public static SoundSet Effects()
+        {
+            const string folder = "Assets/_Project/Audio/Effects"; var groups = new SortedDictionary<string, List<AudioClip>>();
+            foreach (string guid in AssetDatabase.FindAssets("t:AudioClip", new[] { folder })) { string path = AssetDatabase.GUIDToAssetPath(guid), name = Path.GetFileNameWithoutExtension(path).Substring(4); name = name.Substring(0, name.LastIndexOf('_')); if (!groups.TryGetValue(name, out var list)) groups[name] = list = new List<AudioClip>(); list.Add(AssetDatabase.LoadAssetAtPath<AudioClip>(path)); }
+            string at = folder + "/SS_Effects.asset"; var set = AssetDatabase.LoadAssetAtPath<SoundSet>(at); if (!set) { set = ScriptableObject.CreateInstance<SoundSet>(); AssetDatabase.CreateAsset(set, at); }
+            var all = new List<SoundSet.Group>(); foreach (var pair in groups) { pair.Value.Sort((a, b) => string.CompareOrdinal(a.name, b.name)); all.Add(new SoundSet.Group { Name = pair.Key, Clips = pair.Value.ToArray() }); }
+            set.Groups = all.ToArray(); EditorUtility.SetDirty(set); AssetDatabase.SaveAssetIfDirty(set); return set;
+        }
+
         public static AudioMixerGroup Group(string name)
         {
             AudioMixerGroup[] found = Mixer().FindMatchingGroups("Master/" + name);

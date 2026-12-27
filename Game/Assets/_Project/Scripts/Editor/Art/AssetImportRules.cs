@@ -10,7 +10,7 @@ namespace Idukki.Editor.Art
         const string Root = "Assets/_Project/";
 
         /// <summary>Raise this with every change to a rule. Unity keeps earlier import results, here and on the build server, until it changes.</summary>
-        public override uint GetVersion() => 4;
+        public override uint GetVersion() => 5;
 
         void OnPreprocessTexture()
         {
@@ -29,6 +29,7 @@ namespace Idukki.Editor.Art
                 var s = new TextureImporterSettings(); ti.ReadTextureSettings(s);
                 s.generateCubemap = TextureImporterGenerateCubemap.Cylindrical; s.cubemapConvolution = TextureImporterCubemapConvolution.Specular; ti.SetTextureSettings(s); changed = true;
             }
+            if (n.StartsWith("T_FX_") && (!ti.alphaIsTransparency || ti.wrapMode != TextureWrapMode.Clamp)) { ti.alphaIsTransparency = true; ti.wrapMode = TextureWrapMode.Clamp; changed = true; }
             if (n.StartsWith("HDR_") && ti.maxTextureSize != 4096) { ti.maxTextureSize = 4096; ti.wrapModeU = TextureWrapMode.Repeat; ti.wrapModeV = TextureWrapMode.Clamp; changed = true; }
             bool foliage = (path.Contains("/Vegetation/") && n.EndsWith("_Albedo")) || n.EndsWith("_Billboard");
             if (foliage && !ti.mipMapsPreserveCoverage)
@@ -42,17 +43,17 @@ namespace Idukki.Editor.Art
         // nature recordings are many, long and played one or two at a time, so they stay compressed.
         void OnPreprocessAudio()
         {
-            bool vehicle = assetPath.StartsWith(Root + "Audio/Vehicles/"), nature = assetPath.StartsWith(Root + "Audio/Nature/"); if (!vehicle && !nature) return;
+            bool vehicle = assetPath.StartsWith(Root + "Audio/Vehicles/"), nature = assetPath.StartsWith(Root + "Audio/Nature/"), effect = assetPath.StartsWith(Root + "Audio/Effects/"); if (!vehicle && !nature && !effect) return;
             var ai = (AudioImporter)assetImporter; ai.forceToMono = true; ai.loadInBackground = false; ai.ambisonic = false;
             var normalise = new SerializedObject(ai); normalise.FindProperty("m_Normalize").boolValue = false; normalise.ApplyModifiedPropertiesWithoutUndo();        // the levels in the files are deliberate
-            AudioImporterSampleSettings s = ai.defaultSampleSettings; s.loadType = vehicle ? AudioClipLoadType.DecompressOnLoad : AudioClipLoadType.CompressedInMemory; s.compressionFormat = AudioCompressionFormat.Vorbis; s.quality = 0.75f; s.sampleRateSetting = AudioSampleRateSetting.PreserveSampleRate; s.preloadAudioData = true; ai.defaultSampleSettings = s;
+            AudioImporterSampleSettings s = ai.defaultSampleSettings; s.loadType = vehicle || effect ? AudioClipLoadType.DecompressOnLoad : AudioClipLoadType.CompressedInMemory; s.compressionFormat = AudioCompressionFormat.Vorbis; s.quality = 0.75f; s.sampleRateSetting = AudioSampleRateSetting.PreserveSampleRate; s.preloadAudioData = true; ai.defaultSampleSettings = s;
         }
 
         void OnPreprocessModel()
         {
             if (!assetPath.StartsWith(Root)) return;
             var mi = (ModelImporter)assetImporter; mi.importCameras = false; mi.importLights = false; mi.importBlendShapes = false;
-            mi.importNormals = ModelImporterNormals.Import;
+            mi.importNormals = ModelImporterNormals.Import; mi.isReadable = assetPath.Contains("/Vehicles/");        // vehicles are dented at run time (VehicleDamage)
             if (!assetPath.Contains("/Characters/")) { mi.animationType = ModelImporterAnimationType.None; return; }
             // People: Unity's Humanoid, so a clip made for one character plays on any other. The captured movement is put on the
             // character's own skeleton in Blender (Tools/blender/make_human_anims.py); Unity is not asked to carry it across skeletons.

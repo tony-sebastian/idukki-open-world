@@ -6,6 +6,12 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 ## [Unreleased]
 
 ### Added
+- Vehicle damage: bodywork is pushed in where it is hit, glass breaks, the engine smokes, loses power, catches fire and the tank explodes, throwing and
+  hurting whatever is near. A burnt-out wreck cannot be used and is cleared away when nobody is near. Settings > Graphics > Game > Vehicle damage
+  switches it off. If his own jeep is destroyed he wakes at home with it repaired in the yard; sleeping also brings it home.
+- Real footsteps, ten recordings for each of seven grounds (tarmac, earth road, soil, dry leaves, grass, concrete, water), never the same one twice running;
+  real splashes, swimming strokes, doors, crashes, breaking glass, fire and explosions.
+- Fire, smoke and explosion pictures from a small gas simulation (`Tools/assets/make_fire_sheets.py`).
 - The game starts in his own house in Perinjamkutty: a tiled hill-country house with a sit-out, three furnished rooms and a walled yard. The door
   opens, he walks out, and his jeep stands in the yard. At the bed he sleeps, which heals him and saves the game.
 - A second house, by the arts and sports club, can be bought and lived in the same way.

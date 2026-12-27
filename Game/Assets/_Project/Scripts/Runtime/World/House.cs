@@ -54,6 +54,7 @@ namespace Idukki.World
             Vector3 away = player.transform.position - _door.position; float up = away.y; away.y = 0f;
             bool open = Owned && player.Current == PlayerSession.Mode.OnFoot && away.sqrMagnitude < OpenWithin * OpenWithin && Mathf.Abs(up) < 1.5f;
             float angle = Mathf.MoveTowards(_angle, open ? OpenAngle : 0f, DegreesPerSecond * Time.deltaTime); if (Mathf.Approximately(angle, _angle)) return;
+            if (open == (_angle < angle) && (_angle <= 0f || _angle >= OpenAngle)) Audio.EffectSounds.Play("Door", _door.position, 0.7f, 2.5f);
             _angle = angle; _door.localRotation = _shut * Quaternion.Euler(0f, _angle, 0f);
         }
     }

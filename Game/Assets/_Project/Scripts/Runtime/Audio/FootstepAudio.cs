@@ -1,51 +1,45 @@
 using Idukki.Player;
+using Idukki.World;
 using UnityEngine;
 
 namespace Idukki.Audio
 {
     /// <summary>
-    /// The player's footsteps: a handful of short sounds made in code (a dull heel thump and a brush of grit), never the same one twice
-    /// running and never at quite the same pitch, so a walk does not sound like a loop.
+    /// The player's footsteps: recordings of real steps, chosen by what is underfoot. Never the same one twice running, and never at quite the
+    /// same pitch or strength. Also the splash when he goes into the water and the strokes when he swims.
     /// </summary>
     [RequireComponent(typeof(AudioSource))]
     public sealed class FootstepAudio : MonoBehaviour
     {
-        const int Variations = 6;
+        const float StrokeEvery = 1.15f;
+
         [SerializeField] PlayerWalker _walker;
-        AudioSource _source; AudioClip[] _steps; int _last = -1;
+        AudioSource _source; float _stroke;
 
         public void Configure(PlayerWalker walker) => _walker = walker;
 
-        void Awake()
+        void Awake() { _source = GetComponent<AudioSource>(); _source.playOnAwake = false; _source.spatialBlend = 0f; }
+        void OnEnable() { if (!_walker) return; _walker.Footstep += Step; _walker.Splash += Splash; }
+        void OnDisable() { if (!_walker) return; _walker.Footstep -= Step; _walker.Splash -= Splash; }
+
+        /// <summary>The ground he last stepped on. For tests.</summary>
+        public string LastGround { get; private set; } = "";
+
+        void Step(float weight)
         {
-            _source = GetComponent<AudioSource>(); _source.playOnAwake = false; _source.spatialBlend = 0f;
-            int rate = AudioSettings.outputSampleRate; _steps = new AudioClip[Variations];
-            for (int i = 0; i < Variations; i++) { float[] data = Make(rate, (uint)(i * 7919 + 13)); _steps[i] = AudioClip.Create("SFX_Foot_Step_" + i, data.Length, 1, rate, false); _steps[i].SetData(data, 0); }
+            LastGround = Ground.Kind(_walker.transform.position, _walker.WaterDepth); SoundSet sounds = SoundSet.Instance; if (!sounds) return;
+            AudioClip clip = sounds.Pick("Step_" + LastGround); if (!clip) return;
+            _source.pitch = Random.Range(0.94f, 1.06f); _source.PlayOneShot(clip, Mathf.Lerp(0.22f, 0.75f, weight) * Random.Range(0.88f, 1f));
+            if (weight > 0.92f) _source.PlayOneShot(sounds.Pick("Step_" + LastGround), 0.6f);        // a landing is both feet
         }
 
-        void OnEnable() { if (_walker) _walker.Footstep += Play; }
-        void OnDisable() { if (_walker) _walker.Footstep -= Play; }
+        void Splash(float speed) => EffectSounds.Play(speed > 3.5f ? "Splash_Big" : "Splash_Small", _walker.transform.position + Vector3.up, Mathf.Clamp01(0.35f + speed / 9f), 6f);
 
-        void Play(float weight)
+        void Update()
         {
-            int pick = Random.Range(0, Variations - 1); if (pick >= _last) pick++; _last = pick;        // any but the one just played
-            _source.pitch = Random.Range(0.92f, 1.08f); _source.PlayOneShot(_steps[pick], Mathf.Lerp(0.25f, 0.8f, weight));
-        }
-
-        /// <summary>One footfall, about a fifth of a second: a low thump that dies fast, with filtered noise for the ground under the sole.</summary>
-        public static float[] Make(int rate, uint seed)
-        {
-            int n = rate / 5; var data = new float[n]; uint noise = seed * 2654435761u + 1u; float low = 0f, band = 0f;
-            float thumpHz = 70f + seed % 5 * 6f, gritHz = 1500f + seed % 7 * 180f, f = 2f * Mathf.Sin(Mathf.PI * gritHz / rate);
-            for (int i = 0; i < n; i++)
-            {
-                float t = i / (float)rate; noise ^= noise << 13; noise ^= noise >> 17; noise ^= noise << 5; float white = (noise & 0xFFFFFF) / 8388608f - 1f;
-                low += f * band; float high = white - low - band / 1.2f; band += f * high;                  // band-passed noise: grit
-                float thump = Mathf.Sin(2f * Mathf.PI * thumpHz * t * (1f - t * 1.5f)) * Mathf.Exp(-t * 38f);
-                float grit = band * Mathf.Exp(-t * 26f) * Mathf.Min(1f, t * 400f);
-                data[i] = (thump * 0.55f + grit * 0.30f) * Mathf.Min(1f, i / 32f);
-            }
-            return data;
+            if (!_walker || _walker.Now != Doing.Swimming) { _stroke = 0.3f; return; }
+            float speed = new Vector2(_walker.Velocity.x, _walker.Velocity.z).magnitude; if (speed < 0.25f || (_stroke -= Time.deltaTime * Mathf.Lerp(0.8f, 1.5f, speed / 1.6f)) > 0f) return;
+            _stroke = StrokeEvery; SoundSet sounds = SoundSet.Instance; AudioClip clip = sounds ? sounds.Pick("Swim") : null; if (clip) { _source.pitch = Random.Range(0.94f, 1.06f); _source.PlayOneShot(clip, 0.5f); }
         }
     }
 }

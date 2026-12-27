@@ -78,6 +78,14 @@ meter, the horn's own sound (it uses the jeep's), and the lean of the body on it
 of the floor; the test `NothingOfTheDriverGoesThroughTheFloorOfTheJeepOrTheAuto` checks it and writes `Builds/Previews/seated_*.png`. Look at them
 after any change to a vehicle, a seat or the Drive clip. A vehicle's body model holds nothing that moves: steering wheel, handlebar, dials are parts of their own.
 
+## Damage
+
+`VehicleDamage` follows the pattern of the big open-world games: health 100; below 55 the engine smokes and is weaker, below 25 it has less than half its power, at 0 it
+burns for 7 to 11 seconds and explodes. `Cost` turns the change of speed in a crash (impulse / mass) into health: nothing below 2.2 m/s, everything in one
+blow at about 75 km/h into a wall; hits near the engine cost more. The bodywork's vertices are pushed in along the blow, at most 0.32 m, in a copy of the mesh
+made at the first hit, so the vehicle meshes are imported readable. Effects are one prefab (`VehicleEffects`), put on a vehicle only when first needed.
+Pictures: the play test `ACrashDentsAndABadOneBurnsExplodesAndHeWakesAtHome` writes `Builds/Previews/damage_*.png`.
+
 ## Overturned
 
 `VehicleRighting`: a vehicle whose up points less than halfway up can be pushed over (F). It turns about its lower edge for 2.8 s and is let go on its wheels.

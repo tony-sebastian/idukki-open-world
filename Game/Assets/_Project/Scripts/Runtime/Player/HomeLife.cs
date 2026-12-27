@@ -2,6 +2,7 @@ using System.Collections;
 using System.Linq;
 using Idukki.Controls;
 using Idukki.Core;
+using Idukki.Vehicles;
 using Idukki.World;
 using UnityEngine;
 
@@ -16,7 +17,7 @@ namespace Idukki.Player
     {
         const float AtBed = 1.7f, AtDoor = 3f, NoticeFor = 4f;
 
-        PlayerSession _player; PlayerWalker _walker; PlayerHealth _health; GameControls _controls; float _noticeUntil;
+        PlayerSession _player; PlayerWalker _walker; PlayerHealth _health; GameControls _controls; float _noticeUntil; VehicleController _own;
 
         /// <summary>What can be done here, for the HUD ("Sleep and save"); empty if nothing.</summary>
         public string Offer { get; private set; } = "";
@@ -29,7 +30,7 @@ namespace Idukki.Player
 
         void Start()
         {
-            House home = Home(); if (!home) return;
+            House home = Home(); if (!home) return; _own = _player.FirstVehicle; if (_own && _own.TryGetComponent(out VehicleDamage damage)) damage.KeepWhenCleared = true;
             _health.Set(SaveGame.Current.Health); ComeOutOf(home);
         }
 
@@ -58,6 +59,13 @@ namespace Idukki.Player
             else Say($"You have {SaveGame.Rupees(SaveGame.Current.Money)}, not enough");
         }
 
+        /// <summary>Has his own vehicle standing in the yard of the house he is at, repaired, unless it is there already and whole.</summary>
+        public void BringVehicleHome()
+        {
+            House home = Home(); if (!_own || !home) return; bool hurt = _own.TryGetComponent(out VehicleDamage damage) && damage.Health < VehicleDamage.Full; bool there = _own.gameObject.activeSelf && (_own.transform.position - home.Parking.position).sqrMagnitude < 30f * 30f && _own.transform.up.y > 0.8f; if (there && !hurt) return;
+            _own.gameObject.SetActive(true); if (damage) damage.Repair(); _own.Teleport(home.Parking.position, home.Parking.rotation);
+        }
+
         IEnumerator Sleep(House house)
         {
             for (Dark = 0.01f; Dark < 1f; Dark = Mathf.Min(1f, Dark + Time.deltaTime * 1.4f)) yield return null;
@@ -66,7 +74,7 @@ namespace Idukki.Player
         }
 
         /// <summary>Heals, remembers the house and writes the save. False if it could not be written.</summary>
-        public bool SleepNow(House house) { _health.Restore(); SaveGame.Current.Health = _health.Current; SaveGame.Current.Home = house.Name; return SaveGame.Write(); }
+        public bool SleepNow(House house) { _health.Restore(); SaveGame.Current.Health = _health.Current; SaveGame.Current.Home = house.Name; BringVehicleHome(); return SaveGame.Write(); }
 
         void Say(string notice) { Notice = notice; _noticeUntil = Time.time + NoticeFor; }
     }

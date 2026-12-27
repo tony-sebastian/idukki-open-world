@@ -58,6 +58,8 @@
                         <ui:Label text="Display" class="caption" />
                         <ui:VisualElement class="row"><ui:Label text="Full screen" class="row__label" /><ui:Label text="F11" class="row__key" /><ui:Toggle name="fullscreen" class="switch" /></ui:VisualElement>
                         <ui:VisualElement class="row"><ui:Label text="Show frame rate while playing" class="row__label" /><ui:Toggle name="show-fps" class="switch" /></ui:VisualElement>
+                        <ui:Label text="Game" class="caption" />
+                        <ui:VisualElement class="row"><ui:Label text="Vehicle damage" class="row__label" /><ui:Toggle name="vehicle-damage" class="switch" /></ui:VisualElement>
                     </ui:VisualElement>
 
                     <ui:VisualElement name="tabpage-controls" class="tabpage">

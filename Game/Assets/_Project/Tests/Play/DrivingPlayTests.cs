@@ -66,7 +66,7 @@ namespace Idukki.Tests.Play
             else
             {
                 // Every test starts the same way: in the jeep at the start, with the auto back where it was parked.
-                _player.GetInto(_vehicle); _health.Restore();
+                _vehicle.GetComponent<VehicleDamage>().Repair(); _player.GetInto(_vehicle); _health.Restore();
                 if (_auto) _auto.Teleport(_autoPosition + Vector3.up * 0.05f, _autoRotation);
                 _vehicle.Teleport(_startPosition + Vector3.up * 0.15f, _startRotation); yield return Seconds(1.5f);
             }
@@ -253,9 +253,9 @@ namespace Idukki.Tests.Play
             }
             Assert.IsTrue(soaring, "a kite or an eagle is up"); Assert.IsNotNull(flapper, "a party of smaller birds is crossing");
             // Some kinds glide between bursts of wing-beats, so any of the small birds will do, and there is time for a glide to end.
-            var folded = new Dictionary<Transform, Quaternion>(); foreach ((string kind, Transform _, Transform _, Transform right) in sky.Birds()) if (!kind.Contains("kite") && !kind.Contains("eagle")) folded[right] = right.localRotation;
-            float beat = 0f, flown = 0f; for (int i = 0; i < 400 && beat <= 8f; i++) { yield return Frame(); foreach (KeyValuePair<Transform, Quaternion> wing in folded) if (wing.Key) beat = Mathf.Max(beat, Quaternion.Angle(wing.Value, wing.Key.localRotation)); if (flapper) flown = Mathf.Max(flown, Vector3.Distance(was, flapper.parent.position)); }
-            Assert.Greater(beat, 8f, "their wings beat"); yield return Seconds(0.5f); if (flapper) flown = Mathf.Max(flown, Vector3.Distance(was, flapper.parent.position)); Assert.Greater(flown, 1f, "and they fly");
+            var folded = new Dictionary<Transform, Quaternion>(); var from = new Dictionary<Transform, Vector3>(); foreach ((string kind, Transform body, Transform _, Transform right) in sky.Birds()) if (!kind.Contains("kite") && !kind.Contains("eagle")) { folded[right] = right.localRotation; from[right] = body.position; }
+            float beat = 0f, flown = 0f; for (int i = 0; i < 400 && beat <= 8f; i++) { yield return Frame(); foreach (KeyValuePair<Transform, Quaternion> wing in folded) if (wing.Key) { beat = Mathf.Max(beat, Quaternion.Angle(wing.Value, wing.Key.localRotation)); flown = Mathf.Max(flown, Vector3.Distance(from[wing.Key], wing.Key.parent.position)); } }
+            Assert.Greater(beat, 8f, "their wings beat"); yield return Seconds(0.8f); foreach (Transform wing in folded.Keys) if (wing) flown = Mathf.Max(flown, Vector3.Distance(from[wing], wing.parent.position)); Assert.Greater(flown, 1f, "and they fly");
         }
 
         [UnityTest] public IEnumerator ThePlayerCanTakeAnAutoRickshaw()
@@ -368,6 +368,42 @@ namespace Idukki.Tests.Play
         }
 
         // ---- Vehicles.
+
+        [UnityTest] public IEnumerator ACrashDentsAndABadOneBurnsExplodesAndHeWakesAtHome()
+        {
+            VehicleDamage damage = _vehicle.GetComponent<VehicleDamage>(); Assert.IsNotNull(damage); damage.Repair(); Rigidbody body = _vehicle.GetComponent<Rigidbody>(); Vector3 high = _startPosition + Vector3.up * 60f;
+            GameObject floor = Platform(high, new Vector3(40f, 1f, 120f)), wall = Platform(high + new Vector3(0f, 4f, 40f), new Vector3(30f, 4f, 2f));
+            // Settings: off means nothing happens to it.
+            Idukki.Core.GameSettings.VehicleDamage = false; _vehicle.Teleport(high + new Vector3(0f, 0.6f, 35f), Quaternion.identity); yield return Seconds(1f); body.linearVelocity = Vector3.forward * 14f; yield return Seconds(2f);
+            Assert.AreEqual(VehicleDamage.Full, damage.Health, "with damage off it shrugs it off"); Assert.AreEqual(0f, damage.DeepestSoFar); Idukki.Core.GameSettings.VehicleDamage = true; _health.Restore();
+            // A knock at 25 km/h: a dent, and it still drives.
+            _vehicle.Teleport(high + new Vector3(0f, 0.6f, 36f), Quaternion.identity); yield return Seconds(1f); body.linearVelocity = Vector3.forward * 7.5f; yield return Seconds(2.5f);
+            Assert.That(damage.Health, Is.InRange(60f, 97f), "a knock at 25 km/h"); Assert.That(damage.DeepestSoFar, Is.InRange(0.03f, 0.25f), "leaves a dent, in metres"); Assert.IsFalse(damage.OnFire); Assert.Greater(damage.Power, 0.7f); _health.Restore();
+            _vehicle.Teleport(high + new Vector3(0f, 0.6f, -40f), Quaternion.identity); yield return Seconds(1f); Crashed(_vehicle, "dent"); Hold(Key.W); yield return Seconds(4f); Hold(); Assert.Greater(_vehicle.SpeedKmh, 15f, "it still drives");
+            // Again and again at speed: smoke, fire, and the tank.
+            for (int i = 0; i < 9 && !damage.OnFire; i++) { _vehicle.Teleport(high + new Vector3(0f, 0.6f, 35f), Quaternion.identity); yield return Seconds(1f); body.linearVelocity = Vector3.forward * 11f; yield return Seconds(1.2f); if (!damage.OnFire) _health.Restore(); }        // slow enough that he is not knocked out himself
+            Assert.IsTrue(damage.OnFire, "it burns"); Assert.IsTrue(damage.GlassBroken); Assert.AreEqual(0f, damage.Power); Object.Destroy(wall); yield return Seconds(3f); Crashed(_vehicle, "burning"); bool blew = false; void Blew(VehicleDamage d) => blew |= d == damage; VehicleDamage.Exploded += Blew;
+            for (int i = 0; i < 14 * FramesPerSecond && !blew; i++) yield return Frame(); VehicleDamage.Exploded -= Blew; Assert.IsTrue(blew, "and explodes within seconds"); Assert.IsTrue(damage.Wrecked); Assert.IsTrue(_health.IsDown, "with him in it"); for (int i = 0; i < 14; i++) yield return Frame(); Crashed(_vehicle, "exploding"); for (int i = 0; i < 60; i++) yield return Frame(); Crashed(_vehicle, "wreck");
+            for (int i = 0; i < 10 * FramesPerSecond && _health.IsDown; i++) yield return Frame(); yield return Seconds(0.5f); var home = Idukki.World.House.All.First(h => h.Price == 0);
+            Assert.AreEqual(PlayerSession.Mode.OnFoot, _player.Current, "he wakes"); Assert.Less(Vector3.Distance(_player.transform.position, home.Outside.position), 5f, "at home"); Assert.Less(Vector3.Distance(_vehicle.transform.position, home.Parking.position), 2f, "with his jeep in the yard"); Assert.AreEqual(VehicleDamage.Full, damage.Health, "repaired"); Assert.IsFalse(damage.Wrecked);
+            Object.Destroy(floor); _player.GetInto(_vehicle);
+        }
+
+        // A look at a damaged vehicle: Builds/Previews/damage_[what].png.
+        static void Crashed(VehicleController vehicle, string what)
+        {
+            var eye = new GameObject("Eye").AddComponent<Camera>(); eye.farClipPlane = 900f; const int w = 1280, h = 720; var target = new RenderTexture(w, h, 24); eye.targetTexture = target; eye.fieldOfView = 45f; Vector3 at = vehicle.transform.position; eye.transform.position = at + (what.StartsWith("dent") ? vehicle.transform.right * 3.2f + vehicle.transform.forward * 4.2f + Vector3.up * 1.3f : vehicle.transform.right * 7f + vehicle.transform.forward * 5f + Vector3.up * 1.8f); eye.transform.LookAt(at + Vector3.up * 0.9f); eye.Render(); RenderTexture.active = target;
+            var picture = new Texture2D(w, h, TextureFormat.RGB24, false); picture.ReadPixels(new Rect(0, 0, w, h), 0, 0); RenderTexture.active = null; System.IO.Directory.CreateDirectory("Builds/Previews"); System.IO.File.WriteAllBytes($"Builds/Previews/damage_{what}.png", picture.EncodeToPNG()); Object.Destroy(eye.gameObject); Object.Destroy(target); Object.Destroy(picture);
+        }
+
+        [UnityTest] public IEnumerator EveryStepSoundsLikeTheGroundItIsOn()
+        {
+            yield return OnFoot(); var walker = _player.GetComponent<PlayerWalker>(); var steps = _player.GetComponent<Idukki.Audio.FootstepAudio>(); var sounds = Idukki.Audio.SoundSet.Instance; Assert.IsNotNull(sounds, "the recordings");
+            foreach (string group in new[] { "Step_Tarmac", "Step_Gravel", "Step_Soil", "Step_Leaves", "Step_Grass", "Step_Concrete", "Step_Water" }) { Idukki.Audio.SoundSet.Group g = sounds.Find(group); Assert.IsNotNull(g, group); Assert.GreaterOrEqual(g.Clips.Length, 5, group); AudioClip last = null; for (int i = 0; i < 30; i++) { AudioClip clip = sounds.Pick(group); Assert.AreNotSame(last, clip, group + ": never the same one twice running"); last = clip; } }
+            foreach (string group in new[] { "Splash_Big", "Splash_Small", "Swim", "Knock", "Crash", "Crash_Hard", "Glass", "Fire", "Explosion" }) Assert.Greater(sounds.Find(group)?.Clips.Length ?? 0, 0, group);
+            walker.Teleport(_startPosition - _startRotation * Vector3.forward * 6f + Vector3.up * 0.3f, _startRotation.eulerAngles.y); yield return Seconds(0.6f); Hold(Key.S); yield return Seconds(1.5f); Hold(); Assert.AreEqual("Tarmac", steps.LastGround);
+            var home = Idukki.World.House.All.First(h => h.Price == 0); walker.Teleport(home.Outside.position, 0f); yield return Seconds(0.4f); Hold(Key.S); yield return Seconds(0.7f); Hold(); Assert.AreEqual("Concrete", steps.LastGround);
+        }
 
         [UnityTest] public IEnumerator AnOverturnedVehicleIsPushedBackOntoItsWheels()
         {

@@ -1,0 +1,161 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f25fe6c3ff1666398ac5606a83967861, type: 3}
+  m_Name: SS_Effects
+  m_EditorClassIdentifier: Idukki.Runtime::Idukki.Audio.SoundSet
+  Groups:
+  - Name: Crash
+    Clips:
+    - {fileID: 8300000, guid: f609991e12e246e05ac611d3680f82e5, type: 3}
+    - {fileID: 8300000, guid: 4c90f1370a4352c558b03eaef5a7653f, type: 3}
+    - {fileID: 8300000, guid: 8dc1c887d57a97d049c323fffa526ffb, type: 3}
+    - {fileID: 8300000, guid: 5548487a7bc97076f9adfb90a9d5a670, type: 3}
+  - Name: Crash_Hard
+    Clips:
+    - {fileID: 8300000, guid: e07df44841106ffd7955c682d8b5fbd7, type: 3}
+    - {fileID: 8300000, guid: 39402b780db4328eeab79a2a54f3d452, type: 3}
+    - {fileID: 8300000, guid: 3e13cc231a18340cc86eed9256345256, type: 3}
+    - {fileID: 8300000, guid: b05253635e4e7aaebb1979437a2c6eb7, type: 3}
+  - Name: Door
+    Clips:
+    - {fileID: 8300000, guid: dada464e80df1313c9ca7a9b532b914f, type: 3}
+    - {fileID: 8300000, guid: ed061d531d206bb87ba97ff066906463, type: 3}
+    - {fileID: 8300000, guid: 0e84f288eb374b3bd95652006015e260, type: 3}
+    - {fileID: 8300000, guid: b6174b4f0c5cd84e18b59afc3158b7bb, type: 3}
+  - Name: Explosion
+    Clips:
+    - {fileID: 8300000, guid: e34831ce9bffa366ca5dac3ebd78ef48, type: 3}
+    - {fileID: 8300000, guid: e01dcb4f71f3ac547b5e810f03468a08, type: 3}
+    - {fileID: 8300000, guid: a81ee829b4648a684be3aa1b59540e27, type: 3}
+    - {fileID: 8300000, guid: 2f87787975ee9d356832063b2d41cd3c, type: 3}
+  - Name: Fire
+    Clips:
+    - {fileID: 8300000, guid: 3b4a03f64545703f1a72bc14e81d2926, type: 3}
+    - {fileID: 8300000, guid: 354fd688ef4b10140976de95203d70da, type: 3}
+    - {fileID: 8300000, guid: d956f2a426e85c60d8cb2243806ee27a, type: 3}
+  - Name: Glass
+    Clips:
+    - {fileID: 8300000, guid: dfc7c1692c6408cbb85416d99ceefad4, type: 3}
+    - {fileID: 8300000, guid: 5188128358f6926869d21f117c05a132, type: 3}
+    - {fileID: 8300000, guid: 1951f471ab507dadbae12d24e12efb3b, type: 3}
+    - {fileID: 8300000, guid: 56a833cdc8ebbaeb4bacc5c637a7fb02, type: 3}
+  - Name: Knock
+    Clips:
+    - {fileID: 8300000, guid: 3acbf9062e13323889042a90dbfc512d, type: 3}
+    - {fileID: 8300000, guid: 8fb02ff45cf84c5d5a7bd7ec0b1e962b, type: 3}
+    - {fileID: 8300000, guid: ec19b1d6f01805c9fbfc1bfb8ddd8224, type: 3}
+  - Name: Splash_Big
+    Clips:
+    - {fileID: 8300000, guid: 2b1ac03f52e1c4be48af3bad71a317ed, type: 3}
+    - {fileID: 8300000, guid: a5116e8455390d3c1b632f68a350401d, type: 3}
+    - {fileID: 8300000, guid: 182b019adc6dd1ee1843b49f703d7980, type: 3}
+  - Name: Splash_Small
+    Clips:
+    - {fileID: 8300000, guid: e2cef342addf49425b829d482ccd0623, type: 3}
+    - {fileID: 8300000, guid: c3815e9e7f25c1a61834dc7267d0f731, type: 3}
+    - {fileID: 8300000, guid: dd3da92d398a99a5a89350711229afcf, type: 3}
+    - {fileID: 8300000, guid: 852baf8f4e040bf61b9e34152e210097, type: 3}
+    - {fileID: 8300000, guid: 8e7054454eadf19b794a957fcdf27be8, type: 3}
+  - Name: Step_Concrete
+    Clips:
+    - {fileID: 8300000, guid: 5a301b2fdef2e35b18a5b7f8d7d4588b, type: 3}
+    - {fileID: 8300000, guid: 3edd352c303c6568a9e2ca3d7bf70d14, type: 3}
+    - {fileID: 8300000, guid: bae003d15d89e4d289fb02f9c064fcd5, type: 3}
+    - {fileID: 8300000, guid: 84e5710cfaef6c990be40830a2798542, type: 3}
+    - {fileID: 8300000, guid: 7f867ce5606da50f3b5f8a1fb6dc9a11, type: 3}
+    - {fileID: 8300000, guid: 97f9c44701d90825e9ff334e6e4beabb, type: 3}
+    - {fileID: 8300000, guid: db3490ba1d3273df6acf386845164484, type: 3}
+    - {fileID: 8300000, guid: a47d1b9a6004cdde795f1247684740f1, type: 3}
+    - {fileID: 8300000, guid: babf82838d05bf73db69d0c4ebb71907, type: 3}
+    - {fileID: 8300000, guid: 4a32b1f0f0fcb82ed971112caa8c6a93, type: 3}
+  - Name: Step_Grass
+    Clips:
+    - {fileID: 8300000, guid: 93ac67fef6399335aa9ccd91321b0361, type: 3}
+    - {fileID: 8300000, guid: ed69e4f43b6d370de80c91f2765d33cb, type: 3}
+    - {fileID: 8300000, guid: 95c50f78a54c879cb84708821540a3a0, type: 3}
+    - {fileID: 8300000, guid: bd38d2f007cc8700896c57b2b2757b1f, type: 3}
+    - {fileID: 8300000, guid: d9127e29df46a3454a92ef1dff23bba9, type: 3}
+    - {fileID: 8300000, guid: cf30bf132b49166b39a30f6987ecf95d, type: 3}
+    - {fileID: 8300000, guid: 4d3d29c30f41ce68c928fd19152781ab, type: 3}
+    - {fileID: 8300000, guid: 5ba1eb016c7c316fab471bb97a71242e, type: 3}
+    - {fileID: 8300000, guid: 8e2d9c200880c8a6f83be8a76dc63888, type: 3}
+    - {fileID: 8300000, guid: cb1b194c6a9635ec8adaa41cb8c8c325, type: 3}
+  - Name: Step_Gravel
+    Clips:
+    - {fileID: 8300000, guid: 12bc96b13bf822e42bc419adf3bdf7c6, type: 3}
+    - {fileID: 8300000, guid: 2552a1935da6f13689a4fb33339cb81a, type: 3}
+    - {fileID: 8300000, guid: 5e8535948dad281dab7a6a81c473b97e, type: 3}
+    - {fileID: 8300000, guid: a2fccd433778f43f7917dfed39c12e0e, type: 3}
+    - {fileID: 8300000, guid: a3a359234075e6db7befc28852d6ad87, type: 3}
+    - {fileID: 8300000, guid: eecc503edf17c1c2f8fee23ca0106386, type: 3}
+    - {fileID: 8300000, guid: e52d995a98cc5ca6980072ed6d471c60, type: 3}
+    - {fileID: 8300000, guid: 27d51ad6bc5744922ad178fc007ade2c, type: 3}
+    - {fileID: 8300000, guid: 2e830c5acbbe02fa7bb9fb85702e5c7f, type: 3}
+    - {fileID: 8300000, guid: 533d6635eefa3bbfc81f57f5f35f8778, type: 3}
+  - Name: Step_Leaves
+    Clips:
+    - {fileID: 8300000, guid: e9162e2e3fe684487a215447d50c4d43, type: 3}
+    - {fileID: 8300000, guid: 8c9bbc5c47863320fb09dbe5d5569fcc, type: 3}
+    - {fileID: 8300000, guid: 3f0846453c23d8dc5a9750f75d821d87, type: 3}
+    - {fileID: 8300000, guid: 42c52c805dc6d7caea2e3e8f7aae5890, type: 3}
+    - {fileID: 8300000, guid: fc4bcb319a960e4598503f3b24115059, type: 3}
+    - {fileID: 8300000, guid: 1e5d9e3641553143297c1ef1d2a43d2a, type: 3}
+    - {fileID: 8300000, guid: b45c8bf8d5a9da12da411603ea2bbd80, type: 3}
+    - {fileID: 8300000, guid: 36cb0014c69b23c0bb00ec43eca8551e, type: 3}
+    - {fileID: 8300000, guid: 321d2f5a825e29c3995f9187e6307553, type: 3}
+    - {fileID: 8300000, guid: e27bf160069af0da5a23b0a19fe0ac79, type: 3}
+  - Name: Step_Soil
+    Clips:
+    - {fileID: 8300000, guid: 9ed779c62bd930cbd8e0edff94a64a83, type: 3}
+    - {fileID: 8300000, guid: 1802b0fefded54f4c9b10e04ba7cd0b5, type: 3}
+    - {fileID: 8300000, guid: 36be4bdec23666c8787b81cc0310d19f, type: 3}
+    - {fileID: 8300000, guid: 38208b3bbd8687c0c9245d50757d0d41, type: 3}
+    - {fileID: 8300000, guid: 4536f076ed1eef8afb1969705f49e659, type: 3}
+    - {fileID: 8300000, guid: fc057698c20a8c6d3acc46566c53c448, type: 3}
+    - {fileID: 8300000, guid: 8acee1737a3e444a8922607eb79d1020, type: 3}
+    - {fileID: 8300000, guid: f3e0ab2c4149061428a62a79c03b46b9, type: 3}
+    - {fileID: 8300000, guid: 9ad9db98eb8783cc18dea48471bc806f, type: 3}
+    - {fileID: 8300000, guid: aa05d339bf73fcc9685e4f38c56d4133, type: 3}
+  - Name: Step_Tarmac
+    Clips:
+    - {fileID: 8300000, guid: 49865da4adef04fa1a0eabb8cb1698e1, type: 3}
+    - {fileID: 8300000, guid: 13b39fffa3cb7e75f81e40b02d5e5de5, type: 3}
+    - {fileID: 8300000, guid: a8d73c864ca1fa2078b8b8e21f0018fd, type: 3}
+    - {fileID: 8300000, guid: 6a91ddca3cf4ed6dca13b74aadb2a237, type: 3}
+    - {fileID: 8300000, guid: 03c1e773b4deaf3198c457e66aec32c4, type: 3}
+    - {fileID: 8300000, guid: e84cb7b8f10ff2f47baecfb809358f9d, type: 3}
+    - {fileID: 8300000, guid: 593a2fc8c151d6cb4b9f8a0d22457dbc, type: 3}
+    - {fileID: 8300000, guid: 6c8a022db6281360088b5c19ed892c0e, type: 3}
+    - {fileID: 8300000, guid: 89a737737c48bddb48a26610ed64695f, type: 3}
+    - {fileID: 8300000, guid: e454d99560f010838863508002122ef4, type: 3}
+  - Name: Step_Water
+    Clips:
+    - {fileID: 8300000, guid: 7aaa6ecf203ffacc9ab293def0cfc83b, type: 3}
+    - {fileID: 8300000, guid: b4bc6fa74f01279c09e023ded3bfa893, type: 3}
+    - {fileID: 8300000, guid: 4d3cae5fd28964cabb14971da3b144fb, type: 3}
+    - {fileID: 8300000, guid: 56b931c1a3fec048996176f940355600, type: 3}
+    - {fileID: 8300000, guid: ed82d208ed27bb36ea77bc4c081ec1ee, type: 3}
+    - {fileID: 8300000, guid: 54f4e970ae0eb0fb2a084e02f157df92, type: 3}
+    - {fileID: 8300000, guid: 203fcecd5c4500c37b423e8393bf47af, type: 3}
+    - {fileID: 8300000, guid: 6937bb14811a32f7794f4ce550164330, type: 3}
+    - {fileID: 8300000, guid: 63589899e7cd0cbfd9debd28a8887422, type: 3}
+    - {fileID: 8300000, guid: 1c91237f5780cea00bbb607520a6b194, type: 3}
+  - Name: Swim
+    Clips:
+    - {fileID: 8300000, guid: 1fe808e24f4854447bc6cf620595524b, type: 3}
+    - {fileID: 8300000, guid: 32eb8fe9c2be2f6f19abca33d2a8ddda, type: 3}
+    - {fileID: 8300000, guid: 3103f86f56e05479ea45961cc8224a08, type: 3}
+    - {fileID: 8300000, guid: 325942f04848da0bb9c7ceb38698dfa9, type: 3}
+    - {fileID: 8300000, guid: 99a9b51b291ae0d6c820c55364b7c934, type: 3}
+    - {fileID: 8300000, guid: efeae7e2298946630b2bff3e203a9134, type: 3}
+    - {fileID: 8300000, guid: 1ccfbc89247497a8f880b049f78a48a1, type: 3}
+    - {fileID: 8300000, guid: a127e6dd2ad7d6d90b758e1522ac01e6, type: 3}
