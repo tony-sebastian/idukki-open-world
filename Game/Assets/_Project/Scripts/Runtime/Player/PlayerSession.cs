@@ -71,6 +71,7 @@ namespace Idukki.Player
             VehicleController best = null; float bestSqr = ReachMetres * ReachMetres;
             foreach (VehicleController v in VehicleController.All)
             {
+                if (v.SpeedKmh > 12f) continue;                                    // nobody gets into it as it goes by
                 if (VehicleRighting.Overturned(v))        // its doors are anywhere: beside any part of it will do
                 {
                     float away = VehicleRighting.Box(v).SqrDistance(transform.position + Vector3.up * 0.8f); if (away < 1.8f * 1.8f && away < bestSqr) { bestSqr = away; best = v; }
@@ -154,15 +155,24 @@ namespace Idukki.Player
             if (Current != Mode.OnFoot) return false;
             VehicleController target = FindNearby(); if (!target && fromAnywhere) target = _vehicle;
             if (!target) return false;
-            Take(target); Current = Mode.Driving; Nearby = null; _health.ForgetMotion(); Apply(); return true;
+            TurnOut(target); Take(target); Current = Mode.Driving; Nearby = null; _health.ForgetMotion(); Apply(); return true;
         }
 
         /// <summary>Puts the player at the controls of a particular vehicle from wherever they are (a mission, a recovery, a test).</summary>
         public bool GetInto(VehicleController vehicle)
         {
             if (!vehicle) return false;
-            Take(vehicle); Current = Mode.Driving; Nearby = null; _health.ForgetMotion(); Apply(); return true;
+            TurnOut(vehicle); Take(vehicle); Current = Mode.Driving; Nearby = null; _health.ForgetMotion(); Apply(); return true;
         }
+
+        // Whoever was driving gets out on the far side and is left standing there.
+        static void TurnOut(VehicleController vehicle)
+        {
+            var other = vehicle.GetComponent<TrafficDriver>(); if (other && other.enabled) other.GiveUp();
+        }
+
+        /// <summary>Puts the player on foot somewhere, wherever he was: at the start of the game, or after a cutscene.</summary>
+        public void StandAt(Vector3 feet, float heading) { Current = Mode.OnFoot; Nearby = null; _walker.Teleport(feet, heading); Remember(feet, heading); Apply(); }
 
         /// <summary>Takes the cameras and controls away from the player (god mode) or gives them back.</summary>
         public void Suspend(bool suspended) { _suspended = suspended; Apply(); }

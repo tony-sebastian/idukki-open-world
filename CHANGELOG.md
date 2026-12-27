@@ -6,6 +6,12 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 ## [Unreleased]
 
 ### Added
+- The game starts in his own house in Perinjamkutty: a tiled hill-country house with a sit-out, three furnished rooms and a walled yard. The door
+  opens, he walks out, and his jeep stands in the yard. At the bed he sleeps, which heals him and saves the game.
+- A second house, by the arts and sports club, can be bought and lived in the same way.
+- Other people drive about from the beginning: autos and jeeps with somebody at the controls, keeping left, slowing for bends, going round what
+  stands in the way and sounding the horn. A stopped one can be taken; its driver gets out.
+- Saved games (`save.json` in the player's folder), written safely; a damaged file is kept aside and never stops the game.
 - On foot he jumps, climbs onto anything up to 2.1 m, goes over walls and railings, falls, lands heavily or rolls out of a running
   landing, and swims. Going over a bridge's side wall drops him into the river, which breaks the fall; he climbs out up the bank.
 - Bridges have hip-height side walls.

@@ -67,6 +67,8 @@ namespace Idukki.Player
         }
 
         /// <summary>Full health again, and no longer knocked out.</summary>
+        /// <summary>Sets the health outright (a loaded game).</summary>
+        public void Set(float health) => Current = Mathf.Clamp(health, 1f, Max);
         public void Restore() { IsDown = false; Current = Max; _sinceDamage = 999f; ForgetMotion(); Restored?.Invoke(); }
     }
 }

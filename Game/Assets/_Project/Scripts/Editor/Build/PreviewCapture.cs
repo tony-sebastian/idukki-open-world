@@ -41,6 +41,8 @@ namespace Idukki.Editor.Build
             (new Vector3(-3.4f, 1.1f, 5.5f), new Vector3(0, 0.7f, 0), 50f, "jeep"),
             (new Vector3(2.5f, 1.7f, 26f), new Vector3(0, 1.2f, 80f), 60f, "street"),
             (new Vector3(5.5f, 1.3f, 2f), new Vector3(9f, 0.2f, 14f), 55f, "ground"),
+            (new Vector3(-7.4f, 2.6f, 17.5f), new Vector3(0.5f, 1.5f, 3f), 62f, "home"),
+            (new Vector3(-3.9f, 2.0f, 0.1f), new Vector3(0f, 1.3f, 2.6f), 75f, "homeinside"),
             (new Vector3(-40f, 60f, -120f), new Vector3(0, 0, 160f), 55f, "valley"),
             (new Vector3(60f, 260f, -420f), new Vector3(0, 0, 300f), 50f, "aerial"),
         };
@@ -49,7 +51,7 @@ namespace Idukki.Editor.Build
         public static string ApprovedFolder => Path.GetFullPath(Path.Combine(Application.dataPath, "..", "TestData", "ApprovedPictures"));
         public static string PreviewFolder => Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "Builds", "Previews"));
         /// <summary>The views the picture test compares, and the size it renders them at.</summary>
-        public static readonly string[] CheckedViews = { "driver", "chase", "street", "valley", "aerial" };
+        public static readonly string[] CheckedViews = { "driver", "chase", "street", "home", "valley", "aerial" };
         public const int CheckWidth = 640, CheckHeight = 360;
 
         /// <summary>
@@ -59,16 +61,19 @@ namespace Idukki.Editor.Build
         public static List<(string name, Texture2D picture)> RenderStandardViews(int width, int height, string[] only = null)
         {
             var cam = Camera.main; Transform car = Object.FindFirstObjectByType<Idukki.Player.PlayerSession>().Vehicle.transform; var result = new List<(string, Texture2D)>();
+            GameObject road = GameObject.Find(Idukki.Editor.World.ScenePopulator.RoadStart); if (road) car.SetPositionAndRotation(road.transform.position, road.transform.rotation);
             foreach (var behaviour in cam.GetComponents<MonoBehaviour>()) if (behaviour.GetType().Namespace != null && behaviour.GetType().Namespace.StartsWith("Idukki")) behaviour.enabled = false;
             if (Physics.Raycast(car.position + Vector3.up * 30f, Vector3.down, out RaycastHit hit, 200f)) car.position = hit.point + Vector3.up * 0.58f;       // rest on the road as it will after the physics settles
-            var body = Object.FindFirstObjectByType<Idukki.Player.PlayerBody>(); if (body) body.transform.SetPositionAndRotation(car.TransformPoint(car.GetComponent<VehicleCabin>().BodySeat), car.rotation);       // the driver goes with it
+            var body = Object.FindFirstObjectByType<Idukki.Player.PlayerBody>(); if (body) { var pose = body.GetComponent<Animator>(); pose.cullingMode = AnimatorCullingMode.AlwaysAnimate; pose.Rebind(); pose.SetBool("Driving", true); pose.Play("Drive", 0, 0.3f); pose.Update(0f); pose.Update(0.05f); } if (body) body.transform.SetPositionAndRotation(car.TransformPoint(car.GetComponent<VehicleCabin>().BodySeat), car.rotation);       // the driver goes with it
             RenderTexture Target() => new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
             var warm = Target(); cam.targetTexture = warm; cam.Render(); cam.Render(); cam.targetTexture = null;   // the first frames after load are drawn before textures and terrain data have streamed in
             foreach (var s in Shots)
             {
                 if (only != null && System.Array.IndexOf(only, s.name) < 0) continue;
-                Vector3 p = car.position + car.rotation * s.off; float ground = Ground.Height(p, p.y - 2f) + 1.2f; if (s.off.magnitude > 20f && p.y < ground) p.y = ground;
-                cam.transform.position = p; cam.transform.LookAt(car.position + car.rotation * s.look); cam.fieldOfView = s.fov; cam.nearClipPlane = s.name == "driver" ? 0.08f : 0.3f;
+                var home = s.name.StartsWith("home") ? System.Array.Find(Object.FindObjectsByType<House>(FindObjectsSortMode.None), h => h.Price == 0) : null; Transform about = home ? home.transform : car;
+                Vector3 p = about.position + about.rotation * s.off; float ground = Ground.Height(p, p.y - 2f) + 1.2f; if (s.off.magnitude > 20f && p.y < ground) p.y = ground;
+                cam.transform.position = p; cam.transform.LookAt(about.position + about.rotation * s.look); cam.fieldOfView = s.fov; cam.nearClipPlane = s.name == "driver" ? 0.08f : 0.3f;
+                if (body) foreach (Renderer part in body.GetComponentsInChildren<Renderer>()) part.enabled = s.name != "driver";        // through his own eyes his head is not there; a pose cannot be changed between two pictures of one frame
                 var rt = Target(); cam.targetTexture = rt; cam.Render(); RenderTexture.active = rt;
                 var tex = new Texture2D(width, height, TextureFormat.RGB24, false); tex.ReadPixels(new Rect(0, 0, width, height), 0, 0); tex.Apply();
                 cam.targetTexture = null; RenderTexture.active = null; rt.Release(); result.Add((s.name, tex));

@@ -107,11 +107,16 @@ namespace Idukki.Editor.World
             build.Hamlet = new Vector2(ground.SizeX * 0.5f, ground.SizeZ * 0.5f);
             foreach (Place place in build.Data.places)
                 if (place.kind == "hamlet" && place.name == build.SceneName) build.Hamlet = new Vector2(place.x, place.z);
-            build.Sites = BuildingFactory.ChooseSites(build.Roads, ground, build.Road.Distance, build.Road.Flat, build.WaterNear, build.Hamlet, SiteSeed);
+            var homes = new List<BuildingFactory.Site>();
+            foreach (HomeFactory.Wanted wanted in HomeFactory.ForRegion(build.Data, build.Hamlet))
+                if (HomeFactory.FindPlot(wanted, build.Roads, ground, build.Road, build.WaterNear, homes) is { } plot) homes.Add(plot);
+                else Debug.LogWarning("IDUKKI_WARN no level plot for " + wanted.Name);
+            build.Sites = BuildingFactory.ChooseSites(build.Roads, ground, build.Road.Distance, build.Road.Flat, build.WaterNear, build.Hamlet, SiteSeed, homes);
 
             ground.BeginCarve();
             foreach (BuildingFactory.Site site in build.Sites)
             {
+                if (site.Home.HasValue) { HomeFactory.StampPlot(ground, build.HouseNear, site, NearHouse); continue; }
                 ground.Stamp(site.P, site.PadHeight, site.Shop ? 5.5f : 8f, 6f);
                 build.HouseNear.Stamp(site.P, NearHouse);
             }
@@ -312,6 +317,7 @@ namespace Idukki.Editor.World
             var corners = new[] { new Vector2(2.5f, 2.5f), new Vector2(-2.5f, 2.5f), new Vector2(2.5f, -2.5f), new Vector2(-2.5f, -2.5f) };
             build.Sites.RemoveAll(site =>
             {
+                if (site.Home.HasValue) return false;               // its plinth and walls go down into the ground, and the tests check the yard
                 float lowest = float.MaxValue, highest = float.MinValue;
                 foreach (Vector2 corner in corners)
                 {

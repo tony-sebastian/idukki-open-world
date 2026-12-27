@@ -31,7 +31,7 @@ namespace Idukki.Player
         };
         Transform[] _fingers; Transform _leftHand, _rightHand; float _holding;
 
-        Animator _animator; Renderer[] _renderers; Transform _head; VehicleController _seatedIn; VehicleCabin _cabin; SteeringWheel _steering; float _pedal, _glance; string _act; bool _hidden, _headless, _justStood = true, _facing; float _shownSpeed, _heading, _turning; Idukki.People.FootPlacement _feet;
+        Animator _animator; Renderer[] _renderers; Transform _head; VehicleController _seatedIn; VehicleCabin _cabin; SteeringWheel _steering; readonly People.SeatedPose _pose = new People.SeatedPose(); string _act; bool _hidden, _headless, _justStood = true, _facing; float _shownSpeed, _heading, _turning; Idukki.People.FootPlacement _feet;
 
         public bool SeatedAtTheWheel => _seatedIn;
         public bool Drawn => !_hidden;
@@ -144,31 +144,9 @@ namespace Idukki.Player
             return _heading;
         }
 
-        // Feet on the floor and the pedals of this vehicle, never through them, whatever the clip was recorded on. The right foot goes down with
-        // the accelerator. The eyes are on the road, a little into the bend.
-        void SeatedLegsAndEyes()
-        {
-            Transform car = _seatedIn.transform; float dt = Time.deltaTime; _pedal = Mathf.MoveTowards(_pedal, _seatedIn.Throttle01, dt * 5f); _glance = Mathf.Lerp(_glance, _seatedIn.SteerAngle, 1f - Mathf.Exp(-5f * dt));
-            foreach (bool left in new[] { true, false })
-            {
-                AvatarIKGoal goal = left ? AvatarIKGoal.LeftFoot : AvatarIKGoal.RightFoot; AvatarIKHint knee = left ? AvatarIKHint.LeftKnee : AvatarIKHint.RightKnee; Vector3 ankle = _cabin.Foot(left, out float toes); if (!left) toes -= 14f * _pedal;
-                _animator.SetIKPositionWeight(goal, 1f); _animator.SetIKPosition(goal, car.TransformPoint(ankle)); _animator.SetIKRotationWeight(goal, 1f); _animator.SetIKRotation(goal, car.rotation * Quaternion.Euler(-toes, left ? -8f : 8f, 0f));
-                Vector3 seat = _cabin.BodySeat; _animator.SetIKHintPositionWeight(knee, 0.9f); _animator.SetIKHintPosition(knee, car.TransformPoint(new Vector3(Mathf.Lerp(seat.x, ankle.x, 1.25f), ankle.y + 0.7f, ankle.z + 0.15f)));
-            }
-            _animator.SetLookAtWeight(1f, 0f, 0.85f, 0f, 0.55f); _animator.SetLookAtPosition(car.TransformPoint(_cabin.DriverEye + Quaternion.Euler(3f, _glance * 0.8f, 0f) * Vector3.forward * 20f));
-        }
-
-        // Hands on the steering wheel or the handlebar, wherever the vehicle says they go (SteeringWheel.GripWorld).
         void OnAnimatorIK(int layer)
         {
-            float weight = _seatedIn && _steering ? 1f : 0f;
-            _animator.SetIKPositionWeight(AvatarIKGoal.LeftHand, weight); _animator.SetIKPositionWeight(AvatarIKGoal.RightHand, weight);
-            _animator.SetIKHintPositionWeight(AvatarIKHint.LeftElbow, weight * 0.6f); _animator.SetIKHintPositionWeight(AvatarIKHint.RightElbow, weight * 0.6f);
-            if (weight <= 0f) { _animator.SetLookAtWeight(0f); return; }
-            SeatedLegsAndEyes();
-            _animator.SetIKPosition(AvatarIKGoal.LeftHand, _steering.GripWorld(true)); _animator.SetIKPosition(AvatarIKGoal.RightHand, _steering.GripWorld(false));
-            // Elbows out and down, as they hang when holding a wheel, not tucked into the ribs.
-            _animator.SetIKHintPosition(AvatarIKHint.LeftElbow, transform.TransformPoint(new Vector3(-0.42f, 0.72f, -0.03f))); _animator.SetIKHintPosition(AvatarIKHint.RightElbow, transform.TransformPoint(new Vector3(0.42f, 0.72f, -0.03f)));
+            if (_seatedIn && _cabin) _pose.Apply(_animator, transform, _seatedIn, _cabin); else People.SeatedPose.Release(_animator);
         }
     }
 }

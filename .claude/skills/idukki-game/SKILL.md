@@ -302,6 +302,7 @@ Look at junctions after any change to roads: `Idukki > Build > Capture Junctions
   game may assume which vehicle the player is in (ask `PlayerSession.Vehicle`). Never look a vehicle up with
   `FindFirstObjectByType<VehicleController>()`: there are many. Small wheels need `_wheelSubsteps`; a three-wheeler needs
   `_steerWithinG` or keyboard steering tips it over. An empty vehicle sleeps: wake its body when the driver pulls away.
+- Houses the player owns, traffic and saved games: `docs/WORLD_LIFE.md`.
 - People: read `docs/CHARACTERS.md` before touching a character. MakeHuman base through MPFB2 in Blender 4.2 (not 4.1),
   CMU motion capture, Unity Humanoid. A rigged figure can look perfect at rest and be torn apart when animated, so the
   build script asserts the bones are inside the body and `CharacterTests` measures the animated skin against the

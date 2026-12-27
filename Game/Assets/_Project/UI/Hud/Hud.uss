@@ -48,3 +48,7 @@
 .hud__subtitle { position: absolute; bottom: 176px; left: 50%; translate: -50% 0; display: none; align-items: center; padding: 10px 26px; border-radius: 10px; background-color: rgba(10, 16, 12, 0.78); max-width: 70%; }
 .hud__said { font-size: var(--size-label); color: var(--text); -unity-font-style: bold; -unity-text-align: middle-center; white-space: normal; }
 .hud__means { font-size: var(--size-body); color: rgba(255, 255, 255, 0.78); -unity-text-align: middle-center; white-space: normal; margin-top: 2px; }
+
+/* What has just happened, top centre; and the dark while he sleeps */
+.hud__notice { position: absolute; top: 90px; left: 50%; translate: -50% 0; display: none; padding: 10px 26px; border-radius: 22px; background-color: rgba(10, 16, 12, 0.82); font-size: var(--size-label); color: var(--text); -unity-font-style: bold; }
+.hud__sleep { position: absolute; left: 0; top: 0; right: 0; bottom: 0; display: none; opacity: 0; background-color: rgb(0, 0, 0); }

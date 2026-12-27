@@ -47,6 +47,10 @@ namespace Idukki.Vehicles
         public float Steer { get; private set; }
         /// <summary>Angle of the front wheels in degrees; positive steers right.</summary>
         public float SteerAngle { get; private set; }
+        /// <summary>The furthest the front wheels may turn at the present speed, in degrees.</summary>
+        public float LockNow { get; private set; } = 30f;
+        public float Wheelbase => _wheelbase;
+
         /// <summary>How much the tyres are sliding, 0 (gripping) to 1 (fully sliding): drives tyre squeal.</summary>
         public float Slip { get; private set; }
 
@@ -89,7 +93,7 @@ namespace Idukki.Vehicles
             Steer = Mathf.MoveTowards(Steer, wanted, (unwinding ? _steerReturnRate : _steerRate) * dt);
             float lockNow = _maxSteerAngle * Mathf.Lerp(1f, 0.35f, kmh / _steeringFadeKmh), metresPerSecond = kmh / 3.6f;
             if (_steerWithinG > 0f && metresPerSecond > 1f) lockNow = Mathf.Min(lockNow, Mathf.Atan(_wheelbase * _steerWithinG * 9.81f / (metresPerSecond * metresPerSecond)) * Mathf.Rad2Deg);
-            float angle = lockNow * Steer;
+            LockNow = lockNow; float angle = lockNow * Steer;
             foreach (int i in _steered) _wheels[i].steerAngle = angle;
             SteerAngle = angle;
 

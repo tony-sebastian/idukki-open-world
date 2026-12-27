@@ -52,8 +52,13 @@ namespace Idukki.Player
         public void Teleport(Vector3 position, float heading)
         {
             Place(position); transform.rotation = Quaternion.Euler(0f, heading, 0f);
-            _velocity = Vector3.zero; _wasGrounded = true; Distance = 0f; Now = Doing.Walking; _busy = _inAir = 0f; WaterDepth = 0f; _scrambling = false;
+            _velocity = Vector3.zero; _wasGrounded = true; Distance = 0f; Now = Doing.Walking; _busy = _inAir = 0f; WaterDepth = 0f; _scrambling = false; _goal = null;
         }
+
+        Vector3? _goal; float _goalFor;
+        /// <summary>Has him walk to a place by himself. Any movement key gives him back to the player.</summary>
+        public void WalkTo(Vector3 place) { _goal = place; _goalFor = 8f; }
+        public bool WalkingByHimself => _goal.HasValue;
 
         /// <summary>Has him push at something for as long as the caller says; he does nothing else meanwhile.</summary>
         public void Push(bool pushing) { Now = pushing ? Doing.Pushing : Doing.Walking; _velocity = Vector3.zero; _busy = 0f; }
@@ -68,6 +73,11 @@ namespace Idukki.Player
 
             Vector2 stick = Vector2.ClampMagnitude(_controls.Walk.ReadValue<Vector2>(), 1f); bool jump = _controls.Jump.WasPressedThisFrame();
             Vector3 way = transform.forward * stick.y + transform.right * stick.x; Running = _controls.Run.IsPressed() && stick.sqrMagnitude > 0.01f;
+            if (_goal is { } goal)
+            {
+                Vector3 to = goal - transform.position; to.y = 0f; _goalFor -= dt;
+                if (stick.sqrMagnitude > 0.01f || jump || to.sqrMagnitude < 0.04f || _goalFor <= 0f) _goal = null; else way = to.normalized * 0.75f;
+            }
             Wade(); Scramble();
             if (Now == Doing.Swimming || WaterDepth > SwimDepth) { Swim(way, jump, dt); return; }
 

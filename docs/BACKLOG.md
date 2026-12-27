@@ -83,7 +83,7 @@ Nothing is left "to fix later": an item is done when it is tested, looked at in 
 2a. [x] D1, D2 the driver and the jeep's cabin (below).
 2b. [ ] F1 footsteps, then F2 collisions and damage (below).
 3. [x] P2 jump, climb, fall; P3 bridge railings; P4 water.
-4. [ ] The start of the game (S1 to S3 below).
+4. [x] The start of the game (S1 to S3 below).
 5. [ ] The large map and road signs (M1, M2).
 6. [ ] The world grows (W1 to W3).
 7. [ ] The look (Kerala art), then clothes.
@@ -102,10 +102,13 @@ F2. Collisions as in the big open-world games: dents and scratches, broken glass
     Look up how GTA and others do it before building.
 
 ### The start of the game (owner, 2026-12-28)
-S1. The game starts in the player's house in Perinjamkutty: he comes out of the door on foot, as in GTA, with one vehicle parked outside.
+S1. [x] The game starts in the player's house in Perinjamkutty: he comes out of the door on foot, as in GTA, with one vehicle parked outside.
     It is also where the game is saved.
-S2. Other vehicles are driving about from the start.
-S3. More houses can be bought and used the same way. One idea of his: near the Adikaniti club and court (his spelling; find it in the map data).
+S2. [x] Other vehicles are driving about from the start.
+S3. [x] More houses can be bought and used the same way. One idea of his: near the Adikaniti club and court (his spelling; find it in the map data).
+
+Decided: "Adikaniti club and court" is not in the map data. The nearest thing it has is the Vyjayanthy Arts and Sports Club, so the house for sale stands
+near that (4,50,000 rupees; he starts with 5,00,000). The owner should say where the real place is. Still to come: ways to earn money.
 
 ### Map and signs
 M1. A large map over the whole world, besides the small one in the corner, with place names.

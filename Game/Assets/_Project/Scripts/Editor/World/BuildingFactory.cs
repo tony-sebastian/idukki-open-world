@@ -12,7 +12,7 @@ namespace Idukki.Editor.World
     /// </summary>
     public static class BuildingFactory
     {
-        public struct Site { public Vector2 P; public float Yaw, PadHeight, Width, Depth; public bool Shop; public int Seed; }
+        public struct Site { public Vector2 P; public float Yaw, PadHeight, Width, Depth; public bool Shop; public int Seed; public HomeFactory.Wanted? Home; }
 
         const int Plaster = 0, Roof = 1, Wood = 2, Glass = 3, Concrete = 4, Iron = 5;
         static Material[] _plaster; static Material _tiles, _wood, _glass, _concrete, _iron; static Object _meshHost; static string _gen;
@@ -31,16 +31,16 @@ namespace Idukki.Editor.World
         }
 
         /// <summary>Walks the roads and proposes building sites: a shop row at the hamlet centre and homesteads along the lanes.</summary>
-        public static List<Site> ChooseSites(List<Run> roads, HeightField hf, float[,] roadDist, float[,] roadFlat, ProximityGrid water, Vector2 hamlet, int seed)
+        public static List<Site> ChooseSites(List<Run> roads, HeightField hf, float[,] roadDist, float[,] roadFlat, ProximityGrid water, Vector2 hamlet, int seed, List<Site> homes)
         {
-            var rnd = new System.Random(seed); var sites = new List<Site>();
+            var rnd = new System.Random(seed); var sites = new List<Site>(homes);
             bool Free(Vector2 p, float clearance)
             {
                 if (p.x < 40 || p.y < 40 || p.x > hf.SizeX - 40 || p.y > hf.SizeZ - 40) return false;
                 int x = Mathf.RoundToInt(p.x / hf.Cx), z = Mathf.RoundToInt(p.y / hf.Cz);
                 if (roadDist[z, x] != float.MaxValue && roadDist[z, x] < roadFlat[z, x] + 1.5f) return false;
                 if (water.Distance(p) < 14f || hf.SlopeDegrees(p) > 21f) return false;
-                foreach (var s in sites) if (Vector2.Distance(s.P, p) < clearance) return false;
+                foreach (var s in sites) if (Vector2.Distance(s.P, p) < (s.Home.HasValue ? Mathf.Max(clearance, 24f) : clearance)) return false;
                 return true;
             }
             float R(float a, float b) => a + (float)rnd.NextDouble() * (b - a);

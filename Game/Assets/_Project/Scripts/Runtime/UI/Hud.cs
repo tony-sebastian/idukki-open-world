@@ -27,7 +27,7 @@ namespace Idukki.UI
         public Texture2D Map => _map;
 
         VisualElement _hud, _rotor, _zoom, _image, _arrow, _healthBar, _healthFill, _revs, _revsFill, _hurt, _down, _dash; Label _north, _place, _speed, _gear, _prompt, _said, _means; VisualElement _subtitle; People.Talk _talk; int _offered; string _saidShown = ""; bool _promptShown;
-        WorldPlace[] _places; Texture2D _vignette; float _metres = NearMetres, _flash, _nextPlace; int _shownSpeed = -1, _shownGear = int.MinValue; string _nearest = "";
+        HomeLife _home; string _homeOffer; Label _notice; VisualElement _sleep; WorldPlace[] _places; Texture2D _vignette; float _metres = NearMetres, _flash, _nextPlace; int _shownSpeed = -1, _shownGear = int.MinValue; string _nearest = "";
 
         public void Configure(PlayerSession player, PlayerHealth health, Texture2D map, Vector2 worldSize, float seaLevel)
         {
@@ -40,7 +40,7 @@ namespace Idukki.UI
             Root.style.flexGrow = 1; Root.pickingMode = PickingMode.Ignore;
             _hud = Root.Q("hud"); _rotor = Root.Q("map-rotor"); _zoom = Root.Q("map-zoom"); _image = Root.Q("map-image"); _arrow = Root.Q("map-arrow");
             _healthFill = Root.Q("health-fill"); _healthBar = _healthFill.parent; _revsFill = Root.Q("revs-fill"); _revs = _revsFill.parent; _hurt = Root.Q("hurt"); _down = Root.Q("down"); _dash = Root.Q("dash");
-            _north = Root.Q<Label>("north"); _place = Root.Q<Label>("place"); _speed = Root.Q<Label>("speed"); _gear = Root.Q<Label>("gear"); _prompt = Root.Q<Label>("prompt"); _subtitle = Root.Q<VisualElement>("subtitle"); _said = Root.Q<Label>("said"); _means = Root.Q<Label>("means");
+            _notice = Root.Q<Label>("notice"); _sleep = Root.Q("sleep"); _north = Root.Q<Label>("north"); _place = Root.Q<Label>("place"); _speed = Root.Q<Label>("speed"); _gear = Root.Q<Label>("gear"); _prompt = Root.Q<Label>("prompt"); _subtitle = Root.Q<VisualElement>("subtitle"); _said = Root.Q<Label>("said"); _means = Root.Q<Label>("means");
 
             // The map is laid out at one pixel per metre and scaled by the zoom element, so nothing is laid out again while driving.
             _image.style.width = _worldSize.x; _image.style.height = _worldSize.y; if (_map) _image.style.backgroundImage = new StyleBackground(_map);
@@ -75,6 +75,15 @@ namespace Idukki.UI
                 string Key(UnityEngine.InputSystem.InputAction action) => Controls.GameControls.KeyName(System.Linq.Enumerable.First(controls.Rebindable, e => e.Action == action), false);
                 string getIn = Key(controls.EnterExit) + "   Get in", speak = Key(controls.Talk) + "   Talk";
                 _prompt.text = offer >= 4 ? Key(controls.EnterExit) + "   Push it back onto its wheels" : offer == 3 ? getIn + "          " + speak : offer == 2 ? speak : getIn;
+            }
+            // At home: sleep, buy; and what came of it.
+            if (_player && !_home) _home = _player.GetComponent<HomeLife>();
+            if (_home)
+            {
+                if (_home.Offer != _homeOffer && offer == 0) { _homeOffer = _home.Offer; _prompt.style.display = _homeOffer.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None; var c = Controls.GameControls.Instance; _prompt.text = Controls.GameControls.KeyName(System.Linq.Enumerable.First(c.Rebindable, e => e.Action == c.Talk), false) + "   " + _homeOffer; }
+                if (offer != 0) _homeOffer = null;
+                if (_home.Notice != _notice.text) { _notice.text = _home.Notice; _notice.style.display = _home.Notice.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None; }
+                _sleep.style.opacity = _home.Dark; _sleep.style.display = _home.Dark > 0f ? DisplayStyle.Flex : DisplayStyle.None;
             }
             // What somebody has just said: their words, and what they mean.
             string said = _talk && _talk.Speaking ? _talk.Said : "";

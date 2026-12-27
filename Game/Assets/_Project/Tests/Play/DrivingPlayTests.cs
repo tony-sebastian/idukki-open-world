@@ -42,11 +42,18 @@ namespace Idukki.Tests.Play
 #if UNITY_EDITOR
                 InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
 #endif
+                Idukki.Core.SaveGame.FilePath = System.IO.Path.Combine(Application.temporaryCachePath, "test-save.json"); System.IO.File.Delete(Idukki.Core.SaveGame.FilePath);      // never the player's own game
                 yield return SceneManager.LoadSceneAsync(0, LoadSceneMode.Single);
             }
             Time.captureFramerate = FramesPerSecond;
             _keys = Keyboard.current ?? InputSystem.AddDevice<Keyboard>();
-            _health = Object.FindFirstObjectByType<PlayerHealth>(); _player = Object.FindFirstObjectByType<PlayerSession>(); if (!_loaded) _jeep = _player.Vehicle; _vehicle = _jeep; _menu = Object.FindFirstObjectByType<PauseMenu>();
+            _health = Object.FindFirstObjectByType<PlayerHealth>(); _player = Object.FindFirstObjectByType<PlayerSession>(); if (!_loaded)
+            {
+                yield return null; _jeep = Object.FindObjectsByType<VehicleController>(FindObjectsSortMode.None).First(v => v.name.Contains("Jeep")); Transform road = GameObject.Find("Road Start").transform;
+                yield return HeComesOutOfHisHouse(); _player.GetInto(_jeep); _jeep.Teleport(road.position, road.rotation);
+            }
+            Idukki.World.Traffic.Instance.On = false;                // only its own test has other people on the road
+            _vehicle = _jeep; _menu = Object.FindFirstObjectByType<PauseMenu>();
             Assert.IsNotNull(_vehicle, "vehicle"); Assert.IsNotNull(_health, "player health"); Assert.IsNotNull(_menu, "pause menu"); Assert.IsNotNull(_player, "player");
             Camera view = Camera.main; if (view) { view.cullingMask = 0; view.clearFlags = CameraClearFlags.SolidColor; }
 
@@ -84,6 +91,57 @@ namespace Idukki.Tests.Play
         static IEnumerator Frame() { int before = _inputUpdates; yield return null; if (_inputUpdates == before) InputSystem.Update(); }
         static IEnumerator Seconds(float seconds) { for (int i = 0; i < Mathf.CeilToInt(seconds * FramesPerSecond); i++) yield return Frame(); }
         IEnumerator Tap(Key key) { Hold(key); yield return Frame(); yield return Frame(); Hold(); yield return Frame(); yield return Frame(); }
+
+        static string _start = "not run";
+
+        // Only possible once, before anything else has happened: what a player sees when the game starts. Judged by the test below.
+        IEnumerator HeComesOutOfHisHouse()
+        {
+            var house = Idukki.World.House.All.First(h => h.Price == 0); var walker = _player.GetComponent<PlayerWalker>(); _start = ""; float open = 0f;
+            if (_player.Current != PlayerSession.Mode.OnFoot) _start += "he does not start on foot; "; if (Vector3.Distance(_player.transform.position, house.Inside.position) > 0.6f) _start += "he does not start inside his door; ";
+            for (int i = 0; i < 6 * FramesPerSecond && walker.WalkingByHimself; i++) { yield return Frame(); open = Mathf.Max(open, house.DoorOpen); }
+            Vector3 left = _player.transform.position - house.Outside.position; if (new Vector2(left.x, left.z).magnitude > 0.5f || Mathf.Abs(left.y) > 0.3f) _start += $"he ends up {left} from the veranda; "; if (open < 0.95f) _start += $"the door opened only {open:0.00}; ";
+            float jeep = Vector3.Distance(_jeep.transform.position, _player.transform.position); if (jeep > 14f) _start += $"his jeep is {jeep:0} m away; "; if (_jeep.transform.up.y < 0.97f) _start += "his jeep does not stand level; ";
+            // Down the steps and out through the gateway on foot, then back.
+            walker.WalkTo(house.transform.TransformPoint(new Vector3(-1.7f, 0f, 7.5f))); while (walker.WalkingByHimself) yield return Frame(); walker.WalkTo(house.transform.TransformPoint(new Vector3(0f, 0f, 10.5f))); while (walker.WalkingByHimself) yield return Frame();
+            Vector3 yard = house.transform.InverseTransformPoint(_player.transform.position); if (yard.z < 9.5f || Mathf.Abs(yard.y) > 0.35f) _start += $"he cannot walk down into the yard, he is at {yard}; ";
+        }
+
+        [UnityTest, Timeout(600000)] public IEnumerator OtherVehiclesDriveAboutKeepLeftAndDoNotCrash()
+        {
+            Transform yard = Idukki.World.House.All.First(h => h.Price == 0).Parking; _vehicle.Teleport(yard.position, yard.rotation); var traffic = Idukki.World.Traffic.Instance; traffic.On = true; yield return Seconds(8f); Assert.GreaterOrEqual(traffic.Vehicles.Count, 5, "vehicles on the road");
+            var gone = new Dictionary<TrafficDriver, float>(); var was = new Dictionary<TrafficDriver, Vector3>(); float worst = 0f; int samples = 0, off = 0, over = 0, stuck = 0; string log = "";
+            for (int i = 0; i < 60 * FramesPerSecond; i++)
+            {
+                yield return Frame(); if (i % 10 != 0) continue;
+                foreach (TrafficDriver t in traffic.Vehicles)
+                {
+                    if (!t) continue; Vector3 at = t.transform.position; if (was.TryGetValue(t, out Vector3 before) && Vector3.Distance(at, before) < 8f) gone[t] = gone.GetValueOrDefault(t) + Vector3.Distance(at, before); was[t] = at;
+                    samples++; worst = Mathf.Max(worst, t.OffLine); if (t.OffLine > 1.4f) { off++; if (log.Length < 1500) log += $"{t.name} {t.OffLine:0.0} m off at {at:0.0}, {t.GetComponent<VehicleController>().SpeedKmh:0} km/h; "; } if (t.transform.up.y < 0.6f) over++; if (t.StuckFor > 15f) { stuck++; if (log.Length < 1500 && i % 100 == 0) log += $"{t.name} stuck at {at:0}; "; }
+                }
+            }
+            traffic.On = false; string told = $"{samples} looks, worst {worst:0.0} m off its line, {off} off, {over} overturned, {stuck} stuck; {log}"; Debug.Log("TRAFFIC " + told + string.Join(" ", gone.Values.Select(g => g.ToString("0"))));
+            Assert.Greater(gone.Values.Average(), 200f, "they get about: metres in a minute, on average. " + told); Assert.Less(over / (float)samples, 0.01f, told); Assert.Less(off / (float)samples, 0.08f, told);        // the line is measured straight on where a corner is cut, so a sharp turn counts as off for a moment Assert.Less(stuck / (float)samples, 0.1f, told);
+        }
+
+        [UnityTest] public IEnumerator TheGameStartsWithHimComingOutOfHisHouse() { yield return null; Assert.IsEmpty(_start); }
+
+        [UnityTest] public IEnumerator HeDrivesOutOfTheYardOntoTheRoad()
+        {
+            var house = Idukki.World.House.All.First(h => h.Price == 0); _vehicle.Teleport(house.Parking.position, house.Parking.rotation); yield return Seconds(1f); Hold(Key.W); for (int i = 0; i < 6 * FramesPerSecond && house.transform.InverseTransformPoint(_vehicle.transform.position).z < 14.5f; i++) yield return Frame(); Hold(Key.Space); yield return Seconds(1.5f); Hold();
+            Vector3 at = house.transform.InverseTransformPoint(_vehicle.transform.position); Assert.Greater(at.z, 12.5f, "through the gateway"); Assert.Greater(_vehicle.transform.up.y, 0.9f, "upright"); Assert.AreEqual(PlayerHealth.Max, _health.Current, 0.5f, "without hitting anything");
+        }
+
+        [UnityTest] public IEnumerator HeSleepsAndSavesAtHomeAndBuysTheHouseByTheClub()
+        {
+            yield return OnFoot(); var walker = _player.GetComponent<PlayerWalker>(); var life = _player.GetComponent<HomeLife>(); var home = Idukki.World.House.All.First(h => h.Price == 0);
+            _health.Damage(30f); walker.Teleport(home.Bed.position, 90f); yield return Seconds(0.4f); Assert.AreEqual("Sleep and save", life.Offer); yield return Tap(Key.E); yield return Seconds(4f);
+            Assert.AreEqual(PlayerHealth.Max, _health.Current, 0.01f, "rested"); Assert.IsTrue(System.IO.File.Exists(Idukki.Core.SaveGame.FilePath), "the game is saved"); Assert.AreEqual(0f, life.Dark, 0.01f, "awake again");
+            var sale = Idukki.World.House.All.First(h => h.Price > 0); Assert.IsFalse(sale.Owned); walker.Teleport(sale.Outside.position, 0f); yield return Seconds(0.6f); Assert.Less(sale.DoorOpen, 0.01f, "another man's door stays shut"); StringAssert.Contains("Buy", life.Offer);
+            int had = Idukki.Core.SaveGame.Current.Money; yield return Tap(Key.E); Assert.IsTrue(sale.Owned, "bought"); Assert.AreEqual(had - sale.Price, Idukki.Core.SaveGame.Current.Money); yield return Seconds(1f); Assert.Greater(sale.DoorOpen, 0.9f, "and now it opens for him");
+            string path = Idukki.Core.SaveGame.FilePath; Idukki.Core.SaveGame.FilePath = path; Assert.IsTrue(sale.Owned, "still his after loading the game again"); Assert.AreEqual(home.Name, Idukki.Core.SaveGame.Current.Home);
+            System.IO.File.Delete(path); Idukki.Core.SaveGame.FilePath = path; walker.Teleport(_startPosition + Vector3.up * 0.3f, 0f); yield return Seconds(0.3f);
+        }
 
         [UnityTest] public IEnumerator TheJeepRestsOnItsWheels()
         {
@@ -169,7 +227,8 @@ namespace Idukki.Tests.Play
             yield return Seconds(7f); float covered = Vector3.Distance(was, walker.transform.position);
             Assert.That(covered, Is.InRange(3f, 12f), "he walks his beat at a walking pace"); Assert.IsFalse(walker.Attending, "and takes no notice of somebody nine metres off");
             // Walk up to the auto driver: he turns, the HUD offers to talk, and he answers.
-            Vector3 front = driver.transform.position + driver.transform.right * 1.6f; feet.Teleport(front + Vector3.up * 0.1f, Quaternion.LookRotation(driver.transform.position - front).eulerAngles.y);
+            Vector3 front = driver.transform.position - driver.transform.right * 1.6f;        // ahead of the auto, not inside it
+            feet.Teleport(front + Vector3.up * 0.1f, Quaternion.LookRotation(driver.transform.position - front).eulerAngles.y);
             yield return Seconds(2f); Assert.IsTrue(driver.Attending, "he notices the player");
             Vector3 toPlayer = (_player.transform.position - driver.transform.position); toPlayer.y = 0f; Assert.Greater(Vector3.Dot(driver.transform.forward, toPlayer.normalized), 0.8f, "and turns to face him");
             Assert.AreSame(driver, talk.Near, "the player can speak to him"); var hud = Object.FindFirstObjectByType<Hud>(); StringAssert.Contains("Talk", hud.Root.Q<UnityEngine.UIElements.Label>("prompt").text);
@@ -184,17 +243,19 @@ namespace Idukki.Tests.Play
             var sky = Idukki.Nature.BirdLife.Instance; var song = Object.FindFirstObjectByType<Idukki.Audio.NatureSound>(); Assert.IsNotNull(sky, "bird life"); Assert.IsNotNull(song, "bird song");
             yield return Seconds(20f);
             Assert.GreaterOrEqual(sky.InTheAir, 3, "kites circling and at least one party crossing"); Assert.GreaterOrEqual(song.CallsStarted, 1, "birds have called"); Assert.IsNotEmpty(song.LastBird);
-            Transform flapper = null; Quaternion before = Quaternion.identity; Vector3 was = Vector3.zero; bool soaring = false;
+            Transform flapper = null; Vector3 was = Vector3.zero; bool soaring = false;
             foreach ((string kind, Transform body, Transform left, Transform right) in sky.Birds())
             {
                 Assert.Greater(body.position.y - Idukki.Nature.BirdLife.Ground(body.position), 5f, kind + " is clear of the ground");
                 Assert.Less(Vector3.Distance(body.position, _vehicle.transform.position), 450f, kind + " is within sight");
                 Assert.AreEqual(Quaternion.Angle(Quaternion.identity, left.localRotation), Quaternion.Angle(Quaternion.identity, right.localRotation), 0.5f, kind + ": both wings do the same");
-                if (kind.Contains("kite") || kind.Contains("eagle")) soaring = true; else if (!flapper) { flapper = right; before = right.localRotation; was = body.position; }
+                if (kind.Contains("kite") || kind.Contains("eagle")) soaring = true; else if (!flapper) { flapper = right; was = body.position; }
             }
             Assert.IsTrue(soaring, "a kite or an eagle is up"); Assert.IsNotNull(flapper, "a party of smaller birds is crossing");
-            float moved = 0f; for (int i = 0; i < 12 && flapper; i++) { yield return Frame(); moved = Mathf.Max(moved, Quaternion.Angle(before, flapper.localRotation)); }
-            Assert.Greater(moved, 8f, "its wings beat"); if (flapper) Assert.Greater(Vector3.Distance(was, flapper.parent.position), 1f, "and it flies");
+            // Some kinds glide between bursts of wing-beats, so any of the small birds will do, and there is time for a glide to end.
+            var folded = new Dictionary<Transform, Quaternion>(); foreach ((string kind, Transform _, Transform _, Transform right) in sky.Birds()) if (!kind.Contains("kite") && !kind.Contains("eagle")) folded[right] = right.localRotation;
+            float beat = 0f, flown = 0f; for (int i = 0; i < 400 && beat <= 8f; i++) { yield return Frame(); foreach (KeyValuePair<Transform, Quaternion> wing in folded) if (wing.Key) beat = Mathf.Max(beat, Quaternion.Angle(wing.Value, wing.Key.localRotation)); if (flapper) flown = Mathf.Max(flown, Vector3.Distance(was, flapper.parent.position)); }
+            Assert.Greater(beat, 8f, "their wings beat"); yield return Seconds(0.5f); if (flapper) flown = Mathf.Max(flown, Vector3.Distance(was, flapper.parent.position)); Assert.Greater(flown, 1f, "and they fly");
         }
 
         [UnityTest] public IEnumerator ThePlayerCanTakeAnAutoRickshaw()
@@ -312,6 +373,8 @@ namespace Idukki.Tests.Play
         {
             yield return OnFoot(); VehicleController auto = _auto; Assert.IsNotNull(auto, "an auto");
             foreach (VehicleController vehicle in new[] { _vehicle, auto })
+            {
+                if (vehicle == auto) { Transform yard = Idukki.World.House.All.First(h => h.Price == 0).Parking; _vehicle.Teleport(yard.position, yard.rotation); }        // out of the way
                 foreach (float lean in new[] { 90f, -90f, 180f })
                 {
                     vehicle.gameObject.SetActive(true); vehicle.Teleport(_startPosition + Vector3.up * 1.6f, _startRotation * Quaternion.Euler(0f, 0f, lean)); yield return Seconds(2.5f); string what = $"{vehicle.Spec.Name} rolled {lean:0} degrees";
@@ -321,6 +384,7 @@ namespace Idukki.Tests.Play
                     yield return Seconds(5f); Assert.IsFalse(_player.Righting, what + ": done"); Assert.Greater(vehicle.transform.up.y, 0.9f, what + ": it stands on its wheels"); Assert.AreEqual(PlayerSession.Mode.OnFoot, _player.Current);
                     Assert.Less(Vector3.Distance(vehicle.transform.position, _player.transform.position), 5f, what + ": and is beside him"); vehicle.Teleport(_startPosition + Vector3.up * 0.3f + _startRotation * Vector3.forward * (vehicle == auto ? 14f : 0f), _startRotation); yield return Seconds(1f);
                 }
+            }
         }
 
         [UnityTest, Timeout(900000)] public IEnumerator JeepAndAutoClimbTheSteepestRoadsOfTheMapFromAStandstillInFirst()

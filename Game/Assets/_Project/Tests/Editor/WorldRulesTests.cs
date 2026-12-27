@@ -131,9 +131,9 @@ namespace Idukki.Tests
             }
         }
 
-        [Test] public void TheJeepStartsOnARoad()
+        [Test] public void TheTestStretchIsOnARoad()
         {
-            Transform jeep = Object.FindFirstObjectByType<Idukki.Player.PlayerSession>().Vehicle.transform; Transform roads = GameObject.Find("Roads").transform;
+            Transform jeep = GameObject.Find("Road Start").transform; Transform roads = GameObject.Find("Roads").transform;
             Physics.SyncTransforms();
             RaycastHit[] hits = Physics.RaycastAll(jeep.position + Vector3.up * 5f, Vector3.down, 30f);
             Assert.IsTrue(hits.Any(h => h.collider.transform.IsChildOf(roads)), "There is no road under the jeep's starting point.");

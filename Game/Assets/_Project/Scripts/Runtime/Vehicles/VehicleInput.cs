@@ -17,17 +17,22 @@ namespace Idukki.Vehicles
         public float Steer => enabled ? _steer : 0f;
         public bool Handbrake => !enabled || _handbrake;
         public bool HornHeld => enabled && _horn;
-        public bool ToggleViewPressedThisFrame => enabled && _controls.ChangeView.WasPressedThisFrame();
+        /// <summary>True while somebody other than the player drives: the player's keys do nothing here, and <see cref="Drive"/> sets the pedals.</summary>
+        public bool Autopilot { get; set; }
+        public void Drive(float throttle, float steer, bool handbrake, bool horn) { _throttle = throttle; _steer = steer; _handbrake = handbrake; _horn = horn; }
+
+        public bool ToggleViewPressedThisFrame => enabled && !Autopilot && _controls.ChangeView.WasPressedThisFrame();
         /// <summary>Mouse movement this frame, in pixels (x right, y up). Already a per-frame amount: never multiply by delta time.</summary>
-        public Vector2 MouseLook => enabled ? _controls.MouseLook.ReadValue<Vector2>() : Vector2.zero;
+        public Vector2 MouseLook => enabled && !Autopilot ? _controls.MouseLook.ReadValue<Vector2>() : Vector2.zero;
         /// <summary>Right stick, -1..1 per axis. A rate: multiply by delta time.</summary>
-        public Vector2 StickLook => enabled ? _controls.StickLook.ReadValue<Vector2>() : Vector2.zero;
-        public bool ResetPressedThisFrame => enabled && _controls.Recover.WasPressedThisFrame();
+        public Vector2 StickLook => enabled && !Autopilot ? _controls.StickLook.ReadValue<Vector2>() : Vector2.zero;
+        public bool ResetPressedThisFrame => enabled && !Autopilot && _controls.Recover.WasPressedThisFrame();
 
         void Awake() => _controls = GameControls.Instance;
 
         void Update()
         {
+            if (Autopilot) return;
             _throttle = _controls.Throttle.ReadValue<float>(); _steer = _controls.Steer.ReadValue<float>();
             _handbrake = _controls.Handbrake.IsPressed(); _horn = _controls.Horn.IsPressed();
         }

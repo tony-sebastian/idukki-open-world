@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Collections.Generic;
 using Idukki.Audio;
 using Idukki.Cameras;
@@ -20,11 +21,14 @@ namespace Idukki.Editor.World
     public static class ScenePopulator
     {
         const string Gen = WorldBuild.Gen;
+        public const string RoadStart = "Road Start";
 
         public static void PlaceBuildingsAndNames(WorldBuild build)
         {
             Transform buildings = new GameObject("Buildings (procedural placement)").transform;
-            foreach (BuildingFactory.Site site in build.Sites) BuildingFactory.Create(site, buildings);
+            foreach (BuildingFactory.Site site in build.Sites) if (!site.Home.HasValue) BuildingFactory.Create(site, buildings);
+            Transform homes = new GameObject("Homes").transform;
+            foreach (BuildingFactory.Site site in build.Sites) if (site.Home.HasValue) HomeFactory.Create(site, homes, Gen);
 
             Transform places = new GameObject("Places").transform;
             foreach (Place place in build.Data.places)
@@ -45,7 +49,11 @@ namespace Idukki.Editor.World
         {
             (Vector3 start, Vector3 direction) = FindStart(build.Roads, build.Hamlet);
             var jeep = (GameObject)PrefabUtility.InstantiatePrefab(VehicleFactory.CreateJeep(Gen));
-            jeep.transform.SetPositionAndRotation(start + Vector3.up * 0.75f, Quaternion.LookRotation(direction, Vector3.up));
+            // The stretch of road by the hamlet that the standard pictures and the driving tests use; his jeep stands in the yard of his house.
+            new GameObject(RoadStart).transform.SetPositionAndRotation(start + Vector3.up * 0.75f, Quaternion.LookRotation(direction, Vector3.up));
+            House home = Object.FindObjectsByType<House>(FindObjectsSortMode.None).FirstOrDefault(h => h.Price == 0);
+            if (home) jeep.transform.SetPositionAndRotation(home.Parking.position, home.Parking.rotation);
+            else jeep.transform.SetPositionAndRotation(start + Vector3.up * 0.75f, Quaternion.LookRotation(direction, Vector3.up));
             AutoStands.Create(build, start, direction);
 
             GameObject camera = CreateCamera(jeep.transform);
@@ -58,10 +66,12 @@ namespace Idukki.Editor.World
 
             // Everybody else, and the means of speaking to them.
             PeopleFactory.Populate(Gen, human, gait.Walk, build.Sites);
+            TrafficFactory.Create(build, Gen, human);
             session.gameObject.AddComponent<Talk>();
+            session.gameObject.AddComponent<HomeLife>();
             CreateScreens(build, session, map);
             CreateSoundAndBirds();
-            return start;
+            return home ? home.Outside.position : start;
         }
 
         /// <summary>Start on the widest road, a short walk from the hamlet centre, facing it.</summary>
@@ -75,8 +85,9 @@ namespace Idukki.Editor.World
                 {
                     if (!road.Inside[i] || road.Way.bridge) continue;
                     float distance = Vector2.Distance(road.P[i], hamlet);
-                    float score = Mathf.Abs(distance - WalkFromHamlet) - road.Way.width * 60f;
-                    if (score >= best) continue;
+                    float score = Mathf.Abs(distance - WalkFromHamlet) - road.Way.width * 60f + Mathf.Abs(road.H[i + 3] - road.H[i - 3]) / Mathf.Max(1f, Vector2.Distance(road.P[i + 3], road.P[i - 3])) * 900f;       // on the level, if there is any
+                    if (score >= best + 60f) continue;
+                    score += Wander(road, i, hamlet) * 25f; if (score >= best) continue;
                     best = score;
                     position = new Vector3(road.P[i].x, road.H[i], road.P[i].y);
                     Vector2 along = (road.P[i + 2] - road.P[i - 2]).normalized;
@@ -84,6 +95,18 @@ namespace Idukki.Editor.World
                     direction = new Vector3(along.x, 0, along.y);
                 }
             return (position, direction);
+        }
+
+        /// <summary>How far, in metres, the road strays sideways from a straight line in the 80 m ahead: the tests drive it with the wheel straight.</summary>
+        static float Wander(Run road, int from, Vector2 towards)
+        {
+            Vector2 along = (road.P[from + 2] - road.P[from - 2]).normalized; int step = Vector2.Dot(along, towards - road.P[from]) < 0 ? -1 : 1; along *= step; float most = 0f, gone = 0f;
+            for (int i = from; gone < 80f; i += step)
+            {
+                if (i + step < 1 || i + step >= road.Count - 1) return 12f;
+                gone += Vector2.Distance(road.P[i], road.P[i + step]); Vector2 off = road.P[i + step] - road.P[from]; most = Mathf.Max(most, Mathf.Abs(along.x * off.y - along.y * off.x));
+            }
+            return Mathf.Min(12f, most);
         }
 
         static GameObject CreateCamera(Transform jeep)
