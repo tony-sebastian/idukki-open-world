@@ -28,9 +28,11 @@ namespace Idukki.Player
 
         void Awake() { _player = GetComponent<PlayerSession>(); _walker = GetComponent<PlayerWalker>(); _health = GetComponent<PlayerHealth>(); _controls = GameControls.Instance; }
 
-        void Start()
+        IEnumerator Start()
         {
-            House home = Home(); if (!home) return; _own = _player.FirstVehicle; if (_own && _own.TryGetComponent(out VehicleDamage damage)) damage.KeepWhenCleared = true;
+            House first = Home(); if (first) _player.StandAt(first.Inside.position, first.Inside.eulerAngles.y);           // so that the right square of the world is loaded
+            yield return null; while (WorldStreamer.Instance && !WorldStreamer.Instance.Ready) yield return null;
+            House home = Home(); if (!home) yield break; _own = _player.FirstVehicle; if (_own && _own.TryGetComponent(out VehicleDamage damage)) damage.KeepWhenCleared = true;
             _health.Set(SaveGame.Current.Health); ComeOutOf(home);
         }
 

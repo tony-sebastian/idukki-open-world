@@ -23,7 +23,7 @@ namespace Idukki.Tests
         {
             if (_now != null) yield break;
             Assert.IsNotEmpty(EditorBuildSettings.scenes, "No scene in the build list: import the world first.");
-            EditorSceneManager.OpenScene(EditorBuildSettings.scenes[0].path);
+            Idukki.Editor.World.WorldScenes.OpenStart();
             for (int i = 0; i < 8; i++) { EditorApplication.QueuePlayerLoopUpdate(); yield return null; }       // let terrain and textures arrive
             _now = new Dictionary<string, PictureStats>(); Directory.CreateDirectory(PreviewCapture.PreviewFolder);
             foreach ((string name, Texture2D picture) in PreviewCapture.RenderStandardViews(PreviewCapture.CheckWidth, PreviewCapture.CheckHeight, PreviewCapture.CheckedViews))

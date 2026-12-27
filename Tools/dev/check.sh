@@ -1,6 +1,7 @@
 #!/bin/bash
 # The whole check for a change, in the order that matters: import the world, edit tests, play tests.
-# Run from anywhere:  Tools/dev/check.sh [noimport] [edit|play] [filter]
+# Run from anywhere:  Tools/dev/check.sh [noimport|whole] [edit|play] [filter]
+#   whole      import every square of the world (what GitHub does), not only the nine round Perinjamkutty
 #   noimport   keep the scene as it is (nothing in the importer, world data or art changed)
 #   edit|play  run only that kind of test
 #   filter     a test name or class for -testFilter, e.g. Idukki.Tests.WorldRulesTests.NoGroundShowsThroughARoad
@@ -14,12 +15,12 @@ cd "$(git -C "$(dirname "$0")" rev-parse --show-toplevel)" || exit 2
 U=${UNITY:-/opt/unity/Editor/Unity}; OUT=${OUT:-/tmp/idukki-check}; mkdir -p "${OUT:?}"; S="${OUT:?}/summary.txt"
 rm -f "${OUT:?}/summary.txt" "${OUT:?}/edit.xml" "${OUT:?}/play.xml"
 export LIBGL_ALWAYS_SOFTWARE=1
-import=1; kinds="edit play"; filter=""
-for arg in "$@"; do case "$arg" in noimport) import=0;; edit) kinds="edit";; play) kinds="play";; *) filter="$arg";; esac; done
+import=1; importer=Idukki.Editor.World.WorldImporter.ImportNear; kinds="edit play"; filter=""
+for arg in "$@"; do case "$arg" in noimport) import=0;; whole) importer=Idukki.Editor.World.WorldImporter.ImportWorld;; edit) kinds="edit";; play) kinds="play";; *) filter="$arg";; esac; done
 while pgrep -x "Unity|IdukkiOpenWorld.*" >/dev/null; do sleep 5; done
 unity() { timeout "$1" xvfb-run -a -s "-screen 0 1280x720x24" "$U" -batchmode -force-glcore -projectPath Game "${@:2}" >/dev/null 2>&1; }
 if [ $import = 1 ]; then
-  unity 1700 -executeMethod Idukki.Editor.World.WorldImporter.ImportPerinjamkutty -logFile "$OUT/import.log"
+  unity ${IMPORT_LIMIT:-7200} -executeMethod "$importer" -logFile "$OUT/import.log"
   grep -E "error CS|IDUKKI_(FAIL|IMPORT_OK|WARN|JUNCTIONS|ROAD_GROUND|FINGERPRINT)" "$OUT/import.log" | cut -c1-220 | sort -u | head -8 >> "$S"
   grep -q IDUKKI_IMPORT_OK "$OUT/import.log" || { echo "import failed: read $OUT/import.log" >> "$S"; echo DONE >> "$S"; exit 1; }
 fi

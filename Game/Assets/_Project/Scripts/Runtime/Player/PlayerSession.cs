@@ -67,6 +67,8 @@ namespace Idukki.Player
         {
             if (vehicle == _vehicle) return;
             if (_vehicle) { _vehicle.Repositioned -= _health.ForgetMotion; if (_vehicleInput) _vehicleInput.enabled = false; }
+            // A vehicle that stood in a square of the world goes with him when he leaves it.
+            if (vehicle && vehicle.gameObject.scene != gameObject.scene && Application.isPlaying) { vehicle.transform.SetParent(null, true); UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(vehicle.gameObject, gameObject.scene); }
             _vehicle = vehicle; _vehicleBody = vehicle ? vehicle.GetComponent<Rigidbody>() : null; _vehicleInput = vehicle ? vehicle.GetComponent<VehicleInput>() : null; _cabin = vehicle ? vehicle.GetComponent<VehicleCabin>() : null;
             if (vehicle) { vehicle.Repositioned += _health.ForgetMotion; if (_followCamera) _followCamera.SetTarget(vehicle.transform); }
         }

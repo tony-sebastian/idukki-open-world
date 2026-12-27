@@ -5,9 +5,9 @@ For whoever picks this project up next, person or agent. Read this after `CLAUDE
 Keep it true: when a task here is done, move it to `CHANGELOG.md` and delete it from this page.
 
 ## Where things stand
-- `main` builds on GitHub: the world is imported, 91 edit tests and 17 play tests run, and only then is the Windows game
+- `main` builds on GitHub: the world is imported, the edit and play tests run, and only then is the Windows game
   built. A failed test means no game.
-- Playable: the Perinjamkutty area (3.2 km x 2.9 km) on real elevation, roads with junctions and bridges, a jeep and
+- Playable: 16.4 km x 24.6 km (Kattappana, Nedumkandam, Erattayar, Panickankudy and all between) loaded in squares, on real elevation, roads with junctions and bridges, a jeep and
   auto rickshaws to drive, walking, people to talk to, birds, a settings menu with graphics levels and key mapping.
 - Never done: a run on a real PC with someone watching the frame rate, and Claude hearing any sound (the owner listens and marks it). This
   workspace has no graphics card and no sound card. Treat every number about speed or loudness as unproven.
@@ -27,8 +27,6 @@ Each has a check that says when it is done. Do one at a time.
 1. **Numbers on the dials** of the jeep and the auto (0 to 120 and 0 to 80 km/h), readable from the driver's seat.
    *Done when:* a play test reads the needle against the vehicle's speed at three speeds, and `player_driver.png` and
    `player_auto_driver.png` show the numbers.
-2. **Place names on the minimap and a full-screen map** (key `M`). *Done when:* a play test opens the map, finds the
-   label "Perinjamkutty" and closes it, and the key appears under Settings > Controls.
 3. **Layers for physics.** Vehicles, people and scenery each on their own layer; every raycast passes a mask instead of
    `~0`. *Done when:* no `~0` is left in `Scripts/Runtime` and all tests pass.
 4. **The last road steps** (two places, listed with their numbers in `docs/BACKLOG.md` 10b; the step test prints them as

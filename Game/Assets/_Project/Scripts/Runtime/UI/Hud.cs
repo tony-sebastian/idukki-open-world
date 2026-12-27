@@ -27,7 +27,7 @@ namespace Idukki.UI
         public Texture2D Map => _map;
 
         VisualElement _hud, _rotor, _zoom, _image, _arrow, _healthBar, _healthFill, _revs, _revsFill, _hurt, _down, _dash; Label _north, _place, _speed, _gear, _prompt, _said, _means; VisualElement _subtitle; People.Talk _talk; int _offered; string _saidShown = ""; bool _promptShown;
-        RouteLine _way; VisualElement _goal; int _wayShown = -1; HomeLife _home; string _homeOffer; Label _notice; VisualElement _sleep; WorldPlace[] _places; Texture2D _vignette; float _metres = NearMetres, _flash, _nextPlace; int _shownSpeed = -1, _shownGear = int.MinValue; string _nearest = "";
+        readonly System.Collections.Generic.List<VisualElement> _pieces = new System.Collections.Generic.List<VisualElement>(); int _tilesShown = -1; RouteLine _way; VisualElement _goal; int _wayShown = -1; HomeLife _home; string _homeOffer; Label _notice; VisualElement _sleep; WorldPlace[] _places; Texture2D _vignette; float _metres = NearMetres, _flash, _nextPlace; int _shownSpeed = -1, _shownGear = int.MinValue; string _nearest = "";
 
         public void Configure(PlayerSession player, PlayerHealth health, Texture2D map, Vector2 worldSize, float seaLevel)
         {
@@ -42,6 +42,7 @@ namespace Idukki.UI
             _healthFill = Root.Q("health-fill"); _healthBar = _healthFill.parent; _revsFill = Root.Q("revs-fill"); _revs = _revsFill.parent; _hurt = Root.Q("hurt"); _down = Root.Q("down"); _dash = Root.Q("dash");
             _notice = Root.Q<Label>("notice"); _sleep = Root.Q("sleep"); _north = Root.Q<Label>("north"); _place = Root.Q<Label>("place"); _speed = Root.Q<Label>("speed"); _gear = Root.Q<Label>("gear"); _prompt = Root.Q<Label>("prompt"); _subtitle = Root.Q<VisualElement>("subtitle"); _said = Root.Q<Label>("said"); _means = Root.Q<Label>("means");
 
+            if (WorldStreamer.Instance) MapProjection.Corner = WorldStreamer.Instance.Corner;
             // The map is laid out at one pixel per metre and scaled by the zoom element, so nothing is laid out again while driving.
             _image.style.width = _worldSize.x; _image.style.height = _worldSize.y; if (_map) _image.style.backgroundImage = new StyleBackground(_map);
             _places = FindObjectsByType<WorldPlace>(FindObjectsSortMode.None);
@@ -90,6 +91,16 @@ namespace Idukki.UI
             string said = _talk && _talk.Speaking ? _talk.Said : "";
             if (said != _saidShown) { _saidShown = said; _subtitle.style.display = said.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None; _said.text = said; _means.text = _talk ? _talk.Means : ""; }
 
+            // Each square that is loaded lays its own, finer piece of map over the sheet.
+            if (_tilesShown != WorldTile.Version)
+            {
+                _tilesShown = WorldTile.Version; foreach (VisualElement old in _pieces) old.RemoveFromHierarchy(); _pieces.Clear();
+                foreach (WorldTile tile in WorldTile.Loaded)
+                {
+                    if (!tile.Map) continue; Vector2 top = MapProjection.ToMap(new Vector3(tile.Corner.x, 0f, tile.Corner.y + tile.Size), _worldSize); var piece = new VisualElement { pickingMode = PickingMode.Ignore }; piece.style.position = Position.Absolute; piece.style.left = top.x; piece.style.top = top.y; piece.style.width = tile.Size; piece.style.height = tile.Size;
+                    piece.style.backgroundImage = new StyleBackground(tile.Map); _image.Insert(0, piece); _pieces.Add(piece);
+                }
+            }
             // Minimap: the view's heading is up; the arrow shows which way the vehicle points within it.
             float viewHeading = MapProjection.Heading(cam.transform.forward), heading = MapProjection.Heading(subject.forward);
             _metres = Mathf.Lerp(_metres, Mathf.Lerp(NearMetres, FarMetres, Mathf.Clamp01(kmh / FarAtKmh)), 1f - Mathf.Exp(-1.5f * dt));

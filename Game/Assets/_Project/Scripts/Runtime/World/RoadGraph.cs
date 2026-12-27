@@ -9,10 +9,11 @@ namespace Idukki.World
     /// </summary>
     public sealed class RoadGraph : MonoBehaviour
     {
-        [SerializeField] Vector3[] _points = new Vector3[0];
-        [SerializeField] float[] _half = new float[0];      // half the road's width at each point
-        [SerializeField] int[] _road = new int[0];          // which road each point belongs to: neighbours in the list on the same road lead on to each other
-        [SerializeField] int[] _links = new int[0];         // pairs of points of different roads that meet at a junction
+        const float Cell = 64f;
+        [SerializeField] TextAsset _file;                   // see Pack
+
+        Vector3[] _points = new Vector3[0]; float[] _half = new float[0]; int[] _road = new int[0], _links = new int[0];        // half the road's width at each point; which road it belongs to; pairs of points of different roads that meet
+        readonly Dictionary<(int, int), List<int>> _grid = new Dictionary<(int, int), List<int>>();
 
         Dictionary<int, List<int>> _across;
 
@@ -21,9 +22,35 @@ namespace Idukki.World
         public Vector3 Point(int i) => _points[i];
         public float HalfWidth(int i) => _half[i];
 
-        public void Configure(Vector3[] points, float[] half, int[] road, int[] links) { _points = points; _half = half; _road = road; _links = links; }
+        public void Configure(TextAsset file) => _file = file;
 
-        void Awake() => Instance = this;
+        /// <summary>The roads as bytes: hundreds of thousands of points are far smaller and quicker to load so than in a scene.</summary>
+        public static byte[] Pack(Vector3[] points, float[] half, int[] road, int[] links)
+        {
+            var stream = new System.IO.MemoryStream(); using var w = new System.IO.BinaryWriter(stream); w.Write(points.Length); w.Write(links.Length);
+            for (int i = 0; i < points.Length; i++) { w.Write(points[i].x); w.Write(points[i].y); w.Write(points[i].z); w.Write(half[i]); w.Write(road[i]); }
+            foreach (int l in links) w.Write(l); w.Flush(); return stream.ToArray();
+        }
+
+        void Awake() { Instance = this; Read(); }
+
+        /// <summary>Reads the roads if they have not been yet (the game does it when the scene starts).</summary>
+        public void Read()
+        {
+            if (!_file || _points.Length > 0) return; using var r = new System.IO.BinaryReader(new System.IO.MemoryStream(_file.bytes)); int n = r.ReadInt32(), l = r.ReadInt32(); _points = new Vector3[n]; _half = new float[n]; _road = new int[n]; _links = new int[l];
+            for (int i = 0; i < n; i++) { _points[i] = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle()); _half[i] = r.ReadSingle(); _road[i] = r.ReadInt32(); var k = Key(_points[i]); if (!_grid.TryGetValue(k, out var list)) _grid[k] = list = new List<int>(); list.Add(i); }
+            for (int i = 0; i < l; i++) _links[i] = r.ReadInt32();
+        }
+
+        static (int, int) Key(Vector3 p) => (Mathf.FloorToInt(p.x / Cell), Mathf.FloorToInt(p.z / Cell));
+
+        /// <summary>All points of roads within so many metres of a place, on the map.</summary>
+        public void Around(Vector3 at, float within, List<int> into)
+        {
+            into.Clear(); (int x0, int z0) = Key(at - new Vector3(within, 0f, within)); (int x1, int z1) = Key(at + new Vector3(within, 0f, within));
+            for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) if (_grid.TryGetValue((x, z), out var here)) foreach (int i in here) { Vector3 d = _points[i] - at; if (d.x * d.x + d.z * d.z <= within * within) into.Add(i); }
+        }
+
         void OnDestroy() { if (Instance == this) Instance = null; }
 
         /// <summary>The points one can go on to from a point.</summary>

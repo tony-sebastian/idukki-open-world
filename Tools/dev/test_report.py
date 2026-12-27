@@ -13,8 +13,9 @@ if not os.path.exists(path):
     sys.exit(2)
 root = ET.parse(path).getroot()
 cases = list(root.iter("test-case"))
-failed = [c for c in cases if c.get("result") != "Passed"]
-print(f"{label}: {len(cases)} run, {len(failed)} not passed")
+skipped = [c for c in cases if c.get("result") == "Skipped"]
+failed = [c for c in cases if c.get("result") not in ("Passed", "Skipped")]
+print(f"{label}: {len(cases) - len(skipped)} run, {len(failed)} not passed" + (f", {len(skipped)} skipped (squares that were not imported)" if skipped else ""))
 for case in failed:
     message = (case.findtext("failure/message") or case.findtext("reason/message") or "").strip().replace("\n", " ")
     print(f"  {case.get('result')}  {case.get('name')}: {message[:1500]}")

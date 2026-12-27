@@ -14,14 +14,24 @@ namespace Idukki.World
         /// <summary>x, surface height, z, half the width of the water.</summary>
         [SerializeField] Vector4[] _points = new Vector4[0];
 
-        public static WaterMap Instance { get; private set; }
-        public Vector4[] Points => _points;
+        static readonly List<WaterMap> Loaded = new List<WaterMap>();
+        /// <summary>The water that is loaded: the streams of each square near the player, and the lakes.</summary>
+        public static IReadOnlyList<WaterMap> All => Loaded;
+        /// <summary>In the scene.</summary>
+        public Vector4[] Points { get { Place(); return _points; } }
+        bool _placed;
         Dictionary<(int, int), List<int>> _grid;
 
-        public void Configure(Vector4[] points) { _points = points; _grid = null; }
+        public void Configure(Vector4[] points) { _points = points; _grid = null; _placed = false; }
 
-        void Awake() => Instance = this;
-        void OnDestroy() { if (Instance == this) Instance = null; }
+        void OnEnable() { Loaded.Add(this); Place(); }
+        void OnDisable() => Loaded.Remove(this);
+
+        // The points were written in the metres of the square; from here on they are where the square is.
+        void Place() { if (_placed) return; _placed = true; Vector3 at = transform.position; for (int i = 0; i < _points.Length; i++) _points[i] += new Vector4(at.x, at.y, at.z, 0f); _grid = null; }
+
+        /// <summary>The surface of the water at a place, whichever square it is in.</summary>
+        public static bool Find(Vector3 at, out float height) { foreach (WaterMap m in Loaded) if (m.SurfaceAt(at, out height)) return true; height = 0f; return false; }
 
         static (int, int) Key(float x, float z) => (Mathf.FloorToInt(x / Cell), Mathf.FloorToInt(z / Cell));
 

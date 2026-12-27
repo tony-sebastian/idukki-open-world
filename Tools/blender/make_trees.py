@@ -110,6 +110,38 @@ def cardamom(seed, lod):
         B.card(Vector((rnd.uniform(-.15, .15), rnd.uniform(-.15, .15), -0.1)), up, right, s, s, Vector((0, 0, 1)))
     return B
 
+def bougainvillea(seed, lod):
+    """Long arching shoots from one root, heavy with colour towards their ends, falling over like they do over a wall."""
+    rnd = random.Random(seed); B = Builder(); n = 11 if lod == 0 else 7; segs = 6 if lod == 0 else 3
+    for j in range(n):
+        az = j * 2.399963 + rnd.uniform(-.2, .2); out = Vector((math.cos(az), math.sin(az), 0)); L = rnd.uniform(2.0, 3.0); el = math.radians(rnd.uniform(58, 86)); pts = [Vector((rnd.uniform(-.1, .1), rnd.uniform(-.1, .1), -0.15))]
+        for i in range(segs): e = el - math.radians(105) * ((i + 0.5) / segs) ** 1.6; pts.append(pts[-1] + (out * math.cos(e) + Vector((0, 0, math.sin(e)))) * L / segs)
+        B.tube(pts, [0.035 * (1 - 0.75 * i / segs) for i in range(segs + 1)], 4 if lod == 0 else 3)
+        for i in range(1, segs + 1):
+            for c in range(2 if lod == 0 else 1):
+                size = rnd.uniform(0.75, 1.1) * (1.0 if lod == 0 else 1.45); d = (pts[i] - pts[i - 1]).normalized(); up = (d * 0.6 + out * 0.3 + Vector((rnd.uniform(-.5, .5), rnd.uniform(-.5, .5), rnd.uniform(0, .5)))).normalized(); right = up.cross(Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-1, 1)))).normalized()
+                B.card(pts[i] - up * size * 0.45, up, right, size, size, (pts[i] - Vector((0, 0, 0.7))).normalized())
+    return B
+
+def croton(seed, lod):
+    rnd = random.Random(seed); B = Builder(); n = 7 if lod == 0 else 4
+    for j in range(n):
+        az = math.pi * j / n + rnd.uniform(-.2, .2); right = Vector((math.cos(az), math.sin(az), 0)); up = (Vector((0, 0, 1)) + right.cross(Vector((0, 0, 1))) * rnd.uniform(-.35, .35)).normalized(); s = rnd.uniform(0.9, 1.35)
+        B.card(Vector((rnd.uniform(-.22, .22), rnd.uniform(-.22, .22), rnd.uniform(-0.06, 0.25))), up, right, s, s, Vector((0, 0, 1)))
+    return B
+
+def banana(seed, height, lod):
+    """A clump: one tall plant and a sucker or two beside it, each a smooth false stem with a crown of arching leaves."""
+    rnd = random.Random(seed); B = Builder()
+    for (x, y, k) in ((0, 0, 1.0), (0.75, 0.35, 0.62), (-0.5, 0.7, 0.42)):
+        h = height * k * 0.52; foot = Vector((x, y, -0.2)); lean = Vector((rnd.uniform(-.08, .08), rnd.uniform(-.08, .08), 0)); pts = [foot + Vector((0, 0, (h + 0.2) * i / 4)) + lean * h * (i / 4) ** 2 for i in range(5)]; B.tube(pts, [0.15 * k ** 0.6 * (1.15 - 0.13 * i) for i in range(5)], 9 if lod == 0 else 5)
+        n = 9 if lod == 0 else 6; fs = 7 if lod == 0 else 4
+        for j in range(n):
+            az = j * 2.399963 + rnd.uniform(-.2, .2); out = Vector((math.cos(az), math.sin(az), 0)); L = height * k * rnd.uniform(0.50, 0.62); el = math.radians(86 - 52 * (j / n)); p = pts[-1] + Vector((0, 0, -0.05 * j * k)); line = [p]
+            for i in range(fs): e = el - math.radians(100) * ((i + 0.5) / fs) ** 1.7; line.append(line[-1] + (out * math.cos(e) + Vector((0, 0, math.sin(e)))) * L / fs)
+            B.strip(line, out.cross(Vector((0, 0, 1))).normalized(), [L * 0.31] * (fs + 1), (out * 0.3 + Vector((0, 0, 1))).normalized())
+    return B
+
 def export(builder, name):
     bpy.ops.object.select_all(action="DESELECT"); ob = builder.to_object(name); ob.select_set(True); bpy.context.view_layer.objects.active = ob
     bpy.ops.export_scene.fbx(filepath=f"{OUT}/{name}.fbx", use_selection=True, object_types={"MESH"}, apply_scale_options="FBX_SCALE_UNITS",
@@ -123,3 +155,8 @@ for lod in (0, 1):
     export(broadleaf(37, 11.0, 0.40, lod), f"SM_Tree_Broadleaf_C_LOD{lod}")
     export(coconut(5, 14.0, lod), f"SM_Tree_Coconut_A_LOD{lod}")
     export(cardamom(3, lod), f"SM_Shrub_Cardamom_A_LOD{lod}")
+    export(broadleaf(52, 10.5, 0.56, lod), f"SM_Tree_Gulmohar_A_LOD{lod}")               # low, with a crown wider than it is high
+    export(broadleaf(64, 10.0, 0.34, lod), f"SM_Tree_Flowering_A_LOD{lod}")
+    export(banana(7, 4.6, lod), f"SM_Plant_Banana_A_LOD{lod}")
+    export(bougainvillea(9, lod), f"SM_Shrub_Bougainvillea_A_LOD{lod}")
+    export(croton(10, lod), f"SM_Shrub_Croton_A_LOD{lod}")

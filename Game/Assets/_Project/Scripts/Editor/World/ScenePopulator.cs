@@ -23,67 +23,64 @@ namespace Idukki.Editor.World
         const string Gen = WorldBuild.Gen;
         public const string RoadStart = "Road Start";
 
-        public static void PlaceBuildingsAndNames(WorldBuild build)
+        /// <summary>What stands in one square of the world: its buildings, auto stands and people.</summary>
+        public static void FillTile(WorldBuild build, GameObject human, float walkClipSpeed)
         {
-            Transform buildings = new GameObject("Buildings (procedural placement)").transform;
-            foreach (BuildingFactory.Site site in build.Sites) if (!site.Home.HasValue) BuildingFactory.Create(site, buildings);
-            Transform homes = new GameObject("Homes").transform;
-            foreach (BuildingFactory.Site site in build.Sites) if (site.Home.HasValue) HomeFactory.Create(site, homes, Gen);
+            Transform buildings = new GameObject("Buildings").transform; BuildingFactory.NextTile(build.SceneName);
+            foreach (BuildingFactory.Site site in build.Sites)
+                if (site.Home.HasValue) build.Plan.Homes.Add((site, build.Plan.ToScene(build.Shift))); else BuildingFactory.Create(site, buildings);
 
-            Transform places = new GameObject("Places").transform;
-            foreach (Place place in build.Data.places)
-            {
-                bool onTheMap = place.x >= 0 && place.z >= 0 && place.x <= build.Data.sizeX && place.z <= build.Data.sizeZ;
-                if (!onTheMap) continue;
-                var go = new GameObject(place.name);
-                go.transform.SetParent(places, false);
-                go.transform.position = new Vector3(place.x, build.Ground.Sample(new Vector2(place.x, place.z)), place.z);
-                var marker = go.AddComponent<WorldPlace>();
-                marker.DisplayName = place.name;
-                marker.Kind = place.kind;
-            }
+            // Where the game begins: a level, straight stretch of the main road by Perinjamkutty.
+            Vector2 hamlet = build.Local(build.Plan.Villages.Find(v => v.name == "Perinjamkutty").at); Vector3? start = null; Vector3 direction = Vector3.forward;
+            if (build.Owns(hamlet)) { (Vector3 at, Vector3 way) = FindStart(build, hamlet); start = at; direction = way; build.Plan.RoadStart = (at + build.Plan.ToScene(build.Shift), way); }
+            AutoStands.Create(build, start, direction); PeopleFactory.Populate(Gen, human, walkClipSpeed, build.Sites);
         }
 
-        /// <summary>Returns where the player starts.</summary>
-        public static Vector3 PlacePlayerAndVehicles(WorldBuild build)
+        /// <summary>The scene that is always there: the player, his houses and jeep, the screens, traffic and sound. Returns where the player starts.</summary>
+        public static Vector3 FillWorld(WorldPlan plan, GameObject human, CharacterFactory.Gait gait, bool[] exists, GameObject[] farAway)
         {
-            (Vector3 start, Vector3 direction) = FindStart(build.Roads, build.Hamlet);
-            var jeep = (GameObject)PrefabUtility.InstantiatePrefab(VehicleFactory.CreateJeep(Gen));
+            WorldRegion world = plan.Region; new GameObject("World Streamer").AddComponent<WorldStreamer>().Configure(-plan.Origin, world.tile, world.tilesX, world.tilesZ, exists, farAway);
+            Transform homes = new GameObject("Homes").transform; BuildingFactory.NextTile("World");
+            foreach ((BuildingFactory.Site site, Vector3 offset) in plan.Homes) HomeFactory.Create(site, homes, Gen).transform.position += offset;
+            Transform places = new GameObject("Places").transform;
+            foreach (Place place in world.places)
+            {
+                if (!WorldRegion.IsPlaceName(place) || place.x < 0f || place.z < 0f || place.x > world.SizeX || place.z > world.SizeZ) continue; var go = new GameObject(place.name); go.transform.SetParent(places, false);
+                go.transform.position = plan.ToScene(new Vector2(place.x, place.z), world.Smooth(place.x, place.z)); var marker = go.AddComponent<WorldPlace>(); marker.DisplayName = place.name; marker.Kind = place.kind;
+            }
+
+            if (plan.RoadStart is not { } road) throw new System.InvalidOperationException("No start: the square with Perinjamkutty was not built.");
             // The stretch of road by the hamlet that the standard pictures and the driving tests use; his jeep stands in the yard of his house.
-            new GameObject(RoadStart).transform.SetPositionAndRotation(start + Vector3.up * 0.75f, Quaternion.LookRotation(direction, Vector3.up));
-            House home = Object.FindObjectsByType<House>(FindObjectsSortMode.None).FirstOrDefault(h => h.Price == 0);
-            if (home) jeep.transform.SetPositionAndRotation(home.Parking.position, home.Parking.rotation);
-            else jeep.transform.SetPositionAndRotation(start + Vector3.up * 0.75f, Quaternion.LookRotation(direction, Vector3.up));
-            AutoStands.Create(build, start, direction);
+            Vector3 start = road.at; new GameObject(RoadStart).transform.SetPositionAndRotation(start + Vector3.up * 0.75f, Quaternion.LookRotation(road.direction, Vector3.up));
+            var jeep = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(Gen + "/Vehicles/PF_Vehicle_Jeep_A.prefab")); House home = Object.FindObjectsByType<House>(FindObjectsSortMode.None).FirstOrDefault(h => h.Price == 0);
+            if (!home) throw new System.InvalidOperationException("The player has no house."); jeep.transform.SetPositionAndRotation(home.Parking.position, home.Parking.rotation);
 
             GameObject camera = CreateCamera(jeep.transform);
             var follow = camera.GetComponent<FollowCamera>();
-            Texture2D map = MapBaker.Bake(Gen + "/Map/T_Map.png", build.Ground, build.LandCover, build.Roads, build.Waters, build.Sites, WorldBuild.BedHalf);
+            Texture2D map = MapBaker.BakeWorld(plan, WorldBuild.BedHalf);
 
             PlayerSession session = CreatePlayer(jeep.GetComponent<VehicleController>(), camera, follow);
-            GameObject human = CharacterFactory.CreateHuman(Gen, out CharacterFactory.Gait gait);
             CreatePlayerBody(human, gait, jeep, session, camera);
-
-            // Everybody else, and the means of speaking to them.
-            PeopleFactory.Populate(Gen, human, gait.Walk, build.Sites);
-            TrafficFactory.Create(build, Gen, human);
+            TrafficFactory.Create(plan, Gen);
             session.gameObject.AddComponent<Talk>();
             session.gameObject.AddComponent<HomeLife>();
-            CreateScreens(build, session, map);
+            CreateScreens(plan, session, map);
             CreateSoundAndBirds();
-            return home ? home.Outside.position : start;
+            world.Lakes.Create(plan, Gen);
+            return home.Outside.position;
         }
 
         /// <summary>Start on the widest road, a short walk from the hamlet centre, facing it.</summary>
-        static (Vector3 position, Vector3 direction) FindStart(List<Run> roads, Vector2 hamlet)
+        static (Vector3 position, Vector3 direction) FindStart(WorldBuild build, Vector2 hamlet)
         {
+            List<Run> roads = build.Roads;
             const float WalkFromHamlet = 170f;
             float best = float.MaxValue;
             Vector3 position = new Vector3(hamlet.x, 0, hamlet.y), direction = Vector3.forward;
             foreach (Run road in roads)
                 for (int i = 3; i < road.Count - 3; i++)
                 {
-                    if (!road.Inside[i] || road.Way.bridge) continue;
+                    if (!build.Owns(road.P[i]) || road.Way.bridge) continue;
                     float distance = Vector2.Distance(road.P[i], hamlet);
                     float score = Mathf.Abs(distance - WalkFromHamlet) - road.Way.width * 60f + Mathf.Abs(road.H[i + 3] - road.H[i - 3]) / Mathf.Max(1f, Vector2.Distance(road.P[i + 3], road.P[i - 3])) * 900f;       // on the level, if there is any
                     if (score >= best + 60f) continue;
@@ -165,12 +162,12 @@ namespace Idukki.Editor.World
                 camera.GetComponent<OnFootCamera>(), gait.Walk, gait.Run);
         }
 
-        static void CreateScreens(WorldBuild build, PlayerSession session, Texture2D map)
+        static void CreateScreens(WorldPlan plan, PlayerSession session, Texture2D map)
         {
-            var mapSize = new Vector2(build.Data.sizeX, build.Data.sizeZ);
-            UiAssets.AddScreen<Hud>("HUD", "Assets/_Project/UI/Hud/Hud.uxml", 0).Configure(session, session.GetComponent<PlayerHealth>(), map, mapSize, build.Data.minHeight);
+            var mapSize = new Vector2(plan.Region.SizeX, plan.Region.SizeZ);
+            UiAssets.AddScreen<Hud>("HUD", "Assets/_Project/UI/Hud/Hud.uxml", 0).Configure(session, session.GetComponent<PlayerHealth>(), map, mapSize, plan.Region.minHeight);
             UiAssets.AddScreen<WorldMap>("Map", "Assets/_Project/UI/Map/WorldMap.uxml", 5).Configure(map, mapSize);
-            new GameObject("Map Names").AddComponent<MapNames>().Configure(MapBaker.Names(build));
+            new GameObject("Map Names").AddComponent<MapNames>().Configure(MapBaker.Names(plan));
             UiAssets.AddScreen<PauseMenu>("Menu", "Assets/_Project/UI/Menu/PauseMenu.uxml", 10);
         }
 

@@ -19,7 +19,12 @@ namespace Idukki.Editor.Art
             return asset;
         }
 
-        static Material Save(Material m, string name) { m.enableInstancing = true; AssetDatabase.CreateAsset(m, _out + "/" + name + ".mat"); return m; }
+        static Material Save(Material m, string name) 
+        {
+            // The squares of the world share their materials: the first to ask makes one, the rest get the same.
+            string path = _out + "/" + name + ".mat"; var made = AssetDatabase.LoadAssetAtPath<Material>(path); if (made) { Object.DestroyImmediate(m); return made; }
+            m.enableInstancing = true; AssetDatabase.CreateAsset(m, path); return m;
+        }
         // GPU instancing on every material: the terrain draws its 180,000 trees in batches only when their materials allow it.
         static Material NewLit() => new Material(Shader.Find("Universal Render Pipeline/Lit")) { enableInstancing = true };
 
@@ -72,6 +77,14 @@ namespace Idukki.Editor.Art
             m.SetFloat("_SpecularHighlights", 0f); m.EnableKeyword("_SPECULARHIGHLIGHTS_OFF"); m.SetFloat("_EnvironmentReflections", 0f); m.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF");   // leaves must not mirror the sky
             m.SetFloat("_AlphaClip", 1f); m.SetFloat("_Cutoff", 0.35f); m.EnableKeyword("_ALPHATEST_ON"); m.SetFloat("_Cull", (float)CullMode.Off);
             m.SetOverrideTag("RenderType", "TransparentCutout"); m.renderQueue = (int)RenderQueue.AlphaTest;
+            return Save(m, name);
+        }
+
+        /// <summary>One picture on a flat thing. Road signs have a reflective face: some of its own light keeps it readable against the sky.</summary>
+        public static Material Plain(string name, Texture2D picture, float smoothness, float glow = 0f)
+        {
+            var m = NewLit(); m.SetTexture("_BaseMap", picture); m.SetFloat("_Smoothness", smoothness);
+            if (glow > 0f) { m.SetTexture("_EmissionMap", picture); m.SetColor("_EmissionColor", Color.white * glow); m.EnableKeyword("_EMISSION"); m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.EmissiveIsBlack; }
             return Save(m, name);
         }
 

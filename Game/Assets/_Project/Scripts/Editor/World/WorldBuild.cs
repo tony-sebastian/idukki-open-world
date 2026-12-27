@@ -11,11 +11,17 @@ namespace Idukki.Editor.World
     {
         public const string Gen = "Assets/_Project/Generated";
 
-        public readonly WorldData Data;
+        public const float CellSize = 2f;                   // metres between two heights of the terrain
+
+        public readonly WorldPlan Plan;
+        public readonly int TileX, TileZ;
+        /// <summary>Where the window's corner lies in the world, and the part of the window that is this tile's own. The rest is margin, shaped but not built.</summary>
+        public readonly Vector2 Shift;
+        public readonly Rect Core;
         public readonly string SceneName;
         public readonly HeightField Ground;                 // the ground as it stands so far; every step up to GroundShaper.Shape changes it
         public readonly byte[,] LandCover;                  // ESA WorldCover class per cell, null when the region has none
-        public readonly MeshStore Meshes = new MeshStore(Gen + "/RoadAndWaterMeshes.asset");
+        public readonly MeshStore Meshes;
 
         // GroundShaper.AddFineRelief
         public float[,] Untouched;                          // heights before any road, river or pad was cut
@@ -23,8 +29,8 @@ namespace Idukki.Editor.World
         // RoadPlanner.Plan
         public readonly List<Run> Roads = new List<Run>();
         public readonly List<Run> Waters = new List<Run>();
-        public List<Crossing> Crossings;
-        public List<Junction> Junctions;
+        public readonly List<Crossing> Crossings = new List<Crossing>();
+        public readonly List<Junction> Junctions = new List<Junction>();
         public bool[][] OverWater;                          // per road, per sample: on a bridge or culvert
         public bool[][] InJunction;                         // per road, per sample: belongs to a junction's surface, not to the road's strip
         public List<JunctionPatch> Patches;                 // the junctions built as one surface
@@ -33,25 +39,33 @@ namespace Idukki.Editor.World
         public readonly Dictionary<int, Mesh> DiscOf = new Dictionary<int, Mesh>();                          // junction -> its round patch, where no surface could be built
 
         // GroundShaper.Shape
-        public readonly ProximityGrid WaterNear, RoadNear, HouseNear;
+        public readonly ProximityGrid WaterNear, RoadNear, HouseNear, SignNear;        // the last: signs, and the line along which they are read
         public Zones Water, Road, Pad;                      // how far each cell is from the nearest channel, road and building pad
-        public Vector2 Hamlet;
         public List<BuildingFactory.Site> Sites;
         public readonly List<(Run road, Mesh mesh)> Strips = new List<(Run road, Mesh mesh)>();              // the tarmac of every road between junctions
 
         // TerrainBuilder.Create
         public TerrainData Terrain;
 
-        public WorldBuild(WorldData data, string sceneName)
+        public WorldBuild(WorldPlan plan, int tileX, int tileZ, Vector2 shift, HeightField ground, byte[,] landCover)
         {
-            Data = data;
-            SceneName = sceneName;
-            Ground = new HeightField(data.ReadHeights(), data.sizeX, data.sizeZ);
-            LandCover = data.ReadLandCover();
-            WaterNear = new ProximityGrid(Ground.SizeX, Ground.SizeZ);
-            RoadNear = new ProximityGrid(Ground.SizeX, Ground.SizeZ);
-            HouseNear = new ProximityGrid(Ground.SizeX, Ground.SizeZ);
+            Plan = plan; TileX = tileX; TileZ = tileZ; Shift = shift; Ground = ground; LandCover = landCover; Untouched = (float[,])ground.H.Clone(); SceneName = $"Tile_{tileX}_{tileZ}"; Core = new Rect(WorldPlan.Margin, WorldPlan.Margin, plan.Region.tile, plan.Region.tile);
+            Meshes = new MeshStore($"{Gen}/Tiles/{SceneName}_Meshes.asset");
+            WaterNear = new ProximityGrid(Ground.SizeX, Ground.SizeZ); RoadNear = new ProximityGrid(Ground.SizeX, Ground.SizeZ); HouseNear = new ProximityGrid(Ground.SizeX, Ground.SizeZ); SignNear = new ProximityGrid(Ground.SizeX, Ground.SizeZ);
         }
+
+        /// <summary>Whether a point is this tile's to build. Every point of the world belongs to exactly one tile.</summary>
+        public bool Owns(Vector2 p) => p.x >= Core.xMin && p.y >= Core.yMin && p.x < Core.xMax && p.y < Core.yMax;
+        public bool Owns(float x, float z) => Owns(new Vector2(x, z));
+
+        /// <summary>The pieces of a stretch of run that are this tile's to build: each two-metre piece belongs to the tile its first point is in.</summary>
+        public IEnumerable<(int start, int end)> Own(Run r, int start, int end)
+        {
+            int s = -1; for (int i = start; i <= end; i++) { bool mine = i < end && Owns(r.P[i]); if (mine && s < 0) s = i; if (!mine && s >= 0) { yield return (s, i); s = -1; } }
+        }
+
+        /// <summary>A place of the world in this window's metres.</summary>
+        public Vector2 Local(Vector2 world) => world - Shift;
 
         /// <summary>A road sample that has its own tarmac on its own ground: on the map, not on a bridge, not inside a junction.</summary>
         public bool OnOwnGround(int road, int sample) => Roads[road].Inside[sample] && !OverWater[road][sample] && !InJunction[road][sample];
@@ -110,7 +124,7 @@ namespace Idukki.Editor.World
     /// <summary>The ESA WorldCover classes this project looks for.</summary>
     public static class LandCoverClass
     {
-        public const byte Trees = 10, BuiltUp = 50;
+        public const byte Trees = 10, BuiltUp = 50, Water = 80;
     }
 
     /// <summary>Keeps generated meshes in one asset file instead of bloating the scene.</summary>

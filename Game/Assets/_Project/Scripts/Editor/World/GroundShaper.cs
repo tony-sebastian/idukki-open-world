@@ -20,30 +20,6 @@ namespace Idukki.Editor.World
         const int SiteSeed = 20261226;
         const float MostPadFall = 0.45f;                    // a pad whose corners differ by more than this is not level ground
 
-        /// <summary>The 30 m elevation source is smooth; real hillsides are not. Adds fine relief (stronger on steep ground), fading to nothing at the region edge.</summary>
-        public static void AddFineRelief(WorldBuild build)
-        {
-            HeightField ground = build.Ground;
-            int res = ground.Res;
-            var delta = new float[res, res];
-            for (int z = 0; z < res; z++)
-                for (int x = 0; x < res; x++)
-                {
-                    float wx = x * ground.Cx, wz = z * ground.Cz, relief = 0;
-                    relief += (Mathf.PerlinNoise(wx / 90f + 13.1f, wz / 90f + 7.7f) - 0.5f) * 2f;
-                    relief += (Mathf.PerlinNoise(wx / 37f + 3.3f, wz / 37f + 51.2f) - 0.5f);
-                    relief += (Mathf.PerlinNoise(wx / 15f + 81.4f, wz / 15f + 2.9f) - 0.5f) * 0.5f;
-                    relief += (Mathf.PerlinNoise(wx / 6f + 9.5f, wz / 6f + 33.8f) - 0.5f) * 0.22f;
-                    float strength = Mathf.Lerp(0.22f, 2.0f, Mathf.InverseLerp(8f, 40f, ground.SlopeDegrees(x, z)));
-                    float edge = Mathf.Clamp01(Mathf.Min(Mathf.Min(wx, ground.SizeX - wx), Mathf.Min(wz, ground.SizeZ - wz)) / 120f);
-                    delta[z, x] = relief * strength * edge;
-                }
-            for (int z = 0; z < res; z++)
-                for (int x = 0; x < res; x++)
-                    ground.H[z, x] += delta[z, x];
-            build.Untouched = (float[,])ground.H.Clone();
-        }
-
         public static void Shape(WorldBuild build)
         {
             CutChannels(build);
@@ -83,6 +59,8 @@ namespace Idukki.Editor.World
                     build.WaterNear.Stamp(water.P[i], NearWater);
                 }
             }
+            // Lakes count as water too: nothing is built or planted in them.
+            Lakes lakes = build.Plan.Region.Lakes; for (float z = 5f; z < ground.SizeZ; z += 10f) for (float x = 5f; x < ground.SizeX; x += 10f) { int inside = lakes.Inside(x + build.Shift.x, z + build.Shift.y); if (inside > 0) build.WaterNear.Stamp(new Vector2(x, z), inside < 3 ? NearWater : 16f); }
             ground.EndCarve(true);
             build.Water = new Zones(ground);
         }
@@ -104,14 +82,12 @@ namespace Idukki.Editor.World
         static void LevelBuildingPads(WorldBuild build)
         {
             HeightField ground = build.Ground;
-            build.Hamlet = new Vector2(ground.SizeX * 0.5f, ground.SizeZ * 0.5f);
-            foreach (Place place in build.Data.places)
-                if (place.kind == "hamlet" && place.name == build.SceneName) build.Hamlet = new Vector2(place.x, place.z);
+            // The houses he can own that belong to this tile, then the buildings the map knows, then likely ones along the roads.
             var homes = new List<BuildingFactory.Site>();
-            foreach (HomeFactory.Wanted wanted in HomeFactory.ForRegion(build.Data, build.Hamlet))
-                if (HomeFactory.FindPlot(wanted, build.Roads, ground, build.Road, build.WaterNear, homes) is { } plot) homes.Add(plot);
+            foreach (HomeFactory.Wanted wanted in HomeFactory.ForRegion(build))
+                if (HomeFactory.FindPlot(wanted, build, homes) is { } plot) homes.Add(plot);
                 else Debug.LogWarning("IDUKKI_WARN no level plot for " + wanted.Name);
-            build.Sites = BuildingFactory.ChooseSites(build.Roads, ground, build.Road.Distance, build.Road.Flat, build.WaterNear, build.Hamlet, SiteSeed, homes);
+            build.Sites = BuildingFactory.ChooseSites(build, SiteSeed + build.TileX * 101 + build.TileZ * 10007, homes);
 
             ground.BeginCarve();
             foreach (BuildingFactory.Site site in build.Sites)

@@ -10,9 +10,11 @@ namespace Idukki.Editor.World
     {
         public static Terrain Create(WorldBuild build)
         {
-            float range = build.Data.maxHeight - build.Data.minHeight;
-            int res = build.Ground.Res;
-            TerrainData data = CreateData("Terrain_" + build.SceneName, build.Ground.H, new Vector3(build.Data.sizeX, range, build.Data.sizeZ), res - 1);
+            // The tile's own part of the window, over its own range of heights so that a step of the height map is under a centimetre.
+            int cells = Mathf.RoundToInt(build.Core.width / build.Ground.Cx), from = Mathf.RoundToInt(build.Core.x / build.Ground.Cx), res = cells + 1; var own = new float[res, res]; float low = float.MaxValue, high = float.MinValue;
+            for (int z = 0; z < res; z++) for (int x = 0; x < res; x++) { float h = own[z, x] = build.Ground.H[z + from, x + from]; low = Mathf.Min(low, h); high = Mathf.Max(high, h); }
+            low = Mathf.Floor(low) - 1f; high = Mathf.Ceil(high) + 1f; for (int z = 0; z < res; z++) for (int x = 0; x < res; x++) own[z, x] -= low;
+            TerrainData data = CreateData("Tiles/Terrain_" + build.SceneName, own, new Vector3(build.Core.width, high - low, build.Core.height), cells);
             data.terrainLayers = new[]
             {
                 Layer("TL_LeafLitter", "LeafLitter", 2.1f, new Color(0.92f, 0.86f, 0.74f)),
@@ -21,11 +23,11 @@ namespace Idukki.Editor.World
                 Layer("TL_Laterite", "Laterite", 3.0f, new Color(0.52f, 0.50f, 0.47f)),
             };
             build.Terrain = data;
-            Paint(build);
+            Paint(build, from);
 
-            Material material = LayeredMaterial("M_Terrain_" + build.SceneName);
+            Material material = LayeredMaterial("M_Terrain_Ground");
             GameObject go = Terrain.CreateTerrainGameObject(data);
-            go.name = "Terrain";
+            go.name = "Terrain"; go.transform.position = new Vector3(build.Core.x, low, build.Core.y);
             go.isStatic = true;
             var terrain = go.GetComponent<Terrain>();
             terrain.materialTemplate = material;
@@ -47,7 +49,7 @@ namespace Idukki.Editor.World
             var data = new TerrainData { heightmapResolution = res };
             data.size = size;
             data.alphamapResolution = paintResolution;
-            data.baseMapResolution = 1024;
+            data.baseMapResolution = res > 600 ? 512 : 64;
             AssetDatabase.CreateAsset(data, WorldBuild.Gen + "/" + name + ".asset");
             var fractions = new float[res, res];
             for (int z = 0; z < res; z++)
@@ -59,6 +61,7 @@ namespace Idukki.Editor.World
 
         public static TerrainLayer Layer(string name, string set, float tile, Color tint)
         {
+            var made = AssetDatabase.LoadAssetAtPath<TerrainLayer>(WorldBuild.Gen + "/" + name + ".terrainlayer"); if (made) return made;         // shared by all tiles
             string textures = MaterialLibrary.PolyHaven + set + "/T_" + set;
             var layer = new TerrainLayer
             {
@@ -75,6 +78,7 @@ namespace Idukki.Editor.World
 
         public static Material LayeredMaterial(string name)
         {
+            var made = AssetDatabase.LoadAssetAtPath<Material>(WorldBuild.Gen + "/" + name + ".mat"); if (made) return made;
             var material = new Material(Shader.Find("Universal Render Pipeline/Terrain/Lit"));
             material.SetFloat("_EnableHeightBlend", 1f);
             material.EnableKeyword("_TERRAIN_BLEND_HEIGHT");
@@ -113,18 +117,18 @@ namespace Idukki.Editor.World
         /// Under trees the ground is litter broken by patches of seedlings and grass; open land is mostly grass. Mixing by noise at several
         /// scales is what stops a tiled texture from reading as rows on a hillside.
         /// </summary>
-        static void Paint(WorldBuild build)
+        static void Paint(WorldBuild build, int from)
         {
             HeightField ground = build.Ground;
             int n = build.Terrain.alphamapResolution;
             var weights = new float[n, n, 4];
-            for (int z = 0; z < n; z++)
-                for (int x = 0; x < n; x++)
+            for (int j = 0; j < n; j++)
+                for (int i = 0; i < n; i++)
                 {
-                    float wx = x * ground.Cx, wz = z * ground.Cz;
+                    int x = i + from, z = j + from; float wx = x * ground.Cx + build.Shift.x + 700f, wz = z * ground.Cz + build.Shift.y + 700f;        // noise by the place in the world, so it runs on across a seam
                     float earth = BareEarth(build, z, x, wx, wz);
                     float bank = WetBank(build.Water, z, x, wx, wz);
-                    float open = WorldBuild.Openness(WorldBuild.CoverAt(build.LandCover, x, z, n));
+                    float open = WorldBuild.Openness(build.CoverAt(new Vector2(x * ground.Cx, z * ground.Cz)));
 
                     float grass = Mathf.Clamp01(Mathf.Max(open * 0.85f, SunlitVerge(build.Road, z, x) * 0.8f)
                         + Mathf.SmoothStep(0.56f, 0.74f, Noise(wx, wz, 31f, 5f)) * 0.75f + (Noise(wx, wz, 5.5f, 23f) - 0.5f) * 0.5f);
@@ -133,10 +137,10 @@ namespace Idukki.Editor.World
                     seedlings = Mathf.Clamp01(seedlings * (1f - bank) + bank * 0.92f);
 
                     float rest = 1f - earth;
-                    weights[z, x, 0] = rest * (1f - grass - seedlings);
-                    weights[z, x, 1] = rest * seedlings;
-                    weights[z, x, 2] = rest * grass;
-                    weights[z, x, 3] = earth;
+                    weights[j, i, 0] = rest * (1f - grass - seedlings);
+                    weights[j, i, 1] = rest * seedlings;
+                    weights[j, i, 2] = rest * grass;
+                    weights[j, i, 3] = earth;
                 }
             build.Terrain.SetAlphamaps(0, 0, weights);
             EditorUtility.SetDirty(build.Terrain);

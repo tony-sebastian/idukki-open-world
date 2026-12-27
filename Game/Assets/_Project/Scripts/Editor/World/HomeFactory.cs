@@ -24,11 +24,21 @@ namespace Idukki.Editor.World
         }
 
         /// <summary>The houses of a region: his own by the hamlet, and those for sale beside places the map names.</summary>
-        public static List<Wanted> ForRegion(WorldData data, Vector2 hamlet)
+        public static List<Wanted> ForRegion(WorldBuild build)
         {
-            var wanted = new List<Wanted> { new("Your house", hamlet, 40f, 420f, 0, new Color(0.30f, 0.82f, 0.76f), new Color(0.46f, 0.08f, 0.12f)) };
+            var all = new List<Wanted>(); WorldPlan plan = build.Plan; Vector2 Village(string name) { var v = plan.Villages.Find(x => x.name == name); return v.name == null ? new Vector2(-9999f, -9999f) : v.at; }
+            all.AddRange(Listed(plan, Village("Perinjamkutty")));
+            all.Add(new("House in Nedumkandam", Village("Nedumkandam"), 150f, 900f, 1800000, new Color(0.92f, 0.47f, 0.36f), new Color(0.98f, 0.93f, 0.80f)));
+            all.Add(new("House in Kattappana", Village("Kattappana"), 200f, 900f, 2200000, new Color(0.42f, 0.34f, 0.66f), new Color(0.94f, 0.78f, 0.30f)));
+            // Only those of this tile, in the window's own metres.
+            var here = new List<Wanted>(); foreach (Wanted w in all) if (build.Owns(build.Local(w.Near))) here.Add(new Wanted(w.Name, build.Local(w.Near), w.From, w.To, w.Price, w.Paint, w.Band)); return here;
+        }
+
+        static List<Wanted> Listed(WorldPlan plan, Vector2 hamlet)
+        {
+            WorldRegion data = plan.Region; var wanted = new List<Wanted> { new("Your house", hamlet, 40f, 420f, 0, new Color(0.30f, 0.82f, 0.76f), new Color(0.46f, 0.08f, 0.12f)) };
             foreach (Building b in data.buildings)
-                if (b.name != null && b.name.Contains("sports club")) wanted.Add(new("House by the club", new Vector2(b.pts[0], b.pts[1]), 20f, 420f, 450000, new Color(0.95f, 0.72f, 0.24f), new Color(0.13f, 0.25f, 0.48f)));
+                if (b.name != null && b.name.StartsWith("Vyjayanthy")) wanted.Add(new("House by the club", new Vector2(b.pts[0], b.pts[1]), 20f, 420f, 450000, new Color(0.95f, 0.72f, 0.24f), new Color(0.13f, 0.25f, 0.48f)));
             return wanted;
         }
 
@@ -36,8 +46,9 @@ namespace Idukki.Editor.World
         /// The most level plot for a house: beside a road that is not steep there, away from water and other roads, needing the least earth
         /// moved. Null if the distance asked for has none.
         /// </summary>
-        public static BuildingFactory.Site? FindPlot(Wanted wanted, List<Run> roads, HeightField ground, Zones road, ProximityGrid water, List<BuildingFactory.Site> taken)
+        public static BuildingFactory.Site? FindPlot(Wanted wanted, WorldBuild build, List<BuildingFactory.Site> taken)
         {
+            List<Run> roads = build.Roads; HeightField ground = build.Ground; Zones road = build.Road; ProximityGrid water = build.WaterNear; Rect core = build.Core;
             BuildingFactory.Site? best = null; float bestScore = 9f;
             foreach (Run r in roads)
             {
@@ -54,7 +65,7 @@ namespace Idukki.Editor.World
                         for (float x = -HalfWidth; x <= HalfWidth && clear; x += 2f)
                             for (float z = -Back; z <= Gate && clear; z += 2f)
                             {
-                                Vector2 q = p + right * x + toRoad * z; if (q.x < 60f || q.y < 60f || q.x > ground.SizeX - 60f || q.y > ground.SizeZ - 60f || water.Distance(q) < 13f) { clear = false; break; }
+                                Vector2 q = p + right * x + toRoad * z; if (q.x < core.xMin + 14f || q.y < core.yMin + 14f || q.x > core.xMax - 14f || q.y > core.yMax - 14f || water.Distance(q) < 13f) { clear = false; break; }
                                 int cx = Mathf.RoundToInt(q.x / ground.Cx), cz = Mathf.RoundToInt(q.y / ground.Cz); if (z < Gate - 1.5f && road.Covers(cz, cx, 0.3f)) { clear = false; break; }
                                 moved += Mathf.Abs(ground.Sample(q) - level); n++;
                             }

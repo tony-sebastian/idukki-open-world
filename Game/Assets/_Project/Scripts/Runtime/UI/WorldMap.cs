@@ -38,7 +38,7 @@ namespace Idukki.UI
 
         public void Configure(Texture2D picture, Vector2 size) { _picture = picture; _size = size; }
 
-        void Awake() { Instance = this; _controls = GameControls.Instance; Goal = null; Way.Clear(); WayVersion++; }
+        void Awake() { Instance = this; if (WorldStreamer.Instance) MapProjection.Corner = WorldStreamer.Instance.Corner; _controls = GameControls.Instance; Goal = null; Way.Clear(); WayVersion++; }
         void OnDestroy() { if (Instance == this) Instance = null; }
 
         void OnEnable()
@@ -99,7 +99,7 @@ namespace Idukki.UI
 
         void FindWay() { Way.Clear(); if (Goal != null && RoadGraph.Instance && PlayerSession.Instance) Route.Find(RoadGraph.Instance, PlayerSession.Instance.transform.position, Goal.Value, Way); WayVersion++; }
 
-        Vector3 OnGround(Vector2 inWindow) { Vector2 m = _centre + (inWindow - _window.layout.size * 0.5f) / _zoom; return new Vector3(m.x, 0f, _size.y - m.y); }
+        Vector3 OnGround(Vector2 inWindow) { Vector2 m = _centre + (inWindow - _window.layout.size * 0.5f) / _zoom; return MapProjection.ToWorld(m, _size); }
         Vector2 InWindow(Vector2 onMap) => (onMap - _centre) * _zoom + _window.layout.size * 0.5f;
         float ZoomLeast => Mathf.Max(0.02f, Mathf.Max(_window.layout.width / _size.x, _window.layout.height / _size.y));       // the sheet always fills the window
 

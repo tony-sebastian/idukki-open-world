@@ -10,7 +10,7 @@ namespace Idukki.Editor.World
     /// </summary>
     public sealed class AutoStands
     {
-        const int Stands = 4, PerStand = 3;
+        const int Stands = 2, PerStand = 3;                 // in each tile
         const float FromStart = 14f;                        // so the first thing a player can do is walk over and take it
         const float Spacing = 3.5f;                         // nose to nose along a stand
         const float FarFromStart = 120f, FarApart = 300f;
@@ -30,15 +30,15 @@ namespace Idukki.Editor.World
         AutoStands(WorldBuild build)
         {
             _build = build;
-            _prefab = VehicleFactory.CreateAuto(WorldBuild.Gen);
+            _prefab = AssetDatabase.LoadAssetAtPath<GameObject>(WorldBuild.Gen + "/Vehicles/PF_Vehicle_Auto_A.prefab");
         }
 
-        public static void Create(WorldBuild build, Vector3 start, Vector3 startDirection)
+        public static void Create(WorldBuild build, Vector3? startAt, Vector3 startDirection)
         {
             var stands = new AutoStands(build);
             Transform root = new GameObject("Auto Stands").transform;
-            var from = new Vector2(start.x, start.z);
-            stands.ParkOneByTheStart(root, from, new Vector2(startDirection.x, startDirection.z));
+            Vector3 start = startAt ?? new Vector3(-9999f, 0f, -9999f); var from = new Vector2(start.x, start.z);
+            if (startAt.HasValue) stands.ParkOneByTheStart(root, from, new Vector2(startDirection.x, startDirection.z));
             int made = stands.MakeStands(root, from);
             Debug.Log($"IDUKKI_AUTOS {stands._parked} parked, {made} stands");
         }
@@ -60,7 +60,8 @@ namespace Idukki.Editor.World
             foreach (Junction junction in order)
             {
                 if (chosen.Count >= Stands) break;
-                if (Vector2.Distance(junction.P, start) < FarFromStart) continue;
+                if (Vector2.Distance(junction.P, start) < FarFromStart || !_build.Core.Overlaps(new Rect(junction.P - Vector2.one * 30f, Vector2.one * 60f)) || !_build.Owns(junction.P - Vector2.one * 30f) || !_build.Owns(junction.P + Vector2.one * 30f)) continue;
+                if (junction.Width < 4.5f) continue;
                 if (chosen.Exists(other => Vector2.Distance(other, junction.P) < FarApart)) continue;
                 if (MakeStand(root, junction, "Stand " + (chosen.Count + 1))) chosen.Add(junction.P);
             }

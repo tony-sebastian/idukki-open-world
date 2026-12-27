@@ -38,6 +38,8 @@ namespace Idukki.People
         public void Configure(Role role, int voice, bool walks, Vector3 beatEnd, float walkClipSpeed) { _role = role; _voice = voice; _walks = walks; _beatEnd = beatEnd; _walkClipSpeed = walkClipSpeed; }
 
         void Awake() { _animator = GetComponent<Animator>(); _renderers = GetComponentsInChildren<Renderer>(); _own = GetComponent<Collider>(); }
+        /// <summary>His beat has been moved with the square of the world he lives in (the importer).</summary>
+        public void MoveBeat(Vector3 by) => _beatEnd += by;
         void OnEnable() => Everyone.Add(this);
         void OnDisable() => Everyone.Remove(this);
 

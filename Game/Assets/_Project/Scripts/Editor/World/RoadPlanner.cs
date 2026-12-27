@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Idukki.Editor.World
@@ -8,38 +9,33 @@ namespace Idukki.Editor.World
     /// </summary>
     public static class RoadPlanner
     {
-        const int SmoothWindow = 15, SmoothPasses = 2;
         const float DiscLift = 0.012f;                      // a round patch lies this far over the strips under it
 
-        public static void Plan(WorldBuild build)
+        /// <summary>The heights of all roads and waters of the world together, and where they cross and meet. The runs already follow the ground.</summary>
+        public static void Heights(List<Run> roads, List<Run> waters, out List<Crossing> crossings, out List<Junction> junctions)
         {
-            foreach (Way way in build.Data.roads)
-            {
-                Run road = RoadNetwork.Resample(way, build.Ground);
-                RoadNetwork.Smooth(road, SmoothWindow, SmoothPasses);
-                build.Roads.Add(road);
-            }
-            foreach (Way way in build.Data.waterways)
-            {
-                Run water = RoadNetwork.Resample(way, build.Ground);
-                RoadNetwork.MakeFlowDownhill(water);
-                build.Waters.Add(water);
-            }
-
-            RoadNetwork.LimitGrades(build.Roads);
+            RoadNetwork.LimitGrades(roads);
 
             // Where a road passes over water it becomes a bridge: the deck is lifted clear of the water, no ground is built under it, and
             // a deck, parapets, abutments and piers are added. Decks are raised before and after junction pinning, which can pull them down.
-            build.Crossings = RoadNetwork.FindCrossings(build.Roads, build.Waters, w => WorldBuild.BedHalf(w) + WorldBuild.BankReach(w));
-            RoadNetwork.RaiseDecks(build.Roads, build.Crossings);
-            build.Junctions = RoadNetwork.JoinAtJunctions(build.Roads);
-            RoadNetwork.RaiseDecks(build.Roads, build.Crossings);
+            crossings = RoadNetwork.FindCrossings(roads, waters, w => WorldBuild.BedHalf(w) + WorldBuild.BankReach(w));
+            RoadNetwork.RaiseDecks(roads, crossings);
+            junctions = RoadNetwork.JoinAtJunctions(roads);
+            RoadNetwork.RaiseDecks(roads, crossings);
 
-            RoadNetwork.ConformOverlaps(build.Roads, build.Crossings);     // road surfaces that overlap on the map are one surface: the lesser road meets the greater flush
-            RoadNetwork.LevelEndsOnTheRoadTheyJoin(build.Roads);           // a side road leaves the main road from its edge, not from its middle
-            RoadNetwork.CloseSteps(build.Roads, build.Junctions);          // a raised approach must not leave a step where it meets the next road
+            RoadNetwork.ConformOverlaps(roads, crossings);           // road surfaces that overlap on the map are one surface: the lesser road meets the greater flush
+            RoadNetwork.LevelEndsOnTheRoadTheyJoin(roads);           // a side road leaves the main road from its edge, not from its middle
+            RoadNetwork.CloseSteps(roads, junctions);                // a raised approach must not leave a step where it meets the next road
+            for (int again = 0; again < 2; again++)                  // closing one step can open another beside it, where a town's roads run close together
+            {
+                RoadNetwork.ConformOverlaps(roads, crossings); RoadNetwork.CloseSteps(roads, junctions);
+            }
+        }
+
+        /// <summary>What a tile works out for itself once it has its stretches of road: which samples are on bridges, and the surface of each junction.</summary>
+        public static void Surfaces(WorldBuild build)
+        {
             build.OverWater = RoadNetwork.OverWater(build.Roads, build.Crossings);
-
             BuildJunctions(build);
         }
 

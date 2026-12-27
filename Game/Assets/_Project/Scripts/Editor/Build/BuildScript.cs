@@ -15,7 +15,7 @@ namespace Idukki.Editor.Build
         public static void BuildWindows() => Build(BuildTarget.StandaloneWindows64, "Windows", "IdukkiOpenWorld.exe");
 
         /// <summary>CI entry point: rebuild the world from WorldData, then build Windows.</summary>
-        public static void ImportAndBuildWindows() { World.WorldImporter.Import("perinjamkutty", "highrange", "Perinjamkutty"); BuildWindows(); }
+        public static void ImportAndBuildWindows() { World.WorldImporter.ImportAll(); BuildWindows(); }
 
         [MenuItem("Idukki/Build/Linux 64-bit")]
         public static void BuildLinux() => Build(BuildTarget.StandaloneLinux64, "Linux", "IdukkiOpenWorld.x86_64");
@@ -31,7 +31,7 @@ namespace Idukki.Editor.Build
             // -idukki-strict: a missing shader variant draws as an error instead of being silently replaced. For verification builds after stripping changes.
             PlayerSettings.strictShaderVariantMatching = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-idukki-strict") >= 0;
             var scenes = System.Array.ConvertAll(EditorBuildSettings.scenes, s => s.path);
-            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = scenes, locationPathName = Path.Combine(root, fileName), target = target, options = BuildOptions.None });
+            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = scenes, locationPathName = Path.Combine(root, fileName), target = target, options = BuildOptions.CompressWithLz4HC });
             Debug.Log($"IDUKKI_BUILD {report.summary.result} {target} size={report.summary.totalSize} errors={report.summary.totalErrors} -> {root}");
             if (Application.isBatchMode) EditorApplication.Exit(report.summary.result == BuildResult.Succeeded ? 0 : 2);
         }

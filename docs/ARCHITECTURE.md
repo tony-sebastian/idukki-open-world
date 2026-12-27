@@ -3,7 +3,7 @@
 ## Layers
 ```
 Open data  ->  Tools/geo  ->  WorldData/<region>  ->  Unity importer  ->  Generated assets + scene  ->  Game
-(DEM, OSM)     (Python)       (raw + json, neutral)   (Editor C#)         (Assets/_Project/Generated)
+(DEM, OSM)     (Python)       (raw + json, neutral)   (Editor C#)         (Assets/_Project/Generated: one scene per square)
 ```
 World data is engine-neutral on purpose: another engine can read the same heightmap and JSON.
 
@@ -17,15 +17,15 @@ World data is engine-neutral on purpose: another engine can read the same height
   - `Core/` `GameSettings` (saved player choices: mouse, volumes), `GameState` (is a menu open)
   - `Audio/` `VehicleVoice` (what a vehicle sounds like), made by `VehicleSoundSampler` (recorded loops from a `VehicleSoundBank`) or `VehicleSoundSynth` (generated, for a vehicle without one), `VehicleAudio` (plays it from a vehicle), `GameAudio` (mixer groups and volume sliders)
   - `Cameras/` `FollowCamera` (third-person chase and first-person driver views), `OnFootCamera` (first person on foot)
-  - `World/` `WorldPlace` (named real locations), `Ground` (height of the ground when several terrains are
+  - `World/` `WorldStreamer` (loads the squares round the player) and `WorldTile` (one of them), `RoadGraph`, `Route`, `Traffic`, `WaterMap`, `House`, `WorldPlace` (named real locations), `Ground` (height of the ground when several terrains are
     loaded), `EnvironmentLighting` (owns the scene's sky light), `RoadSamples` (every road's centre line as built,
     kept in the scene so tests and later traffic can ask where the roads are)
   - `Rendering/` `DisplayMode` (full screen, `F11`), `QualityLevels` (five levels, Auto mode driven by measured frame rate; chosen in Settings)
   - `UI/` `PauseMenu` (pause and settings, UI Toolkit: `Assets/_Project/UI/Menu/PauseMenu.uxml` + `.uss`), `Hud` (minimap, health, place, speed, gear, revs: `UI/Hud/Hud.uxml`), `MapProjection` (world to map), `GearIcon`, `MapArrow`; shared look in `UI/Tokens.uss`
   - `DevTools/` `GodMode`, `AutoScreenshot` (`-idukki-shot`)
 - `Assets/_Project/Scripts/Editor` (assembly `Idukki.Editor`): tools that never ship
-  - `World/WorldImporter` builds the region scene from `WorldData`. It is only the order of the steps; the steps share one
-    `WorldBuild` and are: `RoadPlanner` (course and height of roads and water), `GroundShaper` (relief, channels, road beds,
+  - `World/WorldImporter` builds the world from `WorldData` (`docs/WORLD_DATA.md`). It is only the order of the steps: `WorldRegion` (the data), `WorldPlan` (all roads and rivers,
+    planned together), then for each square the steps that share one `WorldBuild`: `RoadPlanner` (course and height of roads and water), `GroundShaper` (relief, channels, road beds,
     pads, cuttings), `TerrainBuilder` (the terrain and its paint), `RoadAndWaterBuilder` (roads, junctions, paint, water,
     bridges), `VegetationPlanter`, `BackdropBuilder`, `ScenePopulator` (buildings, player, cameras, people, screens, sound)
     and `AutoStands`. To change what is built, open the step; to add something, add a step. `WorldFingerprint` and
@@ -35,7 +35,7 @@ World data is engine-neutral on purpose: another engine can read the same height
   - `Art/AssetImportRules` (import settings by file name), `MaterialLibrary`, `MeshBuilder`
   - `Build/BuildScript` (one method per platform), `Build/PreviewCapture`
 - `Assets/_Project/Tests/Editor` (assembly `Idukki.Tests.Editor`): EditMode tests for the carving code and the world rules
-- `Assets/_Project/Generated/<Region>` and the region scene: output of the importer. Not in git, never edited
+- `Assets/_Project/Generated`, the squares in it and `Scenes/Idukki.unity`: output of the importer. Not in git, never edited
   by hand; re-run the importer. Hand-placed content will live in separate authored scenes loaded on top.
 - `Assets/_Project/Scenes`, `Prefabs`, `Art`, `Audio`: authored content. `Art/ThirdParty/<Source>/` holds downloaded
   CC0 assets; `Art/Vegetation`, `Art/Vehicles`, `Art/Environment`, `Art/Characters` hold assets built by the scripts in `Tools/`
@@ -48,5 +48,5 @@ World data is engine-neutral on purpose: another engine can read the same height
 - Input is read only in `*Input` classes through the Input System.
 - Game state that will matter online (position, money, mission progress) lives in plain C# data classes,
   not scattered across MonoBehaviours, so it can be saved and later synchronised.
-- Coordinates: 1 unit = 1 metre. Region origin = south-west corner. +X east, +Z north, +Y up.
+- Coordinates: 1 unit = 1 metre. In the data the origin is the world's south-west corner; in the scenes it is the corner of Perinjamkutty's square (`WorldPlan.ToScene`). +X east, +Z north, +Y up.
   Y = 0 is the region's `minHeight` above sea level (stored in `world.json`).

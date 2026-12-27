@@ -32,12 +32,9 @@ What the owner has asked for and is not built yet, in the order it will be done.
 10b. Roads, what is built: bridges and culverts, cut and fill slopes beside roads, paint on the main road, junctions
    built as one surface (54 surfaces for 59 of 69 junctions; the 10 beside a bridge or culvert keep a round patch that
    follows its own roads), no step where a bridge approach meets the next road.
-   Roads, still wrong: (1) 5 of 749 sampled points where road surfaces overlap still step by more than 15 cm (it was
-   103 of 386), at two places. (a) East 1195 to 1196, north 2494 to 2496: the Panickankudy - Perinjamkutty Road's own
-   strip lies 0.19 to 0.24 m above the junction surface and Road 622638979 under it; that road passes over the junction
-   without being cut back into it. (b) East 1593 to 1599, north 2542 to 2553: the round patches of two hairpin junctions
-   on Roads 963987873, 963987874 and 963987875 stand 0.17 to 0.19 m off the strips. The cure for (b) is to build
-   junctions beside a culvert as surfaces too, stopping the surface at the deck. The step test prints every such place
+   Roads, still wrong: (1) steps of more than 15 cm where road surfaces overlap: none where the game starts (it was 5), 31 of 2,211 sampled points in
+   Kattappana (worst 0.69 m), 8 of 529 in Nedumkandam (worst 0.70 m), 1 in Thankamani; most are side roads that leave a junction steeply beside a
+   wider road, and round patches of junctions beside a culvert. The cure for the second is to build those junctions as surfaces too, stopping at the deck. The step test prints every such place
    in the edit-test log (`IDUKKI_ROAD_STEPS`). Its limit is 8; lower it as these are cured.
    Cured on 2026-12-27: a side road that ends on another now stays level until it is off that road's tarmac
    (`RoadNetwork.LevelEndsOnTheRoadTheyJoin`); before, the road at east 1763, north 98 stood 0.24 to 0.43 m proud of the
@@ -84,8 +81,8 @@ Nothing is left "to fix later": an item is done when it is tested, looked at in 
 2b. [x] F1 footsteps, then F2 collisions and damage (below).
 3. [x] P2 jump, climb, fall; P3 bridge railings; P4 water.
 4. [x] The start of the game (S1 to S3 below).
-5. [ ] The large map and road signs (M1, M2).
-6. [ ] The world grows (W1 to W3).
+5. [x] The large map and road signs (M1, M2).
+6. [x] The world grows (W1, W2); W3, the whole district, later.
 7. [ ] The look (Kerala art), then clothes.
 8. [ ] P5 acrobatics, P6 urumi.
 
@@ -112,15 +109,15 @@ near that (4,50,000 rupees; he starts with 5,00,000). The owner should say where
 
 ### Map and signs
 M1. [x] A large map over the whole world, besides the small one in the corner, with place names.
-M2. Road signs at junctions showing which place lies left, right and ahead.
+M2. [x] Road signs at junctions showing which place lies left, right and ahead.
 
 ### The world grows
-W1. From the present area to all the places below, joined up, from open data only (never Google): heights from Copernicus DEM, roads, rivers and
+W1. [x] From the present area to all the places below, joined up, from open data only (never Google): heights from Copernicus DEM, roads, rivers and
     names from OpenStreetMap, land cover from ESA WorldCover, buildings from open footprints, street-level looks from Mapillary and Commons.
     Everything near the road is as finished as in Perinjamkutty.
     Parathode, Pullukandam, Panickankudy, Muniyara, Mullarikudy, Perinjamkutty, Kailasam, Karithodu, Mavady, Nedumkandam, Manjapetty,
     Manjappara, Pachady, Pathuvalavu, Kurishupara, Bethel, Melechinnar, Kattappana, Kallarmukku, Eettithoppu, Santhigram, Erattayar.
-W2. The world is loaded in pieces around the player; the owner's Intel UHD laptop must still run it.
+W2. [x] The world is loaded in pieces around the player; the owner's Intel UHD laptop must still run it.
 W3. After that: the whole of Idukki district.
 
 ## The person (owner, 2026-12-27; in this order, each step needs the one before)

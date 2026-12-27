@@ -8,6 +8,8 @@
 - Land cover: (c) ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by
   ESA WorldCover consortium, licensed CC BY 4.0. https://esa-worldcover.org
 
+- Lettering on road signs: Noto Sans and Noto Sans Malayalam, (c) The Noto Project Authors, SIL Open Font License 1.1 (used to draw a picture; the fonts are not shipped).
+
 ## Agent skills (not shipped in the game)
 Referenced as git submodules under `.claude/skills/idukki-game/external/`; none of their content is copied into this repository.
 - Unity-Technologies/skills: Unity Companion License. tjboudreaux/cc-plugin-unity-gamedev: MIT.

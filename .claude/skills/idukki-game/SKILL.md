@@ -21,11 +21,11 @@ things stand and what to do next.
 | `Game/` | Unity project, editor `6000.3.31f1`, URP, Input System |
 | `Game/Assets/_Project/Scripts/Runtime` | game code, namespace `Idukki.*`, by feature |
 | `Game/Assets/_Project/Scripts/Editor` | importer, build and preview tools |
-| `Game/Assets/_Project/Generated/<Region>` | importer output - not in git, never hand-edit; run the importer after cloning |
+| `Game/Assets/_Project/Generated` | importer output - not in git, never hand-edit; run the importer after cloning |
 | `Game/Assets/_Project/Art/ThirdParty/` | downloaded CC0 assets (Poly Haven); every one listed in `docs/ATTRIBUTION.md` |
 | `Game/Assets/_Project/Art/{Vegetation,Vehicles,Environment}` | assets built by the scripts in `Tools/` (committed) |
-| `WorldData/<region>` | heightmap, land cover + `world.json` (engine-neutral): `perinjamkutty` playable, `highrange` backdrop |
-| `Tools/geo/build_world_data.py` | builds `WorldData` from Copernicus DEM + OpenStreetMap + ESA WorldCover |
+| `WorldData/idukki` | heights, land cover + `world.json` (engine-neutral) of the whole world, imported in 96 squares |
+| `Tools/geo/fetch_world.sh`, `build_world.py` | fetch the open data and build `WorldData` from Copernicus DEM + OpenStreetMap + ESA WorldCover |
 | `Tools/assets/`, `Tools/blender/` | texture fetch, foliage and sky tools; Blender scripts for trees and the jeep |
 | `docs/standards/` | CODING, ART, AUDIO, GIT - binding for people and agents |
 
@@ -80,7 +80,7 @@ terrain -> `edit-terrain`; traffic and pedestrians -> `initialize-ai-navigation`
 U=/opt/unity/Editor/Unity          # or the Hub install path on a developer PC
 X='xvfb-run -a -s "-screen 0 1280x720x24"'   # virtual display; with LIBGL_ALWAYS_SOFTWARE=1 it renders on the CPU
 # import the region scene from WorldData (needs a graphics device: it bakes tree billboards)
-LIBGL_ALWAYS_SOFTWARE=1 $X $U -batchmode -force-glcore -projectPath Game -executeMethod Idukki.Editor.World.WorldImporter.ImportPerinjamkutty -logFile import.log
+LIBGL_ALWAYS_SOFTWARE=1 $X $U -batchmode -force-glcore -projectPath Game -executeMethod Idukki.Editor.World.WorldImporter.ImportNear -logFile import.log
 # editor previews -> Builds/Previews/preview_*.png
 LIBGL_ALWAYS_SOFTWARE=1 $X $U -batchmode -force-glcore -projectPath Game -executeMethod Idukki.Editor.Build.PreviewCapture.Capture -logFile shot.log
 # Linux build, then screenshots from the real player -> Builds/Previews/player_*.png
@@ -145,13 +145,12 @@ The workspace has 2 CPU cores, 7 GB of memory and no GPU: an import takes about 
 build for a platform 10 or more. Baking lighting does not fit in this memory; do not try.
 
 ## World pipeline in one paragraph
-Two regions: `perinjamkutty` (3.2 km x 2.9 km, the playable area at 1.55 m ground resolution) inside `highrange`
-(11.0 km x 10.5 km, drawn as low-detail backdrop so views end in real ridges). `Tools/geo/build_world_data.py`
-resamples the Copernicus 30 m elevation to a 16-bit heightmap, converts OpenStreetMap ways to local metres (origin
-south-west, +X east, +Z north) and crops ESA WorldCover land cover. `WorldImporter` adds fine relief, banks and cuts
-the waterways, resamples and smooths roads, pins junctions, carves the terrain under roads, levels building pads,
-paints four ground layers, builds road and water meshes, plants trees from land cover and grass as terrain detail,
-adds the backdrop and spawns the jeep on the widest road near the hamlet. Step by step: `docs/WORLD_DATA.md`.
+One world, `WorldData/idukki` (16.4 km x 24.6 km), imported as 96 squares of 2,048 m, each a scene of its own that `WorldStreamer` loads round the player. Roads, rivers, junctions, lakes and
+signs are planned once for the whole world (`WorldPlan`); then every square is shaped and filled with 128 m of its neighbours round it, and builds only what is its own
+(`WorldBuild.Owns`). Rules when working on it: positions in the importer are metres of the square's window until `BuildTile` moves the square into place, so nothing in a square may store a
+scene position (store it local and use `transform.TransformPoint`, as `RoadSamples` and `WaterMap` do); random choices are seeded by the square; anything the whole world needs goes in the
+main scene. Use `ImportNear` (nine squares, under 2 minutes) while working and `Tools/dev/check.sh whole` before a push that changes the importer. To see any place:
+`IDUKKI_PLACES="Kattappana,@x;height;z;heading;pitch;fov"` with `PreviewCapture.CapturePlaces`. Step by step: `docs/WORLD_DATA.md`.
 
 ## Tests (a failed test means no build)
 Four kinds, all run by GitHub between the world import and the build; one failure and no game is built.

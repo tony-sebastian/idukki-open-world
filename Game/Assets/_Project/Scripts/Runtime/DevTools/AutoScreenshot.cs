@@ -26,6 +26,10 @@ namespace Idukki.DevTools
         IEnumerator Start()
         {
             Directory.CreateDirectory(_folder); var cam = FindFirstObjectByType<FollowCamera>();
+            // He starts in his house: a picture of that, then into the jeep on the road.
+            while (World.WorldStreamer.Instance && !World.WorldStreamer.Instance.Ready) yield return null; for (int f = 0; f < 4 * SettleFrames; f++) yield return null; yield return new WaitForEndOfFrame();
+            var first = ScreenCapture.CaptureScreenshotAsTexture(); File.WriteAllBytes(Path.Combine(_folder, "start.png"), first.EncodeToPNG()); Destroy(first); var he = Player.PlayerSession.Instance; GameObject road = GameObject.Find("Road Start");
+            if (he && he.FirstVehicle && road) { he.GetInto(he.FirstVehicle); he.FirstVehicle.Teleport(road.transform.position, road.transform.rotation); }
             foreach (FollowCamera.View view in Enum.GetValues(typeof(FollowCamera.View)))
             {
                 if (cam) cam.SetView(view);
@@ -133,6 +137,19 @@ namespace Idukki.DevTools
                     yield return new WaitForEndOfFrame();
                     var seat = ScreenCapture.CaptureScreenshotAsTexture(); File.WriteAllBytes(Path.Combine(_folder, "player_auto_driver.png"), seat.EncodeToPNG()); Destroy(seat);
                     cam.SetView(FollowCamera.View.Chase);
+                }
+            }
+            // Other places of the world, which have to be loaded first: how long that takes and what it costs is written to the log.
+            var streamer = World.WorldStreamer.Instance; var roads = World.RoadGraph.Instance;
+            if (streamer && roads && player && player.Vehicle && cam)
+            {
+                foreach (string name in new[] { "Kattappana", "Nedumkandam", "Anchuruli", "Kailasam" })
+                {
+                    World.WorldPlace place = Array.Find(FindObjectsByType<World.WorldPlace>(FindObjectsSortMode.None), w => w.DisplayName == name); int at = place ? World.Route.Nearest(roads, place.transform.position) : -1; if (at < 0) continue;
+                    var next = new System.Collections.Generic.List<int>(); roads.Next(at, next); Vector3 here = roads.Point(at), way = next.Count > 0 ? roads.Point(next[0]) - here : Vector3.forward; way.y = 0f;
+                    float asked = Time.realtimeSinceStartup; player.Vehicle.Teleport(here + Vector3.up * 0.8f, Quaternion.LookRotation(way)); yield return null; yield return null; while (!streamer.Ready) yield return null; float ready = Time.realtimeSinceStartup - asked;
+                    cam.SetView(FollowCamera.View.Chase); for (int f = 0; f < SettleFrames; f++) yield return null; yield return new WaitForEndOfFrame(); var there = ScreenCapture.CaptureScreenshotAsTexture(); File.WriteAllBytes(Path.Combine(_folder, "place_" + name.ToLowerInvariant() + ".png"), there.EncodeToPNG()); Destroy(there);
+                    Debug.Log($"IDUKKI_STREAM {name}: ground there after {ready:0.0} s, {World.WorldTile.Loaded.Count} squares loaded, {UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong() / 1048576} MB");
                 }
             }
             // Every menu page too, so a build check shows the screens a player will use.

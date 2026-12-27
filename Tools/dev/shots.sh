@@ -22,5 +22,6 @@ timeout 1800 xvfb-run -a -s "-screen 0 1280x720x24" Builds/Linux/IdukkiOpenWorld
 code=$?
 echo "player exit code $code (0 = it finished and quit; 124 = it ran out of time)" >> "$S"
 echo "exceptions in the player log: $(grep -c "Exception" "$OUT/player.log")" >> "$S"
+grep -a IDUKKI_STREAM "$OUT/player.log" >> "$S"
 echo "pictures: $(ls Builds/Shots | tr '\n' ' ')" >> "$S"
 echo DONE >> "$S"; [ $code = 0 ]

@@ -23,7 +23,7 @@ namespace Idukki.Editor.World
         [MenuItem("Idukki/World/List Scene")]
         public static void Write()
         {
-            var scene = EditorSceneManager.OpenScene(EditorBuildSettings.scenes[0].path);
+            WorldScenes.OpenStart(); var scene = EditorSceneManager.GetSceneAt(0);
             Sums.Clear();
             var lines = new List<string>();
             foreach (GameObject root in scene.GetRootGameObjects()) List(root.transform, "", lines);

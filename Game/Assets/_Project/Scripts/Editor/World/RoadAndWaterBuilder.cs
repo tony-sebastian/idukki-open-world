@@ -16,8 +16,12 @@ namespace Idukki.Editor.World
             Material asphalt = MaterialLibrary.Pbr("M_Road_Asphalt", "Asphalt", 4f, new Color(0.78f, 0.78f, 0.78f));
             Material dirt = MaterialLibrary.Pbr("M_Road_Dirt", "DirtRoad", 3f, new Color(0.92f, 0.82f, 0.74f));
             Transform roads = new GameObject("Roads").transform;
-            foreach ((Run road, Mesh mesh) in build.Strips)
-                Spawn(build, roads, NameOf(road, "Road"), mesh, WorldBuild.Paved(road) ? asphalt : dirt, true);
+            for (int r = 0; r < build.Roads.Count; r++)
+            {
+                Run road = build.Roads[r];
+                foreach (var (from, to) in RoadNetwork.Spans(road, build.InJunction[r]))
+                    foreach (var (start, end) in build.Own(road, from, to)) Spawn(build, roads, NameOf(road, "Road"), RoadNetwork.Ribbon(road, start, end, road.Way.width, 0f, from, to), WorldBuild.Paved(road) ? asphalt : dirt, true);
+            }
             CreateJunctions(build, roads, asphalt, dirt);
             RecordCentreLines(build, roads);
             PaintMainRoads(build);
@@ -50,12 +54,14 @@ namespace Idukki.Editor.World
             {
                 if (build.PatchOf.TryGetValue(j, out JunctionPatch patch))
                 {
+                    if (!build.Owns(patch.Centre)) continue;
                     bool paved = patch.Roads.Exists(road => WorldBuild.Paved(build.Roads[road]));
                     Spawn(build, roads, "Junction", patch.Surface, paved ? asphalt : dirt, true);
                     if (patch.Skirt) Spawn(build, skirts, "Skirt", patch.Skirt, bank, false);
                 }
                 else if (build.DiscOf.TryGetValue(j, out Mesh disc))
                 {
+                    if (!build.Owns(build.Junctions[j].P)) continue;
                     bool paved = build.Junctions[j].Nodes.Exists(node => WorldBuild.Paved(build.Roads[node.run]));
                     Spawn(build, roads, "Junction (disc)", disc, paved ? asphalt : dirt, true);
                 }
@@ -71,7 +77,7 @@ namespace Idukki.Editor.World
             {
                 Run road = build.Roads[r];
                 for (int i = 0; i < road.Count; i++)
-                    if (road.Inside[i] && !build.OverWater[r][i]) points.Add(new Vector3(road.P[i].x, road.H[i], road.P[i].y));
+                    if (build.Owns(road.P[i]) && !build.OverWater[r][i]) points.Add(new Vector3(road.P[i].x, road.H[i], road.P[i].y));
             }
             roads.gameObject.AddComponent<RoadSamples>().Configure(points.ToArray());
         }
@@ -98,9 +104,9 @@ namespace Idukki.Editor.World
                 {
                     var stripes = new[]
                     {
-                        RoadNetwork.Stripe(road, start, end, 0f, PaintWidth, 3f, 4.5f, PaintLift, NoPaint),
-                        RoadNetwork.Stripe(road, start, end, edge, PaintWidth, 1f, 0f, PaintLift, NoPaint),
-                        RoadNetwork.Stripe(road, start, end, -edge, PaintWidth, 1f, 0f, PaintLift, NoPaint),
+                        RoadNetwork.Stripe(road, start, end, 0f, PaintWidth, 3f, 4.5f, PaintLift, NoPaint, build.Owns),
+                        RoadNetwork.Stripe(road, start, end, edge, PaintWidth, 1f, 0f, PaintLift, NoPaint, build.Owns),
+                        RoadNetwork.Stripe(road, start, end, -edge, PaintWidth, 1f, 0f, PaintLift, NoPaint, build.Owns),
                     };
                     foreach (Mesh stripe in stripes)
                     {
@@ -136,9 +142,9 @@ namespace Idukki.Editor.World
             foreach (Run water in build.Waters)
             {
                 float width = 2f * (WorldBuild.BedHalf(water) + WorldBuild.BankReach(water));
-                foreach (var (start, end) in RoadNetwork.InsideSpans(water))
-                    Spawn(build, root, NameOf(water, water.Way.cls), RoadNetwork.Ribbon(water, start, end, width, 0f), material, false);
-                for (int i = 0; i < water.Count; i++) if (water.Inside[i]) points.Add(new Vector4(water.P[i].x, water.H[i], water.P[i].y, width * 0.5f));
+                foreach (var (from, to) in RoadNetwork.InsideSpans(water))
+                    foreach (var (start, end) in build.Own(water, from, to)) Spawn(build, root, NameOf(water, water.Way.cls), RoadNetwork.Ribbon(water, start, end, width, 0f, from, to), material, false);
+                for (int i = 0; i < water.Count; i++) if (build.Owns(water.P[i])) points.Add(new Vector4(water.P[i].x, water.H[i], water.P[i].y, width * 0.5f));
             }
             root.gameObject.AddComponent<WaterMap>().Configure(points.ToArray());
         }
@@ -149,7 +155,7 @@ namespace Idukki.Editor.World
             Material concrete = MaterialLibrary.Pbr("M_Bridge_Concrete", "WornConcrete", 2.5f, new Color(0.86f, 0.85f, 0.82f));
             foreach (Crossing crossing in build.Crossings)
             {
-                Run road = build.Roads[crossing.Run];
+                Run road = build.Roads[crossing.Run]; if (!build.Owns(road.P[(crossing.Start + crossing.End) / 2])) continue;
                 string name = (crossing.River ? "Bridge " : "Culvert ") + road.Way.id;
                 GameObject bridge = Spawn(build, root, name, RoadNetwork.Bridge(road, crossing, build.Ground), concrete, true);
                 bridge.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.On;

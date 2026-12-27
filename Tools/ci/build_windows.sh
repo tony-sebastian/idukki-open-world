@@ -49,7 +49,7 @@ run_unity() {
 
 if [ "${IMPORT_WORLD:-true}" = "true" ]; then
   say "1/3 Building the world: terrain, roads, water, trees (a first run also imports every asset)"
-  run_unity "1/3 building the world" import.log -executeMethod Idukki.Editor.World.WorldImporter.ImportPerinjamkutty
+  run_unity "1/3 building the world" import.log -executeMethod Idukki.Editor.World.WorldImporter.ImportWorld
   grep -aE "IDUKKI_|error CS" import.log | cut -c1-300
   grep -q "IDUKKI_IMPORT_OK" import.log || { echo "::error::The world import failed; see the build-logs artifact."; tail -n 40 import.log; exit 1; }
 else

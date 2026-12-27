@@ -11,7 +11,7 @@
 
 ## Traffic
 
-- `RoadGraph` (made by `TrafficFactory` in the import): a point every 2 m on every road at least 3 m wide, and the points where roads meet.
+- `RoadGraph` (made by `TrafficFactory` in the import): a point every 4 m on every road at least 3 m wide (`Generated/Traffic/Roads.bytes`, 420,000 of them, found by a grid), and the points where roads meet.
 - `TrafficDriver` works the pedals and wheel of an ordinary vehicle through `VehicleInput.Drive`, so it weighs and climbs like the player's.
 - `Traffic` keeps 7 vehicles (3 on Extra Low) within 85 to 230 m of the player and re-uses them. They never appear or vanish in view.
 - The direction at a junction is taken from the last few metres driven, never from the last step: the points of two roads at a junction lie on one another.
@@ -21,3 +21,10 @@
 
 `Core/SaveGame.cs`: one JSON file, written to a second file and swapped in. Raise `CurrentVersion` when a field changes meaning, and read the old one.
 Tests point `FilePath` at a temporary file so that they never touch a player's game.
+
+## Direction signs
+
+`RoadSigns` (importer) puts a green board 28 m before a junction on every road wide enough for a centre line of its own (4.4 m), if there is something to choose: arrow, place in Malayalam and
+English, kilometres. For every town, village and hamlet the way to it from each junction of the world is worked out once, preferring good roads; a board names, for each direction, the nearest
+place and the nearest town. The lettering is one picture made by `Tools/assets/make_sign_atlas.py`: run it again when places are added, a name that is not in it is never put on a sign. Names come
+from OpenStreetMap; housing colonies named by caste, and businesses, are left out of signs and maps.

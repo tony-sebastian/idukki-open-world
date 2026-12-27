@@ -9,7 +9,7 @@ namespace Idukki.World
         /// <summary>The nearest point of a road to a place, or -1 if there is none within <paramref name="within"/> metres.</summary>
         public static int Nearest(RoadGraph road, Vector3 to, float within = 400f)
         {
-            int best = -1; float least = within * within; for (int i = 0; i < road.Count; i++) { Vector3 d = road.Point(i) - to; d.y = 0f; if (d.sqrMagnitude < least) { least = d.sqrMagnitude; best = i; } }
+            int best = -1; float least = within * within; var near = new List<int>(); foreach (float w in new[] { 60f, within }) { road.Around(to, w, near); if (near.Count > 0) break; } foreach (int i in near) { Vector3 d = road.Point(i) - to; d.y = 0f; if (d.sqrMagnitude < least) { least = d.sqrMagnitude; best = i; } }
             return best;
         }
 

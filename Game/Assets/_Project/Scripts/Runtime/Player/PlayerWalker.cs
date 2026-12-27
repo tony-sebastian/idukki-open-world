@@ -183,7 +183,7 @@ namespace Idukki.Player
 
         void Wade()
         {
-            bool was = WaterDepth > SwimDepth; WaterDepth = WaterMap.Instance && WaterMap.Instance.SurfaceAt(transform.position, out float surface) ? Mathf.Max(0f, surface - transform.position.y) : 0f;
+            bool was = WaterDepth > SwimDepth; WaterDepth = WaterMap.Find(transform.position, out float surface) ? Mathf.Max(0f, surface - transform.position.y) : 0f;
             if (!was && WaterDepth > SwimDepth && Now != Doing.Swimming) { Splash?.Invoke(Mathf.Max(0f, -_velocity.y)); Now = Doing.Swimming; _velocity *= 0.4f; }        // the water breaks the fall: no damage
         }
 

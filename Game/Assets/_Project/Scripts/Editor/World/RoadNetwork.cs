@@ -7,6 +7,8 @@ namespace Idukki.Editor.World
     /// <summary>A road or waterway resampled at a fixed step, with a height per sample.</summary>
     public sealed class Run
     {
+        /// <summary>Metres of the road before this stretch begins, so that its texture runs on from tile to tile.</summary>
+        public float Gone;
         public Way Way; public List<Vector2> P = new(); public List<float> H = new(); public List<bool> Inside = new(), IsNode = new();
         public int Count => P.Count;
     }
@@ -29,13 +31,16 @@ namespace Idukki.Editor.World
     {
         public const float Step = 2f;
 
-        public static Run Resample(Way way, HeightField hf, float margin = 3f)
+        public static Run Resample(Way way, HeightField hf, float margin = 3f) => Resample(way, hf.Sample, p => p.x > margin && p.y > margin && p.x < hf.SizeX - margin && p.y < hf.SizeZ - margin);
+
+        /// <summary>A road or river as a point every two metres, at the height of the ground.</summary>
+        public static Run Resample(Way way, System.Func<Vector2, float> height, System.Func<Vector2, bool> inside)
         {
             var r = new Run { Way = way }; float[] pts = way.pts;
             void Add(Vector2 p, bool node)
             {
-                r.P.Add(p); r.H.Add(hf.Sample(p)); r.IsNode.Add(node);
-                r.Inside.Add(p.x > margin && p.y > margin && p.x < hf.SizeX - margin && p.y < hf.SizeZ - margin);
+                r.P.Add(p); r.H.Add(height(p)); r.IsNode.Add(node);
+                r.Inside.Add(inside(p));
             }
             for (int i = 0; i + 3 < pts.Length; i += 2)
             {
@@ -153,7 +158,10 @@ namespace Idukki.Editor.World
         /// </summary>
         public static List<Crossing> FindCrossings(List<Run> roads, List<Run> waters, System.Func<Run, float> channelHalfWidth)
         {
-            const int MaxStreamSamples = 16, MaxRiverSamples = 34, Gap = 3; var found = new List<Crossing>();
+            const int MaxStreamSamples = 16, MaxRiverSamples = 34, Gap = 3; const float Cell = 32f; var found = new List<Crossing>();
+            // The water in squares of 32 metres (no channel is wider), so that a road asks only the water beside it.
+            var near = new Dictionary<(int, int), List<(Vector2 p, float h, float half2, bool river)>>();
+            foreach (Run w in waters) { float half = channelHalfWidth(w); for (int k = 0; k < w.Count; k++) { var key = (Mathf.FloorToInt(w.P[k].x / Cell), Mathf.FloorToInt(w.P[k].y / Cell)); if (!near.TryGetValue(key, out var l)) near[key] = l = new List<(Vector2, float, float, bool)>(); l.Add((w.P[k], w.H[k], half * half, w.Way.cls == "river")); } }
             for (int ri = 0; ri < roads.Count; ri++)
             {
                 Run r = roads[ri]; int start = -1, last = -1; float level = float.MinValue; bool river = false;
@@ -170,15 +178,10 @@ namespace Idukki.Editor.World
                 {
                     if (!r.Inside[i]) continue;
                     float best = float.MaxValue, bestLevel = 0f; bool bestRiver = false;
-                    foreach (Run w in waters)
-                    {
-                        float half = channelHalfWidth(w), half2 = half * half;
-                        for (int k = 0; k < w.Count; k++)
-                        {
-                            float d2 = (w.P[k] - r.P[i]).sqrMagnitude;
-                            if (d2 < half2 && d2 < best) { best = d2; bestLevel = w.H[k]; bestRiver = w.Way.cls == "river"; }
-                        }
-                    }
+                    int cx = Mathf.FloorToInt(r.P[i].x / Cell), cz = Mathf.FloorToInt(r.P[i].y / Cell);
+                    for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++)
+                        if (near.TryGetValue((cx + dx, cz + dz), out var beside))
+                            foreach (var w in beside) { float d2 = (w.p - r.P[i]).sqrMagnitude; if (d2 < w.half2 && d2 < best) { best = d2; bestLevel = w.h; bestRiver = w.river; } }
                     if (best == float.MaxValue) continue;
                     if (start >= 0 && i - last > Gap) Close();
                     if (start < 0) start = i;
@@ -244,10 +247,12 @@ namespace Idukki.Editor.World
                 if (!moved) break;
             }
             if (junctions == null) return;
+            var highest = new Dictionary<(int, int), float>();
+            foreach (Run r in runs) for (int i = 0; i < r.Count; i++) if (r.IsNode[i] || i == 0 || i == r.Count - 1) { var key = Key(r.P[i]); if (!highest.TryGetValue(key, out float had) || r.H[i] > had) highest[key] = r.H[i]; }
             for (int j = 0; j < junctions.Count; j++)
             {
-                Junction junction = junctions[j]; float top = junction.H;
-                foreach (Run r in runs) for (int i = 0; i < r.Count; i++) if ((r.IsNode[i] || i == 0 || i == r.Count - 1) && (r.P[i] - junction.P).sqrMagnitude < 0.09f) top = Mathf.Max(top, r.H[i]);
+                Junction junction = junctions[j]; float top = junction.H; (int kx, int kz) = Key(junction.P);
+                for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) if (highest.TryGetValue((kx + dx, kz + dz), out float h)) top = Mathf.Max(top, h);
                 junction.H = top; junctions[j] = junction;
             }
         }
@@ -451,9 +456,9 @@ namespace Idukki.Editor.World
         /// <paramref name="dash"/> metres with <paramref name="gap"/> between (gap 0 for a continuous line). Dashes whose middle
         /// satisfies <paramref name="skip"/> are left out (inside junctions). Null if nothing was drawn.
         /// </summary>
-        public static Mesh Stripe(Run r, int start, int end, float offset, float width, float dash, float gap, float lift, System.Func<Vector2, bool> skip)
+        public static Mesh Stripe(Run r, int start, int end, float offset, float width, float dash, float gap, float lift, System.Func<Vector2, bool> skip, System.Func<Vector2, bool> mine = null)
         {
-            var v = new List<Vector3>(); var uv = new List<Vector2>(); var tri = new List<int>(); float period = dash + gap, travelled = 0f, half = r.Way.width * 0.5f;
+            var v = new List<Vector3>(); var uv = new List<Vector2>(); var tri = new List<int>(); float period = dash + gap, travelled = r.Gone, half = r.Way.width * 0.5f;
             // Across the road exactly as the tarmac strip is built (Ribbon): square to the road at each sample, straight between samples.
             Vector2 Left(int i) { Vector2 dir = (r.P[Mathf.Min(end, i + 1)] - r.P[Mathf.Max(start, i - 1)]).normalized; return new Vector2(-dir.y, dir.x); }
             Vector2 Flat(int s, float t, float side) => Vector2.Lerp(r.P[s] + Left(s) * (offset + side), r.P[s + 1] + Left(s + 1) * (offset + side), t);
@@ -479,6 +484,7 @@ namespace Idukki.Editor.World
             for (int s = start; s < end; s++)
             {
                 float length = Vector2.Distance(r.P[s], r.P[s + 1]); if (length < 1e-4f) continue;
+                if (mine != null && !mine(r.P[s])) { travelled += length; continue; }        // painted by the next tile
                 float fold = Fold(s, 0f);
                 // The part of this segment that is paint: from where the current dash starts to where it ends, clipped to the segment.
                 float from = 0f;
@@ -510,12 +516,13 @@ namespace Idukki.Editor.World
             m.RecalculateNormals(); m.RecalculateBounds(); return m;
         }
 
-        public static Mesh Ribbon(Run r, int start, int end, float width, float lift)
+        /// <param name="spanStart">The strip this is a piece of (when a tile's edge cuts it) runs from here to <paramref name="spanEnd"/>: its cut ends then match the neighbour's exactly.</param>
+        public static Mesh Ribbon(Run r, int start, int end, float width, float lift, int spanStart = -1, int spanEnd = -1)
         {
-            int n = end - start + 1; var v = new Vector3[n * 2]; var uv = new Vector2[n * 2]; var tri = new int[(n - 1) * 6]; float dist = 0;
+            if (spanStart < 0) spanStart = start; if (spanEnd < 0) spanEnd = end; int n = end - start + 1; var v = new Vector3[n * 2]; var uv = new Vector2[n * 2]; var tri = new int[(n - 1) * 6]; float dist = r.Gone; for (int i = 1; i <= start; i++) dist += Vector2.Distance(r.P[i], r.P[i - 1]);
             for (int i = 0; i < n; i++)
             {
-                int s = start + i; Vector2 dir = (r.P[Mathf.Min(end, s + 1)] - r.P[Mathf.Max(start, s - 1)]).normalized; var side = new Vector2(-dir.y, dir.x) * (width * 0.5f);
+                int s = start + i; Vector2 dir = (r.P[Mathf.Min(spanEnd, s + 1)] - r.P[Mathf.Max(spanStart, s - 1)]).normalized; var side = new Vector2(-dir.y, dir.x) * (width * 0.5f);
                 Vector2 l = r.P[s] + side, rr = r.P[s] - side; float y = r.H[s] + lift;
                 v[i * 2] = new Vector3(l.x, y, l.y); v[i * 2 + 1] = new Vector3(rr.x, y, rr.y);
                 if (i > 0) dist += Vector2.Distance(r.P[s], r.P[s - 1]);

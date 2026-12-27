@@ -19,7 +19,7 @@ namespace Idukki.Editor.World
 
         public static void Begin(string gen)
         {
-            _gen = gen; _meshHost = null;
+            _gen = gen; NextTile(null);
             Color[] tints = { new(0.95f, 0.93f, 0.88f), new(0.94f, 0.87f, 0.70f), new(0.95f, 0.84f, 0.52f), new(0.92f, 0.72f, 0.70f), new(0.74f, 0.88f, 0.74f), new(0.70f, 0.82f, 0.92f), new(0.86f, 0.64f, 0.40f) };
             _plaster = new Material[tints.Length];
             for (int i = 0; i < tints.Length; i++) _plaster[i] = MaterialLibrary.Pbr("M_Plaster_Tint" + i, "PaintedPlaster", 2.5f, tints[i], 0.7f);
@@ -30,13 +30,22 @@ namespace Idukki.Editor.World
             _iron = MaterialLibrary.Pbr("M_Iron_Corrugated", "CorrugatedIron", 1.2f, new Color(0.72f, 0.74f, 0.76f));
         }
 
+        /// <summary>Each tile keeps its building meshes in a file of its own.</summary>
+        public static void NextTile(string tile) { _meshHost = null; _tile = tile; }
+        static string _tile;
+
         /// <summary>Walks the roads and proposes building sites: a shop row at the hamlet centre and homesteads along the lanes.</summary>
-        public static List<Site> ChooseSites(List<Run> roads, HeightField hf, float[,] roadDist, float[,] roadFlat, ProximityGrid water, Vector2 hamlet, int seed, List<Site> homes)
+        public static List<Site> ChooseSites(WorldBuild build, int seed, List<Site> homes)
         {
+            const float FromSeam = 26f;          // a pad shapes the ground round it, and the next tile knows nothing of it
+            List<Run> roads = build.Roads; HeightField hf = build.Ground; float[,] roadDist = build.Road.Distance, roadFlat = build.Road.Flat; ProximityGrid water = build.WaterNear; Rect core = build.Core;
+            var villages = new List<(Vector2 at, float reach)>(); foreach (var v in build.Plan.Villages) villages.Add((build.Local(v.at), v.reach));
+            // How far into the country a point is: under 1 in the bazaar of a village or town, 3 where the last of its houses stand.
+            float Outside(Vector2 p) { float o = 99f; foreach (var (at, reach) in villages) o = Mathf.Min(o, Vector2.Distance(at, p) / reach); return o; }
             var rnd = new System.Random(seed); var sites = new List<Site>(homes);
             bool Free(Vector2 p, float clearance)
             {
-                if (p.x < 40 || p.y < 40 || p.x > hf.SizeX - 40 || p.y > hf.SizeZ - 40) return false;
+                if (p.x < core.xMin + FromSeam || p.y < core.yMin + FromSeam || p.x > core.xMax - FromSeam || p.y > core.yMax - FromSeam) return false;
                 int x = Mathf.RoundToInt(p.x / hf.Cx), z = Mathf.RoundToInt(p.y / hf.Cz);
                 if (roadDist[z, x] != float.MaxValue && roadDist[z, x] < roadFlat[z, x] + 1.5f) return false;
                 if (water.Distance(p) < 14f || hf.SlopeDegrees(p) > 21f) return false;
@@ -44,6 +53,16 @@ namespace Idukki.Editor.World
                 return true;
             }
             float R(float a, float b) => a + (float)rnd.NextDouble() * (b - a);
+            // Buildings the map has: where they really stand and about as large, facing the nearest road.
+            foreach (Building b in build.Plan.Region.buildings)
+            {
+                Vector2 low = new Vector2(float.MaxValue, float.MaxValue), high = -low; for (int k = 0; k + 1 < b.pts.Length; k += 2) { var c = build.Local(new Vector2(b.pts[k], b.pts[k + 1])); low = Vector2.Min(low, c); high = Vector2.Max(high, c); }
+                Vector2 p = (low + high) * 0.5f, size = high - low; if (size.x < 3.5f || size.y < 3.5f || !Free(p, 7f + Mathf.Max(size.x, size.y) * 0.5f)) continue;
+                float nearest = 45f; Vector2 toRoad = Vector2.zero; float roadHeight = 0f; foreach (Run r in roads) for (int i = 1; i < r.Count - 1; i++) { float d = Vector2.Distance(r.P[i], p) - r.Way.width * 0.5f; if (d < nearest) { nearest = d; toRoad = (r.P[i] - p).normalized; roadHeight = r.H[i]; } }
+                if (toRoad == Vector2.zero) toRoad = new Vector2(0f, -1f); bool shop = nearest < 9f && Outside(p) < 1f; float ground = hf.Sample(p), pad = nearest < 45f ? roadHeight + Mathf.Clamp(ground - roadHeight, -1.5f, 2.5f) : ground; if (nearest < 14f && Mathf.Abs(ground - roadHeight) > 4f) continue;
+                float w = Mathf.Clamp(Mathf.Max(size.x, size.y), 6.5f, 13f), depth = shop ? 5f : Mathf.Clamp(Mathf.Min(size.x, size.y), 6f, 9f); if (nearest < depth * 0.5f + (shop ? 1.9f : 3.4f)) continue;
+                sites.Add(new Site { P = p, Yaw = Mathf.Atan2(toRoad.x, toRoad.y) * Mathf.Rad2Deg, PadHeight = pad, Width = w, Depth = depth, Shop = shop, Seed = (int)(b.id & 0x7fffffff) });
+            }
             foreach (Run r in roads)
             {
                 if (r.Way.bridge || r.Way.cls is "path" or "steps" or "track") continue;
@@ -51,7 +70,7 @@ namespace Idukki.Editor.World
                 for (int i = 2; i < r.Count - 2; i++)
                 {
                     dist += RoadNetwork.Step; if (dist < next || !r.Inside[i]) continue;
-                    float toHamlet = Vector2.Distance(r.P[i], hamlet); bool shop = toHamlet < 150f; Vector2 dir = (r.P[i + 1] - r.P[i - 1]).normalized, normal = new Vector2(-dir.y, dir.x);
+                    float outside = Outside(r.P[i]); bool shop = outside < 1f && r.Way.width >= 4.5f; Vector2 dir = (r.P[i + 1] - r.P[i - 1]).normalized, normal = new Vector2(-dir.y, dir.x);
                     for (int sideIndex = 0; sideIndex < (shop ? 2 : 1); sideIndex++)
                     {
                         float side = shop ? (sideIndex == 0 ? 1 : -1) : (rnd.Next(2) == 0 ? 1 : -1);
@@ -61,7 +80,7 @@ namespace Idukki.Editor.World
                         Vector2 face = -normal * side;
                         sites.Add(new Site { P = p, Yaw = Mathf.Atan2(face.x, face.y) * Mathf.Rad2Deg, PadHeight = r.H[i] + Mathf.Clamp(ground - r.H[i], shop ? -0.1f : -0.8f, shop ? 0.25f : 1.8f), Width = width, Depth = depth, Shop = shop, Seed = rnd.Next() });
                     }
-                    dist = 0; next = shop ? R(9, 13) : (toHamlet < 450f ? R(28, 55) : R(60, 150));
+                    dist = 0; next = shop ? R(9, 13) : (outside < 3f ? R(28, 55) : R(60, 150));
                 }
             }
             return sites;
@@ -72,7 +91,7 @@ namespace Idukki.Editor.World
             var rnd = new System.Random(s.Seed); var mb = new MeshBuilder(6);
             if (s.Shop) Shop(mb, s.Width, s.Depth, rnd); else House(mb, s.Width, s.Depth, rnd);
             Mesh mesh = mb.Build((s.Shop ? "SM_Building_Shop_" : "SM_Building_House_") + s.Seed);
-            if (_meshHost == null) { AssetDatabase.CreateAsset(mesh, _gen + "/BuildingMeshes.asset"); _meshHost = mesh; } else AssetDatabase.AddObjectToAsset(mesh, _meshHost);
+            if (_meshHost == null) { AssetDatabase.CreateAsset(mesh, $"{_gen}/Tiles/{_tile}_Buildings.asset"); _meshHost = mesh; } else AssetDatabase.AddObjectToAsset(mesh, _meshHost);
             var go = new GameObject(s.Shop ? "Shop" : "House") { isStatic = true }; go.transform.SetParent(parent, false);
             go.transform.SetPositionAndRotation(new Vector3(s.P.x, s.PadHeight, s.P.y), Quaternion.Euler(0, s.Yaw, 0));
             go.AddComponent<MeshFilter>().sharedMesh = mesh;

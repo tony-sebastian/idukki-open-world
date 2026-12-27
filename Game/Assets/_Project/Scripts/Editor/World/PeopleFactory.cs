@@ -52,6 +52,7 @@ namespace Idukki.Editor.World
             var prefabs = new List<GameObject>();
             foreach (var look in looks)
             {
+                var made = AssetDatabase.LoadAssetAtPath<GameObject>($"{gen}/Characters/PF_Person_{look.name}.prefab"); if (made) { prefabs.Add(made); continue; }        // made for an earlier square
                 var person = (GameObject)Object.Instantiate(human); person.name = "PF_Person_" + look.name; person.transform.localScale = Vector3.one * look.height;
                 foreach (SkinnedMeshRenderer part in person.GetComponentsInChildren<SkinnedMeshRenderer>())
                 {
@@ -97,7 +98,7 @@ namespace Idukki.Editor.World
             int keepers = 0;
             foreach (BuildingFactory.Site site in sites)
             {
-                if (!site.Shop || keepers >= 8) continue;
+                if (!site.Shop || keepers >= 10) continue;
                 Vector2 face = new Vector2(Mathf.Sin(site.Yaw * Mathf.Deg2Rad), Mathf.Cos(site.Yaw * Mathf.Deg2Rad)), at = site.P + face * (site.Depth * 0.5f + 1.0f);
                 // Not in a post of the awning or the counter: a step to one side or the other.
                 Vector2 along = new Vector2(face.y, -face.x), clear = at; bool found = false;

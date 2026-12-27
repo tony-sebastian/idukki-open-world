@@ -19,7 +19,7 @@ namespace Idukki.World
         public static Traffic Instance { get; private set; }
         public IReadOnlyList<TrafficDriver> Vehicles => _out;
 
-        readonly List<TrafficDriver> _out = new List<TrafficDriver>(); readonly List<int> _next = new List<int>(); readonly System.Random _chance = new System.Random(20261228); float _wait = 0.5f; bool _on = true;
+        readonly List<TrafficDriver> _out = new List<TrafficDriver>(); readonly List<int> _next = new List<int>(), _near = new List<int>(); readonly System.Random _chance = new System.Random(20261228); float _wait = 0.5f; bool _on = true;
 
         public void Configure(GameObject[] prefabs) => _prefabs = prefabs;
 
@@ -31,7 +31,7 @@ namespace Idukki.World
 
         void Update()
         {
-            if (!_on || _prefabs.Length == 0 || !RoadGraph.Instance || !PlayerSession.Instance || (_wait -= Time.deltaTime) > 0f) return;
+            if (!_on || _prefabs.Length == 0 || !RoadGraph.Instance || !PlayerSession.Instance || (WorldStreamer.Instance && !WorldStreamer.Instance.Ready) || (_wait -= Time.deltaTime) > 0f) return;
             _wait = Every; Vector3 player = PlayerSession.Instance.transform.position; _out.RemoveAll(t => !t || !t.enabled);        // taken by the player, or gone
             int wanted = Rendering.QualityLevels.Instance && Rendering.QualityLevels.Instance.Current == Rendering.QualityLevels.Level.ExtraLow ? _fewest : _most;
             foreach (TrafficDriver t in _out)
@@ -48,10 +48,11 @@ namespace Idukki.World
         bool Send(TrafficDriver driver, Vector3 player)
         {
             RoadGraph road = RoadGraph.Instance;
+            road.Around(player, Furthest, _near); if (_near.Count == 0) return false;
             for (int tries = 0; tries < 60; tries++)
             {
-                int at = _chance.Next(road.Count); Vector3 p = road.Point(at); float away = Vector3.Distance(p, player);
-                if (away < Nearest || away > Furthest || road.HalfWidth(at) < 2.2f || (away < 150f && Seen(p))) continue;
+                int at = _near[_chance.Next(_near.Count)]; Vector3 p = road.Point(at); float away = Vector3.Distance(p, player);
+                if (away < Nearest || away > Furthest || (WorldStreamer.Instance && !WorldStreamer.Instance.IsLoaded(p)) || road.HalfWidth(at) < 2.2f || (away < 150f && Seen(p))) continue;
                 road.Next(at, _next); if (_next.Count < 2) continue; int towards = _next[_chance.Next(2)];
                 if ((road.Point(towards) - p).sqrMagnitude < 0.5f || Physics.CheckSphere(p + Vector3.up * 2.2f, 1.8f, ~0, QueryTriggerInteraction.Ignore)) continue;
                 bool taken = false; foreach (VehicleController v in VehicleController.All) if (v.gameObject != driver.gameObject && (v.transform.position - p).sqrMagnitude < 18f * 18f) { taken = true; break; }

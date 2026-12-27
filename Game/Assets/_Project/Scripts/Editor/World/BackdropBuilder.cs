@@ -9,56 +9,48 @@ namespace Idukki.Editor.World
     public static class BackdropBuilder
     {
         const float Drop = 1.5f;                            // lowered slightly so it never fights the detailed terrain
-        const float SinkMetres = 30f, SinkOver = 45f;       // the part hidden under the detailed terrain is sunk, easing in from its edge
+        const float SinkMetres = 30f, SinkOver = 90f;       // the part hidden under the detailed terrain is sunk, easing in from its edge
         const int PaintResolution = 1024;
 
-        public static void Create(WorldBuild build, WorldData far)
+        /// <summary>The hills round the world, reaching seven kilometres past its edge.</summary>
+        public static void Create(WorldPlan plan)
         {
-            WorldData near = build.Data;
-            float metresPerDegreeEast = near.sizeX / (float)(near.bbox.east - near.bbox.west);
-            float metresPerDegreeNorth = near.sizeZ / (float)(near.bbox.north - near.bbox.south);
-            float originX = (float)(far.bbox.west - near.bbox.west) * metresPerDegreeEast;
-            float originZ = (float)(far.bbox.south - near.bbox.south) * metresPerDegreeNorth;
+            WorldRegion world = plan.Region; (float[,] heights, byte[,] cover) = world.ReadFar(); int res = world.farRes; float sizeX = world.SizeX + 2f * world.around, sizeZ = world.SizeZ + 2f * world.around;
+            for (int z = 0; z < res; z++)               // sunk where the squares of the world lie over it
+                for (int x = 0; x < res; x++)
+                {
+                    float wx = x * sizeX / (res - 1) - world.around, wz = z * sizeZ / (res - 1) - world.around, inside = Mathf.Min(Mathf.Min(wx, world.SizeX - wx), Mathf.Min(wz, world.SizeZ - wz));
+                    if (inside > 0f) heights[z, x] = Mathf.Max(0f, heights[z, x] - SinkMetres * Mathf.SmoothStep(0f, 1f, inside / SinkOver));
+                }
+            Vector3 at = plan.ToScene(new Vector2(-world.around, -world.around), -Drop); Sheet("Backdrop Terrain", "Terrain_Backdrop", heights, new Vector3(sizeX, world.maxHeight - world.minHeight, sizeZ), PaintResolution, (x, z) => cover[Mathf.Clamp((int)(z * res), 0, res - 1), Mathf.Clamp((int)(x * res), 0, res - 1)], at, 7f, null);
+        }
 
-            float[,] heights = far.ReadHeights();
-            SinkUnder(heights, near, far, originX, originZ);
-            var size = new Vector3(far.sizeX, far.maxHeight - far.minHeight, far.sizeZ);
-            TerrainData data = TerrainBuilder.CreateData("Terrain_" + build.SceneName + "_Backdrop", heights, size, PaintResolution);
+        /// <summary>The plain stand-in for a square of the world while the square itself is not loaded.</summary>
+        public static GameObject StandIn(WorldPlan plan, int tx, int tz, Transform parent)
+        {
+            const int Res = 65; WorldRegion world = plan.Region; float tile = world.tile, step = tile / (Res - 1), low = float.MaxValue, high = float.MinValue; var h = new float[Res, Res];
+            for (int z = 0; z < Res; z++) for (int x = 0; x < Res; x++) { float v = h[z, x] = world.Smooth(tx * tile + x * step, tz * tile + z * step); low = Mathf.Min(low, v); high = Mathf.Max(high, v); }
+            low -= 1f; for (int z = 0; z < Res; z++) for (int x = 0; x < Res; x++) h[z, x] -= low;
+            return Sheet($"Far {tx} {tz}", $"Tiles/Terrain_Far_{tx}_{tz}", h, new Vector3(tile, high - low + 1f, tile), 64, (x, z) => world.Cover((tx + x) * tile, (tz + z) * tile), plan.ToScene(new Vector2(tx * tile, tz * tile), low - Drop), 5f, parent);
+        }
+
+        static GameObject Sheet(string name, string asset, float[,] heights, Vector3 size, int paint, System.Func<float, float, byte> cover, Vector3 at, float pixelError, Transform parent)
+        {
+            TerrainData data = TerrainBuilder.CreateData(asset, heights, size, paint);
             data.terrainLayers = new[]
             {
                 CanopyLayer(),
                 TerrainBuilder.Layer("TL_Backdrop_Grass", "GrassGround", 14f, new Color(0.66f, 0.80f, 0.56f)),
                 TerrainBuilder.Layer("TL_Backdrop_Rock", "RockFace", 30f, new Color(0.78f, 0.76f, 0.72f)),
             };
-            Paint(data, far.ReadLandCover());
-
-            GameObject go = Terrain.CreateTerrainGameObject(data);
-            go.name = "Backdrop Terrain";
-            go.isStatic = true;
-            go.transform.position = new Vector3(originX, far.minHeight - near.minHeight - Drop, originZ);
-            Object.DestroyImmediate(go.GetComponent<TerrainCollider>());
-            var terrain = go.GetComponent<Terrain>();
-            terrain.materialTemplate = TerrainBuilder.LayeredMaterial("M_Terrain_" + build.SceneName + "_Backdrop");
-            terrain.drawInstanced = true;
-            terrain.heightmapPixelError = 7;
-            terrain.basemapDistance = 2000;
-            terrain.shadowCastingMode = ShadowCastingMode.Off;
-        }
-
-        static void SinkUnder(float[,] heights, WorldData near, WorldData far, float originX, float originZ)
-        {
-            int res = far.res;
-            for (int z = 0; z < res; z++)
-                for (int x = 0; x < res; x++)
-                {
-                    float wx = originX + x * far.sizeX / (res - 1), wz = originZ + z * far.sizeZ / (res - 1);
-                    float inside = Mathf.Min(Mathf.Min(wx, near.sizeX - wx), Mathf.Min(wz, near.sizeZ - wz));
-                    if (inside > 0) heights[z, x] = Mathf.Max(0f, heights[z, x] - SinkMetres * Mathf.SmoothStep(0f, 1f, inside / SinkOver));
-                }
+            Paint(data, cover);
+            GameObject go = Terrain.CreateTerrainGameObject(data); go.name = name; go.isStatic = true; go.transform.SetParent(parent, false); go.transform.position = at; Object.DestroyImmediate(go.GetComponent<TerrainCollider>());
+            var terrain = go.GetComponent<Terrain>(); terrain.materialTemplate = TerrainBuilder.LayeredMaterial("M_Terrain_Backdrop"); terrain.drawInstanced = true; terrain.heightmapPixelError = pixelError; terrain.basemapDistance = 2000; terrain.shadowCastingMode = ShadowCastingMode.Off; terrain.groupingID = 7; return go;
         }
 
         static TerrainLayer CanopyLayer()
         {
+            var made = AssetDatabase.LoadAssetAtPath<TerrainLayer>(WorldBuild.Gen + "/TL_Canopy_Aerial.terrainlayer"); if (made) return made;
             var layer = new TerrainLayer
             {
                 diffuseTexture = MaterialLibrary.Load<Texture2D>("Assets/_Project/Art/Environment/T_Canopy_Aerial_Albedo.png"),
@@ -72,7 +64,7 @@ namespace Idukki.Editor.World
         }
 
         /// <summary>Rock on the steepest ground, otherwise canopy where satellites see trees and grass where they do not.</summary>
-        static void Paint(TerrainData data, byte[,] landCover)
+        static void Paint(TerrainData data, System.Func<float, float, byte> cover)
         {
             int n = data.alphamapResolution;
             var weights = new float[n, n, 3];
@@ -81,7 +73,7 @@ namespace Idukki.Editor.World
                 {
                     float steepness = data.GetSteepness(x / (n - 1f), z / (n - 1f));
                     float rock = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(44f, 58f, steepness));
-                    float trees = WorldBuild.CoverAt(landCover, x, z, n) == LandCoverClass.Trees ? 1f : 0.1f;
+                    float trees = cover((x + 0.5f) / n, (z + 0.5f) / n) == LandCoverClass.Trees ? 1f : 0.1f;
                     weights[z, x, 0] = (1 - rock) * trees;
                     weights[z, x, 1] = (1 - rock) * (1 - trees);
                     weights[z, x, 2] = rock;

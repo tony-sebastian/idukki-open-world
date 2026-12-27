@@ -15,8 +15,8 @@
 # Importer output: rebuilt from WorldData by Idukki > World > Import (never committed)
 /Game/Assets/_Project/Generated/
 /Game/Assets/_Project/Generated.meta
-/Game/Assets/_Project/Scenes/Perinjamkutty.unity
-/Game/Assets/_Project/Scenes/Perinjamkutty.unity.meta
+/Game/Assets/_Project/Scenes/*.unity
+/Game/Assets/_Project/Scenes/*.unity.meta
 # Build output and previews
 /Builds/
 /Game/Builds/Previews/

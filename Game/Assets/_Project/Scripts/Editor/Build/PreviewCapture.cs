@@ -19,7 +19,7 @@ namespace Idukki.Editor.Build
         [MenuItem("Idukki/Build/Capture Previews")]
         public static void Capture()
         {
-            EditorSceneManager.OpenScene(EditorBuildSettings.scenes[0].path);
+            Idukki.Editor.World.WorldScenes.OpenStart();
             _approve = false; _framesToWait = 8; EditorApplication.update += WaitThenCapture;
         }
 
@@ -102,6 +102,48 @@ namespace Idukki.Editor.Build
             catch (System.Exception e) { Debug.LogError("IDUKKI_FAIL " + e); if (Application.isBatchMode) EditorApplication.Exit(3); }
         }
 
+        /// <summary>Towns, villages and lakes all over the world, each from the road and from the air: Builds/Previews/place_*.png. For a look after a change to the importer.</summary>
+        [MenuItem("Idukki/Build/Capture Places")]
+        public static void CapturePlaces()
+        {
+            Idukki.Editor.World.WorldScenes.OpenStart(); _framesToWait = 8; EditorApplication.update += WaitThenPlaces;
+        }
+
+        static readonly string[] PlacesToSee = { "Kattappana", "Nedumkandam", "Thankamani", "Erattayar", "Calvary Mount", "Panickankudy", "Anchuruly" };
+
+        static void WaitThenPlaces()
+        {
+            EditorApplication.QueuePlayerLoopUpdate(); if (--_framesToWait > 0) return; EditorApplication.update -= WaitThenPlaces;
+            try
+            {
+                Directory.CreateDirectory(PreviewFolder); Camera cam = Camera.main; foreach (var behaviour in cam.GetComponents<MonoBehaviour>()) if (behaviour.GetType().Namespace?.StartsWith("Idukki") == true) behaviour.enabled = false;
+                string wanted = System.Environment.GetEnvironmentVariable("IDUKKI_PLACES"); string[] names = string.IsNullOrEmpty(wanted) ? PlacesToSee : wanted.Split(',');
+                void Draw(Vector3 eye, Quaternion look, float fov, string file)
+                {
+                    cam.transform.SetPositionAndRotation(eye, look); cam.fieldOfView = fov; var rt = NewTarget(); cam.targetTexture = rt; cam.Render(); cam.Render(); RenderTexture.active = rt; var tex = new Texture2D(Width, Height, TextureFormat.RGB24, false); tex.ReadPixels(new Rect(0, 0, Width, Height), 0, 0); tex.Apply();
+                    cam.targetTexture = null; RenderTexture.active = null; rt.Release(); File.WriteAllBytes(Path.Combine(PreviewFolder, file + ".png"), tex.EncodeToPNG()); Object.DestroyImmediate(tex);
+                }
+                foreach (string name in names)
+                {
+                    if (name[0] == '@')         // @x;height above ground;z;heading;pitch;field of view: any view in the scene
+                    {
+                        float[] n = System.Array.ConvertAll(name.Substring(1).Split(';'), t => float.Parse(t, System.Globalization.CultureInfo.InvariantCulture)); var spot = new Vector3(n[0], 0f, n[2]); Idukki.Editor.World.WorldScenes.Around(spot, 500f); Physics.SyncTransforms(); spot.y = Ground.Height(spot, 0f) + n[1];
+                        Draw(spot, Quaternion.Euler(n[4], n[3], 0f), n[5], $"view_{n[0]:0}_{n[2]:0}"); continue;
+                    }
+                    WorldPlace place = System.Array.Find(Object.FindObjectsByType<WorldPlace>(FindObjectsSortMode.None), w => w.DisplayName.StartsWith(name)); if (!place) { Debug.LogWarning("IDUKKI_WARN no place " + name); continue; }
+                    Vector3 at = place.transform.position; Idukki.Editor.World.WorldScenes.Around(at, 600f); Physics.SyncTransforms(); Vector3 best = at, next = at + Vector3.forward; float near = float.MaxValue;
+                    foreach (RoadSamples roads in Object.FindObjectsByType<RoadSamples>(FindObjectsSortMode.None)) { Vector3[] p = roads.Points; for (int i = 0; i + 6 < p.Length; i++) { float d = new Vector2(p[i].x - at.x, p[i].z - at.z).sqrMagnitude; if (d < near && (p[i + 6] - p[i]).magnitude < 16f) { near = d; best = p[i]; next = p[i + 6]; } } }
+                    Vector3 way = next - best; way.y = 0f; way.Normalize(); float height = Mathf.Max(best.y, Ground.Height(best, best.y));
+                    foreach ((Vector3 from, Vector3 to, string view) in new[] { (best + Vector3.up * 2.4f - way * 4f, best + Vector3.up * 1.4f + way * 20f, "road"), (new Vector3(best.x, height + 90f, best.z) - way * 170f, best + way * 60f, "air") })
+                    {
+                        Vector3 eye = from; eye.y = Mathf.Max(eye.y, Ground.Height(eye, eye.y) + 2f); Draw(eye, Quaternion.LookRotation(to - eye), 60f, $"place_{name.Replace(' ', '_')}_{view}");
+                    }
+                }
+                Debug.Log("IDUKKI_PREVIEW_OK places"); if (Application.isBatchMode) EditorApplication.Exit(0);
+            }
+            catch (System.Exception e) { Debug.LogError("IDUKKI_FAIL " + e); if (Application.isBatchMode) EditorApplication.Exit(3); }
+        }
+
         /// <summary>
         /// Saves the current standard views as the approved pictures that the picture test compares against. Run it after a change
         /// that is meant to alter how the world looks, look at the pictures, and commit them with the change.
@@ -109,7 +151,7 @@ namespace Idukki.Editor.Build
         [MenuItem("Idukki/Build/Approve Pictures (after an intended visual change)")]
         public static void ApprovePictures()
         {
-            EditorSceneManager.OpenScene(EditorBuildSettings.scenes[0].path);
+            Idukki.Editor.World.WorldScenes.OpenStart();
             _approve = true; _framesToWait = 8; EditorApplication.update += WaitThenCapture;
         }
 
@@ -120,7 +162,7 @@ namespace Idukki.Editor.Build
         [MenuItem("Idukki/Build/Capture Tour (20 screenshots)")]
         public static void CaptureTour()
         {
-            EditorSceneManager.OpenScene(EditorBuildSettings.scenes[0].path);
+            Idukki.Editor.World.WorldScenes.OpenStart();
             _framesToWait = 8; EditorApplication.update += WaitThenTour;
         }
 
@@ -198,7 +240,7 @@ namespace Idukki.Editor.Build
         [MenuItem("Idukki/Build/Capture Junctions")]
         public static void CaptureJunctions()
         {
-            EditorSceneManager.OpenScene(EditorBuildSettings.scenes[0].path);
+            Idukki.Editor.World.WorldScenes.OpenStart();
             _framesToWait = 8; EditorApplication.update += WaitThenJunctions;
         }
 

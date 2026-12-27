@@ -50,7 +50,7 @@ namespace Idukki.Tests.Play
             _health = Object.FindFirstObjectByType<PlayerHealth>(); _player = Object.FindFirstObjectByType<PlayerSession>(); if (!_loaded)
             {
                 yield return null; _jeep = Object.FindObjectsByType<VehicleController>(FindObjectsSortMode.None).First(v => v.name.Contains("Jeep")); Transform road = GameObject.Find("Road Start").transform;
-                yield return HeComesOutOfHisHouse(); _player.GetInto(_jeep); _jeep.Teleport(road.position, road.rotation);
+                var world = Idukki.World.WorldStreamer.Instance; world.ReachOverride = 300f; while (!world.Ready) yield return null; yield return HeComesOutOfHisHouse(); _player.GetInto(_jeep); _jeep.Teleport(road.position, road.rotation);
             }
             Idukki.World.Traffic.Instance.On = false;                // only its own test has other people on the road
             _vehicle = _jeep; _menu = Object.FindFirstObjectByType<PauseMenu>();
@@ -69,6 +69,7 @@ namespace Idukki.Tests.Play
                 _vehicle.GetComponent<VehicleDamage>().Repair(); _player.GetInto(_vehicle); _health.Restore();
                 if (_auto) _auto.Teleport(_autoPosition + Vector3.up * 0.05f, _autoRotation);
                 _vehicle.Teleport(_startPosition + Vector3.up * 0.15f, _startRotation); yield return Seconds(1.5f);
+                if (!_auto) { _auto = VehicleController.All.FirstOrDefault(v => v && v != _jeep && v.name.Contains("start")); if (_auto) { _auto.Teleport(_autoPosition + Vector3.up * 0.05f, _autoRotation); yield return Seconds(0.5f); } }          // a test far away had its square unloaded: it is back, with another auto
             }
         }
 
@@ -88,7 +89,11 @@ namespace Idukki.Tests.Play
 
         // One frame. Under the test harness nothing pumps input by itself, so it is pumped here, once, at the end of the frame;
         // if something else already did, it is left alone (two pumps in a frame would swallow "pressed this frame").
-        static IEnumerator Frame() { int before = _inputUpdates; yield return null; if (_inputUpdates == before) InputSystem.Update(); }
+        static IEnumerator Frame()
+        {
+            int before = _inputUpdates; yield return null; if (_inputUpdates == before) InputSystem.Update();
+            while (Idukki.World.WorldStreamer.Instance && !Idukki.World.WorldStreamer.Instance.Ready) yield return null;            // the world waits for the square he was put in, and so do the tests
+        }
         static IEnumerator Seconds(float seconds) { for (int i = 0; i < Mathf.CeilToInt(seconds * FramesPerSecond); i++) yield return Frame(); }
         IEnumerator Tap(Key key) { Hold(key); yield return Frame(); yield return Frame(); Hold(); yield return Frame(); yield return Frame(); }
 
@@ -97,6 +102,7 @@ namespace Idukki.Tests.Play
         // Only possible once, before anything else has happened: what a player sees when the game starts. Judged by the test below.
         IEnumerator HeComesOutOfHisHouse()
         {
+            for (int i = 0; i < 20 && !_player.GetComponent<PlayerWalker>().WalkingByHimself; i++) yield return Frame();          // he sets out once the ground under him is there
             var house = Idukki.World.House.All.First(h => h.Price == 0); var walker = _player.GetComponent<PlayerWalker>(); _start = ""; float open = 0f;
             if (_player.Current != PlayerSession.Mode.OnFoot) _start += "he does not start on foot; "; if (Vector3.Distance(_player.transform.position, house.Inside.position) > 0.6f) _start += "he does not start inside his door; ";
             for (int i = 0; i < 6 * FramesPerSecond && walker.WalkingByHimself; i++) { yield return Frame(); open = Mathf.Max(open, house.DoorOpen); }
@@ -137,7 +143,7 @@ namespace Idukki.Tests.Play
             yield return OnFoot(); var walker = _player.GetComponent<PlayerWalker>(); var life = _player.GetComponent<HomeLife>(); var home = Idukki.World.House.All.First(h => h.Price == 0);
             _health.Damage(30f); walker.Teleport(home.Bed.position, 90f); yield return Seconds(0.4f); Assert.AreEqual("Sleep and save", life.Offer); yield return Tap(Key.E); yield return Seconds(4f);
             Assert.AreEqual(PlayerHealth.Max, _health.Current, 0.01f, "rested"); Assert.IsTrue(System.IO.File.Exists(Idukki.Core.SaveGame.FilePath), "the game is saved"); Assert.AreEqual(0f, life.Dark, 0.01f, "awake again");
-            var sale = Idukki.World.House.All.First(h => h.Price > 0); Assert.IsFalse(sale.Owned); walker.Teleport(sale.Outside.position, 0f); yield return Seconds(0.6f); Assert.Less(sale.DoorOpen, 0.01f, "another man's door stays shut"); StringAssert.Contains("Buy", life.Offer);
+            var sale = Idukki.World.House.All.Where(h => h.Price > 0).OrderBy(h => h.Price).First(); Assert.IsFalse(sale.Owned); walker.Teleport(sale.Outside.position, 0f); yield return Seconds(0.6f); Assert.Less(sale.DoorOpen, 0.01f, "another man's door stays shut"); StringAssert.Contains("Buy", life.Offer);
             int had = Idukki.Core.SaveGame.Current.Money; yield return Tap(Key.E); Assert.IsTrue(sale.Owned, "bought"); Assert.AreEqual(had - sale.Price, Idukki.Core.SaveGame.Current.Money); yield return Seconds(1f); Assert.Greater(sale.DoorOpen, 0.9f, "and now it opens for him");
             string path = Idukki.Core.SaveGame.FilePath; Idukki.Core.SaveGame.FilePath = path; Assert.IsTrue(sale.Owned, "still his after loading the game again"); Assert.AreEqual(home.Name, Idukki.Core.SaveGame.Current.Home);
             System.IO.File.Delete(path); Idukki.Core.SaveGame.FilePath = path; walker.Teleport(_startPosition + Vector3.up * 0.3f, 0f); yield return Seconds(0.3f);
@@ -178,7 +184,7 @@ namespace Idukki.Tests.Play
         {
             WorldMap map = Object.FindFirstObjectByType<WorldMap>(); Assert.IsNotNull(map, "the map"); yield return Tap(Key.M); yield return Seconds(0.2f); Assert.IsTrue(map.Open, "M opens it"); Assert.AreEqual(0f, Time.timeScale, "the world waits");
             var written = new List<string>(); map.Root.Query<UnityEngine.UIElements.Label>(className: "mark__name").ForEach(l => written.Add(l.text)); CollectionAssert.Contains(written, "Perinjamkutty"); CollectionAssert.Contains(written, "Your house"); Assert.Greater(written.Count, 6, string.Join(", ", written));
-            var sale = Idukki.World.House.All.First(h => h.Price > 0); map.Mark(sale.transform.position); Assert.Greater(WorldMap.Way.Count, 10, "a way by road"); float straight = Vector3.Distance(_player.transform.position, sale.transform.position), way = Idukki.World.Route.Length(WorldMap.Way); Assert.That(way, Is.InRange(straight * 0.8f, straight * 8f + 200f), "of a sensible length");
+            var sale = Idukki.World.House.All.Where(h => h.Price > 0).OrderBy(h => h.Price).First(); map.Mark(sale.transform.position); Assert.Greater(WorldMap.Way.Count, 10, "a way by road"); float straight = Vector3.Distance(_player.transform.position, sale.transform.position), way = Idukki.World.Route.Length(WorldMap.Way); Assert.That(way, Is.InRange(straight * 0.8f, straight * 8f + 200f), "of a sensible length");
             for (int i = 1; i < WorldMap.Way.Count; i++) Assert.Less(Vector3.Distance(WorldMap.Way[i - 1], WorldMap.Way[i]), 14f, "without jumps");
             yield return Tap(Key.Escape); yield return Seconds(0.2f); Assert.IsFalse(map.Open, "Esc closes it"); Assert.AreEqual(PauseMenu.Page.Closed, _menu.Current, "and nothing else opens"); Assert.AreEqual(1f, Time.timeScale); Assert.IsNotNull(WorldMap.Goal);
             _vehicle.Teleport(sale.Parking.position, sale.Parking.rotation); yield return Seconds(2.5f); Assert.IsNull(WorldMap.Goal, "the mark goes once he is there");
@@ -356,13 +362,13 @@ namespace Idukki.Tests.Play
 
         [UnityTest] public IEnumerator OverABridgeParapetIsDownIntoTheRiverAndHeSwimsOut()
         {
-            yield return OnFoot(); var walker = _player.GetComponent<PlayerWalker>(); var water = Idukki.World.WaterMap.Instance; Assert.IsNotNull(water, "the world knows where its water is");
+            yield return OnFoot(); var walker = _player.GetComponent<PlayerWalker>(); Vector4[] p = Idukki.World.WaterMap.All.Where(m => m.name == "Water").SelectMany(m => m.Points).ToArray(); Assert.IsNotEmpty(p, "the world knows where its water is");
             // Every river bridge of the map: from the middle of the deck, over the wall on one side.
             int tried = 0;
             foreach (MeshCollider bridge in Object.FindObjectsByType<MeshCollider>(FindObjectsSortMode.None))
             {
                 if (!bridge.name.StartsWith("Bridge ")) continue;
-                Vector3 mid = bridge.bounds.center; Vector4 nearest = default; float best = 1e9f; int at = 0; Vector4[] p = water.Points; for (int i = 0; i < p.Length; i++) { float d = (p[i].x - mid.x) * (p[i].x - mid.x) + (p[i].z - mid.z) * (p[i].z - mid.z); if (d < best) { best = d; nearest = p[i]; at = i; } }
+                Vector3 mid = bridge.bounds.center; Vector4 nearest = default; float best = 1e9f; int at = 0; for (int i = 0; i < p.Length; i++) { float d = (p[i].x - mid.x) * (p[i].x - mid.x) + (p[i].z - mid.z) * (p[i].z - mid.z); if (d < best) { best = d; nearest = p[i]; at = i; } }
                 Vector4 other = p[Mathf.Min(p.Length - 1, at + 1)]; if ((other - nearest).magnitude > 6f) other = p[at - 1]; Vector3 flow = new Vector3(other.x - nearest.x, 0f, other.z - nearest.z).normalized;       // the river runs across the road: downstream is over the side
                 if (!Physics.Raycast(new Vector3(nearest.x, bridge.bounds.max.y + 3f, nearest.z), Vector3.down, out RaycastHit deck, 8f, ~0, QueryTriggerInteraction.Ignore) || deck.point.y < nearest.y + 1.5f) continue;
                 tried++; walker.Teleport(deck.point + Vector3.up * 0.1f, Quaternion.LookRotation(flow).eulerAngles.y); yield return Seconds(0.4f);

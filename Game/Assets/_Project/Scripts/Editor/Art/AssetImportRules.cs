@@ -30,6 +30,7 @@ namespace Idukki.Editor.Art
                 s.generateCubemap = TextureImporterGenerateCubemap.Cylindrical; s.cubemapConvolution = TextureImporterCubemapConvolution.Specular; ti.SetTextureSettings(s); changed = true;
             }
             if (n.StartsWith("T_FX_") && (!ti.alphaIsTransparency || ti.wrapMode != TextureWrapMode.Clamp)) { ti.alphaIsTransparency = true; ti.wrapMode = TextureWrapMode.Clamp; changed = true; }
+            if (n.StartsWith("T_Sign_") && ti.anisoLevel != 8) { ti.anisoLevel = 8; ti.wrapMode = TextureWrapMode.Clamp; changed = true; }          // read from the road, at a slant
             if (n.StartsWith("HDR_") && ti.maxTextureSize != 4096) { ti.maxTextureSize = 4096; ti.wrapModeU = TextureWrapMode.Repeat; ti.wrapModeV = TextureWrapMode.Clamp; changed = true; }
             bool foliage = (path.Contains("/Vegetation/") && n.EndsWith("_Albedo")) || n.EndsWith("_Billboard");
             if (foliage && !ti.mipMapsPreserveCoverage)

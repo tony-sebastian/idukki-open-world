@@ -13,9 +13,9 @@ namespace Idukki.Editor.World
     /// </summary>
     public static class TrafficFactory
     {
-        public static void Create(WorldBuild build, string gen, GameObject human)
+        public static void Create(WorldPlan plan, string gen)
         {
-            BuildGraph(build); if (!AssetDatabase.IsValidFolder(gen + "/Traffic")) AssetDatabase.CreateFolder(gen, "Traffic");
+            if (!AssetDatabase.IsValidFolder(gen + "/Traffic")) AssetDatabase.CreateFolder(gen, "Traffic"); BuildGraph(plan, gen);
             var jeep = AssetDatabase.LoadAssetAtPath<GameObject>(gen + "/Vehicles/PF_Vehicle_Jeep_A.prefab"); var auto = AssetDatabase.LoadAssetAtPath<GameObject>(gen + "/Vehicles/PF_Vehicle_Auto_A.prefab"); var made = new List<GameObject>();
             // (vehicle, who drives, cruising speed, paint or null for its own)
             foreach ((string name, GameObject vehicle, string who, float kmh, Color? paint) in new[]
@@ -41,19 +41,21 @@ namespace Idukki.Editor.World
             new GameObject("Traffic").AddComponent<Traffic>().Configure(made.ToArray());
         }
 
-        static void BuildGraph(WorldBuild build)
+        // Every second point of every road, a point every four metres, and every point round a junction.
+        static void BuildGraph(WorldPlan plan, string gen)
         {
-            var points = new List<Vector3>(); var half = new List<float>(); var road = new List<int>(); var links = new List<int>(); var index = new Dictionary<(int, int), int>();
-            for (int r = 0; r < build.Roads.Count; r++)
+            var points = new List<Vector3>(); var half = new List<float>(); var road = new List<int>(); var links = new List<int>(); var index = new Dictionary<(int, int), int>(); var meets = new HashSet<(int, int)>(); foreach (Junction j in plan.Junctions) foreach ((int run, int idx) in j.Nodes) for (int k = -8; k <= 8; k++) meets.Add((run, idx + k));        // closer together round a junction, where a driver turns
+            for (int r = 0; r < plan.Roads.Count; r++)
             {
-                Run run = build.Roads[r]; if (run.Way.width < 3f || run.Way.cls is "path" or "steps" or "footway") continue;
-                for (int i = 0; i < run.Count; i++) if (run.Inside[i]) { index[(r, i)] = points.Count; points.Add(new Vector3(run.P[i].x, run.H[i], run.P[i].y)); half.Add(run.Way.width * 0.5f); road.Add(r); }
+                Run run = plan.Roads[r]; if (run.Way.width < 3f) continue;
+                for (int i = 0; i < run.Count; i++) if (i % 2 == 0 || i == run.Count - 1 || meets.Contains((r, i))) { index[(r, i)] = points.Count; points.Add(plan.ToScene(run.P[i], run.H[i])); half.Add(run.Way.width * 0.5f); road.Add(r); }
             }
-            foreach (Junction junction in build.Junctions)
+            foreach (Junction junction in plan.Junctions)
                 for (int a = 0; a < junction.Nodes.Count; a++)
                     for (int b = a + 1; b < junction.Nodes.Count; b++)
                         if (index.TryGetValue(junction.Nodes[a], out int from) && index.TryGetValue(junction.Nodes[b], out int to) && from != to) { links.Add(from); links.Add(to); }
-            GameObject.Find("Roads").AddComponent<RoadGraph>().Configure(points.ToArray(), half.ToArray(), road.ToArray(), links.ToArray());
+            string path = gen + "/Traffic/Roads.bytes"; System.IO.File.WriteAllBytes(path, RoadGraph.Pack(points.ToArray(), half.ToArray(), road.ToArray(), links.ToArray())); AssetDatabase.ImportAsset(path);
+            new GameObject("Road Graph").AddComponent<RoadGraph>().Configure(AssetDatabase.LoadAssetAtPath<TextAsset>(path));
             Debug.Log($"IDUKKI_TRAFFIC {points.Count} road points, {links.Count / 2} links");
         }
     }

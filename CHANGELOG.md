@@ -6,6 +6,11 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 ## [Unreleased]
 
 ### Added
+- The world is 40 times larger: 16.4 km x 24.6 km with Kattappana, Nedumkandam, Erattayar, Santhigram, Eettithoppu, Melechinnar, Panickankudy, Muniyara, Parathode and all the
+  other places asked for, joined by 1,599 km of real roads. It is loaded in squares round the player, so a weak computer carries only what is near.
+- Lakes: the Idukki reservoir and seven others, with a level surface, a bed that falls away and water to swim in.
+- Direction signs before junctions, in Malayalam and English: what lies ahead, left and right, and how far.
+- Houses for sale in Nedumkandam and Kattappana.
 - A large map of the whole world (`M`): names of places, roads and rivers, his house, houses for sale, his vehicle. Drag, zoom, and click to mark a spot:
   the way there by road is drawn on it and on the small map.
 - Vehicle damage: bodywork is pushed in where it is hit, glass breaks, the engine smokes, loses power, catches fire and the tank explodes, throwing and

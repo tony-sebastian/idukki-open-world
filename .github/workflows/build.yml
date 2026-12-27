@@ -60,8 +60,8 @@ jobs:
           path: |
             Game/Assets/_Project/Generated
             Game/Assets/_Project/Generated.meta
-            Game/Assets/_Project/Scenes/Perinjamkutty.unity
-            Game/Assets/_Project/Scenes/Perinjamkutty.unity.meta
+            Game/Assets/_Project/Scenes/Idukki.unity
+            Game/Assets/_Project/Scenes/Idukki.unity.meta
           key: World-${{ hashFiles('WorldData/**', 'Game/Assets/_Project/Scripts/Editor/**', 'Game/Assets/_Project/Art/**', 'Game/Assets/Settings/**', 'Game/ProjectSettings/ProjectVersion.txt') }}
       - name: Activate Unity, build the world, run the tests, build Windows
         env:
@@ -85,13 +85,13 @@ jobs:
             Game/Library/Bee
           key: Library-Windows-${{ hashFiles('Game/ProjectSettings/ProjectVersion.txt', 'Game/Packages/packages-lock.json') }}-${{ hashFiles('Game/Assets/**', 'Game/ProjectSettings/**') }}
       - uses: actions/cache/save@v4
-        if: steps.world.outputs.cache-hit != 'true' && hashFiles('Game/Assets/_Project/Scenes/Perinjamkutty.unity') != ''
+        if: steps.world.outputs.cache-hit != 'true' && hashFiles('Game/Assets/_Project/Scenes/Idukki.unity') != ''
         with:
           path: |
             Game/Assets/_Project/Generated
             Game/Assets/_Project/Generated.meta
-            Game/Assets/_Project/Scenes/Perinjamkutty.unity
-            Game/Assets/_Project/Scenes/Perinjamkutty.unity.meta
+            Game/Assets/_Project/Scenes/Idukki.unity
+            Game/Assets/_Project/Scenes/Idukki.unity.meta
           key: World-${{ hashFiles('WorldData/**', 'Game/Assets/_Project/Scripts/Editor/**', 'Game/Assets/_Project/Art/**', 'Game/Assets/Settings/**', 'Game/ProjectSettings/ProjectVersion.txt') }}
       - uses: actions/upload-artifact@v4
         with:

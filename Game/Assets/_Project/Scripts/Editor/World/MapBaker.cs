@@ -14,34 +14,45 @@ namespace Idukki.Editor.World
     /// </summary>
     public static class MapBaker
     {
-        const int Width = 2048;
         static readonly Color Forest = Rgb(40, 56, 46), Open = Rgb(62, 76, 56), Crop = Rgb(70, 78, 56), Built = Rgb(78, 78, 72), Water = Rgb(70, 124, 160),
                               RoadEdge = Rgb(26, 30, 27), Road = Rgb(184, 180, 166), House = Rgb(158, 150, 134);
 
         static Color Rgb(int r, int g, int b) => new Color(r / 255f, g / 255f, b / 255f, 1f);
 
-        public static Texture2D Bake(string path, HeightField hf, byte[,] landCover, List<Run> roads, List<Run> waters, List<BuildingFactory.Site> sites, Func<Run, float> waterHalfWidth)
+        /// <summary>The finely drawn piece of map of one square, two metres to the pixel, for the small map.</summary>
+        public static Texture2D Bake(WorldBuild build, Func<Run, float> waterHalfWidth)
         {
-            int w = Width, h = Width; float mx = hf.SizeX / w, mz = hf.SizeZ / h;      // square and a power of two so it compresses; the HUD stretches it back to the ground's shape
-            var px = new Color[w * h]; int lcn = landCover != null ? landCover.GetLength(0) : 0; Vector3 light = new Vector3(-1f, 1.3f, 1f).normalized;      // sun from the north-west, as on printed maps
+            Rect core = build.Core; int size = 1024; HeightField hf = build.Ground;
+            return Draw($"{WorldBuild.Gen}/Tiles/T_Map_{build.SceneName}.png", size, size, core, p => build.CoverAt(p), hf.Sample, 4f, build.Roads, build.Waters, build.Sites, waterHalfWidth, 2.6f);
+        }
+
+        /// <summary>The whole world on one sheet, about seven metres to the pixel, for the large map (powers of two, or it could not be compressed with its smaller copies).</summary>
+        public static Texture2D BakeWorld(WorldPlan plan, Func<Run, float> waterHalfWidth)
+        {
+            WorldRegion r = plan.Region; return Draw(WorldBuild.Gen + "/Map/T_Map.png", 2048, 4096, new Rect(0f, 0f, r.SizeX, r.SizeZ), p => r.Cover(p.x, p.y), p => r.Smooth(p.x, p.y), 14f, plan.Roads, plan.Waters, new List<BuildingFactory.Site>(), waterHalfWidth, 5f);
+        }
+
+        static Texture2D Draw(string path, int w, int h, Rect area, Func<Vector2, byte> cover, Func<Vector2, float> height, float slopeOver, List<Run> roads, List<Run> waters, List<BuildingFactory.Site> sites, Func<Run, float> waterHalfWidth, float thinnest)
+        {
+            float mx = area.width / w, mz = area.height / h; var px = new Color[w * h]; Vector3 light = new Vector3(-1f, 1.3f, 1f).normalized;      // sun from the north-west, as on printed maps
 
             // Ground: land cover for colour, slope towards the light for relief.
             for (int y = 0; y < h; y++)
                 for (int x = 0; x < w; x++)
                 {
-                    var p = new Vector2((x + 0.5f) * mx, (y + 0.5f) * mz);
-                    byte cls = lcn > 0 ? landCover[Mathf.Clamp((int)(p.y / hf.SizeZ * lcn), 0, lcn - 1), Mathf.Clamp((int)(p.x / hf.SizeX * lcn), 0, lcn - 1)] : (byte)10;
-                    Color c = cls == 10 ? Forest : cls == 40 ? Crop : cls == 50 ? Built : cls == 80 ? Water : Open;
-                    float dx = (hf.Sample(p + new Vector2(4f, 0f)) - hf.Sample(p - new Vector2(4f, 0f))) / 8f, dz = (hf.Sample(p + new Vector2(0f, 4f)) - hf.Sample(p - new Vector2(0f, 4f))) / 8f;
+                    var p = new Vector2(area.x + (x + 0.5f) * mx, area.y + (y + 0.5f) * mz); byte cls = cover(p); Color c = cls == 10 ? Forest : cls == 40 ? Crop : cls == 50 ? Built : cls == 80 ? Water : Open;
+                    float dx = (height(p + new Vector2(slopeOver, 0f)) - height(p - new Vector2(slopeOver, 0f))) / (2f * slopeOver), dz = (height(p + new Vector2(0f, slopeOver)) - height(p - new Vector2(0f, slopeOver))) / (2f * slopeOver);
                     float lit = Vector3.Dot(new Vector3(-dx, 1f, -dz).normalized, light), flat = light.y;
                     c *= Mathf.Clamp(1f + (lit - flat) * 1.1f, 0.62f, 1.45f); c.a = 1f; px[y * w + x] = c;
                 }
 
             // Water under roads, roads under buildings. Thin things are widened to stay readable when the map is zoomed out.
-            foreach (Run r in waters) Stroke(px, w, h, mx, mz, r.P, Mathf.Max(waterHalfWidth(r), 2.6f), Water);
-            foreach (Run r in roads) Stroke(px, w, h, mx, mz, r.P, Mathf.Max(r.Way.width * 0.5f, 2.6f) + 1.6f, RoadEdge);
-            foreach (Run r in roads) Stroke(px, w, h, mx, mz, r.P, Mathf.Max(r.Way.width * 0.5f, 2.6f), Road);
-            foreach (BuildingFactory.Site s in sites) Box(px, w, h, mx, mz, s.P, Mathf.Max(s.Width, 5f) * 0.5f, Mathf.Max(s.Depth, 5f) * 0.5f, s.Yaw, House);
+            List<Vector2> At(Run r) { if (area.x == 0f && area.y == 0f) return r.P; var moved = new List<Vector2>(r.Count); foreach (Vector2 p in r.P) moved.Add(p - area.min); return moved; }
+            foreach (Run r in waters) if (r.Way.cls == "river" || thinnest < 4f) Stroke(px, w, h, mx, mz, At(r), Mathf.Max(waterHalfWidth(r), thinnest), Water);
+            float Half(Run r) => Mathf.Max(r.Way.width * 0.5f, thinnest) * (thinnest > 4f ? r.Way.width >= 6f ? 2.4f : r.Way.width >= 5f ? 1.6f : 0.8f : 1f);        // on the large sheet the main roads stand out
+            foreach (Run r in roads) Stroke(px, w, h, mx, mz, At(r), Half(r) + thinnest * 0.6f, RoadEdge);
+            foreach (Run r in roads) Stroke(px, w, h, mx, mz, At(r), Half(r), Road);
+            foreach (BuildingFactory.Site s in sites) Box(px, w, h, mx, mz, s.P - area.min, Mathf.Max(s.Width, 5f) * 0.5f, Mathf.Max(s.Depth, 5f) * 0.5f, s.Yaw, House);
 
             var tex = new Texture2D(w, h, TextureFormat.RGB24, false); tex.SetPixels(px); tex.Apply();
             string folder = Path.GetDirectoryName(path).Replace('\\', '/');
@@ -50,7 +61,7 @@ namespace Idukki.Editor.World
             AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
             var importer = (TextureImporter)AssetImporter.GetAtPath(path);
             importer.textureType = TextureImporterType.Default; importer.sRGBTexture = true; importer.mipmapEnabled = true; importer.wrapMode = TextureWrapMode.Clamp; importer.filterMode = FilterMode.Trilinear;
-            importer.npotScale = TextureImporterNPOTScale.None; importer.maxTextureSize = 2048; importer.textureCompression = TextureImporterCompression.CompressedHQ; importer.alphaSource = TextureImporterAlphaSource.None;
+            importer.npotScale = TextureImporterNPOTScale.None; importer.maxTextureSize = 4096; importer.textureCompression = TextureImporterCompression.CompressedHQ; importer.alphaSource = TextureImporterAlphaSource.None;
             importer.SaveAndReimport();
             var map = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
             if (!UnityEngine.Experimental.Rendering.GraphicsFormatUtility.IsCompressedFormat(map.graphicsFormat)) Debug.LogWarning("IDUKKI_WARN minimap picture is not compressed: " + map.graphicsFormat);
@@ -61,17 +72,17 @@ namespace Idukki.Editor.World
         /// The names for the large map: places first, then the longest road and river of each name, written at its middle. Weight is the zoom (pixels to
         /// the metre) from which a name is worth showing.
         /// </summary>
-        public static MapNames.Entry[] Names(WorldBuild build)
+        public static MapNames.Entry[] Names(WorldPlan plan)
         {
-            var names = new List<MapNames.Entry>(); var said = new HashSet<string>();
-            foreach (string kind in new[] { "town", "village", "hamlet", "locality" }) foreach (Place p in build.Data.places) if (p.kind == kind && !string.IsNullOrEmpty(p.name) && said.Add(p.name)) names.Add(new MapNames.Entry { Name = p.name, At = new Vector2(p.x, p.z), What = MapNames.Kind.Place, Weight = kind is "town" or "village" ? 0f : kind == "hamlet" ? 0.05f : 0.12f });
-            foreach (Place p in build.Data.places) if (p.kind is not ("town" or "village" or "hamlet" or "locality" or "bus_stop") && !string.IsNullOrEmpty(p.name) && said.Add(p.name)) names.Add(new MapNames.Entry { Name = p.name, At = new Vector2(p.x, p.z), What = MapNames.Kind.Spot, Weight = 0.7f });
+            var names = new List<MapNames.Entry>(); Vector2 Scene(Vector2 p) => p - plan.Origin; var said = new HashSet<string>();
+            foreach (string kind in new[] { "town", "village", "hamlet", "suburb", "locality", "neighbourhood", "poi" }) foreach (Place p in plan.Region.places) if (p.kind == kind && WorldRegion.IsPlaceName(p) && !string.IsNullOrEmpty(p.name) && said.Add(p.name)) names.Add(new MapNames.Entry { Name = p.name, At = Scene(new Vector2(p.x, p.z)), What = MapNames.Kind.Place, Weight = kind == "town" ? 0f : kind == "village" ? 0.05f : kind == "hamlet" ? 0.075f : 0.14f });
+            foreach (Place p in plan.Region.places) if (p.kind is "attraction" or "place_of_worship" or "hospital" or "school" or "college" or "library" or "townhall" or "bus_station" or "post_office" && !string.IsNullOrEmpty(p.name) && said.Add(p.name)) names.Add(new MapNames.Entry { Name = p.name, At = Scene(new Vector2(p.x, p.z)), What = MapNames.Kind.Spot, Weight = 0.7f });
             void Lines(List<Run> runs, MapNames.Kind what, float weight)
             {
                 var longest = new Dictionary<string, Run>(); foreach (Run r in runs) if (!string.IsNullOrEmpty(r.Way.name) && (!longest.TryGetValue(r.Way.name, out Run had) || r.Count > had.Count)) longest[r.Way.name] = r;
-                foreach (var pair in longest) { Run r = pair.Value; int mid = r.Count / 2; if (r.Count > 40 && r.Inside[mid]) names.Add(new MapNames.Entry { Name = char.ToUpperInvariant(pair.Key[0]) + pair.Key.Substring(1), At = r.P[mid], What = what, Weight = weight }); }
+                foreach (var pair in longest) { Run r = pair.Value; int mid = r.Count / 2; if (r.Count > 120 && r.Inside[mid]) names.Add(new MapNames.Entry { Name = char.ToUpperInvariant(pair.Key[0]) + pair.Key.Substring(1), At = Scene(r.P[mid]), What = what, Weight = weight }); }
             }
-            Lines(build.Roads, MapNames.Kind.Road, 0.28f); Lines(build.Waters, MapNames.Kind.Water, 0.2f); return names.ToArray();
+            Lines(plan.Roads, MapNames.Kind.Road, 0.28f); Lines(plan.Waters, MapNames.Kind.Water, 0.2f); return names.ToArray();
         }
 
         // A line of the given half-width in metres, with edges softened over one pixel.
