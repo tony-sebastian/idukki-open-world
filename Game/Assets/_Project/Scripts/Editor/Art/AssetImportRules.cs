@@ -39,7 +39,32 @@ namespace Idukki.Editor.Art
         {
             if (!assetPath.StartsWith(Root)) return;
             var mi = (ModelImporter)assetImporter; mi.importCameras = false; mi.importLights = false; mi.importBlendShapes = false;
-            mi.animationType = ModelImporterAnimationType.None; mi.importNormals = ModelImporterNormals.Import;
+            mi.importNormals = ModelImporterNormals.Import;
+            if (!assetPath.Contains("/Characters/")) { mi.animationType = ModelImporterAnimationType.None; return; }
+            // People: Unity's Humanoid, so a clip made for one character plays on any other. The captured movement is put on the
+            // character's own skeleton in Blender (Tools/blender/make_human_anims.py); Unity is not asked to carry it across skeletons.
+            mi.animationType = ModelImporterAnimationType.Human; mi.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel; mi.optimizeGameObjects = false;
+            // The character and its clips are exported from Blender with the same settings and hold the same skeleton, and are
+            // imported the same way here, so the avatar Unity works out for a clip is the avatar it works out for the character.
+            mi.bakeAxisConversion = false;
+            // Work the bone mapping out afresh on every import. A mapping kept from an earlier skeleton names bones the file no
+            // longer has, and the avatar then fails to build ("Transform 'Hips' for human bone 'Hips' not found").
+            mi.autoGenerateAvatarMappingIfUnspecified = true;
+            HumanDescription none = mi.humanDescription; none.human = new HumanBone[0]; none.skeleton = new SkeletonBone[0]; mi.humanDescription = none;
+            mi.materialImportMode = ModelImporterMaterialImportMode.None; mi.importAnimation = assetPath.Contains("/Animations/");
+        }
+
+        // A clip is named after its file (ANIM_Human_Walk -> Walk). Everything loops and has its heading and height baked into the pose;
+        // forward travel is left as root motion, which the game ignores, so walking and running play on the spot and the game moves the body.
+        void OnPreprocessAnimation()
+        {
+            if (!assetPath.StartsWith(Root) || !assetPath.Contains("/Characters/") || !assetPath.Contains("/Animations/")) return;
+            var mi = (ModelImporter)assetImporter; ModelImporterClipAnimation[] clips = mi.defaultClipAnimations; if (clips.Length == 0) return;
+            string name = Path.GetFileNameWithoutExtension(assetPath); name = name.Substring(name.LastIndexOf('_') + 1);
+            ModelImporterClipAnimation clip = clips[0]; clip.name = name; clip.loopTime = true; clip.loopPose = true;
+            clip.lockRootRotation = true; clip.keepOriginalOrientation = false; clip.lockRootHeightY = true; clip.keepOriginalPositionY = true; clip.heightFromFeet = false;
+            clip.lockRootPositionXZ = false; clip.keepOriginalPositionXZ = false;
+            mi.clipAnimations = new[] { clip };
         }
 
         /// <summary>Re-imports any texture whose settings do not match the rules (covers assets imported before this class compiled).</summary>

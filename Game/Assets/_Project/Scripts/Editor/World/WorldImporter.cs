@@ -226,6 +226,10 @@ namespace Idukki.Editor.World
             var footCamera = cam.AddComponent<OnFootCamera>(); footCamera.Configure(walker); footCamera.enabled = false;
             var steps = player.AddComponent<AudioSource>(); steps.outputAudioMixerGroup = Audio.AudioAssets.Group("SFX"); player.AddComponent<Idukki.Audio.FootstepAudio>().Configure(walker);
             var session = player.AddComponent<Idukki.Player.PlayerSession>(); session.Configure(jeep.GetComponent<VehicleController>(), follow, footCamera);
+            // The body everyone sees: seated at the wheel to begin with (posed here so that edit-mode previews show a driver).
+            var person = (GameObject)PrefabUtility.InstantiatePrefab(CharacterFactory.CreateHuman(Gen, out CharacterFactory.Gait gait)); person.name = "Player Body";
+            person.transform.SetPositionAndRotation(jeep.transform.TransformPoint(Idukki.Player.PlayerBody.SeatInVehicle), jeep.transform.rotation); CharacterFactory.Pose(person, "Drive");
+            person.AddComponent<Idukki.Player.PlayerBody>().Configure(session, walker, follow, footCamera, gait.Walk, gait.Run);
             UI.UiAssets.AddScreen<Hud>("HUD", "Assets/_Project/UI/Hud/Hud.uxml", 0).Configure(session, health, map, new Vector2(data.sizeX, data.sizeZ), data.minHeight);
             UI.UiAssets.AddScreen<PauseMenu>("Menu", "Assets/_Project/UI/Menu/PauseMenu.uxml", 10);
             new GameObject("Game Audio").AddComponent<Idukki.Audio.GameAudio>().Configure(Audio.AudioAssets.Mixer(), Audio.AudioAssets.Group("UI"));

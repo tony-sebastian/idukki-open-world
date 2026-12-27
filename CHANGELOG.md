@@ -46,7 +46,16 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
   room, and gets back in when the door is within reach (a prompt shows the key). On foot the player walks at about
   5 km/h and runs at about 16 (`Shift`), jumps (`Space`), is stopped by slopes and steps a person could not climb, and
   is hurt by high falls but not by low ones. The view is first person, with a slight sway in step; footsteps are
-  generated sound. No body is drawn yet, so there is no third-person view on foot.
+  generated sound.
+- The player has a body: a realistic adult built from the MakeHuman base (CC0) and moved by motion capture from the
+  CMU database, not a cartoon figure. On foot the view is now over the shoulder by default (`V` switches to the
+  player's own eyes) and the body walks and runs in step with the ground. At the wheel the driver sits on the
+  right-hand seat holding the rim at nine and three, the hands go round with small steering corrections, and from the
+  driver's own eyes the arms are on the wheel. How it is made, and the eleven mistakes that spoil such a figure,
+  are in `docs/CHARACTERS.md`.
+- Character tests: in every animation the skin must stay on the skeleton and inside its culling box, and the figure
+  must stay a person's size; play tests check the walking body's proportions and the driver's seat and hands.
+- `-idukki-shot` also saves the driver seen through the windscreen and the player face on.
 - Controls are grouped by situation (at the wheel, on foot, anywhere): only the right set is live, the same key may do
   different things in the two, and the Controls page lists them under those headings.
 - Play tests (`Tests/Play`): the real scene running with simulated keys. The jeep must rest on its wheels, drive and

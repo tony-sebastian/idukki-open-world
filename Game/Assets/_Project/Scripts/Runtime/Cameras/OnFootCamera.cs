@@ -6,8 +6,9 @@ using UnityEngine;
 namespace Idukki.Cameras
 {
     /// <summary>
-    /// The view through the player's eyes while on foot. The mouse (or right stick) turns the head; turning left and right turns the
-    /// whole person, so forward is always where they look. The view sways a little with each step, less when standing.
+    /// The view while on foot: from behind and above the player's right shoulder, or through their eyes (V switches). The mouse (or
+    /// right stick) turns the view; turning left and right turns the whole person, so forward is always where they look. Behind the
+    /// player the camera comes closer rather than pass through a wall or a bank; through the eyes it sways a little with each step.
     /// </summary>
     [RequireComponent(typeof(Camera))]
     public sealed class OnFootCamera : MonoBehaviour
@@ -15,6 +16,10 @@ namespace Idukki.Cameras
         [SerializeField] PlayerWalker _walker;
         [SerializeField] float _mouseDegreesPerPixel = 0.11f, _stickDegreesPerSecond = 150f, _pitchLimit = 82f, _fieldOfView = 64f;
         [SerializeField] float _swayHeight = 0.028f, _swaySide = 0.016f;
+        [SerializeField] float _behind = 3.1f, _shoulderHeight = 1.5f, _shoulderSide = 0.38f, _collisionRadius = 0.22f;
+
+        /// <summary>True when the player is seen from behind; false when the view is through their eyes.</summary>
+        public bool ThirdPerson { get; set; } = true;
 
         Camera _camera; GameControls _controls; float _pitch, _sway;
 
@@ -37,11 +42,21 @@ namespace Idukki.Cameras
                 if (GameSettings.InvertLookY) look.y = -look.y;
                 _walker.transform.Rotate(0f, look.x, 0f, Space.World); _pitch = Mathf.Clamp(_pitch - look.y, -_pitchLimit, _pitchLimit);
             }
+            if (capture && _controls.WalkView.WasPressedThisFrame()) ThirdPerson = !ThirdPerson;
+            Quaternion view = _walker.transform.rotation * Quaternion.Euler(_pitch, 0f, 0f);
+            if (ThirdPerson)
+            {
+                Vector3 pivot = _walker.transform.position + Vector3.up * _shoulderHeight + _walker.transform.right * _shoulderSide, back = -(view * Vector3.forward); float distance = _behind;
+                if (Physics.SphereCast(pivot, _collisionRadius, back, out RaycastHit hit, _behind, ~0, QueryTriggerInteraction.Ignore) && !hit.collider.transform.IsChildOf(_walker.transform)) distance = Mathf.Max(0.5f, hit.distance);
+                transform.SetPositionAndRotation(pivot + back * distance, view);
+                _camera.nearClipPlane = 0.2f; _camera.fieldOfView = Mathf.Lerp(_camera.fieldOfView, _fieldOfView - 4f + (_walker.Running ? 3f : 0f), 1f - Mathf.Exp(-4f * dt));
+                return;
+            }
             // Two steps to one side-to-side sway; the height dips once per step.
             float speed = new Vector2(_walker.Velocity.x, _walker.Velocity.z).magnitude, target = _walker.Grounded ? Mathf.Clamp01(speed / 4.4f) + (speed > 0.2f ? 0.35f : 0f) : 0f;
             _sway = Mathf.Lerp(_sway, target, 1f - Mathf.Exp(-8f * dt)); float phase = _walker.Distance / 0.72f * Mathf.PI;
             Vector3 offset = Vector3.up * (PlayerWalker.EyeHeight + Mathf.Abs(Mathf.Sin(phase)) * -_swayHeight * _sway) + _walker.transform.right * (Mathf.Sin(phase) * _swaySide * _sway);
-            transform.SetPositionAndRotation(_walker.transform.position + offset, _walker.transform.rotation * Quaternion.Euler(_pitch, 0f, 0f));
+            transform.SetPositionAndRotation(_walker.transform.position + offset, view);
             _camera.nearClipPlane = 0.08f; _camera.fieldOfView = Mathf.Lerp(_camera.fieldOfView, _fieldOfView + (_walker.Running ? 3f : 0f), 1f - Mathf.Exp(-4f * dt));
         }
     }

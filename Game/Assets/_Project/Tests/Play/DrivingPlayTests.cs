@@ -163,6 +163,36 @@ namespace Idukki.Tests.Play
             walker.Teleport(ground + Vector3.up * 7f, 0f); yield return Seconds(2.5f); Assert.That(_health.Current, Is.InRange(20f, 80f), "a 7 m drop");
         }
 
+        [UnityTest] public IEnumerator ThePlayersBodyKeepsHumanProportionsWhileWalking()
+        {
+            var body = Object.FindFirstObjectByType<PlayerBody>(); Assert.IsNotNull(body, "the player's body"); var animator = body.GetComponent<Animator>(); animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            yield return Tap(Key.F); yield return Seconds(0.5f); Hold(Key.W); yield return Seconds(2.5f);
+            Vector3 At(HumanBodyBones bone) => animator.GetBoneTransform(bone).position; float feet = body.transform.position.y;
+            Assert.That(Vector3.Distance(At(HumanBodyBones.LeftUpperArm), At(HumanBodyBones.LeftLowerArm)), Is.InRange(0.2f, 0.36f), "upper arm length");
+            Assert.That(Vector3.Distance(At(HumanBodyBones.LeftLowerArm), At(HumanBodyBones.LeftHand)), Is.InRange(0.18f, 0.33f), "forearm length");
+            Assert.That(Vector3.Distance(At(HumanBodyBones.LeftUpperLeg), At(HumanBodyBones.LeftLowerLeg)), Is.InRange(0.33f, 0.52f), "thigh length");
+            Assert.That(Vector3.Distance(At(HumanBodyBones.LeftHand), At(HumanBodyBones.LeftIndexDistal)), Is.InRange(0.08f, 0.2f), "hand to fingertip");
+            Assert.That(At(HumanBodyBones.Head).y - feet, Is.InRange(1.35f, 1.7f), "head above the feet");
+            Assert.Less(At(HumanBodyBones.LeftHand).y, At(HumanBodyBones.LeftUpperArm).y - 0.25f, "arms hang by the sides, not out like wings"); Assert.Less(At(HumanBodyBones.RightHand).y, At(HumanBodyBones.RightUpperArm).y - 0.25f);
+            Assert.That(Mathf.Min(At(HumanBodyBones.LeftFoot).y, At(HumanBodyBones.RightFoot).y) - feet, Is.InRange(-0.05f, 0.25f), "a foot on the ground");
+            Assert.Greater(animator.GetFloat("Speed"), 0.8f, "the walk animation follows the movement"); Assert.IsFalse(body.SeatedAtTheWheel);
+        }
+
+        [UnityTest] public IEnumerator TheDriverSitsInsideTheVehicleWithHandsOnTheWheel()
+        {
+            var body = Object.FindFirstObjectByType<PlayerBody>(); var animator = body.GetComponent<Animator>(); animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            yield return Seconds(1.5f); Assert.IsTrue(body.SeatedAtTheWheel);
+            Vector3 In(HumanBodyBones bone) => _vehicle.transform.InverseTransformPoint(animator.GetBoneTransform(bone).position);
+            Assert.That(In(HumanBodyBones.Head).y, Is.InRange(0.55f, 1.15f), "the head is under the roof and above the dashboard");
+            Assert.That(In(HumanBodyBones.Hips).y, Is.InRange(0.15f, 0.6f), "the hips are on the seat"); Assert.That(In(HumanBodyBones.Hips).x, Is.InRange(0.15f, 0.6f), "on the right-hand seat");
+            Transform column = Object.FindFirstObjectByType<SteeringWheel>().transform.parent;
+            Vector3 left = column.InverseTransformPoint(animator.GetBoneTransform(HumanBodyBones.LeftHand).position), right = column.InverseTransformPoint(animator.GetBoneTransform(HumanBodyBones.RightHand).position);
+            Assert.That(new Vector2(left.x, left.y).magnitude, Is.InRange(0.12f, 0.30f), "left wrist at the rim"); Assert.That(new Vector2(right.x, right.y).magnitude, Is.InRange(0.12f, 0.30f), "right wrist at the rim");
+            Assert.Less(left.x, -0.08f, "left hand on the left of the wheel"); Assert.Greater(right.x, 0.08f, "right hand on the right of the wheel");
+            Assert.Less(Mathf.Abs(left.z) + Mathf.Abs(right.z), 0.3f, "both wrists in the plane of the wheel, not through it");
+            Assert.Less(Mathf.Abs(In(HumanBodyBones.LeftFoot).x) + Mathf.Abs(In(HumanBodyBones.RightFoot).x), 1.4f, "both feet inside the cabin");
+        }
+
         static float Flat(Vector3 v) => new Vector2(v.x, v.z).magnitude;
 
         [UnityTest] public IEnumerator OrdinaryDrivingDoesNotHurt()

@@ -1,0 +1,26 @@
+{
+ "Human_Body": {
+  "Albedo": "T_Human_A_Body_Albedo.png"
+ },
+ "Human_Eyes": {
+  "Albedo": "T_Human_A_Eyes_Albedo.png"
+ },
+ "Human_Eyebrows": {
+  "Normal": "T_Human_A_Eyebrows_Normal.png",
+  "Albedo": "T_Human_A_Eyebrows_Albedo.png"
+ },
+ "Human_Eyelashes": {
+  "Albedo": "T_Human_A_Eyelashes_Albedo.png"
+ },
+ "Human_Hair": {
+  "Albedo": "T_Human_A_Hair_Albedo.png"
+ },
+ "Human_Clothes": {
+  "Albedo": "T_Human_A_Clothes_Albedo.png",
+  "Normal": "T_Human_A_Clothes_Normal.png"
+ },
+ "Human_Shoes": {
+  "Albedo": "T_Human_A_Shoes_Albedo.png",
+  "Normal": "T_Human_A_Shoes_Normal.png"
+ }
+}

@@ -10,7 +10,7 @@ World data is engine-neutral on purpose: another engine can read the same height
 ## Unity project (`Game/`)
 - `Assets/_Project/Scripts/Runtime` (assembly `Idukki.Runtime`): game code, by feature folder
   - `Vehicles/` `VehicleSpec` (the real vehicle's figures), `VehicleController` (physics driven by the spec), `VehicleInput` (what the driver is asking for), `SteeringWheel` (the wheel in the cabin)
-  - `Player/` `PlayerSession` (at the wheel or on foot: getting in and out, who has the cameras and controls, where to come round), `PlayerWalker` (walking, running, jumping, falling), `PlayerHealth` (impact and fall damage, recovery, knock-out)
+  - `Player/` `PlayerSession` (at the wheel or on foot: getting in and out, who has the cameras and controls, where to come round), `PlayerWalker` (walking, running, jumping, falling), `PlayerHealth` (impact and fall damage, recovery, knock-out), `PlayerBody` (the visible person: in step with the ground on foot, seated with hands on the wheel when driving)
   - `Controls/` `GameControls` (every input action, defined once; keyboard keys can be rebound and are saved; the only class that names devices)
   - `Core/` `GameSettings` (saved player choices: mouse, volumes), `GameState` (is a menu open)
   - `Audio/` `VehicleSoundSynth` (engine, tyres, wind, horn generated sample by sample), `VehicleAudio` (plays it from a vehicle), `GameAudio` (mixer groups and volume sliders)
@@ -30,7 +30,8 @@ World data is engine-neutral on purpose: another engine can read the same height
 - `Assets/_Project/Generated/<Region>` and the region scene: output of the importer. Not in git, never edited
   by hand; re-run the importer. Hand-placed content will live in separate authored scenes loaded on top.
 - `Assets/_Project/Scenes`, `Prefabs`, `Art`, `Audio`: authored content. `Art/ThirdParty/<Source>/` holds downloaded
-  CC0 assets; `Art/Vegetation`, `Art/Vehicles`, `Art/Environment` hold assets built by the scripts in `Tools/`.
+  CC0 assets; `Art/Vegetation`, `Art/Vehicles`, `Art/Environment`, `Art/Characters` hold assets built by the scripts in `Tools/`
+  (people: `docs/CHARACTERS.md`).
 - `Assets/Settings`: URP assets. `PC_RPAsset` and `Mobile_RPAsset` are the quality tiers.
 
 ## Rules that keep it portable

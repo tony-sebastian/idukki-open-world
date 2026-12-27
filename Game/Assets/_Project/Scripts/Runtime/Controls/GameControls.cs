@@ -32,7 +32,7 @@ namespace Idukki.Controls
         public readonly InputActionAsset Asset;
         public readonly InputActionMap Driving, OnFoot, General;
         public readonly InputAction Throttle, Steer, Handbrake, Horn, ChangeView, Recover, MouseLook, StickLook, Pause;
-        public readonly InputAction Walk, Run, Jump, WalkLook, WalkStickLook, EnterExit;
+        public readonly InputAction Walk, Run, Jump, WalkView, WalkLook, WalkStickLook, EnterExit;
         public IReadOnlyList<Entry> Rebindable => _entries;
 
         readonly List<Entry> _entries = new List<Entry>(); readonly bool _persist; ControlContext _mode = ControlContext.Driving; bool _paused;
@@ -72,13 +72,14 @@ namespace Idukki.Controls
             Walk.AddCompositeBinding("2DVector").With("Up", "<Keyboard>/upArrow").With("Down", "<Keyboard>/downArrow").With("Left", "<Keyboard>/leftArrow").With("Right", "<Keyboard>/rightArrow");
             Walk.AddBinding("<Gamepad>/leftStick");
             Run = Button(OnFoot, "Run", "leftShift", "<Gamepad>/leftStickPress"); Jump = Button(OnFoot, "Jump", "space", "<Gamepad>/buttonSouth");
+            WalkView = Button(OnFoot, "ChangeView", "v", "<Gamepad>/rightStickPress");
             WalkLook = OnFoot.AddAction("Look", InputActionType.Value, "<Mouse>/delta"); WalkStickLook = OnFoot.AddAction("StickLook", InputActionType.Value, "<Gamepad>/rightStick");
 
             const ControlContext D = ControlContext.Driving, F = ControlContext.OnFoot;
             Add("Accelerate", D, Throttle, 2, 5); Add("Brake and reverse", D, Throttle, 1, 4); Add("Steer left", D, Steer, 1, 4); Add("Steer right", D, Steer, 2, 5);
             Add("Handbrake", D, Handbrake, 0, 1); Add("Horn", D, Horn, 0, 1); Add("Change view", D, ChangeView, 0, 1); Add("Put the vehicle back on its wheels", D, Recover, 0, 1);
             Add("Walk forward", F, Walk, 1, 6); Add("Walk back", F, Walk, 2, 7); Add("Step left", F, Walk, 3, 8); Add("Step right", F, Walk, 4, 9);
-            Add("Run", F, Run, 0, 1); Add("Jump", F, Jump, 0, 1);
+            Add("Run", F, Run, 0, 1); Add("Jump", F, Jump, 0, 1); Add("Change view on foot", F, WalkView, 0, 1);
             Add("Get in or out of a vehicle", ControlContext.Always, EnterExit, 0, 1);
 
             if (_persist) Deserialize(PlayerPrefs.GetString(PrefKey, ""));

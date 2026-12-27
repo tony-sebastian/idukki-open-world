@@ -33,6 +33,17 @@ namespace Idukki.DevTools
                 yield return new WaitForEndOfFrame();
                 var tex = ScreenCapture.CaptureScreenshotAsTexture(); File.WriteAllBytes(Path.Combine(_folder, "player_" + view.ToString().ToLowerInvariant() + ".png"), tex.EncodeToPNG()); Destroy(tex);
             }
+            // The driver, seen through the windscreen from in front of the vehicle.
+            var driver = FindFirstObjectByType<Player.PlayerBody>();
+            if (driver && cam)
+            {
+                cam.SetView(FollowCamera.View.Chase); yield return null; cam.enabled = false; Transform seat = driver.transform;
+                cam.transform.position = seat.TransformPoint(new Vector3(-1.6f, 1.25f, 3.4f)); cam.transform.LookAt(seat.TransformPoint(new Vector3(0f, 0.85f, 0f))); cam.GetComponent<Camera>().fieldOfView = 40f;
+                for (int f = 0; f < 4; f++) yield return null;
+                yield return new WaitForEndOfFrame();
+                var front = ScreenCapture.CaptureScreenshotAsTexture(); File.WriteAllBytes(Path.Combine(_folder, "player_front.png"), front.EncodeToPNG()); Destroy(front);
+                cam.enabled = true;
+            }
             // The HUD after a hard knock (low health, red edge).
             var health = FindFirstObjectByType<Player.PlayerHealth>();
             if (health)
@@ -50,6 +61,17 @@ namespace Idukki.DevTools
                 for (int f = 0; f < 12; f++) yield return null;
                 yield return new WaitForEndOfFrame();
                 var foot = ScreenCapture.CaptureScreenshotAsTexture(); File.WriteAllBytes(Path.Combine(_folder, "player_onfoot.png"), foot.EncodeToPNG()); Destroy(foot);
+                // The person, face on, so a build check shows who the player is.
+                var footCam = FindFirstObjectByType<OnFootCamera>(); Camera lens = footCam ? footCam.GetComponent<Camera>() : null;
+                if (lens)
+                {
+                    footCam.enabled = false; float fov = lens.fieldOfView; Transform me = player.transform;
+                    lens.transform.position = me.TransformPoint(new Vector3(0.9f, 1.25f, 2.3f)); lens.transform.LookAt(me.TransformPoint(new Vector3(0f, 0.95f, 0f))); lens.fieldOfView = 42f;
+                    for (int f = 0; f < 4; f++) yield return null;
+                    yield return new WaitForEndOfFrame();
+                    var face = ScreenCapture.CaptureScreenshotAsTexture(); File.WriteAllBytes(Path.Combine(_folder, "player_person.png"), face.EncodeToPNG()); Destroy(face);
+                    lens.fieldOfView = fov; footCam.enabled = true;
+                }
                 player.GetIn(true);
             }
             // Every menu page too, so a build check shows the screens a player will use.

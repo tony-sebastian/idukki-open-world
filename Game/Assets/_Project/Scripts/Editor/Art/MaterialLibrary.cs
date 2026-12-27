@@ -50,6 +50,21 @@ namespace Idukki.Editor.Art
             return Save(m, name);
         }
 
+        /// <summary>A person's skin, cloth, hair or eyes from a texture (and normal map if there is one). Cut-out is for hair cards, brows and lashes.</summary>
+        public static Material Character(string name, Texture2D albedo, Texture2D normal, float smoothness, bool cutout, bool highlights = true)
+        {
+            var m = NewLit(); m.SetTexture("_BaseMap", albedo); m.SetColor("_BaseColor", Color.white); m.SetFloat("_Smoothness", smoothness);
+            if (normal) { m.SetTexture("_BumpMap", normal); m.EnableKeyword("_NORMALMAP"); }
+            // Black hair on flat cards catches the sun as one grey sheet; real hair scatters it. No direct highlight on such parts.
+            if (!highlights) { m.SetFloat("_SpecularHighlights", 0f); m.EnableKeyword("_SPECULARHIGHLIGHTS_OFF"); }
+            if (cutout)
+            {
+                m.SetFloat("_AlphaClip", 1f); m.SetFloat("_Cutoff", 0.3f); m.EnableKeyword("_ALPHATEST_ON"); m.SetFloat("_Cull", (float)CullMode.Off);
+                m.SetOverrideTag("RenderType", "TransparentCutout"); m.renderQueue = (int)RenderQueue.AlphaTest;
+            }
+            return Save(m, name);
+        }
+
         /// <summary>Alpha-tested, two-sided card material for leaves and billboards.</summary>
         public static Material Foliage(string name, Texture2D albedo, Color tint)
         {

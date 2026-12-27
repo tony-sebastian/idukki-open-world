@@ -1,0 +1,93 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Idukki.Editor.Art;
+using UnityEditor;
+using UnityEditor.Animations;
+using UnityEngine;
+
+namespace Idukki.Editor.World
+{
+    /// <summary>
+    /// Builds the people prefabs from the models made by Tools/blender/make_human.py (MakeHuman base, CC0) and the motion-capture clips
+    /// made by make_human_anims.py (CMU, free for any use): materials, a Humanoid animator with standing, walking, running and driving,
+    /// and the prefab. Sources and licences: docs/CHARACTERS.md and docs/ATTRIBUTION.md.
+    /// </summary>
+    public static class CharacterFactory
+    {
+        const string Dir = "Assets/_Project/Art/Characters/Human_A/";
+
+        /// <summary>Clip speeds in metres per second, as captured: the game matches its walking and running to these so feet do not slide.</summary>
+        public struct Gait { public float Walk, Run; }
+
+        /// <summary>Farthest any part of a person gets from their hips, in metres: an arm stretched overhead, with room to spare.</summary>
+        public const float Reach = 1.3f;
+
+        public static GameObject CreateHuman(string gen, out Gait gait)
+        {
+            if (!AssetDatabase.IsValidFolder(gen + "/Characters")) AssetDatabase.CreateFolder(gen, "Characters");
+            var model = MaterialLibrary.Load<GameObject>(Dir + "SM_Character_Human_A.fbx");
+            Avatar avatar = AssetDatabase.LoadAllAssetsAtPath(Dir + "SM_Character_Human_A.fbx").OfType<Avatar>().FirstOrDefault();
+            if (!avatar || !avatar.isValid || !avatar.isHuman) throw new System.InvalidOperationException("The character has no valid Humanoid avatar: check the import log for SM_Character_Human_A.fbx.");
+
+            AnimationClip Clip(string name)
+            {
+                AnimationClip clip = AssetDatabase.LoadAllAssetsAtPath(Dir + "Animations/ANIM_Human_" + name + ".fbx").OfType<AnimationClip>().FirstOrDefault(c => !c.name.StartsWith("__preview__"));
+                if (!clip) throw new FileNotFoundException("Missing animation clip: " + name); if (!clip.isHumanMotion) throw new System.InvalidOperationException(name + " did not import as a Humanoid clip.");
+                return clip;
+            }
+            AnimationClip idle = Clip("Idle"), walk = Clip("Walk"), run = Clip("Run"), drive = Clip("Drive");
+            gait = new Gait { Walk = walk.averageSpeed.magnitude > 0.3f ? walk.averageSpeed.magnitude : 1.35f, Run = run.averageSpeed.magnitude > 1.5f ? run.averageSpeed.magnitude : 4.2f };
+
+            // Animator: one blend from standing through walking to running by speed, and a seated driving state.
+            string controllerPath = gen + "/Characters/AC_Human.controller"; AssetDatabase.DeleteAsset(controllerPath);
+            AnimatorController controller = AnimatorController.CreateAnimatorControllerAtPath(controllerPath);
+            controller.AddParameter("Speed", AnimatorControllerParameterType.Float); controller.AddParameter("Driving", AnimatorControllerParameterType.Bool);
+            AnimatorState moving = controller.CreateBlendTreeInController("Locomotion", out BlendTree tree, 0);
+            tree.blendParameter = "Speed"; tree.useAutomaticThresholds = false; tree.AddChild(idle, 0f); tree.AddChild(walk, gait.Walk); tree.AddChild(run, gait.Run);
+            AnimatorStateMachine machine = controller.layers[0].stateMachine; AnimatorState seated = machine.AddState("Drive"); seated.motion = drive; machine.defaultState = moving;
+            AnimatorStateTransition sit = moving.AddTransition(seated); sit.AddCondition(AnimatorConditionMode.If, 0f, "Driving"); sit.hasExitTime = false; sit.duration = 0.15f;
+            AnimatorStateTransition stand = seated.AddTransition(moving); stand.AddCondition(AnimatorConditionMode.IfNot, 0f, "Driving"); stand.hasExitTime = false; stand.duration = 0.15f;
+            AnimatorControllerLayer[] layers = controller.layers; layers[0].iKPass = true; controller.layers = layers;       // hands go to the steering wheel by IK
+            EditorUtility.SetDirty(controller);
+
+            var person = (GameObject)Object.Instantiate(model); person.name = "PF_Character_Human_A";
+            Texture2D Tex(string part, string kind) => AssetDatabase.LoadAssetAtPath<Texture2D>(Dir + "T_Human_A_" + part + "_" + kind + ".png");
+            var look = new Dictionary<string, (float smoothness, bool cutout)>
+            {
+                ["Body"] = (0.22f, false), ["Clothes"] = (0.12f, false), ["Shoes"] = (0.35f, false), ["Hair"] = (0.08f, true),
+                ["Eyes"] = (0.85f, false), ["Teeth"] = (0.6f, false), ["Eyebrows"] = (0.1f, true), ["Eyelashes"] = (0.1f, true),
+            };
+            foreach (SkinnedMeshRenderer part in person.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                string key = look.Keys.FirstOrDefault(k => part.name.StartsWith(k)); if (key == null) { Debug.LogWarning("IDUKKI_WARN character part with no material rule: " + part.name); continue; }
+                Texture2D albedo = Tex(key, "Albedo"); if (!albedo) throw new FileNotFoundException("Missing texture for " + key);
+                part.sharedMaterial = MaterialLibrary.Character("M_Human_A_" + key, albedo, key is "Eyebrows" ? null : Tex(key, "Normal"), look[key].smoothness, look[key].cutout, highlights: key is not ("Hair" or "Eyebrows" or "Eyelashes"));
+                part.updateWhenOffscreen = false; part.skinnedMotionVectors = false;
+            }
+            // A person is a person's size. A model that arrives scaled or stretched is refused here, not discovered in the game.
+            Bounds size = new Bounds(person.transform.position, Vector3.zero); foreach (SkinnedMeshRenderer part in person.GetComponentsInChildren<SkinnedMeshRenderer>()) size.Encapsulate(part.bounds);
+            if (size.size.y < 1.5f || size.size.y > 1.9f) throw new System.InvalidOperationException($"The character is {size.size.y:0.00} m tall: the model was exported at the wrong scale.");
+            foreach (Transform bone in person.GetComponentsInChildren<Transform>())
+                if ((bone.localScale - Vector3.one).sqrMagnitude > 1e-4f) throw new System.InvalidOperationException($"'{bone.name}' in the character has scale {bone.localScale}: apply all transforms before exporting, or Humanoid animation will stretch it.");
+            // Culling box. The importer's box is the rest pose in the mesh's own frame, which is wrong the moment the figure sits, bends
+            // or is seen from inside (the driver's arms vanished from the driver's own view). No part of a person is ever more than
+            // an arm's reach from the hips, so every part gets one generous box that travels with the hips.
+            Transform hips = person.GetComponentsInChildren<Transform>().FirstOrDefault(b => b.name.EndsWith("Hips"));
+            if (!hips) throw new System.InvalidOperationException("The character has no hips bone to hang its culling box on.");
+            foreach (SkinnedMeshRenderer part in person.GetComponentsInChildren<SkinnedMeshRenderer>()) { part.rootBone = hips; part.localBounds = new Bounds(Vector3.zero, Vector3.one * (2f * Reach)); }
+            var animator = person.GetComponent<Animator>(); if (!animator) animator = person.AddComponent<Animator>();
+            animator.avatar = avatar; animator.runtimeAnimatorController = controller; animator.applyRootMotion = false; animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
+            var prefab = PrefabUtility.SaveAsPrefabAsset(person, gen + "/Characters/PF_Character_Human_A.prefab"); Object.DestroyImmediate(person);
+            Debug.Log($"IDUKKI_HUMAN avatar ok, walk {gait.Walk:0.00} m/s, run {gait.Run:0.00} m/s, clips {idle.length:0.0}/{walk.length:0.00}/{run.length:0.00}/{drive.length:0.0} s");
+            return prefab;
+        }
+
+        /// <summary>Freezes a person in an animator state (edit mode has no running animator): used so previews show the driver seated.</summary>
+        public static void Pose(GameObject person, string state)
+        {
+            var animator = person.GetComponent<Animator>(); if (!animator || !animator.runtimeAnimatorController) return;
+            animator.Rebind(); animator.Play(state, 0, 0.3f); animator.Update(0f); animator.Update(0.05f);       // the animator evaluates in edit mode when stepped by hand
+        }
+    }
+}
