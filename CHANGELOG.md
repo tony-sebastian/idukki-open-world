@@ -154,6 +154,10 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
   Unity Personal with the account's sign-in (secrets `UNITY_EMAIL`, `UNITY_PASSWORD`); no licence file is needed.
 
 ### Fixed
+- On a slow PC one slow frame could ask for 16 physics steps and make the next frame slower still. Physics now takes at
+  most 5 steps a frame (Maximum Allowed Timestep 0.1 s); below 10 frames a second the game slows down instead of stalling.
+- Four components with no script behind them, left in the default volume profile by Unity's project template, are removed.
+- People are moved through a kinematic Rigidbody; before, each step of a walker moved a "static" collider.
 - Earth showed through the tarmac: at 3,932 of 218,080 points measured across every road strip (up to half a metre, mostly
   on gradients and bends) and at 611 of 25,014 points on junctions (up to 0.95 m). The ground was cut to the height of
   the nearest road sample, so on a hill it stood above the tarmac on the downhill side of each one. The ground under a

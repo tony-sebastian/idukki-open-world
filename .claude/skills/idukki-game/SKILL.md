@@ -81,6 +81,10 @@ LIBGL_ALWAYS_SOFTWARE=1 $X Builds/Linux/IdukkiOpenWorld.x86_64 -force-glcore -sc
 # Windows build -> Builds/Windows
 $U -batchmode -nographics -projectPath Game -buildTarget StandaloneWindows64 -executeMethod Idukki.Editor.Build.BuildScript.BuildWindows -logFile win.log
 grep -E "error CS|IDUKKI_" import.log shot.log linux.log player.log win.log
+# junction pictures -> Builds/Previews/junction_NN.png (look at them after any change to roads)
+LIBGL_ALWAYS_SOFTWARE=1 $X $U -batchmode -force-glcore -projectPath Game -executeMethod Idukki.Editor.Build.PreviewCapture.CaptureJunctions -logFile junctions.log
+# missing scripts, broken or duplicate GUIDs, files moved without their .meta (reads only; must report 0 errors)
+python3 -I .claude/skills/idukki-game/external/gamedev-skills_awesome-gamedev-agent-skills/skills/unity/unity-csharp-scripting/scripts/check_unity_project.py Game
 # art (only when the source scripts change)
 python3 Tools/assets/fetch_polyhaven.py --manifest Tools/assets/polyhaven.json
 python3 Tools/assets/make_foliage_textures.py <LeafSet022 dir> <Foliage008 dir> <Foliage001 dir> Game/Assets/_Project/Art/Vegetation/Textures
@@ -93,6 +97,10 @@ GitHub builds Windows on every push to `main` (`.github/workflows/build.yml`, se
 no licence file; details in `docs/BUILD.md`). Check a run: `gh api "repos/tony-sebastian/idukki-open-world/actions/runs?per_page=3"`.
 Only one Unity process may have the project open at a time; if one is killed, delete `Game/Temp/UnityLockfile`.
 Start long Unity runs detached (`setsid nohup ... &`) and poll the log, so a tool timeout does not kill them.
+Never edit project files while a build is running: a build must be of one commit. Build after the commit, not before.
+Physics rules that hold for all new code (from the external-skills review, `docs/decisions/0005`): a collider that moves
+has a Rigidbody (kinematic if a script moves it); a body with interpolation on is moved through its Rigidbody
+(`VehicleController.Teleport`), never by writing its transform; Maximum Allowed Timestep stays at 0.1 s.
 
 ## Setting up a fresh cloud Linux workspace
 1. Editor: get the release list from `https://services.api.unity.com/unity/editor/release/v1/releases?stream=LTS&platform=LINUX&architecture=X86_64`,

@@ -56,7 +56,7 @@ namespace Idukki.DevTools
             if (kb.tKey.wasPressedThisFrame && _vehicle)
             {
                 Vector3 p = transform.position; p.y = Ground.Height(p, p.y);
-                _vehicle.transform.position = p; _vehicle.transform.rotation = Quaternion.Euler(0f, _yaw, 0f); _vehicle.Recover();
+                _vehicle.Teleport(p + Vector3.up * 1.5f, Quaternion.Euler(0f, _yaw, 0f));         // through the Rigidbody: physics owns an interpolated body's transform
             }
         }
 

@@ -27,7 +27,8 @@ What the owner has asked for and is not built yet, in the order it will be done.
 9. Town junctions that differ from place to place: tea shop, stationery shop, barber, bakery, signboards. Places named by
    the owner (decision 0003): Perinjamkutty, Bethel, Melechinnar, Manjappara, Panickankudy, Mullarikudy, Parathodu,
    Murickassery. Sources: the owner's photos, Mapillary, Wikimedia Commons. Google imagery is never downloaded or copied.
-10. Review existing code against the external skills and apply what is better.
+10. Review of existing code against the external skills: done on 2026-12-27, four changes made, the rest recorded with
+   reasons in `docs/decisions/0005-review-against-external-skills.md`. Repeat when a skill repository changes a lot.
 10b. Roads, what is built: bridges and culverts, cut and fill slopes beside roads, paint on the main road, junctions
    built as one surface (54 surfaces for 59 of 69 junctions; the 10 beside a bridge or culvert keep a round patch that
    follows its own roads), no step where a bridge approach meets the next road.

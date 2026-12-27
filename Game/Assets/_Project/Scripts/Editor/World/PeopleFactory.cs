@@ -60,8 +60,10 @@ namespace Idukki.Editor.World
                     if (skin) material.SetColor("_BaseColor", look.skin); else material.SetTexture("_BaseMap", Dyed(look.name, look.shirt, look.stripe, look.trousers));
                     AssetDatabase.CreateAsset(material, $"{gen}/Characters/{material.name}.mat"); part.sharedMaterial = material;
                 }
-                // Solid enough that nobody walks or drives through him; never simulated.
+                // Solid enough that nobody walks or drives through him; never simulated. He turns and walks, and a collider that moves
+                // needs a Rigidbody (kinematic: moved by his own script) or physics treats every step as rebuilding static scenery.
                 var body = person.AddComponent<CapsuleCollider>(); body.center = new Vector3(0f, 0.86f, 0f); body.radius = 0.24f; body.height = 1.72f;
+                var mover = person.AddComponent<Rigidbody>(); mover.isKinematic = true; mover.useGravity = false;
                 person.GetComponent<Animator>().cullingMode = AnimatorCullingMode.CullCompletely; person.AddComponent<Person>();
                 prefabs.Add(PrefabUtility.SaveAsPrefabAsset(person, $"{gen}/Characters/PF_Person_{look.name}.prefab")); Object.DestroyImmediate(person);
             }
