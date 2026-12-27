@@ -212,6 +212,56 @@ namespace Idukki.Editor.World
         }
 
         /// <summary>
+        /// A road that ends on another road leaves it from its edge, not from its middle. The tarmac of the road it joins is level
+        /// across, so for as far as the ending road is still on that tarmac it stays at one height: the highest it has there
+        /// (a bridge deck close to the junction never comes down). Beyond the edge it is eased back to its own line over
+        /// <paramref name="blend"/> points. <see cref="CloseSteps"/>, run after this, brings the joined road up to the same height
+        /// at the junction. Without this a side road that climbs from the junction has risen a third of a metre by the time it
+        /// crosses the main road's edge, and stands on it as a step.
+        /// </summary>
+        public static void LevelEndsOnTheRoadTheyJoin(List<Run> runs, int blend = 10)
+        {
+            static (int, int) Key(Vector2 p) => (Mathf.RoundToInt(p.x * 4f), Mathf.RoundToInt(p.y * 4f));       // quarter-metre grid
+            // The widest road through each point where roads meet, and which road that is.
+            var joined = new Dictionary<(int, int), (int run, float half)>();
+            for (int r = 0; r < runs.Count; r++)
+                for (int i = 1; i < runs[r].Count - 1; i++)             // passing through, not ending
+                {
+                    if (!runs[r].IsNode[i]) continue;
+                    float half = runs[r].Way.width * 0.5f;
+                    if (!joined.TryGetValue(Key(runs[r].P[i]), out var widest) || half > widest.half) joined[Key(runs[r].P[i])] = (r, half);
+                }
+            for (int r = 0; r < runs.Count; r++)
+            {
+                Run road = runs[r];
+                if (road.Count < 3) continue;
+                foreach (int end in new[] { 0, road.Count - 1 })
+                {
+                    if (!joined.TryGetValue(Key(road.P[end]), out var through) || through.run == r) continue;
+                    int step = end == 0 ? 1 : -1;
+                    // How many points of this road are still on the other road's tarmac, and the highest of them.
+                    float onTarmac = through.half + 0.5f;
+                    int last = end;
+                    float top = road.H[end];
+                    for (int i = end + step; i > 0 && i < road.Count - 1 && Vector2.Distance(road.P[i], road.P[end]) <= onTarmac; i += step)
+                    {
+                        last = i;
+                        top = Mathf.Max(top, road.H[i]);
+                    }
+                    if (last == end) continue;
+                    float rise = top - road.H[last];                     // what the first point beyond the level stretch must make up
+                    for (int i = end; i != last + step; i += step) road.H[i] = top;
+                    for (int k = 1; k <= blend; k++)
+                    {
+                        int i = last + step * k;
+                        if (i < 0 || i >= road.Count) break;
+                        road.H[i] += rise * Mathf.SmoothStep(1f, 0f, k / (float)(blend + 1));
+                    }
+                }
+            }
+        }
+
+        /// <summary>
         /// Two road surfaces that overlap on the map must be one surface. Where a road runs into another (a side road meeting the main
         /// road, two roads parting at a shallow angle) their tarmac overlaps for several metres around the point where they officially
         /// join. Over that overlap the lesser road takes the height of the greater one, and is eased back to its own height over
@@ -654,14 +704,15 @@ namespace Idukki.Editor.World
                 }
                 patch.Surface = new Mesh { vertices = v, uv = uv, triangles = tri }; patch.Surface.RecalculateNormals(); patch.Surface.RecalculateTangents(); patch.Surface.RecalculateBounds();
                 // A curtain under the rim wherever it is not the end of a road, so that no daylight shows where the ground falls away.
-                var sv = new List<Vector3>(); var st = new List<int>();
+                var sv = new List<Vector3>(); var st = new List<int>(); var suv = new List<Vector2>();
                 for (int i = 0; i < rim.Count; i++)
                 {
                     int next = (i + 1) % rim.Count; if (rim[i].end && rim[next].end) continue;
                     Vector3 a = v[i + 1], b = v[next + 1], drop = Vector3.down * 2.5f; int at = sv.Count; sv.AddRange(new[] { a, b, a + drop, b + drop });
+                    suv.AddRange(new[] { new Vector2(a.x + a.z, a.y), new Vector2(b.x + b.z, b.y), new Vector2(a.x + a.z, a.y - 2.5f), new Vector2(b.x + b.z, b.y - 2.5f) });      // metres along and down
                     st.AddRange(new[] { at, at + 2, at + 1, at + 1, at + 2, at + 3, at, at + 1, at + 2, at + 1, at + 3, at + 2 });          // seen from either side
                 }
-                if (sv.Count > 0) { patch.Skirt = new Mesh(); patch.Skirt.SetVertices(sv); patch.Skirt.SetTriangles(st, 0); patch.Skirt.RecalculateNormals(); patch.Skirt.RecalculateBounds(); }
+                if (sv.Count > 0) { patch.Skirt = new Mesh(); patch.Skirt.SetVertices(sv); patch.Skirt.SetUVs(0, suv); patch.Skirt.SetTriangles(st, 0); patch.Skirt.RecalculateNormals(); patch.Skirt.RecalculateBounds(); }
                 // Points all over the surface for shaping the ground under it: along each spoke, no closer together than they need to be.
                 patch.Ground.Add((centre, height)); float between = 2f * Mathf.PI / rim.Count;
                 for (int i = 0; i < rim.Count; i++)

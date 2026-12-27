@@ -165,6 +165,26 @@ namespace Idukki.Tests
             Assert.IsTrue(float.IsNaN(SurfaceAt(patches[0].Surface, new Vector2(50f, 40f))), "the junction does not spill out of the side of the main road");
         }
 
+        [Test] public void ARoadThatEndsOnAnotherStaysLevelUntilItIsOffItsTarmac()
+        {
+            // A side road climbing at 10% from a T on a level 6 m road: across the main road's half width it must not climb at all.
+            Run main = Road(6f, i => new Vector2(i * 2f, 50f), i => 10f, 51, 25), side = Road(5f, i => new Vector2(50f, 50f + i * 2f), i => 10f + i * 0.2f, 31, 0);
+            var runs = new System.Collections.Generic.List<Run> { main, side };
+            RoadNetwork.LevelEndsOnTheRoadTheyJoin(runs); RoadNetwork.CloseSteps(runs, null);
+            Assert.AreEqual(side.H[0], side.H[1], 0.0001f, "level at 2 m, still on the main road's tarmac");
+            Assert.AreEqual(side.H[0], main.H[25], 0.006f, "and the main road is at that height where they meet");
+            Assert.AreEqual(10f + 30 * 0.2f, side.H[30], 0.001f, "far up the side road nothing has changed");
+            for (int i = 1; i <= 30; i++)
+            {
+                Assert.GreaterOrEqual(side.H[i], side.H[i - 1] - 0.0001f, "it only ever climbs");
+                Assert.Less(side.H[i] - side.H[i - 1], 0.26f, "with no step where the level stretch ends");
+            }
+            // A road that falls away from the junction is held up to the junction's height across the tarmac, never dug below it.
+            Run falling = Road(5f, i => new Vector2(50f, 50f - i * 2f), i => 10f - i * 0.2f, 31, 0);
+            runs = new System.Collections.Generic.List<Run> { main, falling }; RoadNetwork.LevelEndsOnTheRoadTheyJoin(runs);
+            Assert.AreEqual(falling.H[0], falling.H[1], 0.0001f); for (int i = 1; i <= 30; i++) Assert.Less(falling.H[i - 1] - falling.H[i], 0.26f, "no step on the way down");
+        }
+
         [Test] public void TheHeightOfAFanIsReadSectorBySectorAndOnlyALittleBeyondItsRim()
         {
             Vector3[] fan = { new Vector3(10f, 5f, 10f), new Vector3(14f, 5f, 10f), new Vector3(10f, 7f, 14f), new Vector3(6f, 5f, 10f), new Vector3(10f, 3f, 6f) };

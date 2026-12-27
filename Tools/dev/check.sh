@@ -16,11 +16,11 @@ rm -f "${OUT:?}/summary.txt" "${OUT:?}/edit.xml" "${OUT:?}/play.xml"
 export LIBGL_ALWAYS_SOFTWARE=1
 import=1; kinds="edit play"; filter=""
 for arg in "$@"; do case "$arg" in noimport) import=0;; edit) kinds="edit";; play) kinds="play";; *) filter="$arg";; esac; done
-while pgrep -f "Unity -batchmode|IdukkiOpenWorld.x86_64" >/dev/null; do sleep 5; done
+while pgrep -x "Unity|IdukkiOpenWorld.*" >/dev/null; do sleep 5; done
 unity() { timeout "$1" xvfb-run -a -s "-screen 0 1280x720x24" "$U" -batchmode -force-glcore -projectPath Game "${@:2}" >/dev/null 2>&1; }
 if [ $import = 1 ]; then
   unity 1700 -executeMethod Idukki.Editor.World.WorldImporter.ImportPerinjamkutty -logFile "$OUT/import.log"
-  grep -E "error CS|IDUKKI_(FAIL|IMPORT_OK|WARN|JUNCTIONS|ROAD_GROUND)" "$OUT/import.log" | cut -c1-220 | sort -u | head -8 >> "$S"
+  grep -E "error CS|IDUKKI_(FAIL|IMPORT_OK|WARN|JUNCTIONS|ROAD_GROUND|FINGERPRINT)" "$OUT/import.log" | cut -c1-220 | sort -u | head -8 >> "$S"
   grep -q IDUKKI_IMPORT_OK "$OUT/import.log" || { echo "import failed: read $OUT/import.log" >> "$S"; echo DONE >> "$S"; exit 1; }
 fi
 status=0

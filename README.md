@@ -57,6 +57,7 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) before your first change. Coding agents 
 
 ## Documentation
 
+- [Hand-over](docs/HANDOVER.md): where things stand, the next tasks and what goes wrong. Start here.
 - [Vision](docs/VISION.md) and [Roadmap](docs/ROADMAP.md)
 - [Architecture](docs/ARCHITECTURE.md), [World data pipeline](docs/WORLD_DATA.md), [Build and release](docs/BUILD.md),
   [Vehicles](docs/VEHICLES.md), [Characters](docs/CHARACTERS.md)

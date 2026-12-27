@@ -6,7 +6,8 @@ description: Develop the Idukki Open World game (Unity 6 URP open-world game set
 # Idukki Open World - project skill
 
 Open-world game set in the real hills of Idukki, Kerala. Owner: Tony Sebastian. Repository:
-`tony-sebastian/idukki-open-world`. Read this whole file before changing anything.
+`tony-sebastian/idukki-open-world`. Read this whole file before changing anything, then `docs/HANDOVER.md` for where
+things stand and what to do next.
 
 ## What the project is
 - Vision and pillars: `docs/VISION.md`. Milestones and known gaps: `docs/ROADMAP.md`.
@@ -85,6 +86,8 @@ $U -batchmode -nographics -projectPath Game -buildTarget StandaloneWindows64 -ex
 grep -E "error CS|IDUKKI_" import.log shot.log linux.log player.log win.log
 # the whole check: import, edit tests, play tests -> /tmp/idukki-check/summary.txt (start detached; see the script's header)
 Tools/dev/check.sh            # or: Tools/dev/check.sh noimport edit Idukki.Tests.HeightFieldTests
+# pictures from the real game -> Builds/Shots/*.png (about 15 minutes; start detached; nothing else heavy meanwhile)
+Tools/dev/shots.sh
 # junction pictures -> Builds/Previews/junction_NN.png (look at them after any change to roads)
 LIBGL_ALWAYS_SOFTWARE=1 $X $U -batchmode -force-glcore -projectPath Game -executeMethod Idukki.Editor.Build.PreviewCapture.CaptureJunctions -logFile junctions.log
 # missing scripts, broken or duplicate GUIDs, files moved without their .meta (reads only; must report 0 errors)
@@ -96,12 +99,14 @@ python3 Tools/assets/make_foliage_textures.py <LeafSet022 dir> <Foliage008 dir> 
 # people need Blender 4.2 LTS with the MPFB2 extension (docs/CHARACTERS.md)
 blender-4.2 -b --python Tools/blender/make_human.py -- <mpfb user dir> <out dir>    # and make_human_anims.py
 ```
+The import log's `IDUKKI_FINGERPRINT` line sums up the terrain and every road mesh to the millimetre and repeats exactly
+from one import to the next on the same machine: a change meant to alter nothing in the world must leave it unchanged.
 Success markers in the logs: `IDUKKI_IMPORT_OK`, `IDUKKI_PREVIEW_OK`, `IDUKKI_SHOT_OK`, `IDUKKI_BUILD Succeeded`. Failure: `IDUKKI_FAIL`.
 GitHub builds Windows on every push to `main` (`.github/workflows/build.yml`, secrets `UNITY_EMAIL` and `UNITY_PASSWORD`,
 no licence file; details in `docs/BUILD.md`). Check a run: `gh api "repos/tony-sebastian/idukki-open-world/actions/runs?per_page=3"`.
 Only one Unity or game process at a time, ever. The project can be open in one Unity only (if one is killed, delete
 `Game/Temp/UnityLockfile`), and the workspace's memory holds one: a second Unity, or the Linux player beside a Unity, is
-killed by the system (exit code 137) and its results are lost. Wait for `pgrep -f "Unity -batchmode|IdukkiOpenWorld.x86_64"`
+killed by the system (exit code 137) and its results are lost. Wait for `pgrep -x "Unity|IdukkiOpenWorld.*"`
 to be empty before starting the next; `Tools/dev/check.sh` does this itself.
 Start long Unity runs detached (`setsid nohup ... &`) and poll for the result, so a tool timeout does not kill them. When
 polling for a marker in a report file, make sure the old report is gone first, or the loop ends at once on the old one.
@@ -231,8 +236,9 @@ comparing `Builds/Previews` before and after (they must match) and by a `-idukki
   local knowledge wins: fix it in the data source and note it in the changelog.
 
 Roads are engineered, in this order (all in `RoadNetwork` and the importer, each with a unit test): decks raised over
-water; the lesser road conformed to the greater wherever their surfaces overlap (`ConformOverlaps`); steps closed where
-roads share a point (`CloseSteps`); ground carved; cut and fill slopes limited beside every road
+water; the lesser road conformed to the greater wherever their surfaces overlap (`ConformOverlaps`); a road that ends on
+another held level until it is off that road's tarmac (`LevelEndsOnTheRoadTheyJoin`: a side road leaves the main road
+from its edge, never climbing from its centre line); steps closed where roads share a point (`CloseSteps`); ground carved; cut and fill slopes limited beside every road
 (`HeightField.LimitSlopes`: 1 in 1 up, 1 in 1.5 down); a last lower-only pass so nothing stands on a road. Never let two
 roads lift each other in turn: it runs away. A rule that is known not to hold yet is written as a test and marked
 `Ignore` with the measured failure, never left unwritten and never loosened until it passes.

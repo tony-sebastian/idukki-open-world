@@ -253,7 +253,7 @@ namespace Idukki.Tests
         {
             // Where two road surfaces overlap on the map and are within a metre of each other in height they are meant to be one
             // surface (a join); further apart they are separate levels (hairpin legs) and are not this test's business.
-            Physics.SyncTransforms(); Transform roads = GameObject.Find("Roads").transform; int joins = 0, steps = 0; string worst = ""; float worstGap = 0f;
+            Physics.SyncTransforms(); Transform roads = GameObject.Find("Roads").transform; int joins = 0, steps = 0; string worst = "", places = ""; float worstGap = 0f;
             foreach (MeshFilter road in roads.GetComponentsInChildren<MeshFilter>())
             {
                 Vector3[] v = road.sharedMesh.vertices;
@@ -262,12 +262,18 @@ namespace Idukki.Tests
                     float lo = float.MaxValue, hi = float.MinValue; int surfaces = 0;
                     foreach (RaycastHit h in Physics.RaycastAll(v[i] + Vector3.up * 3f, Vector3.down, 6f)) if (h.collider.transform.IsChildOf(roads)) { surfaces++; lo = Mathf.Min(lo, h.point.y); hi = Mathf.Max(hi, h.point.y); }
                     if (surfaces < 2 || hi - lo >= 1f) continue;
-                    joins++; if (hi - lo > 0.15f) { steps++; if (hi - lo > worstGap) { worstGap = hi - lo; worst = $"{road.name} at {v[i]}"; } }
+                    joins++;
+                    if (hi - lo > 0.15f)
+                    {
+                        steps++; if (hi - lo > worstGap) { worstGap = hi - lo; worst = $"{road.name} at {v[i]}"; }
+                        if (places.Length < 1200) { places += $" [{hi - lo:0.00} m at east {v[i].x:0}, north {v[i].z:0}:"; foreach (RaycastHit h in Physics.RaycastAll(v[i] + Vector3.up * 3f, Vector3.down, 6f)) if (h.collider.transform.IsChildOf(roads)) places += $" {h.collider.name} {h.point.y:0.00}"; places += "]"; }
+                    }
                 }
             }
-            // Known and recorded (docs/BACKLOG.md, 10b): 10 such points at three places, each a side road that starts climbing to a
-            // culvert, or a hairpin leg, within the tarmac of the road it leaves. The limit holds the line there; lower it as they go.
-            Assert.Less(steps, 15, $"{steps} of {joins} points where road surfaces overlap have a step over 15 cm; worst {worstGap:0.00} m, {worst}");
+            // Known and recorded (docs/BACKLOG.md, 10b): 5 such points at two places: a side road beside the Panickankudy road and the round patches of two hairpin
+            // junctions. The limit holds the line there; lower it as they go.
+            Debug.Log($"IDUKKI_ROAD_STEPS {steps} of {joins} points where road surfaces overlap have a step over 15 cm; worst {worstGap:0.00} m, {worst}. All of them:{places}");
+            Assert.Less(steps, 8, $"{steps} of {joins} points where road surfaces overlap have a step over 15 cm; worst {worstGap:0.00} m, {worst}");
             // A road strip that ends at a junction built as one surface ends exactly on that junction's rim: the two corners of the
             // strip's end are corners of the junction, to the centimetre, so there is neither a gap nor an overlap along the seam.
             var junctions = new List<MeshFilter>(); var strips = new List<MeshFilter>();

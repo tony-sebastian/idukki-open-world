@@ -59,6 +59,7 @@ namespace Idukki.Editor.World
             List<Junction> junctions = RoadNetwork.JoinAtJunctions(roads);
             RoadNetwork.RaiseDecks(roads, crossings);
             RoadNetwork.ConformOverlaps(roads, crossings);     // road surfaces that overlap on the map are one surface: the lesser road meets the greater flush
+            RoadNetwork.LevelEndsOnTheRoadTheyJoin(roads);     // a side road leaves the main road from its edge, not from its middle
             RoadNetwork.CloseSteps(roads, junctions);          // a raised approach must not leave a step where it meets the next road
             bool[][] overWater = RoadNetwork.OverWater(roads, crossings);
             // Junctions: each one surface through the cut-back ends of its roads. From here on a junction's ground is shaped from that
@@ -177,6 +178,29 @@ namespace Idukki.Editor.World
             foreach (JunctionPatch patch in patches) KeepGroundUnder(patch.Surface);
             foreach (Mesh disc in discOf.Values) KeepGroundUnder(disc);
             Debug.Log($"IDUKKI_ROAD_GROUND lowered at {groundLowered} points under {strips.Count} road strips and {patches.Count + discOf.Count} junctions");
+            // One number for the shape of the ground and of every road, to the millimetre. A change that is meant to alter nothing
+            // (tidying this file, say) must leave it as it was; compare the line before and after on the same machine.
+            ulong terrainPrint = 14695981039346656037UL, roadPrint = 14695981039346656037UL;
+            void Mix(ref ulong print, float metres)
+            {
+                print ^= (ulong)(long)Mathf.RoundToInt(metres * 1000f);
+                print *= 1099511628211UL;
+            }
+            for (int z = 0; z < res; z++)
+                for (int x = 0; x < res; x++)
+                    Mix(ref terrainPrint, hf.H[z, x]);
+            var roadMeshesToPrint = new List<Mesh>();
+            foreach (var strip in strips) roadMeshesToPrint.Add(strip.mesh);
+            foreach (JunctionPatch patch in patches) roadMeshesToPrint.Add(patch.Surface);
+            foreach (Mesh disc in discOf.Values) roadMeshesToPrint.Add(disc);
+            foreach (Mesh mesh in roadMeshesToPrint)
+                foreach (Vector3 vertex in mesh.vertices)
+                {
+                    Mix(ref roadPrint, vertex.x);
+                    Mix(ref roadPrint, vertex.y);
+                    Mix(ref roadPrint, vertex.z);
+                }
+            Debug.Log($"IDUKKI_FINGERPRINT terrain {terrainPrint:x16} roads {roadPrint:x16}");
 
             // A building needs level ground under it. Where the last cuts took a bite out of a pad, that site is given up.
             sites.RemoveAll(s =>
@@ -215,10 +239,11 @@ namespace Idukki.Editor.World
             }
             static bool Paved(Run r) => r.Way.cls is "primary" or "secondary" or "tertiary" or "unclassified" or "residential";
             foreach ((Run r, Mesh mesh) in strips) { Spawn(roadsRoot, string.IsNullOrEmpty(r.Way.name) ? "Road " + r.Way.id : r.Way.name, mesh, Paved(r) ? asphalt : dirt, true); roadMeshes++; }
-            var skirtsRoot = new GameObject("Junction Skirts").transform;
+            // Where the ground falls away beside a junction, what shows under its edge is a bank of laterite, as beside any hill road.
+            var skirtsRoot = new GameObject("Junction Skirts").transform; Material bank = MaterialLibrary.Pbr("M_Road_Bank", "Laterite", 3f, new Color(0.52f, 0.50f, 0.47f));
             for (int j = 0; j < junctions.Count; j++)
                 // A junction is tarmac if any road at it is; where two earth tracks meet it is earth.
-                if (patchOf.TryGetValue(j, out JunctionPatch patch)) { Material surface = patch.Roads.Exists(ri => Paved(roads[ri])) ? asphalt : dirt; Spawn(roadsRoot, "Junction", patch.Surface, surface, true); if (patch.Skirt) Spawn(skirtsRoot, "Skirt", patch.Skirt, surface, false); }
+                if (patchOf.TryGetValue(j, out JunctionPatch patch)) { Material surface = patch.Roads.Exists(ri => Paved(roads[ri])) ? asphalt : dirt; Spawn(roadsRoot, "Junction", patch.Surface, surface, true); if (patch.Skirt) Spawn(skirtsRoot, "Skirt", patch.Skirt, bank, false); }
                 else if (discOf.TryGetValue(j, out Mesh disc)) Spawn(roadsRoot, "Junction (disc)", disc, junctions[j].Nodes.Exists(node => Paved(roads[node.run])) ? asphalt : dirt, true);
             Debug.Log($"IDUKKI_JUNCTIONS {patches.Count} of {junctions.Count} built as one surface");
             // Where every road runs, kept with the roads: the test that the tarmac has no holes reads it.

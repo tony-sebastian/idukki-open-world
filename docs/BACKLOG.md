@@ -1,6 +1,6 @@
 # Backlog
 
-**Nothing is pushed until every item here is done or the owner says to push (his instruction, 2026-12-27).**
+The next tasks, in order and each with a check that says when it is done, are in `docs/HANDOVER.md`.
 
 What the owner has asked for and is not built yet, in the order it will be done. Move an item to `CHANGELOG.md` when it ships.
 
@@ -32,23 +32,24 @@ What the owner has asked for and is not built yet, in the order it will be done.
 10b. Roads, what is built: bridges and culverts, cut and fill slopes beside roads, paint on the main road, junctions
    built as one surface (54 surfaces for 59 of 69 junctions; the 10 beside a bridge or culvert keep a round patch that
    follows its own roads), no step where a bridge approach meets the next road.
-   Roads, still wrong: (1) 10 of about 730 sampled points where road surfaces overlap still step by more than 15 cm
-   (it was 103 of 386), at three places. (a) East 1763, north 98: Road 616577331 leaves the Melechinnar - Perinjamkutty
-   Road and is on a culvert within two metres, so it has climbed 0.24 to 0.43 m before it is off the main road's
-   tarmac. (b) East 1195, north 2496: Road 622638979 lies 0.21 m under the Panickankudy - Perinjamkutty Road where
-   they part. (c) East 1593 to 1599, north 2542 to 2553: the round patches of two hairpin junctions on Roads 963987873,
-   963987874 and 963987875 stand 0.17 to 0.19 m off the strips. The cure for (a) and (b) is a rule that a road ending
-   on another stays at that road's height until it is off its tarmac, with the culvert's ramp starting from the edge;
-   the bridge-outranks-everything order in `ConformOverlaps` gets this wrong when both roads have a crossing. The cure
-   for (c) is to build junctions beside a culvert as surfaces too, stopping the surface at the deck.
-   `RoadsThatMeetHaveNoStepBetweenThem` is switched on with a limit of 15 such points; lower it as these are cured.
+   Roads, still wrong: (1) 5 of 749 sampled points where road surfaces overlap still step by more than 15 cm (it was
+   103 of 386), at two places. (a) East 1195 to 1196, north 2494 to 2496: the Panickankudy - Perinjamkutty Road's own
+   strip lies 0.19 to 0.24 m above the junction surface and Road 622638979 under it; that road passes over the junction
+   without being cut back into it. (b) East 1593 to 1599, north 2542 to 2553: the round patches of two hairpin junctions
+   on Roads 963987873, 963987874 and 963987875 stand 0.17 to 0.19 m off the strips. The cure for (b) is to build
+   junctions beside a culvert as surfaces too, stopping the surface at the deck. The step test prints every such place
+   in the edit-test log (`IDUKKI_ROAD_STEPS`). Its limit is 8; lower it as these are cured.
+   Cured on 2026-12-27: a side road that ends on another now stays level until it is off that road's tarmac
+   (`RoadNetwork.LevelEndsOnTheRoadTheyJoin`); before, the road at east 1763, north 98 stood 0.24 to 0.43 m proud of the
+   main road it leaves, because it was already climbing to its culvert from the main road's centre line.
    Tried on the way and measured: one fan through the cut road ends only (59 built, 21 of 209 points stepped, holes
    suspected); a fan to the far side of every arm (59 built, 42 of 813 stepped, 3 centre-line points unpaved where two
    junctions 6 m apart each left the link between them to the other); joining junctions closer than 16 m into one
    surface (no holes, 39 of 738); round patches and the hub's edge following their own roads (10 of about 730).
-   Also still wrong at junctions: where the ground falls away beside a junction its edge shows as a plain grey face up
-   to a metre high (the curtain that stops daylight showing under it); it wants a proper shoulder or a laterite
-   retaining wall. A junction's tarmac runs a few metres up an earth track that joins it, with a straight edge.
+   Also still wrong at junctions: where the ground falls away beside a junction, the face under its edge is a flat
+   sheet with a stone texture, not a built wall with a coping and weep holes. A junction's tarmac runs a few metres up
+   an earth track that joins it, with a straight edge. Where one road's strip lies exactly on another's (a side road
+   on the main road's tarmac) the two surfaces are at one height and may shimmer against each other at a distance.
    (2) Hairpin legs overlap in plan and need retaining walls. (3) The river is drawn too wide under its bridge. (4) No
    roadside drains, kerbs, expansion joints or railings detail. (5) A heap of earth remains beside the shop at the main
    junction (inside its building pad).
