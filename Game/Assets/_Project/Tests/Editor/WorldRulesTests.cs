@@ -93,6 +93,24 @@ namespace Idukki.Tests
             Assert.IsTrue(hits.Any(h => h.collider.transform.IsChildOf(roads)), "There is no road under the jeep's starting point.");
         }
 
+        [Test] public void PeopleStandOnTheGroundClearOfWallsAndVehicles()
+        {
+            GameObject root = GameObject.Find("People"); Assert.IsNotNull(root, "people"); var people = root.GetComponentsInChildren<Idukki.People.Person>(true); Physics.SyncTransforms();
+            Assert.GreaterOrEqual(people.Length, 8, "drivers, walkers and shopkeepers");
+            Assert.GreaterOrEqual(people.Select(p => p.GetComponentsInChildren<SkinnedMeshRenderer>().First(r => r.name.StartsWith("Clothes")).sharedMaterial).Distinct().Count(), 3, "they are not all dressed alike");
+            foreach (Idukki.People.Person.Role role in System.Enum.GetValues(typeof(Idukki.People.Person.Role))) Assert.IsTrue(people.Any(p => p.Is == role), "somebody is a " + role);
+            Assert.IsTrue(people.Any(p => p.Walks), "somebody is walking");
+            foreach (var person in people)
+            {
+                Vector3 at = person.transform.position; Collider own = person.GetComponent<Collider>(); Assert.IsNotNull(own, person.name + ": solid");
+                RaycastHit[] under = Physics.RaycastAll(at + Vector3.up * 1.6f, Vector3.down, 6f).Where(h => h.collider != own && !h.collider.attachedRigidbody).ToArray();
+                Assert.IsNotEmpty(under, $"{person.name} at {at} has no ground under him"); Assert.Less(Mathf.Abs(under.Max(h => h.point.y) - at.y), 0.9f, $"{person.name} at {at} is far above or below the ground");
+                Collider[] touching = Physics.OverlapCapsule(at + Vector3.up * 0.6f, at + Vector3.up * 1.5f, 0.2f).Where(c => c != own && !(c is TerrainCollider)).ToArray();
+                Assert.IsEmpty(touching, $"{person.name} at {at} is standing inside {(touching.Length > 0 ? touching[0].name : "")}");
+                Assert.That(Idukki.People.Lines.For(person.Is).Length, Is.GreaterThanOrEqualTo(3), person.name + " has things to say");
+            }
+        }
+
         [Test] public void TheSceneHasBirdsToSeeAndToHear()
         {
             Assert.IsNotNull(Object.FindFirstObjectByType<Idukki.Audio.BirdSong>(), "bird song");

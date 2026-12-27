@@ -36,6 +36,12 @@
         <!-- What the player can do here, with its key -->
         <ui:Label name="prompt" text="" class="hud__prompt" picking-mode="Ignore" />
 
+        <!-- What somebody has just said: as said, and what it means -->
+        <ui:VisualElement name="subtitle" class="hud__subtitle" picking-mode="Ignore">
+            <ui:Label name="said" text="" class="hud__said" picking-mode="Ignore" />
+            <ui:Label name="means" text="" class="hud__means" picking-mode="Ignore" />
+        </ui:VisualElement>
+
         <!-- Shown while the player is knocked out -->
         <ui:VisualElement name="down" class="hud__down" picking-mode="Ignore">
             <ui:Label text="Knocked out" class="down__title" picking-mode="Ignore" />

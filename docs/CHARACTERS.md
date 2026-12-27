@@ -72,6 +72,14 @@ the capture (it refuses anything over 4 degrees; the clips are at 0.0).
   a play test reads Unity's own finger muscles to make sure they close the right way and not backwards. Through the driver's eyes the head is shrunk to nothing so the arms and knees can be seen
   without a face in the lens.
 
+## Other people
+
+`PeopleFactory` makes five looks from the one character: the clothes picture is dyed (blue pixels are the trousers, the rest
+the shirt, whose stripes are kept), the skin is tinted and the figure scaled a few per cent. `People/Person` is somebody
+standing or walking a beat; he turns to a player on foot within 4.5 m, is solid, and is neither drawn nor animated beyond
+110 m. `People/Talk` (on the player) finds whoever the player is facing within 2.8 m and, on `E`, shows that person's next
+line (`People/Lines`: as said, and what it means). The lines were written by a non-speaker and need the owner's correction.
+
 ## Rules learned the hard way
 
 Each of these produced a figure that looked right in one check and wrong in the game.

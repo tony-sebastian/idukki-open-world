@@ -44,5 +44,15 @@ What the owner has asked for and is not built yet, in the order it will be done.
    under a free licence as the better end state (xeno-canto cannot be reached from the cloud workspace), calls by place
    (water birds by the river, forest birds in forest) and by time of day once there is one, perched birds, birds that take
    off when the player comes near, more kinds seen (swifts, bee-eaters, a kingfisher over the river).
-   Animals: village and forest animals, not started.
+   Animals (cow, goat, dog, hens, then forest animals): not started, on purpose. A four-legged animal built from simple
+   shapes with a hand-made walk looks like a toy, which is the cartoon look the owner has ruled out, and the free realistic
+   sources reachable from the cloud workspace are stylised low-poly sets. It needs one of: models from the owner's friends
+   who model, a CC0 or bought realistic set the owner picks, or a session spent sculpting and rigging one animal properly
+   in Blender and judging it by eye. Decision for the owner.
+10e. People are built (see changelog). Still to do, in order of how much it shows: other faces, builds and ages, and
+   women and children (everyone is the one man in a different shirt); Kerala clothes (mundu, lungi, sari, churidar);
+   Malayalam script in subtitles (needs a font and text shaping that draws conjuncts correctly; until then it is written
+   in Latin letters) and the owner's correction of every line in `People/Lines`; voices; people who do things (drink tea,
+   sweep, wait for a bus, ride as passengers); a lighter model for people far away (each is 30,000 triangles and they are
+   simply switched off beyond 110 m); stepping out of the way of a vehicle.
 11. Later: traffic and pedestrians, missions, festivals, weather, online play (see `ROADMAP.md`).

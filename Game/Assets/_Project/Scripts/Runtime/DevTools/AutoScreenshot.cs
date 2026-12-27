@@ -89,6 +89,18 @@ namespace Idukki.DevTools
                     for (int f = 0; f < 4; f++) yield return null;
                     yield return new WaitForEndOfFrame();
                     var face = ScreenCapture.CaptureScreenshotAsTexture(); File.WriteAllBytes(Path.Combine(_folder, "player_person.png"), face.EncodeToPNG()); Destroy(face);
+                    // Somebody who lives here: the driver waiting by the auto near the start, spoken to, with his answer on the screen.
+                    People.Person local = null; foreach (People.Person p in People.Person.All) if (p.name.Contains("start")) local = p;
+                    var talk = player.GetComponent<People.Talk>();
+                    if (local && talk)
+                    {
+                        Vector3 beside = local.transform.position + local.transform.right * 1.7f; player.GetComponent<Player.PlayerWalker>().Teleport(beside + Vector3.up * 0.1f, Quaternion.LookRotation(local.transform.position - beside).eulerAngles.y);
+                        for (int f = 0; f < 14; f++) yield return null;
+                        talk.Speak(local); lens.transform.position = local.transform.TransformPoint(new Vector3(-1.9f, 1.45f, 3.3f)); lens.transform.LookAt(local.transform.TransformPoint(new Vector3(0.5f, 1.0f, 0f))); lens.fieldOfView = 46f;
+                        for (int f = 0; f < 4; f++) yield return null;
+                        yield return new WaitForEndOfFrame();
+                        var met = ScreenCapture.CaptureScreenshotAsTexture(); File.WriteAllBytes(Path.Combine(_folder, "player_people.png"), met.EncodeToPNG()); Destroy(met);
+                    }
                     lens.fieldOfView = fov; footCam.enabled = true;
                 }
                 player.GetIn(true);

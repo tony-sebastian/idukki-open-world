@@ -26,7 +26,7 @@ namespace Idukki.UI
         public VisualElement Root { get; private set; }
         public Texture2D Map => _map;
 
-        VisualElement _hud, _rotor, _zoom, _image, _arrow, _healthBar, _healthFill, _revs, _revsFill, _hurt, _down, _dash; Label _north, _place, _speed, _gear, _prompt; bool _promptShown;
+        VisualElement _hud, _rotor, _zoom, _image, _arrow, _healthBar, _healthFill, _revs, _revsFill, _hurt, _down, _dash; Label _north, _place, _speed, _gear, _prompt, _said, _means; VisualElement _subtitle; People.Talk _talk; int _offered; string _saidShown = ""; bool _promptShown;
         WorldPlace[] _places; Texture2D _vignette; float _metres = NearMetres, _flash, _nextPlace; int _shownSpeed = -1, _shownGear = int.MinValue; string _nearest = "";
 
         public void Configure(PlayerSession player, PlayerHealth health, Texture2D map, Vector2 worldSize, float seaLevel)
@@ -40,7 +40,7 @@ namespace Idukki.UI
             Root.style.flexGrow = 1; Root.pickingMode = PickingMode.Ignore;
             _hud = Root.Q("hud"); _rotor = Root.Q("map-rotor"); _zoom = Root.Q("map-zoom"); _image = Root.Q("map-image"); _arrow = Root.Q("map-arrow");
             _healthFill = Root.Q("health-fill"); _healthBar = _healthFill.parent; _revsFill = Root.Q("revs-fill"); _revs = _revsFill.parent; _hurt = Root.Q("hurt"); _down = Root.Q("down"); _dash = Root.Q("dash");
-            _north = Root.Q<Label>("north"); _place = Root.Q<Label>("place"); _speed = Root.Q<Label>("speed"); _gear = Root.Q<Label>("gear"); _prompt = Root.Q<Label>("prompt");
+            _north = Root.Q<Label>("north"); _place = Root.Q<Label>("place"); _speed = Root.Q<Label>("speed"); _gear = Root.Q<Label>("gear"); _prompt = Root.Q<Label>("prompt"); _subtitle = Root.Q<VisualElement>("subtitle"); _said = Root.Q<Label>("said"); _means = Root.Q<Label>("means");
 
             // The map is laid out at one pixel per metre and scaled by the zoom element, so nothing is laid out again while driving.
             _image.style.width = _worldSize.x; _image.style.height = _worldSize.y; if (_map) _image.style.backgroundImage = new StyleBackground(_map);
@@ -67,12 +67,18 @@ namespace Idukki.UI
             float dt = Time.unscaledDeltaTime, kmh = _vehicle ? _vehicle.SpeedKmh : 0f;
 
             // What the player can do right now, with the key that does it.
-            bool canGetIn = _player && _player.CanGetIn;
-            if (canGetIn != _promptShown)
+            bool canGetIn = _player && _player.CanGetIn; if (_player && !_talk) _talk = _player.GetComponent<People.Talk>();
+            int offer = (canGetIn ? 1 : 0) + (_talk && _talk.Near && !_talk.Speaking ? 2 : 0);
+            if (offer != _offered)
             {
-                _promptShown = canGetIn; _prompt.style.display = canGetIn ? DisplayStyle.Flex : DisplayStyle.None;
-                if (canGetIn) _prompt.text = Controls.GameControls.KeyName(System.Linq.Enumerable.First(Controls.GameControls.Instance.Rebindable, e => e.Action == Controls.GameControls.Instance.EnterExit), false) + "   Get in";
+                _offered = offer; _prompt.style.display = offer != 0 ? DisplayStyle.Flex : DisplayStyle.None; var controls = Controls.GameControls.Instance;
+                string Key(UnityEngine.InputSystem.InputAction action) => Controls.GameControls.KeyName(System.Linq.Enumerable.First(controls.Rebindable, e => e.Action == action), false);
+                string getIn = Key(controls.EnterExit) + "   Get in", speak = Key(controls.Talk) + "   Talk";
+                _prompt.text = offer == 3 ? getIn + "          " + speak : offer == 2 ? speak : getIn;
             }
+            // What somebody has just said: their words, and what they mean.
+            string said = _talk && _talk.Speaking ? _talk.Said : "";
+            if (said != _saidShown) { _saidShown = said; _subtitle.style.display = said.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None; _said.text = said; _means.text = _talk ? _talk.Means : ""; }
 
             // Minimap: the view's heading is up; the arrow shows which way the vehicle points within it.
             float viewHeading = MapProjection.Heading(cam.transform.forward), heading = MapProjection.Heading(subject.forward);

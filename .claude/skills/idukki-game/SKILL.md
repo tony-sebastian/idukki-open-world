@@ -258,6 +258,10 @@ roads lift each other in turn: it runs away. A rule that is known not to hold ye
   groups. Vehicle sound is generated (`Audio/VehicleSoundSynth`, no Unity types): tune it with numbers first (render with
   `AudioAssets.RenderVehiclePreview`, measure level and spectrum), keep peaks under -3 dBFS, then send the WAV to the
   owner, because the agent cannot hear. The workspace has no sound card, so the player itself is silent there.
+- Other people: `People/Person` (stands, walks a beat, attends to the player), `People/Talk` (speak with `E`, subtitle on
+  the HUD), `People/Lines` (what each kind of person says: Malayalam in Latin letters plus English, to be corrected by the
+  owner, never machine-translated silently). `PeopleFactory` places them and dyes their clothes. Place people with their
+  feet found by a raycast, never at a height worked out from something nearby.
 - Birds: heard (`Audio/BirdCalls`: one recipe per species, rendered by arithmetic; `BirdSong` places a call somewhere
   around the listener every few seconds on the Ambience group) and seen (`Nature/BirdLife`: soaring kinds circle, the
   rest cross in parties; `BirdFactory` makes each kind from one model by span and colour). To add a bird: a recipe with

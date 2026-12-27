@@ -1,0 +1,44 @@
+using Idukki.Controls;
+using Idukki.Core;
+using Idukki.Player;
+using UnityEngine;
+
+namespace Idukki.People
+{
+    /// <summary>
+    /// Speaking to people. On foot, whoever the player is standing in front of can be spoken to (the HUD shows the key); they answer
+    /// with the next thing they have to say, shown as a subtitle for a few seconds.
+    /// </summary>
+    [RequireComponent(typeof(PlayerSession))]
+    public sealed class Talk : MonoBehaviour
+    {
+        const float Within = 2.8f, ShownFor = 4.5f;
+
+        PlayerSession _player; GameControls _controls; float _until;
+
+        /// <summary>The person the player could speak to now, or null.</summary>
+        public Person Near { get; private set; }
+        /// <summary>What was last said, as said and what it means; empty when the subtitle has gone.</summary>
+        public string Said { get; private set; } = "";
+        public string Means { get; private set; } = "";
+        public bool Speaking => Time.time < _until;
+
+        void Awake() { _player = GetComponent<PlayerSession>(); _controls = GameControls.Instance; }
+
+        void Update()
+        {
+            if (!Speaking && Said.Length > 0) { Said = ""; Means = ""; }
+            Near = null; if (_player.Current != PlayerSession.Mode.OnFoot) return;
+            Camera eye = Camera.main; Vector3 looking = eye ? eye.transform.forward : transform.forward; looking.y = 0f; looking.Normalize(); float best = Within * Within;
+            foreach (Person p in Person.All)
+            {
+                Vector3 to = p.transform.position - transform.position; to.y = 0f; float sqr = to.sqrMagnitude;
+                if (sqr < best && Vector3.Dot(to.normalized, looking) > 0.15f) { best = sqr; Near = p; }       // close, and more or less in front
+            }
+            if (Near && !GameState.MenuOpen && _controls.Talk.WasPressedThisFrame()) Speak(Near);
+        }
+
+        /// <summary>Has someone say their next line to the player.</summary>
+        public void Speak(Person person) { (Said, Means) = person.Speak(); _until = Time.time + ShownFor; }
+    }
+}

@@ -43,3 +43,8 @@
 /* A prompt for something the player can do here: bottom centre, on a dark pill */
 .hud__prompt { position: absolute; bottom: 120px; left: 50%; translate: -50% 0; display: none; padding: 10px 22px; border-radius: 22px; background-color: rgba(10, 16, 12, 0.82);
     border-width: 1px; border-color: rgba(255, 255, 255, 0.3); font-size: var(--size-label); color: var(--text); -unity-font-style: bold; }
+
+/* Subtitles: what was said (bold) and what it means, low in the middle, on a dark band so they read over any ground */
+.hud__subtitle { position: absolute; bottom: 176px; left: 50%; translate: -50% 0; display: none; align-items: center; padding: 10px 26px; border-radius: 10px; background-color: rgba(10, 16, 12, 0.78); max-width: 70%; }
+.hud__said { font-size: var(--size-label); color: var(--text); -unity-font-style: bold; -unity-text-align: middle-center; white-space: normal; }
+.hud__means { font-size: var(--size-body); color: rgba(255, 255, 255, 0.78); -unity-text-align: middle-center; white-space: normal; margin-top: 2px; }

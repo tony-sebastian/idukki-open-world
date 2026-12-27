@@ -71,6 +71,11 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 - Birds seen: Brahminy kites and a serpent eagle circle overhead on still wings; parties of crows, mynas, cattle egrets and
   parakeets cross the sky at tree-top height, each at its own speed and wing-beat (`BirdLife`). One bird model, built in
   Blender, sized and coloured per species.
+- People. A driver waits beside the first auto of every stand, a man walks the road past each stand and back, and
+  shopkeepers stand at the doors of the shops in the middle of the village (17 people). They turn to the player when he
+  comes near on foot, and answer when spoken to (`E`): what they say appears as a subtitle, in Malayalam written in Latin
+  letters with the meaning in English underneath. They are told apart by shirt, trousers, skin and height, dyed from the
+  one character's clothes; faces and builds are still all the same.
 - Character tests: in every animation the skin must stay on the skeleton and inside its culling box, and the figure
   must stay a person's size; play tests check the walking body's proportions and the driver's seat and hands.
 - `-idukki-shot` also saves the driver seen through the windscreen and the player face on.

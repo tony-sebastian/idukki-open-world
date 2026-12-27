@@ -9,6 +9,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using UnityEngine.UIElements;
 
 namespace Idukki.Tests.Play
 {
@@ -151,6 +152,27 @@ namespace Idukki.Tests.Play
             yield return Tap(Key.F); yield return Seconds(0.5f); Assert.IsTrue(_player.CanGetIn, "the door is within reach");
             yield return Tap(Key.F); Assert.AreEqual(PlayerSession.Mode.Driving, _player.Current);
             Hold(Key.W); yield return Seconds(4f); Assert.Greater(_vehicle.SpeedKmh, 15f, "driving again");
+        }
+
+        [UnityTest] public IEnumerator PeopleWalkTurnToThePlayerAndAnswerWhenSpokenTo()
+        {
+            Idukki.People.Person walker = null, driver = null;
+            foreach (Idukki.People.Person p in Idukki.People.Person.All) { if (p.Walks && !walker) walker = p; if (p.Is == Idukki.People.Person.Role.AutoDriver && p.name.Contains("start")) driver = p; }
+            Assert.IsNotNull(walker, "somebody walking"); Assert.IsNotNull(driver, "the driver of the auto near the start");
+            // The walker is far away and not drawn; go and stand where he can be seen, then watch him cover ground.
+            yield return Tap(Key.F); Assert.AreEqual(PlayerSession.Mode.OnFoot, _player.Current); var feet = _player.GetComponent<PlayerWalker>(); var talk = _player.GetComponent<Idukki.People.Talk>();
+            feet.Teleport(walker.transform.position + walker.transform.right * 9f + Vector3.up * 0.3f, 0f); yield return Seconds(1f); Vector3 was = walker.transform.position;
+            yield return Seconds(7f); float covered = Vector3.Distance(was, walker.transform.position);
+            Assert.That(covered, Is.InRange(3f, 12f), "he walks his beat at a walking pace"); Assert.IsFalse(walker.Attending, "and takes no notice of somebody nine metres off");
+            // Walk up to the auto driver: he turns, the HUD offers to talk, and he answers.
+            Vector3 front = driver.transform.position + driver.transform.right * 1.6f; feet.Teleport(front + Vector3.up * 0.1f, Quaternion.LookRotation(driver.transform.position - front).eulerAngles.y);
+            yield return Seconds(2f); Assert.IsTrue(driver.Attending, "he notices the player");
+            Vector3 toPlayer = (_player.transform.position - driver.transform.position); toPlayer.y = 0f; Assert.Greater(Vector3.Dot(driver.transform.forward, toPlayer.normalized), 0.8f, "and turns to face him");
+            Assert.AreSame(driver, talk.Near, "the player can speak to him"); var hud = Object.FindFirstObjectByType<Hud>(); StringAssert.Contains("Talk", hud.Root.Q<UnityEngine.UIElements.Label>("prompt").text);
+            yield return Tap(Key.E); Assert.IsTrue(talk.Speaking, "he answers"); Assert.IsNotEmpty(talk.Said); Assert.IsNotEmpty(talk.Means); string first = talk.Said;
+            yield return Frame(); Assert.AreEqual(first, hud.Root.Q<UnityEngine.UIElements.Label>("said").text, "his words are on the screen");
+            talk.Speak(driver); Assert.AreNotEqual(first, talk.Said, "he does not say the same thing twice running");
+            yield return Seconds(5f); Assert.IsFalse(talk.Speaking, "the subtitle goes after a few seconds");
         }
 
         [UnityTest] public IEnumerator BirdsAreSeenInTheSkyAndHeardInTheTrees()
