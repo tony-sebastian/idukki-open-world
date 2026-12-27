@@ -60,6 +60,9 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 - Any vehicle can be taken: walk up to its side and press `F`. The camera, the driver's body and hands, the sound, the
   speedometer and the gears all follow the vehicle the player is in; the one left behind stands with its engine off and its
   brakes on. Each vehicle describes its own cabin (`VehicleCabin`: seat, eyes, door side, what the hands hold).
+- Speedometers with a working needle: on the jeep's dashboard and on the auto rickshaw's handlebar. They read the vehicle
+  itself, as the HUD does.
+- The driver's fingers close round the steering wheel's rim or the handlebar's grips, and open again on foot.
 - Character tests: in every animation the skin must stay on the skeleton and inside its culling box, and the figure
   must stay a person's size; play tests check the walking body's proportions and the driver's seat and hands.
 - `-idukki-shot` also saves the driver seen through the windscreen and the player face on.

@@ -219,6 +219,18 @@ namespace Idukki.Tests.Play
             Assert.Less(left.x, -0.08f, "left hand on the left of the wheel"); Assert.Greater(right.x, 0.08f, "right hand on the right of the wheel");
             Assert.Less(Mathf.Abs(left.z) + Mathf.Abs(right.z), 0.3f, "both wrists in the plane of the wheel, not through it");
             Assert.Less(Mathf.Abs(In(HumanBodyBones.LeftFoot).x) + Mathf.Abs(In(HumanBodyBones.RightFoot).x), 1.4f, "both feet inside the cabin");
+            // Fingers closed round the rim at the wheel, open again on foot.
+            float Reach(HumanBodyBones tip, HumanBodyBones wrist) => Vector3.Distance(animator.GetBoneTransform(tip).position, animator.GetBoneTransform(wrist).position);
+            Assert.AreEqual(1f, body.Holding, 0.01f, "holding the wheel");
+            // Unity's own reading of the pose: a finger's "Stretched" muscle is +1 with the finger straight out and -1 with it closed into the palm.
+            var pose = new HumanPose(); var reader = new HumanPoseHandler(animator.avatar, animator.transform); reader.GetHumanPose(ref pose); reader.Dispose();
+            foreach (string muscle in new[] { "Left Index 1 Stretched", "Left Middle 2 Stretched", "Right Index 1 Stretched", "Right Middle 2 Stretched" })
+                Assert.Less(pose.muscles[System.Array.IndexOf(HumanTrait.MuscleName, muscle)], -0.25f, muscle + ": the fingers close towards the palm, not backwards"); float closedLeft = Reach(HumanBodyBones.LeftIndexDistal, HumanBodyBones.LeftHand), closedRight = Reach(HumanBodyBones.RightMiddleDistal, HumanBodyBones.RightHand);
+            Hold(Key.W); yield return Seconds(3f); Hold();
+            Dial dial = _vehicle.GetComponentInChildren<Dial>(); Assert.IsNotNull(dial, "a speedometer on the dashboard"); Assert.AreEqual(_vehicle.SpeedKmh, dial.Shown, 6f, "the needle shows the speed");
+            Hold(Key.Space); yield return Seconds(4f); Hold(); yield return Tap(Key.F); yield return Seconds(1f); Assert.AreEqual(PlayerSession.Mode.OnFoot, _player.Current);
+            Assert.Less(closedLeft, 0.8f * Reach(HumanBodyBones.LeftIndexDistal, HumanBodyBones.LeftHand), "the left hand's fingers were closed at the wheel");
+            Assert.Less(closedRight, 0.8f * Reach(HumanBodyBones.RightMiddleDistal, HumanBodyBones.RightHand), "the right hand's fingers were closed at the wheel");
         }
 
         static float Flat(Vector3 v) => new Vector2(v.x, v.z).magnitude;

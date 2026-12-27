@@ -60,7 +60,7 @@ the scheme is **to be confirmed by the owner**. The number plate is yellow, as f
 
 What the model gives on a level road at full throttle (`VehicleSpecTests`): top speed between 60 and 71 km/h.
 
-Not modelled: the real machine's sequential hand gear change on the left grip and its kick/pull start, passengers, the fare
+The speedometer on the handlebar pod works (`Dial`). Not modelled: the real machine's sequential hand gear change on the left grip and its kick/pull start, passengers, the fare
 meter, the horn's own sound (it uses the jeep's), and the lean of the body on its suspension is only what the physics gives.
 
 ## Getting into vehicles

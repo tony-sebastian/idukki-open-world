@@ -59,6 +59,35 @@ namespace Idukki.Editor.World
             var mesh = new Mesh { name = "SM_Vehicle_Jeep_A_SteeringColumn" }; mesh.SetVertices(v); mesh.SetNormals(n); mesh.SetTriangles(tri, 0); mesh.RecalculateBounds(); return mesh;
         }
 
+        /// <summary>
+        /// A round instrument facing the driver: a face with tick marks (left out where the model already has a face) and a red needle
+        /// that reads the vehicle. <paramref name="towardsDriver"/> is the way the face looks, in the parent's space.
+        /// </summary>
+        static Dial AddDial(Transform parent, Vector3 at, Vector3 towardsDriver, float radius, bool face, VehicleController vehicle, float fullScale, Material faceMaterial, Material markMaterial, Material needleMaterial)
+        {
+            Mesh cube = Resources.GetBuiltinResource<Mesh>("Cube.fbx"), disc = Resources.GetBuiltinResource<Mesh>("Cylinder.fbx");
+            var dial = new GameObject("Speedometer"); dial.transform.SetParent(parent, false); dial.transform.localPosition = at; dial.transform.localRotation = Quaternion.LookRotation(-towardsDriver.normalized, Vector3.up);
+            GameObject Piece(string name, Mesh mesh, Material material, Vector3 position, Quaternion rotation, Vector3 scale, Transform under)
+            {
+                var go = new GameObject(name); go.transform.SetParent(under, false); go.transform.localPosition = position; go.transform.localRotation = rotation; go.transform.localScale = scale;
+                go.AddComponent<MeshFilter>().sharedMesh = mesh; var r = go.AddComponent<MeshRenderer>(); r.sharedMaterial = material; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; return go;
+            }
+            if (face)
+            {
+                Piece("Bezel", disc, markMaterial, new Vector3(0f, 0f, 0.004f), Quaternion.Euler(90f, 0f, 0f), new Vector3(radius * 2.2f, 0.006f, radius * 2.2f), dial.transform);        // the built-in cylinder is 1 across and 2 tall
+                Piece("Face", disc, faceMaterial, Vector3.zero, Quaternion.Euler(90f, 0f, 0f), new Vector3(radius * 2f, 0.005f, radius * 2f), dial.transform);
+            }
+            for (int i = 0; i <= 8; i++)        // nine marks round the scale
+            {
+                float a = Dial.AngleFor(i, 8f, 270f) * Mathf.Deg2Rad; Vector3 dir = new Vector3(Mathf.Sin(a), Mathf.Cos(a), 0f);
+                Piece("Mark", cube, markMaterial, dir * radius * 0.84f + Vector3.back * 0.006f, Quaternion.LookRotation(Vector3.forward, dir), new Vector3(radius * (i % 2 == 0 ? 0.07f : 0.04f), radius * 0.18f, 0.001f), dial.transform);
+            }
+            var needle = new GameObject("Needle").transform; needle.SetParent(dial.transform, false); needle.localPosition = Vector3.back * 0.008f;
+            Piece("Pointer", cube, needleMaterial, new Vector3(0f, radius * 0.36f, 0f), Quaternion.identity, new Vector3(radius * 0.06f, radius * 0.92f, 0.0015f), needle);
+            Piece("Hub", disc, markMaterial, Vector3.zero, Quaternion.Euler(90f, 0f, 0f), new Vector3(radius * 0.26f, 0.003f, radius * 0.26f), needle);
+            var component = dial.AddComponent<Dial>(); component.Configure(vehicle, needle, Dial.Reading.Speed, fullScale); return component;
+        }
+
         public static GameObject CreateJeep(string gen)
         {
             var mats = new Dictionary<string, Material>
@@ -121,6 +150,8 @@ namespace Idukki.Editor.World
             var steering = new GameObject("SteeringWheel"); steering.transform.SetParent(column.transform, false);
             steering.AddComponent<MeshFilter>().sharedMesh = wheelRim; steering.AddComponent<MeshRenderer>().sharedMaterial = mats["Dark"];
             var wheelInHand = steering.AddComponent<SteeringWheel>(); wheelInHand.Configure(car.GetComponent<VehicleController>());
+            // A speedometer on the face of the dashboard above the column, seen through the top half of the steering wheel.
+            AddDial(t, new Vector3(0.36f, 0.615f, 0.455f), new Vector3(0f, 0.28f, -1f), 0.044f, true, car.GetComponent<VehicleController>(), 120f, mats["Plate"], mats["Dark"], mats["RedLight"]);
             // Right-hand drive: seat, eyes and door on the right.
             car.AddComponent<VehicleCabin>().Configure(new Vector3(0.36f, 0.2f, -0.2f), new Vector3(0.36f, -0.11f, -0.22f), new Vector3(0.36f, 0.88f, -0.22f), 1.45f, 7.5f, 1.3f, wheelInHand);
             // One sound source at the engine; the sound itself is generated (Audio/VehicleSoundSynth).
@@ -201,6 +232,8 @@ namespace Idukki.Editor.World
             var barPivot = new GameObject("Handlebar"); barPivot.transform.SetParent(t, false); barPivot.transform.localPosition = new Vector3(0f, 1.02f - ride, 0.56f);
             Show("Mesh", barPivot.transform, Vector3.zero, barPart); var bar = barPivot.AddComponent<SteeringWheel>(); bar.ConfigureHandlebar(controller, new Vector3(0.345f, 0.06f, -0.19f));       // the wrist: a palm's length behind the middle of the grip
             // The driver sits in the middle and can step out either side.
+            // The speedometer's needle, on the face modelled into the handlebar's pod.
+            AddDial(barPivot.transform, new Vector3(0f, 0.058f, -0.040f), new Vector3(0f, 0.45f, -0.89f), 0.036f, false, controller, 80f, mats["Dial"], mats["Dark"], mats["RedLight"]);
             // The driver sits well forward on the bench, close to the bars, as auto drivers do: arms bent, not stretched.
             car.AddComponent<VehicleCabin>().Configure(new Vector3(0f, 0.30f, 0.08f), new Vector3(0f, -0.16f, 0.08f), new Vector3(0f, 0.83f, 0.12f), 1.0f, 5.6f, 1.15f, bar);
             // One sound source at the engine, under the back seat: a single cylinder.

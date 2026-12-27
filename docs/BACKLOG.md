@@ -6,8 +6,9 @@ What the owner has asked for and is not built yet, in the order it will be done.
 
 1. Tune graphics levels on the owner's laptop (Intel UHD, 1920 x 1080) from the level and frame rate he reports.
 2. Mouse camera: built (see changelog), not yet tried on a real PC. Tune sensitivity and settle time from the owner's feedback.
-3. Driver's seat: the steering wheel, the driver's body and hands on the rim are built. Still to do: dashboard with
-   working dials, fingers that curl round the rim, mirrors that reflect.
+3. Driver's seat: the steering wheel, the driver's body, closed hands on the rim and a working speedometer are built.
+   Still to do: numbers on the dials, fuel and temperature gauges, a hand that turns to lie along the rim (the wrist keeps
+   the animation's angle), the thumb, mirrors that reflect, the driver's head looking where the camera looks.
 4. The player's body is built (`docs/CHARACTERS.md`): walking, running, third person on foot, seated at the wheel.
    Still to do: Kerala clothes modelled in Blender (mundu, lungi, sari, churidar; the CC0 pack has none), more faces and
    builds so that no two people look alike, blinking and expressions, doors that open with a getting-in and getting-out

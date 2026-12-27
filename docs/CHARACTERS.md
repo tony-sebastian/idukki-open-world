@@ -66,8 +66,10 @@ the capture (it refuses anything over 4 degrees; the clips are at 0.0).
   blended by `Speed`; `Drive` while `Driving` is set), inverse kinematics on. It measures the gait (walk 1.47 m/s, run
   4.36 m/s) and refuses a model that is the wrong height or has a scaled bone.
 - `PlayerBody` puts the body where the player is: walking and running in step with the ground speed, or in the driver's
-  seat with the wrists on the steering wheel rim at nine and three. The hands go round with the rim for 55 degrees and
-  let it slide beyond that. Through the driver's eyes the head is shrunk to nothing so the arms and knees can be seen
+  seat with the wrists on the steering wheel rim at nine and three (or on a handlebar's grips: the vehicle's
+  `SteeringWheel` says where). The hands go round with the rim for 55 degrees and let it slide beyond that. The clips have
+  no finger movement, so the fingers are closed after the animation has run (`CloseHands`), each joint turned towards the palm;
+  a play test reads Unity's own finger muscles to make sure they close the right way and not backwards. Through the driver's eyes the head is shrunk to nothing so the arms and knees can be seen
   without a face in the lens.
 
 ## Rules learned the hard way
@@ -105,6 +107,6 @@ Each of these produced a figure that looked right in one check and wrong in the 
 
 ## Not done yet
 
-Fingers do not curl round the rim, there are no facial expressions, lip movement or blinking, doors do not open and
+The wrists keep the animation's angle when the hands hold something (only the fingers close), the thumbs do not move, there are no facial expressions, lip movement or blinking, doors do not open and
 there is no getting-in or getting-out movement (the player is simply in the seat or beside the door), the body is not
 drawn in first person on foot (shadow only), and there is one face and one outfit.

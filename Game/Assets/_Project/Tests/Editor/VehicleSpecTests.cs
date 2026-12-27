@@ -20,6 +20,12 @@ namespace Idukki.Tests
             Assert.AreSame(typeof(VehicleSpec), VehicleSpec.ByModel("BajajRE").GetType()); Assert.AreEqual(auto.Name, VehicleSpec.ByModel("BajajRE").Name);
         }
 
+        [Test] public void ASpeedometerNeedleSweepsFromItsZeroMarkToFullScaleAndNoFurther()
+        {
+            Assert.AreEqual(-135f, Dial.AngleFor(0f, 120f, 270f), 1e-3f); Assert.AreEqual(135f, Dial.AngleFor(120f, 120f, 270f), 1e-3f); Assert.AreEqual(0f, Dial.AngleFor(60f, 120f, 270f), 1e-3f);
+            Assert.AreEqual(135f, Dial.AngleFor(500f, 120f, 270f), 1e-3f, "pinned at full scale"); Assert.AreEqual(-135f, Dial.AngleFor(-5f, 120f, 270f), 1e-3f, "never below zero");
+        }
+
         [Test] public void PeakPowerMatchesThePublishedFigure()        // 63 hp at 3200 rpm
         {
             float kilowatts = Jeep.TorqueAt(3200f) * 3200f * 2f * Mathf.PI / 60f / 1000f;
