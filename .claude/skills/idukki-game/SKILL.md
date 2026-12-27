@@ -219,6 +219,31 @@ roads share a point (`CloseSteps`); ground carved; cut and fill slopes limited b
 roads lift each other in turn: it runs away. A rule that is known not to hold yet is written as a test and marked
 `Ignore` with the measured failure, never left unwritten and never loosened until it passes.
 
+Junctions (`RoadNetwork.BuildJunctions`): a junction is one surface, never road strips laid over each other. Each
+arriving road is cut at its first sample clear of the other roads' tarmac (at most 36 m back, never onto a deck); the
+surface is a fan from the centre to the far side of every piece of road inside those cuts; its rim holds the two corners
+of every strip end exactly, and the strip begins there (`RoadNetwork.Spans`). Junctions closer than 16 m along a road
+are one surface, because each would otherwise leave the link between them to the other and nobody paves it. A junction
+with a node on a bridge or culvert is not built this way and gets `RoadNetwork.Disc`, a round patch whose rim takes the
+height of the junction's own roads point by point (only its own: a hairpin's other leg is within reach on the map and
+metres higher). Three tests hold this: every road paved along its whole length (holes are worse than steps: never ship
+a hole), no step where surfaces overlap, and every strip corner at a junction on the junction's rim to 3 cm.
+Anything laid on a road strip (paint, later patches and manholes) takes its height from the strip's own triangles, not
+from a blend of the two sample heights: the strip is folded along a diagonal and on a steep bend the two differ by
+centimetres. `RoadNetwork.Stripe` shows how.
+
+Ground under tarmac: `HeightField.Stamp` cuts ground to the height of the nearest point, which is right across a road
+and wrong along one: on a gradient the ground stands above the tarmac on the downhill side of every sample (earth showed
+through 2% of the road surface). So the last cut is done three ways, in this order: sample stamps for the verge and its
+fall-off; `StampCell` for every terrain cell squarely beside a stretch of road, at that stretch's own interpolated
+height (the nearest stretch, never the lowest of several, never one the cell is merely past the end of) and for every
+cell under a junction from the junction's real surface; then `KeepBelow` over every strip and junction triangle, which
+samples the tarmac every 0.4 m and lowers the four cells round any point where the ground is within 4 cm. Tests:
+`NoGroundShowsThroughARoad` and `NoGroundShowsThroughAJunction`, both zero tolerance. A test that samples only a road's
+centre line proves nothing about its width: sample the surface that is drawn.
+Look at junctions after any change to roads: `Idukki > Build > Capture Junctions` (or
+`-executeMethod Idukki.Editor.Build.PreviewCapture.CaptureJunctions`) writes `Builds/Previews/junction_NN.png`.
+
 ## Code, art and audio
 - Code: `docs/standards/CODING.md`. Devices are named only in `Controls/GameControls`; gameplay reads its actions
   (through `*Input` classes); physics in `FixedUpdate`; no magic numbers.

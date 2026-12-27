@@ -154,7 +154,7 @@ namespace Idukki.Editor.Build
                 var points = new System.Collections.Generic.List<(Vector3 p, Vector3 fwd)>();
                 foreach (MeshFilter mf in GameObject.Find("Roads").GetComponentsInChildren<MeshFilter>())
                 {
-                    if (mf.name == "Junction") continue; Vector3[] v = mf.sharedMesh.vertices;
+                    if (mf.name.StartsWith("Junction")) continue; Vector3[] v = mf.sharedMesh.vertices;       // junctions are fans, not strips
                     for (int i = 0; i + 3 < v.Length; i += 2)
                     {
                         Vector3 a = mf.transform.TransformPoint((v[i] + v[i + 1]) * 0.5f), b = mf.transform.TransformPoint((v[i + 2] + v[i + 3]) * 0.5f);
@@ -182,6 +182,47 @@ namespace Idukki.Editor.Build
                     File.WriteAllBytes(Path.Combine(dir, $"tour_{i + 1:00}.png"), tex.EncodeToPNG()); cam.targetTexture = null; RenderTexture.active = null;
                 }
                 Debug.Log("IDUKKI_TOUR_OK " + views.Count); if (Application.isBatchMode) EditorApplication.Exit(0);
+            }
+            catch (System.Exception e) { Debug.LogError("IDUKKI_FAIL " + e); if (Application.isBatchMode) EditorApplication.Exit(3); }
+        }
+
+        /// <summary>
+        /// Pictures of road junctions for review: the twelve largest built as one surface and every round patch, each seen from a
+        /// standing height a few metres back along its longest side. Written to Builds/Previews/junction_NN.png.
+        /// </summary>
+        [MenuItem("Idukki/Build/Capture Junctions")]
+        public static void CaptureJunctions()
+        {
+            EditorSceneManager.OpenScene(EditorBuildSettings.scenes[0].path);
+            _framesToWait = 8; EditorApplication.update += WaitThenJunctions;
+        }
+
+        static void WaitThenJunctions()
+        {
+            EditorApplication.QueuePlayerLoopUpdate();
+            if (--_framesToWait > 0) return;
+            EditorApplication.update -= WaitThenJunctions;
+            try
+            {
+                var cam = Camera.main;
+                foreach (var behaviour in cam.GetComponents<MonoBehaviour>()) if (behaviour.GetType().Namespace != null && behaviour.GetType().Namespace.StartsWith("Idukki")) behaviour.enabled = false;
+                string dir = PreviewFolder; Directory.CreateDirectory(dir); foreach (string old in Directory.GetFiles(dir, "junction_*.png")) File.Delete(old);
+                var surfaces = new List<Bounds>(); var patches = new List<Bounds>();
+                foreach (MeshRenderer r in GameObject.Find("Roads").GetComponentsInChildren<MeshRenderer>()) { if (r.name == "Junction") surfaces.Add(r.bounds); else if (r.name.StartsWith("Junction")) patches.Add(r.bounds); }
+                surfaces.Sort((x, y) => (y.size.x * y.size.z).CompareTo(x.size.x * x.size.z)); if (surfaces.Count > 12) surfaces.RemoveRange(12, surfaces.Count - 12);
+                surfaces.AddRange(patches);
+                var warm = NewTarget(); cam.targetTexture = warm; cam.transform.position = surfaces[0].center + Vector3.up * 5f; cam.Render(); cam.Render(); cam.targetTexture = null;
+                for (int i = 0; i < surfaces.Count; i++)
+                {
+                    Bounds b = surfaces[i]; Vector3 back = (b.size.x > b.size.z ? Vector3.right : Vector3.forward) * (Mathf.Max(b.size.x, b.size.z) * 0.5f + 7f);
+                    Vector3 eye = b.center + back; eye.y = Mathf.Max(b.max.y, Ground.Height(eye, b.max.y)) + 2.6f;
+                    cam.transform.position = eye; cam.transform.LookAt(b.center); cam.fieldOfView = 62f; cam.nearClipPlane = 0.3f;
+                    var rt = NewTarget(); cam.targetTexture = rt; cam.Render(); RenderTexture.active = rt;
+                    var tex = new Texture2D(Width, Height, TextureFormat.RGB24, false); tex.ReadPixels(new Rect(0, 0, Width, Height), 0, 0); tex.Apply();
+                    File.WriteAllBytes(Path.Combine(dir, $"junction_{i + 1:00}.png"), tex.EncodeToPNG()); cam.targetTexture = null; RenderTexture.active = null;
+                    Debug.Log($"IDUKKI_JUNCTION_PICTURE {i + 1:00} {(i < surfaces.Count - patches.Count ? "surface" : "round patch")} at east {b.center.x:0}, north {b.center.z:0}");
+                }
+                Debug.Log("IDUKKI_JUNCTION_PICTURES_OK " + surfaces.Count); if (Application.isBatchMode) EditorApplication.Exit(0);
             }
             catch (System.Exception e) { Debug.LogError("IDUKKI_FAIL " + e); if (Application.isBatchMode) EditorApplication.Exit(3); }
         }

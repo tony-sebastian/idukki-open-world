@@ -60,6 +60,43 @@ namespace Idukki.Editor.World
         }
 
         /// <summary>
+        /// Gives one cell its target outright, for ground under a surface whose height there is known exactly (a road strip, a
+        /// junction). It replaces whatever the point stamps of its own group decided for the cell; against the flat zone of another
+        /// group the lower target wins, as in <see cref="Stamp"/>.
+        /// </summary>
+        public void StampCell(int x, int z, float target, float falloff, int group)
+        {
+            if (x < 0 || z < 0 || x >= Res || z >= Res) return;
+            if (_dist[z, x] != float.MaxValue && _group[z, x] != 0 && _group[z, x] != group && _dist[z, x] <= _flat[z, x] && _target[z, x] <= target) return;
+            _dist[z, x] = 0f; _target[z, x] = target; _flat[z, x] = 0.01f; _fall[z, x] = falloff; _group[z, x] = group;
+        }
+
+        /// <summary>
+        /// Makes sure the ground is under a triangle of tarmac, everywhere on it. The triangle is sampled every
+        /// <paramref name="spacing"/> metres; where the ground comes within <paramref name="clearance"/> of it, the four cells round
+        /// that point are lowered by what is too much. The ground at a point is taken as the highest of the three ways the terrain
+        /// can join a cell's four corners (two triangles either way, or a smooth blend), because which one is drawn depends on the
+        /// level of detail. Only ever lowers. Returns how many points needed it.
+        /// </summary>
+        public int KeepBelow(Vector3 a, Vector3 b, Vector3 c, float clearance, float spacing = 0.4f)
+        {
+            Vector3 ab = b - a, ac = c - a; int n = Mathf.Max(1, Mathf.CeilToInt(Mathf.Max(ab.magnitude, ac.magnitude, (c - b).magnitude) / spacing)), lowered = 0;
+            for (int i = 0; i <= n; i++) for (int j = 0; j <= n - i; j++)
+            {
+                Vector3 p = a + ab * (i / (float)n) + ac * (j / (float)n);
+                float fx = p.x / Cx, fz = p.z / Cz; if (fx < 0f || fz < 0f || fx > Res - 1 || fz > Res - 1) continue;
+                int x = Mathf.Min((int)fx, Res - 2), z = Mathf.Min((int)fz, Res - 2); float u = fx - x, v = fz - z, h00 = H[z, x], h10 = H[z, x + 1], h01 = H[z + 1, x], h11 = H[z + 1, x + 1];
+                float blend = Mathf.Lerp(Mathf.Lerp(h00, h10, u), Mathf.Lerp(h01, h11, u), v);
+                float one = u >= v ? h00 + u * (h10 - h00) + v * (h11 - h10) : h00 + v * (h01 - h00) + u * (h11 - h01);
+                float other = u + v <= 1f ? h00 + u * (h10 - h00) + v * (h01 - h00) : h11 + (1f - u) * (h01 - h11) + (1f - v) * (h10 - h11);
+                float excess = Mathf.Max(blend, one, other) - (p.y - clearance); if (excess <= 1e-4f) continue;
+                excess += 0.002f;                                       // a hair more, so that rounding never leaves the same point to do again
+                H[z, x] -= excess; H[z, x + 1] -= excess; H[z + 1, x] -= excess; H[z + 1, x + 1] -= excess; lowered++;
+            }
+            return lowered;
+        }
+
+        /// <summary>
         /// Shapes the ground beside roads the way road builders do: outside each point's flat width the ground may rise no faster than
         /// <paramref name="cutRise"/> (a cut face) and fall no faster than <paramref name="fillDrop"/> (an embankment), in metres per
         /// metre. Whatever stood steeper is cut back or filled to that line; ground already inside the limits is not touched. Where two

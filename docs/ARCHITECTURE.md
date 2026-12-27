@@ -18,7 +18,8 @@ World data is engine-neutral on purpose: another engine can read the same height
   - `Audio/` `VehicleSoundSynth` (engine, tyres, wind, horn generated sample by sample), `VehicleAudio` (plays it from a vehicle), `GameAudio` (mixer groups and volume sliders)
   - `Cameras/` `FollowCamera` (third-person chase and first-person driver views), `OnFootCamera` (first person on foot)
   - `World/` `WorldPlace` (named real locations), `Ground` (height of the ground when several terrains are
-    loaded), `EnvironmentLighting` (owns the scene's sky light)
+    loaded), `EnvironmentLighting` (owns the scene's sky light), `RoadSamples` (every road's centre line as built,
+    kept in the scene so tests and later traffic can ask where the roads are)
   - `Rendering/` `DisplayMode` (full screen, `F11`), `QualityLevels` (five levels, Auto mode driven by measured frame rate; chosen in Settings)
   - `UI/` `PauseMenu` (pause and settings, UI Toolkit: `Assets/_Project/UI/Menu/PauseMenu.uxml` + `.uss`), `Hud` (minimap, health, place, speed, gear, revs: `UI/Hud/Hud.uxml`), `MapProjection` (world to map), `GearIcon`, `MapArrow`; shared look in `UI/Tokens.uss`
   - `DevTools/` `GodMode`, `AutoScreenshot` (`-idukki-shot`)

@@ -55,7 +55,12 @@ What it does, in order:
    surface everywhere except under a bridge (`RoadNetwork`, `HeightField`). A last pass cuts down anything standing on a road.
 4. Chooses building sites along roads near the hamlet and levels a pad for each (`BuildingFactory`). These
    positions are generated: OpenStreetMap has 3 building footprints in this area.
-5. Builds a bridge or culvert at every crossing. Paints four ground layers by land cover, slope, road and water distance, mixed by noise; builds road, junction
+5. Builds a bridge or culvert at every crossing. Builds each junction as one surface (`RoadNetwork.BuildJunctions`):
+   the roads arriving at it are cut back to where their tarmac is clear of each other, the surface fills the shape
+   between those ends, and each road's own strip begins exactly on its rim. Junctions closer than 16 m along a road are
+   one surface; one beside a bridge or culvert keeps a round patch. The ground is then put under the tarmac exactly:
+   under a road it follows the slope between samples, under a junction it is cut cell by cell from the junction's
+   surface, and a last pass (`HeightField.KeepBelow`) lowers any ground still within 4 cm of any strip or junction. Paints four ground layers by land cover, slope, road and water distance, mixed by noise; builds road, junction
    and water meshes; plants trees from land cover and grass as terrain detail; adds the backdrop terrain.
 6. Spawns the jeep on the widest road near the hamlet and saves the scene.
 

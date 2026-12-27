@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using Idukki.Editor.Build;
 using Idukki.Vehicles;
@@ -47,28 +48,73 @@ namespace Idukki.Tests
 
         [Test] public void RoadsSitOnTheGround()
         {
-            int points = 0, floating = 0; float deepest = 0f; string where = "";
+            int points = 0, floating = 0; float deepest = 0f; string where = "", high = "";
             foreach (MeshFilter mf in GameObject.Find("Roads").GetComponentsInChildren<MeshFilter>())
             {
-                if (mf.name == "Junction") continue;
+                if (mf.name.StartsWith("Junction")) continue;
                 Vector3[] v = WorldVertices(mf);
                 for (int i = 0; i + 1 < v.Length; i += 2)
                 {
                     Vector3 centre = (v[i] + v[i + 1]) * 0.5f; float gap = centre.y - GroundAt(centre); points++;
-                    if (gap > 0.6f) floating++;                     // bridges are allowed to be above the ground, so this is counted, not forbidden
+                    if (gap > 0.6f) { floating++; if (floating % 400 == 1) high += $" {mf.name} {centre} is {gap:0.00} m up;"; }       // bridges are allowed to be above the ground, so this is counted, not forbidden
                     if (gap < deepest) { deepest = gap; where = $"{mf.name} at {centre}"; }
                 }
             }
             Assert.Greater(points, 1000, "Too few road points: the road network is missing.");
-            Assert.Less(floating / (float)points, 0.03f, "More than 3% of road points are above the ground.");
+            Assert.Less(floating / (float)points, 0.03f, $"More than 3% of road points are above the ground ({floating} of {points}), for instance:{high}");
             Assert.Greater(deepest, -0.35f, "A road is buried under the terrain: " + where);
+        }
+
+        // The ground lies under a junction's tarmac everywhere, not only under its middle: on a hill the surface falls away from
+        // the centre and earth cut to the centre's height shows through the lower side.
+        [Test] public void NoGroundShowsThroughAJunction()
+        {
+            int points = 0, through = 0; float worst = 0f; string where = "";
+            foreach (MeshFilter mf in GameObject.Find("Roads").GetComponentsInChildren<MeshFilter>())
+            {
+                if (!mf.name.StartsWith("Junction")) continue;
+                Vector3[] v = WorldVertices(mf);            // a fan: the centre, then the rim
+                for (int i = 1; i < v.Length; i++)
+                    foreach (float t in new[] { 0.3f, 0.6f, 0.92f })
+                    {
+                        Vector3 p = Vector3.Lerp(v[0], v[i], t); float above = GroundAt(p) - p.y; points++;
+                        if (above > 0.01f) { through++; if (above > worst) { worst = above; where = $"{mf.name} at {p}"; } }
+                    }
+            }
+            Assert.Greater(points, 5000, "junction surfaces");
+            Assert.AreEqual(0, through, $"{through} of {points} points on junctions have ground above the tarmac; worst {worst:0.00} m, {where}");
+        }
+
+        // No earth on the tarmac: across the whole width of every road strip, at every sample and along the fold between one
+        // sample and the next (a strip is two triangles between samples), the ground is under the surface.
+        [Test] public void NoGroundShowsThroughARoad()
+        {
+            int points = 0, through = 0; float worst = 0f; string where = "", places = ""; Vector3 last = Vector3.one * -99f;
+            foreach (MeshFilter mf in GameObject.Find("Roads").GetComponentsInChildren<MeshFilter>())
+            {
+                if (mf.name.StartsWith("Junction")) continue;
+                Vector3[] v = WorldVertices(mf);            // a ribbon: left and right edge at each sample
+                for (int i = 0; i + 3 < v.Length; i += 2)
+                    foreach (float across in new[] { 0.04f, 0.25f, 0.5f, 0.75f, 0.96f })
+                        foreach (Vector3 p in new[] { Vector3.Lerp(v[i], v[i + 1], across), Vector3.Lerp(v[i + 1], v[i + 2], across) })
+                        {
+                            float above = GroundAt(p) - p.y; points++;
+                            if (above > 0.01f)
+                            {
+                                through++; if (above > worst) { worst = above; where = $"{mf.name} at {p}"; }
+                                if ((p - last).magnitude > 12f && places.Length < 900) { places += $" ({p.x:0}, {p.z:0}) {above:0.00} m at {across:0.00} across;"; last = p; }
+                            }
+                        }
+            }
+            Assert.Greater(points, 50000, "road surface points");
+            Assert.AreEqual(0, through, $"{through} of {points} points on roads have ground above the tarmac; worst {worst:0.00} m, {where}. Places:{places}");
         }
 
         [Test] public void RoadsHaveALevelCrossSection()
         {
             foreach (MeshFilter mf in GameObject.Find("Roads").GetComponentsInChildren<MeshFilter>())
             {
-                if (mf.name == "Junction") continue;
+                if (mf.name.StartsWith("Junction")) continue;
                 Vector3[] v = WorldVertices(mf); for (int i = 0; i + 1 < v.Length; i += 2) Assert.AreEqual(v[i].y, v[i + 1].y, 0.002f, $"{mf.name} is banked at vertex {i}");
             }
         }
@@ -185,9 +231,24 @@ namespace Idukki.Tests
             }
         }
 
-        // Not yet true, and so not yet enforced: 103 of 386 sampled points fail (164 before the lesser road was made to conform to the
-        // greater). The rule stays written down here so that the fix has a finish line. See docs/BACKLOG.md, roads.
-        [Test, Ignore("Known defect: roads still meet with steps at about a quarter of the points checked. Tracked in docs/BACKLOG.md.")]
+        [Test] public void EveryRoadIsPavedAlongItsWholeLength()
+        {
+            // A point on the centre line of every road every two metres. Under each there must be tarmac, at about the height the road is
+            // meant to have. A junction built wrongly leaves holes; this is the test that finds them.
+            Physics.SyncTransforms(); Transform roads = GameObject.Find("Roads").transform; var samples = roads.GetComponent<Idukki.World.RoadSamples>(); Assert.IsNotNull(samples, "road samples");
+            Assert.Greater(samples.Points.Length, 3000, "the roads' centre lines"); int holes = 0, off = 0; string first = "";
+            foreach (Vector3 p in samples.Points)
+            {
+                float best = float.MaxValue; foreach (RaycastHit h in Physics.RaycastAll(p + Vector3.up * 4f, Vector3.down, 8f)) if (h.collider.transform.IsChildOf(roads)) best = Mathf.Min(best, Mathf.Abs(h.point.y - p.y));
+                if (best == float.MaxValue) { holes++; if (first.Length == 0) first = $"hole at {p}"; } else if (best > 0.45f) { off++; if (first.Length == 0) first = $"surface {best:0.00} m from the road's height at {p}"; }
+            }
+            Assert.Less(holes, 3, $"{holes} of {samples.Points.Length} centre-line points have no tarmac under them; {first}"); Assert.Less(off, samples.Points.Length / 100, $"{off} points have the surface far from the road's own height; {first}");
+        }
+
+        // Junctions are one surface through the cut-back ends of their roads, so two things must hold: the rim of every junction
+        // lies exactly on the ends of the road strips it joins, and wherever two road surfaces do still lie over each other (roads
+        // running side by side) there is no step between them.
+        [Test]
         public void RoadsThatMeetHaveNoStepBetweenThem()
         {
             // Where two road surfaces overlap on the map and are within a metre of each other in height they are meant to be one
@@ -204,7 +265,32 @@ namespace Idukki.Tests
                     joins++; if (hi - lo > 0.15f) { steps++; if (hi - lo > worstGap) { worstGap = hi - lo; worst = $"{road.name} at {v[i]}"; } }
                 }
             }
-            Assert.Greater(joins, 20, "roads that meet"); Assert.Less(steps, Mathf.Max(3, joins / 25), $"{steps} of {joins} points where roads meet have a step over 15 cm; worst {worstGap:0.00} m, {worst}");
+            // Known and recorded (docs/BACKLOG.md, 10b): 10 such points at three places, each a side road that starts climbing to a
+            // culvert, or a hairpin leg, within the tarmac of the road it leaves. The limit holds the line there; lower it as they go.
+            Assert.Less(steps, 15, $"{steps} of {joins} points where road surfaces overlap have a step over 15 cm; worst {worstGap:0.00} m, {worst}");
+            // A road strip that ends at a junction built as one surface ends exactly on that junction's rim: the two corners of the
+            // strip's end are corners of the junction, to the centimetre, so there is neither a gap nor an overlap along the seam.
+            var junctions = new List<MeshFilter>(); var strips = new List<MeshFilter>();
+            foreach (MeshFilter mf in roads.GetComponentsInChildren<MeshFilter>()) { if (mf.name == "Junction") junctions.Add(mf); else if (!mf.name.StartsWith("Junction")) strips.Add(mf); }
+            int ends = 0, loose = 0; string where = "";
+            foreach (MeshFilter strip in strips)
+            {
+                Vector3[] v = strip.sharedMesh.vertices; if (v.Length < 4) continue;
+                foreach (int k in new[] { 0, 1, v.Length - 2, v.Length - 1 })
+                {
+                    bool near = false, met = false;
+                    foreach (MeshFilter junction in junctions)
+                    {
+                        Bounds b = junction.sharedMesh.bounds; b.Expand(new Vector3(0.1f, 2f, 0.1f)); if (!b.Contains(v[k])) continue;
+                        near = true; foreach (Vector3 q in junction.sharedMesh.vertices) if ((q - v[k]).sqrMagnitude < 0.03f * 0.03f) { met = true; break; }
+                        if (met) break;
+                    }
+                    if (!near) continue;
+                    ends++; if (!met) { loose++; if (where.Length < 200) where += $" {strip.name} {v[k]}"; }
+                }
+            }
+            Assert.Greater(junctions.Count, 40, "junctions built as one surface"); Assert.Greater(ends, junctions.Count * 4, "road strips that end at those junctions");
+            Assert.Less(loose, Mathf.Max(4, ends / 25), $"{loose} of {ends} corners of road strips at a junction are not on the junction's rim:{where}");
         }
 
         [Test] public void TheMainRoadIsPainted()

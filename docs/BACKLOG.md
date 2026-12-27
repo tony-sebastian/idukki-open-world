@@ -28,12 +28,26 @@ What the owner has asked for and is not built yet, in the order it will be done.
    the owner (decision 0003): Perinjamkutty, Bethel, Melechinnar, Manjappara, Panickankudy, Mullarikudy, Parathodu,
    Murickassery. Sources: the owner's photos, Mapillary, Wikimedia Commons. Google imagery is never downloaded or copied.
 10. Review existing code against the external skills and apply what is better.
-10b. Roads, what is built: bridges and culverts, cut and fill slopes beside roads, paint on the main road, tilted
-   junction patches, no step where a bridge approach meets the next road.
-   Roads, still wrong: (1) where roads meet, about a quarter of the points where their surfaces overlap still have a step
-   of more than 15 cm (103 of 386 sampled; worst 0.96 m at Road 1491478074 near east 1693, north 1231). The test that
-   states the rule is written and switched off (`RoadsThatMeetHaveNoStepBetweenThem`); switch it on when it passes. The
-   likely cure is to build each junction as one mesh that includes the ends of its arms, instead of overlapping ribbons.
+10b. Roads, what is built: bridges and culverts, cut and fill slopes beside roads, paint on the main road, junctions
+   built as one surface (54 surfaces for 59 of 69 junctions; the 10 beside a bridge or culvert keep a round patch that
+   follows its own roads), no step where a bridge approach meets the next road.
+   Roads, still wrong: (1) 10 of about 730 sampled points where road surfaces overlap still step by more than 15 cm
+   (it was 103 of 386), at three places. (a) East 1763, north 98: Road 616577331 leaves the Melechinnar - Perinjamkutty
+   Road and is on a culvert within two metres, so it has climbed 0.24 to 0.43 m before it is off the main road's
+   tarmac. (b) East 1195, north 2496: Road 622638979 lies 0.21 m under the Panickankudy - Perinjamkutty Road where
+   they part. (c) East 1593 to 1599, north 2542 to 2553: the round patches of two hairpin junctions on Roads 963987873,
+   963987874 and 963987875 stand 0.17 to 0.19 m off the strips. The cure for (a) and (b) is a rule that a road ending
+   on another stays at that road's height until it is off its tarmac, with the culvert's ramp starting from the edge;
+   the bridge-outranks-everything order in `ConformOverlaps` gets this wrong when both roads have a crossing. The cure
+   for (c) is to build junctions beside a culvert as surfaces too, stopping the surface at the deck.
+   `RoadsThatMeetHaveNoStepBetweenThem` is switched on with a limit of 15 such points; lower it as these are cured.
+   Tried on the way and measured: one fan through the cut road ends only (59 built, 21 of 209 points stepped, holes
+   suspected); a fan to the far side of every arm (59 built, 42 of 813 stepped, 3 centre-line points unpaved where two
+   junctions 6 m apart each left the link between them to the other); joining junctions closer than 16 m into one
+   surface (no holes, 39 of 738); round patches and the hub's edge following their own roads (10 of about 730).
+   Also still wrong at junctions: where the ground falls away beside a junction its edge shows as a plain grey face up
+   to a metre high (the curtain that stops daylight showing under it); it wants a proper shoulder or a laterite
+   retaining wall. A junction's tarmac runs a few metres up an earth track that joins it, with a straight edge.
    (2) Hairpin legs overlap in plan and need retaining walls. (3) The river is drawn too wide under its bridge. (4) No
    roadside drains, kerbs, expansion joints or railings detail. (5) A heap of earth remains beside the shop at the main
    junction (inside its building pad).

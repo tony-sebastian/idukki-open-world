@@ -40,8 +40,21 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
   blended terrain left there. The main road has paint: a broken white centre line and a solid line near each edge,
   stopping at junctions. Junction patches tilt to fit the roads arriving at them instead of lying level.
 - Roads that meet: a road raised onto a bridge approach no longer leaves a step where the next road begins, and where
-  two road surfaces overlap the lesser road takes the height of the greater. This removes about a third of the steps
-  between meeting roads; the rest are a known defect (see `docs/BACKLOG.md`).
+  two road surfaces overlap the lesser road takes the height of the greater.
+- Junctions are built as one surface. Each road arriving at a junction is cut back to where its tarmac is clear of its
+  neighbours', and the junction is the shape those road ends enclose, with its rim exactly on the end of every road
+  strip, so there is nothing to overlap and nothing to step. Junctions a few metres apart on one road (a staggered
+  crossroads) are one surface. 54 surfaces cover 59 of the 69 junctions; the 10 beside a bridge or culvert keep a round
+  patch, which now takes its height from its own roads point by point instead of lying on one tilted plane. Points
+  where overlapping road surfaces step by more than 15 cm: 103 of 386 before, 10 of about 730 now, at three places
+  (see `docs/BACKLOG.md`). The rule is a test and is switched on (`RoadsThatMeetHaveNoStepBetweenThem`), with a second
+  test that every road is paved along its whole length (`EveryRoadIsPavedAlongItsWholeLength`), so a junction can never
+  leave a hole. A junction is tarmac if any road at it is, earth where two earth tracks meet.
+- Code tests for the new road work, with no scene: a T-junction built as one surface meets every strip end and leaves
+  nothing unpaved; fan heights; the round patch on its own roads; paint on a steep hairpin; exact ground cells; ground
+  kept below a triangle of tarmac. 90 edit tests and 17 play tests in all.
+- `Idukki > Build > Capture Junctions`: pictures of the twelve largest junctions and every round patch, for review
+  (`Builds/Previews/junction_NN.png`).
 - Getting out and walking: `F` steps out beside the driver's door when the vehicle is nearly stopped and there is
   room, and gets back in when the door is within reach (a prompt shows the key). On foot the player walks at about
   5 km/h and runs at about 16 (`Shift`), jumps (`Space`), is stopped by slopes and steps a person could not climb, and
@@ -141,6 +154,17 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
   Unity Personal with the account's sign-in (secrets `UNITY_EMAIL`, `UNITY_PASSWORD`); no licence file is needed.
 
 ### Fixed
+- Earth showed through the tarmac: at 3,932 of 218,080 points measured across every road strip (up to half a metre, mostly
+  on gradients and bends) and at 611 of 25,014 points on junctions (up to 0.95 m). The ground was cut to the height of
+  the nearest road sample, so on a hill it stood above the tarmac on the downhill side of each one. The ground under a
+  road now follows the tarmac's own slope between samples, the ground under a junction is cut cell by cell from the
+  junction's real surface, and a last pass lays every strip and junction over the terrain point by point and lowers
+  whatever still comes within 4 cm. Both counts are now zero and are tests (`NoGroundShowsThroughARoad`,
+  `NoGroundShowsThroughAJunction`). Found by eye in the new junction pictures; the old test looked only at the centre
+  line and allowed 35 cm.
+- Road paint sank up to 6 cm into the tarmac, or stood above it, on steep bends. A road strip between two samples is two
+  flat triangles folded along a diagonal, and on a bend the fold is not where a straight blend of the two heights puts
+  it. Paint now takes its height from the triangle it lies on and is split where it crosses the fold.
 - A vehicle that had stood for a while did not move for seconds after the driver pulled away: its body had gone to sleep
   and torque at the wheels does not wake it. Found by the auto rickshaw's play test.
 - Small, light wheels locked and spun at random above 20 km/h and braked the vehicle to a stop (too few wheel-physics steps

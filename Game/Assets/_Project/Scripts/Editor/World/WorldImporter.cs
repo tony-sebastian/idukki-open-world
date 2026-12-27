@@ -61,6 +61,36 @@ namespace Idukki.Editor.World
             RoadNetwork.ConformOverlaps(roads, crossings);     // road surfaces that overlap on the map are one surface: the lesser road meets the greater flush
             RoadNetwork.CloseSteps(roads, junctions);          // a raised approach must not leave a step where it meets the next road
             bool[][] overWater = RoadNetwork.OverWater(roads, crossings);
+            // Junctions: each one surface through the cut-back ends of its roads. From here on a junction's ground is shaped from that
+            // surface, and the road samples inside it belong to the junction, not to the road.
+            List<JunctionPatch> patches = RoadNetwork.BuildJunctions(roads, junctions, overWater, 0f, out bool[][] inJunction);
+            // patchOf: the surface a junction is drawn by, kept under the first junction it covers; absorbed: the others it covers.
+            var patchOf = new Dictionary<int, JunctionPatch>(); var absorbed = new HashSet<int>();
+            foreach (JunctionPatch patch in patches) { patchOf[patch.Members[0]] = patch; for (int m = 1; m < patch.Members.Count; m++) absorbed.Add(patch.Members[m]); }
+            var discOf = new Dictionary<int, Mesh>();
+            for (int j = 0; j < junctions.Count; j++) if (!patchOf.ContainsKey(j) && !absorbed.Contains(j)) discOf[j] = RoadNetwork.Disc(junctions[j], roads, 0.012f);
+            // The ground under a junction, cell by cell. A junction on a hill is not level, and ground cut to the height of the nearest
+            // of a handful of points stands above the tarmac on the downhill side of each. Every terrain cell under the surface, and
+            // one cell beyond its rim (the terrain between two cells is a blend of both), is put below the lowest the surface gets
+            // within a cell of it.
+            void StampUnder(Mesh surface, float falloff, int group)
+            {
+                Vector3[] fan = surface.vertices; float[] angles = RoadNetwork.FanAngles(fan); Bounds b = surface.bounds; float beyond = Mathf.Sqrt(hf.Cx * hf.Cx + hf.Cz * hf.Cz);
+                int x0 = Mathf.FloorToInt((b.min.x - beyond) / hf.Cx), x1 = Mathf.CeilToInt((b.max.x + beyond) / hf.Cx), z0 = Mathf.FloorToInt((b.min.z - beyond) / hf.Cz), z1 = Mathf.CeilToInt((b.max.z + beyond) / hf.Cz);
+                for (int z = z0; z <= z1; z++) for (int x = x0; x <= x1; x++)
+                {
+                    var cell = new Vector2(x * hf.Cx, z * hf.Cz); if (!RoadNetwork.HeightOnFan(fan, angles, cell, beyond, out float lowest)) continue;
+                    for (int dz = -2; dz <= 2; dz++) for (int dx = -2; dx <= 2; dx++)
+                        if (RoadNetwork.HeightOnFan(fan, angles, cell + new Vector2(dx * 0.5f * hf.Cx, dz * 0.5f * hf.Cz), beyond, out float h)) lowest = Mathf.Min(lowest, h);
+                    hf.StampCell(x, z, lowest - RoadBed, falloff, group);
+                }
+            }
+            void StampJunctions(float flatDisc, float flatPoint, float falloff)
+            {
+                for (int j = 0; j < junctions.Count; j++)
+                    if (patchOf.TryGetValue(j, out JunctionPatch patch)) { foreach ((Vector2 p, float h) in patch.Ground) hf.Stamp(p, h - RoadBed, flatPoint, falloff, JunctionGroup + j); StampUnder(patch.Surface, falloff, JunctionGroup + j); }
+                    else if (discOf.TryGetValue(j, out Mesh disc)) { hf.Stamp(junctions[j].P, junctions[j].H - RoadBed, junctions[j].Width * 0.62f + flatDisc, falloff, JunctionGroup + j); StampUnder(disc, falloff, JunctionGroup + j); }
+            }
 
             var waterNear = new ProximityGrid(hf.SizeX, hf.SizeZ); var roadNear = new ProximityGrid(hf.SizeX, hf.SizeZ); var houseNear = new ProximityGrid(hf.SizeX, hf.SizeZ);
             // Water: first a low bank on both sides (raise only), so a stream that crosses a slope is held in by ground and never hangs in the air,
@@ -78,8 +108,8 @@ namespace Idukki.Editor.World
             float[,] waterDist = hf.Dist, waterFlat = hf.Flat;
             hf.BeginCarve();
             foreach (Run r in roads)
-                for (int i = 0; i < r.Count; i++) if (r.Inside[i]) { roadNear.Stamp(r.P[i], 80f); if (!overWater[roads.IndexOf(r)][i]) hf.Stamp(r.P[i], r.H[i] - RoadBed, r.Way.width * 0.5f + 0.9f, 4.5f, roads.IndexOf(r) + 1); }
-            foreach (Junction j in junctions) hf.Stamp(j.P, j.H - RoadBed, j.Width * 0.62f + 0.9f, 4.5f, JunctionGroup + junctions.IndexOf(j));
+                for (int i = 0; i < r.Count; i++) if (r.Inside[i]) { roadNear.Stamp(r.P[i], 80f); if (!overWater[roads.IndexOf(r)][i] && !inJunction[roads.IndexOf(r)][i]) hf.Stamp(r.P[i], r.H[i] - RoadBed, r.Way.width * 0.5f + 0.9f, 4.5f, roads.IndexOf(r) + 1); }
+            StampJunctions(0.9f, 1.9f, 4.5f);
             hf.EndCarve(false);
             float[,] roadDist = hf.Dist, roadFlat = hf.Flat;
 
@@ -97,20 +127,56 @@ namespace Idukki.Editor.World
             // at most 1 in 1.5 (loose fill does not hold more), starting a verge's width from the tarmac. This removes the heaps and
             // steps the blended stamps leave between close roads. Stream channels, their banks and building pads are left as shaped.
             var roadEdges = new List<(Vector2, float, float)>();
-            foreach (Run r in roads) for (int i = 0; i < r.Count; i++) if (r.Inside[i] && !overWater[roads.IndexOf(r)][i]) roadEdges.Add((r.P[i], r.H[i] - RoadBed, r.Way.width * 0.5f + 0.9f));
-            foreach (Junction j in junctions) roadEdges.Add((j.P, j.H - RoadBed, j.Width * 0.62f + 0.9f));
+            foreach (Run r in roads) for (int i = 0; i < r.Count; i++) if (r.Inside[i] && !overWater[roads.IndexOf(r)][i] && !inJunction[roads.IndexOf(r)][i]) roadEdges.Add((r.P[i], r.H[i] - RoadBed, r.Way.width * 0.5f + 0.9f));
+            for (int j = 0; j < junctions.Count; j++)
+                if (patchOf.TryGetValue(j, out JunctionPatch patch)) foreach ((Vector2 p, float h) in patch.Ground) roadEdges.Add((p, h - RoadBed, 1.9f));
+                else if (!absorbed.Contains(j)) roadEdges.Add((junctions[j].P, junctions[j].H - RoadBed, junctions[j].Width * 0.62f + 0.9f));
             hf.LimitSlopes(roadEdges, 1f, 1f / 1.5f, 30f, (x, z) => (waterDist[z, x] != float.MaxValue && waterDist[z, x] <= waterFlat[z, x] + 2.5f) || (padDist[z, x] != float.MaxValue && padDist[z, x] <= padFlat[z, x]));
 
             // Last word on the ground: nothing may stand on a road. Whatever banks, pads or a neighbouring road left there is cut down
             // to just below the road surface, across its width. (Checked by the WorldRules tests.)
             hf.BeginCarve();
             foreach (Run r in roads)
-                for (int i = 0; i < r.Count; i++) if (r.Inside[i] && !overWater[roads.IndexOf(r)][i]) hf.Stamp(r.P[i], r.H[i] - RoadBed, r.Way.width * 0.5f + 0.4f, 2.2f, roads.IndexOf(r) + 1);
-            foreach (Junction j in junctions) hf.Stamp(j.P, j.H - RoadBed, j.Width * 0.62f + 0.4f, 2.2f, JunctionGroup + junctions.IndexOf(j));
+                for (int i = 0; i < r.Count; i++) if (r.Inside[i] && !overWater[roads.IndexOf(r)][i] && !inJunction[roads.IndexOf(r)][i]) hf.Stamp(r.P[i], r.H[i] - RoadBed, r.Way.width * 0.5f + 0.4f, 2.2f, roads.IndexOf(r) + 1);
+            // A road on a gradient is not a staircase: between two samples the ground follows the tarmac's own slope, across the road
+            // and its verge. Ground cut to the height of the nearest sample stands above the tarmac on the downhill side of each one
+            // (2% of the road surface had earth showing through it before this). Each cell takes the stretch of road it is squarely
+            // beside and nearest to: never the lowest of several, which on the inside of a hairpin is the leg two metres below, and
+            // never a stretch it is merely past the end of, which on a hill is at the wrong height by the gradient times the distance.
+            var nearest = new Dictionary<(int, int), (float lateral, float target)>();
+            for (int ri = 0; ri < roads.Count; ri++)
+            {
+                Run r = roads[ri]; float reach = r.Way.width * 0.5f + 0.9f; nearest.Clear();
+                for (int s = 0; s + 1 < r.Count; s++)
+                {
+                    if (!r.Inside[s] || !r.Inside[s + 1] || overWater[ri][s] || overWater[ri][s + 1] || inJunction[ri][s] || inJunction[ri][s + 1]) continue;
+                    Vector2 a = r.P[s], ab = r.P[s + 1] - a; float length2 = ab.sqrMagnitude; if (length2 < 1e-6f) continue;
+                    int x0 = Mathf.FloorToInt((Mathf.Min(a.x, a.x + ab.x) - reach) / hf.Cx), x1 = Mathf.CeilToInt((Mathf.Max(a.x, a.x + ab.x) + reach) / hf.Cx), z0 = Mathf.FloorToInt((Mathf.Min(a.y, a.y + ab.y) - reach) / hf.Cz), z1 = Mathf.CeilToInt((Mathf.Max(a.y, a.y + ab.y) + reach) / hf.Cz);
+                    for (int z = z0; z <= z1; z++) for (int x = x0; x <= x1; x++)
+                    {
+                        var cell = new Vector2(x * hf.Cx, z * hf.Cz); float t = Vector2.Dot(cell - a, ab) / length2; if (t < 0f || t > 1f) continue;
+                        float lateral = (a + ab * t - cell).magnitude; if (lateral > reach || (nearest.TryGetValue((x, z), out var had) && had.lateral <= lateral)) continue;
+                        nearest[(x, z)] = (lateral, Mathf.Lerp(r.H[s], r.H[s + 1], t) - RoadBed);
+                    }
+                }
+                foreach (var cell in nearest) hf.StampCell(cell.Key.Item1, cell.Key.Item2, cell.Value.target, 2.2f, ri + 1);
+            }
+            StampJunctions(0.4f, 1.5f, 2.2f);
             // Under a bridge the ground is left alone, except where it would poke through the deck: that is cut to below the slab.
             foreach (Crossing c in crossings)
                 for (int i = c.Start; i <= c.End; i++) hf.Stamp(roads[c.Run].P[i], roads[c.Run].H[i] - 0.75f, roads[c.Run].Way.width * 0.5f + 0.6f, 2.2f, c.Run + 1);
             hf.EndCarve(true);
+            // And then exactly, against the tarmac itself. The cuts above work cell by cell from the road's centre line; what is drawn is
+            // triangles of tarmac over triangles of ground, and on a bend, at a strip's end or at the map's edge a corner of ground can
+            // still come through. Every road strip and junction is laid over the ground point by point and the ground lowered wherever
+            // it comes within 4 cm (it was 55 points of 218,000 before this, up to half a metre).
+            var strips = new List<(Run road, Mesh mesh)>(); int groundLowered = 0;
+            for (int ri = 0; ri < roads.Count; ri++) foreach (var (a, b) in RoadNetwork.Spans(roads[ri], inJunction[ri])) strips.Add((roads[ri], RoadNetwork.Ribbon(roads[ri], a, b, roads[ri].Way.width, 0f)));
+            void KeepGroundUnder(Mesh mesh) { Vector3[] v = mesh.vertices; int[] t = mesh.triangles; for (int i = 0; i < t.Length; i += 3) groundLowered += hf.KeepBelow(v[t[i]], v[t[i + 1]], v[t[i + 2]], 0.04f); }
+            foreach (var strip in strips) KeepGroundUnder(strip.mesh);
+            foreach (JunctionPatch patch in patches) KeepGroundUnder(patch.Surface);
+            foreach (Mesh disc in discOf.Values) KeepGroundUnder(disc);
+            Debug.Log($"IDUKKI_ROAD_GROUND lowered at {groundLowered} points under {strips.Count} road strips and {patches.Count + discOf.Count} junctions");
 
             // A building needs level ground under it. Where the last cuts took a bite out of a pad, that site is given up.
             sites.RemoveAll(s =>
@@ -147,12 +213,18 @@ namespace Idukki.Editor.World
                 go.AddComponent<MeshFilter>().sharedMesh = mesh; var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = mat; mr.shadowCastingMode = ShadowCastingMode.Off;
                 if (collide) go.AddComponent<MeshCollider>().sharedMesh = mesh; return go;
             }
-            foreach (Run r in roads)
-            {
-                bool paved = r.Way.cls is "primary" or "secondary" or "tertiary" or "unclassified" or "residential";
-                foreach (var (a, b) in RoadNetwork.InsideSpans(r)) { Spawn(roadsRoot, string.IsNullOrEmpty(r.Way.name) ? "Road " + r.Way.id : r.Way.name, RoadNetwork.Ribbon(r, a, b, r.Way.width, 0f), paved ? asphalt : dirt, true); roadMeshes++; }
-            }
-            foreach (Junction j in junctions) Spawn(roadsRoot, "Junction", RoadNetwork.Disc(j, roads, 0.012f), asphalt, true);
+            static bool Paved(Run r) => r.Way.cls is "primary" or "secondary" or "tertiary" or "unclassified" or "residential";
+            foreach ((Run r, Mesh mesh) in strips) { Spawn(roadsRoot, string.IsNullOrEmpty(r.Way.name) ? "Road " + r.Way.id : r.Way.name, mesh, Paved(r) ? asphalt : dirt, true); roadMeshes++; }
+            var skirtsRoot = new GameObject("Junction Skirts").transform;
+            for (int j = 0; j < junctions.Count; j++)
+                // A junction is tarmac if any road at it is; where two earth tracks meet it is earth.
+                if (patchOf.TryGetValue(j, out JunctionPatch patch)) { Material surface = patch.Roads.Exists(ri => Paved(roads[ri])) ? asphalt : dirt; Spawn(roadsRoot, "Junction", patch.Surface, surface, true); if (patch.Skirt) Spawn(skirtsRoot, "Skirt", patch.Skirt, surface, false); }
+                else if (discOf.TryGetValue(j, out Mesh disc)) Spawn(roadsRoot, "Junction (disc)", disc, junctions[j].Nodes.Exists(node => Paved(roads[node.run])) ? asphalt : dirt, true);
+            Debug.Log($"IDUKKI_JUNCTIONS {patches.Count} of {junctions.Count} built as one surface");
+            // Where every road runs, kept with the roads: the test that the tarmac has no holes reads it.
+            var centreLine = new List<Vector3>();
+            for (int ri = 0; ri < roads.Count; ri++) for (int i = 0; i < roads[ri].Count; i++) if (roads[ri].Inside[i] && !overWater[ri][i]) centreLine.Add(new Vector3(roads[ri].P[i].x, roads[ri].H[i], roads[ri].P[i].y));
+            roadsRoot.gameObject.AddComponent<Idukki.World.RoadSamples>().Configure(centreLine.ToArray());
             // Paint, on the main road only (village lanes in Idukki have none): a broken white centre line (3 m marks, 4.5 m gaps) and a
             // solid line near each edge. Lines stop at junctions.
             Material paint = MaterialLibrary.Plain("M_Road_Paint", new Color(0.80f, 0.80f, 0.76f), 0.30f); var markingsRoot = new GameObject("Road Markings").transform; int marked = 0;
@@ -168,7 +240,11 @@ namespace Idukki.Editor.World
             int painting = -1;
             bool InJunction(Vector2 p)
             {
-                foreach (Junction j in junctions) if ((j.P - p).sqrMagnitude < j.Width * j.Width * 0.75f) return true;
+                for (int j = 0; j < junctions.Count; j++)
+                {
+                    if (patchOf.TryGetValue(j, out JunctionPatch patch) && (patch.Centre - p).sqrMagnitude < (patch.Reach + 0.5f) * (patch.Reach + 0.5f)) return true;
+                    float clear = junctions[j].Width * 0.87f; if ((junctions[j].P - p).sqrMagnitude < clear * clear) return true;
+                }
                 int cx = Mathf.FloorToInt(p.x / Cell), cy = Mathf.FloorToInt(p.y / Cell);
                 for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++)
                     if (nearby.TryGetValue((cx + dx, cy + dy), out var list))
@@ -179,7 +255,7 @@ namespace Idukki.Editor.World
             {
                 if (r.Way.cls is not ("primary" or "secondary") || r.Way.width < 6f) continue;
                 painting = roads.IndexOf(r);
-                foreach (var (a, b) in RoadNetwork.InsideSpans(r))
+                foreach (var (a, b) in RoadNetwork.Spans(r, inJunction[painting]))
                 {
                     float edge = r.Way.width * 0.5f - 0.22f;
                     foreach (Mesh line in new[] { RoadNetwork.Stripe(r, a, b, 0f, 0.10f, 3f, 4.5f, 0.02f, InJunction), RoadNetwork.Stripe(r, a, b, edge, 0.10f, 1f, 0f, 0.02f, InJunction), RoadNetwork.Stripe(r, a, b, -edge, 0.10f, 1f, 0f, 0.02f, InJunction) })

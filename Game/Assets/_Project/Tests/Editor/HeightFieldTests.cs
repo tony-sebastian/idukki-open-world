@@ -109,5 +109,125 @@ namespace Idukki.Tests
             Assert.AreEqual(10f + 45 * 0.03f, climbing.H[45], 0.01f, "clear of the other road it is back on its own line");
             for (int i = 1; i <= 60; i++) Assert.Less(Mathf.Abs(climbing.H[i] - climbing.H[i - 1]), 0.16f, "with no step on the way");
         }
+
+        // ---------------------------------------------------------------- junctions, paint and the ground under tarmac
+
+        static Run Road(float width, System.Func<int, Vector2> at, System.Func<int, float> height, int count, params int[] nodes)
+        {
+            var r = new Run { Way = new Way { width = width } };
+            for (int i = 0; i < count; i++) { r.P.Add(at(i)); r.H.Add(height(i)); r.IsNode.Add(System.Array.IndexOf(nodes, i) >= 0); r.Inside.Add(true); }
+            return r;
+        }
+
+        /// <summary>The height of a mesh's surface straight above or below a point on the map, or NaN where it has none.</summary>
+        static float SurfaceAt(Mesh mesh, Vector2 p)
+        {
+            Vector3[] v = mesh.vertices; int[] t = mesh.triangles;
+            for (int i = 0; i < t.Length; i += 3)
+            {
+                Vector3 a = v[t[i]], b = v[t[i + 1]], c = v[t[i + 2]]; float area = (b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x); if (Mathf.Abs(area) < 1e-7f) continue;
+                float wb = ((p.x - a.x) * (c.z - a.z) - (p.y - a.z) * (c.x - a.x)) / area, wc = ((b.x - a.x) * (p.y - a.z) - (b.z - a.z) * (p.x - a.x)) / area;
+                if (wb >= -1e-4f && wc >= -1e-4f && wb + wc <= 1.0001f) return a.y + wb * (b.y - a.y) + wc * (c.y - a.y);
+            }
+            return float.NaN;
+        }
+
+        [Test] public void AJunctionIsOneSurfaceThatMeetsTheEndOfEveryRoadStrip()
+        {
+            // A side road climbing at 5% meets a level 6 m main road at a T.
+            Run main = Road(6f, i => new Vector2(i * 2f, 50f), i => 10f, 51, 25), side = Road(6f, i => new Vector2(50f, 50f + i * 2f), i => 10f + i * 0.1f, 26, 0);
+            var runs = new System.Collections.Generic.List<Run> { main, side }; var junctions = RoadNetwork.JoinAtJunctions(runs);
+            Assert.AreEqual(1, junctions.Count, "one junction");
+            var dry = new[] { new bool[main.Count], new bool[side.Count] };
+            var patches = RoadNetwork.BuildJunctions(runs, junctions, dry, 0f, out bool[][] taken); Assert.AreEqual(1, patches.Count, "built as one surface");
+            Vector3[] fan = patches[0].Surface.vertices; int ends = 0;
+            for (int r = 0; r < runs.Count; r++)
+            {
+                Assert.IsTrue(taken[r][runs[r].IsNode.IndexOf(true)], "the junction takes the point where the roads meet");
+                foreach (var (a, b) in RoadNetwork.Spans(runs[r], taken[r]))
+                {
+                    Vector3[] strip = RoadNetwork.Ribbon(runs[r], a, b, runs[r].Way.width, 0f).vertices;
+                    foreach (int k in new[] { 0, 1, strip.Length - 2, strip.Length - 1 })
+                    {
+                        if (Vector2.Distance(new Vector2(strip[k].x, strip[k].z), new Vector2(50f, 50f)) > 20f) continue;      // the far end of the road, not the junction's
+                        float nearest = float.MaxValue; foreach (Vector3 q in fan) nearest = Mathf.Min(nearest, (q - strip[k]).magnitude);
+                        Assert.Less(nearest, 0.002f, $"a corner of road {r}'s strip at {strip[k]} is a corner of the junction"); ends++;
+                    }
+                }
+                // Nowhere along the road is unpaved: every sample is on the junction or on a strip.
+                for (int i = 0; i < runs[r].Count; i++)
+                {
+                    bool onStrip = false; foreach (var (a, b) in RoadNetwork.Spans(runs[r], taken[r])) if (i >= a && i <= b) onStrip = true;
+                    Assert.IsTrue(onStrip || !float.IsNaN(SurfaceAt(patches[0].Surface, runs[r].P[i])), $"road {r} is paved at sample {i}");
+                }
+            }
+            Assert.AreEqual(6, ends, "three road ends, two corners each");
+            Assert.IsTrue(float.IsNaN(SurfaceAt(patches[0].Surface, new Vector2(50f, 40f))), "the junction does not spill out of the side of the main road");
+        }
+
+        [Test] public void TheHeightOfAFanIsReadSectorBySectorAndOnlyALittleBeyondItsRim()
+        {
+            Vector3[] fan = { new Vector3(10f, 5f, 10f), new Vector3(14f, 5f, 10f), new Vector3(10f, 7f, 14f), new Vector3(6f, 5f, 10f), new Vector3(10f, 3f, 6f) };
+            float[] angles = RoadNetwork.FanAngles(fan);
+            Assert.IsTrue(RoadNetwork.HeightOnFan(fan, angles, new Vector2(10f, 12f), 1f, out float h)); Assert.AreEqual(6f, h, 0.001f, "halfway up the rising side");
+            Assert.IsTrue(RoadNetwork.HeightOnFan(fan, angles, new Vector2(10f, 8f), 1f, out h)); Assert.AreEqual(4f, h, 0.001f, "halfway down the falling side");
+            Assert.IsTrue(RoadNetwork.HeightOnFan(fan, angles, new Vector2(12f, 10f), 1f, out h)); Assert.AreEqual(5f, h, 0.001f, "level along the level side");
+            Assert.IsTrue(RoadNetwork.HeightOnFan(fan, angles, new Vector2(10f, 14.5f), 1f, out h)); Assert.AreEqual(7.25f, h, 0.001f, "just past the rim the slope carries on");
+            Assert.IsFalse(RoadNetwork.HeightOnFan(fan, angles, new Vector2(10f, 17f), 1f, out h), "well past the rim there is no surface");
+        }
+
+        [Test] public void ARoundPatchLiesOnEachOfItsOwnRoads()
+        {
+            Run level = Road(6f, i => new Vector2(i * 2f, 50f), i => 10f, 51, 25), climbing = Road(6f, i => new Vector2(50f, 50f + i * 2f), i => 10f + i * 0.4f, 26, 0);        // 20% up from the junction
+            var runs = new System.Collections.Generic.List<Run> { level, climbing };
+            var junction = new Junction { P = new Vector2(50f, 50f), H = 10f, Width = 6f, Nodes = new System.Collections.Generic.List<(int, int)> { (0, 25), (1, 0) } };
+            Mesh disc = RoadNetwork.Disc(junction, runs, 0f, 24); Vector3[] v = disc.vertices; float radius = 6f * 0.60f;
+            Assert.AreEqual(10f, v[0].y, 0.001f, "the middle is at the junction's height");
+            Assert.AreEqual(10f, v[1].y, 0.001f, "level along the level road");                                   // rim point 0: towards +X
+            Assert.AreEqual(10f + radius * 0.2f, v[1 + 6].y, 0.001f, "and up the hill with the climbing road");    // rim point 6 of 24: towards +Z
+        }
+
+        [Test] public void PaintLiesOnTheTarmacOnASteepBend()
+        {
+            // A hairpin of 8 m radius climbing 15%: between samples the strip is two triangles and the fold is not where a blend of the two heights puts it.
+            Run bend = Road(6f, i => new Vector2(40f + 8f * Mathf.Cos(i * 0.25f), 40f + 8f * Mathf.Sin(i * 0.25f)), i => 10f + i * 0.3f, 14);
+            Mesh tarmac = RoadNetwork.Ribbon(bend, 0, bend.Count - 1, 6f, 0f); int checkedPoints = 0;
+            foreach (float offset in new[] { 0f, 2.5f, -2.5f })
+            {
+                Mesh line = RoadNetwork.Stripe(bend, 0, bend.Count - 1, offset, 0.10f, 1f, 0f, 0.02f, null); Assert.IsNotNull(line);
+                foreach (Vector3 p in line.vertices)
+                {
+                    float surface = SurfaceAt(tarmac, new Vector2(p.x, p.z)); if (float.IsNaN(surface)) continue;
+                    Assert.AreEqual(0.02f, p.y - surface, 0.003f, $"paint {offset} m off the centre at {p} is 2 cm above the tarmac"); checkedPoints++;
+                }
+            }
+            Assert.Greater(checkedPoints, 100);
+        }
+
+        [Test] public void AnExactCellTakesItsTargetAndYieldsOnlyToLowerGroundCutForAnotherRoad()
+        {
+            var h = new float[65, 65]; for (int z = 0; z < 65; z++) for (int x = 0; x < 65; x++) h[z, x] = 10f; var hf = new HeightField(h, 64f, 64f);
+            hf.BeginCarve();
+            hf.Stamp(new Vector2(30f, 30f), 6f, 3f, 2f, 1);              // ground cut to 6 m for road 1
+            hf.StampCell(30, 30, 8f, 2f, 2);                             // road 2 would have 8 m there: the lower stays
+            hf.StampCell(31, 30, 4f, 2f, 2);                             // and 4 m here: the lower wins
+            hf.StampCell(50, 50, 7f, 2f, 2);                             // nobody else's ground
+            hf.EndCarve(true);
+            Assert.AreEqual(6f, hf.H[30, 30], 0.001f); Assert.AreEqual(4f, hf.H[30, 31], 0.001f); Assert.AreEqual(7f, hf.H[50, 50], 0.001f); Assert.AreEqual(10f, hf.H[50, 52], 0.001f, "the cell beside it is untouched");
+        }
+
+        [Test] public void GroundIsKeptBelowATriangleOfTarmacEverywhereOnIt()
+        {
+            HeightField hf = Slope();                                   // ground at height x
+            Vector3 a = new Vector3(10.3f, 20f, 10.2f), b = new Vector3(30.7f, 20f, 12.4f), c = new Vector3(18.1f, 20f, 31.6f);          // level tarmac at 20 m: the ground east of x = 20 stands above it
+            float before = hf.Sample(new Vector2(12f, 12f)); int lowered = hf.KeepBelow(a, b, c, 0.04f); Assert.Greater(lowered, 0);
+            for (int i = 0; i <= 20; i++) for (int j = 0; j <= 20 - i; j++)
+            {
+                Vector3 p = a + (b - a) * (i / 20f) + (c - a) * (j / 20f);
+                Assert.LessOrEqual(hf.Sample(new Vector2(p.x, p.z)), 20f - 0.04f + 0.001f, $"ground under the tarmac at {p}");
+            }
+            Assert.AreEqual(before, hf.Sample(new Vector2(12f, 12f)), 0.0001f, "ground already well below is not touched");
+            Assert.AreEqual(0, hf.KeepBelow(a, b, c, 0.04f), "a second pass finds nothing left to do");
+        }
     }
 }
