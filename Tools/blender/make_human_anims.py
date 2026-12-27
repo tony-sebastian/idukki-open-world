@@ -110,6 +110,8 @@ def carry_over(source, name, start, end, STEP):
         # Back, neck, head and collarbones: both skeletons rest upright, so the character keeps his own posture and takes only the movement.
         # Pointing these bones where the capture's point straightens the back like a plank and pulls the shoulders up.
         if b in ("Spine", "Spine1", "Spine2", "Neck", "Head", "LeftShoulder", "RightShoulder"): align[b] = Matrix.Identity(3)
+    # A man at ease stands with the pelvis tucked under him; the base mesh rests with it tipped forward, which pushes the seat out.
+    align["Hips"] = Matrix.Rotation(math.radians(-5.0), 3, "X")
     # This actor stood looking at the floor in front of him; people here look at whoever is coming.
     if "Chest3" in source.data.bones: align["Neck"] = align["Head"] = Matrix.Rotation(math.radians(-11.0), 3, "X")
     # Toes turn with the foot's own correction: some captures have a toe joint of no length, whose direction means nothing.

@@ -9,9 +9,6 @@
   "Normal": "T_Human_A_Eyebrows_Normal.png",
   "Albedo": "T_Human_A_Eyebrows_Albedo.png"
  },
- "Human_Eyelashes": {
-  "Albedo": "T_Human_A_Eyelashes_Albedo.png"
- },
  "Human_Hair": {
   "Albedo": "T_Human_A_Hair_Albedo.png"
  },

@@ -16,7 +16,9 @@ One character exists so far: `Human_A`, the player.
 Nothing is traced or copied from a photograph of a real person, and no asset without a recorded licence is used.
 `docs/ATTRIBUTION.md` has the rows and the acknowledgment CMU asks for.
 
-`Human_A`: a man of about 35, 1.66 m, ordinary build, short black hair, striped shirt, jeans, leather shoes.
+`Human_A`: a man of about 35, 1.70 m, lean and strong (`BUILD` in `make_human.py`), black hair, moustache and a day's stubble
+(painted into the skin by the same script), thick brows, no added lashes, striped shirt, jeans, leather shoes.
+Look at `CharacterPreview.Round` (five sides and three portraits) after any change to him: his back and his face are where it went wrong.
 About 30,000 triangles in seven parts (the build script prints the exact count), textures up to 2048 px. Clothes for Kerala (mundu, lungi, sari, churidar) are not in the
 MakeHuman pack and will be modelled in Blender; until then nobody else is in the world.
 

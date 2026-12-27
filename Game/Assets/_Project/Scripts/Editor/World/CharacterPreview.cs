@@ -32,6 +32,26 @@ namespace Idukki.Editor.World
                 }
         }
 
+        /// <summary>Writes Builds/Previews/person_round.png: standing, seen from the front, the front quarter, the side, the back quarter and the back, for judging his build and stance.</summary>
+        public static void Round()
+        {
+            Stage(out GameObject person, out Camera eye); var animator = person.GetComponent<Animator>(); animator.cullingMode = AnimatorCullingMode.AlwaysAnimate; animator.Rebind(); animator.Update(0f); animator.Update(1f); person.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity); Freeze(person);
+            const int w = 420, h = 900, views = 5; var target = new RenderTexture(w, h, 24) { antiAliasing = 4 }; eye.targetTexture = target; eye.aspect = w / (float)h; eye.fieldOfView = 19f; var sheet = new Texture2D(w * views, h, TextureFormat.RGB24, false); Light sun = Object.FindFirstObjectByType<Light>();
+            for (int i = 0; i < views; i++)
+            {
+                Quaternion round = Quaternion.Euler(0f, i * 45f, 0f); eye.transform.position = round * new Vector3(0f, 1f, 5.6f); eye.transform.LookAt(new Vector3(0f, 0.86f, 0f)); sun.transform.rotation = Quaternion.Euler(40f, 180f + i * 45f + 35f, 0f);
+                eye.Render(); RenderTexture.active = target; sheet.ReadPixels(new Rect(0, 0, w, h), i * w, 0); RenderTexture.active = null;
+            }
+            sheet.Apply(); File.WriteAllBytes("Builds/Previews/person_round.png", sheet.EncodeToPNG()); // And his face, close.
+            const int f = 700; var close = new RenderTexture(f, f, 24) { antiAliasing = 4 }; eye.targetTexture = close; eye.aspect = 1f; eye.fieldOfView = 12f; Vector3 face = animator.GetBoneTransform(HumanBodyBones.Head).position + Vector3.up * 0.07f; var portrait = new Texture2D(f * 3, f, TextureFormat.RGB24, false);
+            for (int i = 0; i < 3; i++)
+            {
+                Quaternion round = Quaternion.Euler(0f, i * 40f, 0f); eye.transform.position = face + round * new Vector3(0f, 0f, 1.6f); eye.transform.LookAt(face); sun.transform.rotation = Quaternion.Euler(30f, 180f + i * 40f + 30f, 0f);
+                eye.Render(); RenderTexture.active = close; portrait.ReadPixels(new Rect(0, 0, f, f), i * f, 0); RenderTexture.active = null;
+            }
+            portrait.Apply(); File.WriteAllBytes("Builds/Previews/person_face.png", portrait.EncodeToPNG()); Debug.Log("IDUKKI_PERSON round");
+        }
+
         static void Stage(out GameObject person, out Camera eye)
         {
             UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene);

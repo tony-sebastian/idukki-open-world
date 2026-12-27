@@ -6,6 +6,7 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 ## [Unreleased]
 
 ### Added
+- The player looks like a man of the hills: a man's shoulders, chest and stance from every side, moustache, stubble, dark eyes.
 - People move like people: new captured walk, jog, run and standing, relaxed hands, feet that stay in shape and on the ground, also on
   slopes and steps, and a body that turns to where it walks. The robotic look came from Unity guessing a different body for every clip.
 - Birds are real: 119 recordings of 30 birds of these hills replace the generated calls, chosen by a schedule that keeps the
