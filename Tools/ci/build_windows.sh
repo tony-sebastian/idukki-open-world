@@ -1,8 +1,10 @@
 #!/bin/bash
-# Runs inside the unityci/editor image on GitHub (see .github/workflows/build.yml).
-# Signs in to Unity's licensing service for a Personal seat, rebuilds the world from WorldData when asked, runs the automated
-# tests, and only if they all pass builds Windows. Reports progress once a minute and always gives the seat back.
-# Needs UNITY_EMAIL and UNITY_PASSWORD in the environment. IMPORT_WORLD=false skips the world import (world restored from cache).
+# Runs inside the unityci/editor image on GitHub (see .github/workflows/build.yml), on two machines at once:
+#   PART=tests   makes sure of the world and runs the automated tests
+#   PART=game    makes sure of the world and builds the Windows game (the workflow publishes it only if the tests pass)
+# "Makes sure of the world": WorldImporter.ImportIfChanged uses the world from the last build if nothing it depends on has changed, and builds it anew otherwise.
+# Signs in to Unity's licensing service for a Personal seat, reports progress once a minute and always gives the seat back.
+# Needs UNITY_EMAIL and UNITY_PASSWORD in the environment. IDUKKI_REBUILD=1 builds the world anew whatever the check says.
 set -uo pipefail
 UNITY=/opt/unity/Editor/Unity
 LICENSING=/opt/unity/Editor/Data/Resources/Licensing/Client/Unity.Licensing.Client
@@ -19,7 +21,10 @@ apt-get update -qq >/dev/null 2>&1; apt-get install -y -qq xvfb libgl1-mesa-dri 
 command -v xvfb-run >/dev/null || { echo "::error::xvfb-run is missing in the build image."; exit 1; }
 
 say "Activating Unity Personal"
-activation=$("$LICENSING" --activate-all --include-personal --username "$UNITY_EMAIL" --password "$UNITY_PASSWORD" 2>&1); code=$?
+# Both machines ask for a seat at about the same time: if none is free just now, it is asked for again for up to
+# an hour (with a single seat the second machine simply works after the first).
+activate() { activation=$("$LICENSING" --activate-all --include-personal --username "$UNITY_EMAIL" --password "$UNITY_PASSWORD" 2>&1); code=$?; [ $code -eq 0 ] || echo "$activation" | grep -aqE "ASSIGN_SEAT|SameMachine|processed successfully"; }
+for try in $(seq 120); do activate && break; say "No seat yet (exit $code), asking again"; sleep 30; done
 echo "$activation" | grep -aE "Status:|rocessed|pdated|rror|enied|actor" || true
 if [ $code -ne 0 ] && ! echo "$activation" | grep -aqE "ASSIGN_SEAT|SameMachine|processed successfully"; then
   echo "::error::Unity licence activation failed (exit $code). Check the email and Unity ID password, that two-factor sign-in is off, and that a Personal seat is free."; exit 1
@@ -36,7 +41,9 @@ trap 'say "Stopped from outside"; exit 130' INT TERM       # a newer push cancel
 # run_unity <stage label> <log file> <editor arguments...>: runs the editor, prints one progress line a minute, returns its exit code.
 run_unity() {
   local stage=$1 log=$2; shift 2; rm -f "$log"
-  LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" "$UNITY" -batchmode -force-glcore -projectPath Game "$@" -logFile "$log" &
+  # The game's machine works for Windows from the start, or every texture would be made twice.
+  local target=(); [ "$PART" = game ] && target=(-buildTarget StandaloneWindows64)
+  LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" "$UNITY" -batchmode -force-glcore -projectPath Game "${target[@]}" "$@" -logFile "$log" &
   UNITY_PID=$!
   while kill -0 "$UNITY_PID" 2>/dev/null; do
     for _ in $(seq 60); do kill -0 "$UNITY_PID" 2>/dev/null || break; sleep 1; done
@@ -47,18 +54,15 @@ run_unity() {
   wait "$UNITY_PID"; local code=$?; UNITY_PID=""; return $code
 }
 
-if [ "${IMPORT_WORLD:-true}" = "true" ]; then
-  say "1/3 Building the world: terrain, roads, water, trees (a first run also imports every asset)"
-  run_unity "1/3 building the world" import.log -executeMethod Idukki.Editor.World.WorldImporter.ImportWorld
-  grep -aE "IDUKKI_|error CS" import.log | cut -c1-300
-  grep -q "IDUKKI_IMPORT_OK" import.log || { echo "::error::The world import failed; see the build-logs artifact."; tail -n 40 import.log; exit 1; }
-else
-  say "1/3 The generated world was restored from cache; skipping the world import"
-fi
+PART=${PART:-tests}
+say "1/2 The world: used again if nothing it depends on has changed, built anew otherwise"
+run_unity "1/2 the world" import.log -executeMethod Idukki.Editor.World.WorldImporter.ImportIfChanged
+grep -aE "IDUKKI_WORLD|IDUKKI_CLOCK|IDUKKI_IMPORT_OK|IDUKKI_WARN|IDUKKI_FAIL|error CS" import.log | cut -c1-900
+grep -qE "IDUKKI_IMPORT_OK|IDUKKI_WORLD_REUSED" import.log || { echo "::error::The world import failed; see the build logs artifact."; tail -n 40 import.log; exit 1; }
 
 # run_tests <label> <EditMode|PlayMode> <log> <results>: runs one kind of test and stops everything if any fails.
 run_tests() {
-  run_unity "2/3 $1" "$3" -runTests -testPlatform "$2" -testResults "/work/$4"
+  run_unity "2/2 $1" "$3" -runTests -testPlatform "$2" -testResults "/work/$4"
   local code=$? total failed
   # grep -c prints the count itself and only signals "none found" through its exit code, so the count is taken as printed.
   total=$(grep -o 'testcasecount="[0-9]*"' "$4" 2>/dev/null | head -n 1 | grep -o '[0-9]*' || true); total=${total:-0}
@@ -67,17 +71,20 @@ run_tests() {
   if [ $code -ne 0 ] || [ ! -s "$4" ] || [ "$failed" != "0" ] || [ "${total:-0}" = "0" ]; then
     grep -o '<test-case [^>]*result="Failed"[^>]*>' "$4" 2>/dev/null | grep -o ' name="[^"]*"' | sed 's/ name=/::error::Test failed: /'
     grep -aE "error CS" "$3" | sort -u | cut -c1-300
-    echo "::error::$1 did not pass (editor exit $code); the game was not built. Details: $4 and Builds/Previews in the build-logs artifact."; exit 1
+    echo "::error::$1 did not pass (editor exit $code); the game is not published. Details: $4 and Builds/Previews in the logs-tests artifact."; exit 1
   fi
 }
 
-say "2/3 Running the automated tests (no game is built if one fails)"
-run_tests "code, world and picture tests" EditMode tests.log test-results.xml
-run_tests "play tests" PlayMode tests-play.log test-results-play.xml
+if [ "$PART" = tests ]; then
+  say "2/2 Running the automated tests"
+  run_tests "code, world and picture tests" EditMode tests.log test-results.xml
+  run_tests "play tests" PlayMode tests-play.log test-results-play.xml
+  exit 0
+fi
 
-say "3/3 Building the Windows game (compiling shaders is the long part when the cache is cold)"
-run_unity "3/3 building the game" build.log -buildTarget StandaloneWindows64 -executeMethod Idukki.Editor.Build.BuildScript.BuildWindows
+say "2/2 Building the Windows game (compiling shaders is the long part when the cache is cold)"
+run_unity "2/2 building the game" build.log -executeMethod Idukki.Editor.Build.BuildScript.BuildWindows
 say "Unity exited with code $?"
 grep -aE "IDUKKI_|error CS" build.log | cut -c1-300
-grep -q "IDUKKI_BUILD Succeeded" build.log || { echo "::error::Build did not succeed; the last lines of the editor log follow, the full log is in the build-logs artifact."; tail -n 60 build.log; exit 1; }
+grep -q "IDUKKI_BUILD Succeeded" build.log || { echo "::error::Build did not succeed; the last lines of the editor log follow, the full log is in the logs artifact."; tail -n 60 build.log; exit 1; }
 say "Windows build is in Builds/Windows"

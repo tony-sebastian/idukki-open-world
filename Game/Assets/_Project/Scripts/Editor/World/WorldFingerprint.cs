@@ -9,6 +9,10 @@ namespace Idukki.Editor.World
     /// </summary>
     public static class WorldFingerprint
     {
+        /// <summary>One line for each square of this import; written beside the world, so that two machines can compare what they built.</summary>
+        public static readonly List<string> Lines = new List<string>();
+        public const string File = WorldBuild.Gen + "/world-fingerprint.txt";
+
         const ulong Seed = 14695981039346656037UL;
 
         public static void Log(WorldBuild build)
@@ -28,7 +32,7 @@ namespace Idukki.Editor.World
                     Mix(ref roads, vertex.y);
                     Mix(ref roads, vertex.z);
                 }
-            Debug.Log($"IDUKKI_FINGERPRINT terrain {terrain:x16} roads {roads:x16}");
+            Debug.Log($"IDUKKI_FINGERPRINT terrain {terrain:x16} roads {roads:x16}"); Lines.Add($"{build.SceneName} terrain {terrain:x16} roads {roads:x16} houses {build.Sites.Count}");
         }
 
         static void Mix(ref ulong print, float metres)

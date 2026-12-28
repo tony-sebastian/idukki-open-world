@@ -49,11 +49,18 @@ with the editor previews, which are drawn at full quality. They must match in br
 
 ## Continuous integration
 `.github/workflows/build.yml` builds Windows on GitHub on every push to `main` and on demand (Actions tab,
-"Build Windows", "Run workflow"), and uploads the game as the artifact `IdukkiOpenWorld-Windows` (and the editor
-log as `build-log`). It has three stages, each reported once a minute: build the world (skipped when restored from cache), run the
-automated tests, build the game. **A failed test stops the run before the build**, so no exe is produced; the failed
-test names appear as errors on the run page; `test-results.xml`, `test-results-play.xml` and the pictures the
-picture check drew are in the `build-logs` artifact.
+"Build Windows", "Run workflow"), and uploads the game as the artifact `IdukkiOpenWorld-Windows`. Two machines work at the same time:
+- **tests**: makes sure of the world, then runs the edit and play tests. Results, logs and the pictures the picture check drew are in the artifact `logs-tests`.
+- **game**: makes sure of the world, then builds Windows. Its logs are in `logs-game`.
+
+**The game is published only if every test passes**, and only if both machines have the same world (`world-fingerprint.txt`: ground, roads and houses of each square). A failed test stops
+the other machine; its name appears as an error on the run page.
+
+"Makes sure of the world" is `WorldImporter.ImportIfChanged`: building all squares takes the longest, so the world of the last build is used again *if nothing it depends on has changed*.
+`WorldSignature` decides, from the contents of the map data, art, sounds, settings and packages and from the compiled code of the importer and of every class and method it can reach (the
+game's own classes and their default values included). Anything new that belongs in the world therefore gets there; a change to how the game plays does not cost a rebuild. The log line
+`IDUKKI_WORLD_CHECK` says what was decided and why. To force a new world: Actions > Build Windows > Run workflow > "Build the world anew".
+
 It runs `Tools/ci/build_windows.sh` inside GameCI's editor image for the project's Unity
 version (`unityci/editor:ubuntu-<version>-windows-mono-4`): activate Unity Personal with Unity's own licensing
 client (`Unity.Licensing.Client --activate-all --include-personal`), run the importer and the build in one editor
@@ -67,12 +74,11 @@ It needs two repository secrets, entered by the repository owner under Settings 
 
 No licence file is used. Unity Hub no longer writes the legacy `Unity_lic.ulf` that GameCI's `unity-builder`
 expects (it writes `UnityEntitlementLicense.xml`, which is bound to one machine), so the build asks Unity's
-licensing service for a Personal seat with the account's sign-in instead. Each run holds one of the account's
-few Personal seats while it runs, which is why builds never run in parallel: a new push stops the run in progress
+licensing service for a Personal seat with the account's sign-in instead. Each of the two machines holds one of the
+account's few Personal seats while it runs; if none is free the second waits for the first. Two runs never overlap: a new push stops the run in progress
 and the newest commit is the one that gets built. The script prints one progress line a minute (stage, and the
-shader count during the build) and returns the seat when it finishes or is stopped. Two caches keep runs short: the useful parts of Unity's `Library` (imported assets, compiled shaders, packages),
-saved even when a run fails, and the generated world, reused until `WorldData`, the art, the editor scripts or the
-render settings change. Pushes that only touch documentation do not start a build. Two-factor sign-in on the Unity
+shader count during the build) and returns the seat when it finishes or is stopped. Two caches keep runs short: the useful parts of Unity's `Library` (imported assets, compiled shaders, packages; one for each machine),
+saved even when a run fails, and the generated world, as described above. Pushes that only touch documentation do not start a build. Two-factor sign-in on the Unity
 account will stop the activation step.
 
 Proven so far on GitHub: sign-in activation, the software graphics device and the world import. A full run to a

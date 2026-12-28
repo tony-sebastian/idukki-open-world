@@ -33,12 +33,29 @@ namespace Idukki.Editor.World
             catch (System.Exception e) { Debug.LogError("IDUKKI_FAIL " + e); if (!Application.isBatchMode) throw; EditorApplication.Exit(3); }
         }
 
+        /// <summary>
+        /// For the build machine: uses the world that lies there if nothing it depends on has changed (<see cref="WorldSignature"/>), and builds it anew otherwise, or whenever
+        /// IDUKKI_REBUILD is set. Either way the build list names every square.
+        /// </summary>
+        public static void ImportIfChanged()
+        {
+            try
+            {
+                string now = null, why = "asked for", parts = ""; bool good = false; try { now = WorldSignature.Compute(out parts); good = WorldSignature.StillGood(now, out why); } catch (System.Exception e) { why = "the check itself failed: " + e; }
+                bool asked = !string.IsNullOrEmpty(System.Environment.GetEnvironmentVariable("IDUKKI_REBUILD")); Debug.Log($"IDUKKI_WORLD_CHECK {parts}: {(good && !asked ? "used again, " : "built anew, ")}{(asked ? "asked for" : why)}");
+                if (!good || asked) Import("idukki", null); else { EditorBuildSettings.scenes = System.Array.ConvertAll(WorldSignature.Scenes(), s => new EditorBuildSettingsScene(s, true)); AssetDatabase.SaveAssets(); Debug.Log($"IDUKKI_WORLD_REUSED {EditorBuildSettings.scenes.Length} scenes"); }
+                if (Application.isBatchMode) EditorApplication.Exit(0);
+            }
+            catch (System.Exception e) { Debug.LogError("IDUKKI_FAIL " + e); if (!Application.isBatchMode) throw; EditorApplication.Exit(3); }
+        }
+
         /// <summary>The whole world, for another step to follow in the same run.</summary>
         public static void ImportAll() => Import("idukki", null);
 
         static void Import(string region, int? squaresRoundStart)
         {
-            var clock = System.Diagnostics.Stopwatch.StartNew(); StepClock.Begin(); string Took() { string t = $"{clock.Elapsed.TotalSeconds:0} s"; return t; }
+            var clock = System.Diagnostics.Stopwatch.StartNew(); StepClock.Begin(); WorldFingerprint.Lines.Clear(); string Took() { string t = $"{clock.Elapsed.TotalSeconds:0} s"; return t; }
+            string signature = squaresRoundStart == null ? WorldSignature.Compute(out _) : null;          // taken before anything is touched, as the next build machine will find it
             AssetImportRules.EnsureAll(); if (AssetDatabase.IsValidFolder(WorldBuild.Gen)) AssetDatabase.DeleteAsset(WorldBuild.Gen);
             AssetDatabase.CreateFolder("Assets/_Project", "Generated"); foreach (string folder in new[] { "Tiles", "Vehicles", "Map" }) AssetDatabase.CreateFolder(WorldBuild.Gen, folder);
 
@@ -64,7 +81,7 @@ namespace Idukki.Editor.World
             StepClock.Lap("between squares"); SceneManager.SetActiveScene(main); BackdropBuilder.Create(plan); Transform hills = new GameObject("Far Squares").transform;
             for (int tz = 0; tz < world.tilesZ; tz++) for (int tx = 0; tx < world.tilesX; tx++) far[tz * world.tilesX + tx] = BackdropBuilder.StandIn(plan, tx, tz, hills);
             Vector3 spawn = ScenePopulator.FillWorld(plan, human, gait, exists, far); SkyAndLighting.EnableHaze(HazeMetres); TerrainBuilder.RequireAllowedLayerCount();
-            AssetDatabase.SaveAssets(); EditorSceneManager.SaveScene(main, MainScene); EditorBuildSettings.scenes = scenes.ToArray();
+            AssetDatabase.SaveAssets(); EditorSceneManager.SaveScene(main, MainScene); EditorBuildSettings.scenes = scenes.ToArray(); System.IO.File.WriteAllLines(WorldFingerprint.File, WorldFingerprint.Lines); if (signature != null) WorldSignature.Write(signature, scenes.Select(s => s.path));
             StepClock.Lap("main scene"); Debug.Log("IDUKKI_CLOCK " + StepClock.Report());
             Debug.Log($"IDUKKI_IMPORT_OK {region}: {made} of {exists.Length} squares, {plan.Junctions.Count} junctions, {buildings} buildings, {plants} plants, spawn {spawn}, {Took()}");
         }

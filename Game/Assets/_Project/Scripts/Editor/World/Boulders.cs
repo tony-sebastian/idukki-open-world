@@ -1,17 +1,18 @@
 using System.Collections.Generic;
 using Idukki.Editor.Art;
+using Idukki.World;
+using UnityEditor;
 using UnityEngine;
-using UnityEngine.Rendering;
 
 namespace Idukki.Editor.World
 {
     /// <summary>
     /// Boulders: eight shapes made from a sphere, pushed in and out by noise and cut by a few flat breaks as weathered gneiss is, in two levels of detail. They lie in the rapids of
-    /// rivers, in steep streams and along the off-road track, and are gathered into one mesh for each 64 metres.
+    /// rivers, in steep streams and along the off-road track, and are kept as places, sizes and turns only (World/StoneField draws them from shapes all share).
     /// </summary>
     public static class Boulders
     {
-        const int Kinds = 8; const float Patch = 64f; static Mesh[] _fine, _coarse, _pebble; const float Small = 0.32f;          // a stone smaller than this has a simple shape, is not seen from afar and is driven over as part of the ground
+        const int Kinds = 8; static Mesh[] _fine, _coarse, _pebble; const float Small = 0.32f;          // a stone smaller than this has a simple shape, is not seen from afar and is driven over as part of the ground
 
         public readonly struct Boulder { public readonly Vector3 At; public readonly Vector3 Size; public readonly Quaternion Turn; public readonly int Kind; public Boulder(Vector3 at, Vector3 size, Quaternion turn, int kind) { At = at; Size = size; Turn = turn; Kind = kind; } }
 
@@ -56,26 +57,38 @@ namespace Idukki.Editor.World
             return all;
         }
 
+        /// <summary>How large the stones of a class are, in metres: the pattern of the rock is as coarse on a big one as on a small one, so each class has meshes of its own.</summary>
+        static readonly float[] Classes = { 0.30f, 0.65f, 1.15f, 2.0f };
+        static StoneField.Shape[] _shared;
+
+        // The shapes the whole world shares, in one asset file: eight kinds in four classes.
+        static StoneField.Shape[] Shared()
+        {
+            string path = WorldBuild.Gen + "/Boulder_Shapes.asset"; if (_shared != null && _shared[0].Near && AssetDatabase.LoadAssetAtPath<Object>(path)) return _shared; Shapes(); _shared = new StoneField.Shape[Kinds * Classes.Length]; bool first = true;
+            Mesh Keep(Mesh m, string name) { m.name = name; if (first) { AssetDatabase.DeleteAsset(path); AssetDatabase.CreateAsset(m, path); first = false; } else AssetDatabase.AddObjectToAsset(m, path); return m; }
+            Mesh Sized(Mesh from, float size)
+            {
+                Vector3[] v = from.vertices, n = from.normals; var uv = new Vector2[v.Length]; for (int i = 0; i < v.Length; i++) { Vector3 l = v[i] * size, a = new Vector3(Mathf.Abs(n[i].x), Mathf.Abs(n[i].y), Mathf.Abs(n[i].z)); uv[i] = a.y > a.x && a.y > a.z ? new Vector2(l.x, l.z) : a.x > a.z ? new Vector2(l.z, l.y) : new Vector2(l.x, l.y); }
+                var m = new Mesh { vertices = v, normals = n, uv = uv, triangles = from.triangles }; m.RecalculateTangents(); m.RecalculateBounds(); return m;
+            }
+            // The body needs no seams and no pattern: every corner once.
+            Mesh Plain(Mesh from) { var at = new Dictionary<Vector3Int, int>(); var v = new List<Vector3>(); Vector3[] old = from.vertices; var to = new int[old.Length]; for (int i = 0; i < old.Length; i++) { Vector3Int k = Vector3Int.RoundToInt(old[i] * 2000f); if (!at.TryGetValue(k, out to[i])) { at[k] = to[i] = v.Count; v.Add(old[i]); } } int[] t = from.triangles; for (int i = 0; i < t.Length; i++) t[i] = to[t[i]]; var m = new Mesh(); m.SetVertices(v); m.SetTriangles(t, 0); m.RecalculateBounds(); return m; }
+            for (int k = 0; k < Kinds; k++)
+            {
+                Mesh body = Keep(Plain(_coarse[k]), "Body_" + k); for (int c = 0; c < Classes.Length; c++) { bool little = c == 0; _shared[c * Kinds + k] = new StoneField.Shape { Near = Keep(Sized(little ? _pebble[k] : _fine[k], Classes[c]), $"Near_{k}_{c}"), Far = Keep(Sized(little ? _pebble[k] : _coarse[k], Classes[c]), $"Far_{k}_{c}"), Body = body }; }
+            }
+            AssetDatabase.SaveAssets(); return _shared;
+        }
+
         public static void Create(WorldBuild build, List<Boulder> stones, string name)
         {
-            if (stones.Count == 0) return; Debug.Log($"IDUKKI_BOULDERS {name} {build.SceneName}: {stones.Count}"); Shapes(); Material rock = MaterialLibrary.Pbr("M_Boulder", "RockFace", 1.7f, new Color(0.60f, 0.57f, 0.52f)); Transform root = new GameObject(name).transform; var patches = new Dictionary<(int, int), List<Boulder>>();
-            foreach (Boulder b in stones) { var k = (Mathf.FloorToInt(b.At.x / Patch), Mathf.FloorToInt(b.At.z / Patch)); if (!patches.TryGetValue(k, out var l)) patches[k] = l = new List<Boulder>(); l.Add(b); }
-            foreach (var patch in patches.Values)
+            if (stones.Count == 0) return; Debug.Log($"IDUKKI_BOULDERS {name} {build.SceneName}: {stones.Count}"); Material rock = MaterialLibrary.Pbr("M_Boulder", "RockFace", 1.7f, new Color(0.60f, 0.57f, 0.52f)); if (!rock.enableInstancing) { rock.enableInstancing = true; EditorUtility.SetDirty(rock); }
+            var all = new StoneField.Stone[stones.Count]; for (int i = 0; i < all.Length; i++)
             {
-                Vector3 middle = Vector3.zero; foreach (Boulder b in patch) middle += b.At / patch.Count; var go = new GameObject("Boulders") { isStatic = true }; go.transform.SetParent(root, false); go.transform.position = middle; var levels = new List<LOD>(); Mesh solid = null;
-                foreach ((Mesh[] from, float until) in new[] { (_fine, 0.22f), (_coarse, 0.035f) })
-                {
-                    var v = new List<Vector3>(); var n = new List<Vector3>(); var uv = new List<Vector2>(); var t = new List<int>();
-                    foreach (Boulder b in patch)
-                    {
-                        bool little = Mathf.Max(b.Size.x, b.Size.z) < Small; if (little && levels.Count > 0) continue; Mesh m = little ? _pebble[b.Kind] : from[b.Kind]; int o = v.Count; Vector3[] mv = m.vertices, mn = m.normals; Matrix4x4 at = Matrix4x4.TRS(b.At - middle, b.Turn, b.Size), turn = at.inverse.transpose; for (int i = 0; i < mv.Length; i++) { Vector3 p = at.MultiplyPoint3x4(mv[i]), q = turn.MultiplyVector(mn[i]).normalized, l = Vector3.Scale(mv[i], b.Size); v.Add(p); n.Add(q); Vector3 a = new Vector3(Mathf.Abs(mn[i].x), Mathf.Abs(mn[i].y), Mathf.Abs(mn[i].z)); uv.Add(a.y > a.x && a.y > a.z ? new Vector2(l.x, l.z) : a.x > a.z ? new Vector2(l.z, l.y) : new Vector2(l.x, l.y)); }
-                        foreach (int i in m.triangles) t.Add(o + i);
-                    }
-                    if (v.Count == 0) continue; var mesh = new Mesh { indexFormat = v.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 }; mesh.SetVertices(v); mesh.SetNormals(n); mesh.SetUVs(0, uv); mesh.SetTriangles(t, 0); mesh.RecalculateTangents(); mesh.RecalculateBounds(); build.Meshes.Add(mesh, name); solid = mesh;
-                    var level = new GameObject("LOD" + levels.Count) { isStatic = true }; level.transform.SetParent(go.transform, false); level.AddComponent<MeshFilter>().sharedMesh = mesh; var draw = level.AddComponent<MeshRenderer>(); draw.sharedMaterial = rock; draw.shadowCastingMode = levels.Count == 0 ? ShadowCastingMode.On : ShadowCastingMode.Off; levels.Add(new LOD(until, new Renderer[] { draw }));
-                }
-                var group = go.AddComponent<LODGroup>(); group.SetLODs(levels.ToArray()); group.RecalculateBounds(); if (levels.Count > 1) go.AddComponent<MeshCollider>().sharedMesh = solid;
+                Boulder b = stones[i]; float wide = Mathf.Max(b.Size.x, b.Size.z), size = (b.Size.x + b.Size.y + b.Size.z) / 3f; int c = 1; if (wide < Small) c = 0; else for (int k = 2; k < Classes.Length; k++) if (Mathf.Abs(size - Classes[k]) < Mathf.Abs(size - Classes[c])) c = k;
+                all[i] = new StoneField.Stone { At = b.At, Size = b.Size, Turn = b.Turn, Shape = (byte)(c * Kinds + b.Kind), Solid = c > 0 };
             }
+            new GameObject(name).AddComponent<StoneField>().Configure(all, Shared(), rock);
         }
     }
 }

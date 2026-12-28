@@ -143,7 +143,7 @@ P2. [x] Jump, vault and climb over things, fall, land, roll out of a fall, hurt 
 P3. [x] Bridge railings at hip height on both sides; going over one means falling into the river.
 P4. [x] Water: splash, swim, dive, climb out on the bank.
 P5. [x] Acrobatics a little beyond human: flips, rolls, long leaps, short wall runs. No flying, no super speed.
-P6. [x] Urumi (Kalaripayattu whip-sword): draw, swing, combos; 18+ gore including beheading. Missions come later on top of this.
+P6. [x] Urumi (made anew 2026-12-28 with real blade physics; not shown when put away): draw, swing, combos; 18+ gore including beheading. Missions come later on top of this.
 
 Rule: children walk, run, play and talk, and can never be hit, cut or killed.
 

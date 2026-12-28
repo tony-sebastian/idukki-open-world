@@ -1,7 +1,7 @@
 # Combat
 
-The game is for adults (18+). The first weapon is the **urumi**, the flexible sword of kalaripayattu: one double-edged blade of spring steel, worn round the waist like a belt
-(Kerala swordsmen use a single long blade; many blades on one grip is the Sri Lankan form).
+The game is for adults (18+). The first weapon is the **urumi**, the flexible sword of kalaripayattu: one double-edged blade of spring steel. Put away it is not shown on
+him (the owner did not like it round the waist) (Kerala swordsmen use a single long blade; many blades on one grip is the Sri Lankan form).
 
 - `Q` draws it and puts it away. A press of the left mouse button is a stroke, and strokes chain if the next is asked for in time: across, back across, and a leaping full turn that takes
   heads. Held down, the blade is kept going in a figure of eight until the button is let go.

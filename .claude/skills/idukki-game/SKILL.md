@@ -237,9 +237,14 @@ comparing `Builds/Previews` before and after (they must match) and by a `-idukki
   across a move to another place; look it up again once the player is back and `Settled()` has returned. (2) Never take "the first" of `Person.All` or
   `VehicleController.All`: their order is the order squares were loaded in, which the test before decides; take the nearest to a known place. (3) `Prepare` waits for
   `WorldStreamer.Settled` before every test. (4) The local import has 10 squares and GitHub 120, so a test that passes here can still meet other squares there: when a
-  play test fails only on GitHub, read `test-results-play.xml` and the scene loads in `tests-play.log` from the `build-logs` artifact before changing anything.
+  play test fails only on GitHub, read `test-results-play.xml` and the scene loads in `tests-play.log` from the `logs-tests` artifact before changing anything.
 - A vehicle the player drives is moved into the main scene (`PlayerSession.Take`) and its square must not bring it again: `WorldStreamer.Took` / `Arrived` know each
   vehicle by its place in the square's file. Anything else that can leave its square for good needs the same.
+- The importer on GitHub reuses the last world unless `WorldSignature` differs. It follows the importer's compiled code and hashes the files it reads. If the importer starts to read a file
+  outside `Assets/_Project`, `Assets/Settings`, `ProjectSettings`, `Packages` or `WorldData`, add it to `WorldSignature.Files`, or changes to it will not reach the game.
+- Size: Unity glues everything static in a square into combined meshes, a full copy each. Anything that repeats (boulders, posts) is drawn from shared meshes by instancing
+  (`World/StoneField`), never merged or marked static. Look at "Uncompressed usage by category" in `build.log` after adding many of anything.
+- Arithmetic in the importer goes over all cores with `Strips`; compare the import log's IDUKKI_FINGERPRINT lines before and after any change that should alter nothing. IDUKKI_CLOCK says what is slow.
 - A picture of a moving person in a play test: use `ShowMe` (it waits for a finished frame). `Look` draws at once and shows the skin of an older pose, open hands and all.
 - In play tests nothing is drawn by the game's camera, so people are not posed unless their Animator is set to AlwaysAnimate.
 - One heavy process at a time: Unity beside the running player runs out of memory (8 GB) and one of them is killed.
