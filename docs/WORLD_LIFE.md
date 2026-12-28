@@ -54,3 +54,14 @@ the hull, drag, flooding, a drowned engine), `World/WaterEffects` (spray, foam, 
 
 `Audio/WaterSound` has three voices (brook, river, fall) that sit at the nearest water of their kind within 32, 95 and 150 m; `WaterMap.Around` gives width and slope. Loops come from
 `Tools/audio/make_water_beds.py`, which also cuts the tyre loops; `VehicleController.OffTheTarmac` says how many wheels run on bare ground.
+
+## Animals of the water
+
+`Animals/FishSchools` keeps up to five schools near the camera where the water is over 1.1 m deep, drawn in one call (`Idukki/Fish`; skin from `Tools/assets/make_fish_skin.py`).
+`Animals/WaterLife` puts crocodiles in reservoirs only, at places fixed by the map; `Animals/Crocodile` moves the model (`Tools/blender/make_crocodile.py`) bone by bone. Invented for the game:
+the author knows of no wild crocodiles in these reservoirs.
+
+## The off-road track
+
+`Editor/World/OffRoadTrail` finds a way over the hillside near the start, lowers the terrain under it and lays a mesh with a point every 0.25 m. `World/TrailSurface` tells a wheel its grip and how
+soft the ground is; `VehicleController` applies both, and `Vehicles/WheelSpray` throws mud and dust. `OffRoadPlayTests` drives all of it with the ordinary keys.

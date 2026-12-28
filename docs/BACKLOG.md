@@ -76,9 +76,10 @@ What the owner has asked for and is not built yet, in the order it will be done.
 R1. [x] Junctions smooth as tarred road: no steps, creases or sharp corners (`JunctionBuilder`).
 R2. [x] Water, "very important, the physics should be perfect": rivers broader; proper water under bridges; from under water, looking up, the surface seen from below; diving and swimming;
     vehicles in water. All of it tested.
-R3. [ ] Adimali and Kallarkutty dam are NOT in the world (it ends at 9.952 north; Adimali is at 10.01 north, 76.95 east). Extend the world to them. Dams: none is built, only the reservoirs' water.
-R4. [ ] Fish and crocodiles in the reservoirs.
-R5. [ ] An off-road track, extremely realistic to drive.
+R3. [x] Adimali and Kallarkutty dam: the world was extended to them and to the Idukki dams; six dams are built (`DamBuilder`).
+    Open: Sengulam, Kulamavu and Lower Periyar dams; gates that can be opened; the slope under the Idukki arch is too smooth and grassy; the off-road track crosses no stream.
+R4. [x] Fish and crocodiles in the reservoirs.
+R5. [x] An off-road track, extremely realistic to drive.
 
 ## Night of 2026-12-28: the order of work (owner asleep; decide, note the decision, do not wait)
 

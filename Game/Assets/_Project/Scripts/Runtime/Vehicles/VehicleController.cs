@@ -56,6 +56,10 @@ namespace Idukki.Vehicles
         /// <summary>The share of its wheels that run on bare ground, 0 to 1.</summary>
         public float OffTheTarmac { get; private set; }
 
+        /// <summary>The grip under the wheels now, as a share of dry tarmac.</summary>
+        public float Grip { get; private set; } = 1f;
+        const float EarthGrip = 0.80f, EarthSoft = 0.030f; float[] _grip = new float[0], _along, _across;
+
         /// <summary>How hard the road is throwing the body about, 0 (smooth) to 1 (a heavy bump), fading over a moment: drives the rattling.</summary>
         public float Shake { get; private set; }
         /// <summary>True once the engine has been cranked and has fired. Getting in starts it; there is nothing for the player to do.</summary>
@@ -132,9 +136,17 @@ namespace Idukki.Vehicles
             foreach (var w in _wheels) { w.motorTorque = 0f; w.brakeTorque = brake; }
             foreach (int i in _driven) _wheels[i].motorTorque = wheelTorque;
 
-            float slide = 0f; int bare = 0, down = 0;
-            foreach (var w in _wheels) if (w.GetGroundHit(out WheelHit hit)) { down++; if (hit.collider is TerrainCollider) bare++; slide = Mathf.Max(slide, Mathf.Max(Mathf.Abs(hit.sidewaysSlip), Mathf.Abs(hit.forwardSlip))); }
-            if (down > 0) OffTheTarmac = bare / (float)down;
+            // The ground under each wheel: how well it holds, and how hard it holds back.
+            if (_grip.Length != _wheels.Length) { _grip = new float[_wheels.Length]; _along = System.Array.ConvertAll(_wheels, w => w.forwardFriction.stiffness); _across = System.Array.ConvertAll(_wheels, w => w.sidewaysFriction.stiffness); System.Array.Fill(_grip, 1f); }
+            float slide = 0f, held = 0f, holds = 0f; int bare = 0, down = 0;
+            for (int i = 0; i < _wheels.Length; i++)
+            {
+                WheelCollider w = _wheels[i]; if (!w.GetGroundHit(out WheelHit hit)) continue; down++; float grip = 1f, soft = 0f;
+                if (hit.collider is TerrainCollider) { bare++; grip = EarthGrip; soft = EarthSoft; } else if (hit.collider.TryGetComponent(out World.TrailSurface trail)) { bare++; trail.At(hit.point, out grip, out soft, out _); }
+                float was = _grip[i]; _grip[i] = Mathf.MoveTowards(was, grip, 4f * dt); if (_grip[i] != was) { WheelFrictionCurve f = w.forwardFriction, s = w.sidewaysFriction; f.stiffness = _along[i] * _grip[i]; s.stiffness = _across[i] * _grip[i]; w.forwardFriction = f; w.sidewaysFriction = s; } holds += _grip[i]; held += soft * hit.force;
+                slide = Mathf.Max(slide, Mathf.Max(Mathf.Abs(hit.sidewaysSlip), Mathf.Abs(hit.forwardSlip)));
+            }
+            if (down > 0) { OffTheTarmac = bare / (float)down; Grip = holds / down; }
             Slip = Mathf.InverseLerp(0.3f, 0.95f, slide);
 
             float rise = Vector3.Dot(_body.linearVelocity, transform.up), jolt = Mathf.Abs(rise - _rise) / dt; _rise = rise;
@@ -142,7 +154,7 @@ namespace Idukki.Vehicles
 
             // Air and rolling resistance, which WheelColliders do not model. These, not a speed limit, set the top speed.
             Vector3 v = _body.linearVelocity; float speed = v.magnitude;
-            if (speed > 0.2f) _body.AddForce(-v / speed * (0.5f * 1.2f * Spec.DragArea * speed * speed + Spec.RollingResistance * Spec.MassKg * 9.81f * (IsGrounded() ? 1f : 0f)));
+            if (speed > 0.2f) _body.AddForce(-v / speed * (0.5f * 1.2f * Spec.DragArea * speed * speed + Spec.RollingResistance * Spec.MassKg * 9.81f * (IsGrounded() ? 1f : 0f) + held * Mathf.Clamp01(speed)));
         }
 
         bool IsGrounded() { foreach (var w in _wheels) if (w.isGrounded) return true; return false; }

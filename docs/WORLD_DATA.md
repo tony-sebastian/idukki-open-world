@@ -49,3 +49,8 @@ It is deterministic and overwrites `Assets/_Project/Generated` and the main scen
 Where a square is not loaded its stand-in is shown. If the player is put somewhere whose ground is not there yet, the world stands still until it is. A vehicle left behind waits for its
 ground; one he drives moves to the main scene and goes with him. The scene's origin is the corner of Perinjamkutty's square, so positions are exact where the game begins;
 the furthest corner is 20 km away, where a position is still exact to 2 mm. `Corner` is the world's south-west corner in the scene.
+
+## Dams
+
+`Tools/geo/dams.py` holds each dam's crest line, levels and gates (figures of KSEB's Dam Safety Organisation, dams.kseb.in, and OpenStreetMap) and carries the valley floor up to the foot of its wall,
+because the satellite saw a dam as a soft bank. `Editor/World/DamBuilder` builds the walls from the same numbers. The gorge under the Idukki arch is a drawn V, not a measurement.

@@ -15,7 +15,7 @@ namespace Idukki.Editor.World
     public static class MapBaker
     {
         static readonly Color Forest = Rgb(40, 56, 46), Open = Rgb(62, 76, 56), Crop = Rgb(70, 78, 56), Built = Rgb(78, 78, 72), Water = Rgb(70, 124, 160),
-                              RoadEdge = Rgb(26, 30, 27), Road = Rgb(184, 180, 166), House = Rgb(158, 150, 134);
+                              RoadEdge = Rgb(26, 30, 27), Road = Rgb(184, 180, 166), House = Rgb(158, 150, 134), Trail = new Color(0.55f, 0.24f, 0.10f);
 
         static Color Rgb(int r, int g, int b) => new Color(r / 255f, g / 255f, b / 255f, 1f);
 
@@ -23,16 +23,16 @@ namespace Idukki.Editor.World
         public static Texture2D Bake(WorldBuild build, Func<Run, float> waterHalfWidth)
         {
             Rect core = build.Core; int size = 1024; HeightField hf = build.Ground;
-            return Draw($"{WorldBuild.Gen}/Tiles/T_Map_{build.SceneName}.png", size, size, core, p => build.CoverAt(p), hf.Sample, 4f, build.Roads, build.Waters, build.Sites, waterHalfWidth, 2.6f);
+            return Draw($"{WorldBuild.Gen}/Tiles/T_Map_{build.SceneName}.png", size, size, core, p => build.CoverAt(p), hf.Sample, 4f, build.Roads, build.Waters, build.Sites, waterHalfWidth, 2.6f, build.Shift);
         }
 
         /// <summary>The whole world on one sheet, about seven metres to the pixel, for the large map (powers of two, or it could not be compressed with its smaller copies).</summary>
         public static Texture2D BakeWorld(WorldPlan plan, Func<Run, float> waterHalfWidth)
         {
-            WorldRegion r = plan.Region; return Draw(WorldBuild.Gen + "/Map/T_Map.png", 4096, 4096, new Rect(0f, 0f, r.SizeX, r.SizeZ), p => r.Cover(p.x, p.y), p => r.Smooth(p.x, p.y), 14f, plan.Roads, plan.Waters, new List<BuildingFactory.Site>(), waterHalfWidth, 5f);
+            WorldRegion r = plan.Region; return Draw(WorldBuild.Gen + "/Map/T_Map.png", 4096, 4096, new Rect(0f, 0f, r.SizeX, r.SizeZ), p => r.Cover(p.x, p.y), p => r.Smooth(p.x, p.y), 14f, plan.Roads, plan.Waters, new List<BuildingFactory.Site>(), waterHalfWidth, 5f, Vector2.zero);
         }
 
-        static Texture2D Draw(string path, int w, int h, Rect area, Func<Vector2, byte> cover, Func<Vector2, float> height, float slopeOver, List<Run> roads, List<Run> waters, List<BuildingFactory.Site> sites, Func<Run, float> waterHalfWidth, float thinnest)
+        static Texture2D Draw(string path, int w, int h, Rect area, Func<Vector2, byte> cover, Func<Vector2, float> height, float slopeOver, List<Run> roads, List<Run> waters, List<BuildingFactory.Site> sites, Func<Run, float> waterHalfWidth, float thinnest, Vector2 shift)
         {
             float mx = area.width / w, mz = area.height / h; var px = new Color[w * h]; Vector3 light = new Vector3(-1f, 1.3f, 1f).normalized;      // sun from the north-west, as on printed maps
 
@@ -52,6 +52,7 @@ namespace Idukki.Editor.World
             float Half(Run r) => Mathf.Max(r.Way.width * 0.5f, thinnest) * (thinnest > 4f ? r.Way.width >= 6f ? 2.4f : r.Way.width >= 5f ? 1.6f : 0.8f : 1f);        // on the large sheet the main roads stand out
             foreach (Run r in roads) Stroke(px, w, h, mx, mz, At(r), Half(r) + thinnest * 0.6f, RoadEdge);
             foreach (Run r in roads) Stroke(px, w, h, mx, mz, At(r), Half(r), Road);
+            if (OffRoadTrail.Laid.Length > 1) { var trail = new List<Vector2>(); for (int i = 0; i < OffRoadTrail.Laid.Length; i += 8) trail.Add(OffRoadTrail.Laid[i] - shift - area.min); for (int i = 0; i + 4 < trail.Count; i += 6) Stroke(px, w, h, mx, mz, trail.GetRange(i, 5), Mathf.Max(1.6f, thinnest * 0.7f), Trail); }          // the off-road track, in dashes
             foreach (BuildingFactory.Site s in sites) Box(px, w, h, mx, mz, s.P - area.min, Mathf.Max(s.Width, 5f) * 0.5f, Mathf.Max(s.Depth, 5f) * 0.5f, s.Yaw, House);
 
             var tex = new Texture2D(w, h, TextureFormat.RGB24, false); tex.SetPixels(px); tex.Apply();

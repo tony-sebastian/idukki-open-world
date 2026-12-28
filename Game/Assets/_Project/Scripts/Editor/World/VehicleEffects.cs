@@ -18,6 +18,7 @@ namespace Idukki.Editor.World
         public static void AddDamage(GameObject vehicle, MeshFilter bodywork, float engineAt, string gen)
         {
             if (!_prefab || _for != gen) Build(gen);
+            vehicle.AddComponent<WheelSpray>().Configure(_mud, _dust);
             vehicle.AddComponent<VehicleDamage>().Configure(bodywork, engineAt, _prefab, _burnt);
         }
 
@@ -37,11 +38,24 @@ namespace Idukki.Editor.World
             m.SetFloat("_ZWrite", 0f); m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT"); m.renderQueue = (int)RenderQueue.Transparent + (glows ? 1 : 0); return m;
         }
 
+        static ParticleSystem _mud, _dust;
+
+        // One spray for clods, one for dust; Vehicles/WheelSpray says when and where.
+        static ParticleSystem Spray(string gen, string name, Material look, int most, float falls, float grow, Color colour)
+        {
+            var go = new GameObject("PF_FX_" + name); var p = go.AddComponent<ParticleSystem>(); p.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear); ParticleSystem.MainModule m = p.main; m.playOnAwake = true; m.loop = true; m.maxParticles = most; m.simulationSpace = ParticleSystemSimulationSpace.World; m.gravityModifier = falls; m.startSpeed = 0f; m.startColor = colour; ParticleSystem.EmissionModule e = p.emission; e.rateOverTime = 0f; ParticleSystem.ShapeModule s = p.shape; s.enabled = false;
+            ParticleSystem.SizeOverLifetimeModule z = p.sizeOverLifetime; z.enabled = true; z.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, 1f / grow, 1f, 1f)); ParticleSystem.ColorOverLifetimeModule c = p.colorOverLifetime; c.enabled = true; var g = new Gradient(); g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) }, new[] { new GradientAlphaKey(0.9f, 0f), new GradientAlphaKey(falls > 0.5f ? 0.9f : 0.35f, 0.5f), new GradientAlphaKey(0f, 1f) }); c.color = g;
+            var r = go.GetComponent<ParticleSystemRenderer>(); r.sharedMaterial = look; r.shadowCastingMode = ShadowCastingMode.Off; if (falls < 0.5f) { ParticleSystem.TextureSheetAnimationModule t = p.textureSheetAnimation; t.enabled = true; t.numTilesX = t.numTilesY = 4; t.frameOverTime = 0f; t.startFrame = new ParticleSystem.MinMaxCurve(0f, 1f); }
+            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(go, gen + "/Vehicles/PF_FX_" + name + ".prefab"); Object.DestroyImmediate(go); return prefab.GetComponent<ParticleSystem>();
+        }
+
         static void Build(string gen)
         {
             _for = gen; if (!AssetDatabase.IsValidFolder(gen + "/Vehicles")) AssetDatabase.CreateFolder(gen, "Vehicles");
             Material smoke = Sprite("M_FX_Smoke", "T_FX_Smoke", false), flame = Sprite("M_FX_Flame", "T_FX_Flame", true), blast = Sprite("M_FX_Blast", "T_FX_Blast", false); foreach (Material m in new[] { smoke, flame, blast }) AssetDatabase.CreateAsset(m, $"{gen}/Vehicles/{m.name}.mat");
             _burnt = MaterialLibrary.Plain("M_Vehicle_Burnt", new Color(0.022f, 0.019f, 0.017f), 0.12f); Material shard = MaterialLibrary.Plain("M_FX_Shard", new Color(0.55f, 0.57f, 0.58f), 0.75f, 0.4f);
+
+            Material clod = Sprite("M_FX_Mud", "T_FX_Spray", false); AssetDatabase.CreateAsset(clod, gen + "/Vehicles/M_FX_Mud.mat"); _mud = Spray(gen, "Mud", clod, 260, 1f, 1f, new Color(0.17f, 0.095f, 0.055f, 1f)); _dust = Spray(gen, "Dust", smoke, 120, -0.01f, 2.6f, new Color(0.62f, 0.40f, 0.26f, 0.42f));
 
             var root = new GameObject("PF_FX_VehicleDamage"); ParticleSystem Part(string name, Vector3 at, Material material, float life, float size, float speed, int most, int across, bool plays)
             {

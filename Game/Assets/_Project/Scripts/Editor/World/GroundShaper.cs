@@ -33,11 +33,6 @@ namespace Idukki.Editor.World
             GiveUpUnevenSites(build);
         }
 
-        /// <summary>
-        /// Water: first a low bank on both sides (raise only), so a stream that crosses a slope is held in by ground and never hangs in the
-        /// air, then the channel cut into it (lower only). The water surface is wider than the channel and its edges are buried in the bank,
-        /// so the shoreline is wherever the ground meets the water, not a ruled line.
-        /// </summary>
         // The ten-metre heights round a dam's wall are a smear between the lake's bed and the valley. The wall is put on clean ground: the valley floor runs level up to
         // its foot, the lake is deep before it, and nothing grows or is built where it stands.
         static void StandDamsClear(WorldBuild build)
@@ -58,6 +53,11 @@ namespace Idukki.Editor.World
             }
         }
 
+        /// <summary>
+        /// Water: first a low bank on both sides (raise only), so a stream that crosses a slope is held in by ground and never hangs in the
+        /// air, then the channel cut into it (lower only). The water surface is wider than the channel and its edges are buried in the bank,
+        /// so the shoreline is wherever the ground meets the water, not a ruled line.
+        /// </summary>
         static void CutChannels(WorldBuild build)
         {
             HeightField ground = build.Ground;

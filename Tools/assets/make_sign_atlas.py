@@ -13,7 +13,7 @@ ROOT = subprocess.check_output(["git", "-C", os.path.dirname(os.path.abspath(__f
 FONTS, OUT = "/tmp/fonts", f"{ROOT}/Game/Assets/_Project/Art/Signs"
 URL = "https://raw.githubusercontent.com/google/fonts/main/ofl/"
 FILES = {"NotoSansMalayalam-VF.ttf": "notosansmalayalam/NotoSansMalayalam%5Bwdth,wght%5D.ttf", "NotoSans-VF.ttf": "notosans/NotoSans%5Bwdth,wght%5D.ttf"}
-SIZE, NAME, CELL, GREEN, WHITE = 2048, (400, 80), (88, 88), (0, 84, 52), (244, 246, 240)
+SIZE, NAME, CELL, GREEN, WHITE = 4096, (400, 80), (88, 88), (0, 84, 52), (244, 246, 240)
 
 
 def font(file, size, weight):
@@ -51,4 +51,4 @@ def main():
     os.makedirs(OUT, exist_ok=True); im.save(f"{OUT}/T_Sign_Names.png"); json.dump({"size": SIZE, "entries": entries}, open(f"{OUT}/SignNames.json", "w"), ensure_ascii=False, indent=0); print(len(best), "names, used to row", top + 2 * c)
 
 
-main()
+if __name__ == "__main__": main()

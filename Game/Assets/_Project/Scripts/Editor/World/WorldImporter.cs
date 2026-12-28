@@ -47,7 +47,7 @@ namespace Idukki.Editor.World
             List<VegetationFactory.Prototype> vegetation = VegetationFactory.Build(WorldBuild.Gen, sun); BuildingFactory.Begin(WorldBuild.Gen); VehicleFactory.CreateJeep(WorldBuild.Gen); VehicleFactory.CreateAuto(WorldBuild.Gen);
             GameObject human = CharacterFactory.CreateHuman(WorldBuild.Gen, out CharacterFactory.Gait gait); EditorSceneManager.SaveScene(main, MainScene); Debug.Log("IDUKKI_SHARED ready at " + Took());
 
-            var plan = new WorldPlan(WorldRegion.Load(region)); WorldRegion world = plan.Region; Debug.Log($"IDUKKI_PLAN {plan.Roads.Count} roads, {plan.Waters.Count} waters, {plan.Crossings.Count} crossings, {plan.Junctions.Count} junctions at {Took()}");
+            OffRoadTrail.Forget(); var plan = new WorldPlan(WorldRegion.Load(region)); WorldRegion world = plan.Region; Debug.Log($"IDUKKI_PLAN {plan.Roads.Count} roads, {plan.Waters.Count} waters, {plan.Crossings.Count} crossings, {plan.Junctions.Count} junctions at {Took()}");
             Vector2 middle = plan.Villages.Find(v => v.name == "Perinjamkutty").at; int sx = Mathf.FloorToInt(middle.x / world.tile), sz = Mathf.FloorToInt(middle.y / world.tile);
             var exists = new bool[world.tilesX * world.tilesZ]; var far = new GameObject[exists.Length]; var scenes = new List<EditorBuildSettingsScene> { new EditorBuildSettingsScene(MainScene, true) }; int plants = 0, buildings = 0, made = 0;
             string[] also = ("9,4 " + System.Environment.GetEnvironmentVariable("IDUKKI_SQUARES")).Split(' ');          // always the square of Erattayar: a reservoir and a dam to test in            // with ImportNear: more squares to build, "4,1 6,5"
@@ -74,10 +74,10 @@ namespace Idukki.Editor.World
         {
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive); SceneManager.SetActiveScene(scene);
             // Arithmetic first: where everything goes and at what height. Nothing is put in the scene yet.
-            WorldBuild build = plan.Window(tx, tz); GroundShaper.Shape(build); WorldFingerprint.Log(build);
+            WorldBuild build = plan.Window(tx, tz); GroundShaper.Shape(build); OffRoadTrail trail = OffRoadTrail.Lay(build); WorldFingerprint.Log(build);
 
             // Then the scene, in the metres of the window; at the end all of it is put where it belongs in the world.
-            Terrain terrain = TerrainBuilder.Create(build); RoadAndWaterBuilder.Create(build); RoadSigns.Create(build); ScenePopulator.FillTile(build, human, walkClipSpeed); int plants = VegetationPlanter.PlantTrees(build, vegetation); VegetationPlanter.PlantGrass(build); terrain.Flush();
+            Terrain terrain = TerrainBuilder.Create(build); RoadAndWaterBuilder.Create(build); trail?.Create(build); Boulders.Create(build, Boulders.InTheWater(build), "River Boulders"); RoadSigns.Create(build); ScenePopulator.FillTile(build, human, walkClipSpeed); int plants = VegetationPlanter.PlantTrees(build, vegetation); VegetationPlanter.PlantGrass(build); terrain.Flush();
             Texture2D map = MapBaker.Bake(build, WorldBuild.BedHalf); GameObject[] all = scene.GetRootGameObjects(); var root = new GameObject("Square " + tx + " " + tz); foreach (GameObject go in all) go.transform.SetParent(root.transform, true);
             Vector3 offset = plan.ToScene(build.Shift); root.transform.position = offset; foreach (var person in root.GetComponentsInChildren<Idukki.People.Person>(true)) person.MoveBeat(offset);
             root.AddComponent<WorldTile>().Configure(tx, tz, new Vector2(offset.x + build.Core.x, offset.z + build.Core.y), build.Core.width, map); build.Meshes.Save();

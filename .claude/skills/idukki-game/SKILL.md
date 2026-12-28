@@ -146,7 +146,7 @@ The workspace has 2 CPU cores, 7 GB of memory and no GPU: an import takes about 
 build for a platform 10 or more. Baking lighting does not fit in this memory; do not try.
 
 ## World pipeline in one paragraph
-One world, `WorldData/idukki` (16.4 km x 24.6 km), imported as 96 squares of 2,048 m, each a scene of its own that `WorldStreamer` loads round the player. Roads, rivers, junctions, lakes and
+One world, `WorldData/idukki` (a 26.6 km x 32.8 km grid of which 120 squares are built, see `--squares` in `Tools/geo/fetch_world.sh`), imported as squares of 2,048 m, each a scene of its own that `WorldStreamer` loads round the player. Roads, rivers, junctions, lakes and
 signs are planned once for the whole world (`WorldPlan`); then every square is shaped and filled with 128 m of its neighbours round it, and builds only what is its own
 (`WorldBuild.Owns`). Rules when working on it: positions in the importer are metres of the square's window until `BuildTile` moves the square into place, so nothing in a square may store a
 scene position (store it local and use `transform.TransformPoint`, as `RoadSamples` and `WaterMap` do); random choices are seeded by the square; anything the whole world needs goes in the
