@@ -29,5 +29,26 @@ namespace Idukki.Tests.Play
             Hold(Key.Space); yield return Seconds(1f); Hold(); Debug.Log($"IDUKKI_TRACK_DRIVEN {at * 0.5f:0} m in {frames / 50f:0} s, {sum / frames:0.0} km/h, least grip {slowest:0.00}, most lean {lean:0} degrees, rough {100f * rough / frames:0}% of the time");
             Assert.GreaterOrEqual(at, line.Count - 16, "to the end of it"); Assert.Less(slowest, 0.75f, "slippery in places"); Assert.Greater(lean, 14f, "it tips him about"); Assert.Greater(rough, frames / 40, "and shakes him"); Assert.IsFalse(_health.IsDown);
         }
+
+        /// <summary>
+        /// Nobody drives exactly on the line. Every part of the track is driven from beside it too, now left, now right: no hole or lip may hold the jeep for good.
+        /// (A mud hole at 935 m once let it through from the middle and held it from half a metre beside.)
+        /// </summary>
+        [UnityTest, Timeout(1800000)] public IEnumerator NothingOnTheOffRoadTrackHoldsTheJeepForGood()
+        {
+            if (_player.Current != Idukki.Player.PlayerSession.Mode.Driving) _player.GetInto(_jeep); _vehicle = _jeep; var line = new List<Vector3>(); foreach (TrailSurface t in Object.FindObjectsByType<TrailSurface>(FindObjectsSortMode.None).OrderBy(t => int.Parse(t.name.Substring(6)))) for (int i = line.Count == 0 ? 0 : 1; i < t.Count; i++) line.Add(t.Point(i));
+            Rigidbody body = _jeep.GetComponent<Rigidbody>(); float off = 0.5f; string held = "";
+            for (int begin = 20; begin < line.Count - 60; begin += 230)
+            {
+                off = -off; Vector3 way = (line[begin + 6] - line[begin]).normalized, side = Vector3.Cross(Vector3.up, way); Hold(); _jeep.Teleport(line[begin] + side * off + Vector3.up * 0.9f, Quaternion.LookRotation(way)); yield return Seconds(2f); int at = begin, best = begin, still = 0, end = Mathf.Min(line.Count - 16, begin + 245);
+                while (at < end && still < 50 * 14)
+                {
+                    Vector3 p = _jeep.transform.position; for (int i = at; i < Mathf.Min(line.Count, at + 14); i++) if ((line[i] - p).sqrMagnitude < (line[at] - p).sqrMagnitude) at = i; Vector3 to = _jeep.transform.InverseTransformPoint(line[Mathf.Min(line.Count - 1, at + 11)]); float turn = Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg, forward = Vector3.Dot(body.linearVelocity, _jeep.transform.forward) * 3.6f; var keys = new List<Key>();
+                    if (forward < 9f) keys.Add(Key.W); else if (forward > 15f) keys.Add(Key.S); if (turn > 3f && _jeep.SteerAngle < turn) keys.Add(Key.D); else if (turn < -3f && _jeep.SteerAngle > turn) keys.Add(Key.A); Hold(keys.ToArray()); yield return Frame(); if (at > best) { best = at; still = 0; } else still++;
+                }
+                if (at < end) { Vector3 p = _jeep.transform.position; held += $" {at * 0.5f:0} m at {p}, started {off:0.0} m beside the line at {begin * 0.5f:0} m;"; yield return ShowMe($"track_held_{at / 2}", p + _jeep.transform.right * 5f + Vector3.up * 2.5f, p); }
+            }
+            Hold(Key.Space); yield return Seconds(1f); Hold(); Assert.IsEmpty(held, "the jeep was held:" + held);
+        }
     }
 }

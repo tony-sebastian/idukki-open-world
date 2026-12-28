@@ -125,7 +125,13 @@ namespace Idukki.Editor.World
             switch (what)
             {
                 case Kind.Ruts: { float deep = 0.13f + 0.22f * N(s * 0.13f, u > wander ? 9f : 2f); b.H += -deep * ruts + 0.07f * Bell((Mathf.Abs(a) - 0.40f) / 0.16f); b.Mud = 0.55f * ruts * N(s * 0.2f, 7f); b.Wet = b.Mud * 0.6f; break; }
-                case Kind.Mud: { float r = Bell(a / 0.34f); b.H += -(0.16f + 0.14f * N(s * 0.17f, 4f)) * r + 0.09f * Bell((Mathf.Abs(a) - 0.52f) / 0.18f) + (N(s * 1.4f, u * 1.4f + 9f) - 0.5f) * 0.13f; foreach (var (ps, pu, pr) in _pools) { float d2 = ((s - ps) * (s - ps) + (u - pu) * (u - pu)) / (pr * pr); if (d2 < 5f) { b.H -= 0.24f * Mathf.Exp(-d2 * 0.9f); b.Wet += Mathf.Exp(-d2 * 0.5f); } } b.Mud = Mathf.Clamp01(1.15f - Mathf.Max(0f, Mathf.Abs(u) - 1.6f)); b.Gravel = 0f; b.Wet = Mathf.Clamp01(b.Wet + 0.55f * b.Mud); break; }
+                case Kind.Mud:
+                {
+                    // Deep and slippery, but with long, soft edges along the way: a lip that a wheel cannot climb in mud would hold a jeep for good (the test drives every stretch from several lines).
+                    float r = Bell(a / 0.34f), pool = 0f; b.H += -(0.16f + 0.14f * N(s * 0.17f, 4f)) * r + 0.09f * Bell((Mathf.Abs(a) - 0.52f) / 0.18f) + (N(s * 0.8f, u * 1.4f + 9f) - 0.5f) * 0.09f;
+                    foreach (var (ps, pu, pr) in _pools) { float along = (s - ps) / (pr * 1.6f), over = (u - pu) / pr, d2 = along * along + over * over; if (d2 >= 5f) continue; pool = Mathf.Max(pool, Mathf.Exp(-d2 * 0.9f)); b.Wet += Mathf.Exp(-d2 * 0.5f); }
+                    b.H -= 0.24f * pool; b.Mud = Mathf.Clamp01(1.15f - Mathf.Max(0f, Mathf.Abs(u) - 1.6f)); b.Gravel = 0f; b.Wet = Mathf.Clamp01(b.Wet + 0.55f * b.Mud); break;
+                }
                 case Kind.Rocks: case Kind.Ford:
                 {
                     float cell = what == Kind.Ford ? 0.62f : 0.95f, high = 0f; int cs = Mathf.FloorToInt(s / cell), cu = Mathf.FloorToInt(u / cell); for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) { var r = new System.Random(unchecked((cs + i) * 7919 ^ (cu + j) * 104729 ^ _seed)); float ox = (cs + i + 0.2f + 0.6f * (float)r.NextDouble()) * cell, oy = (cu + j + 0.2f + 0.6f * (float)r.NextDouble()) * cell, size = cell * (0.28f + 0.30f * (float)r.NextDouble()), top = size * (0.28f + 0.40f * (float)r.NextDouble()), q = ((s - ox) * (s - ox) + (u - oy) * (u - oy)) / (size * size); if (q < 1f) high = Mathf.Max(high, top * Mathf.Pow(1f - q, 0.42f)); }
