@@ -31,6 +31,9 @@ namespace Idukki.Editor.World
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(go, gen + "/Characters/PF_FX_Blood.prefab"); Object.DestroyImmediate(go); return prefab;
         }
 
+        /// <summary>The light a fast blade leaves behind it (Combat/BladeLook): seen from both sides, brightness in the mesh's own colours.</summary>
+        public static Material Sheen() { Material m = Sprite("M_Urumi_Sheen", "T_FX_Spray", true); m.SetTexture("_BaseMap", null); m.SetFloat("_Cull", 0f); return m; }
+
         static Material Sprite(string name, string texture, bool glows)
         {
             var m = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit")) { name = name }; m.SetTexture("_BaseMap", MaterialLibrary.Load<Texture2D>(Dir + texture + ".png"));

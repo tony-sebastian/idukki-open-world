@@ -209,6 +209,10 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 - Owner's direction recorded in `docs/decisions/0002-direction-from-owner.md`.
 
 ### Changed
+- The urumi is made anew: one blade of real spring steel instead of four short whips, moved only by the hand and physics; proper circular strokes, a leaping turn, and a figure-eight whirl while the
+  button is held. The steel itself cuts, not an invisible zone.
+- Idukki district stands in front in the menu and the documents, not one village.
+- The world is built on all processor cores (same result to the millimetre).
 - Junctions are laid as one smooth sheet of tar with rounded corners; bends are curves, not corners; hairpins are wide enough to drive; the tar is a new scan, dark and even.
 - Shade is brighter, as under a tropical sky; woods no longer turn black.
 - The world importer, one method of about 310 lines with several statements to a line, is now one short list of steps, each a class

@@ -240,6 +240,7 @@ comparing `Builds/Previews` before and after (they must match) and by a `-idukki
   play test fails only on GitHub, read `test-results-play.xml` and the scene loads in `tests-play.log` from the `build-logs` artifact before changing anything.
 - A vehicle the player drives is moved into the main scene (`PlayerSession.Take`) and its square must not bring it again: `WorldStreamer.Took` / `Arrived` know each
   vehicle by its place in the square's file. Anything else that can leave its square for good needs the same.
+- A picture of a moving person in a play test: use `ShowMe` (it waits for a finished frame). `Look` draws at once and shows the skin of an older pose, open hands and all.
 - In play tests nothing is drawn by the game's camera, so people are not posed unless their Animator is set to AlwaysAnimate.
 - One heavy process at a time: Unity beside the running player runs out of memory (8 GB) and one of them is killed.
 - New recordings: `docs/ATTRIBUTION.md` first, then `python3 Tools/dev/make_credits.py`.

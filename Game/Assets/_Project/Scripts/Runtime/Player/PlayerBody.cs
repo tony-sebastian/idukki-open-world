@@ -93,11 +93,11 @@ namespace Idukki.Player
             if (vehicle) transform.SetPositionAndRotation(vehicle.transform.TransformPoint(_cabin ? _cabin.BodySeat : Vector3.zero), vehicle.transform.rotation);
             else
             {
-                Quaternion facing = Quaternion.Euler(0f, Heading(), 0f); _leaning = Mathf.MoveTowards(_leaning, _walker ? _walker.WallSide * 20f : 0f, 140f * Time.deltaTime); float spin = _walker ? _walker.Now == Doing.Swimming ? _walker.SwimPitch : _walker.Spin : 0f; Vector3 feet = _player.transform.position;
+                Quaternion facing = Quaternion.Euler(0f, Heading(), 0f); _leaning = Mathf.MoveTowards(_leaning, _walker ? _walker.WallSide * 20f : 0f, 140f * Time.deltaTime); float spin = _walker ? _walker.Now == Doing.Swimming ? _walker.SwimPitch : _walker.Spin : 0f; Vector3 feet = _player.transform.position; Combat.Urumi urumi = Combat.Urumi.Instance; if (urumi && urumi.Aiming) { facing *= Quaternion.Euler(0f, urumi.Turn, 0f); feet += Vector3.up * urumi.Lift; }
                 if (spin != 0f || _leaning != 0f) { Quaternion turned = facing * Quaternion.Euler(spin, 0f, _leaning); Vector3 middle = feet + Vector3.up * (spin != 0f ? 0.95f : 0f); transform.SetPositionAndRotation(middle - turned * Vector3.up * (spin != 0f ? 0.95f : 0f), turned); }        // round his own middle in a flip, tilted off the wall in a wall run
                 else transform.SetPositionAndRotation(feet, facing);
             }
-            if (_feet) _feet.Planted = !vehicle && _walker && _walker.Now is Doing.Walking or Doing.Landing && _walker.Grounded;
+            if (_feet) _feet.Planted = !vehicle && _walker && _walker.Now is Doing.Walking or Doing.Landing && _walker.Grounded && !(Combat.Urumi.Instance && Combat.Urumi.Instance.Lift > 0f);
 
             // The clips were captured at their own speeds; between and beyond them the animation is played faster or slower so the feet keep up with the ground.
             float speed = vehicle || !_walker ? 0f : new Vector2(_walker.Velocity.x, _walker.Velocity.z).magnitude;
@@ -129,11 +129,11 @@ namespace Idukki.Player
             if (wanted != _act)
             {
                 // A jump's wind-up is skipped: the feet have already left the ground.
-                if (wanted != null) _animator.CrossFadeInFixedTime(wanted, wanted is "Climb" or "JumpStart" or "Land" or "FlipLoop" or "Slide" or "SlashA" or "SlashB" or "SlashC" ? 0.08f : 0.18f, 0, wanted == "JumpStart" ? 0.22f : 0f);
+                if (wanted != null) _animator.CrossFadeInFixedTime(wanted, wanted is "Climb" or "JumpStart" or "Land" or "FlipLoop" or "Slide" or "Guard" ? 0.08f : 0.18f, 0, wanted == "JumpStart" ? 0.22f : 0f);
                 else if (!vehicle) _animator.CrossFadeInFixedTime("Locomotion", _act is "Roll" or "Land" ? 0.25f : 0.18f, 0);
                 _act = wanted;
             }
-            _animator.SetFloat(ActSpeed, wanted switch { "Climb" => 0.667f / Mathf.Max(0.2f, _walker.ClimbSeconds), "JumpStart" => 1.5f, "Land" => 1.4f, "Roll" => 1.45f, "FlipLoop" => 1.2f, "SlashA" or "SlashB" or "SlashC" => Combat.Urumi.Instance.ClipSpeed, "Swim" => Mathf.Clamp(_walker.Velocity.magnitude / 1.1f, 0.7f, 1.5f), _ => 1f });
+            _animator.SetFloat(ActSpeed, wanted switch { "Climb" => 0.667f / Mathf.Max(0.2f, _walker.ClimbSeconds), "JumpStart" => 1.5f, "Land" => 1.4f, "Roll" => 1.45f, "FlipLoop" => 1.2f, "Swim" => Mathf.Clamp(_walker.Velocity.magnitude / 1.1f, 0.7f, 1.5f), _ => 1f });
         }
 
         // A person turns to walk where they are going; they do not slide sideways facing the camera. Standing still they keep the way they
@@ -144,6 +144,7 @@ namespace Idukki.Player
             if (_justStood) { _justStood = false; return _heading = view; }
             if (_walker && _walker.Now == Doing.Pushing) return _heading = view;
             if (_walker && _walker.Now == Doing.Climbing) going = _walker.Climbing;
+            if (Combat.Urumi.Instance && Combat.Urumi.Instance.Aiming) return _heading = Mathf.SmoothDampAngle(_heading, view, ref _turning, 0.07f, 1400f, dt);          // he strikes at what he looks at
             if (going.sqrMagnitude > 0.09f) { float wanted = Mathf.Atan2(going.x, going.z) * Mathf.Rad2Deg; return _heading = Mathf.SmoothDampAngle(_heading, wanted, ref _turning, 0.13f, 720f, dt); }
             if (Mathf.Abs(Mathf.DeltaAngle(_heading, view)) > 75f) _facing = true;
             if (_facing) { _heading = Mathf.SmoothDampAngle(_heading, view, ref _turning, 0.22f, 260f, dt); if (Mathf.Abs(Mathf.DeltaAngle(_heading, view)) < 6f) _facing = false; }

@@ -9,48 +9,45 @@ using UnityEngine;
 namespace Idukki.Combat
 {
     /// <summary>
-    /// The urumi, the flexible sword of kalaripayattu: four thin steel blades from one grip, worn round the waist like a belt. Drawn and put away with one key; each
-    /// stroke follows on the last if it comes in time: across, back across, and a full turn that reaches all round and takes heads. The blades are ropes that
-    /// remember their spring: gravity, the hand and their own stiffness move them. What they do to people is <see cref="Person.Struck"/>.
+    /// The urumi, the flexible sword of kalaripayattu: one long blade of spring steel, worn round the waist like a belt. Drawn and put away with one key. A press of the strike
+    /// button is a stroke, and each follows on the last if it comes in time: across, back across, and a leaping full turn that takes heads. Held down, the blade is kept going in
+    /// a figure of eight. The hand is moved by <see cref="UrumiForm"/> and <see cref="UrumiRig"/>; the blade itself only by physics (<see cref="SteelRibbon"/>). Whoever the
+    /// steel really touches, fast enough, is cut: <see cref="Person.Struck"/>. Children never.
     /// </summary>
     [DefaultExecutionOrder(60)]          // after the body has been posed for the frame
     public sealed class Urumi : MonoBehaviour
     {
-        const int Blades = 4, Nodes = 15; const float Length = 1.55f, Reach = 2.25f, Width = 0.021f, ChainWithin = 0.55f;
+        const float ChainWithin = 0.45f, HeldFor = 0.26f, ClashFrom = 7f; const int Whirling = 3;
 
-        /// <summary>One stroke: its clip, how long it takes, when in it the blades bite, how far round they reach (degrees either side of straight ahead).</summary>
-        readonly struct Stroke { public readonly string Clip; public readonly float Lasts, From, To, Arc, Speed; public readonly bool Beheads; public Stroke(string clip, float lasts, float from, float to, float arc, float speed, bool beheads) { Clip = clip; Lasts = lasts; From = from; To = to; Arc = arc; Speed = speed; Beheads = beheads; } }
-        static readonly Stroke[] Strokes = { new Stroke("SlashA", 0.52f, 0.10f, 0.34f, 80f, 0.8f, false), new Stroke("SlashB", 0.58f, 0.12f, 0.38f, 85f, 0.86f, false), new Stroke("SlashC", 1.15f, 0.25f, 0.75f, 180f, 1.7f, true) };
-
-        [SerializeField] PlayerSession _player; [SerializeField] PlayerWalker _walker; [SerializeField] PlayerBody _body; [SerializeField] Material _steel, _grip; [SerializeField] GameObject _bloodPrefab; [SerializeField] Material _stain, _flesh;
+        [SerializeField] PlayerSession _player; [SerializeField] PlayerWalker _walker; [SerializeField] PlayerBody _body; [SerializeField] Material _steel, _grip, _sheen; [SerializeField] GameObject _bloodPrefab; [SerializeField] Material _stain, _flesh;
 
         public static Urumi Instance { get; private set; }
         public bool Drawn { get; private set; }
-        /// <summary>The stroke being made, 0 to 2, or -1.</summary>
+        /// <summary>The stroke being made, 0 to 2, 3 for the whirl, or -1.</summary>
         public int Striking { get; private set; } = -1;
-        /// <summary>The clip the body should play now, or null.</summary>
-        public string Clip => Striking >= 0 ? Strokes[Striking].Clip : null;
-        public float ClipSpeed => Striking >= 0 ? Strokes[Striking].Speed : 1f;
+        /// <summary>The clip the body should play now, or null: a low stance when he strikes on the spot; walking, his legs go on walking.</summary>
+        public string Clip => Striking >= 0 && _walker && new Vector2(_walker.Velocity.x, _walker.Velocity.z).sqrMagnitude < 0.25f ? "Guard" : null;
+        /// <summary>He faces what he strikes at. How far round he has turned in the leap, and how high he is in it.</summary>
+        public bool Aiming => Striking >= 0; public float Turn { get; private set; } public float Lift { get; private set; }
         /// <summary>Somebody was cut: who, and whether it killed him.</summary>
         public static event Action<Person, bool> Cut;
-        /// <summary>Where the tips of the blades are. For tests.</summary>
-        public float FurthestTip { get { float d = 0f; for (int b = 0; b < Blades; b++) d = Mathf.Max(d, Vector3.Distance(_at[b, Nodes - 1], _hand.position)); return d; } }
+        /// <summary>How far the tip is from the hand. For tests.</summary>
+        public float FurthestTip => Vector3.Distance(_blade.At[SteelRibbon.Nodes - 1], _rig.Hand.position);
+        public SteelRibbon Blade => _blade;
 
-        Transform _hand, _hips; Mesh _mesh; MeshRenderer _blades; GameObject _hilt, _belt; readonly Vector3[,] _at = new Vector3[Blades, Nodes], _was = new Vector3[Blades, Nodes]; readonly Vector3[] _v = new Vector3[Blades * Nodes * 2], _n = new Vector3[Blades * Nodes * 2]; float _time, _since = 9f; int _next; bool _again; readonly HashSet<Person> _done = new HashSet<Person>(); GameControls _controls;
+        UrumiRig _rig; readonly SteelRibbon _blade = new SteelRibbon(); BladeLook _look; GameObject _hilt, _belt; Transform _hand, _hips, _spine; readonly Vector3[] _before = new Vector3[SteelRibbon.Nodes]; readonly List<Person> _near = new List<Person>(); readonly Dictionary<Person, float> _cutAt = new Dictionary<Person, float>(); readonly Dictionary<Person, Vector3> _stood = new Dictionary<Person, Vector3>();
+        float _time, _since = 9f, _much, _held, _clashed, _sang, _tipBefore; int _next; bool _again, _begun; UrumiForm.Pose _pose, _from; GameControls _controls; static readonly RaycastHit[] Under = new RaycastHit[8];
 
-        public void Configure(PlayerSession player, PlayerWalker walker, PlayerBody body, Material steel, Material grip, GameObject blood, Material stain, Material flesh) { _player = player; _walker = walker; _body = body; _steel = steel; _grip = grip; _bloodPrefab = blood; _stain = stain; _flesh = flesh; }
+        public void Configure(PlayerSession player, PlayerWalker walker, PlayerBody body, Material steel, Material grip, Material sheen, GameObject blood, Material stain, Material flesh) { _player = player; _walker = walker; _body = body; _steel = steel; _grip = grip; _sheen = sheen; _bloodPrefab = blood; _stain = stain; _flesh = flesh; }
 
         void Awake() { Instance = this; _controls = GameControls.Instance; Gore.Use(_bloodPrefab, _stain, _flesh); }
-        void OnDestroy() { if (Instance == this) Instance = null; }
+        void OnDestroy() { if (Instance == this) Instance = null; _look?.Destroy(); }
 
         void Start()
         {
-            var animator = _body.GetComponent<Animator>(); _hand = animator.GetBoneTransform(HumanBodyBones.RightHand); _hips = animator.GetBoneTransform(HumanBodyBones.Hips);
-            _mesh = new Mesh { name = "Urumi blades" }; _mesh.MarkDynamic(); var tris = new List<int>(); var uv = new Vector2[_v.Length];
-            for (int b = 0; b < Blades; b++) for (int i = 0; i < Nodes; i++) { int o = (b * Nodes + i) * 2; uv[o] = new Vector2(0f, i * 0.25f); uv[o + 1] = new Vector2(1f, i * 0.25f); if (i < Nodes - 1) tris.AddRange(new[] { o, o + 2, o + 1, o + 1, o + 2, o + 3 }); }
-            _mesh.vertices = _v; _mesh.uv = uv; _mesh.SetTriangles(tris, 0); var go = new GameObject("Urumi"); go.AddComponent<MeshFilter>().sharedMesh = _mesh; _blades = go.AddComponent<MeshRenderer>(); _blades.sharedMaterial = _steel;
-            _hilt = Part("Grip", PrimitiveType.Cylinder, _hand, new Vector3(0.026f, 0.055f, 0.026f), _grip); GameObject guard = Part("Guard", PrimitiveType.Sphere, _hilt.transform, new Vector3(3.6f, 0.35f, 2.6f), _steel); guard.transform.localPosition = new Vector3(0f, 1.05f, 0f);
-            _belt = new GameObject("Urumi Belt"); _belt.transform.SetParent(_body.transform, false); _spine = animator.GetBoneTransform(HumanBodyBones.Neck); _belt.AddComponent<MeshFilter>(); _belt.AddComponent<MeshRenderer>().sharedMaterial = _steel; Show(false);
+            var animator = _body.GetComponent<Animator>(); _rig = new UrumiRig(animator, _body.transform); _hand = _rig.Hand; _hips = _rig.Hips; _spine = _rig.Neck; _look = new BladeLook(_steel, _sheen); _pose = UrumiForm.Stroke(0, 0f);
+            _hilt = Part("Grip", PrimitiveType.Cylinder, transform, new Vector3(0.026f, 0.055f, 0.026f), _grip); GameObject guard = Part("Guard", PrimitiveType.Sphere, _hilt.transform, new Vector3(2.6f, 0.22f, 1.6f), _steel); guard.transform.localPosition = new Vector3(0f, 1.05f, 0f);
+            _belt = new GameObject("Urumi Belt"); _belt.transform.SetParent(_body.transform, false); _belt.AddComponent<MeshFilter>(); _belt.AddComponent<MeshRenderer>().sharedMaterial = _steel; Show(false);
         }
 
         static GameObject Part(string name, PrimitiveType shape, Transform parent, Vector3 size, Material material) { GameObject g = GameObject.CreatePrimitive(shape); g.name = name; Destroy(g.GetComponent<Collider>()); g.transform.SetParent(parent, false); g.transform.localScale = size; g.GetComponent<MeshRenderer>().sharedMaterial = material; return g; }
@@ -87,16 +84,9 @@ namespace Idukki.Combat
             // Measured once, the first time he stands on his own feet.
             if (_fitted || _player.Current != PlayerSession.Mode.OnFoot || (_standing += Time.deltaTime) < 0.4f) return; float[] waist = Waist(); if (waist == null) return; _belt.GetComponent<MeshFilter>().sharedMesh = Coil(waist); _fitted = true;
         }
-        Transform _spine; bool _fitted; float _standing;
+        bool _fitted; float _standing;
 
-        void Show(bool drawn)
-        {
-            Drawn = drawn; _blades.enabled = drawn; _hilt.SetActive(drawn); _belt.SetActive(!drawn); Striking = -1; _next = 0; if (!drawn) return;
-            for (int b = 0; b < Blades; b++) for (int i = 0; i < Nodes; i++) _at[b, i] = _was[b, i] = Hilt() + Vector3.down * (Length * i / (Nodes - 1));
-        }
-
-        Vector3 Hilt() => _hilt.transform.position + Out() * 0.06f;
-        Vector3 Out() => _hilt.transform.up;
+        void Show(bool drawn) { Drawn = drawn; _look.Show(drawn); _hilt.SetActive(drawn); _belt.SetActive(!drawn); Striking = -1; _next = 0; _much = 0f; _begun = false; Turn = Lift = 0f; }
 
         /// <summary>Takes it from the waist, or puts it back.</summary>
         public void Draw(bool drawn) { if (drawn == Drawn) return; Show(drawn); EffectSounds.Play("Steel", _hand.position, 0.55f, 2f); }
@@ -104,51 +94,70 @@ namespace Idukki.Combat
         void Update()
         {
             bool free = _player && _player.Current == PlayerSession.Mode.OnFoot && !Core.GameState.MenuOpen && _walker.enabled && Time.timeScale > 0f;
-            if (!free || _walker.Now is Doing.Swimming or Doing.Climbing or Doing.Pushing) { if (Drawn && !(_player && _player.Current == PlayerSession.Mode.OnFoot)) Show(false); Striking = -1; return; }
+            if (!free || _walker.Now is Doing.Swimming or Doing.Climbing or Doing.Pushing) { if (Drawn && !(_player && _player.Current == PlayerSession.Mode.OnFoot)) Show(false); Striking = -1; Turn = Lift = 0f; return; }
             if (_controls.Weapon.WasPressedThisFrame()) Draw(!Drawn); if (!Drawn) return;
-            bool asked = _controls.Strike.WasPressedThisFrame(); _since += Time.deltaTime; if (_since > ChainWithin && Striking < 0) _next = 0;
-            if (Striking < 0) { if (asked) Begin(); return; }
-            _time += Time.deltaTime; Stroke s = Strokes[Striking]; if (asked && _time > s.Lasts * 0.3f) _again = true; if (_time >= s.From && _time <= s.To) Bite(s, Mathf.InverseLerp(s.From, s.To, _time)); if (_time < s.Lasts) return;
-            Striking = -1; _since = 0f; if (_again) Begin();
+            bool asked = _controls.Strike.WasPressedThisFrame(), down = _controls.Strike.IsPressed(); _held = down ? _held + Time.deltaTime : 0f; _since += Time.deltaTime; if (_since > ChainWithin && Striking < 0) _next = 0;
+            if (Striking < 0) { if (asked) Begin(_next); else return; }
+            _time += Time.deltaTime; if (Striking == Whirling) { if (!down) { Striking = -1; _next = 0; } else if (asked) { } return; }
+            float lasts = UrumiForm.Lasts[Striking]; if (asked && _time > lasts * 0.25f) _again = true; if (_time < lasts) return;
+            bool on = _held > HeldFor; Striking = -1; _since = 0f; Turn = 0f; if (_again) Begin(_next); else if (on) Begin(Whirling);
         }
 
-        void Begin() { Striking = _next; _next = (_next + 1) % Strokes.Length; _time = 0f; _again = false; _done.Clear(); EffectSounds.Play("Whoosh", _hand.position, Strokes[Striking].Beheads ? 1f : 0.8f, 3f, 0.12f); }
-
-        // The blades sweep from one side to the other: whoever they reach at that moment is cut, once a stroke, if nothing solid stands between.
-        void Bite(Stroke s, float swept)
-        {
-            Vector3 centre = _walker.transform.position + Vector3.up * 1.15f, ahead = _body.transform.forward; bool round = s.Arc >= 180f; float side = Striking == 1 ? -1f : 1f, edge = Mathf.Lerp(-s.Arc, s.Arc, swept) * side;
-            for (int i = Person.All.Count - 1; i >= 0; i--)
-            {
-                Person p = Person.All[i]; if (!p || p.IsChild || p.Dead || _done.Contains(p)) continue; Vector3 to = p.transform.position + Vector3.up * 1.15f - centre; float high = to.y; to.y = 0f; if (to.magnitude > Reach || Mathf.Abs(high) > 1.1f) continue;
-                float angle = Vector3.SignedAngle(ahead, to, Vector3.up); if (Mathf.Abs(angle) > s.Arc + 6f || (side > 0f ? angle > edge + 12f : angle < edge - 12f)) continue;
-                if (Physics.Raycast(centre, to.normalized, out RaycastHit wall, to.magnitude - 0.3f, ~0, QueryTriggerInteraction.Ignore) && !wall.collider.GetComponentInParent<Person>() && !wall.collider.transform.IsChildOf(_walker.transform)) continue;
-                _done.Add(p); Vector3 way = Vector3.Cross(Vector3.up, to.normalized) * side; bool dies = p.Struck(centre, way, s.Beheads); EffectSounds.Play("Cut", p.transform.position + Vector3.up * 1.2f, 1f, 3f, 0.1f); Cut?.Invoke(p, dies);
-            }
-        }
+        void Begin(int which) { Striking = which; _next = which == Whirling ? 0 : (which + 1) % 3; _time = 0f; _again = false; _from = _pose; _from.Turn = 0f; _cutAt.Clear(); }
 
         void LateUpdate()
         {
-            if (!_hand) return; if (!Drawn) { if (_belt.activeSelf) Fasten(); return; }
-            // The grip lies across the palm; the blades leave it past the thumb.
-            Transform thumb = _hand.childCount > 0 ? _hand.GetChild(0) : null; Vector3 along = (_hand.position - _hand.parent.position).normalized, across = Vector3.ProjectOnPlane(_body.transform.up, along); if (across.sqrMagnitude < 0.01f) across = _body.transform.forward; across = Vector3.Slerp(across.normalized, along, 0.45f).normalized;
-            _hilt.transform.position = _hand.position + along * 0.085f; _hilt.transform.rotation = Quaternion.FromToRotation(Vector3.up, across); Vector3 lossy = _hand.lossyScale; _hilt.transform.localScale = new Vector3(0.026f / lossy.x, 0.055f / lossy.y, 0.026f / lossy.z);
-            float dt = Mathf.Min(Time.deltaTime, 0.05f); if (dt <= 0f) return; int steps = Mathf.Clamp(Mathf.CeilToInt(dt / 0.008f), 1, 6); float h = dt / steps, link = Length / (Nodes - 1); Vector3 root = Hilt(), way = Out(), right = Vector3.Cross(way, _body.transform.forward).normalized; bool swings = Striking >= 0;
-            Vector3 middle = _walker.transform.position + Vector3.up * 1.1f; float ground = _walker.transform.position.y + 0.02f, spring = swings ? 0.10f : 0.0012f;        // stiff enough in a stroke to stand out, soft enough at rest to hang to the ground
-            for (int step = 0; step < steps; step++)
-                for (int b = 0; b < Blades; b++)
-                {
-                    Vector3 fan = (way + right * ((b - 1.5f) * 0.10f)).normalized; _at[b, 0] = root; _at[b, 1] = root + fan * link;
-                    for (int i = 2; i < Nodes; i++)
-                    {
-                        Vector3 p = _at[b, i], moved = (p - _was[b, i]) * (swings ? 0.992f : 0.95f); _was[b, i] = p; p += Vector3.ClampMagnitude(moved, 0.30f) + Vector3.down * (9.81f * h * h); if (swings) { Vector3 away = p - middle; away.y *= 0.3f; p += away.normalized * (140f * h * h); }        // a stroke throws them outwards
-                        Vector3 straight = _at[b, i - 1] + (_at[b, i - 1] - _at[b, i - 2]); p = Vector3.Lerp(p, straight, spring * (1f - 0.7f * i / Nodes)); p = _at[b, i - 1] + (p - _at[b, i - 1]).normalized * link; if (p.y < ground) p.y = ground; _at[b, i] = p;
-                    }
-                }
-            Vector3 eye = Camera.main ? Camera.main.transform.position : middle + Vector3.back;
-            for (int b = 0; b < Blades; b++) for (int i = 0; i < Nodes; i++)
-                { Vector3 dir = (_at[b, Mathf.Min(i + 1, Nodes - 1)] - _at[b, Mathf.Max(i - 1, 0)]).normalized, wide = Vector3.Cross(dir, eye - _at[b, i]).normalized * (Width * 0.5f * (i == Nodes - 1 ? 0.25f : 1f)); int o = (b * Nodes + i) * 2; _v[o] = _at[b, i] - wide; _v[o + 1] = _at[b, i] + wide; _n[o] = _n[o + 1] = Vector3.Cross(wide, dir).normalized; }
-            _mesh.vertices = _v; _mesh.normals = _n; _mesh.bounds = new Bounds(middle, Vector3.one * 6f);
+            if (!_hand) return; if (!Drawn) { if (_belt.activeSelf) Fasten(); return; } float dt = Mathf.Min(Time.deltaTime, 0.05f); if (dt <= 0f) return; bool acts = Striking >= 0;
+            if (acts) { UrumiForm.Pose p = Striking == Whirling ? UrumiForm.Whirl(_time * UrumiForm.Best.Rate) : UrumiForm.Stroke(Striking, _time); _pose = UrumiForm.Pose.Blend(_from, p, Mathf.SmoothStep(0f, 1f, _time / 0.12f)); } else _pose.Lift = 0f;
+            Turn = acts ? _pose.Turn : 0f; Lift = acts ? _pose.Lift : 0f; _much = Mathf.MoveTowards(_much, acts ? 1f : 0f, dt / (acts ? 0.10f : 0.45f));
+            SteelRibbon.Grip grip = _rig.Pose(_pose, Mathf.SmoothStep(0f, 1f, _much), dt); if (!_begun) { _blade.Posts.Clear(); _rig.Own(_blade.Posts); for (int i = 0; i < SteelRibbon.Nodes; i++) _blade.Ground[i] = _walker.transform.position.y; _blade.Begin(grip); _begun = true; }
+            _hilt.transform.SetPositionAndRotation(grip.At - grip.Way * 0.06f, Quaternion.LookRotation(grip.Edge, grip.Way));
+            _blade.Posts.Clear(); _rig.Own(_blade.Posts); People(acts); Floor(); for (int i = 0; i < SteelRibbon.Nodes; i++) _before[i] = _blade.At[i];
+            _blade.Move(grip, dt, before => _look.Remember(_blade, Time.time, before)); foreach (SteelRibbon.Hit hit in _blade.Hits) Bite(_near[hit.Man], hit); Clash(); Sing();
+            Camera eye = Camera.main; Light sun = RenderSettings.sun; Color light = sun ? Color.Lerp(RenderSettings.ambientLight, sun.color, 0.6f) * Mathf.Clamp(sun.intensity, 0.15f, 1f) : Color.gray; _look.Draw(_blade, eye ? eye.transform.position : transform.position, light);
         }
+
+        // Everybody within reach is something the blade meets. A child it only slides off, whatever happens.
+        void People(bool acts)
+        {
+            _near.Clear(); Vector3 me = _walker.transform.position; foreach (Person p in Person.All)
+            {
+                if (!p || p.Dead || (p.transform.position - me).sqrMagnitude > 3.2f * 3.2f) continue; Vector3 at = p.transform.position; if (!_stood.TryGetValue(p, out Vector3 was) || (was - at).sqrMagnitude > 1f) was = at; _stood[p] = at; bool cuts = acts && !p.IsChild && !(_cutAt.TryGetValue(p, out float when) && (Striking != Whirling || Time.time - when < 0.5f)) && !Behind(p); float tall = p.IsChild ? 1.15f : 1.6f; Vector3 low = Vector3.up * 0.25f, high = Vector3.up * tall;
+                if (!cuts && _cutAt.ContainsKey(p)) continue; _near.Add(p); _blade.Posts.Add(new SteelRibbon.Post { A = at + low, B = at + high, A0 = was + low, B0 = was + high, Radius = 0.21f, Man = cuts ? _near.Count - 1 : -1 });
+            }
+            if (_stood.Count > 40) _stood.Clear();
+        }
+
+        // Nobody is cut through a wall.
+        bool Behind(Person p) { Vector3 centre = _walker.transform.position + Vector3.up * 1.15f, to = p.transform.position + Vector3.up * 1.15f - centre; return to.magnitude > 0.5f && Physics.Raycast(centre, to.normalized, out RaycastHit wall, to.magnitude - 0.3f, ~0, QueryTriggerInteraction.Ignore) && !wall.collider.GetComponentInParent<Person>() && !wall.collider.transform.IsChildOf(_walker.transform); }
+
+        void Bite(Person p, SteelRibbon.Hit hit)
+        {
+            if (!p || p.Dead || p.IsChild) return; _cutAt[p] = Time.time; bool heads = Striking == 2; Vector3 way = hit.Velocity; way.y *= 0.3f; bool dies = p.Struck(_walker.transform.position + Vector3.up * 1.15f, way.normalized, heads); EffectSounds.Play("Cut", hit.At, 1f, 3f, 0.1f); Cut?.Invoke(p, dies);
+        }
+
+        // The ground under the blade, felt at every fourth node and even between.
+        void Floor()
+        {
+            float feet = _walker.transform.position.y; for (int i = 0; i < SteelRibbon.Nodes; i += 4 - (i == 24 ? 1 : 0)) { _blade.Ground[i] = Height(_blade.At[i], feet); if (i == SteelRibbon.Nodes - 1) break; }
+            for (int i = 0; i < SteelRibbon.Nodes; i++) { int a = i / 4 * 4, b = Mathf.Min(a + 4, SteelRibbon.Nodes - 1); if (i != a && i != b) _blade.Ground[i] = Mathf.Lerp(_blade.Ground[a], _blade.Ground[b], (i - a) / (float)(b - a)); }
+        }
+        float Height(Vector3 p, float feet)
+        {
+            var from = new Vector3(p.x, Mathf.Max(p.y, feet) + 0.35f, p.z); int n = Physics.RaycastNonAlloc(from, Vector3.down, Under, 3f, ~0, QueryTriggerInteraction.Ignore); float best = float.MinValue; for (int i = 0; i < n; i++) if (!(Under[i].collider is CharacterController) && !Under[i].collider.GetComponentInParent<Person>() && Under[i].point.y > best) best = Under[i].point.y; return best > float.MinValue ? best : feet - 3f;
+        }
+
+        // Walls, vehicles, trees: what a node would pass through stops it, and steel rings on it.
+        void Clash()
+        {
+            if (Striking < 0 && _blade.TipSpeed < 1.5f) return; for (int i = 4; i < SteelRibbon.Nodes; i += 2)
+            {
+                Vector3 go = _blade.At[i] - _before[i]; float far = go.magnitude; if (far < 0.004f || !Physics.Raycast(_before[i], go / far, out RaycastHit hit, far, ~0, QueryTriggerInteraction.Ignore) || hit.collider is CharacterController || hit.collider.GetComponentInParent<Person>() || hit.collider.transform.IsChildOf(_walker.transform)) continue;
+                float speed = _blade.Velocity[i].magnitude; _blade.Strike(i, hit.point + hit.normal * 0.006f, hit.normal); if (speed > ClashFrom && Time.time - _clashed > 0.15f) { _clashed = Time.time; EffectSounds.Play("Steel", hit.point, Mathf.InverseLerp(ClashFrom, 30f, speed) * 0.7f + 0.2f, 3f, 0.12f); }
+            }
+        }
+
+        // The blade is heard when it goes fastest: once a stroke, once a turn of the whirl.
+        void Sing() { float tip = _blade.TipSpeed; if (tip > 11f && tip < _tipBefore && Time.time - _sang > 0.24f) { _sang = Time.time; EffectSounds.Play("Whoosh", _blade.At[SteelRibbon.Nodes - 1], Mathf.InverseLerp(6f, 32f, tip), 3f, 0.14f); } _tipBefore = tip; }
     }
 }

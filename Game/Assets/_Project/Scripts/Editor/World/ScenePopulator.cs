@@ -163,7 +163,7 @@ namespace Idukki.Editor.World
             var body = person.AddComponent<PlayerBody>(); body.Configure(session, session.GetComponent<PlayerWalker>(), camera.GetComponent<FollowCamera>(), camera.GetComponent<OnFootCamera>(), gait.Walk, gait.Run);
             Material steel = MaterialLibrary.Plain("M_Urumi_Steel", new Color(0.72f, 0.74f, 0.76f), 0.86f, 1f), grip = MaterialLibrary.Plain("M_Urumi_Grip", new Color(0.30f, 0.11f, 0.05f), 0.35f), flesh = MaterialLibrary.Plain("M_Gore_Flesh", new Color(0.30f, 0.015f, 0.015f), 0.80f); steel.SetFloat("_Cull", 0f);
             Material stain = MaterialLibrary.Character("M_Gore_Stain", MaterialLibrary.Load<Texture2D>("Assets/_Project/Art/Effects/T_FX_BloodStain.png"), null, 0.85f, true);
-            session.gameObject.AddComponent<Idukki.Combat.Urumi>().Configure(session, session.GetComponent<PlayerWalker>(), body, steel, grip, VehicleEffects.Blood(Gen), stain, flesh);
+            session.gameObject.AddComponent<Idukki.Combat.Urumi>().Configure(session, session.GetComponent<PlayerWalker>(), body, steel, grip, MaterialLibrary.Save(VehicleEffects.Sheen(), "M_Urumi_Sheen"), VehicleEffects.Blood(Gen), stain, flesh);
         }
 
         static void CreateScreens(WorldPlan plan, PlayerSession session, Texture2D map)

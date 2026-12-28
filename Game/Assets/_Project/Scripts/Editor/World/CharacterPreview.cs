@@ -71,7 +71,7 @@ namespace Idukki.Editor.World
             sheet.Apply(); Directory.CreateDirectory("Builds/Previews"); File.WriteAllBytes("Builds/Previews/person_clips.png", sheet.EncodeToPNG()); Debug.Log("IDUKKI_PERSON clips " + order);
         }
 
-        static void Stage(out GameObject person, out Camera eye)
+        internal static void Stage(out GameObject person, out Camera eye)
         {
             UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene);
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Generated/Characters/PF_Character_Human_A.prefab"); person = (GameObject)Object.Instantiate(prefab);
@@ -100,7 +100,7 @@ namespace Idukki.Editor.World
         }
 
         // The skin is worked out once per drawn frame, and all these pictures are taken within one, so each pose is baked into plain meshes.
-        static GameObject Freeze(GameObject person)
+        internal static GameObject Freeze(GameObject person)
         {
             var frozen = new GameObject("Frozen");
             foreach (SkinnedMeshRenderer skin in person.GetComponentsInChildren<SkinnedMeshRenderer>())
