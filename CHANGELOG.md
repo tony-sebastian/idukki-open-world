@@ -232,6 +232,7 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
   Unity Personal with the account's sign-in (secrets `UNITY_EMAIL`, `UNITY_PASSWORD`); no licence file is needed.
 
 ### Fixed
+- A vehicle the player had driven was brought a second time by its square of the world whenever that square was loaded again: two autos stood inside each other at the stand. A vehicle he has taken is now left out when its square comes back.
 - Tarmac turned to streaks at junctions far from Perinjamkutty: texture coordinates are no longer stored at half precision.
 - Auto drivers wear khaki.
 - Steps on tarmac sounded like concrete in every square of the world but one.

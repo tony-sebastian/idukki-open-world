@@ -22,6 +22,8 @@ namespace Idukki.World
         public static WorldStreamer Instance { get; private set; }
         /// <summary>True when the ground under the player is there.</summary>
         public bool Ready { get; private set; }
+        /// <summary>The square he is in is there, and none is on its way in or out.</summary>
+        public bool Settled => Ready && _busy == null;
         public Vector2 Corner => _corner; public float Size => _size; public Vector2 Extent => new Vector2(_across * _size, _along * _size);
         /// <summary>Further squares to load than graphics alone would; tests set 0 to have only what is under the player.</summary>
         public float? ReachOverride { get; set; }
@@ -45,9 +47,26 @@ namespace Idukki.World
             Hold(true);
         }
 
+        // A vehicle he has driven is moved out of its square and stays in the world for good (PlayerSession.Take). The square's file still holds it, so each time the
+        // square came back it brought the same vehicle again: a second auto standing inside the first. Every vehicle of a square is therefore known by its place
+        // in the square's file, and one that was taken is left out when the square is loaded again.
+        readonly Dictionary<Vehicles.VehicleController, string> _from = new Dictionary<Vehicles.VehicleController, string>(); readonly HashSet<string> _taken = new HashSet<string>(); readonly List<Vehicles.VehicleController> _dead = new List<Vehicles.VehicleController>();
+
+        void Arrived(Scene square)
+        {
+            if (!square.IsValid() || !square.isLoaded) return; foreach (var v in _from.Keys) if (!v) _dead.Add(v); foreach (var v in _dead) _from.Remove(v); _dead.Clear(); int n = 0;
+            foreach (GameObject root in square.GetRootGameObjects()) foreach (var v in root.GetComponentsInChildren<Vehicles.VehicleController>(true))
+            {
+                string key = square.name + "/" + n++; if (_taken.Contains(key)) { v.gameObject.SetActive(false); Destroy(v.gameObject); } else _from[v] = key;
+            }
+        }
+
+        /// <summary>Tell the world that this vehicle now goes where the player goes: its square will not bring it again.</summary>
+        public void Took(Vehicles.VehicleController vehicle) { if (vehicle && _from.TryGetValue(vehicle, out string key)) { _taken.Add(key); _from.Remove(vehicle); } }
+
         void OnDestroy() { if (Instance == this) Instance = null; if (_holding) Time.timeScale = 1f; }
 
-        void Note(string scene) { string[] p = scene.Split('_'); if (p.Length == 3 && p[0] == "Tile" && int.TryParse(p[1], out int x) && int.TryParse(p[2], out int z) && Index(x, z) is >= 0 and var i) { _here.Add(i); Stand(i, false); } }
+        void Note(string scene) { string[] p = scene.Split('_'); if (p.Length == 3 && p[0] == "Tile" && int.TryParse(p[1], out int x) && int.TryParse(p[2], out int z) && Index(x, z) is >= 0 and var i) { _here.Add(i); Stand(i, false); Arrived(SceneManager.GetSceneByName(scene)); } }
         public void ShowStandIn(int x, int z, bool shown) { int i = Index(x, z); if (i >= 0) Stand(i, shown); }
         void Stand(int i, bool shown) { if (i < _farAway.Length && _farAway[i]) _farAway[i].SetActive(shown); }
 
@@ -60,7 +79,7 @@ namespace Idukki.World
             if (_busy != null)
             {
                 if (!_busy.isDone) return;
-                if (_coming) { _here.Add(_busyWith); Stand(_busyWith, false); Terrain.SetConnectivityDirty(); } else Resources.UnloadUnusedAssets(); _busy = null;
+                if (_coming) { _here.Add(_busyWith); Stand(_busyWith, false); Terrain.SetConnectivityDirty(); Arrived(SceneManager.GetSceneByName(SceneOf(_busyWith % _across, _busyWith / _across))); } else Resources.UnloadUnusedAssets(); _busy = null;
             }
             // The nearest square that is wanted and not here, or else one that is no longer wanted: one thing at a time.
             float reach = ReachOverride ?? Reach[Rendering.QualityLevels.Instance ? (int)Rendering.QualityLevels.Instance.Current : 1], nearest = reach; int next = -1, gone = -1; float furthest = reach + Keep;

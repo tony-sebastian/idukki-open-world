@@ -233,6 +233,13 @@ comparing `Builds/Previews` before and after (they must match) and by a `-idukki
 - Several squares are loaded at once: never look up "the" object of a kind (`GameObject.Find("Roads")`, `FindFirstObjectByType<RoadSamples>`): there is one per square and which comes first changes.
 - A whole build needs about 12 GB of free disk: check `df -h /` before `shots.sh`.
 - The editor keeps texture coordinates at full precision, a build may not: look at in-game pictures of a place far from the start (`place_nedumkandam.png`), not only at previews.
+- Play tests share one running world, and squares come and go as a test moves the player. So: (1) never keep a person, vehicle or anything else that lives in a square
+  across a move to another place; look it up again once the player is back and `Settled()` has returned. (2) Never take "the first" of `Person.All` or
+  `VehicleController.All`: their order is the order squares were loaded in, which the test before decides; take the nearest to a known place. (3) `Prepare` waits for
+  `WorldStreamer.Settled` before every test. (4) The local import has 10 squares and GitHub 120, so a test that passes here can still meet other squares there: when a
+  play test fails only on GitHub, read `test-results-play.xml` and the scene loads in `tests-play.log` from the `build-logs` artifact before changing anything.
+- A vehicle the player drives is moved into the main scene (`PlayerSession.Take`) and its square must not bring it again: `WorldStreamer.Took` / `Arrived` know each
+  vehicle by its place in the square's file. Anything else that can leave its square for good needs the same.
 - In play tests nothing is drawn by the game's camera, so people are not posed unless their Animator is set to AlwaysAnimate.
 - One heavy process at a time: Unity beside the running player runs out of memory (8 GB) and one of them is killed.
 - New recordings: `docs/ATTRIBUTION.md` first, then `python3 Tools/dev/make_credits.py`.

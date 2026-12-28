@@ -68,7 +68,9 @@ namespace Idukki.Tests.Play
                 // Every test starts the same way: in the jeep at the start, with the auto back where it was parked.
                 _vehicle.GetComponent<VehicleDamage>().Repair(); _player.GetInto(_vehicle); _health.Restore();
                 if (_auto) _auto.Teleport(_autoPosition + Vector3.up * 0.05f, _autoRotation);
-                _vehicle.Teleport(_startPosition + Vector3.up * 0.15f, _startRotation); yield return Seconds(1.5f);
+                _vehicle.Teleport(_startPosition + Vector3.up * 0.15f, _startRotation);
+                // A test far away may have ended while this square was on its way out; people and the auto would vanish in the middle of the next one. So wait until the squares have come to rest.
+                yield return Settled(); _vehicle.Teleport(_startPosition + Vector3.up * 0.15f, _startRotation); yield return Seconds(1.5f);
                 if (!_auto) { _auto = VehicleController.All.FirstOrDefault(v => v && v != _jeep && v.name.Contains("start")); if (_auto) { _auto.Teleport(_autoPosition + Vector3.up * 0.05f, _autoRotation); yield return Seconds(0.5f); } }          // a test far away had its square unloaded: it is back, with another auto
             }
         }
@@ -93,6 +95,12 @@ namespace Idukki.Tests.Play
         {
             int before = _inputUpdates; yield return null; if (_inputUpdates == before) InputSystem.Update();
             while (Idukki.World.WorldStreamer.Instance && !Idukki.World.WorldStreamer.Instance.Ready) yield return null;            // the world waits for the square he was put in, and so do the tests
+        }
+        /// <summary>Waits until every square wanted where he now is has come and every other has gone.</summary>
+        static IEnumerator Settled()
+        {
+            var world = Idukki.World.WorldStreamer.Instance; float until = Time.realtimeSinceStartup + 120f; for (int quiet = 0; quiet < 10 && Time.realtimeSinceStartup < until;) { yield return Frame(); quiet = world.Settled ? quiet + 1 : 0; }
+            Assert.IsTrue(world.Settled, "the squares of the world round him have come to rest");
         }
         static IEnumerator Seconds(float seconds) { for (int i = 0; i < Mathf.CeilToInt(seconds * FramesPerSecond); i++) yield return Frame(); }
         IEnumerator Tap(Key key) { Hold(key); yield return Frame(); yield return Frame(); Hold(); yield return Frame(); yield return Frame(); }
@@ -232,17 +240,37 @@ namespace Idukki.Tests.Play
             Hold(Key.W); yield return Seconds(4f); Assert.Greater(_vehicle.SpeedKmh, 15f, "driving again");
         }
 
+        /// <summary>
+        /// A vehicle he has driven goes with him out of its square of the world. When that square is loaded again it must not bring the same vehicle a second time
+        /// (two autos stood inside each other at the start, and on GitHub both blew up and were gone).
+        /// </summary>
+        [UnityTest, Timeout(600000)] public IEnumerator AVehicleHeHasTakenIsThereOnlyOnceWhenHeComesBack()
+        {
+            Assert.IsNotNull(_auto, "an auto near the start"); string name = _auto.name; int Count() => VehicleController.All.Count(v => v && v.name == name); Assert.AreEqual(1, Count());
+            _player.GetInto(_auto); yield return Seconds(0.5f); _player.GetInto(_jeep); yield return Seconds(0.5f); var world = Idukki.World.WorldStreamer.Instance;
+            // Far enough for the start's square to go: the nearest named place more than three kilometres off that has a square.
+            var far = Object.FindObjectsByType<Idukki.World.WorldPlace>(FindObjectsSortMode.None).Where(w => world.Exists(w.transform.position) && Vector3.Distance(w.transform.position, _startPosition) > 3000f).OrderBy(w => Vector3.Distance(w.transform.position, _startPosition)).FirstOrDefault(); Assert.IsNotNull(far, "a place far away");
+            // He hangs high over it, held still: what stands at that place (a house, a lake) is nothing to this test.
+            Vector3 there = far.transform.position; Rigidbody body = _jeep.GetComponent<Rigidbody>(); _jeep.Teleport(there + Vector3.up * 400f, Quaternion.identity); yield return Frame(); body.isKinematic = true;
+            for (int i = 0; i < 6000 && world.IsLoaded(_startPosition); i++) yield return Frame(); Assert.IsFalse(world.IsLoaded(_startPosition), "the start's square has gone"); yield return Settled();
+            body.isKinematic = false; _jeep.Teleport(_startPosition + Vector3.up * 0.15f, _startRotation); yield return Settled(); yield return Seconds(1f);
+            Assert.IsTrue(_auto, "the auto he drove is still there"); Assert.AreEqual(1, Count(), $"and it is the only {name}");
+        }
+
         [UnityTest] public IEnumerator PeopleWalkTurnToThePlayerAndAnswerWhenSpokenTo()
         {
             Idukki.People.Person walker = null, driver = null;
-            foreach (Idukki.People.Person p in Idukki.People.Person.All) { if (p.Walks && !walker) walker = p; if (p.Is == Idukki.People.Person.Role.AutoDriver && p.name.Contains("start")) driver = p; }
-            Assert.IsNotNull(walker, "somebody walking"); Assert.IsNotNull(driver, "the driver of the auto near the start");
+            // The walker nearest the start. He may still be in another square of the world, and going to him can send the start's square away with everybody in it:
+            // so the driver by the start is looked for only once the player is back there. (Taking "the first walker" and the driver together broke as soon as another test changed the order the squares were loaded in.)
+            foreach (Idukki.People.Person p in Idukki.People.Person.All) if (p.Walks && (!walker || (p.transform.position - _startPosition).sqrMagnitude < (walker.transform.position - _startPosition).sqrMagnitude)) walker = p;
+            Assert.IsNotNull(walker, "somebody walking");
             // The walker is far away and not drawn; go and stand where he can be seen, then watch him cover ground.
             yield return Tap(Key.F); Assert.AreEqual(PlayerSession.Mode.OnFoot, _player.Current); var feet = _player.GetComponent<PlayerWalker>(); var talk = _player.GetComponent<Idukki.People.Talk>();
             feet.Teleport(walker.transform.position + walker.transform.right * 9f + Vector3.up * 0.3f, 0f); yield return Seconds(1f); Vector3 was = walker.transform.position;
             yield return Seconds(7f); float covered = Vector3.Distance(was, walker.transform.position);
             Assert.That(covered, Is.InRange(3f, 12f), "he walks his beat at a walking pace"); Assert.IsFalse(walker.Attending, "and takes no notice of somebody nine metres off");
             // Walk up to the auto driver: he turns, the HUD offers to talk, and he answers.
+            feet.Teleport(_startPosition + Vector3.up * 0.3f, 0f); yield return Settled(); foreach (Idukki.People.Person p in Idukki.People.Person.All) if (p.Is == Idukki.People.Person.Role.AutoDriver && p.name.Contains("start")) driver = p; Assert.IsNotNull(driver, "the driver of the auto near the start");
             Vector3 front = driver.transform.position - driver.transform.right * 1.6f;        // ahead of the auto, not inside it
             feet.Teleport(front + Vector3.up * 0.1f, Quaternion.LookRotation(driver.transform.position - front).eulerAngles.y);
             yield return Seconds(2f); Assert.IsTrue(driver.Attending, "he notices the player");
