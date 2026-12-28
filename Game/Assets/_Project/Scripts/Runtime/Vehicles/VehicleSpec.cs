@@ -84,12 +84,17 @@ namespace Idukki.Vehicles
         /// comes in between the two grades and is not there on the level or downhill.
         /// </summary>
         public const float ClimbTorque = 1.30f, ClimbSpeed = 1.20f, SteepFrom = 0.05f, SteepFully = 0.09f;
+        /// <summary>However steep, at full throttle no vehicle is slower than this (the owner's wish): below it the pull is always enough to go on gaining speed.</summary>
+        public const float LeastClimbKmh = 40f; const float GainsAtLeast = 1.1f;
+
+        /// <summary>The least pull at the tyres on a slope, in newtons: enough to hold the hill and gather speed up to <see cref="LeastClimbKmh"/>, gone just above it.</summary>
+        public float LeastPull(float metresPerSecond, float hill) => Steep(hill) * (hill + Resistance(metresPerSecond) + GainsAtLeast * MassKg) * (1f - Mathf.InverseLerp(LeastClimbKmh + 0.5f, LeastClimbKmh + 5f, metresPerSecond * 3.6f));
 
         /// <summary>How much of that help there is, 0 to 1, for the force a slope pulls back with.</summary>
         public float Steep(float hill) => Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(SteepFrom, SteepFully, hill / (MassKg * 9.81f)));
 
         /// <summary>Total force at the tyres at full throttle on a slope.</summary>
-        public float DriveForce(float metresPerSecond, int gear, float hill) { float steep = Steep(hill); return DriveForce(metresPerSecond / Mathf.Lerp(1f, ClimbSpeed, steep), gear) * Mathf.Lerp(1f, ClimbTorque, steep); }
+        public float DriveForce(float metresPerSecond, int gear, float hill) { float steep = Steep(hill); return Mathf.Max(LeastPull(metresPerSecond, hill), DriveForce(metresPerSecond / Mathf.Lerp(1f, ClimbSpeed, steep), gear) * Mathf.Lerp(1f, ClimbTorque, steep)); }
 
         /// <summary>Air drag plus rolling resistance on a level road, in newtons.</summary>
         public float Resistance(float metresPerSecond) => 0.5f * 1.2f * DragArea * metresPerSecond * metresPerSecond + RollingResistance * MassKg * 9.81f;
@@ -100,14 +105,14 @@ namespace Idukki.Vehicles
         /// labouring once the speed lost during the change is gone, so on a climb the vehicle stays in first at full song instead of
         /// swapping between first and second.
         /// </summary>
-        public int NextGear(float metresPerSecond, int gear, float hill = 0f)
+        public int NextGear(float metresPerSecond, int gear, float hill = 0f, bool helped = true)
         {
-            metresPerSecond /= Mathf.Lerp(1f, ClimbSpeed, Steep(hill));          // geared a little longer on a steep climb: the same gear as without the help, only faster
+            float road = metresPerSecond; metresPerSecond /= Mathf.Lerp(1f, ClimbSpeed, Steep(hill));          // geared a little longer on a steep climb: the same gear as without the help, only faster
             float rpm = RpmAt(metresPerSecond, gear), load = Resistance(metresPerSecond) + Mathf.Max(0f, hill);
             if (rpm > ShiftUpRpm && gear < GearRatios.Length - 1)
             {
                 bool climbing = hill > 0.03f * MassKg * 9.81f; float after = Mathf.Max(0f, metresPerSecond - load / MassKg * ShiftSeconds);
-                if (DriveForce(after, gear + 1) > load * (climbing ? 1.15f : 0.6f) && RpmAt(after, gear + 1) > ShiftDownRpm * (climbing ? 1.12f : 1.02f)) return gear + 1;
+                if (Mathf.Max(DriveForce(after, gear + 1), helped ? LeastPull(road, hill) : 0f) > load * (climbing ? 1.15f : 0.6f) && RpmAt(after, gear + 1) > ShiftDownRpm * (climbing ? 1.12f : 1.02f)) return gear + 1;
             }
             if (rpm < ShiftDownRpm && gear > 0) return gear - 1;
             return gear;
@@ -129,7 +134,7 @@ namespace Idukki.Vehicles
             const float dt = 0.02f; float v = 0f, pause = 0f, hill = Mathf.Sin(Mathf.Atan(grade)) * MassKg * 9.81f, longer = helped ? Mathf.Lerp(1f, ClimbSpeed, Steep(hill)) : 1f; int gear = 0, changes = 0;
             for (float t = 0f; t < seconds; t += dt)
             {
-                int next = NextGear(helped ? v : v * Mathf.Lerp(1f, ClimbSpeed, Steep(hill)), gear, hill); if (next != gear) { gear = next; pause = ShiftSeconds; changes++; }
+                int next = NextGear(helped ? v : v * Mathf.Lerp(1f, ClimbSpeed, Steep(hill)), gear, hill, helped); if (next != gear) { gear = next; pause = ShiftSeconds; changes++; }
                 float force = pause > 0f ? 0f : (helped ? DriveForce(v, gear, hill) : DriveForce(v, gear)) * (gear == 0 ? Crawl(v / longer, hill) : 1f); pause -= dt;
                 v = Mathf.Max(0f, v + (force - Resistance(v) - hill) / MassKg * dt);
             }

@@ -135,6 +135,7 @@ namespace Idukki.Vehicles
             float slipping = Gear == -1 || index == 0 ? Mathf.Lerp(Spec.IdleRpm, Spec.LaunchRpm, pedal) : Spec.IdleRpm;
             EngineRpm = Mathf.Lerp(EngineRpm, Mathf.Max(slipping, Mathf.Abs(forward) / longer / Spec.TyreRadius * ratio * 60f / (2f * Mathf.PI)), 1f - Mathf.Exp(-12f * dt));
             float wheelTorque = Spec.TorqueAt(EngineRpm) * PowerLeft * pedal * ratio * stronger * Spec.DrivelineEfficiency / _driven.Length * (Gear == -1 ? -1f : 1f);
+            if (ClimbHelp > 0f && pedal > 0f && EngineRunning) { float least = Spec.LeastPull(Mathf.Max(0f, Gear == -1 ? -forward : forward), Gear == -1 ? pull : _hill) * Spec.TyreRadius * PowerLeft * pedal / _driven.Length; if (Mathf.Abs(wheelTorque) < least) wheelTorque = least * (Gear == -1 ? -1f : 1f); }
             // With the pedal up the engine holds the vehicle back, more in the low gears: this is what makes hill descents safe.
             float engineBrake = pedal > 0.02f || _shiftTimer > 0f ? 0f : Spec.EngineBrakingNm * Mathf.InverseLerp(Spec.IdleRpm, Spec.GovernedRpm, EngineRpm) * ratio / _driven.Length;
             float brake = _input.Handbrake ? _brakeTorque : againstMotion ? _brakeTorque * 0.7f : engineBrake + (Mathf.Abs(throttle) < 0.05f ? 60f : 0f);
