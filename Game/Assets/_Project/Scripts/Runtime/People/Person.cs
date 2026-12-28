@@ -43,7 +43,7 @@ namespace Idukki.People
             if (_child || Dead) return Dead; _wounds++; Vector3 chest = transform.position + Vector3.up * 1.25f; bool gore = Core.GameSettings.Gore; _awayFrom = from;
             foreach (Person other in Everyone.ToArray()) if (other != this && (other.transform.position - transform.position).sqrMagnitude < 30f * 30f) other.Frighten(from);
             if (_wounds < 2 && !beheads) { if (gore) Combat.Gore.Spray(chest, way, 0.45f); _animator.CrossFadeInFixedTime("Struck", 0.06f, 0); _fear = 14f; _reeling = 0.35f; Audio.EffectSounds.Play(_woman ? "Hurt_Woman" : "Hurt_Man", chest, 1f, 5f); return false; }
-            Dead = true; Attending = false; if (_own) _own.enabled = false; _animator.speed = 1f; _animator.cullingMode = AnimatorCullingMode.AlwaysAnimate; _animator.CrossFadeInFixedTime("Death", 0.1f, 0); var feet = GetComponent<FootPlacement>(); if (feet) feet.enabled = false; Everyone.Remove(this);
+            Dead = true; Attending = false; _animator.enabled = true; if (_own) _own.enabled = false; _animator.speed = 1f; _animator.cullingMode = AnimatorCullingMode.AlwaysAnimate; _animator.CrossFadeInFixedTime("Death", 0.1f, 0); var feet = GetComponent<FootPlacement>(); if (feet) feet.enabled = false; Everyone.Remove(this);
             if (beheads && gore) { Combat.Gore.Behead(_animator, way); Transform neck = _animator.GetBoneTransform(HumanBodyBones.Neck); Combat.Gore.Spray(neck ? neck.position : chest, Vector3.up * 2f + way, 1f, neck); } else { if (gore) Combat.Gore.Spray(chest, way, 0.9f); Audio.EffectSounds.Play(_woman ? "Hurt_Woman" : "Hurt_Man", chest, 1f, 5f); }
             _fallen = 1.35f; return true;
         }
@@ -90,7 +90,10 @@ namespace Idukki.People
 
         public void Configure(Role role, int voice, bool walks, Vector3 beatEnd, float walkClipSpeed) { _role = role; _voice = voice; _walks = walks; _beatEnd = beatEnd; _walkClipSpeed = walkClipSpeed; }
 
-        void Awake() { _animator = GetComponent<Animator>(); _renderers = GetComponentsInChildren<Renderer>(); _own = GetComponent<Collider>(); }
+        /// <summary>How far off he is still drawn: someone inside a shop is not seen from the end of the street.</summary>
+        public void SetSeenWithin(float metres) => _drawnWithin = metres;
+
+        void Awake() { _animator = GetComponent<Animator>(); _renderers = GetComponentsInChildren<Renderer>(); _own = GetComponent<Collider>(); _feet = GetComponent<FootPlacement>(); }
         /// <summary>His beat has been moved with the square of the world he lives in (the importer).</summary>
         public void MoveBeat(Vector3 by) => _beatEnd += by;
         void OnEnable() => Everyone.Add(this);
@@ -117,8 +120,19 @@ namespace Idukki.People
             if (Dead) { if (_fallen > 0f && (_fallen -= dt) <= 0f) { Audio.EffectSounds.Play("Body_Fall", transform.position, 0.9f, 3f); if (Core.GameSettings.Gore) for (int i = 0; i < 3; i++) Combat.Gore.Stain(transform.position + Vector3.up + Random.insideUnitSphere * 0.4f, 0.9f); } return; }
             if (_seated) return;
             if (_leaving && (_gone += dt) > 12f && eye && (eye.transform.position - transform.position).sqrMagnitude > 45f * 45f) { Destroy(gameObject); return; }
-            if (shown != _shown) { _shown = shown; _animator.enabled = shown; foreach (Renderer r in _renderers) r.enabled = shown; }
-            if (!shown) return;
+            // The further off, the less often he thinks and moves: every frame near by, every second frame from 35 m, every fourth from 65 m; his feet feel the ground to 30 m, his shadow is cast to 50 m.
+            float away = eye ? Vector3.Distance(eye.transform.position, transform.position) : 0f; int every = away < 35f || _reeling > 0f ? 1 : away < 65f ? 2 : 4; bool own = shown && every == 1, near = away < 50f;
+            if (shown != _shown) { _shown = shown; foreach (Renderer r in _renderers) r.enabled = shown; } if (_animator.enabled != own) _animator.enabled = own; if (!shown) return;
+            if (near != _near) { _near = near; foreach (Renderer r in _renderers) r.shadowCastingMode = near ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off; } if (_feet) _feet.Planted = away < 30f;
+            if (every > 1) { _owed += dt; if ((Time.frameCount + _voice) % every != 0) return; dt = _owed; _owed = 0f; Live(dt); _animator.Update(dt); return; }
+            _owed = 0f; Live(dt);
+        }
+
+        /// <summary>How long he has waited for his turn: people far off do not think every frame.</summary>
+        float _owed; bool _near = true; FootPlacement _feet;
+
+        void Live(float dt)
+        {
 
             PlayerSession player = PlayerSession.Instance; Vector3 toPlayer = player ? player.transform.position - transform.position : Vector3.zero; toPlayer.y = 0f;
             Attending = player && player.Current == PlayerSession.Mode.OnFoot && toPlayer.sqrMagnitude < _noticesWithin * _noticesWithin;

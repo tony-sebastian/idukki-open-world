@@ -27,6 +27,7 @@ macro.update(gender=1.0, age=0.56, muscle=0.60, weight=0.54, height=0.44, propor
 macro["race"] = {"asian": 0.34, "caucasian": 0.40, "african": 0.26}
 body = HumanService.create_human(mask_helpers=True, detailed_helpers=False, extra_vertex_groups=True, feet_on_ground=False, scale=0.1, macro_detail_dict=macro)
 body.name = "Body"
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import face_keys; face_keys.remember(body)          # while the points still have MakeHuman's numbers
 # Build, on top of the averages above. Without these the base mesh has sloping shoulders and a seat that stands out, and clothed it does
 # not read as a man from the side or behind. Judge with CharacterPreview.Round in Unity.
 BUILD = {"torso/torso-vshape-incr": 0.32, "torso/measure-shoulder-dist-incr": 0.22, "torso/torso-muscle-pectoral-incr": 0.3, "torso/torso-muscle-dorsi-incr": 0.2, "neck/neck-scale-horiz-incr": 0.35,
@@ -175,6 +176,7 @@ bpy.context.view_layer.objects.active = rig
 # like that, Unity binds the skin a hip's height away from its bones and animation tears it apart.
 bpy.context.view_layer.update()
 rig.location.z -= min((o.matrix_world @ v.co).z for o in parts for v in o.data.vertices); bpy.context.view_layer.update()      # soles on the ground, skeleton and all
+face_keys.keys(body)
 for o in parts:
     world = o.matrix_world.copy(); o.parent = None; o.matrix_world = world
 bpy.ops.object.select_all(action="DESELECT")

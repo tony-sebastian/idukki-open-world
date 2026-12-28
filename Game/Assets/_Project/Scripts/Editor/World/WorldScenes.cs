@@ -28,10 +28,12 @@ namespace Idukki.Editor.World
                     string path = WorldImporter.TileScene(x, z); if (x < 0 || z < 0 || !File.Exists(path)) continue; keep.Add(path);
                     if (!EditorSceneManager.GetSceneByPath(path).isLoaded) EditorSceneManager.OpenScene(path, OpenSceneMode.Additive); world.ShowStandIn(x, z, false);
                 }
-            for (int i = EditorSceneManager.sceneCount - 1; i > 0; i--)
+            int closed = 0; for (int i = EditorSceneManager.sceneCount - 1; i > 0; i--)
             {
-                var scene = EditorSceneManager.GetSceneAt(i); if (keep.Contains(scene.path)) continue; string[] p = scene.name.Split('_'); if (p.Length != 3 || p[0] != "Tile") continue; world.ShowStandIn(int.Parse(p[1]), int.Parse(p[2]), true); EditorSceneManager.CloseScene(scene, true);
+                var scene = EditorSceneManager.GetSceneAt(i); if (keep.Contains(scene.path)) continue; string[] p = scene.name.Split('_'); if (p.Length != 3 || p[0] != "Tile") continue; closed++; world.ShowStandIn(int.Parse(p[1]), int.Parse(p[2]), true); EditorSceneManager.CloseScene(scene, true);
             }
+            // A town square weighs half a gigabyte with its meshes and what the physics makes of them: out of memory at once, not some time later.
+            if (closed > 0) { EditorUtility.UnloadUnusedAssetsImmediate(true); System.GC.Collect(); }
         }
     }
 }

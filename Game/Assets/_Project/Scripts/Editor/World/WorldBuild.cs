@@ -41,7 +41,7 @@ namespace Idukki.Editor.World
         // GroundShaper.Shape
         public readonly ProximityGrid WaterNear, RoadNear, HouseNear, SignNear;        // the last: signs, and the line along which they are read
         public Zones Water, Road, Pad;                      // how far each cell is from the nearest channel, road and building pad
-        public List<BuildingFactory.Site> Sites;
+        public List<BuildingFactory.Site> Sites; public int GivenUp;          // shops left out because the earth stands in them
         public readonly List<(Run road, Mesh mesh)> Strips = new List<(Run road, Mesh mesh)>();              // the tarmac of every road between junctions
 
         // TerrainBuilder.Create
@@ -63,6 +63,9 @@ namespace Idukki.Editor.World
         {
             int s = -1; for (int i = start; i <= end; i++) { bool mine = i < end && Owns(r.P[i]); if (mine && s < 0) s = i; if (!mine && s >= 0) { yield return (s, i); s = -1; } }
         }
+
+        /// <summary>The hidden plantation, when it lies in this tile, in the window's metres.</summary>
+        public Vector2? Hidden => Plan.Hidden is { } h && Owns(Local(h)) ? Local(h) : (Vector2?)null;
 
         /// <summary>A place of the world in this window's metres.</summary>
         public Vector2 Local(Vector2 world) => world - Shift;

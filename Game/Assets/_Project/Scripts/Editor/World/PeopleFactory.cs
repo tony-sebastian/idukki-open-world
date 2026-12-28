@@ -96,10 +96,10 @@ namespace Idukki.Editor.World
                 if (best > float.MinValue) at.y = best;
                 return at;
             }
-            void Place(string name, Person.Role role, List<GameObject> from, Vector3 at, float yaw, bool walks, Vector3 beatEnd)
+            void Place(string name, Person.Role role, List<GameObject> from, Vector3 at, float yaw, bool walks, Vector3 beatEnd, float seenWithin = 150f)
             {
                 var go = (GameObject)PrefabUtility.InstantiatePrefab(from[(count + seed * 3) % from.Count]); go.name = name; go.transform.SetParent(root, true);
-                go.transform.SetPositionAndRotation(Grounded(at), Quaternion.Euler(0f, yaw, 0f)); go.GetComponent<Person>().Configure(role, count, walks, beatEnd, walkClipSpeed); CharacterFactory.Pose(go, "Locomotion"); count++;
+                go.transform.SetPositionAndRotation(Grounded(at), Quaternion.Euler(0f, yaw, 0f)); go.GetComponent<Person>().Configure(role, count, walks, beatEnd, walkClipSpeed); go.GetComponent<Person>().SetSeenWithin(seenWithin); CharacterFactory.Pose(go, "Locomotion"); count++;
             }
             GameObject stands = GameObject.Find("Auto Stands");
             if (stands)
@@ -112,23 +112,15 @@ namespace Idukki.Editor.World
                     // Someone walking the edge of the road past the stand and back.
                     if (first) Place($"Walker ({where})", Person.Role.Bystander, abroad, t.TransformPoint(new Vector3(1.7f, -0.4f, 6f)), t.eulerAngles.y + 180f, true, t.TransformPoint(new Vector3(1.7f, -0.4f, -15f)));
                 }
-            int keepers = 0;
-            foreach (BuildingFactory.Site site in sites)
-            {
-                if (!site.Shop || keepers >= 10) continue;
-                Vector2 face = new Vector2(Mathf.Sin(site.Yaw * Mathf.Deg2Rad), Mathf.Cos(site.Yaw * Mathf.Deg2Rad)), at = site.P + face * (site.Depth * 0.5f + 1.0f);
-                // Not in a post of the awning or the counter: a step to one side or the other.
-                Vector2 along = new Vector2(face.y, -face.x), clear = at; bool found = false;
-                foreach (float aside in new[] { 0f, 0.8f, -0.8f, 1.6f, -1.6f, 2.4f, -2.4f })
-                { Vector2 q = at + along * aside; Vector3 feet = Grounded(new Vector3(q.x, site.PadHeight, q.y)); if (System.Linq.Enumerable.Any(Physics.OverlapCapsule(feet + Vector3.up * 0.6f, feet + Vector3.up * 1.5f, 0.24f), c => !(c is TerrainCollider))) continue; clear = q; found = true; break; }
-                if (!found) continue; at = clear;
-                Place($"Shopkeeper {keepers + 1}", Person.Role.Shopkeeper, keepersOf, new Vector3(at.x, site.PadHeight, at.y), site.Yaw, false, Vector3.zero); keepers++;
-            }
+            List<GameObject> menOf = keepersOf.Where(p => p.name.Contains("Man_") && !p.name.Contains("Woman_")).ToList();
+            // Somebody in every open shop, behind the counter or beside the barber's chair.
+            int keepers = 0; foreach (Idukki.World.Shop shop in Object.FindObjectsByType<Idukki.World.Shop>(FindObjectsSortMode.None).OrderBy(x => x.transform.position.x).ThenBy(x => x.transform.position.z))
+            { if (shop.gameObject.scene != root.gameObject.scene) continue; Place($"Shopkeeper {++keepers} ({shop.Trade})", Person.Role.Shopkeeper, shop.Trade is "Barber shop" or "Fish stall" or "Auto works" or "Cycle works" ? menOf : keepersOf, shop.Keeper.position, shop.Keeper.eulerAngles.y, false, Vector3.zero, 38f); }
             // People at home, in front of their houses; and in a bazaar people in the road before the shops.
             int home = 0, street = 0;
             foreach (BuildingFactory.Site site in sites)
             {
-                if (site.Home.HasValue || site.Seed % 5 != 0) continue; if (site.Shop ? street >= 14 : home >= 14) continue;
+                if (site.Home.HasValue || site.Landmark != null || site.Seed % 5 != 0) continue; if (site.Shop ? street >= 14 : home >= 14) continue;
                 var turn = Quaternion.Euler(0f, site.Yaw, 0f); Vector3 middle = new Vector3(site.P.x, site.PadHeight, site.P.y), spot = middle + turn * (site.Shop ? new Vector3(site.Width * 0.38f, 0f, site.Depth * 0.5f + 2.7f) : new Vector3(site.Width * 0.30f, 0f, site.Depth * 0.5f + 4.6f)); Vector3 feet = Grounded(spot);
                 if (Mathf.Abs(feet.y - site.PadHeight) > 0.8f || System.Linq.Enumerable.Any(Physics.OverlapCapsule(feet + Vector3.up * 0.6f, feet + Vector3.up * 1.5f, 0.24f), c => !(c is TerrainCollider))) continue;
                 Place(site.Shop ? "Shopper" : "At home", Person.Role.Bystander, site.Shop ? abroad : atHome, spot, site.Yaw + (site.Seed % 120) - 60f, false, Vector3.zero); if (site.Shop) street++; else home++;

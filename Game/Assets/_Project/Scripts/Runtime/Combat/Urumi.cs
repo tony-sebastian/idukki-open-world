@@ -63,7 +63,7 @@ namespace Idukki.Combat
             if (!free || _walker.Now is Doing.Swimming or Doing.Climbing or Doing.Pushing) { if (Drawn && !(_player && _player.Current == PlayerSession.Mode.OnFoot)) Show(false); Striking = -1; Turn = Lift = 0f; return; }
             if (_controls.Weapon.WasPressedThisFrame()) Draw(!Drawn); if (!Drawn) return;
             bool asked = _controls.Strike.WasPressedThisFrame(), down = _controls.Strike.IsPressed(); _held = down ? _held + Time.deltaTime : 0f; _since += Time.deltaTime; if (_since > ChainWithin && Striking < 0) _next = 0;
-            if (Striking < 0) { if (asked) Begin(_next); else return; }
+            if (Striking < 0) { if (asked || down && _held > HeldFor) Begin(_next); else return; }          // held and nothing begun: the press itself was missed
             _time += Time.deltaTime; if (Striking == Whirling) { if (!down) { Striking = -1; _next = 0; } else if (asked) { } return; }
             float lasts = UrumiForm.Lasts[Striking]; if (asked && _time > lasts * 0.25f) _again = true; if (_time < lasts) return;
             bool on = _held > HeldFor; Striking = -1; _since = 0f; Turn = 0f; if (_again) Begin(_next); else if (on) Begin(Whirling);
@@ -79,10 +79,16 @@ namespace Idukki.Combat
             SteelRibbon.Grip grip = _rig.Pose(_pose, Mathf.SmoothStep(0f, 1f, _much), dt); if (!_begun) { _blade.Posts.Clear(); _rig.Own(_blade.Posts); for (int i = 0; i < SteelRibbon.Nodes; i++) _blade.Ground[i] = _walker.transform.position.y; _blade.Begin(grip); _begun = true; }
             _hilt.transform.SetPositionAndRotation(grip.At - grip.Way * 0.06f, Quaternion.LookRotation(grip.Edge, grip.Way));
             // From some starts the whirling blade would wind itself round him and stay there. A trained hand feels it and brings the steel clear: his own body lets it by until it is open again.
-            _wound = Striking == Whirling && FurthestTip < 1.1f ? _wound + dt : Mathf.Max(0f, _wound - dt * 0.5f); if (_wound > 0.10f) _wound = Mathf.Min(_wound, 0.35f);
+            _wound = Striking == Whirling && FurthestTip < 1.25f ? _wound + dt : Mathf.Max(0f, _wound - dt * 0.5f); if (_wound > 0.10f) _wound = Mathf.Min(_wound, 0.35f); if (Striking == Whirling && _time > 0.25f) Clear(dt);
             _blade.Posts.Clear(); if (_wound < 0.10f) _rig.Own(_blade.Posts); People(acts); Floor(); for (int i = 0; i < SteelRibbon.Nodes; i++) _before[i] = _blade.At[i];
             _blade.Move(grip, dt, before => _look.Remember(_blade, Time.time, before)); foreach (SteelRibbon.Hit hit in _blade.Hits) Bite(_near[hit.Man], hit); Clash(); Sing();
             Camera eye = Camera.main; Light sun = RenderSettings.sun; Color light = sun ? Color.Lerp(RenderSettings.ambientLight, sun.color, 0.6f) * Mathf.Clamp(sun.intensity, 0.15f, 1f) : Color.gray; _look.Draw(_blade, eye ? eye.transform.position : transform.position, light);
+        }
+
+        // The closer the end is to him, the more he throws the steel outwards.
+        void Clear(float dt)
+        {
+            float need = Mathf.Clamp01((1.46f - FurthestTip) / 0.45f); if (need <= 0f) return; Vector3 middle = _walker.transform.position; for (int i = 6; i < SteelRibbon.Nodes; i++) { Vector3 out_ = _blade.At[i] - middle; out_.y = 0f; if (out_.sqrMagnitude > 1e-4f) _blade.Velocity[i] += out_.normalized * (48f * need * dt * i / SteelRibbon.Nodes); }
         }
 
         // Everybody within reach is something the blade meets. A child it only slides off, whatever happens.

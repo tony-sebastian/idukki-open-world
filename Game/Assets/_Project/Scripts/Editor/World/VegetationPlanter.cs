@@ -21,18 +21,15 @@ namespace Idukki.Editor.World
                     float px = x + (planter.Chance() - 0.5f) * TreeCell * 0.9f, pz = z + (planter.Chance() - 0.5f) * TreeCell * 0.9f;
                     var p = new Vector2(px, pz);
                     byte cover = build.CoverAt(p);
-                    float density = cover == LandCoverClass.Trees ? 0.66f : cover == LandCoverClass.BuiltUp ? 0.16f : 0.08f;
+                    float density = cover == LandCoverClass.Trees ? 0.62f : cover == LandCoverClass.BuiltUp ? 0.16f : 0.08f;
                     if (planter.Chance() > density) continue;
                     float house = build.HouseNear.Distance(p);
                     if (planter.OnRoad(p, 2.4f) || build.SignNear.Distance(p) < 5f || build.WaterNear.Distance(p) < 5.5f || house < 11f || ground.SlopeDegrees(p) > 56f) continue;
 
-                    // Coconut, banana and flowering trees where people live; along the roads the trees that were planted for their flowers; in the forest here and
-                    // there a tulip tree or a konna alight among the greens. Jacaranda and silver oak belong to the cooler heights.
-                    float pick = planter.Chance(), special = planter.Chance(), road = build.RoadNear.Distance(p), height = ground.Sample(p) + build.Plan.Region.minHeight; bool high = height > 850f; string flowering = high && pick < 0.45f ? "Tree_Jacaranda_A" : pick < 0.62f ? "Tree_Gulmohar_A" : pick < 0.82f ? "Tree_Konna_A" : "Tree_TulipTree_A";
-                    string kind = house < 45f && special < 0.26f ? "Tree_Coconut_A" : house < 38f && special < 0.40f ? "Plant_Banana_A" : (house < 45f || road < 20f) && special > 0.86f ? flowering : special > 0.985f ? (pick < 0.6f ? "Tree_TulipTree_A" : "Tree_Konna_A") : special > 0.93f ? "Tree_Copper_A" : high && special > 0.80f ? "Tree_SilverOak_A"
-                        : pick < 0.52f ? "Tree_Broadleaf_A" : pick < 0.80f ? "Tree_Broadleaf_B" : "Tree_Broadleaf_C";
+                    if (build.Hidden is { } hidden && Vector2.Distance(p, hidden) < HiddenPlantation.Clearing) continue;
+                    string kind = Kind(build, planter, p, house, cover, ground.Sample(p) + build.Plan.Region.minHeight);
                     bool solid = build.RoadNear.Distance(p) < 16f;           // only trees a vehicle can reach need a collider
-                    planter.Add(solid && kind != "Plant_Banana_A" ? kind + "_Solid" : kind, p, 0.80f, 1.30f);
+                    planter.Add(solid && !kind.StartsWith("Plant") && !kind.StartsWith("Shrub") ? kind + "_Solid" : kind, p, 0.80f, 1.30f);
                 }
 
             for (float z = build.Core.yMin - ShrubCell * 0.5f; z < build.Core.yMax + ShrubCell; z += ShrubCell)
@@ -42,12 +39,14 @@ namespace Idukki.Editor.World
                     var p = new Vector2(px, pz);
                     if (build.RoadNear.Distance(p) > 34f || planter.Chance() > 0.55f) continue;
                     if (planter.OnRoad(p, 1.3f) || build.SignNear.Distance(p) < 3f || build.WaterNear.Distance(p) < 4f || build.HouseNear.Distance(p) < 9f || ground.SlopeDegrees(p) > 50f) continue;
-                    planter.Add("Shrub_Cardamom_A", p, 0.65f, 1.15f);
+                    // Under the trees coffee in some holdings, cardamom in the others.
+                    planter.Add(TerrainBuilder.Noise(p.x + build.Shift.x + 700f, p.y + build.Shift.y + 700f, 90f, 41f) > 0.60f ? "Shrub_Coffee_A" : "Shrub_Cardamom_A", p, 0.65f, 1.15f);
                 }
+            TeaGardens(build, planter); if (build.Hidden is { } spot) HiddenPlantation.Plant(build, spot, (kind, p) => planter.Add(kind, p, 0.75f, 1.2f), planter.Chance);
             // Gardens: crotons by the wall, a bougainvillea at one corner, bananas behind the kitchen.
             foreach (BuildingFactory.Site site in build.Sites)
             {
-                if (site.Shop) continue; var turn = Quaternion.Euler(0f, site.Yaw, 0f); float w = site.Width * 0.5f, d = site.Depth * 0.5f; if (site.Home.HasValue) continue;
+                if (site.Shop || site.Landmark != null) continue; var turn = Quaternion.Euler(0f, site.Yaw, 0f); float w = site.Width * 0.5f, d = site.Depth * 0.5f; if (site.Home.HasValue) continue;
                 void Put(string kind, float x, float z, float small, float large) { Vector3 o = turn * new Vector3(x + (planter.Chance() - 0.5f) * 0.8f, 0f, z + (planter.Chance() - 0.5f) * 0.8f); var p = new Vector2(site.P.x + o.x, site.P.y + o.z); if (!planter.OnRoad(p, 1.4f) && build.WaterNear.Distance(p) > 3f && build.SignNear.Distance(p) > 4f) planter.Add(kind, p, small, large); }
                 float side = planter.Chance() < 0.5f ? 1f : -1f; for (int i = 0; i < 5; i++) if (planter.Chance() < 0.7f) Put("Shrub_Croton_A", side * (w + 1.0f), d + 2.2f - i * 1.3f, 0.8f, 1.3f); if (planter.Chance() < 0.55f) Put("Shrub_Bougainvillea_A", -side * (w + 1.9f), d + 1.6f, 0.8f, 1.25f); if (planter.Chance() < 0.6f) for (int i = 0; i < 3; i++) Put("Plant_Banana_A", side * (w * 0.6f - i * 2.4f), -d - 3.2f, 0.75f, 1.15f);
             }
@@ -55,74 +54,69 @@ namespace Idukki.Editor.World
         }
 
         /// <summary>
-        /// Grass tufts as terrain details, so bare ground texture is not what the player looks at up close.
-        /// Thick on sunlit verges and open land, in patches under the trees, none on roads, yards, water, laterite cuts or very steep ground.
+        /// Which tree stands at a point: only kinds that grow in Idukki, and each where it does. Round the houses coconut (not in the cold), arecanut, jackfruit, mango, banana, cocoa and murikku with pepper;
+        /// along roads the trees planted for their flowers; on the cardamom hills karuna, red cedar, jackfruit, silver oak with pepper, anjili and fishtail palm; bamboo by the water; eucalyptus in blocks high up;
+        /// rubber and teak in blocks low down.
+        /// </summary>
+        static string Kind(WorldBuild build, TreeList planter, Vector2 p, float house, byte cover, float height)
+        {
+            float pick = planter.Chance(), special = planter.Chance(), road = build.RoadNear.Distance(p), x = p.x + build.Shift.x + 700f, z = p.y + build.Shift.y + 700f, block = TerrainBuilder.Noise(x, z, 210f, 17f); bool high = height > 850f;
+            string One(params (float share, string kind)[] of) { float sum = 0f; foreach (var o in of) sum += o.share; float at = pick * sum; foreach (var o in of) { at -= o.share; if (at <= 0f) return o.kind; } return of[^1].kind; }
+            if ((house < 45f || road < 20f) && special > 0.90f) return high ? One((0.45f, "Tree_Jacaranda_A"), (0.25f, "Tree_Gulmohar_A"), (0.15f, "Tree_Konna_A"), (0.15f, "Tree_TulipTree_A")) : One((0.60f, "Tree_Gulmohar_A"), (0.25f, "Tree_Konna_A"), (0.15f, "Tree_TulipTree_A"));
+            if (house < 45f && special < 0.80f) return One((height < 950f ? 0.24f : 0.05f, "Tree_Coconut_A"), (0.16f, "Tree_Arecanut_A"), (0.15f, "Tree_Jackfruit_A"), (0.10f, "Tree_Mango_A"), (0.15f, "Plant_Banana_A"), (height < 800f ? 0.08f : 0.01f, "Shrub_Cocoa_A"), (0.12f, "Tree_Murikku_A"));
+            if (build.WaterNear.Distance(p) < 26f && special < 0.45f) return "Tree_Bamboo_A";
+            if (cover == LandCoverClass.Trees && block > 0.66f) { if (height > 900f) return "Tree_Eucalyptus_A"; if (height < 520f) return "Tree_Rubber_A"; }
+            if (cover == LandCoverClass.Trees && block < 0.27f && height < 620f) return "Tree_Teak_A";
+            return One((0.22f, "Tree_Karuna_A"), (0.17f, "Tree_RedCedar_A"), (0.15f, "Tree_Jackfruit_A"), (0.10f, "Tree_SilverOak_A"), (0.14f, "Tree_Anjili_A"), (0.08f, "Tree_Murikku_A"), (0.05f, "Tree_Mango_A"), (0.04f, "Tree_Fishtail_A"), (0.02f, "Tree_TulipTree_A"));
+        }
+
+        /// <summary>Tea: clipped hedges in blocks on open slopes high up, along the slope.</summary>
+        static void TeaGardens(WorldBuild build, TreeList planter)
+        {
+            const float Cell = 4.3f; HeightField ground = build.Ground;
+            for (float z = build.Core.yMin; z < build.Core.yMax; z += Cell) for (float x = build.Core.xMin; x < build.Core.xMax; x += Cell)
+            {
+                var p = new Vector2(x + (planter.Chance() - 0.5f) * 0.5f, z + (planter.Chance() - 0.5f) * 0.4f); if (TerrainBuilder.Noise(p.x + build.Shift.x + 700f, p.y + build.Shift.y + 700f, 260f, 63f) < 0.70f || ground.Sample(p) + build.Plan.Region.minHeight < 960f || build.CoverAt(p) is LandCoverClass.Trees or LandCoverClass.BuiltUp) continue;
+                if (planter.OnRoad(p, 3f) || build.SignNear.Distance(p) < 5f || build.WaterNear.Distance(p) < 6f || build.HouseNear.Distance(p) < 13f || ground.SlopeDegrees(p) > 34f) continue; planter.Add("Shrub_Tea_A", p, 0.96f, 1.04f, 0f);
+            }
+        }
+
+        /// <summary>
+        /// Grass as clumps of leaning cards (Tools/blender/make_grass.py), so that bare ground is not what the player looks at up close, from the side or from above. Thick on sunlit verges and
+        /// open land; tall guinea grass in stands; ferns under the trees, on cut banks and by the water; none on roads, yards, water or very steep ground.
         /// </summary>
         public static void PlantGrass(WorldBuild build)
         {
-            const int Cells = 1024;
-            const int Seed = 977;
-            const float Thinnest = 0.22f;                    // grass grows in patches; a lone tuft on bare ground looks planted
-            const float BladesPerCell = 13f;                 // metre-wide strips of blades per 2 m cell
-            TerrainData terrain = build.Terrain;
-            DescribeGrass(terrain, Cells);
-
-            HeightField ground = build.Ground;
-            var grass = new int[Cells, Cells];
-            var random = new System.Random(Seed);
+            const int Cells = 1024, Seed = 977; const float Thinnest = 0.20f;       // grass grows in patches; a lone tuft on bare ground looks planted
+            TerrainData terrain = build.Terrain; DescribeGrass(terrain, Cells); HeightField ground = build.Ground; var random = new System.Random(Seed); var grown = new int[GrassKinds.Length][,]; for (int k = 0; k < grown.Length; k++) grown[k] = new int[Cells, Cells];
             for (int z = 0; z < Cells; z++)
                 for (int x = 0; x < Cells; x++)
                 {
                     float wx = build.Core.x + (x + 0.5f) * build.Core.width / Cells, wz = build.Core.y + (z + 0.5f) * build.Core.height / Cells, nx = wx + build.Shift.x + 700f, nz = wz + build.Shift.y + 700f;
                     int hx = Mathf.Min(ground.Res - 1, (int)(wx / ground.Cx + 0.5f)), hz = Mathf.Min(ground.Res - 1, (int)(wz / ground.Cz + 0.5f));
                     if (build.Road.Covers(hz, hx, 0.9f) || build.Pad.Covers(hz, hx, 1.2f) || build.Water.Covers(hz, hx, 3.6f) || build.Plan.Region.Lakes.Inside(wx + build.Shift.x, wz + build.Shift.y) > 0) continue;
-                    if (ground.SlopeDegrees(hx, hz) > 46f) continue;
+                    float slope = ground.SlopeDegrees(hx, hz); if (slope > 50f) continue;
 
-                    float verge = 0f;
-                    if (build.Road.Reaches(hz, hx))
-                    {
-                        float flat = build.Road.Flat[hz, hx];
-                        verge = Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(flat + 2f, flat + 10f, build.Road.Distance[hz, hx]));
-                    }
-                    float open = WorldBuild.Openness(build.CoverAt(new Vector2(wx, wz)));
-                    float patches = Mathf.SmoothStep(0.56f, 0.74f, TerrainBuilder.Noise(nx, nz, 31f, 5f)) * 0.75f;
-                    float thickness = Mathf.Clamp01(Mathf.Max(open * 0.85f, verge * 0.9f) + patches) * Mathf.Lerp(0.55f, 1f, TerrainBuilder.Noise(nx, nz, 3.1f, 88f));
-                    if (thickness < Thinnest) continue;
+                    float verge = 0f; if (build.Road.Reaches(hz, hx)) { float flat = build.Road.Flat[hz, hx]; verge = Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(flat + 2f, flat + 10f, build.Road.Distance[hz, hx])); }
+                    float open = WorldBuild.Openness(build.CoverAt(new Vector2(wx, wz))), patches = Mathf.SmoothStep(0.56f, 0.74f, TerrainBuilder.Noise(nx, nz, 31f, 5f)) * 0.75f;
+                    float thickness = Mathf.Clamp01(Mathf.Max(open * 0.85f, verge * 0.9f) + patches) * Mathf.Lerp(0.55f, 1f, TerrainBuilder.Noise(nx, nz, 3.1f, 88f)); float chance = (float)random.NextDouble(), other = (float)random.NextDouble();
+                    void Grow(int kind, float clumps) { int whole = (int)clumps; grown[kind][z, x] = Mathf.Min(14, whole + (chance < clumps - whole ? 1 : 0)); }
 
-                    float blades = thickness * BladesPerCell;
-                    int whole = (int)blades;
-                    grass[z, x] = Mathf.Min(16, whole + (random.NextDouble() < blades - whole ? 1 : 0));
+                    // Ferns want shade and damp: under trees, more on banks and near the water.
+                    float damp = Mathf.Max(Mathf.InverseLerp(26f, 5f, build.WaterNear.Distance(new Vector2(wx, wz))), Mathf.InverseLerp(20f, 40f, slope) * 0.8f), fern = (1f - open) * Mathf.SmoothStep(0.50f, 0.72f, TerrainBuilder.Noise(nx, nz, 17f, 61f)) * 0.5f + damp * 0.35f; if (other < fern) Grow(3, 1.5f);
+                    if (thickness < Thinnest || slope > 46f) continue; float tall = Mathf.SmoothStep(0.60f, 0.72f, TerrainBuilder.Noise(nx, nz, 23f, 29f)) * Mathf.Max(open, verge * 0.6f);
+                    if (tall > 0.3f) Grow(2, thickness * tall * 5f); if (TerrainBuilder.Noise(nx, nz, 12f, 47f) > 0.52f) Grow(1, thickness * 8.5f * (1f - 0.7f * tall)); else Grow(0, thickness * 10f * (1f - 0.7f * tall));
                 }
-            terrain.SetDetailLayer(0, 0, 0, grass);
-            EditorUtility.SetDirty(terrain);
+            for (int k = 0; k < grown.Length; k++) terrain.SetDetailLayer(0, 0, k, grown[k]); EditorUtility.SetDirty(terrain);
         }
+
+        static readonly (string name, float small, float large, float lies)[] GrassKinds = { ("Meadow", 0.75f, 1.25f, 0.8f), ("Verge", 0.70f, 1.25f, 0.7f), ("Guinea", 0.75f, 1.35f, 0.3f), ("Fern", 0.65f, 1.25f, 0.6f) };
 
         static void DescribeGrass(TerrainData terrain, int cells)
         {
-            terrain.SetDetailResolution(cells, 32);
-            terrain.SetDetailScatterMode(DetailScatterMode.InstanceCountMode);
-            terrain.detailPrototypes = new[]
-            {
-                new DetailPrototype
-                {
-                    usePrototypeMesh = false,
-                    prototypeTexture = MaterialLibrary.Load<Texture2D>("Assets/_Project/Art/Vegetation/Textures/T_Grass_Strip_Albedo.png"),
-                    renderMode = DetailRenderMode.Grass,
-                    minWidth = 1.0f,
-                    maxWidth = 1.7f,
-                    minHeight = 0.24f,
-                    maxHeight = 0.58f,
-                    healthyColor = new Color(0.86f, 0.94f, 0.72f),
-                    dryColor = new Color(0.80f, 0.82f, 0.56f),
-                    noiseSpread = 0.35f,
-                    alignToGround = 0f,
-                    useInstancing = false,
-                },
-            };
-            terrain.wavingGrassStrength = 0.35f;
-            terrain.wavingGrassSpeed = 0.35f;
-            terrain.wavingGrassAmount = 0.22f;
-            terrain.wavingGrassTint = new Color(0.72f, 0.72f, 0.72f);
+            terrain.SetDetailResolution(cells, 32); terrain.SetDetailScatterMode(DetailScatterMode.InstanceCountMode); var kinds = new DetailPrototype[GrassKinds.Length];
+            for (int k = 0; k < kinds.Length; k++) { var (name, small, large, lies) = GrassKinds[k]; kinds[k] = new DetailPrototype { usePrototypeMesh = true, prototype = VegetationFactory.Grass(name), renderMode = DetailRenderMode.VertexLit, useInstancing = true, minWidth = small, maxWidth = large, minHeight = small, maxHeight = large, noiseSpread = 0.35f, noiseSeed = 7 + k, alignToGround = lies, positionJitter = 1f, healthyColor = Color.white, dryColor = Color.white }; }
+            terrain.detailPrototypes = kinds;
         }
 
         /// <summary>
@@ -162,7 +156,7 @@ namespace Idukki.Editor.World
                 return _build.Road.Covers(z, x, clearance);
             }
 
-            public void Add(string kind, Vector2 p, float smallest, float largest)
+            public void Add(string kind, Vector2 p, float smallest, float largest, float? turned = null)
             {
                 float scale = Mathf.Lerp(smallest, largest, Chance()); if (!_build.Owns(p)) return; Rect core = _build.Core;
                 _trees.Add(new TreeInstance
@@ -171,7 +165,7 @@ namespace Idukki.Editor.World
                     prototypeIndex = _index[kind],
                     widthScale = scale * Mathf.Lerp(0.9f, 1.1f, Chance()),
                     heightScale = scale,
-                    rotation = Chance() * Mathf.PI * 2f,
+                    rotation = turned ?? Chance() * Mathf.PI * 2f,
                     color = Color.white,
                     lightmapColor = Color.white,
                 });

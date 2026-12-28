@@ -23,7 +23,11 @@ namespace Idukki.People
         public string Means { get; private set; } = "";
         public bool Speaking => Time.time < _until;
 
-        void Awake() { _player = GetComponent<PlayerSession>(); _controls = GameControls.Instance; }
+        /// <summary>He stands at the counter of a shop that sells him something: there the key buys.</summary>
+        public bool AtCounter => _home && _home.At;
+        HomeLife _home;
+
+        void Awake() { _home = GetComponent<HomeLife>(); _player = GetComponent<PlayerSession>(); _controls = GameControls.Instance; }
 
         void Update()
         {
@@ -35,7 +39,7 @@ namespace Idukki.People
                 Vector3 to = p.transform.position - transform.position; to.y = 0f; float sqr = to.sqrMagnitude;
                 if (sqr < best && Vector3.Dot(to.normalized, looking) > 0.15f) { best = sqr; Near = p; }       // close, and more or less in front
             }
-            if (Near && !GameState.MenuOpen && _controls.Talk.WasPressedThisFrame()) Speak(Near);
+            if (Near && !AtCounter && !GameState.MenuOpen && _controls.Talk.WasPressedThisFrame()) Speak(Near);
         }
 
         /// <summary>Somebody says something in particular to the player.</summary>

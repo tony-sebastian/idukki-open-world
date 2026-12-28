@@ -10,6 +10,7 @@
         </ui:VisualElement>
         <ui:VisualElement class="map__bar" picking-mode="Ignore">
             <ui:Label name="title" text="Idukki" class="map__title" picking-mode="Ignore" />
+            <ui:VisualElement class="map__key" picking-mode="Ignore"><ui:VisualElement class="dot dot--important" /><ui:Label text="Important place" /></ui:VisualElement>
             <ui:VisualElement class="map__key" picking-mode="Ignore"><ui:VisualElement class="dot dot--home" /><ui:Label text="Your house" /></ui:VisualElement>
             <ui:VisualElement class="map__key" picking-mode="Ignore"><ui:VisualElement class="dot dot--sale" /><ui:Label text="House for sale" /></ui:VisualElement>
             <ui:VisualElement class="map__key" picking-mode="Ignore"><ui:VisualElement class="dot dot--car" /><ui:Label text="Your vehicle" /></ui:VisualElement>

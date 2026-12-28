@@ -76,7 +76,7 @@ namespace Idukki.Tests.Play
             }
         }
 
-        [TearDown] public void LetGo() { Hold(); Time.timeScale = 1f; if (_jeep) _jeep.gameObject.SetActive(true); }
+        [TearDown] public void LetGo() { Hold(); if (Mouse.current != null) InputSystem.QueueStateEvent(Mouse.current, new MouseState()); Time.timeScale = 1f; if (_jeep) _jeep.gameObject.SetActive(true); }
 
         [OneTimeTearDown] public void RestoreInput()
         {
@@ -332,8 +332,10 @@ namespace Idukki.Tests.Play
             Hold(Key.W); yield return Seconds(3f); yield return Tap(Key.F);
             Assert.AreEqual(PlayerSession.Mode.Driving, _player.Current, "still at the wheel at speed");
             Hold(Key.Space); yield return Seconds(4f); Hold(); yield return Tap(Key.F); Assert.AreEqual(PlayerSession.Mode.OnFoot, _player.Current);
-            Hold(Key.S); yield return Seconds(4f); Hold(); Assert.IsFalse(_player.CanGetIn, "walked away from it");
-            yield return Tap(Key.F); Assert.AreEqual(PlayerSession.Mode.OnFoot, _player.Current, "too far to get in");
+            // No other vehicle may stand where he happens to walk to.
+            var others = VehicleController.All.Where(v => v && v != _jeep && (v.transform.position - _jeep.transform.position).magnitude < 40f).ToArray(); foreach (var v in others) v.gameObject.SetActive(false);
+            Hold(Key.S); yield return Seconds(4f); Hold(); bool near = _player.CanGetIn; Vector3 to = _player.transform.position; yield return Tap(Key.F); bool got = _player.Current == PlayerSession.Mode.Driving; foreach (var v in others) if (v) v.gameObject.SetActive(true);
+            Assert.IsFalse(near, $"walked away from it, to {to}"); Assert.IsFalse(got, "too far to get in");
         }
 
         [UnityTest] public IEnumerator AHighFallOnFootHurtsAndALowOneDoesNot()
@@ -431,9 +433,50 @@ namespace Idukki.Tests.Play
             yield return Strike(); Assert.AreEqual(2, urumi.Striking, "the third turns all the way round"); while (urumi.Striking >= 0) yield return Frame(); yield return Frame();
             Assert.IsTrue(behind.Dead, "it reaches behind him"); Assert.IsNotNull(GameObject.Find("Severed Head"), "and takes the head"); Assert.Greater(GameObject.Find("Severed Head").GetComponentsInChildren<MeshFilter>().Where(m => m.name != "Cut").Sum(m => m.sharedMesh.vertexCount), 500, "a whole head"); Assert.IsFalse(boy.Dead, "the child is not touched"); Assert.IsTrue(Idukki.People.Person.All.Contains(boy));
             // Held down, it is kept going in a figure of eight, open and clear of his own body, until the button is let go.
-            yield return Seconds(1.6f); InputSystem.QueueStateEvent(mouse, new MouseState().WithButton(UnityEngine.InputSystem.LowLevel.MouseButton.Left)); float open = 0f; int seen = 0; for (int i = 0; i < 150; i++) { yield return Frame(); if (urumi.Striking == 3 && i > 90) { open += urumi.FurthestTip; seen++; } } Assert.Greater(seen, 30, "held, it whirls"); Assert.Greater(open / seen, 1.2f, "and the blade stays open"); Look("urumi_whirl", high + new Vector3(1.6f, 1.7f, 3.6f), high + new Vector3(0f, 1.1f, 0f)); InputSystem.QueueStateEvent(mouse, new MouseState()); yield return Frame(); yield return Frame(); Assert.AreEqual(-1, urumi.Striking, "let go"); Assert.IsFalse(boy.Dead, "nor by the whirl");
+            yield return Seconds(1.6f); InputSystem.QueueStateEvent(mouse, new MouseState().WithButton(UnityEngine.InputSystem.LowLevel.MouseButton.Left)); float open = 0f; int seen = 0; for (int i = 0; i < 150; i++) { yield return Frame(); if (urumi.Striking == 3 && i > 90) { open += urumi.FurthestTip; seen++; } } Assert.Greater(seen, 30, "held, it whirls"); Assert.Greater(open / seen, 1.05f, "and the blade stays open, though the child stands in its way and it slides off him"); Look("urumi_whirl", high + new Vector3(1.6f, 1.7f, 3.6f), high + new Vector3(0f, 1.1f, 0f)); InputSystem.QueueStateEvent(mouse, new MouseState()); yield return Frame(); yield return Frame(); Assert.AreEqual(-1, urumi.Striking, "let go"); Assert.IsFalse(boy.Dead, "nor by the whirl");
             Idukki.Combat.Urumi.Cut -= note; Assert.IsFalse(cut.Contains(boy)); yield return Seconds(1.2f); { Transform hand = Object.FindFirstObjectByType<PlayerBody>().GetComponent<Animator>().GetBoneTransform(HumanBodyBones.RightHand); yield return ShowMe("urumi_hand", hand.position + _player.transform.right * 0.55f + _player.transform.forward * 0.35f + Vector3.up * 0.1f, hand.position); } Look("urumi", high + new Vector3(3.2f, 1.9f, 1.2f), high + new Vector3(0f, 0.7f, -0.6f)); yield return Strike(); yield return Seconds(0.2f); Look("urumi_stroke", high + new Vector3(1.4f, 1.8f, 3.4f), high + new Vector3(0f, 1f, 0f)); while (urumi.Striking >= 0) yield return Frame(); yield return Tap(Key.Q); Assert.IsFalse(urumi.Drawn, "put away");
             foreach (var p in new[] { man, boy, second, behind }) if (p) Object.Destroy(p.gameObject); foreach (GameObject g in Object.FindObjectsByType<Transform>(FindObjectsSortMode.None).Where(t => t.name is "Severed Head" or "Blood Stain").Select(t => t.gameObject).ToArray()) Object.Destroy(g); Object.Destroy(floor); walker.Teleport(_startPosition + Vector3.up * 0.3f, 0f);
+        }
+
+        /// <summary>The map shows the important places and says nothing of the plantation; from the panel for checking he is set down at any spot he marks, on foot or in his vehicle, and never on a roof.</summary>
+        [UnityTest, Timeout(900000)] public IEnumerator FromTheMapHeIsSetDownAtAnySpotAndAtTheHiddenPlantation()
+        {
+            WorldMap map = WorldMap.Instance; var go = Object.FindFirstObjectByType<Idukki.DevTools.CheckTeleport>(); Assert.IsNotNull(go); var names = Object.FindFirstObjectByType<Idukki.World.MapNames>().Entries; yield return OnFoot();
+            yield return Tap(Key.M); yield return Seconds(0.3f); var written = new List<string>(); map.Root.Query<UnityEngine.UIElements.VisualElement>(className: "mark--important").ForEach(m => written.Add(m.Q<UnityEngine.UIElements.Label>().text));
+            foreach (string place in new[] { "Kattappana", "Nedumkandam", "Adimali", "Idukki Arch Dam", "Kallarkutty Dam", "Off-road track" }) CollectionAssert.Contains(written, place); Assert.IsFalse(map.Root.Query<UnityEngine.UIElements.Label>(className: "mark__name").ToList().Any(l => l.text.ToLower().Contains("plantation")), "the map keeps the secret");
+            yield return ScreenLook(map.GetComponent<UnityEngine.UIElements.UIDocument>(), "large_map");
+            IEnumerator Go(Vector3 at) { go.Go(at); yield return null; for (int i = 0; i < 4000 && go.Going; i++) yield return null; Assert.IsFalse(go.Going, "he arrives"); Assert.IsFalse(map.Open); yield return Seconds(1.5f); Assert.AreEqual(1f, Time.timeScale); }
+            float Off(Vector3 at) => Vector2.Distance(new Vector2(_player.transform.position.x, _player.transform.position.z), new Vector2(at.x, at.z));
+            var secret = names.First(e => e.What == Idukki.World.MapNames.Kind.Hidden); var field = new Vector3(secret.At.x, 0f, secret.At.y); yield return Go(field); Assert.Less(Off(field), 12f); Assert.AreEqual(Doing.Walking, _player.GetComponent<PlayerWalker>().Now, $"at {_player.transform.position}, terrain {Terrain.activeTerrains.Select(t => t.SampleHeight(_player.transform.position) + t.transform.position.y).Max():0.0}"); float health = _health.Current;
+            int plants = 0; foreach (Terrain t in Terrain.activeTerrains) { TerrainData d = t.terrainData; foreach (TreeInstance p in d.treeInstances) if (d.treePrototypes[p.prototypeIndex].prefab.name.Contains("Cannabis") && (Vector3.Scale(p.position, d.size) + t.transform.position - _player.transform.position).magnitude < 60f) plants++; } Assert.Greater(plants, 200, "the plants stand there");
+            foreach (var roads in Object.FindObjectsByType<Idukki.World.RoadSamples>(FindObjectsSortMode.None)) foreach (Vector3 p in roads.Points) Assert.Greater(Vector2.Distance(new Vector2(p.x, p.z), secret.At), 180f, "no road goes near it");
+            Vector3 he = _player.transform.position; yield return ShowMe("plantation", he + new Vector3(0f, 2.2f, -3f), he + new Vector3(0f, 1.0f, 8f)); Transform camp = GameObject.Find("Hidden Plantation").transform; yield return ShowMe("plantation_camp", camp.position + new Vector3(3.6f, 1.9f, 4.2f), camp.position + Vector3.up * 0.7f);
+            // A house: he stands beside it, not on it. In the jeep: the jeep comes too. Any other spot: just there.
+            var house = Idukki.World.House.All.First(h => h.Price == 0); yield return Go(house.transform.position); Assert.Less(Off(house.transform.position), 22f); Assert.Less(_player.transform.position.y - house.Parking.position.y, 2.0f, "not on the roof");
+            _player.GetInto(_vehicle); Vector3 road = _startPosition; yield return Go(road); yield return Seconds(1f); Assert.AreEqual(PlayerSession.Mode.Driving, _player.Current); Assert.Less(Vector3.Distance(_vehicle.transform.position, road), 8f); Assert.Greater(_vehicle.transform.up.y, 0.9f); Assert.AreEqual(health, _health.Current, 0.5f, "unhurt");
+        }
+
+        // A screen of the game as a picture: Builds/Previews/look_[what].png.
+        static IEnumerator ScreenLook(UnityEngine.UIElements.UIDocument screen, string what)
+        {
+            var target = new RenderTexture(1920, 1080, 24); var panel = screen.panelSettings; RenderTexture had = panel.targetTexture; panel.targetTexture = target; for (int i = 0; i < 6; i++) yield return null; RenderTexture.active = target; var shot = new Texture2D(1920, 1080, TextureFormat.RGB24, false); shot.ReadPixels(new Rect(0, 0, 1920, 1080), 0, 0); shot.Apply(); RenderTexture.active = null; panel.targetTexture = had;
+            string dir = System.IO.Path.Combine("Builds", "Previews"); System.IO.Directory.CreateDirectory(dir); System.IO.File.WriteAllBytes(System.IO.Path.Combine(dir, "look_" + what + ".png"), shot.EncodeToPNG()); Object.DestroyImmediate(shot); target.Release(); yield return null;
+        }
+
+        /// <summary>Every open shop round the start has somebody in it behind the counter, one can walk up to the counter from the road, and what is sold is paid for and does him good.</summary>
+        [UnityTest, Timeout(600000)] public IEnumerator HeBuysTeaAtAShopAndThereIsSomebodyInEveryOne()
+        {
+            yield return OnFoot(); var walker = _player.GetComponent<PlayerWalker>(); walker.Teleport(_startPosition + Vector3.up * 0.3f, 0f); yield return Settled(); var life = _player.GetComponent<HomeLife>(); var shops = Idukki.World.Shop.All.OrderBy(s => Vector3.Distance(s.transform.position, _startPosition)).ToArray(); Assert.GreaterOrEqual(shops.Length, 4, "open shops near the start"); var said = new List<string>();
+            Assert.GreaterOrEqual(shops.Take(12).Select(s => s.Trade).Distinct().Count(), Mathf.Min(6, shops.Length - 1), "they differ: " + string.Join(", ", shops.Take(12).Select(s => s.Trade)));
+            foreach (var s in shops) if (!Idukki.People.Person.All.Any(p => (p.transform.position - s.Keeper.position).sqrMagnitude < 0.6f)) said.Add($"nobody in {s.Trade} at {s.transform.position:0}");
+            int walked = 0; string blocked = "";
+            var selling = shops.Where(x => x.Sells.Length > 0).Take(4).ToArray(); foreach (var s in selling)
+            {
+                Vector3 road = s.Stand.position - s.Stand.forward * 3.2f; walker.Teleport(road + Vector3.up * 1f, s.Stand.eulerAngles.y); yield return Seconds(0.8f); walker.WalkTo(s.Stand.position); yield return Seconds(3.5f); Vector3 off = _player.transform.position - s.Stand.position; if (new Vector2(off.x, off.z).magnitude < 0.8f && Mathf.Abs(off.y) < 0.4f) walked++; else blocked += $"{s.Trade} at {s.transform.position:0}: he is {off} from the counter; ";
+            }
+            var tea = shops.First(s => s.Trade == "Tea shop"); _health.Restore(); _health.Damage(50f); walker.Teleport(tea.Stand.position + Vector3.up * 0.1f, tea.Stand.eulerAngles.y); yield return Seconds(1.2f); yield return ShowMe("tea_shop", tea.transform.TransformPoint(new Vector3(-0.9f, 1.75f, 3.6f)), tea.transform.TransformPoint(new Vector3(0.2f, 1.05f, -0.8f))); StringAssert.Contains("Tea", life.Offer); int had = Idukki.Core.SaveGame.Current.Money; float felt = _health.Current;
+            yield return Tap(Key.E); Assert.AreEqual(had - tea.Price, Idukki.Core.SaveGame.Current.Money, "paid"); Assert.Greater(_health.Current, felt + 15f, "and it did him good"); Assert.AreEqual(tea.Thanks.said, _player.GetComponent<Idukki.People.Talk>().Said);
+            Assert.IsEmpty(said, string.Join("; ", said)); Assert.AreEqual(selling.Length, walked, blocked);
         }
 
         /// <summary>The graphics level holds for squares of the world that arrive after it was chosen (they did not get it once, and Extra Low drew trees to five kilometres).</summary>

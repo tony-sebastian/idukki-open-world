@@ -6,6 +6,20 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 ## [Unreleased]
 
 ### Added
+- The trees of Idukki, and only those: jackfruit, mango, silver oak, dadap, teak, rubber, areca, coconut, wild jack, white cedar, fig, bamboo, gulmohar and more, with coffee, cocoa, cardamom and tea where they
+  are grown. Leaves are pictures of whole sprays on bent cards, lit through and moved by the wind; far off a tree is its own picture from the side and from above.
+- Grass in clumps of many leaning cards, eight kinds of it (short, wiry, broad, weeds, guinea grass, lemongrass, in seed, fern), whose feet fade into the ground.
+- Levels of detail that are not seen to change: one fades into the next in scattered points, with a margin so that it does not flicker. Squares that are not loaded still show their houses. People far off think and
+  move less often and are seen to 150 m; pictures come in the sharpness their distance needs.
+- A plantation nobody is meant to find, deep in the forest, with a camp. It is not on the map.
+- Important places stand out on the large map with a gold mark: towns, dams, his houses.
+- FOR CHECKING ONLY, to be removed: on the large map, "Go there" sets the player down at any spot he has marked, at an important place or at the hidden plantation.
+- Up steep roads every vehicle pulls 30% harder and goes 20% faster; at full throttle the jeep is never slower than 40 km/h and the auto never slower than 35 km/h.
+- Shops that are shops: tea shop, bakery, barber, stationery, provisions, vegetables, meals, medicals, textiles, spices, hardware, fish, footwear, reading room, workshop, cool bar, vessels, furniture and more, each a room
+  of its own behind an open front, with real things in it (CC0 scans), somebody at the counter and a board that says what it is. Closed ones have their shutters down.
+- No two junctions are alike: every place has its own order of trades and something it has more of, and a bus shed, a shade tree with a round seat, a petty shop, a high-mast lamp or a well of its own.
+  Where OpenStreetMap knows what a shop is, that is what stands there.
+- Tea, meals, a haircut, first aid and more can be bought at the counter (E): paid from his money, and they do him good.
 - Adimali, Kallarkutty and Ponmudi, and the country round the Idukki dams: 24 more squares, 120 in all.
 - Six dams with their real heights, crests and gates: Kallarkutty, Ponmudi, the Idukki arch, Cheruthoni, Erattayar and Kallar. One gate of each spillway lets water down.
 - Fish in schools in reservoirs and river pools; they scatter from a swimmer. Crocodiles in the reservoirs: they bask, drift, stalk a swimmer, bite and let go. They go for the player only.
@@ -242,6 +256,8 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
   Unity Personal with the account's sign-in (secrets `UNITY_EMAIL`, `UNITY_PASSWORD`); no licence file is needed.
 
 ### Fixed
+- The off-road track no longer crosses itself: the way down keeps clear of the way up, and where it leaves a road no earth lies on the tar.
+- The urumi's whirl opens and stays open from every start, whatever stroke came before it.
 - The urumi's whirl opens from every start; from some it used to wind itself round him and stay there.
 - Set down somewhere (waking at home, getting up), his body faces that way at once.
 - A vehicle the player had driven was brought a second time by its square of the world whenever that square was loaded again: two autos stood inside each other at the stand. A vehicle he has taken is now left out when its square comes back.

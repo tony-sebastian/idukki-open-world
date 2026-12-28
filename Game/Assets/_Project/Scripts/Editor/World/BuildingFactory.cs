@@ -12,14 +12,14 @@ namespace Idukki.Editor.World
     /// </summary>
     public static class BuildingFactory
     {
-        public struct Site { public Vector2 P; public float Yaw, PadHeight, Width, Depth; public bool Shop; public int Seed, Storeys; public HomeFactory.Wanted? Home; }
+        public struct Site { public Vector2 P; public float Yaw, PadHeight, Width, Depth; public bool Shop; public string Landmark; public int[] Trades; public int Open; public int Seed, Storeys; public HomeFactory.Wanted? Home; }
 
         const int Plaster = 0, Roof = 1, Wood = 2, Glass = 3, Concrete = 4, Iron = 5, Trim = 6, Board = 7, Goods = 8, Parts = 9;
         static Material[] _plaster, _trim; static Material _tiles, _wood, _glass, _concrete, _iron, _boards, _goods; static Object _meshHost; static string _gen;
 
         public static void Begin(string gen)
         {
-            _gen = gen; NextTile(null);
+            _gen = gen; NextTile(null); Bazaar.Begin();
             // Houses here are painted, and not shyly: a wall colour and the colour of its pillars, bands and frames. One in three has kept an old, faded coat.
             (Color wall, Color trim)[] paints =
             {
@@ -66,7 +66,16 @@ namespace Idukki.Editor.World
                 int x = Mathf.RoundToInt(p.x / hf.Cx), z = Mathf.RoundToInt(p.y / hf.Cz);
                 if (roadDist[z, x] != float.MaxValue && roadDist[z, x] < roadFlat[z, x] + 1.5f) return false;
                 if (water.Distance(p) < 8f || hf.SlopeDegrees(p) > 21f) return false;
-                foreach (var s in sites) if (Vector2.Distance(s.P, p) < (s.Home.HasValue ? Mathf.Max(clearance, 24f) : clearance)) return false;
+                foreach (var s in sites) if (Vector2.Distance(s.P, p) < (s.Home.HasValue ? Mathf.Max(clearance, 24f) : clearance + Mathf.Max(0f, s.Width * 0.5f - 4.5f))) return false;
+                return true;
+            }
+            // A shop's steps and awning stay off the tar, at a bend too: its front corners are looked at, not only its middle.
+            bool OffTheRoad(Vector2 p, float yaw, float w, float depth)
+            {
+                var turn = Quaternion.Euler(0f, yaw, 0f); foreach (float x in new[] { -0.5f, 0f, 0.5f }) { Vector3 o = turn * new Vector3(x * (w + 0.4f), 0f, depth * 0.5f + 1.95f); var c = new Vector2(p.x + o.x, p.y + o.z); foreach (Run r in roads) { float keep = r.Way.width * 0.5f + 0.1f; for (int i = 0; i < r.Count; i++) if ((r.P[i] - c).sqrMagnitude < keep * keep) return false; } }
+                foreach (Junction j in build.Junctions) if (j.Nodes.Count > 0 && Vector2.Distance(j.P, p) < j.Width * 0.5f + depth * 0.5f + 1.9f) return false;
+                // The mouth of a junction is wider than the roads that meet in it.
+                foreach (JunctionPatch patch in build.Patches) if (Vector2.Distance(patch.Centre, p) < patch.Reach + w * 0.5f + 4f) foreach (float x in new[] { -0.5f, -0.25f, 0f, 0.25f, 0.5f }) { Vector3 o = turn * new Vector3(x * (w + 0.4f), 0f, depth * 0.5f + 1.7f); var c = new Vector2(p.x + o.x, p.y + o.z); foreach ((Vector2 q, float _) in patch.Ground) if ((q - c).sqrMagnitude < 1.3f * 1.3f) return false; }
                 return true;
             }
             float R(float a, float b) => a + (float)rnd.NextDouble() * (b - a);
@@ -76,10 +85,33 @@ namespace Idukki.Editor.World
                 Vector2 low = new Vector2(float.MaxValue, float.MaxValue), high = -low; for (int k = 0; k + 1 < b.pts.Length; k += 2) { var c = build.Local(new Vector2(b.pts[k], b.pts[k + 1])); low = Vector2.Min(low, c); high = Vector2.Max(high, c); }
                 Vector2 p = (low + high) * 0.5f, size = high - low; if (size.x < 3.5f || size.y < 3.5f || !Free(p, 7f + Mathf.Max(size.x, size.y) * 0.5f)) continue;
                 float nearest = 45f; Vector2 toRoad = Vector2.zero; float roadHeight = 0f; foreach (Run r in roads) for (int i = 1; i < r.Count - 1; i++) { float d = Vector2.Distance(r.P[i], p) - r.Way.width * 0.5f; if (d < nearest) { nearest = d; toRoad = (r.P[i] - p).normalized; roadHeight = r.H[i]; } }
-                if (toRoad == Vector2.zero) toRoad = new Vector2(0f, -1f); bool shop = nearest < 9f && Outside(p) < 1f; float ground = hf.Sample(p), pad = nearest < 45f ? roadHeight + Mathf.Clamp(ground - roadHeight, -1.5f, 2.5f) : ground; if (nearest < 14f && Mathf.Abs(ground - roadHeight) > 4f) continue;
-                float w = Mathf.Clamp(Mathf.Max(size.x, size.y), 6.5f, 13f), depth = shop ? 5f : Mathf.Clamp(Mathf.Min(size.x, size.y), 6f, 9f); if (nearest < depth * 0.5f + (shop ? 1.9f : 3.4f)) continue;
+                if (toRoad == Vector2.zero) toRoad = new Vector2(0f, -1f); bool shop = nearest < 15f && Outside(p) < 1f; if (shop && nearest > 5.2f) { p += toRoad * (nearest - 4.9f); nearest = 4.9f; }          // a bazaar stands at the road, not behind a yard
+                float ground = hf.Sample(p), pad = nearest < 45f ? roadHeight + Mathf.Clamp(ground - roadHeight, -1.5f, 2.5f) : ground; if (nearest < 14f && Mathf.Abs(ground - roadHeight) > 4f) continue;
+                float w = Mathf.Clamp(Mathf.Max(size.x, size.y), 6.5f, 13f), depth = shop ? 5f : Mathf.Clamp(Mathf.Min(size.x, size.y), 6f, 9f); float yaw = Mathf.Atan2(toRoad.x, toRoad.y) * Mathf.Rad2Deg;
+                if (shop) for (int back = 0; back < 5 && !OffTheRoad(p, yaw, w, depth); back++) { p -= toRoad * 0.7f; nearest += 0.7f; }          // set back a little if its steps would stand on the tar
+                if (nearest < depth * 0.5f + (shop ? 1.9f : 3.4f) || (shop && (!OffTheRoad(p, yaw, w, depth) || !Free(p, 7f + Mathf.Max(size.x, size.y) * 0.5f)))) continue;
                 sites.Add(new Site { P = p, Yaw = Mathf.Atan2(toRoad.x, toRoad.y) * Mathf.Rad2Deg, PadHeight = pad, Width = w, Depth = depth, Shop = shop, Seed = (int)(b.id & 0x7fffffff), Storeys = Mathf.Max(Mathf.Min(b.levels, 3), Storeys(p, shop, (int)(b.id % 97))) });
             }
+            // What gives a junction its face, before the shops along the road take the places: Bazaar says what, here it finds room beside the road.
+            foreach (Junction j in build.Junctions)
+            {
+                if (j.Nodes.Count == 0 || j.Width < 4.2f || Outside(j.P) > 0.9f || sites.Exists(s => s.Landmark != null && Vector2.Distance(s.P, j.P) < 110f)) continue; string face = Bazaar.LandmarkOf(j.P + build.Shift); bool done = false;
+                foreach (Run r in roads)
+                {
+                    if (r.Way.bridge || r.Way.cls is "path" or "steps" or "track") continue;
+                    for (int i = 2; i < r.Count - 2 && !done; i++)
+                    {
+                        float away = Vector2.Distance(r.P[i], j.P); if (away < j.Width * 0.6f + 6f || away > 34f || !r.Inside[i]) continue; Vector2 dir = (r.P[i + 1] - r.P[i - 1]).normalized, normal = new Vector2(-dir.y, dir.x);
+                        foreach (float side in new[] { 1f, -1f })
+                        {
+                            Vector2 p = r.P[i] + normal * side * (r.Way.width * 0.5f + 3.1f); float ground = hf.Sample(p); if (!Free(p, 8.5f) || Mathf.Abs(ground - r.H[i]) > 1.2f || build.Junctions.Exists(o => Vector2.Distance(o.P, p) < o.Width * 0.6f + 4f)) continue; Vector2 face2 = -normal * side;
+                            sites.Add(new Site { P = p, Yaw = Mathf.Atan2(face2.x, face2.y) * Mathf.Rad2Deg, PadHeight = r.H[i] + Mathf.Clamp(ground - r.H[i], -0.05f, 0.15f), Width = 4.6f, Depth = 2.6f, Landmark = face, Seed = rnd.Next(), Storeys = 1 }); done = true; break;
+                        }
+                    }
+                    if (done) break;
+                }
+            }
+            int tried = 0, full = 0, steep = 0, road = 0;
             foreach (Run r in roads)
             {
                 if (r.Way.bridge || r.Way.cls is "path" or "steps" or "track") continue;
@@ -93,29 +125,33 @@ namespace Idukki.Editor.World
                         float side = shop ? (sideIndex == 0 ? 1 : -1) : (rnd.Next(2) == 0 ? 1 : -1);
                         float width = shop ? R(6.5f, 10.5f) : R(7.5f, 11f), depth = shop ? 5f : R(6f, 8f), setback = r.Way.width * 0.5f + (shop ? 2.2f : R(6f, 12f)) + depth * 0.5f + (shop ? 0f : 2.4f);
                         Vector2 p = r.P[i] + normal * side * setback; float ground = hf.Sample(p);
-                        if (!Free(p, shop ? width * 0.5f + 5.5f : 20f) || Mathf.Abs(ground - r.H[i]) > (shop ? 2.2f : 4.5f)) continue;
-                        Vector2 face = -normal * side;
+                        if (shop) tried++; if (!Free(p, shop ? width * 0.5f + 5.5f : 20f)) { if (shop) full++; continue; } if (Mathf.Abs(ground - r.H[i]) > (shop ? 2.2f : 4.5f)) { if (shop) steep++; continue; }
+                        Vector2 face = -normal * side; if (shop) road++; if (shop && !OffTheRoad(p, Mathf.Atan2(face.x, face.y) * Mathf.Rad2Deg, width, depth)) continue;
                         sites.Add(new Site { P = p, Yaw = Mathf.Atan2(face.x, face.y) * Mathf.Rad2Deg, PadHeight = r.H[i] + Mathf.Clamp(ground - r.H[i], shop ? -0.1f : -0.8f, shop ? 0.25f : 1.8f), Width = width, Depth = depth, Shop = shop, Seed = rnd.Next(), Storeys = Storeys(p, shop, rnd.Next(97)) });
                     }
                     dist = 0; next = shop ? R(9, 13) : (outside < 3f ? R(28, 55) : R(60, 150));
                 }
             }
+            if (tried > 0) Debug.Log($"IDUKKI_SHOPS {build.SceneName}: {sites.FindAll(s => s.Shop).Count} chosen; of {tried} places along the roads {full} not free, {steep} too steep, {road} looked at against the road");
             return sites;
         }
 
         public static GameObject Create(Site s, Transform parent)
         {
+            if (s.Landmark != null) return Bazaar.Stand(s, parent);
             GameObject go = new GameObject(s.Shop ? "Shop" : "House") { isStatic = true }; go.transform.SetParent(parent, false); go.transform.SetPositionAndRotation(new Vector3(s.P.x, s.PadHeight, s.P.y), Quaternion.Euler(0, s.Yaw, 0));
             int paint = new System.Random(s.Seed ^ 0x5bd1).Next(100) is var n && n < 30 ? n % 4 : 4 + n % (_plaster.Length - 4); var lods = new LOD[2];
             // Near, all of it; from some eighty metres only walls and roofs: a town is hundreds of buildings, and a small computer has to draw them.
             for (int level = 0; level < 2; level++)
             {
-                var rnd = new System.Random(s.Seed); var mb = new MeshBuilder(Parts); bool detail = level == 0; if (s.Shop) Shop(mb, s.Width, s.Depth, Mathf.Max(1, s.Storeys), rnd, detail); else if (s.Storeys > 1) TerraceHouse(mb, s.Width, s.Depth, rnd, detail); else House(mb, s.Width, s.Depth, rnd, detail);
+                var rnd = new System.Random(s.Seed); var mb = new MeshBuilder(Parts); bool detail = level == 0; if (s.Shop) Shop(mb, s, Mathf.Max(1, s.Storeys), rnd, detail); else if (s.Storeys > 1) TerraceHouse(mb, s.Width, s.Depth, rnd, detail); else House(mb, s.Width, s.Depth, rnd, detail);
                 Mesh mesh = mb.Build($"SM_Building_{go.name}_{s.Seed}_LOD{level}", out int[] used); if (_meshHost == null) { AssetDatabase.CreateAsset(mesh, $"{_gen}/Tiles/{_tile}_Buildings.asset"); _meshHost = mesh; } else AssetDatabase.AddObjectToAsset(mesh, _meshHost);
                 Material[] all = { _plaster[paint], _tiles, _wood, _glass, _concrete, _iron, _trim[paint], _boards, _goods }; GameObject part = level == 0 ? go : new GameObject("Far") { isStatic = true }; if (level > 0) part.transform.SetParent(go.transform, false);
-                part.AddComponent<MeshFilter>().sharedMesh = mesh; var draw = part.AddComponent<MeshRenderer>(); draw.sharedMaterials = System.Array.ConvertAll(used, u => all[u]); if (level == 0) go.AddComponent<MeshCollider>().sharedMesh = mesh; lods[level] = new LOD(level == 0 ? 0.075f : 0.006f, new Renderer[] { draw });
+                part.AddComponent<MeshFilter>().sharedMesh = mesh; var draw = part.AddComponent<MeshRenderer>(); draw.sharedMaterials = System.Array.ConvertAll(used, u => all[u]); if (level == 0) go.AddComponent<MeshCollider>().sharedMesh = mesh; var shown = new List<Renderer> { draw };
+                if (level == 0 && s.Shop) for (int u = 0; u < s.Trades.Length; u++) if ((s.Open >> u & 1) != 0) shown.Add(Bazaar.Fit(go.transform, s.Trades[u], ShopFront(s, u)));
+                lods[level] = new LOD(level == 0 ? 0.075f : 0.006f, shown.ToArray());
             }
-            var group = go.AddComponent<LODGroup>(); group.SetLODs(lods); group.RecalculateBounds(); return go;
+            var group = go.AddComponent<LODGroup>(); group.fadeMode = LODFadeMode.CrossFade; lods[0].fadeTransitionWidth = lods[1].fadeTransitionWidth = 0.25f; group.SetLODs(lods); group.RecalculateBounds(); return go;
         }
 
         static void Wall(MeshBuilder mb, int sub, Vector3 bl, Vector3 br, float h) => mb.Quad(sub, bl, br, br + Vector3.up * h, bl + Vector3.up * h);
@@ -169,29 +205,34 @@ namespace Idukki.Editor.World
             }
         }
 
+        const float ShopFloor = 0.3f;
+        /// <summary>The middle of the open front of one of a building's shops, on its floor.</summary>
+        public static Vector3 ShopFront(Site s, int unit) { float w = s.Width / s.Trades.Length; return new Vector3(-s.Width * 0.5f + (unit + 0.5f) * w, ShopFloor, s.Depth * 0.5f); }
+
         /// <summary>A shop row: shutters and a painted name board below, in a town one or two floors with windows above.</summary>
-        static void Shop(MeshBuilder mb, float W, float D, int storeys, System.Random rnd, bool detail)
+        static void Shop(MeshBuilder mb, Site site, int storeys, System.Random rnd, bool detail)
         {
-            const float y0 = 0.3f, wallH = 3.2f, upperH = 2.9f; float hw = W / 2, hd = D / 2, y1 = y0 + wallH;
+            const float y0 = ShopFloor, wallH = 3.2f, upperH = 2.9f; float W = site.Width, D = site.Depth, hw = W / 2, hd = D / 2, y1 = y0 + wallH;
             mb.Box(Concrete, new Vector3(0, y0 - 0.9f, 0.6f), new Vector3(W + 0.4f, 1.8f, D + 1.6f));
             Wall(mb, Plaster, new Vector3(-hw, y0, -hd), new Vector3(hw, y0, -hd), wallH); Wall(mb, Plaster, new Vector3(hw, y0, -hd), new Vector3(hw, y0, hd), wallH); Wall(mb, Plaster, new Vector3(-hw, y0, hd), new Vector3(-hw, y0, -hd), wallH);
             mb.Box(Concrete, new Vector3(0, y1 + 0.09f, 0), new Vector3(W + 0.5f, 0.18f, D + 0.5f)); mb.Box(Trim, new Vector3(0, y1 - 0.28f, hd + 0.04f), new Vector3(W, 0.56f, 0.1f));
-            int bays = Mathf.Max(2, Mathf.RoundToInt(W / 3.2f)); float bw = W / bays; int open = rnd.Next(bays), trade = rnd.Next(32);
+            // The same walls seen from inside, and steps up from the road: the floor is level and the road beside it is not.
+            Wall(mb, Plaster, new Vector3(hw - 0.03f, y0, hd), new Vector3(hw - 0.03f, y0, -hd), wallH); Wall(mb, Plaster, new Vector3(-hw + 0.03f, y0, -hd), new Vector3(-hw + 0.03f, y0, hd), wallH);
+            for (int k = 1; k <= 3; k++) mb.Box(Concrete, new Vector3(0f, y0 - 0.18f * k - 0.5f, hd + 1.4f + 0.13f * k), new Vector3(W + 0.4f, 1f, 0.26f * k));
+            int bays = site.Trades.Length; float bw = W / bays;
             for (int i = 0; i < bays; i++)
             {
-                float xc = -hw + (i + 0.5f) * bw, sh = i == open ? 0.9f : 2.64f;
-                mb.Box(Iron, new Vector3(xc, y1 - 0.56f - sh / 2, hd - 0.06f), new Vector3(bw - 0.3f, sh, 0.05f));
-                if (i != open) continue;
-                // The open bay: a counter, and shelves of packets in all colours behind it.
-                float back = hd - 1.7f, half = bw * 0.5f - 0.16f; mb.Quad(Plaster, new Vector3(xc + half, y0, back), new Vector3(xc - half, y0, back), new Vector3(xc - half, y1, back), new Vector3(xc + half, y1, back)); if (!detail) continue;
-                foreach (float s in new[] { -1f, 1f }) mb.Box(Plaster, new Vector3(xc + s * (half + 0.05f), y0 + wallH * 0.5f, hd - 0.9f), new Vector3(0.08f, wallH, 1.6f)); mb.Box(Wood, new Vector3(xc, y0 + 0.48f, hd - 0.35f), new Vector3(bw - 0.9f, 0.96f, 0.5f));
-                for (int k = 0; k < 4; k++) { float y = y0 + 0.75f + k * 0.52f; mb.Box(Wood, new Vector3(xc, y, back + 0.16f), new Vector3(half * 2f, 0.04f, 0.32f)); int t = (trade + k) % 4; mb.Picture(Goods, new Vector3(xc + half, y + 0.02f, back + 0.24f), new Vector3(xc - half, y + 0.02f, back + 0.24f), new Vector3(xc - half, y + 0.40f, back + 0.24f), new Vector3(xc + half, y + 0.40f, back + 0.24f), new Rect((trade % 7) * 0.07f, 1f - (t + 1) * 0.25f, 0.55f, 0.25f)); }
+                bool open = (site.Open >> i & 1) != 0; float xc = -hw + (i + 0.5f) * bw, sh = open ? 0.24f : 2.64f, half = bw * 0.5f - 0.05f, back = hd - 3.55f;
+                mb.Box(Iron, new Vector3(xc, y1 - 0.56f - sh / 2, hd - 0.06f), new Vector3(bw - 0.3f, sh, 0.05f)); if (i > 0) mb.Box(Plaster, new Vector3(-hw + i * bw, y0 + wallH * 0.5f, 0f), new Vector3(0.1f, wallH, D - 0.1f)); if (!open) continue;
+                // An open shop: the room is put in by Bazaar.Fit. From far off its goods are a picture on the wall.
+                mb.Quad(Plaster, new Vector3(xc + half, y0, back), new Vector3(xc - half, y0, back), new Vector3(xc - half, y1, back), new Vector3(xc + half, y1, back));
+                if (!detail) mb.Picture(Goods, new Vector3(xc + 1.2f, y0 + 0.4f, back + 0.3f), new Vector3(xc - 1.2f, y0 + 0.4f, back + 0.3f), new Vector3(xc - 1.2f, y0 + 2.3f, back + 0.3f), new Vector3(xc + 1.2f, y0 + 2.3f, back + 0.3f), new Rect(0f, 0f, 1f, 1f));
             }
-            // Boards over the awning, where they are read from the road: one along the whole front, or one for each of two shops.
-            float ya = y1 - 0.62f, za = hd + 2.1f, by = y1 + 0.16f, bz = hd + 0.36f; int boards = W > 8.6f ? 2 : 1; float full = W / boards - 0.3f, tall = Mathf.Min(1.05f, full / 4f), wide = tall * 4f;
+            // Boards over the awning, where they are read from the road: one for each shop.
+            float ya = y1 - 0.62f, za = hd + 2.1f, by = y1 + 0.16f, bz = hd + 0.36f; int boards = bays; float full = W / boards - 0.3f, tall = Mathf.Min(1.05f, full / 4f), wide = tall * 4f;
             for (int k = 0; k < boards; k++)
             {
-                int t = (trade + k * 13) % 32; float x = (k + 0.5f - boards * 0.5f) * W / boards; mb.Picture(Board, new Vector3(x + wide * 0.5f, by, bz), new Vector3(x - wide * 0.5f, by, bz), new Vector3(x - wide * 0.5f, by + tall, bz), new Vector3(x + wide * 0.5f, by + tall, bz), new Rect(t % 4 * 0.25f, 1f - (t / 4 + 1) * 0.125f, 0.25f, 0.125f));
+                int t = site.Trades[k]; float x = (k + 0.5f - boards * 0.5f) * W / boards; mb.Picture(Board, new Vector3(x + wide * 0.5f, by, bz), new Vector3(x - wide * 0.5f, by, bz), new Vector3(x - wide * 0.5f, by + tall, bz), new Vector3(x + wide * 0.5f, by + tall, bz), new Rect(t % 4 * 0.25f, 1f - (t / 4 + 1) * 0.125f, 0.25f, 0.125f));
                 if (detail) mb.Box(Wood, new Vector3(x, by + tall * 0.5f, bz - 0.045f), new Vector3(wide + 0.06f, tall + 0.06f, 0.07f));
             }
             for (int f = 1; f < storeys; f++)

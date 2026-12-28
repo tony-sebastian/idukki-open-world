@@ -101,6 +101,7 @@ python3 -I .claude/skills/idukki-game/external/gamedev-skills_awesome-gamedev-ag
 # art (only when the source scripts change)
 python3 Tools/assets/fetch_polyhaven.py --manifest Tools/assets/polyhaven.json
 python3 Tools/assets/make_foliage_textures.py <LeafSet022 dir> <Foliage008 dir> <Foliage001 dir> Game/Assets/_Project/Art/Vegetation/Textures
+/opt/blender-4.1.1-linux-x64/blender -b -P Tools/blender/make_leaf_sheet.py -- <out>     # then make_trees.py; python3 Tools/assets/make_grass_sheet.py, then make_grass.py
 /opt/blender-4.1.1-linux-x64/blender -b -P Tools/blender/make_trees.py     # and make_jeep.py, make_auto.py -- <out> [preview.png]
 # people need Blender 4.2 LTS with the MPFB2 extension (docs/CHARACTERS.md)
 blender-4.2 -b --python Tools/blender/make_human.py -- <mpfb user dir> <out dir>    # and make_human_anims.py
@@ -190,7 +191,6 @@ in `SkyAndLighting.TuneRenderPipeline` or Project Settings > Graphics, and expec
 | Mixed lighting, all lightmap modes | lighting is baked |
 | Reflection-probe blending and box projection | reflection probes are placed (interiors, wet streets) |
 | Terrain holes | a cave or tunnel is cut through terrain |
-| LOD cross-fade | a LODGroup uses a fade mode |
 | Fog modes Linear and Exponential | the haze stops using Exponential Squared |
 | Terrain "Add Pass" shader (`Build/ShaderStripping`) | a terrain needs a fifth ground layer; the importer throws until the limit is raised |
 Light layers stay on: switching them off changed shadow and foliage edges. Any change to this list is checked by
@@ -204,16 +204,23 @@ comparing `Builds/Previews` before and after (they must match) and by a `-idukki
 - Ground: scanned PBR textures at their real size (about 2-3 m per tile), never stretched. Rows of repeats on a
   hillside are broken by mixing layers with noise at several scales, not by enlarging the tile. At most four
   terrain layers, so height-based blending stays on.
-- Up close the player sees grass, not ground texture: metre-wide strips of scanned blades as terrain detail,
-  growing in patches (never lone tufts), thick on verges and open land, none on roads, yards, banks or steep ground.
-- Trees: real leaf scans on cards whose normals point away from the crown centre, bark from scans, two mesh LODs
-  and a billboard baked from the model itself. Foliage materials have highlights and reflections off.
+- Up close the player sees grass, not ground texture. A clump (`Tools/blender/make_grass.py`) has at least four planes, off centre, of different sizes and pictures, leaning so that it also fills from
+  above; the foot of every picture is ragged and fades out (`make_grass_sheet.py`). It grows in patches (never lone tufts), thick on verges and open land, none on roads, yards, banks or steep ground.
+- Trees: only kinds that grow in Idukki, each where it grows (`VegetationPlanter.Kind`). A card carries a whole spray or frond, never one leaf (`make_leaf_sheet.py`); normals point away from the crown centre;
+  `Idukki/Foliage` gives light through the leaves and wind. Fewer, fuller trees look like forest; many thin ones look like an old game.
+- Far pictures of trees are baked from the model: two from the side, one from above (it is seen from hills and from the air). The first render of a session comes out black: `VegetationFactory` renders once to warm up.
+- Levels of detail: every LODGroup fades (cross-fade width 0.3), the outline is the same size at every level, and what is far away also thinks less (`Person`). A new thing that is drawn beyond 30 m needs its levels.
+  The play test `TheSwapBetweenLevelsOfDetailIsNotSeen` measures the step. Mesh LOD (importer) is for characters; do not use it together with a LODGroup.
 - Water: read `docs/WORLD_LIFE.md` (Water) before touching any of it. Noise that shapes the ground takes the place in the world (`build.Shift` added), or two squares disagree at their seam.
 - Water sits in a channel: bank raised first, channel cut second, water surface wider than the channel with its
   edges underground. Banks are wet earth. The surface is mostly a mirror with faint ripples at two scales.
 - Roads: asphalt from scans, a ragged laterite verge, then grass. Kerala roadside earth is red laterite.
 - Colour comes from the scans and the sky; tints on scans only correct exposure. But the land is not all green (the owner's rule): every kind of tree has its own green, gulmohar,
   konna, jacaranda, tulip tree, copper leaves, banana, bougainvillea and croton stand where they do in Kerala, and houses and shops are painted boldly (`BuildingFactory` paints).
+- Shops: `Bazaar` says which trade is behind which door (seeded by the junction, the map's own shop kinds first), which are open (at most 60 in a square, each with a keeper) and what stands at a junction.
+  The rooms are Blender models (`fetch_shop_models.py` -> `make_shop_atlas.py` -> `make_shops.py`), all on one picture, one or two draw calls each, drawn only with the near building. After a change to the
+  list of models or fields run all three: the fields move. `PICTURES=/tmp/rooms` draws one picture of each room. A new trade needs a board (its number is its place on the sheet), a room and a line in `Trades`.
+  Look at shops with `IDUKKI_PLACES='$x;z;n'` (the n open shops nearest a point and the landmarks). People in still pictures have their arms out; in the game they do not.
 - Lettering in Malayalam is drawn with Pillow and raqm (`Tools/assets/make_sign_atlas.py`, `make_shop_boards.py`), and looked at: some fonts do not join doubled letters. Trade words only,
   never a real business or brand.
 - Models come from Blender with transforms applied and origin at world zero before joining. Blender (x, y, z)

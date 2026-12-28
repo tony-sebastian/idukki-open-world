@@ -53,8 +53,9 @@ namespace Idukki.Editor.World
                     (float c, int i) = open.Min; open.Remove(open.Min); int x = i % n, z = i / n;
                     for (int dz = -2; dz <= 2; dz++) for (int dx = -2; dx <= 2; dx++)
                     {
-                        if (dx == 0 && dz == 0 || Mathf.Abs(dx) == 2 && Mathf.Abs(dz) != 1 || Mathf.Abs(dz) == 2 && Mathf.Abs(dx) != 1) continue; int u = x + dx, v = z + dz; if (u < 0 || v < 0 || u >= n || v >= n) continue; int k = v * n + u; Vector2 p = Pos(k); if (shut[k] || road[k] < 13f && (p - free).magnitude > 30f) continue;
-                        float l = Node * Mathf.Sqrt(dx * dx + dz * dz), grade = Mathf.Abs(At(k) - At(i)) / l; if (grade > 0.44f) continue; float e = l * (1f + (grade > 0.30f ? (grade - 0.30f) * 14f : 0f) + (grade < 0.06f ? 0.35f : 0f) + (wet[k] ? 1.5f : 0f) + (used != null && used.Contains(k) ? 9f : 0f)); if (c + e >= cost[k]) continue; open.Remove((cost[k], k)); cost[k] = c + e; from[k] = i; open.Add((cost[k], k));
+                        if (dx == 0 && dz == 0 || Mathf.Abs(dx) == 2 && Mathf.Abs(dz) != 1 || Mathf.Abs(dz) == 2 && Mathf.Abs(dx) != 1) continue; int u = x + dx, v = z + dz; if (u < 0 || v < 0 || u >= n || v >= n) continue; int k = v * n + u; Vector2 p = Pos(k); if (shut[k] || road[k] < 13f && (p - free).magnitude > 30f) continue; if (used != null && used.Contains(k) && (p - Pos(a)).magnitude > 30f) continue;          // the way down never meets the way up: two levels cannot cross
+                        float l = Node * Mathf.Sqrt(dx * dx + dz * dz), grade = Mathf.Abs(At(k) - At(i)) / l; if (grade > 0.44f) continue; float e = l * (1f + (grade > 0.30f ? (grade - 0.30f) * 14f : 0f) + (grade < 0.06f ? 0.35f : 0f) + (wet[k] ? 1.5f : 0f) + (road[k] < 11f ? 6f : 0f));          // it turns away from the road at once, not along its edge
+                        if (c + e >= cost[k]) continue; open.Remove((cost[k], k)); cost[k] = c + e; from[k] = i; open.Add((cost[k], k));
                     }
                 }
                 return (cost, from);
@@ -66,7 +67,7 @@ namespace Idukki.Editor.World
             float best = 0f; List<int> way = null; Vector2 first = default, last = default; int tried = 0;
             foreach (var (_, a) in leave)
             {
-                if (tried >= 34) break; int from0 = Cell(a); if (shut[from0]) continue; tried++; var (up, back) = Spread(from0, null, a); int top = -1; float gain = 0f; for (int c = 0; c < n * n; c++) if (up[c] > 420f && up[c] < 1000f && road[c] > 40f && (Pos(c) - a).magnitude > 220f) { float q = At(c) - At(from0); if (q > gain) { gain = q; top = c; } }
+                if (tried >= 60) break; int from0 = Cell(a); if (shut[from0]) continue; tried++; var (up, back) = Spread(from0, null, a); int top = -1; float gain = 0f; for (int c = 0; c < n * n; c++) if (up[c] > 420f && up[c] < 1000f && road[c] > 40f && (Pos(c) - a).magnitude > 220f) { float q = At(c) - At(from0); if (q > gain) { gain = q; top = c; } }
                 if (top < 0 || gain < 25f) continue; List<int> climb = Path(back, top); var used = new HashSet<int>(); foreach (int c in climb) for (int dz = -2; dz <= 2; dz++) for (int dx = -2; dx <= 2; dx++) used.Add(c + dz * n + dx);
                 foreach (var (_, b) in leave)
                 {
@@ -163,6 +164,8 @@ namespace Idukki.Editor.World
             for (int i = 0; i < P.Count; i += 16) { build.SignNear.Stamp(P[i], 14f); build.HouseNear.Stamp(P[i], 12f, -4f); }          // no trees on it, and none so near that it cannot be seen
             for (int i = 0; i < Index(16f); i += 4) build.SignNear.Stamp(P[i], 20f, 7f);          // the board can be read from the road
             build.Ground.BeginCarve(); for (int i = 0; i < P.Count; i += 4) if (S[i] > 5f && S[i] < Length - 5f) build.Ground.Stamp(P[i], H[i] - Under, Half + 0.5f, 3.4f); build.Ground.EndCarve(false);
+            // Where it runs beside the road it leaves, the earth stays under the tar.
+            build.Ground.BeginCarve(); for (int r = 0; r < build.Roads.Count; r++) { Run road = build.Roads[r]; float half = road.Way.width * 0.5f, reach = half + Half + 6f; for (int i = 0; i < road.Count; i++) { bool near = false; foreach (bool end in new[] { false, true }) for (int k = 0; k < Mathf.Min(P.Count, 240) && !near; k += 4) near = (P[end ? P.Count - 1 - k : k] - road.P[i]).sqrMagnitude < reach * reach; if (near && build.OnOwnGround(r, i)) build.Ground.Stamp(road.P[i], road.H[i] - GroundShaper.RoadBed, half + 1.2f, 1.5f, r + 1); } } build.Ground.EndCarve(true);
         }
 
         Vector2 Side(int i) { Vector2 d = P[Mathf.Min(P.Count - 1, i + 6)] - P[Mathf.Max(0, i - 6)]; d.Normalize(); return new Vector2(-d.y, d.x); }

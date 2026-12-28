@@ -10,7 +10,7 @@ namespace Idukki.Player
 {
     /// <summary>
     /// The player and his houses. The game begins in the house he last slept in: the door opens and he walks out onto the veranda. At his bed he
-    /// can sleep, which heals him and saves the game; at the door of a house that is for sale he can buy it.
+    /// can sleep, which heals him and saves the game; at the door of a house that is for sale he can buy it; at the counter of a shop he can have what it sells.
     /// </summary>
     [RequireComponent(typeof(PlayerSession), typeof(PlayerWalker))]
     public sealed class HomeLife : MonoBehaviour
@@ -25,6 +25,9 @@ namespace Idukki.Player
         public string Notice { get; private set; } = "";
         /// <summary>1 while the screen is dark, asleep.</summary>
         public float Dark { get; private set; }
+
+        /// <summary>The shop at whose counter he stands, if it has something for him.</summary>
+        public Shop At { get; private set; }
 
         void Awake() { _player = GetComponent<PlayerSession>(); _walker = GetComponent<PlayerWalker>(); _health = GetComponent<PlayerHealth>(); _controls = GameControls.Instance; }
 
@@ -55,6 +58,8 @@ namespace Idukki.Player
                     if (h.Owned && (h.Bed.position - transform.position).sqrMagnitude < AtBed * AtBed) { house = h; bed = true; Offer = "Sleep and save"; }
                     else if (!h.Owned && (h.Outside.position - transform.position).sqrMagnitude < AtDoor * AtDoor) { house = h; Offer = $"Buy {h.Name} for {SaveGame.Rupees(h.Price)}"; }
                 }
+            At = _player.Current == PlayerSession.Mode.OnFoot && Dark <= 0f && !house ? Shop.At(transform.position) : null; if (At) Offer = $"{At.Sells}, {SaveGame.Rupees(At.Price)}";
+            if (At && !GameState.MenuOpen && _controls.Talk.WasPressedThisFrame()) { if (At.Buy(_health)) { var (said, means) = At.Thanks; GetComponent<People.Talk>().Say(said, means); Say($"You have {SaveGame.Rupees(SaveGame.Current.Money)} left"); } else Say($"You have {SaveGame.Rupees(SaveGame.Current.Money)}, not enough"); return; }
             if (!house || GameState.MenuOpen || !_controls.Talk.WasPressedThisFrame()) return;
             if (bed) StartCoroutine(Sleep(house));
             else if (house.Buy()) Say($"{house.Name} is yours");

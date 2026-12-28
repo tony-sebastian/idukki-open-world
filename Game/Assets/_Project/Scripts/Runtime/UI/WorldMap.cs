@@ -121,9 +121,10 @@ namespace Idukki.UI
                 var m = new VisualElement { pickingMode = PickingMode.Ignore }; m.AddToClassList("mark"); m.AddToClassList("mark--" + css); if (dot != null) { var d = new VisualElement { pickingMode = PickingMode.Ignore }; d.AddToClassList("dot"); d.AddToClassList("dot--" + dot); m.Add(d); }
                 if (name != null) { var l = new Label(name) { pickingMode = PickingMode.Ignore }; l.AddToClassList("mark__name"); m.Add(l); } _marks.Add(m); _all.Add((m, MapProjection.ToMap(at, _size), fromZoom));
             }
-            var names = FindFirstObjectByType<MapNames>();
-            if (names) foreach (MapNames.Entry e in names.Entries) Add(e.What == MapNames.Kind.Place ? "place" : e.What == MapNames.Kind.Road ? "road" : e.What == MapNames.Kind.Water ? "water" : "note", e.What == MapNames.Kind.Place ? "place" : null, e.Name, new Vector3(e.At.x, 0f, e.At.y), e.Weight);
+            // The houses first: their names are never left out, so the others give way to them.
             foreach (House h in House.All) Add("spot", h.Owned ? "home" : "sale", h.Name, h.transform.position, 0f);
+            var names = FindFirstObjectByType<MapNames>();
+            if (names) foreach (MapNames.Entry e in names.Entries) if (e.What == MapNames.Kind.Important) Add("important", "important", e.Name, new Vector3(e.At.x, 0f, e.At.y), e.Weight); else if (e.What != MapNames.Kind.Hidden) Add(e.What == MapNames.Kind.Place ? "place" : e.What == MapNames.Kind.Road ? "road" : e.What == MapNames.Kind.Water ? "water" : "note", e.What == MapNames.Kind.Place ? "place" : null, e.Name, new Vector3(e.At.x, 0f, e.At.y), e.Weight);
             PlayerSession player = PlayerSession.Instance; if (player) { VehicleController car = player.FirstVehicle; if (car && car.gameObject.activeSelf && player.Vehicle != car) Add("spot", "car", null, car.transform.position, 0f); }
             if (Goal != null) Add("spot", "goal", null, Goal.Value, 0f);
             if (player) { var m = new VisualElement { pickingMode = PickingMode.Ignore }; m.AddToClassList("mark"); _arrow = new MapArrow(); _arrow.AddToClassList("mark__arrow"); _arrow.style.rotate = new Rotate(MapProjection.Heading(player.transform.forward)); m.Add(_arrow); _marks.Add(m); _all.Add((m, MapProjection.ToMap(player.transform.position, _size), 0f)); }
@@ -138,7 +139,7 @@ namespace Idukki.UI
             foreach ((VisualElement mark, Vector2 at, float from) in _all)
             {
                 Vector2 p = InWindow(at); bool shown = _zoom >= from && p.x > -200f && p.y > -60f && p.x < window.x + 200f && p.y < window.y + 60f; var label = mark.Q<Label>();
-                if (shown && label != null) { float wide = Mathf.Min(300f, label.text.Length * (mark.ClassListContains("mark--place") ? 15f : 9.5f)) * 0.5f; var room = new Rect(p.x - wide, p.y - 14f, wide * 2f, 50f); bool clash = taken.Exists(r => r.Overlaps(room)); if (clash && mark.ClassListContains("mark--spot")) clash = false; if (clash) shown = false; else taken.Add(room); }
+                if (shown && label != null) { float wide = Mathf.Min(300f, label.text.Length * (mark.ClassListContains("mark--place") || mark.ClassListContains("mark--important") ? 15f : 9.5f)) * 0.5f; var room = new Rect(p.x - wide, p.y - 14f, wide * 2f, 50f); bool clash = taken.Exists(r => r.Overlaps(room)); if (clash && mark.ClassListContains("mark--spot")) clash = false; bool important = mark.ClassListContains("mark--important"); if (important) label.style.display = clash ? DisplayStyle.None : DisplayStyle.Flex; if (clash) shown = important; else taken.Add(room); }
                 mark.style.display = shown ? DisplayStyle.Flex : DisplayStyle.None; mark.style.left = p.x; mark.style.top = p.y;
             }
             var way = new List<Vector2>(); foreach (Vector3 w in Way) way.Add(InWindow(MapProjection.ToMap(w, _size))); _line.style.width = window.x; _line.style.height = window.y; _line.Show(way, 5f);

@@ -79,7 +79,7 @@ namespace Idukki.Editor.World
                 }
 
             StepClock.Lap("between squares"); SceneManager.SetActiveScene(main); BackdropBuilder.Create(plan); Transform hills = new GameObject("Far Squares").transform;
-            for (int tz = 0; tz < world.tilesZ; tz++) for (int tx = 0; tx < world.tilesX; tx++) far[tz * world.tilesX + tx] = BackdropBuilder.StandIn(plan, tx, tz, hills);
+            for (int tz = 0; tz < world.tilesZ; tz++) for (int tx = 0; tx < world.tilesX; tx++) { far[tz * world.tilesX + tx] = BackdropBuilder.StandIn(plan, tx, tz, hills); BackdropBuilder.Town(plan, tx, tz, far[tz * world.tilesX + tx]); }
             Vector3 spawn = ScenePopulator.FillWorld(plan, human, gait, exists, far); SkyAndLighting.EnableHaze(HazeMetres); TerrainBuilder.RequireAllowedLayerCount();
             AssetDatabase.SaveAssets(); EditorSceneManager.SaveScene(main, MainScene); EditorBuildSettings.scenes = scenes.ToArray(); System.IO.File.WriteAllLines(WorldFingerprint.File, WorldFingerprint.Lines); if (signature != null) WorldSignature.Write(signature, scenes.Select(s => s.path));
             StepClock.Lap("main scene"); Debug.Log("IDUKKI_CLOCK " + StepClock.Report());
@@ -99,7 +99,7 @@ namespace Idukki.Editor.World
             Texture2D map = MapBaker.Bake(build, WorldBuild.BedHalf); StepClock.Lap("map picture"); GameObject[] all = scene.GetRootGameObjects(); var root = new GameObject("Square " + tx + " " + tz); foreach (GameObject go in all) go.transform.SetParent(root.transform, true);
             Vector3 offset = plan.ToScene(build.Shift); root.transform.position = offset; foreach (var person in root.GetComponentsInChildren<Idukki.People.Person>(true)) person.MoveBeat(offset);
             root.AddComponent<WorldTile>().Configure(tx, tz, new Vector2(offset.x + build.Core.x, offset.z + build.Core.y), build.Core.width, map); build.Meshes.Save(); StepClock.Lap("placing");
-            EditorSceneManager.SaveScene(scene, TileScene(tx, tz)); int buildings = build.Sites.Count; EditorSceneManager.CloseScene(scene, true); StepClock.Lap("saving the scene"); return (plants, buildings);
+            EditorSceneManager.SaveScene(scene, TileScene(tx, tz)); int buildings = build.Sites.Count; plan.Houses[(tx, tz)] = build.Sites.FindAll(s => s.Landmark == null).ConvertAll(s => { s.P += build.Shift; return s; }); EditorSceneManager.CloseScene(scene, true); StepClock.Lap("saving the scene"); return (plants, buildings);
         }
     }
 }

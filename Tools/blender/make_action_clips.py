@@ -16,6 +16,10 @@ ACTIONS = {
     "FlipStart": ("NinjaJump_Start_Armature", 0, None), "FlipLoop": ("NinjaJump_Idle_Loop_Armature", 0, None), "FlipLand": ("NinjaJump_Land_Armature", 0, None), "Slide": ("Slide_Loop_Armature", 0, None),
     # the urumi: three strokes that follow on one another, and what they do to people
     "SlashA": ("Sword_Regular_A_Armature", 0, None), "SlashB": ("Sword_Regular_B_Armature", 0, None), "SlashC": ("Sword_Regular_C_Armature", 0, None), "Guard": ("Sword_Idle_Rig", 0, None), "Death": ("Death01_Rig", 0, None), "Struck": ("Hit_Chest_Rig", 0, None),
+    # fists, and what people do all day
+    "Rise": ("LayToIdle_Armature", 0, None),
+    "Punch": ("Punch_Cross_Rig", 0, None), "Jab": ("Punch_Jab_Rig", 0, None), "Reel": ("Hit_Head_Rig", 0, None), "Drink": ("Consume_Armature", 0, None), "Sit": ("Sitting_Idle_Loop_Rig", 0, None), "SitTalk": ("Sitting_Talking_Loop_Rig", 0, None),
+    "FoldArms": ("Idle_FoldArms_Loop_Armature", 0, None), "Chat": ("Idle_Talking_Loop_Rig", 0, None), "Phone": ("Idle_TalkingPhone_Loop_Armature", 0, None), "Pick": ("Farm_Harvest_Armature", 0, None), "Hand": ("Interact_Rig", 0, None), "Chop": ("TreeChopping_Loop_Armature", 0, None),
 }
 FPS = 24
 NAMES = {"Hips": ("DEF-hips", "pelvis"), "LowerBack": ("DEF-spine.001", "spine_01"), "Spine": ("DEF-spine.002", "spine_02"), "Spine1": ("DEF-spine.003", "spine_03"), "Neck": ("DEF-neck", "neck_01"), "Head": ("DEF-head", "Head")}

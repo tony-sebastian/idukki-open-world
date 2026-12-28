@@ -30,6 +30,8 @@ namespace Idukki.Editor.Art
                 s.generateCubemap = TextureImporterGenerateCubemap.Cylindrical; s.cubemapConvolution = TextureImporterCubemapConvolution.Specular; ti.SetTextureSettings(s); changed = true;
             }
             if (n.StartsWith("T_FX_") && (!ti.alphaIsTransparency || ti.wrapMode != TextureWrapMode.Clamp)) { ti.alphaIsTransparency = true; ti.wrapMode = TextureWrapMode.Clamp; changed = true; }
+            if (n == "T_Leaves_Idukki_Albedo" && ti.maxTextureSize != 4096) { ti.maxTextureSize = 4096; ti.anisoLevel = 2; changed = true; }          // the leaves of every tree are on this one picture
+            if (n == "T_Shop_Things_Albedo" && ti.maxTextureSize != 4096) { ti.maxTextureSize = 4096; ti.anisoLevel = 4; changed = true; }          // everything in every shop is on this one picture
             if (n.StartsWith("T_Sign_") && ti.anisoLevel != 8) { ti.anisoLevel = 8; ti.wrapMode = TextureWrapMode.Clamp; changed = true; }          // read from the road, at a slant
             if (n.StartsWith("HDR_") && ti.maxTextureSize != 4096) { ti.maxTextureSize = 4096; ti.wrapModeU = TextureWrapMode.Repeat; ti.wrapModeV = TextureWrapMode.Clamp; changed = true; }
             bool foliage = (path.Contains("/Vegetation/") && n.EndsWith("_Albedo")) || n.EndsWith("_Billboard");
@@ -37,6 +39,8 @@ namespace Idukki.Editor.Art
             {
                 ti.alphaIsTransparency = true; ti.mipMapsPreserveCoverage = true; ti.alphaTestReferenceValue = 0.35f; ti.wrapMode = TextureWrapMode.Clamp; changed = true;
             }
+            // Only as much of a picture is kept in memory as is seen of it: the finest step only of what is near.
+            if (path.Contains("/Art/") && !ti.streamingMipmaps && ti.textureShape == TextureImporterShape.Texture2D && ti.mipmapEnabled) { ti.streamingMipmaps = true; changed = true; }
             return changed;
         }
 
@@ -89,7 +93,7 @@ namespace Idukki.Editor.Art
             string name = Path.GetFileNameWithoutExtension(assetPath); name = name.Substring(name.LastIndexOf('_') + 1);
             ModelImporterClipAnimation clip = clips[0]; clip.name = name;
             // Things done once play through and stop. A climb's rise belongs to the game, which knows how high the wall is.
-            bool once = name is "JumpStart" or "Land" or "Roll" or "Climb" or "FlipStart" or "FlipLand" or "SlashA" or "SlashB" or "SlashC" or "Death" or "Struck"; clip.loopTime = !once; clip.loopPose = !once;
+            bool once = name is "JumpStart" or "Land" or "Roll" or "Climb" or "FlipStart" or "FlipLand" or "SlashA" or "SlashB" or "SlashC" or "Death" or "Struck" or "Punch" or "Jab" or "Reel" or "Drink" or "Hand" or "Pick"; clip.loopTime = !once; clip.loopPose = !once;
             clip.lockRootRotation = true; clip.keepOriginalOrientation = false; clip.lockRootHeightY = name != "Climb"; clip.keepOriginalPositionY = true; clip.heightFromFeet = false;
             clip.lockRootPositionXZ = false; clip.keepOriginalPositionXZ = false;
             mi.clipAnimations = new[] { clip };
@@ -102,6 +106,11 @@ namespace Idukki.Editor.Art
             {
                 string path = AssetDatabase.GUIDToAssetPath(guid);
                 if (AssetImporter.GetAtPath(path) is TextureImporter ti && Apply(ti, path)) ti.SaveAndReimport();
+            }
+            // People: Unity makes the plainer levels of the body itself (Mesh LOD) and takes the one that fits how large he is on the screen.
+            foreach (string guid in AssetDatabase.FindAssets("t:Model", new[] { "Assets/_Project/Art/Characters" }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid); if (!path.Contains("/Animations/") && AssetImporter.GetAtPath(path) is ModelImporter mi && !mi.generateMeshLods) { mi.generateMeshLods = true; mi.SaveAndReimport(); }
             }
         }
     }

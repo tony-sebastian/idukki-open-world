@@ -14,15 +14,6 @@ namespace Idukki.Tests
         /// <summary>The places the owner asked for (docs/BACKLOG.md, W1).</summary>
         static readonly string[] Wanted = { "Parathode", "Pullukandam", "Panickankudy", "Muniyara", "Mullarikudy", "Perinjamkutty", "Kailasam", "Karithodu", "Mavady", "Nedumkandam", "Manjapetty", "Manjappara", "Pachady", "Pathuvalavu", "Kurishupara", "Bethel", "Melechinnar", "Kattappana", "Kallarmukku", "Eettithoppu", "Santhigram", "Erattayar" };
 
-        [Test] public void EveryRiverRunsDownhillFromEndToEndAndRoadsKeepAboveTheLakes()
-        {
-            var plan = new WorldPlan(WorldRegion.Load("idukki")); int rises = 0; string where = "";
-            foreach (Run water in plan.Waters) for (int i = 1; i < water.Count; i++) if (water.H[i] > water.H[i - 1] + 0.002f) { rises++; where = $"{water.Way.name} at {water.P[i]}"; }
-            Assert.AreEqual(0, rises, "water flows uphill, for instance " + where); Assert.GreaterOrEqual(plan.Region.Lakes.All.Count, 3, "the reservoirs"); int drowned = 0;
-            foreach (Run road in plan.Roads) for (int i = 0; i < road.Count; i++) if (plan.Region.Lakes.Inside(road.P[i].x, road.P[i].y) > 0 && road.H[i] < plan.Region.Lakes.Level(road.P[i].x, road.P[i].y) + 0.3f) { drowned++; where = $"{road.Way.name} at {road.P[i]}"; }
-            Assert.AreEqual(0, drowned, "road points under water, for instance " + where);
-        }
-
         [Test] public void EveryPlaceHeAskedForIsReachedByRoadFromWhereTheGameStarts()
         {
             EditorSceneManager.OpenScene(WorldImporter.MainScene); var roads = Object.FindFirstObjectByType<RoadGraph>(); roads.Read(); Vector3 start = GameObject.Find("Road Start").transform.position; var way = new List<Vector3>(); string lost = "", list = "";
@@ -57,5 +48,18 @@ namespace Idukki.Tests
         }
 
         static Vector3[] Near(WorldTile tile, WorldTile beyond, bool east) => tile.GetComponentInChildren<RoadSamples>().Points.Where(p => Mathf.Abs(east ? p.x - beyond.Corner.x : p.z - beyond.Corner.y) < 2.6f).ToArray();
+    }
+
+    /// <summary>What is checked on the plan of the whole district. On its own, and last by its name: the plan takes two gigabytes, which must not be there while nine squares of the world are open.</summary>
+    public sealed class WorldZPlanTests
+    {
+        [Test] public void EveryRiverRunsDownhillFromEndToEndAndRoadsKeepAboveTheLakes()
+        {
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene); UnityEditor.EditorUtility.UnloadUnusedAssetsImmediate(); System.GC.Collect(); var plan = new WorldPlan(WorldRegion.Load("idukki")); int rises = 0; string where = "";
+            foreach (Run water in plan.Waters) for (int i = 1; i < water.Count; i++) if (water.H[i] > water.H[i - 1] + 0.002f) { rises++; where = $"{water.Way.name} at {water.P[i]}"; }
+            Assert.AreEqual(0, rises, "water flows uphill, for instance " + where); Assert.GreaterOrEqual(plan.Region.Lakes.All.Count, 3, "the reservoirs"); int drowned = 0;
+            foreach (Run road in plan.Roads) for (int i = 0; i < road.Count; i++) if (plan.Region.Lakes.Inside(road.P[i].x, road.P[i].y) > 0 && road.H[i] < plan.Region.Lakes.Level(road.P[i].x, road.P[i].y) + 0.3f) { drowned++; where = $"{road.Way.name} at {road.P[i]}"; }
+            Assert.AreEqual(0, drowned, "road points under water, for instance " + where);
+        }
     }
 }

@@ -70,7 +70,7 @@ namespace Idukki.UI
 
             // What the player can do right now, with the key that does it.
             bool canGetIn = _player && _player.CanGetIn, canRight = !canGetIn && _player && _player.CanRight; if (_player && !_talk) _talk = _player.GetComponent<People.Talk>();
-            int offer = (canRight ? 4 : 0) + (canGetIn ? 1 : 0) + (_talk && _talk.Near && !_talk.Speaking ? 2 : 0);
+            int offer = (canRight ? 4 : 0) + (canGetIn ? 1 : 0) + (_talk && _talk.Near && !_talk.Speaking && !_talk.AtCounter ? 2 : 0);
             if (offer != _offered)
             {
                 _offered = offer; _prompt.style.display = offer != 0 ? DisplayStyle.Flex : DisplayStyle.None; var controls = Controls.GameControls.Instance;

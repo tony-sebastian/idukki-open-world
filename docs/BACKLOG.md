@@ -75,8 +75,17 @@ What the owner has asked for and is not built yet, in the order it will be done.
 
 N1. [x] Standing still, he does not turn with the camera: the view goes all the way round him and shows his face.
 N2. [x] Speed: the owner is content with Extra Low on his laptop and will test other levels himself; not a task now. (Fixed on the way: the chosen level reached only the squares loaded at the time.)
-N3. [ ] Town junctions that differ from place to place: tea shop, stationery, barber, bakery (item 9).
+N3. [x] Town junctions that differ from place to place: 32 trades in 20 rooms, five kinds of landmark, shopkeepers, things to buy (item 9). Still open: real shop fronts from the owner's photos; people sitting on the benches; fans that turn.
 N4. [ ] People who fight back, and police.
+N5. [x] Trees as other games make them (sprays and fronds as pictures on bent cards, crown lighting, far pictures from the side and from above), and only trees that grow in Idukki, each where it grows.
+N6. [x] A marijuana plantation hidden in the forest. Scenery; not shown to the player on the map.
+N7. [x] Important places highlighted on the map.
+N8. [x] Teleport to any spot marked on the map, to each important place and to the hidden plantation (`CheckTeleport`). TEMPORARY, for checking: to be removed later.
+V1. [x] Grass (owner's video "6 simple tips to improve grass billboards", youtu.be/yhVFZ98kTNM; done before N4): clumps of at least four planes, off centre, of different sizes and pictures,
+    tilted so that they fill from above, the foot faded into the ground.
+V2. [x] Level of detail (owner's videos youtu.be/h_WVyT0SYN4 and youtube.com/shorts/_7XgnvcIXnY; after V1, before N4): the swap faded and with a margin, levels for people, vehicles and shop
+    things (Unity's Mesh LOD), houses of far squares as one shape, people far off lighter and thinking less often, textures streamed, the outline the same at every level.
+N9. [x] Up steep roads: 30% more pull, 20% more speed, never slower than 40 km/h (jeep) and 35 km/h (auto).
 Not now: missions (the owner decides the story first), the rest of Idukki district.
 
 ## Day of 2026-12-28 (the owner's words, in his order; a line is ticked only when tested and looked at)

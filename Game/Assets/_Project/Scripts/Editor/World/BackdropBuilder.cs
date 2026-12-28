@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Idukki.Editor.Art;
 using UnityEditor;
 using UnityEngine;
@@ -32,6 +33,23 @@ namespace Idukki.Editor.World
             for (int z = 0; z < Res; z++) for (int x = 0; x < Res; x++) { float v = h[z, x] = world.Smooth(tx * tile + x * step, tz * tile + z * step); low = Mathf.Min(low, v); high = Mathf.Max(high, v); }
             low -= 1f; for (int z = 0; z < Res; z++) for (int x = 0; x < Res; x++) h[z, x] -= low;
             return Sheet($"Far {tx} {tz}", $"Tiles/Terrain_Far_{tx}_{tz}", h, new Vector3(tile, high - low + 1f, tile), 64, (x, z) => world.Cover((tx + x) * tile, (tz + z) * tile), plan.ToScene(new Vector2(tx * tile, tz * tile), low - Drop), 5f, parent);
+        }
+
+        /// <summary>The houses of a square as one plain shape, shown with its stand-in: from a hilltop the towns are there, a few thousand triangles for hundreds of houses. Outline first: every house keeps its size, its floors and its roof.</summary>
+        public static void Town(WorldPlan plan, int tx, int tz, GameObject standIn)
+        {
+            if (!standIn || !plan.Houses.TryGetValue((tx, tz), out var houses) || houses.Count == 0) return; var v = new List<Vector3>(); var n = new List<Vector3>(); var c = new List<Color>(); var t = new List<int>();
+            void Face(Color paint, params Vector3[] p) { int i = v.Count; Vector3 normal = Vector3.Cross(p[1] - p[0], p[2] - p[0]).normalized; foreach (Vector3 q in p) { v.Add(q); n.Add(normal); c.Add(paint); } for (int k = 2; k < p.Length; k++) t.AddRange(new[] { i, i + k - 1, i + k }); }
+            Color[] walls = { new Color(0.80f, 0.74f, 0.60f), new Color(0.72f, 0.60f, 0.40f), new Color(0.62f, 0.72f, 0.66f), new Color(0.82f, 0.80f, 0.76f), new Color(0.70f, 0.50f, 0.42f), new Color(0.60f, 0.68f, 0.76f) }, roofs = { new Color(0.42f, 0.16f, 0.09f), new Color(0.36f, 0.15f, 0.10f), new Color(0.48f, 0.21f, 0.12f) }; Color slab = new Color(0.45f, 0.44f, 0.42f);
+            foreach (BuildingFactory.Site s in houses)
+            {
+                Vector3 at = plan.ToScene(s.P, s.PadHeight) - standIn.transform.position; Quaternion turn = Quaternion.Euler(0f, s.Yaw, 0f); float w = s.Width * 0.5f, d = s.Depth * 0.5f, h = Mathf.Max(1, s.Storeys) * 3.1f, top = s.Shop || s.Storeys > 1 ? h + 0.5f : h, ridge = top + s.Depth * 0.24f; int pick = s.Seed & 0xffff; Color wall = walls[pick % walls.Length], roof = roofs[pick % roofs.Length];
+                Vector3 P(float x, float y, float z) => at + turn * new Vector3(x, y, z); Vector3 a = P(-w, -4f, -d), b = P(w, -4f, -d), e = P(w, -4f, d), f = P(-w, -4f, d), a1 = P(-w, top, -d), b1 = P(w, top, -d), e1 = P(w, top, d), f1 = P(-w, top, d);
+                Face(wall, a, a1, b1, b); Face(wall, b, b1, e1, e); Face(wall, e, e1, f1, f); Face(wall, f, f1, a1, a);
+                if (s.Shop || s.Storeys > 1) Face(slab, a1, f1, e1, b1); else { float o = 0.6f; Vector3 r0 = P(-w - o, ridge, 0f), r1 = P(w + o, ridge, 0f), a2 = P(-w - o, top - 0.2f, -d - o), b2 = P(w + o, top - 0.2f, -d - o), e2 = P(w + o, top - 0.2f, d + o), f2 = P(-w - o, top - 0.2f, d + o); Face(roof, a2, r0, r1, b2); Face(roof, e2, r1, r0, f2); Face(wall, a1, f1, r0); Face(wall, e1, b1, r1); }
+            }
+            var mesh = new Mesh { name = $"SM_FarTown_{tx}_{tz}", indexFormat = v.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 }; mesh.SetVertices(v); mesh.SetNormals(n); mesh.SetColors(c); mesh.SetTriangles(t, 0); mesh.RecalculateBounds(); AssetDatabase.CreateAsset(mesh, $"{WorldBuild.Gen}/Tiles/{mesh.name}.asset");
+            var go = new GameObject("Houses") { isStatic = true }; go.transform.SetParent(standIn.transform, false); go.AddComponent<MeshFilter>().sharedMesh = mesh; var draw = go.AddComponent<MeshRenderer>(); draw.shadowCastingMode = ShadowCastingMode.Off; draw.sharedMaterial = MaterialLibrary.Save(new Material(MaterialLibrary.Load<Shader>("Assets/_Project/Art/Shaders/IdukkiFarTown.shader")), "M_Far_Town");
         }
 
         static GameObject Sheet(string name, string asset, float[,] heights, Vector3 size, int paint, System.Func<float, float, byte> cover, Vector3 at, float pixelError, Transform parent)

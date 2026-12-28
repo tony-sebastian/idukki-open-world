@@ -168,6 +168,24 @@ namespace Idukki.Tests
             }
         }
 
+        /// <summary>Every open shop has a counter one can stand at and a keeper, with a floor under both; no two doors side by side sell the same; neither a shop's steps nor what stands at a junction reaches onto the tar.</summary>
+        [Test] public void ShopsAreFittedOutAndNothingOfThemStandsOnTheRoad()
+        {
+            Physics.SyncTransforms(); var shops = Object.FindObjectsByType<Shop>(FindObjectsSortMode.None); if (shops.Length == 0) Assert.Ignore("no shops in this square"); Transform roads = GameObject.Find("Roads").transform; var wrong = new System.Collections.Generic.List<string>();
+            foreach (Shop s in shops)
+            {
+                foreach (Transform point in new[] { s.Stand, s.Keeper }) if (!Physics.Raycast(point.position + Vector3.up * 1.2f, Vector3.down, out RaycastHit floor, 1.6f) || Mathf.Abs(floor.point.y - point.position.y) > 0.12f) wrong.Add($"{s.Trade} at {s.transform.position}: no floor at its {point.name} but {(floor.collider ? $"{floor.collider.name} of {floor.collider.transform.root.name} {floor.point.y - point.position.y:0.00} m up" : "nothing")}");
+                foreach (Transform door in s.transform.parent) if (door != s.transform && door.TryGetComponent(out Shop next) && next.Trade == s.Trade && (door.position - s.transform.position).sqrMagnitude < 20f) wrong.Add($"two of {s.Trade} side by side at {s.transform.position}");
+            }
+            Transform buildings = GameObject.Find("Buildings").transform; int faces = 0;
+            foreach (Transform b in buildings)
+            {
+                bool shop = b.name == "Shop"; if (!shop && !b.name.StartsWith("Landmark")) continue; if (!shop) faces++; float front = shop ? 4.2f : 1.6f, half = shop ? b.GetComponent<MeshFilter>().sharedMesh.bounds.extents.x - 0.4f : 1.9f;
+                for (float x = -half; x <= half; x += half) { Vector3 p = b.TransformPoint(new Vector3(x, 0f, front)); if (Physics.RaycastAll(p + Vector3.up * 0.9f, Vector3.down, 3f).Any(h => h.collider.transform.IsChildOf(roads) && h.point.y > p.y - 0.6f)) { wrong.Add($"{b.name} reaches onto the road at {p}"); break; } }
+            }
+            Assert.IsEmpty(wrong, $"{wrong.Count} of {shops.Length} shops and {faces} landmarks: " + string.Join("; ", wrong.Take(12)));
+        }
+
         [Test] public void NobodyStandsOnARoof()
         {
             foreach (var person in Object.FindObjectsByType<Idukki.People.Person>(FindObjectsInactive.Include, FindObjectsSortMode.None)) Assert.Less(person.transform.position.y - GroundAt(person.transform.position), 1.2f, person.name + " stands high above the ground");
@@ -210,6 +228,14 @@ namespace Idukki.Tests
         {
             foreach (Terrain t in Object.FindObjectsByType<Terrain>(FindObjectsSortMode.None))
                 Assert.LessOrEqual(t.terrainData.terrainLayers.Length, ShaderStripping.MaxTerrainLayers, t.name);
+        }
+
+        /// <summary>Only what grows in Idukki, and many kinds of it; every tree has its far picture, seen from above too, and its leaves on the one sheet.</summary>
+        [Test] public void TheTreesAreThoseOfIdukki()
+        {
+            string[] grow = { "Jackfruit", "Mango", "Anjili", "SilverOak", "Murikku", "Karuna", "RedCedar", "Teak", "Rubber", "Eucalyptus", "Coconut", "Arecanut", "Fishtail", "Bamboo", "Gulmohar", "Jacaranda", "TulipTree", "Konna" }; TerrainData td = _terrain.terrainData; var seen = new System.Collections.Generic.HashSet<string>(); TreePrototype[] kinds = td.treePrototypes;
+            foreach (TreeInstance t in td.treeInstances) { string n = kinds[t.prototypeIndex].prefab.name; if (n.StartsWith("PF_Tree_")) seen.Add(n.Split('_')[2]); } foreach (string n in seen) CollectionAssert.Contains(grow, n); Assert.GreaterOrEqual(seen.Count, 10, string.Join(", ", seen));
+            foreach (TreePrototype k in kinds) if (k.prefab.name.StartsWith("PF_Tree_")) { LOD[] far = k.prefab.GetComponent<LODGroup>().GetLODs(); Assert.AreEqual(3, far.Length, k.prefab.name); var cards = far[2].renderers[0].GetComponent<MeshFilter>().sharedMesh; Assert.AreEqual(3, cards.triangles.Length / 6, k.prefab.name + ": two from the side and one from above"); Assert.AreEqual("Idukki/Foliage", far[0].renderers[0].sharedMaterials.Last().shader.name); }
         }
 
         [Test] public void NoTreeGrowsOnARoad()

@@ -78,6 +78,13 @@ namespace Idukki.Editor.World
         public static MapNames.Entry[] Names(WorldPlan plan)
         {
             var names = new List<MapNames.Entry>(); Vector2 Scene(Vector2 p) => p - plan.Origin; var said = new HashSet<string>();
+            // What is highlighted: the towns, the dams, the sights and the off-road track. The plantation is in the list for the checking teleport alone; the map never shows it.
+            void Important(string name, Vector2 at, float weight) { if (!string.IsNullOrEmpty(name) && said.Add(name)) names.Add(new MapNames.Entry { Name = name, At = Scene(at), What = MapNames.Kind.Important, Weight = weight }); }
+            foreach (Place p in plan.Region.places) if (p.kind == "town") Important(p.name, new Vector2(p.x, p.z), 0f);
+            if (plan.Region.dams != null) foreach (Dam d in plan.Region.dams) { Vector2 middle = Vector2.zero; int n = d.pts.Length / 2; for (int i = 0; i < n; i++) middle += d.P(i); Important(d.name, middle / n, 0f); }
+            if (OffRoadTrail.Laid.Length > 1) Important("Off-road track", OffRoadTrail.Laid[0], 0.05f);
+            foreach (Place p in plan.Region.places) if (p.kind is "attraction" or "viewpoint" && p.x > 0f && p.z > 0f && p.x < plan.Region.SizeX && p.z < plan.Region.SizeZ) Important(p.name, new Vector2(p.x, p.z), 0.05f);
+            if (plan.Hidden is { } hidden) names.Add(new MapNames.Entry { Name = "Hidden plantation", At = Scene(hidden + new Vector2(0f, -19f)), What = MapNames.Kind.Hidden, Weight = 99f });
             foreach (string kind in new[] { "town", "village", "hamlet", "suburb", "locality", "neighbourhood", "poi" }) foreach (Place p in plan.Region.places) if (p.kind == kind && WorldRegion.IsPlaceName(p) && !string.IsNullOrEmpty(p.name) && said.Add(p.name)) names.Add(new MapNames.Entry { Name = p.name, At = Scene(new Vector2(p.x, p.z)), What = MapNames.Kind.Place, Weight = kind == "town" ? 0f : kind == "village" ? 0.05f : kind == "hamlet" ? 0.075f : 0.14f });
             foreach (Place p in plan.Region.places) if (p.kind is "attraction" or "place_of_worship" or "hospital" or "school" or "college" or "library" or "townhall" or "bus_station" or "post_office" && !string.IsNullOrEmpty(p.name) && said.Add(p.name)) names.Add(new MapNames.Entry { Name = p.name, At = Scene(new Vector2(p.x, p.z)), What = MapNames.Kind.Spot, Weight = 0.7f });
             void Lines(List<Run> runs, MapNames.Kind what, float weight)

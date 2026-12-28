@@ -9,7 +9,7 @@ namespace Idukki.Editor.World
     /// </summary>
     public static class GroundShaper
     {
-        const float RoadBed = 0.12f;                        // the ground sits this far under the road surface
+        internal const float RoadBed = 0.12f;                        // the ground sits this far under the road surface
         const float TarmacClearance = 0.04f;                // and nowhere comes closer than this
         const int JunctionGroup = 1000000;                  // carve groups: roads are 1..n, junctions start here
         const float Verge = 0.9f;                           // level ground beside the tarmac
@@ -18,7 +18,7 @@ namespace Idukki.Editor.World
         const float SlopeReach = 30f;
         const float NearWater = 60f, NearRoad = 80f, NearHouse = 60f;       // how far the proximity grids look
         const int SiteSeed = 20261226;
-        const float MostPadFall = 0.45f;                    // a pad whose corners differ by more than this is not level ground
+        const float MostPadFall = 0.40f;                    // a pad whose corners differ by more than this is not level ground
 
         public static void Shape(WorldBuild build)
         {
@@ -145,6 +145,7 @@ namespace Idukki.Editor.World
             {
                 if (site.Home.HasValue) { HomeFactory.StampPlot(ground, build.HouseNear, site, NearHouse); continue; }
                 ground.Stamp(site.P, site.PadHeight, site.Shop ? 5.5f : 8f, 6f);
+                if (site.Shop) { Vector3 along = Quaternion.Euler(0f, site.Yaw, 0f) * Vector3.right * Mathf.Max(0f, site.Width * 0.5f - 1.5f); foreach (float side in new[] { -1f, 1f }) ground.Stamp(site.P + new Vector2(along.x, along.z) * side, site.PadHeight, 5f, 6f); }          // level to the ends of its front
                 build.HouseNear.Stamp(site.P, NearHouse);
             }
             build.Pad = new Zones(ground);
@@ -331,7 +332,7 @@ namespace Idukki.Editor.World
         static void GiveUpUnevenSites(WorldBuild build)
         {
             var corners = new[] { new Vector2(2.5f, 2.5f), new Vector2(-2.5f, 2.5f), new Vector2(2.5f, -2.5f), new Vector2(-2.5f, -2.5f) };
-            build.Sites.RemoveAll(site =>
+            int had = build.Sites.FindAll(s => s.Shop).Count; build.Sites.RemoveAll(site =>
             {
                 if (site.Home.HasValue) return false;               // its plinth and walls go down into the ground, and the tests check the yard
                 float lowest = float.MaxValue, highest = float.MinValue;
@@ -341,8 +342,15 @@ namespace Idukki.Editor.World
                     lowest = Mathf.Min(lowest, height);
                     highest = Mathf.Max(highest, height);
                 }
-                return highest - lowest > MostPadFall;
+                if (highest - lowest > MostPadFall) return true; if (!site.Shop) return false;
+                // A shop is walked up to: its steps and floor must be clear of earth.
+                Quaternion turn = Quaternion.Euler(0f, site.Yaw, 0f); foreach (float x in new[] { -0.5f, -0.25f, 0f, 0.25f, 0.5f }) foreach (float z in new[] { -0.5f, 0.1f, 0.5f, 0.5f + 1.7f / site.Depth })
+                {
+                    Vector3 o = turn * new Vector3(x * site.Width, 0f, z * site.Depth); var p = new Vector2(site.P.x + o.x, site.P.y + o.z); if (build.Ground.Sample(p) > site.PadHeight + (z > 0.5f ? 0.32f : 0.18f)) { build.GivenUp++; return true; }
+                }
+                return false;
             });
+            if (had > 0) Debug.Log($"IDUKKI_SHOPS {build.SceneName}: {had - build.Sites.FindAll(s => s.Shop).Count} of {had} given up, {build.GivenUp} because the earth stands in them");
         }
     }
 }

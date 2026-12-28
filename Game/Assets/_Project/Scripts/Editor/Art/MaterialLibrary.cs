@@ -73,14 +73,10 @@ namespace Idukki.Editor.Art
             return Save(m, name);
         }
 
-        /// <summary>Alpha-tested, two-sided card material for leaves and billboards.</summary>
-        public static Material Foliage(string name, Texture2D albedo, Color tint)
+        /// <summary>Leaves on cards (Idukki/Foliage): alpha-tested, two-sided, light comes through, moved by the wind. Far pictures of trees stand still.</summary>
+        public static Material Foliage(string name, Texture2D albedo, Color tint, float wind = 1f)
         {
-            var m = NewLit(); m.SetTexture("_BaseMap", albedo); m.SetColor("_BaseColor", tint); m.SetFloat("_Smoothness", 0f);
-            m.SetFloat("_SpecularHighlights", 0f); m.EnableKeyword("_SPECULARHIGHLIGHTS_OFF"); m.SetFloat("_EnvironmentReflections", 0f); m.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF");   // leaves must not mirror the sky
-            m.SetFloat("_AlphaClip", 1f); m.SetFloat("_Cutoff", 0.35f); m.EnableKeyword("_ALPHATEST_ON"); m.SetFloat("_Cull", (float)CullMode.Off);
-            m.SetOverrideTag("RenderType", "TransparentCutout"); m.renderQueue = (int)RenderQueue.AlphaTest;
-            return Save(m, name);
+            var m = new Material(Load<Shader>("Assets/_Project/Art/Shaders/IdukkiFoliage.shader")) { enableInstancing = true }; m.SetTexture("_BaseMap", albedo); m.SetColor("_BaseColor", tint); m.SetFloat("_Cutoff", 0.35f); m.SetFloat("_Wind", wind); m.SetFloat("_Through", 0.55f * wind); return Save(m, name);
         }
 
         /// <summary>One picture on a flat thing. Road signs have a reflective face: some of its own light keeps it readable against the sky.</summary>

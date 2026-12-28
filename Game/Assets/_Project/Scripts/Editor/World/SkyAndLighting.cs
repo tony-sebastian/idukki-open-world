@@ -107,6 +107,7 @@ namespace Idukki.Editor.World
             I("m_ReflectionProbeBlending", 0); I("m_ReflectionProbeBoxProjection", 0);   // placed reflection probes (interiors, wet streets)
             I("m_SupportsTerrainHoles", 0);               // caves and tunnels cut through terrain
             I("m_EnableLODCrossFade", 0);                 // dithered fading between tree detail levels
+            so.FindProperty("m_EnableLODCrossFade").boolValue = true;          // one level of detail goes over into the next in scattered points
             var split = so.FindProperty("m_Cascade4Split"); if (split != null) split.vector3Value = new Vector3(0.05f, 0.15f, 0.42f);
             // Second renderer for the low quality levels: forward rendering without ambient occlusion (QualityLevels switches the camera to it).
             var light = AssetDatabase.LoadAssetAtPath<UnityEngine.Object>("Assets/Settings/Mobile_Renderer.asset"); var list = so.FindProperty("m_RendererDataList");

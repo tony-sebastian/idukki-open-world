@@ -11,6 +11,7 @@ import numpy as np
 from mathutils import Vector
 
 args = sys.argv[sys.argv.index("--") + 1:]; USER, OUT = os.path.abspath(args[0]), os.path.abspath(args[1]); ONLY = args[2].split(",") if len(args) > 2 and args[2] else None; PREVIEW = os.path.abspath(args[3]) if len(args) > 3 else None
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import face_keys
 DATA = os.path.join(USER, "data"); addon_utils.enable("bl_ext.user_default.mpfb", default_set=True)
 import bl_ext.user_default.mpfb as package
 from bl_ext.user_default.mpfb.services.humanservice import HumanService
@@ -117,6 +118,10 @@ def sew(b, name, image, inside, off=0.010, smooth=6, cuts=(), low=None, high=Non
     for v in bm.verts: v.co += normals[v] * (off + puff) * scale
     rim = {v for v in bm.verts if v.is_boundary}
     for _ in range(smooth): bmesh.ops.smooth_vert(bm, verts=[v for v in bm.verts if v not in rim], factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+    # The rims follow the edges of the skin's faces and are ragged; evened out along themselves without drawing the opening together.
+    beside = {v: [e.other_vert(v) for e in v.link_edges if e.is_boundary] for v in rim}; beside = {v: n for v, n in beside.items() if len(n) == 2}
+    for step in [0.5, -0.52] * 10: to = {v: v.co + ((n[0].co + n[1].co) * 0.5 - v.co) * step for v, n in beside.items()}; [setattr(v, "co", c) for v, c in to.items()]
+    for _ in range(2): bmesh.ops.smooth_vert(bm, verts=[v for v in bm.verts if v not in rim and any(e.other_vert(v) in rim for e in v.link_edges)], factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
     bm.to_mesh(ob.data); bm.free(); me = ob.data; pts = [mw @ v.co for v in me.vertices]; low = min(p.z for p in pts) if low is None else low; high = max(p.z for p in pts) if high is None else high; layer = me.uv_layers.active or me.uv_layers.new(name="UVMap")
     for other in [l for l in me.uv_layers if l != layer]: me.uv_layers.remove(other)
     for poly in me.polygons:
@@ -188,6 +193,11 @@ SKIN = {"m_young": "young_asian_male", "m_mid": "middleage_asian_male", "m_old":
 GOLD, CREAM, WHITE = (0.78, 0.58, 0.16), (0.93, 0.90, 0.80), (0.95, 0.95, 0.93)
 KARA = lambda c: [(0.0, 0.035, c), (0.045, 0.006, c)]
 PEOPLE = {
+    # nobody looks like his neighbour: more builds and ages
+    "Man_Stout": dict(gender=1.0, age=0.70, muscle=0.50, weight=0.86, height=0.40, skin="m_mid", tint=(0.60, 0.52, 0.48), hair="short04", grey=0.35, suit="male_casualsuit03", wear=["mundu"], cloth=(CREAM, KARA((0.62, 0.42, 0.10)), None)),
+    "Man_Thin": dict(gender=1.0, age=0.52, muscle=0.42, weight=0.30, height=0.60, skin="m_young", tint=(0.52, 0.44, 0.40), hair="short01", tee=(0.20, 0.42, 0.52), wear=["lungi"], cloth=((0.20, 0.30, 0.20), None, ("checks", (0.06, 0.12, 0.08), (0.80, 0.78, 0.55)))),
+    "Woman_Stout": dict(gender=0.0, age=0.68, muscle=0.44, weight=0.82, height=0.38, skin="f_mid", tint=(0.60, 0.51, 0.46), hair="ponytail01", grey=0.2, wear=["saree"], cloth=((0.12, 0.34, 0.30), [(0.0, 0.05, GOLD), (0.06, 0.008, (0.70, 0.16, 0.14))], ("dots", GOLD, (0.80, 0.86, 0.60))), blouse=(0.62, 0.12, 0.14)),
+    "Woman_Young": dict(gender=0.0, age=0.40, muscle=0.48, weight=0.38, height=0.52, skin="f_young", tint=(0.66, 0.57, 0.52), hair="braid01", wear=["churidar"], cloth=((0.16, 0.44, 0.62), [(0.0, 0.05, (0.92, 0.86, 0.60))], ("flowers", (0.95, 0.92, 0.84), (0.90, 0.60, 0.20))), second=(0.92, 0.88, 0.78)),
     "Man_Mundu": dict(gender=1.0, age=0.60, muscle=0.55, weight=0.58, height=0.42, skin="m_mid", tint=(0.66, 0.58, 0.54), hair="short04", suit="male_casualsuit03", wear=["mundu"], cloth=(WHITE, KARA((0.10, 0.30, 0.22)), None)),
     "Man_Lungi_Home": dict(gender=1.0, age=0.64, muscle=0.50, weight=0.66, height=0.40, skin="m_mid", tint=(0.56, 0.48, 0.44), hair="short01", wear=["lungi"], cloth=((0.16, 0.34, 0.62), None, ("checks", (0.08, 0.10, 0.30), (0.95, 0.80, 0.30))), feet=None),
     "Man_Young": dict(gender=1.0, age=0.47, muscle=0.56, weight=0.46, height=0.50, skin="m_young", tint=(0.72, 0.64, 0.60), hair="short02", tee=(0.93, 0.62, 0.16), wear=["lungi"], cloth=((0.62, 0.16, 0.18), None, ("checks", (0.30, 0.05, 0.10), (0.95, 0.90, 0.70)))),
@@ -198,6 +208,9 @@ PEOPLE = {
     "Woman_Nightie": dict(gender=0.0, age=0.62, muscle=0.44, weight=0.66, height=0.38, skin="f_mid", tint=(0.62, 0.53, 0.48), hair="ponytail01", wear=["nightie"], cloth=((0.30, 0.44, 0.78), [(0.0, 0.03, (0.95, 0.92, 0.80))], ("flowers", (0.96, 0.92, 0.84), (0.95, 0.50, 0.60)))),
     "Boy_School": dict(gender=1.0, age=0.19, muscle=0.5, weight=0.44, height=0.5, skin="m_young", tint=(0.72, 0.63, 0.58), hair="short01", wear=["uniform_boy"], cloth=((0.80, 0.88, 0.96), None, None), second=(0.10, 0.14, 0.34)),
     "Girl_School": dict(gender=0.0, age=0.20, muscle=0.5, weight=0.44, height=0.5, skin="f_young", tint=(0.72, 0.63, 0.58), hair="braid01", wear=["uniform_girl"], cloth=((0.96, 0.96, 0.94), None, None), second=(0.42, 0.06, 0.14)),
+    # The police here: khaki shirt and trousers, a broad belt with a buckle, a peaked cap with a dark blue band, dark shoes. No emblem and no name of a real force.
+    "Man_Police": dict(gender=1.0, age=0.55, muscle=0.66, weight=0.60, height=0.60, skin="m_mid", tint=(0.66, 0.58, 0.54), hair="short02", suit="male_casualsuit01", whole=(0.60, 0.48, 0.29), wear=["police"], cloth=((0.60, 0.49, 0.31), None, None), feet=None, shoes="shoes04"),
+    "Woman_Police": dict(gender=0.0, age=0.52, muscle=0.58, weight=0.50, height=0.56, skin="f_mid", tint=(0.70, 0.60, 0.55), hair="short04", suit="male_casualsuit01", whole=(0.60, 0.48, 0.29), wear=["police"], cloth=((0.60, 0.49, 0.31), None, None), feet=None, shoes="shoes04"),
 }
 
 def dress(b, p):
@@ -239,6 +252,26 @@ def dress(b, p):
             if what.endswith("boy"): made.append(wrap(b, "Clothes", second, b.waist - 0.01, b.hip - 0.07, off=0.005, fall=0.02, folds=(3, 0.0), rows=8, seed=7, legs=0.8))        # the seat of the trousers
             if what.endswith("boy"): made.append(sew(b, "Clothes", second, lambda c, m: m.startswith(("LeftUpLeg", "RightUpLeg", "LeftLeg", "RightLeg", "Hips", "Spine")) and 0.05 < c.z < b.waist, 0.009, 7, [((0, 0, 0.07), (0, 0, -1))])); hidden.append(lambda c, m: not arm(m) and 0.12 < c.z < b.waist - 0.02)
             else: made.append(wrap(b, "Clothes", second, b.waist + 0.03, knee - 0.02, off=0.016, fall=0.0, folds=(16, 0.013), seed=9, flare=0.22, legs=0.6)); hidden.append(lambda c, m: not arm(m) and knee + 0.03 < c.z < b.waist - 0.02)
+        if what == "police":
+            kit = cloth("T_kit", (0.58, 0.47, 0.29), [(0.0, 0.2, (0.20, 0.10, 0.05)), (0.2, 0.2, (0.80, 0.62, 0.24)), (0.4, 0.2, (0.07, 0.10, 0.26)), (0.6, 0.2, (0.05, 0.05, 0.06))]); leather, brass, band, black, khaki = 0.1, 0.3, 0.5, 0.7, 0.9          # one picture for all of it: each thing takes its colour from one height
+            def dye(ob, v):
+                for l in ob.data.uv_layers.active.data: l.uv = (0.3 + (l.uv[0] % 1) * 0.2, v)
+                made.append(ob)
+            def block(x0, x1, y0, y1, z0, z1, colour, bone): v = [(x, y, z) for z in (z0, z1) for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))]; f = [(3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]; dye(finish("Clothes", v, f, [[(0, 0), (1, 0), (1, 1), (0, 1)]] * 6, [{bone: 1.0}] * 8, kit, b, False), colour)
+            for s in (1, -1): p1 = b.at("LeftArm"); near = b.co[(np.abs(b.co[:, 0] - s * p1.x * 0.66) < 0.02) & (b.co[:, 2] > p1.z - 0.06) & ~b.head]; k = near[np.argmax(near[:, 2])]; block(k[0] - 0.030, k[0] + 0.030, k[1] - 0.020, k[1] + 0.020, k[2] + 0.008, k[2] + 0.019, band, "Spine2")       # shoulder straps
+            # The cap: a band round the brow, a crown wider than the head, a peak in front. All of it belongs to the head.
+            head = b.co[b.head]; top = head[:, 2].max(); brow = top - 0.078; ring = head[np.abs(head[:, 2] - brow) < 0.02]; c = np.array([(ring[:, 0].min() + ring[:, 0].max()) / 2, (ring[:, 1].min() + ring[:, 1].max()) / 2]); ang = np.linspace(0, 2 * math.pi, 40, endpoint=False); r = outline(ring, c, ang) + 0.014
+            def shell(levels, colour):          # (height, wider by)
+                v, u = [], []
+                for h, wide in levels: v += [(c[0] + math.cos(a) * max(0.0, q + wide), c[1] + math.sin(a) * max(0.0, q + wide), brow + h + (0.014 * -math.sin(a) if h > 0.05 else 0.0)) for a, q in zip(ang, r)]
+                f = [(k * 40 + i, k * 40 + (i + 1) % 40, (k + 1) * 40 + (i + 1) % 40, (k + 1) * 40 + i) for k in range(len(levels) - 1) for i in range(40)]; u = [[(0, 0), (0.1, 0), (0.1, 0.1), (0, 0.1)]] * len(f); dye(finish("Clothes", v, f, u, [{"Head": 1.0}] * len(v), kit, b), colour)
+            shell([(-0.004, 0.0), (0.034, 0.002)], band); shell([(0.034, 0.002), (0.060, 0.022), (0.074, 0.028), (0.086, 0.021), (0.096, -0.015), (0.104, -0.06), (0.106, -0.2)], khaki)
+            v, f = [], []; front_ = [a for a in np.linspace(math.pi * 1.5 - 1.05, math.pi * 1.5 + 1.05, 15)]
+            for a in front_:
+                q = float(np.interp(a % (2 * math.pi), np.append(ang, 2 * math.pi), np.append(r, r[0]))); reach = 0.052 * math.cos((a - math.pi * 1.5) / 1.05 * math.pi / 2) ** 0.7
+                for d, h in ((-0.002, 0.004), (reach, -0.020 * reach / 0.052), (reach, -0.020 * reach / 0.052 - 0.004), (-0.002, -0.002)): v.append((c[0] + math.cos(a) * (q + d), c[1] + math.sin(a) * (q + d), brow + h))
+            for i in range(14): f += [(i * 4 + k, i * 4 + 4 + k, i * 4 + 4 + (k + 1) % 4, i * 4 + (k + 1) % 4) for k in range(4)]
+            dye(finish("Clothes", v, f, [[(0, 0), (0.1, 0), (0.1, 0.1), (0, 0.1)]] * len(f), [{"Head": 1.0}] * len(v), kit, b), black); block(c[0] - 0.014, c[0] + 0.014, c[1] - float(r[30]) - 0.012, c[1] - float(r[30]) + 0.004, brow + 0.012, brow + 0.040, brass, "Head")
     return made, hidden
 
 # MPFB gives every body the bones of an average man. The bones are moved here the way the flesh round them moved from the man they do fit (Human_A) to this body.
@@ -263,23 +296,25 @@ def make(name, p):
     if not REFERENCE:
         body, rig = shape(dict(gender=1.0, age=0.56, muscle=0.60, weight=0.54, height=0.44)); names = {g.index for g in body.vertex_groups if g.name.startswith("mixamorig:")}; REFERENCE.update(body=points(body), skin=np.array([i for i, v in enumerate(body.data.vertices) if any(g.group in names and g.weight > 0.05 for g in v.groups) and i < 13380]))       # the first 13,380 points are the body; the rest are MakeHuman's helpers
         for o in (body, rig): bpy.data.objects.remove(o, do_unlink=True)
-    body, rig = shape(p); rig.name = name; fit_bones(body, rig)
+    body, rig = shape(p); rig.name = name; fit_bones(body, rig); face_keys.remember(body)
     skin = SKIN[p["skin"]]; HumanService.set_character_skin(os.path.join(DATA, f"skins/{skin}/{skin}.mhmat"), body, skin_type="MAKESKIN", material_instances=False)
     def wear(kind, relative, title):
         before = set(bpy.data.objects); HumanService.add_mhclo_asset(os.path.join(DATA, relative), body, asset_type=kind, subdiv_levels=0, material_type="MAKESKIN", set_up_rigging=True, interpolate_weights=True, import_subrig=False, import_weights=False); new = [o for o in bpy.data.objects if o not in before and o.type == "MESH"]; new[0].name = title; return new[0]
     parts = [body, wear("Eyes", "eyes/low-poly/low-poly.mhclo", "Eyes"), wear("Eyebrows", "eyebrows/eyebrow012/eyebrow012.mhclo" if p["gender"] > 0.5 else "eyebrows/eyebrow001/eyebrow001.mhclo", "Eyebrows"), wear("Hair", f"hair/{p['hair']}/{p['hair']}.mhclo", "Hair")]
+    if p.get("shoes"): parts.append(wear("Clothes", f"clothes/{p['shoes']}/{p['shoes']}.mhclo", "Shoes"))
     suit = wear("Clothes", f"clothes/{p['suit']}/{p['suit']}.mhclo", "Suit") if p.get("suit") else None; bpy.context.view_layer.objects.active = body
     for o in parts + ([suit] if suit else []):
         bpy.context.view_layer.objects.active = o
         for m in list(o.modifiers):
             if m.type == "SUBSURF": o.modifiers.remove(m)
             elif m.type == "MASK":
-                if suit and o == body and "suit" in m.name.lower(): o.modifiers.remove(m); continue            # the suit's trousers go: the legs under them stay
+                if suit and not p.get("whole") and o == body and "suit" in m.name.lower(): o.modifiers.remove(m); continue            # the suit's trousers go: the legs under them stay
                 try: bpy.ops.object.modifier_apply(modifier=m.name)
                 except Exception as e: print("PEOPLE note:", m.name, str(e)[:60])
-    bpy.context.view_layer.update(); floor = min((body.matrix_world @ v.co).z for v in body.data.vertices); rig.location.z -= floor; bpy.context.view_layer.update()
-    b = Body(body, rig); print(f"PEOPLE {name} body: feet {b.co[:, 2].min():.3f}, top {b.top:.3f}, ankle {b.at('LeftFoot').z:.3f}, knee {b.knee:.2f}, hip {b.hip:.2f}, waist {b.waist:.2f}, neck {b.neck:.2f}"); made, hidden = dress(b, p); clothes = made + ([island(suit, True)] if suit else [])
-    if suit: suit.name = "Clothes"; low = min((suit.matrix_world @ v.co).z for v in suit.data.vertices); hidden.append(lambda c, m: m.startswith("Spine") and low + 0.05 < c.z < b.neck - 0.12)
+    bpy.context.view_layer.update(); floor = min((o.matrix_world @ v.co).z for o in parts if o.name.startswith(("Body", "Shoes")) for v in o.data.vertices); rig.location.z -= floor; bpy.context.view_layer.update()
+    b = Body(body, rig); print(f"PEOPLE {name} body: feet {b.co[:, 2].min():.3f}, top {b.top:.3f}, ankle {b.at('LeftFoot').z:.3f}, knee {b.knee:.2f}, hip {b.hip:.2f}, waist {b.waist:.2f}, neck {b.neck:.2f}"); made, hidden = dress(b, p); clothes = made + (([suit] if p.get("whole") else [island(suit, True)]) if suit else [])
+    if suit and p.get("whole"): suit.name = "Clothes"
+    elif suit: suit.name = "Clothes"; low = min((suit.matrix_world @ v.co).z for v in suit.data.vertices); hidden.append(lambda c, m: m.startswith("Spine") and low + 0.05 < c.z < b.neck - 0.12)
     if p.get("feet", 1): made_feet = slippers(b, (0.14, 0.30, 0.62) if p["gender"] > 0.5 else (0.55, 0.12, 0.20), (0.94, 0.94, 0.90)); clothes += made_feet; rig.location.z += 0.016; bpy.context.view_layer.update()
     for rule in hidden: b.__init__(body, rig); hide(b, (lambda r: lambda c, m: r(c - Vector((0, 0, rig.location.z + floor)), m))(rule))
     parts += clothes; folder = os.path.join(OUT, name); os.makedirs(folder, exist_ok=True); seen, table = {}, {}
@@ -300,7 +335,7 @@ def make(name, p):
                 if o.name == "Body": t = np.array(p["tint"]); change = lambda c: c * t
                 if o.name == "Eyes": change = lambda c: np.where(((c[:, 0] - c[:, 2]) > 0.12)[:, None], c.mean(1, keepdims=True) * np.array([0.62, 0.40, 0.27]), c)
                 if o.name.startswith("Hair"): g = p.get("grey", 0.0); change = lambda c: (c.mean(1, keepdims=True) * np.array([0.42, 0.38, 0.36])) * (1 - g) + g * (0.42 + c.mean(1, keepdims=True) * 1.2) * np.array([1.0, 0.99, 0.97])
-                if o.name.startswith("Clothes") and suit and o == suit: change = lambda c: c
+                if o.name.startswith("Clothes") and suit and o == suit and p.get("whole"): change = lambda c, k=np.array(p["whole"]): (lambda l: np.where(((l < 0.16) | (np.ptp(c, 1)[:, None] < 0.02) & (l < 0.24)), l * np.array([1.5, 0.95, 0.6]), k * np.clip(l / 0.33, 0.62, 1.16)))(c.mean(1, keepdims=True))          # the suit's blue dyed, its dark belt made brown
                 seen[key] = title; table[title] = "T_" + title + ".png"; save(tex[0].image, "T_" + title, 1024 if o.name.startswith(("Body",)) else 512, change)
             m.name = "was"; m["title"] = seen[key]
     # one object for all clothes, one for the slippers: fewer skins to move
@@ -328,6 +363,7 @@ def make(name, p):
     json.dump({"parts": [{"part": o.name, "textures": ["T_" + m.name + ".png" for m in o.data.materials]} for o in parts]}, open(os.path.join(folder, "materials.json"), "w"), indent=1)          # in the order of the mesh's parts: Unity is not given the names
     # Passers-by, not portraits: half the skin's triangles go, none of them from the face.
     face = body.vertex_groups.get("mixamorig:Head"); thin = body.modifiers.new("Thin", "DECIMATE"); thin.ratio = 0.45; thin.vertex_group = face.name; thin.invert_vertex_group = True; body.modifiers.move(len(body.modifiers) - 1, 0); bpy.ops.object.select_all(action="DESELECT"); bpy.context.view_layer.objects.active = body; body.select_set(True); bpy.ops.object.modifier_apply(modifier=thin.name)
+    face_keys.keys(body)
     for o in parts: world = o.matrix_world.copy(); o.parent = None; o.matrix_world = world
     bpy.ops.object.select_all(action="DESELECT")
     for o in parts + [rig]: o.select_set(True)

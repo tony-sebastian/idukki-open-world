@@ -27,14 +27,14 @@ namespace Idukki.Editor.World
         /// <summary>What stands in one square of the world: its buildings, auto stands and people.</summary>
         public static void FillTile(WorldBuild build, GameObject human, float walkClipSpeed)
         {
-            Transform buildings = new GameObject("Buildings").transform; BuildingFactory.NextTile(build.SceneName);
+            Bazaar.Assign(build); Transform buildings = new GameObject("Buildings").transform; BuildingFactory.NextTile(build.SceneName);
             foreach (BuildingFactory.Site site in build.Sites)
                 if (site.Home.HasValue) build.Plan.Homes.Add((site, build.Plan.ToScene(build.Shift))); else BuildingFactory.Create(site, buildings);
 
             // Where the game begins: a level, straight stretch of the main road by Perinjamkutty.
             Vector2 hamlet = build.Local(build.Plan.Villages.Find(v => v.name == "Perinjamkutty").at); Vector3? start = null; Vector3 direction = Vector3.forward;
             if (build.Owns(hamlet)) { (Vector3 at, Vector3 way) = FindStart(build, hamlet); start = at; direction = way; build.Plan.RoadStart = (at + build.Plan.ToScene(build.Shift), way); }
-            AutoStands.Create(build, start, direction); PeopleFactory.Populate(Gen, human, walkClipSpeed, build.Sites);
+            AutoStands.Create(build, start, direction); PeopleFactory.Populate(Gen, human, walkClipSpeed, build.Sites); HiddenPlantation.Build(build);
         }
 
         /// <summary>The scene that is always there: the player, his houses and jeep, the screens, traffic and sound. Returns where the player starts.</summary>
@@ -171,7 +171,7 @@ namespace Idukki.Editor.World
             var mapSize = new Vector2(plan.Region.SizeX, plan.Region.SizeZ);
             UiAssets.AddScreen<Hud>("HUD", "Assets/_Project/UI/Hud/Hud.uxml", 0).Configure(session, session.GetComponent<PlayerHealth>(), map, mapSize, plan.Region.minHeight);
             UiAssets.AddScreen<WorldMap>("Map", "Assets/_Project/UI/Map/WorldMap.uxml", 5).Configure(map, mapSize);
-            new GameObject("Map Names").AddComponent<MapNames>().Configure(MapBaker.Names(plan));
+            new GameObject("Map Names").AddComponent<MapNames>().Configure(MapBaker.Names(plan)); GameObject.Find("Map").AddComponent<CheckTeleport>();          // for checking the world only, see there
             UiAssets.AddScreen<PauseMenu>("Menu", "Assets/_Project/UI/Menu/PauseMenu.uxml", 10).Configure(MaterialLibrary.Load<TextAsset>("Assets/_Project/UI/Menu/Credits.txt"));
         }
 

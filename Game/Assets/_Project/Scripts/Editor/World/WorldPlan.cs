@@ -21,7 +21,11 @@ namespace Idukki.Editor.World
         List<RoadSigns.Sign> _signs; /// <summary>Direction signs before junctions.</summary>
         public List<RoadSigns.Sign> Signs => _signs ??= RoadSigns.Plan(this);
 
+        bool _looked; Vector2? _hidden; /// <summary>The plantation in the forest, in metres of the world.</summary>
+        public Vector2? Hidden { get { if (!_looked) { _looked = true; _hidden = HiddenPlantation.Find(this); Debug.Log($"IDUKKI_HIDDEN {(_hidden is { } h ? ToScene(h).ToString() : "no place found")}"); } return _hidden; } }
+
         // Filled while the tiles are built, for the main scene.
+        public readonly Dictionary<(int, int), List<BuildingFactory.Site>> Houses = new Dictionary<(int, int), List<BuildingFactory.Site>>();          // in metres of the world
         public readonly List<(BuildingFactory.Site site, Vector3 offset)> Homes = new List<(BuildingFactory.Site, Vector3)>();
         public (Vector3 at, Vector3 direction)? RoadStart;
 
@@ -36,7 +40,8 @@ namespace Idukki.Editor.World
             RoadNetwork.RoundBends(Roads); foreach (Run road in Roads) { for (int i = 0; i < road.Count; i++) { road.H[i] = Dry(road.P[i]); road.Inside[i] = Inside(road.P[i]); } RoadNetwork.Smooth(road, 15, 2); }
             foreach (Way way in region.waterways) foreach (Run water in Rivers.CutAtDams(RoadNetwork.Resample(way, Wet, Inside), region)) { RoadNetwork.MakeFlowDownhill(water); Waters.Add(water); }
             Rivers.PoolsAndRapids(Waters); Rivers.Widen(Waters, Roads); Rivers.Mouths(Waters); RoadPlanner.Heights(Roads, Waters, out Crossings, out Junctions);
-            foreach (Place p in region.places) { float reach = p.kind switch { "town" => 420f, "village" => 190f, "hamlet" => 120f, _ => 0f }; if (reach > 0f) Villages.Add((new Vector2(p.x, p.z), reach, p.name)); }
+            foreach (Place p in region.places) { float reach = p.kind switch { "town" => 420f, "village" => 190f, "hamlet" => 120f, _ => 0f }; if (p.name == "Perinjamkutty") reach = 260f;          // a bridge, a river and two houses take up its middle: its shops stand along the roads out of it
+                if (reach > 0f) Villages.Add((new Vector2(p.x, p.z), reach, p.name)); }
             Origin = Villages.Find(v => v.name == "Perinjamkutty").at; Origin = new Vector2(Mathf.Round(Origin.x / region.tile) * region.tile, Mathf.Round(Origin.y / region.tile) * region.tile);
             void Index(Dictionary<(int, int), List<int>> into, int i, Vector2 p) { for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) { var k = (Mathf.FloorToInt((p.x + dx * (Margin + 4f)) / region.tile), Mathf.FloorToInt((p.y + dz * (Margin + 4f)) / region.tile)); if (!into.TryGetValue(k, out var l)) into[k] = l = new List<int>(); if (l.Count == 0 || l[^1] != i) l.Add(i); } }
             for (int r = 0; r < Roads.Count; r++) foreach (Vector2 p in Roads[r].P) Index(_roadsIn, r, p); for (int r = 0; r < Waters.Count; r++) foreach (Vector2 p in Waters[r].P) Index(_watersIn, r, p); for (int j = 0; j < Junctions.Count; j++) Index(_junctionsIn, j, Junctions[j].P);
