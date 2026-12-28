@@ -17,10 +17,14 @@ namespace Idukki.Editor.World
         const float Blend = 7f;                  // how far beyond its edge a road still pulls the height towards its own
         const float EndZone = 6f;                // over this stretch before a cut the sheet becomes exactly the road that leaves there
         const int Longest = 30;                  // samples (60 m): roads that still overlap there run side by side, which ConformOverlaps looks after
-        const int Close = 8;                     // samples (16 m): junctions nearer than this along a road are one junction
+        const float Close = 16f;                  // metres: junctions nearer than this along a road are one junction
+        const float Island = 40f;                // square metres: less earth than this between lanes is tarred over
         const float Bare = 0.8f;                 // tar spills this far onto an earth track
 
-        sealed class Arm { public int Junction, Run, Node, Step, Most, Cut, FarJunction = -1; public bool Shared, Inner; public float Half; }
+        /// <summary>Set IDUKKI_TRACE to a road's number on the map to have the roads of its junctions written to the log.</summary>
+        static readonly string Trace = System.Environment.GetEnvironmentVariable("IDUKKI_TRACE");
+
+        sealed class Arm { public int Junction, Run, Node, Step, Most, Cut, FarJunction = -1; public bool Shared, Inner; public float Half, Metres; }
 
         // One road as the sheet sees it: its course from the node outwards, a little past the cut.
         sealed class Leg
@@ -61,14 +65,14 @@ namespace Idukki.Editor.World
                 foreach (var (run, idx) in junctions[j].Nodes) foreach (int step in new[] { 1, -1 })
                 {
                     Run r = runs[run]; var arm = new Arm { Junction = j, Run = run, Node = idx, Step = step, Half = r.Way.width * 0.5f };
-                    while (arm.Most < Longest) { int n = idx + step * (arm.Most + 1); if (n < 0 || n >= r.Count || !r.Inside[n]) break; arm.Most++; if (r.IsNode[n] && owner.TryGetValue((run, n), out int far)) { arm.FarJunction = far; break; } }
+                    while (arm.Most < Longest) { int n = idx + step * (arm.Most + 1); if (n < 0 || n >= r.Count || !r.Inside[n]) break; arm.Most++; arm.Metres += Vector2.Distance(r.P[n], r.P[n - step]); if (r.IsNode[n] && owner.TryGetValue((run, n), out int far)) { arm.FarJunction = far; break; } }
                     if (arm.Most > 0) arms.Add(arm);
                 }
             }
             // Junctions close together along a road become one.
             var group = new int[junctions.Count]; for (int j = 0; j < group.Length; j++) group[j] = j; int Find(int x) { while (group[x] != x) x = group[x] = group[group[x]]; return x; }
-            foreach (Arm a in arms) if (a.FarJunction >= 0 && a.FarJunction != a.Junction && a.Most <= Close) group[Find(a.Junction)] = Find(a.FarJunction);
-            foreach (Arm a in arms) a.Inner = a.FarJunction >= 0 && a.Most <= Close && Find(a.FarJunction) == Find(a.Junction);
+            foreach (Arm a in arms) if (a.FarJunction >= 0 && a.FarJunction != a.Junction && a.Metres <= Close) group[Find(a.Junction)] = Find(a.FarJunction);
+            foreach (Arm a in arms) a.Inner = a.FarJunction >= 0 && a.Metres <= Close && Find(a.FarJunction) == Find(a.Junction);
             var members = new Dictionary<int, List<Arm>>(); foreach (Arm a in arms) { int g = Find(a.Junction); if (!members.TryGetValue(g, out var list)) members[g] = list = new List<Arm>(); list.Add(a); }
 
             // Cut each outward arm at the first sample where the rounding of its corners is over too.
@@ -107,6 +111,7 @@ namespace Idukki.Editor.World
                     if (a.Inner && a.Step == -1 && mine.Exists(x => x.Inner && x.Run == a.Run && x.Step == 1 && x.Node + x.Most == a.Node)) continue;        // a link between two nodes, already there from its other end
                     legs.Add(MakeLeg(runs, a, overWater));
                 }
+                if (!string.IsNullOrEmpty(Trace) && legs.Exists(l => runs[l.Run].Way.id.ToString() == Trace)) foreach (Leg l in legs) Debug.Log($"IDUKKI_LEG run {l.Run} way {runs[l.Run].Way.id} out {l.Out} cut {l.CutAt} of {l.P.Length} half {l.Half} from {l.P[0]} h {l.H[0]:0.00} to {l.P[l.P.Length - 1]} h {l.H[l.H.Length - 1]:0.00} at {l.Cut}");
                 Sheet(patch, legs, Radius(narrow, wide)); patches.Add(patch);
                 foreach (Arm a in mine) for (int k = 1; k < (a.Inner ? a.Most : a.Cut); k++) taken[a.Run][a.Node + a.Step * k] = true;
                 foreach (int j in patch.Members) foreach (var (run, idx) in junctions[j].Nodes)
@@ -172,24 +177,34 @@ namespace Idukki.Editor.World
             float Apart(Vector2 p) { float lo = float.MaxValue, hi = float.MinValue; foreach (Leg l in legs) { l.Nearest(p, out float d, out float height, out _, out _); if (d - l.Half > radius) continue; lo = Mathf.Min(lo, height); hi = Mathf.Max(hi, height); } return hi > lo ? hi - lo : 0f; }
             float Shape(Vector2 p) { float d = Roads(p); if (d <= 0f || d >= radius) return d; return Mathf.Min(d, radius - ToPath(p) + AtEnd(p, -1) * radius + Mathf.Max(0f, Apart(p) - 0.35f) * 2f); }
 
-            var f = new float[nx * nz]; var h = new float[nx * nz]; var hold = new float[nx * nz]; var wet = new bool[nx * nz]; var bare = new bool[nx * nz]; bool anyPaved = legs.Exists(l => l.Paved), anyBare = legs.Exists(l => !l.Paved);
+            var f = new float[nx * nz]; var h = new float[nx * nz]; var hold = new float[nx * nz]; var wet = new bool[nx * nz]; bool anyPaved = legs.Exists(l => l.Paved), anyBare = legs.Exists(l => !l.Paved);
             for (int i = 0; i < f.Length; i++)
             {
                 Vector2 p = At(i); f[i] = Shape(p); if (f[i] > 2.4f) { h[i] = float.NaN; continue; }
-                float sum = 0f, weight = 0f, nearest = float.MaxValue, nearestH = 0f, paved = float.MaxValue; foreach (Leg l in legs) { l.Nearest(p, out float d, out float height, out _, out _); if (d - l.Half < nearest) { nearest = d - l.Half; nearestH = height; } } float own = nearestH; nearest = float.MaxValue;
+                float sum = 0f, weight = 0f, nearest = float.MaxValue, nearestH = 0f; foreach (Leg l in legs) { l.Nearest(p, out float d, out float height, out _, out _); if (d - l.Half < nearest) { nearest = d - l.Half; nearestH = height; } } float own = nearestH; nearest = float.MaxValue;
                 foreach (Leg l in legs)
                 {
-                    l.Nearest(p, out float d, out float height, out int seg, out float t); float off = Mathf.Max(0f, d - l.Half); if (l.Paved) paved = Mathf.Min(paved, d - l.Half); bool behind = seg == 0 && t <= 0f; if (behind && l.Out) off = d * 2f;       // behind its first point a road has nothing to say
+                    l.Nearest(p, out float d, out float height, out int seg, out float t); float off = Mathf.Max(0f, d - l.Half); bool behind = seg == 0 && t <= 0f; if (behind && l.Out) off = d * 2f;       // behind its first point a road has nothing to say
                     if (d - l.Half < nearest) { nearest = d - l.Half; nearestH = height; wet[i] = l.Wet[seg] && l.Wet[Mathf.Min(seg + 1, l.Wet.Length - 1)]; }
                     if (off >= Blend) continue; float u = off / Blend, w = l.Weight * (1f - u) * (1f - u) * (1f + 2f * u) * (1f - AtEnd(p, l.Run)) * (1f - Smooth01((Mathf.Abs(height - own) - 0.25f) / 1.1f)); sum += w * height; weight += w;
                 }
-                h[i] = weight > 1e-4f ? sum / weight : nearestH; hold[i] = AtEnd(p, -1); bare[i] = anyPaved && anyBare && paved > Bare + 0.5f * Mathf.PerlinNoise(p.x * 0.9f + 31f, p.y * 0.9f + 17f);
+                h[i] = weight > 1e-4f ? sum / weight : nearestH; hold[i] = AtEnd(p, -1); 
             }
             // The outline is drawn with a soft hand: no notches where a corner's filling ends or two roads of unlike width run into each other.
             for (int pass = 0; pass < 6; pass++)
             {
                 var next = (float[])f.Clone(); for (int z = 1; z + 1 < nz; z++) for (int x = 1; x + 1 < nx; x++) { int i = z * nx + x; if (float.IsNaN(h[i]) || Mathf.Abs(f[i]) > 1.9f) continue; next[i] = Mathf.Lerp(f[i], (f[i - 1] + f[i + 1] + f[i - nx] + f[i + nx]) * 0.25f, 0.6f * (1f - hold[i])); } f = next;
             }
+            // A patch of earth left between lanes that part and meet again within a few metres is tarred over: nobody builds a kerb round three square metres.
+            var seen = new bool[f.Length]; var island = new List<int>(); int filled = 0;
+            for (int i0 = 0; i0 < f.Length; i0++)
+            {
+                if (seen[i0] || f[i0] < 0f) continue; island.Clear(); island.Add(i0); seen[i0] = true; bool open = false;
+                for (int q = 0; q < island.Count; q++) { int i = island[q], x = i % nx, z = i / nx; if (x == 0 || z == 0 || x == nx - 1 || z == nz - 1) { open = true; continue; } foreach (int k in new[] { i - 1, i + 1, i - nx, i + nx }) if (!seen[k] && f[k] >= 0f) { seen[k] = true; island.Add(k); } }
+                if (open || island.Count * Cell * Cell > Island) continue; float lo = float.MaxValue, hi = float.MinValue; foreach (int i in island) { if (float.IsNaN(h[i])) continue; lo = Mathf.Min(lo, h[i]); hi = Mathf.Max(hi, h[i]); }
+                if (hi - lo > 1f) continue; foreach (int i in island) { f[i] = -0.5f; hold[i] = 0f; if (float.IsNaN(h[i])) h[i] = (lo + hi) * 0.5f; } filled++;
+            }
+            if (filled > 0) Debug.Log($"IDUKKI_ISLAND {filled} filled near {(min + max) * 0.5f}");
             // Rolled: a few passes take out what creases the blend has left; the ends stay as their roads are.
             for (int pass = 0; pass < Rolls; pass++)
             {
@@ -215,6 +230,24 @@ namespace Idukki.Editor.World
                 if (end > 0.02f || moved.ContainsKey(inside) || moved.ContainsKey(outside)) { for (int n = 0; n < 12; n++) { float m = (lo + hi) * 0.5f; if (Shape(Vector2.Lerp(pi, po, m)) < 0f) lo = m; else hi = m; } at = moved.ContainsKey(inside) || moved.ContainsKey(outside) ? (lo + hi) * 0.5f : Mathf.Lerp(straight, (lo + hi) * 0.5f, end); }        // at a cut exactly as the road's strip has it
                 return crossAt[key] = Put(Vector2.Lerp(pi, po, at), float.IsNaN(h[outside]) ? h[inside] : Mathf.Lerp(h[inside], h[outside], at));
             }
+            // Where tar gives way to earth: negative on tar. The line is cut through the triangles, not along the squares of the grid.
+            bool mixed = anyPaved && anyBare; var earthy = new List<float>(); var cutAt = new Dictionary<(int, int), int>(); var piece = new List<int>(8);
+            float Earthy(int k) { while (earthy.Count < v.Count) { var p = new Vector2(v[earthy.Count].x, v[earthy.Count].z); float paved = float.MaxValue; foreach (Leg l in legs) if (l.Paved) { l.Nearest(p, out float d, out _, out _, out _); paved = Mathf.Min(paved, d - l.Half); } float e = paved - Bare - 0.35f * Mathf.PerlinNoise(p.x * 0.6f + 31f, p.y * 0.6f + 17f); earthy.Add(Mathf.Abs(e) < 0.02f ? 0.02f : e); } return earthy[k]; }
+            void Triangle(List<int> into, int a, int b, int c) { Vector3 ab = v[b] - v[a], ac = v[c] - v[a]; if (Mathf.Abs(ab.x * ac.z - ab.z * ac.x) < 1e-5f) return; into.Add(a); into.Add(b); into.Add(c); }
+            void Lay(int a, int b, int c)
+            {
+                if (!mixed) { Triangle(tar, a, b, c); return; } int[] t = { a, b, c }; float ea = Earthy(a), eb = Earthy(b), ec = Earthy(c); float[] e = { ea, eb, ec };
+                if (ea < 0f == eb < 0f && eb < 0f == ec < 0f) { Triangle(ea < 0f ? tar : earth, a, b, c); return; }
+                foreach (bool wantTar in new[] { true, false })
+                {
+                    piece.Clear(); for (int k = 0; k < 3; k++) { int m = (k + 1) % 3; if (e[k] < 0f == wantTar) piece.Add(t[k]); if (e[k] < 0f != e[m] < 0f) piece.Add(Between(t[k], t[m], e[k], e[m])); }
+                    for (int k = 1; k + 1 < piece.Count; k++) Triangle(wantTar ? tar : earth, piece[0], piece[k], piece[k + 1]);
+                }
+            }
+            int Between(int a, int b, float ea, float eb)
+            {
+                var key = a < b ? (a, b) : (b, a); if (cutAt.TryGetValue(key, out int k)) return k; Vector3 p = Vector3.Lerp(v[a], v[b], ea / (ea - eb)); v.Add(p); normals.Add(null); return cutAt[key] = v.Count - 1;
+            }
             for (int z = 0; z + 1 < nz; z++) for (int x = 0; x + 1 < nx; x++)
             {
                 int i = z * nx + x; int[] q = { i, i + nx, i + nx + 1, i + 1 }; int count = 0; foreach (int k in q) if (f[k] < 0f) count++; polygon.Clear(); kind.Clear();
@@ -224,8 +257,8 @@ namespace Idukki.Editor.World
                 {
                     for (int k = 0; k < polygon.Count; k++) { int m = (k + 1) % polygon.Count; if (kind[k] != 1 || kind[m] != 1) continue; Vector3 a = v[polygon[k]], b = v[polygon[m]]; Leg one = OnCut(new Vector2(a.x, a.z)), two = OnCut(new Vector2(b.x, b.z)); if (one != null && one == two) continue; outline.Add((polygon[k], polygon[m], wet[i])); }
                 }
-                List<int> into = bare[i] ? earth : tar; int start = 0; if (count < 4) for (int k = 0; k < polygon.Count; k++) if (kind[k] == 0) { start = k; break; }        // from a point inside, so that an inserted corner stays a corner
-                for (int k = 1; k + 1 < polygon.Count; k++) { int a = polygon[start], b = polygon[(start + k) % polygon.Count], c = polygon[(start + k + 1) % polygon.Count]; Vector3 ab = v[b] - v[a], ac = v[c] - v[a]; if (Mathf.Abs(ab.x * ac.z - ab.z * ac.x) < 1e-5f) continue; into.Add(a); into.Add(b); into.Add(c); }
+                int start = 0; if (count < 4) for (int k = 0; k < polygon.Count; k++) if (kind[k] == 0) { start = k; break; }        // from a point inside, so that an inserted corner stays a corner
+                for (int k = 1; k + 1 < polygon.Count; k++) Lay(polygon[start], polygon[(start + k) % polygon.Count], polygon[(start + k + 1) % polygon.Count]);
             }
             var uv = new Vector2[v.Count]; Vector2 centre = Vector2.zero; for (int i = 0; i < v.Count; i++) { uv[i] = new Vector2(v[i].x, v[i].z); centre += uv[i]; } centre /= Mathf.Max(1, v.Count);
             var mesh = new Mesh { indexFormat = v.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 }; mesh.SetVertices(v); mesh.SetUVs(0, uv); patch.Earth = !anyPaved || anyBare && earth.Count > 0; patch.Tar = anyPaved; mesh.subMeshCount = patch.Tar && earth.Count > 0 ? 2 : 1; mesh.SetTriangles(tar, 0); if (mesh.subMeshCount == 2) mesh.SetTriangles(earth, 1);

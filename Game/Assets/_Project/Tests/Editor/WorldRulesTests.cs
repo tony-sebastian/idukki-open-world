@@ -32,6 +32,15 @@ namespace Idukki.Tests
 
         // The strip along the square's edge is shared with a neighbour that is not open here; WholeWorldTests looks at it.
         bool AtTheSeam(Vector3 p) { Vector3 at = p - _terrain.transform.position; float size = _terrain.terrainData.size.x; return at.x < 3f || at.z < 3f || at.x > size - 3f || at.z > size - 3f; }
+        // A junction near the edge is built by one square and reaches up to 60 m into the next. What a test does not find here it looks for once more with the squares
+        // next to that point open too, one point after another: all eight round a town at once do not fit into 8 GB.
+        void WithTheNeighbours(System.Collections.Generic.IEnumerable<Vector3> points, System.Action<Vector3> look)
+        {
+            Vector3 middle = _terrain.transform.position + _terrain.terrainData.size * 0.5f;
+            try { foreach (Vector3 p in points) { Idukki.Editor.World.WorldScenes.Around(p, 70f); Physics.SyncTransforms(); look(p); } }
+            finally { Idukki.Editor.World.WorldScenes.Around(middle, 0f); Resources.UnloadUnusedAssets(); Physics.SyncTransforms(); if (!_terrain) _terrain = Object.FindObjectsByType<Terrain>(FindObjectsSortMode.None).First(t => t.name == "Terrain"); }
+        }
+        static bool OfARoad(Collider c) { for (Transform t = c.transform; t; t = t.parent) if (t.name == "Roads") return true; return false; }
         float GroundAt(Vector3 p) => _terrain.SampleHeight(p) + _terrain.transform.position.y;
 
         static Vector3[] WorldVertices(MeshFilter mf) => mf.sharedMesh.vertices.Select(v => mf.transform.TransformPoint(v)).ToArray();
@@ -81,7 +90,7 @@ namespace Idukki.Tests
             {
                 if (!mf.name.StartsWith("Junction")) continue;
                 Vector3[] v = WorldVertices(mf); int[] tri = mf.sharedMesh.triangles;
-                for (int i = 0; i < tri.Length; i += 3) { Vector3 p = (v[tri[i]] + v[tri[i + 1]] + v[tri[i + 2]]) / 3f; float above = GroundAt(p) - p.y; points++; if (above > 0.01f) { through++; if (above > worst) { worst = above; where = $"{mf.name} at {p}"; } } }
+                for (int i = 0; i < tri.Length; i += 3) { Vector3 p = (v[tri[i]] + v[tri[i + 1]] + v[tri[i + 2]]) / 3f; if (AtTheSeam(p)) continue; float above = GroundAt(p) - p.y; points++; if (above > 0.01f) { through++; if (above > worst) { worst = above; where = $"{mf.name} at {p}"; } } }
             }
             Assert.Greater(points, 5000, "junction surfaces");
             Assert.AreEqual(0, through, $"{through} of {points} points on junctions have ground above the tarmac; worst {worst:0.00} m, {where}");
@@ -243,14 +252,15 @@ namespace Idukki.Tests
             // A point on the centre line of every road every two metres. Under each there must be tarmac, at about the height the road is
             // meant to have. A junction built wrongly leaves holes; this is the test that finds them.
             Physics.SyncTransforms(); Transform roads = GameObject.Find("Roads").transform; var samples = roads.GetComponent<Idukki.World.RoadSamples>(); Assert.IsNotNull(samples, "road samples");
-            Assert.Greater(samples.Points.Length, 3000, "the roads' centre lines"); int holes = 0, off = 0; string first = "";
+            Assert.Greater(samples.Points.Length, 3000, "the roads' centre lines"); int holes = 0, off = 0; string first = ""; var missing = new System.Collections.Generic.List<Vector3>();
             foreach (Vector3 p in samples.Points)
             {
                 if (AtTheSeam(p)) continue;
                 float best = float.MaxValue; foreach (RaycastHit h in Physics.RaycastAll(p + Vector3.up * 4f, Vector3.down, 8f)) if (h.collider.transform.IsChildOf(roads)) best = Mathf.Min(best, Mathf.Abs(h.point.y - p.y));
-                if (best == float.MaxValue) { holes++; first = $" hole at {p};" + (first.Length < 400 ? first : ""); } else if (best > 0.45f) { off++; if (first.Length == 0) first = $"surface {best:0.00} m from the road's height at {p}"; }
+                if (best == float.MaxValue) missing.Add(p); else if (best > 0.45f) { off++; if (first.Length == 0) first = $"surface {best:0.00} m from the road's height at {p}"; }
             }
-            Assert.Less(holes, 3, $"{holes} of {samples.Points.Length} centre-line points have no tarmac under them; {first}"); Assert.Less(off, samples.Points.Length / 100, $"{off} points have the surface far from the road's own height; {first}");
+            int all = samples.Points.Length; if (missing.Count > 0) WithTheNeighbours(missing, p => { if (!Physics.RaycastAll(p + Vector3.up * 4f, Vector3.down, 8f).Any(h => OfARoad(h.collider))) { holes++; first = $" hole at {p};" + (first.Length < 400 ? first : ""); } });
+            Assert.Less(holes, 3, $"{holes} of {all} centre-line points have no tarmac under them; {first}"); Assert.Less(off, all / 100, $"{off} points have the surface far from the road's own height; {first}");
         }
 
         // Junctions are one surface through the cut-back ends of their roads, so two things must hold: the rim of every junction
@@ -313,7 +323,12 @@ namespace Idukki.Tests
             Physics.SyncTransforms(); Transform roads = GameObject.Find("Roads").transform; Vector3[] p = roads.GetComponent<RoadSamples>().Points; var bends = new System.Collections.Generic.List<(float bend, Vector3 at)>();
             float Top(Vector3 at) { float best = float.NaN, near = 0.6f; foreach (RaycastHit h in Physics.RaycastAll(at + Vector3.up * 3f, Vector3.down, 6f)) if (h.collider.transform.IsChildOf(roads) && Mathf.Abs(h.point.y - at.y) < near) { near = Mathf.Abs(h.point.y - at.y); best = h.point.y; } return best; }
             float Flat(Vector3 a, Vector3 b) => new Vector2(a.x - b.x, a.z - b.z).magnitude; var y = new float[p.Length]; for (int i = 0; i < p.Length; i++) y[i] = Top(p[i]);
-            for (int i = 1; i + 1 < p.Length; i++) { float a = Flat(p[i - 1], p[i]), b = Flat(p[i], p[i + 1]); if (a > 2.5f || b > 2.5f || a < 1.2f || b < 1.2f || float.IsNaN(y[i - 1]) || float.IsNaN(y[i]) || float.IsNaN(y[i + 1])) continue; bends.Add((Mathf.Abs((y[i + 1] - y[i]) / b - (y[i] - y[i - 1]) / a), p[i])); }
+            for (int i = 1; i + 1 < p.Length; i++) { float a = Flat(p[i - 1], p[i]), b = Flat(p[i], p[i + 1]); if (a > 2.5f || b > 2.5f || a < 1.2f || b < 1.2f || float.IsNaN(y[i - 1]) || float.IsNaN(y[i]) || float.IsNaN(y[i + 1])) continue; 
+                // Straight ahead, as a wheel feels it: going round a sharp corner on a slope a road's own line turns from uphill to downhill without any crest in the tar.
+                float bend = Mathf.Abs((y[i + 1] - y[i]) / b - (y[i] - y[i - 1]) / a); if (bend > 0.06f && Vector2.Angle(new Vector2(p[i].x - p[i - 1].x, p[i].z - p[i - 1].z), new Vector2(p[i + 1].x - p[i].x, p[i + 1].z - p[i].z)) > 12f)
+                { Vector3 ahead = p[i + 1] - p[i - 1]; ahead.y = 0f; ahead = ahead.normalized * 2f; float before = Top(p[i] - ahead), after = Top(p[i] + ahead); if (!float.IsNaN(before) && !float.IsNaN(after)) bend = Mathf.Abs(after + before - 2f * y[i]) / 2f; }
+                bends.Add((bend, p[i]));
+            }
             bends.Sort((u, w) => w.bend.CompareTo(u.bend)); int rough = bends.FindIndex(b => b.bend < 0.06f); string worst = ""; for (int i = 0; i < Mathf.Min(12, bends.Count); i++) worst += $" [{bends[i].bend:0.000} at east {bends[i].at.x:0}, north {bends[i].at.z:0} {Names(bends[i].at)}]"; string Names(Vector3 at) { string n = ""; foreach (RaycastHit h in Physics.RaycastAll(at + Vector3.up * 3f, Vector3.down, 6f)) n += h.collider.name + " " + (h.point.y - at.y).ToString("0.00") + ","; return n; } Debug.Log($"IDUKKI_RIDE {_place}: {rough} of {bends.Count} points where the slope changes by more than 6% within 2 m; the worst:{worst}");
             Assert.Greater(bends.Count, 1000); Assert.Less(rough, bends.Count / 300, "sudden changes of slope" + worst); Assert.Less(bends[0].bend, 0.12f, "the sharpest: a steep lane may meet a road with a crest or dip of some 17 m radius, no less" + worst);
         }
@@ -322,17 +337,18 @@ namespace Idukki.Tests
         {
             GameObject markings = GameObject.Find("Road Markings"); Assert.IsNotNull(markings, "road markings");
             Assert.Greater(markings.transform.childCount, 5, "centre and edge lines along the main road");
-            Physics.SyncTransforms();
+            Physics.SyncTransforms(); var beyond = new System.Collections.Generic.List<(string name, Vector3 at)>();
             foreach (MeshFilter line in markings.GetComponentsInChildren<MeshFilter>())                 // paint lies on a road or a bridge deck: not in the air, not buried
             {
                 Vector3 v = line.transform.TransformPoint(line.sharedMesh.vertices[0]);
-                Assert.IsTrue(Physics.Raycast(v + Vector3.up * 0.5f, Vector3.down, out RaycastHit hit, 1.5f), line.name + ": nothing under the paint");
-                if (hit.distance - 0.5f < -0.02f || hit.distance - 0.5f > 0.15f)
-                {
-                    string all = ""; foreach (RaycastHit h in Physics.RaycastAll(v + Vector3.up * 5f, Vector3.down, 12f)) all += $" {h.collider.name}@{h.point.y:0.00}";
-                    Assert.Fail($"{line.name} at {v}: the paint is {hit.distance - 0.5f:0.00} m above the surface under it ({hit.collider.name}). Everything on that vertical:{all}");
-                }
+                if (!Physics.Raycast(v + Vector3.up * 0.5f, Vector3.down, out RaycastHit hit, 1.5f)) { beyond.Add((line.name, v)); continue; }
+                if (hit.distance - 0.5f < -0.02f || hit.distance - 0.5f > 0.15f) beyond.Add((line.name, v));
             }
+            if (beyond.Count > 0) WithTheNeighbours(beyond.Select(b => b.at), v =>
+            {
+                if (Physics.Raycast(v + Vector3.up * 0.5f, Vector3.down, out RaycastHit hit, 1.5f) && hit.distance - 0.5f >= -0.02f && hit.distance - 0.5f <= 0.15f) return; string name = beyond.First(b => b.at == v).name;
+                string all = ""; foreach (RaycastHit h in Physics.RaycastAll(v + Vector3.up * 5f, Vector3.down, 12f)) all += $" {h.collider.name}@{h.point.y:0.00}"; Assert.Fail($"{name} at {v}: the paint does not lie on a road. Everything on that vertical:{all}");
+            });
         }
 
         [Test] public void TheSceneHasWhatTheGameNeeds()

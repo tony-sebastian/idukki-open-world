@@ -268,7 +268,7 @@ roads lift each other in turn: it runs away. A rule that is known not to hold ye
 Junctions (`JunctionBuilder`): a junction is one sheet, never road strips laid over each other. Each road is cut back to where it
 runs clear of the others; the outline is the union of the roads with inner corners rounded (radius 2 to 4.5 m) and drawn smooth; the
 height blends from road to road and is rolled until no crease is left; at each cut the sheet has exactly the strip's two corners,
-height and slope. No tar is filled in down a bank. Junctions closer than 16 m along a road are one sheet. Its outermost ring of grid
+height and slope. No tar is filled in down a bank. Junctions closer than 16 m along a road are one sheet. That is measured in metres, not samples: samples on short pieces lie closer than 2 m. Earth of less than 40 square metres between lanes is tarred over, and the line between tar and earth is cut through the triangles, not along the grid. Its outermost ring of grid
 points has no opinion of its own on whether it lies over water: ask a point's neighbours too (`SheetField.Wet`), or cones of earth stand under bridges.
 Bends: `RoundBends` turns corners into curves (hairpins may move 5.5 m so that the inside keeps a radius), `Fine` draws four points for one in a bend.
 Tests: every road paved along its whole length, every strip corner on the sheet's rim to 3 cm, folds under 5.5 degrees, and
@@ -286,6 +286,7 @@ cell under a junction from the junction's real surface; then `KeepBelow` over ev
 samples the tarmac every 0.4 m and lowers the four cells round any point where the ground is within 4 cm. Tests:
 `NoGroundShowsThroughARoad` and `NoGroundShowsThroughAJunction`, both zero tolerance. A test that samples only a road's
 centre line proves nothing about its width: sample the surface that is drawn.
+A junction near a square's edge is built by one square only and reaches up to 60 m into the next, so a test with one square open looks again with the neighbours open (`WithTheNeighbours`) before it calls something missing.
 Look at junctions after any change to roads: `Idukki > Build > Capture Junctions` (or
 `-executeMethod Idukki.Editor.Build.PreviewCapture.CaptureJunctions`) writes `Builds/Previews/junction_NN.png`.
 

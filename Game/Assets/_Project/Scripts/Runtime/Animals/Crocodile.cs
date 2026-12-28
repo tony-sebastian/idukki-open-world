@@ -68,7 +68,7 @@ namespace Idukki.Animals
             if (prey && away < Sees && _sinceBite > 7f && Now is Mood.Drifting or Mood.Cruising) Now = Mood.Stalking;
 
             // It moves.
-            if (Now != Mood.Basking) Face(_goal, turn, dt); Speed = Mathf.MoveTowards(Speed, want, (want > 4f ? 9f : 1.4f) * dt); Vector3 step = at + transform.forward * (Speed * dt); step.y = 0f; float bed = Ground.Height(step + Vector3.up * at.y, at.y); bool wetAhead = WaterMap.Find(step, out Water ahead) && ahead.Surface - bed > (Now == Mood.Walking ? 0.12f : Least);
+            if (Now != Mood.Basking) Face(_goal, turn, dt); Speed = Mathf.MoveTowards(Speed, want, (want > 4f ? 9f : Now == Mood.Leaving ? 4.5f : 1.4f) * dt); Vector3 step = at + transform.forward * (Speed * dt); step.y = 0f; float bed = Ground.Height(step + Vector3.up * at.y, at.y); bool wetAhead = WaterMap.Find(step, out Water ahead) && ahead.Surface - bed > (Now == Mood.Walking ? 0.12f : Least);
             if (!wetAhead && Now != Mood.Walking && Now != Mood.Basking) { Speed = 0f; if (Flat(_goal, _home) > 0.5f) _goal = _home; if (swimming) step = at; Face(_home, 60f, dt); if (!swimming) step = Vector3.MoveTowards(at, _home, 0.6f * dt); bed = Ground.Height(step, at.y); wetAhead = WaterMap.Find(step, out ahead) && ahead.Surface - bed > 0.12f; }
             float y; if (wetAhead) { _depth = Mathf.MoveTowards(_depth, depthTo, (Now == Mood.Rushing ? 1.6f : 0.45f) * dt); y = Mathf.Max(bed, ahead.Surface - _depth); step += ahead.Flow * (0.4f * dt); } else { y = bed; _depth = EyesOut; }
             step.y = Mathf.MoveTowards(at.y, y, 2f * dt); if (Mathf.Abs(step.y - y) > 3f) step.y = y; bool dry = !wetAhead || y <= bed + 0.03f; _dry = Mathf.MoveTowards(_dry, dry ? 1f : 0f, dt * 1.2f);
@@ -80,7 +80,16 @@ namespace Idukki.Animals
         void Wander(float far) { for (int k = 0; k < 6; k++) { Vector3 to = _home + new Vector3(Random.Range(-far, far), 0f, Random.Range(-far, far)); if (WaterMap.Find(to, out Water w) && w.Surface - Ground.Height(to + Vector3.up * w.Surface, w.Surface) > 0.9f) { _goal = to; return; } } _goal = _home; }
         void ToTheWater() { Now = Mood.Leaving; _until = 6f; _goal = _home; for (float r = 2f; r < 22f; r += 2f) for (int k = 0; k < 8; k++) { Vector3 p = transform.position + Quaternion.Euler(0f, k * 45f, 0f) * Vector3.forward * r; if (WaterMap.Find(p, out Water w) && w.Surface - Ground.Height(new Vector3(p.x, w.Surface, p.z), w.Surface) > 0.9f) { _home = _goal = p; Now = Mood.Walking; _until = 8f; return; } } }
         bool Bank(out Vector3 at) { for (int k = 0; k < 24; k++) { at = transform.position + Quaternion.Euler(0f, k * 45f + 10f, 0f) * Vector3.forward * (3f + k * 0.8f); if (!WaterMap.Find(transform.position, out Water w)) return false; float g = Ground.Height(at + Vector3.up * w.Surface, w.Surface); if (g > w.Surface + 0.05f && g < w.Surface + 0.6f && Mathf.Abs(Ground.Height(at + Vector3.right, g) - g) < 0.35f && Mathf.Abs(Ground.Height(at + Vector3.forward, g) - g) < 0.35f) { at.y = g; return true; } } at = default; return false; }
-        void Leave(Vector3 from) { Now = Mood.Leaving; _until = 5f; Vector3 off = transform.position - from; off.y = 0f; _goal = transform.position + (off.normalized + transform.right * 0.6f) * 14f; }
+        // Off into open water: of the ways round it, the one that leads away from him with the least turning and has water all along.
+        void Leave(Vector3 from)
+        {
+            Now = Mood.Leaving; _until = 5f; Vector3 at = transform.position; float best = float.MinValue; _goal = _home;
+            for (int k = 0; k < 16; k++)
+            {
+                Vector3 way = Quaternion.Euler(0f, k * 22.5f, 0f) * transform.forward; float open = 0f; for (float far = 3f; far <= 15f; far += 3f) { Vector3 p = at + way * far; if (!WaterMap.Find(p, out Water w) || w.Surface - Ground.Height(new Vector3(p.x, w.Surface, p.z), w.Surface) < 0.9f) break; open = far; }
+                if (open < 3f) continue; Vector3 there = at + way * open; float score = Flat(there, from) - 0.045f * Vector3.Angle(transform.forward, way) - (Flat(at + way * 1.5f, from) < 0.9f ? 3f : 0f); if (score > best) { best = score; _goal = there; }
+            }
+        }
         bool Loud(Vector3 at) { foreach (Vehicles.VehicleController v in Vehicles.VehicleController.All) if (v && v.Occupied && Flat(v.transform.position, at) < 13f) return true; return false; }
         void Face(Vector3 to, float turn, float dt) { Vector3 way = to - transform.position; way.y = 0f; if (way.sqrMagnitude < 0.04f) { _bend = Mathf.MoveTowards(_bend, 0f, 60f * dt); return; } float target = Quaternion.LookRotation(way).eulerAngles.y, before = _heading; _heading = Mathf.MoveTowardsAngle(_heading, target, turn * dt); _bend = Mathf.Lerp(_bend, Mathf.Clamp(Mathf.DeltaAngle(before, _heading) / dt * 0.35f, -24f, 24f), 5f * dt); }
         void Snap(float hurt, Vector3 him) { _sinceBite = 0f; Bites++; _jaw = 4f; _health.Damage(hurt); EffectSounds.Play("Splash_Small", him, 0.7f, 8f); if (WaterMap.Find(him, out Water w)) WaterEffects.Splash(new Vector3(him.x, w.Surface, him.z), 0.55f); }

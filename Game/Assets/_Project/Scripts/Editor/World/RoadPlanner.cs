@@ -31,7 +31,8 @@ namespace Idukki.Editor.World
                 RoadNetwork.ConformOverlaps(roads, crossings); RoadNetwork.CloseSteps(roads, junctions);
             }
             RoadNetwork.Grade(roads, crossings, 50);                 // the kinks all of this has left are rolled out, over the whole network at once
-            RoadNetwork.ConformOverlaps(roads, crossings); RoadNetwork.Grade(roads, crossings, 16); RoadNetwork.CloseSteps(roads, junctions);
+            RoadNetwork.ConformOverlaps(roads, crossings); RoadNetwork.Grade(roads, crossings, 16);
+            RoadNetwork.Grade(roads, crossings, 60, 0.07f); RoadNetwork.CloseSteps(roads, junctions);        // and where a steep lane meets a road, a longer crest
         }
 
         /// <summary>What a tile works out for itself once it has its stretches of road: which samples are on bridges, and the surface of each junction.</summary>

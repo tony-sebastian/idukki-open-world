@@ -197,10 +197,21 @@ namespace Idukki.Editor.World
                 int i = rows[r]; Vector2 side = Side(i); for (int k = 0; k < w; k++)
                 {
                     float q = k * 2f / across - 1f, u = q * Edge; Vector2 p = P[i] + side * u; Bit b = Look(S[i], u); float out_ = Mathf.SmoothStep(0f, 1f, (Mathf.Abs(u) - Ragged(S[i], u)) / (Edge - Half)), end = Mathf.Clamp01((Mathf.Min(S[i], Length - S[i]) - 3f) / 5f), ground = build.Ground.Sample(p) - 0.07f; if (end < 1f) ground = Mathf.Lerp(H[i] - 0.10f, ground, end);
-                    float h = Mathf.Lerp(H[i] + b.H, ground, out_); if (S[i] < 3f || Length - S[i] < 3f) h = H[i] - 0.05f; int o = r * w + k; v[o] = new Vector3(p.x, h, p.y) - origin; uv[o] = p; { Stretch here = Stretches.Find(z => S[i] >= z.From && S[i] < z.To); green[o] = new Vector2(Green(here?.What ?? Kind.Earth, S[i], u) * end, 0f); } c[o] = new Color(b.Mud * (1f - out_), b.Rock * (1f - out_ * 0.6f), Mathf.Lerp(b.Gravel, 0.15f, out_), b.Wet * (1f - out_)); if (r + 1 < rows.Count && k + 1 < w) t.AddRange(new[] { o, o + 1, o + w, o + 1, o + w + 1, o + w });
+                    float h = Mathf.Lerp(H[i] + b.H, ground, out_); if (S[i] < 3f || Length - S[i] < 3f) h = H[i] - 0.05f; if (Mathf.Min(S[i], Length - S[i]) < 14f) h = Mathf.Min(h, UnderTheTar(build, p)); int o = r * w + k; v[o] = new Vector3(p.x, h, p.y) - origin; uv[o] = p; { Stretch here = Stretches.Find(z => S[i] >= z.From && S[i] < z.To); green[o] = new Vector2(Green(here?.What ?? Kind.Earth, S[i], u) * end, 0f); } c[o] = new Color(b.Mud * (1f - out_), b.Rock * (1f - out_ * 0.6f), Mathf.Lerp(b.Gravel, 0.15f, out_), b.Wet * (1f - out_)); if (r + 1 < rows.Count && k + 1 < w) t.AddRange(new[] { o, o + 1, o + w, o + 1, o + w + 1, o + w });
                 }
             }
             var m = new Mesh { indexFormat = v.Length > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16, vertices = v, uv = uv, uv2 = green, colors = c }; m.SetTriangles(t, 0); m.RecalculateNormals(); if (m.normals[m.normals.Length / 2].y < 0f) { t.Reverse(); m.SetTriangles(t, 0); m.RecalculateNormals(); } m.RecalculateBounds(); return m;
+        }
+
+        // Where the track leaves a road the tar lies on top of it: under the tar it dives away, and beside it the earth comes up to the edge and no higher.
+        static float UnderTheTar(WorldBuild build, Vector2 p)
+        {
+            float most = float.MaxValue; foreach (Run r in build.Roads) for (int i = 0; i + 1 < r.Count; i++)
+            {
+                if ((r.P[i] - p).sqrMagnitude > 64f) continue; Vector2 ab = r.P[i + 1] - r.P[i]; float t = Mathf.Clamp01(Vector2.Dot(p - r.P[i], ab) / Mathf.Max(1e-4f, ab.sqrMagnitude)), off = (r.P[i] + ab * t - p).magnitude - r.Way.width * 0.5f, top = Mathf.Lerp(r.H[i], r.H[i + 1], t);
+                if (off < 1.5f) most = Mathf.Min(most, off < 0.1f ? top - 0.12f : top - 0.03f + (off - 0.1f) * 0.2f);
+            }
+            return most;
         }
 
         // The board where it begins, facing the road, on two posts.

@@ -91,7 +91,7 @@ namespace Idukki.Editor.World
             Vector3 Grounded(Vector3 at)
             {
                 float best = float.MinValue;
-                foreach (RaycastHit hit in Physics.RaycastAll(at + Vector3.up * 3f, Vector3.down, 8f)) if (hit.point.y < at.y + 1.4f && !hit.collider.attachedRigidbody && !hit.collider.GetComponentInParent<Person>())        // under an awning, not on it
+                foreach (RaycastHit hit in Physics.RaycastAll(at + Vector3.up * 3f, Vector3.down, 8f)) if ((hit.collider is TerrainCollider || hit.point.y < at.y + 1.4f) && !hit.collider.attachedRigidbody && !hit.collider.GetComponentInParent<Person>())        // under an awning, not on it
                     best = Mathf.Max(best, hit.point.y);
                 if (best > float.MinValue) at.y = best;
                 return at;

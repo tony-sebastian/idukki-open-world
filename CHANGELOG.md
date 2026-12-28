@@ -11,6 +11,7 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 - Fish in schools in reservoirs and river pools; they scatter from a swimmer. Crocodiles in the reservoirs: they bask, drift, stalk a swimmer, bite and let go. They go for the player only.
 - An off-road track near his house, 1.2 km over a real hillside, with ruts, mud, rock, ledges, roots, holes and slopes across; every kind of ground has its own grip. Mud and dust fly from the wheels.
 - Boulders in rapids and steep streams.
+- Slip lanes that meet within a few metres are one sheet of tar, with no hole or dent between them; tar and earth meet along a clean line; steep lanes join a road over a longer crest.
 - Water that behaves like water. Rivers are two to three times broader (up to 30 m), lie in long calm pools and drop over white rapids, and widen on their way down; streams fall into them as
   cascades. The bed is seen through the water, bent and dimmed by depth, with nets of sunlight on it; the sky is mirrored in it.
 - Under water: looking up he sees the sky and the trees through a round, rippling window and the rest of the surface as a mirror; light dies with depth, sun shafts, dull sounds, bubbles.

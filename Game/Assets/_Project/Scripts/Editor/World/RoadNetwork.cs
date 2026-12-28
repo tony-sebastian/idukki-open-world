@@ -364,24 +364,35 @@ namespace Idukki.Editor.World
         /// Rolls the whole network smooth, as a road is graded before it is tarred: every point moves towards the line between its neighbours, across junctions
         /// too, so that a road has long even curves and no kinks. Points where roads meet stay one height; decks stay where they are.
         /// </summary>
-        public static void Grade(List<Run> runs, List<Crossing> crossings, int passes)
+        public static void Grade(List<Run> runs, List<Crossing> crossings, int passes, float only = 0f)
         {
+            // With "only": just the places where the slope still changes by more than this from one point to the next, and a few points either side.
+            var rolls = new bool[runs.Count][]; for (int r = 0; r < runs.Count; r++) { rolls[r] = new bool[runs[r].Count]; if (only <= 0f) System.Array.Fill(rolls[r], true); }
+            void Look(List<List<(int run, int idx)>> joints)
+            {
+                const int Around = 5; for (int r = 0; r < runs.Count; r++)
+                {
+                    Run a = runs[r]; System.Array.Clear(rolls[r], 0, a.Count); for (int i = 1; i + 1 < a.Count; i++) { float before = Mathf.Max(0.5f, Vector2.Distance(a.P[i], a.P[i - 1])), after = Mathf.Max(0.5f, Vector2.Distance(a.P[i], a.P[i + 1])); if (Mathf.Abs((a.H[i + 1] - a.H[i]) / after - (a.H[i] - a.H[i - 1]) / before) > only) for (int k = Mathf.Max(0, i - Around); k <= Mathf.Min(a.Count - 1, i + Around); k++) rolls[r][k] = true; }
+                }
+                foreach (var joint in joints) if (joint.Exists(n => rolls[n.run][n.idx])) foreach (var (r, i) in joint) for (int k = Mathf.Max(0, i - Around); k <= Mathf.Min(runs[r].Count - 1, i + Around); k++) rolls[r][k] = true;
+            }
             static (int, int) Key(Vector2 p) => (Mathf.RoundToInt(p.x * 4f), Mathf.RoundToInt(p.y * 4f)); var fixedAt = new bool[runs.Count][]; for (int r = 0; r < runs.Count; r++) fixedAt[r] = new bool[runs[r].Count]; var least = new Dictionary<(int, int), float>(); foreach (Crossing c in crossings) { float ends = Mathf.Min(runs[c.Run].H[c.Start], runs[c.Run].H[c.End]), low = Mathf.Max(c.WaterLevel + DeckHeightAboveWater(c), ends - 0.5f); for (int i = c.Start; i <= c.End; i++) { fixedAt[c.Run][i] = true; least[(c.Run, i)] = low; } }          // a deck bends with the road, but never below its clearance over the water
             var shared = new Dictionary<(int, int), List<(int run, int idx)>>(); for (int r = 0; r < runs.Count; r++) for (int i = 0; i < runs[r].Count; i++) if (runs[r].IsNode[i] || i == 0 || i == runs[r].Count - 1) { if (!shared.TryGetValue(Key(runs[r].P[i]), out var l)) shared[Key(runs[r].P[i])] = l = new List<(int, int)>(); l.Add((r, i)); }
             var meets = new List<List<(int run, int idx)>>(); foreach (var l in shared.Values) if (l.Count > 1) meets.Add(l); var next = new float[runs.Count][]; for (int r = 0; r < runs.Count; r++) next[r] = new float[runs[r].Count];
             for (int pass = 0; pass < passes; pass++)
             {
+                if (only > 0f && pass % 10 == 0) Look(meets);
                 for (int r = 0; r < runs.Count; r++)
                 {
                     Run a = runs[r]; for (int i = 0; i < a.Count; i++)
                     {
-                        next[r][i] = a.H[i]; if (i == 0 || i == a.Count - 1 ) continue; float before = Mathf.Max(0.05f, Vector2.Distance(a.P[i], a.P[i - 1])), after = Mathf.Max(0.05f, Vector2.Distance(a.P[i], a.P[i + 1]));
+                        next[r][i] = a.H[i]; if (i == 0 || i == a.Count - 1 || !rolls[r][i]) continue; float before = Mathf.Max(0.05f, Vector2.Distance(a.P[i], a.P[i - 1])), after = Mathf.Max(0.05f, Vector2.Distance(a.P[i], a.P[i + 1]));
                         next[r][i] = Mathf.Lerp(a.H[i], (a.H[i - 1] * after + a.H[i + 1] * before) / (before + after), 0.5f); if (fixedAt[r][i]) next[r][i] = Mathf.Max(next[r][i], least[(r, i)]);
                     }
                 }
                 foreach (var meet in meets)
                 {
-                    float sum = 0f, weight = 0f, now = 0f, floor = float.MinValue; foreach (var (r, i) in meet) { Run a = runs[r]; now += a.H[i] / meet.Count; if (fixedAt[r][i]) floor = Mathf.Max(floor, least[(r, i)]); foreach (int k in new[] { i - 1, i + 1 }) if (k >= 0 && k < a.Count) { float w = a.Way.width / Mathf.Max(0.3f, Vector2.Distance(a.P[i], a.P[k])); sum += w * a.H[k]; weight += w; } }
+                    if (!meet.Exists(n => rolls[n.run][n.idx])) continue; float sum = 0f, weight = 0f, now = 0f, floor = float.MinValue; foreach (var (r, i) in meet) { Run a = runs[r]; now += a.H[i] / meet.Count; if (fixedAt[r][i]) floor = Mathf.Max(floor, least[(r, i)]); foreach (int k in new[] { i - 1, i + 1 }) if (k >= 0 && k < a.Count) { float w = a.Way.width / Mathf.Max(0.3f, Vector2.Distance(a.P[i], a.P[k])); sum += w * a.H[k]; weight += w; } }
                     float h = Mathf.Max(floor, weight > 0f ? Mathf.Lerp(now, sum / weight, 0.5f) : now); foreach (var (r, i) in meet) next[r][i] = h;
                 }
                 for (int r = 0; r < runs.Count; r++) for (int i = 0; i < runs[r].Count; i++) runs[r].H[i] = next[r][i];
