@@ -53,6 +53,8 @@ namespace Idukki.Vehicles
 
         /// <summary>How much the tyres are sliding, 0 (gripping) to 1 (fully sliding): drives tyre squeal.</summary>
         public float Slip { get; private set; }
+        /// <summary>The share of its wheels that run on bare ground, 0 to 1.</summary>
+        public float OffTheTarmac { get; private set; }
 
         /// <summary>How hard the road is throwing the body about, 0 (smooth) to 1 (a heavy bump), fading over a moment: drives the rattling.</summary>
         public float Shake { get; private set; }
@@ -128,8 +130,9 @@ namespace Idukki.Vehicles
             foreach (var w in _wheels) { w.motorTorque = 0f; w.brakeTorque = brake; }
             foreach (int i in _driven) _wheels[i].motorTorque = wheelTorque;
 
-            float slide = 0f;
-            foreach (var w in _wheels) if (w.GetGroundHit(out WheelHit hit)) slide = Mathf.Max(slide, Mathf.Max(Mathf.Abs(hit.sidewaysSlip), Mathf.Abs(hit.forwardSlip)));
+            float slide = 0f; int bare = 0, down = 0;
+            foreach (var w in _wheels) if (w.GetGroundHit(out WheelHit hit)) { down++; if (hit.collider is TerrainCollider) bare++; slide = Mathf.Max(slide, Mathf.Max(Mathf.Abs(hit.sidewaysSlip), Mathf.Abs(hit.forwardSlip))); }
+            if (down > 0) OffTheTarmac = bare / (float)down;
             Slip = Mathf.InverseLerp(0.3f, 0.95f, slide);
 
             float rise = Vector3.Dot(_body.linearVelocity, transform.up), jolt = Mathf.Abs(rise - _rise) / dt; _rise = rise;
@@ -150,7 +153,7 @@ namespace Idukki.Vehicles
         public void Teleport(Vector3 position, Quaternion rotation)
         {
             transform.SetPositionAndRotation(position, rotation); _body.position = position; _body.rotation = rotation;
-            _body.linearVelocity = Vector3.zero; _body.angularVelocity = Vector3.zero; _rise = 0f; Shake = 0f; Repositioned?.Invoke();
+            if (!_body.isKinematic) { _body.linearVelocity = Vector3.zero; _body.angularVelocity = Vector3.zero; } _rise = 0f; Shake = 0f; Repositioned?.Invoke();
         }
 
         void Update()

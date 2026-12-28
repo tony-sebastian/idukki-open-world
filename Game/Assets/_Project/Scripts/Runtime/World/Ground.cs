@@ -21,7 +21,8 @@ namespace Idukki.World
             return found;
         }
 
-        static readonly RaycastHit[] Under = new RaycastHit[8]; static Transform _roads;
+
+        static readonly RaycastHit[] Under = new RaycastHit[8];
 
         /// <summary>
         /// What is underfoot, for the sound of a step: Water, Tarmac, Gravel (earth roads), Soil, Leaves, Grass or Concrete (floors, bridges, steps).
@@ -33,8 +34,8 @@ namespace Idukki.World
             for (int i = 0; i < n; i++) if (Under[i].distance < best && !(Under[i].collider is CharacterController) && !Under[i].collider.attachedRigidbody) { best = Under[i].distance; on = Under[i].collider; }
             if (!on) return "Soil"; if (!(on is TerrainCollider))
             {
-                if (!_roads) { GameObject roads = GameObject.Find("Roads"); if (roads) _roads = roads.transform; }
-                if (!_roads || !on.transform.IsChildOf(_roads)) return "Concrete"; var look = on.GetComponent<Renderer>(); return look && look.sharedMaterial && look.sharedMaterial.name.Contains("Asphalt") ? "Tarmac" : "Gravel";
+                // Every loaded square has roads of its own, so the parents are asked, not one object.
+                bool road = false; for (Transform t = on.transform; t && !road; t = t.parent) road = t.name == "Roads"; if (!road) return "Concrete"; var look = on.GetComponent<Renderer>(); return look && look.sharedMaterial && look.sharedMaterial.name.Contains("Asphalt") ? "Tarmac" : "Gravel";
             }
             // The four layers of the terrain, in TerrainBuilder's order: leaf litter, mud with seedlings, grass, laterite.
             Terrain terrain = on.GetComponent<Terrain>(); TerrainData data = terrain.terrainData; Vector3 local = feet - terrain.transform.position; int res = data.alphamapResolution;

@@ -22,6 +22,7 @@
                 <ui:VisualElement class="pause__buttons">
                     <ui:Button name="resume" text="Resume" class="btn btn--main" />
                     <ui:Button name="open-settings" text="Settings" class="btn btn--main" />
+                    <ui:Button name="open-credits" text="Credits" class="btn btn--main" />
                     <ui:Button name="quit" text="Quit to desktop" class="btn btn--main" />
                 </ui:VisualElement>
                 <ui:Label text="Esc  Resume" class="hint" />
@@ -83,10 +84,21 @@
                         <ui:VisualElement class="row"><ui:Label text="Vehicles and effects" class="row__label" /><ui:Slider name="vol-vehicles" low-value="0" high-value="100" class="slider" /><ui:Label name="vol-vehicles-value" text="85" class="row__value" /></ui:VisualElement>
                         <ui:VisualElement class="row"><ui:Label text="Birds, water and weather" class="row__label" /><ui:Slider name="vol-nature" low-value="0" high-value="100" class="slider" /><ui:Label name="vol-nature-value" text="80" class="row__value" /></ui:VisualElement>
                         <ui:VisualElement class="row"><ui:Label text="Music" class="row__label" /><ui:Slider name="vol-music" low-value="0" high-value="100" class="slider" /><ui:Label name="vol-music-value" text="60" class="row__value" /></ui:VisualElement>
-                        <ui:Label text="Vehicles have sound now. Birds, water, weather and music are still being made; their sliders are ready for them." class="note note--block" />
+                        <ui:Label text="Music is still being made; its slider is ready for it." class="note note--block" />
                     </ui:VisualElement>
 
                 </ui:VisualElement>
+            </ui:VisualElement>
+
+            <!-- Credits: who made what the game uses -->
+            <ui:VisualElement name="page-credits" class="settings">
+                <ui:VisualElement class="settings__side">
+                    <ui:Label text="Credits" class="settings__title" />
+                    <ui:VisualElement class="spacer" />
+                    <ui:Button name="credits-back" text="Back" class="btn tab tab--back" />
+                    <ui:Label text="Esc  Back" class="hint" />
+                </ui:VisualElement>
+                <ui:VisualElement class="settings__body"><ui:ScrollView name="credits" class="keys" /></ui:VisualElement>
             </ui:VisualElement>
 
             <!-- Quit confirmation -->

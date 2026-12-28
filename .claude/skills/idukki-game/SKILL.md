@@ -227,6 +227,14 @@ comparing `Builds/Previews` before and after (they must match) and by a `-idukki
 - Open data only. Google Maps, Earth and Street View content is never downloaded, traced, measured or stored,
   whatever permission is offered: Google's terms forbid it and the owner's consent cannot waive them.
 
+## Checks that pictures and tests do not make for you
+- Several squares are loaded at once: never look up "the" object of a kind (`GameObject.Find("Roads")`, `FindFirstObjectByType<RoadSamples>`): there is one per square and which comes first changes.
+- A whole build needs about 12 GB of free disk: check `df -h /` before `shots.sh`.
+- The editor keeps texture coordinates at full precision, a build may not: look at in-game pictures of a place far from the start (`place_nedumkandam.png`), not only at previews.
+- In play tests nothing is drawn by the game's camera, so people are not posed unless their Animator is set to AlwaysAnimate.
+- One heavy process at a time: Unity beside the running player runs out of memory (8 GB) and one of them is killed.
+- New recordings: `docs/ATTRIBUTION.md` first, then `python3 Tools/dev/make_credits.py`.
+
 ## People and violence
 Children can never be hit, cut or killed by anything (`Person.IsChild`); a test holds it. Gore is for adults and can be switched off. See `docs/COMBAT.md` and `docs/CHARACTERS.md`.
 

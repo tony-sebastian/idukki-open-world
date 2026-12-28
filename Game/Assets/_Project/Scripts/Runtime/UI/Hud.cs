@@ -27,7 +27,7 @@ namespace Idukki.UI
         public Texture2D Map => _map;
 
         VisualElement _hud, _rotor, _zoom, _image, _arrow, _healthBar, _healthFill, _revs, _revsFill, _hurt, _down, _dash; Label _north, _place, _speed, _gear, _prompt, _said, _means; VisualElement _subtitle; People.Talk _talk; int _offered; string _saidShown = ""; bool _promptShown;
-        readonly System.Collections.Generic.List<VisualElement> _pieces = new System.Collections.Generic.List<VisualElement>(); int _tilesShown = -1; RouteLine _way; VisualElement _goal; int _wayShown = -1; HomeLife _home; string _homeOffer; Label _notice; VisualElement _sleep; WorldPlace[] _places; Texture2D _vignette; float _metres = NearMetres, _flash, _nextPlace; int _shownSpeed = -1, _shownGear = int.MinValue; string _nearest = "";
+        readonly System.Collections.Generic.List<VisualElement> _pieces = new System.Collections.Generic.List<VisualElement>(); int _tilesShown = -1; RouteLine _way; VisualElement _goal; int _wayShown = -1; HomeLife _home; FareWork _work; string _homeOffer; Label _notice; VisualElement _sleep; WorldPlace[] _places; Texture2D _vignette; float _metres = NearMetres, _flash, _nextPlace; int _shownSpeed = -1, _shownGear = int.MinValue; string _nearest = "";
 
         public void Configure(PlayerSession player, PlayerHealth health, Texture2D map, Vector2 worldSize, float seaLevel)
         {
@@ -79,12 +79,13 @@ namespace Idukki.UI
                 _prompt.text = offer >= 4 ? Key(controls.EnterExit) + "   Push it back onto its wheels" : offer == 3 ? getIn + "          " + speak : offer == 2 ? speak : getIn;
             }
             // At home: sleep, buy; and what came of it.
-            if (_player && !_home) _home = _player.GetComponent<HomeLife>();
+            if (_player && !_home) { _home = _player.GetComponent<HomeLife>(); _work = _player.GetComponent<FareWork>(); }
             if (_home)
             {
-                if (_home.Offer != _homeOffer && offer == 0) { _homeOffer = _home.Offer; _prompt.style.display = _homeOffer.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None; var c = Controls.GameControls.Instance; _prompt.text = Controls.GameControls.KeyName(System.Linq.Enumerable.First(c.Rebindable, e => e.Action == c.Talk), false) + "   " + _homeOffer; }
+                bool forWork = _work && _work.Offer.Length > 0; string can = forWork ? _work.Offer : _home.Offer, news = _home.Notice.Length == 0 && _work ? _work.Notice : _home.Notice;
+                if (can != _homeOffer && offer == 0) { _homeOffer = can; _prompt.style.display = _homeOffer.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None; var c = Controls.GameControls.Instance; _prompt.text = Controls.GameControls.KeyName(System.Linq.Enumerable.First(c.Rebindable, e => e.Action == (forWork ? c.Work : c.Talk)), false) + "   " + _homeOffer; }
                 if (offer != 0) _homeOffer = null;
-                if (_home.Notice != _notice.text) { _notice.text = _home.Notice; _notice.style.display = _home.Notice.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None; }
+                if (news != _notice.text) { _notice.text = news; _notice.style.display = news.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None; }
                 _sleep.style.opacity = _home.Dark; _sleep.style.display = _home.Dark > 0f ? DisplayStyle.Flex : DisplayStyle.None;
             }
             // What somebody has just said: their words, and what they mean.

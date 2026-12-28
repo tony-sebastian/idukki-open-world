@@ -368,17 +368,19 @@ namespace Idukki.Tests.Play
 
         [UnityTest] public IEnumerator TheUrumiCutsMenAndTakesAHeadButNeverHarmsAChild()
         {
-            yield return OnFoot(); var walker = _player.GetComponent<PlayerWalker>(); var urumi = Idukki.Combat.Urumi.Instance; Assert.IsNotNull(urumi); Mouse mouse = Mouse.current ?? InputSystem.AddDevice<Mouse>(); Vector3 high = _startPosition + Vector3.up * 60f; GameObject floor = Platform(high, new Vector3(30f, 1f, 30f)); walker.Teleport(high + Vector3.up * 0.1f, 0f); yield return Seconds(0.4f);
-            Idukki.People.Person model = Idukki.People.Person.All.First(p => !p.IsChild); Idukki.People.Person Stand(string name, Vector3 at, bool child) { var p = Object.Instantiate(model, high + at, Quaternion.Euler(0f, 180f, 0f)); p.name = name; p.GetComponent<Animator>().enabled = true; foreach (Renderer r in p.GetComponentsInChildren<Renderer>()) r.enabled = true; p.Configure(Idukki.People.Person.Role.Bystander, 0, false, Vector3.zero, 1.5f); if (child) p.SetChild(); return p; }
+            yield return OnFoot(); Object.FindFirstObjectByType<PlayerBody>().GetComponent<Animator>().cullingMode = AnimatorCullingMode.AlwaysAnimate;          // the test's own camera shows nothing, and an unseen body is not posed
+            var walker = _player.GetComponent<PlayerWalker>(); var urumi = Idukki.Combat.Urumi.Instance; Assert.IsNotNull(urumi); Mouse mouse = Mouse.current ?? InputSystem.AddDevice<Mouse>(); Vector3 high = _startPosition + Vector3.up * 60f; GameObject floor = Platform(high, new Vector3(30f, 1f, 30f)); walker.Teleport(high + Vector3.up * 0.1f, 0f); yield return Seconds(0.4f);
+            Idukki.People.Person model = Idukki.People.Person.All.First(p => !p.IsChild && p.Is == Idukki.People.Person.Role.AutoDriver);        // the player's own model in khaki; the ten others go through the same code
+            Idukki.People.Person Stand(string name, Vector3 at, bool child) { var p = Object.Instantiate(model, high + at, Quaternion.Euler(0f, 180f, 0f)); p.name = name; p.GetComponent<Animator>().enabled = true; foreach (Renderer r in p.GetComponentsInChildren<Renderer>()) r.enabled = true; p.Configure(Idukki.People.Person.Role.Bystander, 0, false, Vector3.zero, 1.5f); if (child) p.SetChild(); return p; }
             var man = Stand("Man", new Vector3(0.2f, 0f, 1.7f), false); var boy = Stand("Child", new Vector3(-0.6f, 0f, 1.5f), true); yield return Seconds(0.3f); Physics.SyncTransforms();
             IEnumerator Strike() { InputSystem.QueueStateEvent(mouse, new MouseState().WithButton(UnityEngine.InputSystem.LowLevel.MouseButton.Left)); yield return Frame(); yield return Frame(); InputSystem.QueueStateEvent(mouse, new MouseState()); yield return Frame(); }
-            Assert.IsFalse(urumi.Drawn); yield return Strike(); Assert.AreEqual(-1, urumi.Striking, "nothing to strike with"); yield return Tap(Key.Q); Assert.IsTrue(urumi.Drawn, "drawn"); yield return Seconds(0.5f);
+            Assert.IsFalse(urumi.Drawn); yield return Seconds(0.6f); { Mesh belt = GameObject.Find("Urumi Belt").GetComponent<MeshFilter>().sharedMesh; Assert.IsNotNull(belt, "the belt has been fitted to him"); Assert.That(belt.bounds.size.x, Is.InRange(0.24f, 0.46f), "as wide as a waist"); } Look("urumi_worn", high + new Vector3(0.9f, 1.35f, -1.1f), high + new Vector3(0f, 1.0f, 0f)); yield return Strike(); Assert.AreEqual(-1, urumi.Striking, "nothing to strike with"); yield return Tap(Key.Q); Assert.IsTrue(urumi.Drawn, "drawn"); yield return Seconds(0.5f);
             yield return Strike(); Assert.AreEqual(0, urumi.Striking, "the first stroke"); float reach = 0f; for (int i = 0; i < 30; i++) { yield return Frame(); reach = Mathf.Max(reach, urumi.FurthestTip); } Assert.That(reach, Is.InRange(0.9f, 1.8f), "the blades fly out"); Assert.IsFalse(man.Dead, "wounded, not dead");
             var second = Stand("Second", new Vector3(0.1f, 0f, 1.6f), false); var behind = Stand("Behind", new Vector3(0f, 0f, -1.6f), false); yield return Frame(); while (urumi.Striking >= 0) yield return Frame(); yield return Strike(); Assert.AreEqual(1, urumi.Striking, "the second follows on"); while (urumi.Striking >= 0) yield return Frame(); Assert.IsFalse(behind.Dead, "the second does not reach behind him"); Object.Destroy(behind.gameObject);
             // A fresh man, because the first ran for his life as soon as he saw somebody cut.
             behind = Stand("Fresh", new Vector3(0f, 0f, -1.6f), false); yield return Frame(); Physics.SyncTransforms();
             yield return Strike(); Assert.AreEqual(2, urumi.Striking, "the third turns all the way round"); while (urumi.Striking >= 0) yield return Frame(); yield return Frame();
-            Assert.IsTrue(behind.Dead, "it reaches behind him"); Assert.IsNotNull(GameObject.Find("Severed Head"), "and takes the head"); Assert.Greater(GameObject.Find("Severed Head").GetComponentsInChildren<MeshFilter>().Sum(m => m.sharedMesh.vertexCount), 500, "a whole head"); Assert.IsFalse(boy.Dead, "the child is not touched"); Assert.IsTrue(Idukki.People.Person.All.Contains(boy));
+            Assert.IsTrue(behind.Dead, "it reaches behind him"); Assert.IsNotNull(GameObject.Find("Severed Head"), "and takes the head"); Assert.Greater(GameObject.Find("Severed Head").GetComponentsInChildren<MeshFilter>().Where(m => m.name != "Cut").Sum(m => m.sharedMesh.vertexCount), 500, "a whole head"); Assert.IsFalse(boy.Dead, "the child is not touched"); Assert.IsTrue(Idukki.People.Person.All.Contains(boy));
             yield return Seconds(1.6f); Look("urumi", high + new Vector3(3.2f, 1.9f, 1.2f), high + new Vector3(0f, 0.7f, -0.6f)); yield return Strike(); yield return Seconds(0.2f); Look("urumi_stroke", high + new Vector3(1.4f, 1.8f, 3.4f), high + new Vector3(0f, 1f, 0f)); while (urumi.Striking >= 0) yield return Frame(); yield return Tap(Key.Q); Assert.IsFalse(urumi.Drawn, "round the waist again");
             foreach (var p in new[] { man, boy, second, behind }) if (p) Object.Destroy(p.gameObject); foreach (GameObject g in Object.FindObjectsByType<Transform>(FindObjectsSortMode.None).Where(t => t.name is "Severed Head" or "Blood Stain").Select(t => t.gameObject).ToArray()) Object.Destroy(g); Object.Destroy(floor); walker.Teleport(_startPosition + Vector3.up * 0.3f, 0f);
         }
@@ -440,7 +442,7 @@ namespace Idukki.Tests.Play
         // A look at anything: Builds/Previews/look_[what].png.
         static void Look(string what, Vector3 from, Vector3 to)
         {
-            var eye = new GameObject("Eye").AddComponent<Camera>(); eye.farClipPlane = 900f; eye.fieldOfView = 45f; var target = new RenderTexture(1280, 720, 24); eye.targetTexture = target; eye.transform.position = from; eye.transform.LookAt(to); eye.Render(); RenderTexture.active = target; var shot = new Texture2D(1280, 720, TextureFormat.RGB24, false); shot.ReadPixels(new Rect(0, 0, 1280, 720), 0, 0); shot.Apply();
+            var eye = new GameObject("Eye").AddComponent<Camera>(); eye.farClipPlane = 900f; eye.fieldOfView = 45f; eye.nearClipPlane = 0.05f; var target = new RenderTexture(1280, 720, 24); eye.targetTexture = target; eye.transform.position = from; eye.transform.LookAt(to); eye.Render(); RenderTexture.active = target; var shot = new Texture2D(1280, 720, TextureFormat.RGB24, false); shot.ReadPixels(new Rect(0, 0, 1280, 720), 0, 0); shot.Apply();
             RenderTexture.active = null; string dir = System.IO.Path.Combine("Builds", "Previews"); System.IO.Directory.CreateDirectory(dir); System.IO.File.WriteAllBytes(System.IO.Path.Combine(dir, "look_" + what + ".png"), shot.EncodeToPNG()); eye.targetTexture = null; Object.DestroyImmediate(eye.gameObject); target.Release();
         }
 
@@ -449,6 +451,27 @@ namespace Idukki.Tests.Play
         {
             var eye = new GameObject("Eye").AddComponent<Camera>(); eye.farClipPlane = 900f; const int w = 1280, h = 720; var target = new RenderTexture(w, h, 24); eye.targetTexture = target; eye.fieldOfView = 45f; Vector3 at = vehicle.transform.position; eye.transform.position = at + (what.StartsWith("dent") ? vehicle.transform.right * 3.2f + vehicle.transform.forward * 4.2f + Vector3.up * 1.3f : vehicle.transform.right * 7f + vehicle.transform.forward * 5f + Vector3.up * 1.8f); eye.transform.LookAt(at + Vector3.up * 0.9f); eye.Render(); RenderTexture.active = target;
             var picture = new Texture2D(w, h, TextureFormat.RGB24, false); picture.ReadPixels(new Rect(0, 0, w, h), 0, 0); RenderTexture.active = null; System.IO.Directory.CreateDirectory("Builds/Previews"); System.IO.File.WriteAllBytes($"Builds/Previews/damage_{what}.png", picture.EncodeToPNG()); Object.Destroy(eye.gameObject); Object.Destroy(target); Object.Destroy(picture);
+        }
+
+        [UnityTest, Timeout(600000)] public IEnumerator APassengerIsPickedUpCarriedAndPays()
+        {
+            var work = _player.GetComponent<FareWork>(); int money = Idukki.Core.SaveGame.Current.Money; Assert.AreEqual(FareWork.Stage.Off, work.Now); 
+            Assert.AreEqual(30, FareWork.FareFor(900f, false)); Assert.AreEqual(60, FareWork.FareFor(3500f, false)); Assert.AreEqual(33, FareWork.Paid(30, 0)); Assert.AreEqual(15, FareWork.Paid(30, 9), "never under half");
+            yield return Tap(Key.T); for (int i = 0; i < 250 && work.Now != FareWork.Stage.ToPassenger; i++) yield return Frame(); Assert.AreEqual(FareWork.Stage.ToPassenger, work.Now, "somebody wants a ride"); var passenger = work.Passenger; Assert.IsFalse(passenger.IsChild); Assert.IsNotNull(WorldMap.Goal, "he is marked on the map");
+            var road = Idukki.World.RoadGraph.Instance; void Put(Vector3 near) { int at = Idukki.World.Route.Nearest(road, near); var on = new List<int>(); road.Next(at, on); Vector3 way = on.Count > 0 ? road.Point(on[0]) - road.Point(at) : Vector3.forward; way.y = 0f; _vehicle.Teleport(road.Point(at) + Vector3.up * 0.7f, Quaternion.LookRotation(way)); }
+            Put(passenger.transform.position); for (int i = 0; i < 700 && work.Now != FareWork.Stage.Carrying; i++) yield return Frame(); Assert.AreEqual(FareWork.Stage.Carrying, work.Now, "he gets in"); Assert.AreSame(_vehicle.transform, passenger.transform.parent, "and sits in the jeep"); Assert.IsNotEmpty(work.DestinationName); Assert.GreaterOrEqual(work.Fare, 48);
+            yield return Seconds(0.5f); Transform car = _vehicle.transform; { Transform dial = _vehicle.GetComponentInChildren<Dial>().transform; Look("dial", dial.position - dial.forward * 0.16f, dial.position); } Look("passenger", car.TransformPoint(new Vector3(-1.6f, 1.5f, 3.2f)), car.TransformPoint(new Vector3(0f, 0.7f, -0.2f)));
+            Put(work.Destination); for (int i = 0; i < 400 && work.Now == FareWork.Stage.Carrying; i++) yield return Frame(); Assert.AreEqual(FareWork.Stage.Looking, work.Now, "he gets down"); Assert.Greater(Idukki.Core.SaveGame.Current.Money, money + 20, "and pays"); Assert.IsNull(passenger.transform.parent);
+            yield return Tap(Key.T); Assert.AreEqual(FareWork.Stage.Off, work.Now); Idukki.Core.SaveGame.Current.Money = money;
+        }
+
+        [UnityTest] public IEnumerator RunningWaterIsHeardWhereItRunsAndNowhereElse()
+        {
+            var water = Object.FindFirstObjectByType<Idukki.Audio.WaterSound>(); Assert.IsNotNull(water); Assert.IsFalse(Idukki.Audio.WaterSound.Sounds(60f, 0f, out _, out _), "a still lake is silent"); Assert.IsTrue(Idukki.Audio.WaterSound.Sounds(0.8f, 0.05f, out var kind, out _)); Assert.AreEqual(Idukki.Audio.WaterSound.Kind.Brook, kind);
+            yield return OnFoot(); var walker = _player.GetComponent<PlayerWalker>(); Vector4 river = Idukki.World.WaterMap.All.SelectMany(m => m.Points).Where(p => p.w is > 2.5f and < 15f).OrderBy(p => (new Vector3(p.x, p.y, p.z) - _startPosition).sqrMagnitude).First();
+            GameObject deck = Platform(new Vector3(river.x, river.y + 6f, river.z), new Vector3(6f, 1f, 6f)); walker.Teleport(new Vector3(river.x, river.y + 6.1f, river.z), 0f); yield return Seconds(2.5f); float by = water.Level(Idukki.Audio.WaterSound.Kind.River) + water.Level(Idukki.Audio.WaterSound.Kind.Falls); Assert.Greater(by, 0.2f, "loud over the river");
+            walker.Teleport(new Vector3(river.x, river.y + 6.1f, river.z) + Vector3.up * 0.01f, 0f); deck.transform.position += Vector3.up * 200f; walker.Teleport(new Vector3(river.x, river.y + 206.1f, river.z), 0f); yield return Seconds(2.5f); Assert.Less(water.Level(Idukki.Audio.WaterSound.Kind.River) + water.Level(Idukki.Audio.WaterSound.Kind.Falls) + water.Level(Idukki.Audio.WaterSound.Kind.Brook), 0.01f, "not two hundred metres above it");
+            Object.Destroy(deck); walker.Teleport(_startPosition + Vector3.up * 0.3f, 0f);
         }
 
         [UnityTest] public IEnumerator EveryStepSoundsLikeTheGroundItIsOn()
@@ -480,7 +503,7 @@ namespace Idukki.Tests.Play
 
         [UnityTest, Timeout(900000)] public IEnumerator JeepAndAutoClimbTheSteepestRoadsOfTheMapFromAStandstillInFirst()
         {
-            Vector3[] p = Object.FindFirstObjectByType<Idukki.World.RoadSamples>().Points; const int Run = 12; var climbs = new List<(float grade, int at, int way)>();
+            Vector3[] p = Object.FindObjectsByType<Idukki.World.RoadSamples>(FindObjectsSortMode.None).OrderBy(r => r.Points.Length == 0 ? float.MaxValue : r.Points.Min(q => (q - _startPosition).sqrMagnitude)).First().Points; const int Run = 12; var climbs = new List<(float grade, int at, int way)>();
             for (int i = 0; i + Run < p.Length; i++)
             {
                 bool one = true; for (int k = 0; k < Run && one; k++) one = (p[i + k + 1] - p[i + k]).sqrMagnitude < 16f; if (!one) continue;
@@ -489,8 +512,10 @@ namespace Idukki.Tests.Play
             VehicleController auto = _auto; Assert.IsNotNull(auto, "an auto"); var chosen = new List<(float grade, int at, int way)>();
             foreach (var c in climbs.OrderByDescending(c => c.grade)) { if (chosen.All(o => (p[o.at] - p[c.at]).sqrMagnitude > 6400f)) chosen.Add(c); if (chosen.Count == 4) break; }
             Assert.Greater(chosen[0].grade, 0.2f, "there is a steep road to try"); Vector3 home = _vehicle.transform.position; string failed = "";
-            foreach (VehicleController vehicle in new[] { _vehicle, auto })
+            foreach (bool threeWheels in new[] { false, true })
             {
+                // The first drive may have taken the auto's own square out of the world for a while.
+                if (threeWheels && !auto) { yield return Seconds(1f); auto = VehicleController.All.First(v => v && v.name.Contains("start")); } VehicleController vehicle = threeWheels ? auto : _vehicle;
                 foreach (var c in chosen)
                 {
                     Vector3 bottom = p[c.at], next = p[c.at + c.way * 3], up = (next - bottom).normalized; _player.GetInto(vehicle); vehicle.Teleport(bottom + Vector3.up * 0.6f, Quaternion.LookRotation(up)); yield return Seconds(1.5f);

@@ -108,7 +108,7 @@ namespace Idukki.Editor.World
                     bool first = auto.name.EndsWith(" 1"), start = auto.name.Contains("start"); if (!first && !start) continue;
                     Transform t = auto.transform; string where = start ? "start" : auto.transform.parent.name;
                     // The driver stands in front of his auto, off the carriageway, looking across the road for a fare.
-                    Place($"Auto driver ({where})", Person.Role.AutoDriver, prefabs, t.TransformPoint(new Vector3(-0.1f, -0.4f, 2.0f)), t.eulerAngles.y + 90f, false, Vector3.zero);
+                    Place($"Auto driver ({where})", Person.Role.AutoDriver, prefabs.GetRange(1, 2), t.TransformPoint(new Vector3(-0.1f, -0.4f, 2.0f)), t.eulerAngles.y + 90f, false, Vector3.zero);
                     // Someone walking the edge of the road past the stand and back.
                     if (first) Place($"Walker ({where})", Person.Role.Bystander, abroad, t.TransformPoint(new Vector3(1.7f, -0.4f, 6f)), t.eulerAngles.y + 180f, true, t.TransformPoint(new Vector3(1.7f, -0.4f, -15f)));
                 }

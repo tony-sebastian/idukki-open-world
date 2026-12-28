@@ -105,7 +105,8 @@ S2. [x] Other vehicles are driving about from the start.
 S3. [x] More houses can be bought and used the same way. One idea of his: near the Adikaniti club and court (his spelling; find it in the map data).
 
 Decided: "Adikaniti club and court" is not in the map data. The nearest thing it has is the Vyjayanthy Arts and Sports Club, so the house for sale stands
-near that (4,50,000 rupees; he starts with 5,00,000). The owner should say where the real place is. Still to come: ways to earn money.
+near that (4,50,000 rupees; he starts with 5,00,000). The owner should say where the real place is.
+Earning money: carrying passengers (done, `FareWork`); more kinds of work later (spice loads, tea leaf, trips to the hills).
 
 ### Map and signs
 M1. [x] A large map over the whole world, besides the small one in the corner, with place names.
@@ -162,5 +163,6 @@ Look up photographs of what people really wear, footwear included, before modell
 Make one test view with pictures for him before changing the world.
 
 - [x] Real colour: gulmohar, jacaranda, bougainvillea, crotons, mixed tea greens, laterite, painted houses, churches and temples, posters, buses.
+- Test view drawn 2026-12-28 (`ArtView`, pictures `Builds/Previews/art_*.png`): waits for the owner's choice. Nothing of it is in the world.
 - Art in the land: Theyyam, Kathakali, kalamezhuthu, mural and pookalam patterns, visible from above in tea rows and hills.
 - A second state of the world (dawn, mist, festivals, missions) where colour deepens and patterns move.

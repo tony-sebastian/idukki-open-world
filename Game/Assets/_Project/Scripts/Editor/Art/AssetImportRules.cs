@@ -10,7 +10,7 @@ namespace Idukki.Editor.Art
         const string Root = "Assets/_Project/";
 
         /// <summary>Raise this with every change to a rule. Unity keeps earlier import results, here and on the build server, until it changes.</summary>
-        public override uint GetVersion() => 5;
+        public override uint GetVersion() => 6;
 
         void OnPreprocessTexture()
         {

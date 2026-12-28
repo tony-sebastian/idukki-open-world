@@ -33,7 +33,7 @@ namespace Idukki.Editor.Build
             var scenes = System.Array.ConvertAll(EditorBuildSettings.scenes, s => s.path);
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = scenes, locationPathName = Path.Combine(root, fileName), target = target, options = BuildOptions.CompressWithLz4HC });
             Debug.Log($"IDUKKI_BUILD {report.summary.result} {target} size={report.summary.totalSize} errors={report.summary.totalErrors} -> {root}");
-            if (Application.isBatchMode) EditorApplication.Exit(report.summary.result == BuildResult.Succeeded ? 0 : 2);
+            if (Application.isBatchMode) EditorApplication.Exit(report.summary.result == BuildResult.Succeeded && report.summary.totalErrors == 0 ? 0 : 2);
         }
     }
 }

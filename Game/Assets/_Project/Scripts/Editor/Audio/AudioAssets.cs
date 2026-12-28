@@ -48,7 +48,7 @@ namespace Idukki.Editor.Audio
             var sheet = JsonUtility.FromJson<SoundSheet>(File.ReadAllText(folder + vehicle.ToLowerInvariant() + "_sounds.json"));
             bank.Pulling = Loops(sheet.pulling); bank.Coasting = Loops(sheet.coasting); bank.StartFiresAt = sheet.startFiresAt;
             bank.IdleRpm = sheet.idleRpm; bank.IdleNote = sheet.idleNote; bank.NoteRise = sheet.noteRise; bank.RevRange = sheet.revRange;
-            bank.Tyres = Part("Tyres"); bank.Rattle = Part("Rattle"); bank.Horn = Part("Horn"); bank.Start = Part("Start"); bank.Stop = Part("Stop"); bank.Lever = Part("Lever");
+            bank.Tyres = Part("Tyres"); bank.Gravel = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Project/Audio/Vehicles/SFX_Tyres_Gravel.wav"); bank.Rattle = Part("Rattle"); bank.Horn = Part("Horn"); bank.Start = Part("Start"); bank.Stop = Part("Stop"); bank.Lever = Part("Lever");
             EditorUtility.SetDirty(bank); AssetDatabase.SaveAssetIfDirty(bank); return bank;
         }
 

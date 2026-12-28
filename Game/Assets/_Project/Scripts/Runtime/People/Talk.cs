@@ -38,6 +38,9 @@ namespace Idukki.People
             if (Near && !GameState.MenuOpen && _controls.Talk.WasPressedThisFrame()) Speak(Near);
         }
 
+        /// <summary>Somebody says something in particular to the player.</summary>
+        public void Say(string said, string means) { Said = said; Means = means; _until = Time.time + ShownFor; }
+
         /// <summary>Has someone say their next line to the player.</summary>
         public void Speak(Person person) { (Said, Means) = person.Speak(); _until = Time.time + ShownFor; }
     }

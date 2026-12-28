@@ -28,3 +28,14 @@ Tests point `FilePath` at a temporary file so that they never touch a player's g
 English, kilometres. For every town, village and hamlet the way to it from each junction of the world is worked out once, preferring good roads; a board names, for each direction, the nearest
 place and the nearest town. The lettering is one picture made by `Tools/assets/make_sign_atlas.py`: run it again when places are added, a name that is not in it is never put on a sign. Names come
 from OpenStreetMap; housing colonies named by caste, and businesses, are left out of signs and maps.
+
+## Work
+
+`Player/FareWork` (T at the wheel): finds a grown bystander 40 to 900 m away who stands beside a road, marks him on the map; when the vehicle stops within 11 m he walks to the kerb-side door
+and sits (`Person.Sit`, `VehicleCabin.PassengerSeat`), names a place 0.7 to 7 km off by road, and pays on arrival. Fare: 30 rupees for the first 1.5 km, then 15 a kilometre, 1.6 times that by
+jeep; a tenth on top for a ride without a bump, a tenth less for each bump, never under half. The figures are the auto fare as the author knows it: the owner should correct them.
+
+## Water and tyres
+
+`Audio/WaterSound` has three voices (brook, river, fall) that sit at the nearest water of their kind within 32, 95 and 150 m; `WaterMap.Around` gives width and slope. Loops come from
+`Tools/audio/make_water_beds.py`, which also cuts the tyre loops; `VehicleController.OffTheTarmac` says how many wheels run on bare ground.

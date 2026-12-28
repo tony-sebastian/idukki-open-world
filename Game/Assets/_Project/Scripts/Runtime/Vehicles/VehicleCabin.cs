@@ -16,6 +16,7 @@ namespace Idukki.Vehicles
         [SerializeField] float _doorSide = 1.45f;
         [SerializeField] float _chaseDistance = 7.5f, _chasePivotHeight = 1.3f;
         [SerializeField] SteeringWheel _steering;
+        [SerializeField] Vector3 _passengerSeat = new Vector3(-0.36f, -0.11f, -0.22f);
         [Header("Feet: ankles on the floor and pedals, and the height of the floor")]
         [SerializeField] Vector3 _leftFoot = new Vector3(0.20f, 0.155f, 0.22f), _rightFoot = new Vector3(0.50f, 0.165f, 0.26f);
         [SerializeField] float _leftToesUp = 12f, _rightToesUp = 32f, _floor = 0.06f;
@@ -25,6 +26,9 @@ namespace Idukki.Vehicles
         /// <summary>Where a seated body's own origin (the ground under its feet when standing) goes so that its hips are on the cushion.</summary>
         public Vector3 BodySeat => _bodySeat;
         public Vector3 DriverEye => _driverEye;
+        /// <summary>The same for a passenger, on the kerb side.</summary>
+        public Vector3 PassengerSeat => _passengerSeat;
+        public void ConfigurePassenger(Vector3 seat) => _passengerSeat = seat;
         /// <summary>Sideways distance from the centre line to where the driver stands after stepping out; positive is the side tried first.</summary>
         public float DoorSide => _doorSide;
         public float ChaseDistance => _chaseDistance;

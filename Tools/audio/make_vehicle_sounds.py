@@ -67,7 +67,7 @@ for file, source, a, b, seconds, n in PULLING + COASTING:
     if file in done: continue
     done.add(file); y, at = loop(read(source)[int(a * SR):int(b * SR)], seconds, beat=min(n, 45) if vehicle == 'auto' else 15); save(file, y)
     if '--report' in sys.argv: print(f'         from {a + at:.1f} s, strongest harmonic {note(y):.1f} Hz')
-save('Tyres', loop(read('j_tyres'), 12, 1.5)[0]); save('Rattle', loop(read(RATTLE), 11, 3, 0.3)[0])
+save('Rattle', loop(read(RATTLE), 11, 3, 0.3)[0])
 save('Horn', loop(read(HORN[0])[int(HORN[1] * SR):int(HORN[2] * SR)], HORN[3], 0.3, 0.12)[0])
 save('Start', START); save('Stop', STOP); save('Lever', LEVER)
 rows = lambda family: [{'file': f'SFX_{Name}_{r[0]}', 'note': r[5]} for r in family]

@@ -36,6 +36,8 @@ namespace Idukki.Vehicles
         /// <summary>The share of its power the engine still has.</summary>
         public float Power => Wrecked || OnFire ? 0f : Health < Fails ? 0.45f : Health < Smokes ? 0.8f : 1f;
         public static event Action<VehicleDamage> Exploded;
+        /// <summary>Everybody aboard felt a knock: by how many metres a second it changed the speed. Raised whether or not damage is switched on.</summary>
+        public event Action<float> Knocked;
 
         public void Configure(MeshFilter bodywork, float engineAt, GameObject effects, Material burnt) { _bodywork = bodywork; _engineAt = engineAt; _effects = effects; _burnt = burnt; }
 
@@ -51,7 +53,7 @@ namespace Idukki.Vehicles
 
         void Struck(Collision hit)
         {
-            if (_quiet > 0f || hit.contactCount == 0) return; float change = hit.impulse.magnitude / _body.mass; if (change < 0.8f) return;
+            if (_quiet > 0f || hit.contactCount == 0) return; float change = hit.impulse.magnitude / _body.mass; if (change < 0.8f) return; Knocked?.Invoke(change);
             ContactPoint contact = hit.GetContact(0); Hit(contact.point, hit.impulse.normalized * Mathf.Sign(Vector3.Dot(hit.impulse, _body.worldCenterOfMass - contact.point)), change);
         }
 

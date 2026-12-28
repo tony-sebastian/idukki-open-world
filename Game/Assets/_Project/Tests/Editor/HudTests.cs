@@ -54,5 +54,17 @@ namespace Idukki.Tests
             health.Restore(); Assert.AreEqual(PlayerHealth.Max, health.Current); Assert.IsFalse(health.IsDown);
             Object.DestroyImmediate(go);
         }
+
+        [Test] public void TextureCoordinatesAreKeptWhole()
+        {
+            // Half precision makes streaks of the tarmac a few kilometres from the corner of the world.
+            StringAssert.Contains("VertexChannelCompressionMask: 4038", System.IO.File.ReadAllText("ProjectSettings/ProjectSettings.asset"), "TexCoord0 (16) must stay out of vertex compression");
+        }
+
+        [Test] public void EverybodyWhoMustBeNamedIsInTheCredits()
+        {
+            string page = System.IO.File.ReadAllText("Assets/_Project/UI/Menu/Credits.txt"); foreach (string name in new[] { "OpenStreetMap contributors", "Copernicus", "ESA WorldCover", "kalhan", "Ian Mason", "Carnegie Mellon" }) StringAssert.Contains(name, page);
+            foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(System.IO.File.ReadAllText("Assets/_Project/Audio/Nature/Birds/bird_sources.json"), "observations/|\"recordist\": \"\\(c\\) ([A-Za-z .]+?),")) if (m.Groups[1].Success) StringAssert.Contains(m.Groups[1].Value.Trim(), page);
+        }
     }
 }

@@ -82,6 +82,8 @@ namespace Idukki.Editor.World
                 float a = Dial.AngleFor(i, 8f, 270f) * Mathf.Deg2Rad; Vector3 dir = new Vector3(Mathf.Sin(a), Mathf.Cos(a), 0f);
                 Piece("Mark", cube, markMaterial, dir * radius * 0.84f + Vector3.back * 0.006f, Quaternion.LookRotation(Vector3.forward, dir), new Vector3(radius * (i % 2 == 0 ? 0.07f : 0.04f), radius * 0.18f, 0.001f), dial.transform);
             }
+            // The numbers, as many as there are long marks: every quarter of the scale, drawn by Tools/assets/make_dial_numbers.py.
+            Piece("Numbers", Resources.GetBuiltinResource<Mesh>("Quad.fbx"), MaterialLibrary.Character("M_Dial_" + fullScale, MaterialLibrary.Load<Texture2D>($"Assets/_Project/Art/Vehicles/T_Dial_{fullScale}.png"), null, 0.3f, true, false), Vector3.back * 0.0065f, Quaternion.identity, new Vector3(radius * 2f, radius * 2f, 1f), dial.transform);
             var needle = new GameObject("Needle").transform; needle.SetParent(dial.transform, false); needle.localPosition = Vector3.back * 0.008f;
             Piece("Pointer", cube, needleMaterial, new Vector3(0f, radius * 0.36f, 0f), Quaternion.identity, new Vector3(radius * 0.06f, radius * 0.92f, 0.0015f), needle);
             Piece("Hub", disc, markMaterial, Vector3.zero, Quaternion.Euler(90f, 0f, 0f), new Vector3(radius * 0.26f, 0.003f, radius * 0.26f), needle);
@@ -238,7 +240,7 @@ namespace Idukki.Editor.World
             AddDial(barPivot.transform, new Vector3(0f, 0.058f, -0.040f), new Vector3(0f, 0.45f, -0.89f), 0.036f, false, controller, 80f, mats["Dial"], mats["Dark"], mats["RedLight"]);
             // The driver sits well forward on the bench, close to the bars, as auto drivers do: arms bent, not stretched.
             car.AddComponent<VehicleCabin>().Configure(new Vector3(0f, 0.30f, 0.08f), new Vector3(0f, -0.16f, 0.08f), new Vector3(0f, 0.83f, 0.12f), 1.0f, 5.6f, 1.15f, bar);
-            car.GetComponent<VehicleCabin>().ConfigureFeet(new Vector3(-0.17f, 0.022f, 0.40f), 0f, new Vector3(0.17f, 0.022f, 0.40f), 8f, 0.332f - ride);
+            car.GetComponent<VehicleCabin>().ConfigureFeet(new Vector3(-0.17f, 0.022f, 0.40f), 0f, new Vector3(0.17f, 0.022f, 0.40f), 8f, 0.332f - ride); car.GetComponent<VehicleCabin>().ConfigurePassenger(new Vector3(-0.29f, -0.18f, -0.70f));
             // One sound source at the engine, under the back seat: a single cylinder.
             var voice = new GameObject("Sound"); voice.transform.SetParent(t, false); voice.transform.localPosition = new Vector3(0f, 0.2f, -1.0f);
             var source = voice.AddComponent<AudioSource>(); source.outputAudioMixerGroup = Audio.AudioAssets.Group("SFX"); source.spatialBlend = 0.85f; source.rolloffMode = AudioRolloffMode.Logarithmic; source.minDistance = 5f; source.maxDistance = 200f;

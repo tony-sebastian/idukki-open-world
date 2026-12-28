@@ -28,7 +28,7 @@ namespace Idukki.Tests
                 Assert.LessOrEqual(Math.Abs(d[0] - d[^1]), step, name + " clicks where it wraps round"); Assert.That(Rms(d), Is.InRange(0.10, 0.15), name + " level");
             }
             foreach (var l in _bank.Pulling) Check("pulling " + l.Note, l.Data); foreach (var l in _bank.Coasting) Check("coasting " + l.Note, l.Data);
-            Check("tyres", _bank.Tyres); Check("rattle", _bank.Rattle); Check("horn", _bank.Horn, 0.5f);
+            Check("tyres", _bank.Tyres); Check("gravel", _bank.Gravel); Check("rattle", _bank.Rattle); Check("horn", _bank.Horn, 0.5f);
         }
 
         [Test] public void EngineLoopsAreInOrderOfPitch()
@@ -54,9 +54,15 @@ namespace Idukki.Tests
             for (int i = 0; i < x.Length; i++) y[i] -= x[i]; Assert.Greater(Rms(y), 0.005, "the lever going home");
         }
 
+        [Test] public void GravelIsHeardUnderTheWheelsOffTheTarmac()
+        {
+            VehicleSoundSampler Rolling(float rough) => new VehicleSoundSampler(Rate, _bank, 3u) { EngineOn = false, SpeedKmh = 25f, Rough = rough }; var road = Rolling(0f); var earth = Rolling(1f); Take(road, 1f); Take(earth, 1f);
+            Assert.Greater(Rms(Take(earth, 2f)), 1.5 * Rms(Take(road, 2f)), "stones are louder than tarmac at 25 km/h");
+        }
+
         [Test] public void ItNeverClips()                                   // sound effects stay under -3 dBFS (docs/standards/AUDIO.md)
         {
-            var v = Running(_auto ? 5300f : 3500f, 1f, 110f); v.Shake = 1f; v.Slip = 1f; v.Horn = true; foreach (float s in Take(v, 3f)) Assert.Less(Math.Abs(s), 0.708f);
+            var v = Running(_auto ? 5300f : 3500f, 1f, 110f); v.Shake = 1f; v.Rough = 1f; v.Slip = 1f; v.Horn = true; foreach (float s in Take(v, 3f)) Assert.Less(Math.Abs(s), 0.708f);
         }
     }
 }

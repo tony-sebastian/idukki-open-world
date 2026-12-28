@@ -36,7 +36,7 @@ namespace Idukki.Audio
         void Update()
         {
             if (!_vehicle) return;
-            _voice.Rpm = _vehicle.EngineRpm; _voice.Load = _vehicle.Throttle01; _voice.SpeedKmh = _vehicle.SpeedKmh; _voice.Slip = _vehicle.Slip; _voice.Shake = _vehicle.Shake; _voice.Gear = _vehicle.Gear;
+            _voice.Rpm = _vehicle.EngineRpm; _voice.Load = _vehicle.Throttle01; _voice.SpeedKmh = _vehicle.SpeedKmh; _voice.Slip = _vehicle.Slip; _voice.Rough = _vehicle.OffTheTarmac; _voice.Shake = _vehicle.Shake; _voice.Gear = _vehicle.Gear;
             _voice.Horn = _input && _input.HornHeld; _voice.EngineOn = _vehicle.Occupied && _vehicle.PowerLeft > 0f;
             Camera eye = Camera.main; _voice.Inside = eye && _cabin && (eye.transform.position - _vehicle.transform.TransformPoint(_cabin.DriverEye)).sqrMagnitude < 0.5f;
             // Nobody at the controls: once the engine has died away stop making sound at all, so a row of parked vehicles costs nothing.

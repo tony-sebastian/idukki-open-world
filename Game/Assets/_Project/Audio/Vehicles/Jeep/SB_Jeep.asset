@@ -25,6 +25,7 @@ MonoBehaviour:
   - Clip: {fileID: 8300000, guid: 25b2b05cc00824f5a8aa3a21283cca2d, type: 3}
     Note: 72
   Tyres: {fileID: 8300000, guid: dba007ebdcccb377c84c9b9aefc5d18b, type: 3}
+  Gravel: {fileID: 8300000, guid: 07404b5f3edbd132596d358794e3d00a, type: 3}
   Rattle: {fileID: 8300000, guid: e33316e4e1898650385909a00c7f49eb, type: 3}
   Horn: {fileID: 8300000, guid: 2091b32dc3ed6794fa4738c6c6f40005, type: 3}
   Start: {fileID: 8300000, guid: febdb29fcb402c8baa0a276331b714f2, type: 3}

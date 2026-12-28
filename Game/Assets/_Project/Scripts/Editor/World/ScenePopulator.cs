@@ -65,6 +65,7 @@ namespace Idukki.Editor.World
             TrafficFactory.Create(plan, Gen);
             session.gameObject.AddComponent<Talk>();
             session.gameObject.AddComponent<HomeLife>();
+            session.gameObject.AddComponent<FareWork>();
             CreateScreens(plan, session, map);
             CreateSoundAndBirds();
             world.Lakes.Create(plan, Gen);
@@ -171,13 +172,14 @@ namespace Idukki.Editor.World
             UiAssets.AddScreen<Hud>("HUD", "Assets/_Project/UI/Hud/Hud.uxml", 0).Configure(session, session.GetComponent<PlayerHealth>(), map, mapSize, plan.Region.minHeight);
             UiAssets.AddScreen<WorldMap>("Map", "Assets/_Project/UI/Map/WorldMap.uxml", 5).Configure(map, mapSize);
             new GameObject("Map Names").AddComponent<MapNames>().Configure(MapBaker.Names(plan));
-            UiAssets.AddScreen<PauseMenu>("Menu", "Assets/_Project/UI/Menu/PauseMenu.uxml", 10);
+            UiAssets.AddScreen<PauseMenu>("Menu", "Assets/_Project/UI/Menu/PauseMenu.uxml", 10).Configure(MaterialLibrary.Load<TextAsset>("Assets/_Project/UI/Menu/Credits.txt"));
         }
 
         static void CreateSoundAndBirds()
         {
             new GameObject("Game Audio").AddComponent<GameAudio>().Configure(AudioAssets.Mixer(), AudioAssets.Group("UI"));
             new GameObject("Effect Sounds").AddComponent<EffectSounds>().Configure(AudioAssets.Effects(), AudioAssets.Group("SFX"));
+            AudioClip Water(string kind) => MaterialLibrary.Load<AudioClip>($"Assets/_Project/Audio/Nature/AMB_Water_{kind}.ogg"); new GameObject("Water Sound").AddComponent<WaterSound>().Configure(AudioAssets.Group("Ambience"), Water("Brook"), Water("River"), Water("Falls"));
             new GameObject("Nature Sound").AddComponent<NatureSound>().Configure(AudioAssets.Group("Ambience"), NatureAssets.Bank());
             new GameObject("Bird Life").AddComponent<BirdLife>().Configure(BirdFactory.CreateAll(Gen));
         }

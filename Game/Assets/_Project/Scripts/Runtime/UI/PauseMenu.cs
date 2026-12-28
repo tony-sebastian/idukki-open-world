@@ -16,7 +16,10 @@ namespace Idukki.UI
     [RequireComponent(typeof(UIDocument))]
     public sealed class PauseMenu : MonoBehaviour
     {
-        public enum Page { Closed, Pause, Graphics, Controls, Sound, ConfirmQuit }
+        public enum Page { Closed, Pause, Graphics, Controls, Sound, ConfirmQuit, Credits }
+
+        [SerializeField] TextAsset _creditsText; VisualElement _credits;
+        public void Configure(TextAsset credits) => _creditsText = credits;
 
         public Page Current { get; private set; } = Page.Closed;
         /// <summary>The menu's root element, for tests.</summary>
@@ -34,11 +37,11 @@ namespace Idukki.UI
         {
             _controls = GameControls.Instance; Root = GetComponent<UIDocument>().rootVisualElement; if (Root == null) return;
             Root.style.flexGrow = 1; Root.pickingMode = PickingMode.Ignore;
-            _overlay = Root.Q("overlay"); _corner = Root.Q("corner"); _pause = Root.Q("page-pause"); _settings = Root.Q("page-settings"); _quit = Root.Q("page-quit");
+            _overlay = Root.Q("overlay"); _corner = Root.Q("corner"); _pause = Root.Q("page-pause"); _settings = Root.Q("page-settings"); _quit = Root.Q("page-quit"); _credits = Root.Q("page-credits");
             _facts = Root.Q("level-facts"); Root.Q<Label>("version").text = "Development build " + Application.version; _fps = Root.Q<Label>("fps"); _status = Root.Q<Label>("quality-status"); _place = Root.Q<Label>("pause-place");
 
             Click("gear", () => Show(Page.Pause)); Click("resume", () => Show(Page.Closed)); Click("open-settings", () => Show(_settingsTab));
-            Click("quit", () => Show(Page.ConfirmQuit)); Click("quit-no", () => Show(Page.Pause)); Click("quit-yes", Quit); Click("back", () => Show(Page.Pause));
+            Click("open-credits", () => Show(Page.Credits)); Click("credits-back", () => Show(Page.Pause)); BuildCredits(); Click("quit", () => Show(Page.ConfirmQuit)); Click("quit-no", () => Show(Page.Pause)); Click("quit-yes", Quit); Click("back", () => Show(Page.Pause));
             Tab(Page.Graphics, "graphics"); Tab(Page.Controls, "controls"); Tab(Page.Sound, "sound");
 
             // Graphics
@@ -109,6 +112,13 @@ namespace Idukki.UI
             RefreshKeys();
         }
 
+        // Credits.txt (Tools/dev/make_credits.py): "# " starts a heading, every other line is one entry.
+        void BuildCredits()
+        {
+            ScrollView list = Root.Q<ScrollView>("credits"); list.Clear(); if (!_creditsText) return;
+            foreach (string line in _creditsText.text.Split('\n')) { string text = line.Trim(); if (text.Length == 0) continue; bool heading = text.StartsWith("# "); var l = new Label(heading ? text.Substring(2) : text); l.AddToClassList(heading ? "keys__group" : "credit"); list.Add(l); }
+        }
+
         void RefreshKeys()
         {
             foreach ((GameControls.Entry entry, bool alternate, Button button) in _keys)
@@ -176,6 +186,7 @@ namespace Idukki.UI
             if (open) _overlay.schedule.Execute(() => _overlay.AddToClassList("overlay--shown")); else _overlay.RemoveFromClassList("overlay--shown");
             _pause.style.display = Current == Page.Pause ? DisplayStyle.Flex : DisplayStyle.None;
             _settings.style.display = settings ? DisplayStyle.Flex : DisplayStyle.None;
+            _credits.style.display = Current == Page.Credits ? DisplayStyle.Flex : DisplayStyle.None;
             _quit.style.display = Current == Page.ConfirmQuit ? DisplayStyle.Flex : DisplayStyle.None;
             foreach (KeyValuePair<Page, (Button tab, VisualElement page)> t in _tabs)
             {

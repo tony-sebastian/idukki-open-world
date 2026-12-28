@@ -6,6 +6,12 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 ## [Unreleased]
 
 ### Added
+- A living: press T at the wheel to take passengers. Somebody nearby wants a ride, gets in, says where to, and pays an auto's fare by the kilometre; bumps on the way cost money.
+- Rivers, streams and falls are heard where they run (real recordings), louder the wider and steeper they are.
+- Tyres sound of tarmac or of gravel, from real recordings, by what is under the wheels.
+- Numbers on the speedometers of the jeep and the auto.
+- A credits page in the menu, made from the project's own attribution records.
+- Test pictures only, nothing in the game yet: a Theyyam, a pookalam and a serpent kalam planted on the hillsides, by day and in a deeper "second state" (`Idukki > Build > Capture Art View`).
 - Colour, the Kerala way: gulmohar, konna, jacaranda, tulip trees and copper-leaved trees among greens of five kinds, bananas and coconuts by the houses, bougainvillea and crotons in the
   gardens; houses painted in bold pairs of colours, a new two-storey concrete house with balcony; shops of up to three floors with painted Malayalam boards and goods on the shelves.
 - People of the hills: ten new characters in mundu, lungi, saree, set-mundu, churidar, nightie and school uniform, at shops, on the road and at home.
@@ -212,6 +218,10 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
   Unity Personal with the account's sign-in (secrets `UNITY_EMAIL`, `UNITY_PASSWORD`); no licence file is needed.
 
 ### Fixed
+- Tarmac turned to streaks at junctions far from Perinjamkutty: texture coordinates are no longer stored at half precision.
+- Auto drivers wear khaki.
+- Steps on tarmac sounded like concrete in every square of the world but one.
+- A build that Unity counted errors in was reported as good (a full disk left a player that could not start).
 - The gearbox no longer hunts between first and second on a climb: a gear is taken only if it still pulls after the speed lost in the change.
 - The jeep's body no longer carries a second, fixed steering wheel and column pointing at the driver, and no driver's legs go through a floor.
 - On a slow PC one slow frame could ask for 16 physics steps and make the next frame slower still. Physics now takes at

@@ -95,6 +95,9 @@ namespace Idukki.UI
             Goal = at; FindWay(); if (Open) { BuildMarks(); Refresh(); }
         }
 
+        /// <summary>Takes the mark off the map.</summary>
+        public void Clear() { if (Goal != null) Unmark(); if (Open) { BuildMarks(); Refresh(); } }
+
         void Unmark() { Goal = null; Way.Clear(); WayVersion++; }
 
         void FindWay() { Way.Clear(); if (Goal != null && RoadGraph.Instance && PlayerSession.Instance) Route.Find(RoadGraph.Instance, PlayerSession.Instance.transform.position, Goal.Value, Way); WayVersion++; }

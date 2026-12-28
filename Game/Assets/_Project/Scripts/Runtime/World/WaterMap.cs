@@ -35,15 +35,30 @@ namespace Idukki.World
 
         static (int, int) Key(float x, float z) => (Mathf.FloorToInt(x / Cell), Mathf.FloorToInt(z / Cell));
 
+        /// <summary>Every known point of the water within so many metres, with how steeply it falls there (metres per metre).</summary>
+        public void Around(Vector3 at, float within, System.Action<Vector4, float> found)
+        {
+            Index(); int r = Mathf.CeilToInt(within / Cell); (int cx, int cz) = Key(at.x, at.z);
+            for (int dx = -r; dx <= r; dx++)
+                for (int dz = -r; dz <= r; dz++)
+                    if (_grid.TryGetValue((cx + dx, cz + dz), out var near))
+                        foreach (int i in near)
+                        {
+                            Vector4 p = _points[i]; float slope = 0f; int a = Mathf.Max(0, i - 2), b = Mathf.Min(_points.Length - 1, i + 2);
+                            float run = new Vector2(_points[b].x - _points[a].x, _points[b].z - _points[a].z).magnitude; if (run is > 1f and < 14f) slope = Mathf.Abs(_points[b].y - _points[a].y) / run; found(p, slope);
+                        }
+        }
+
+        void Index()
+        {
+            if (_grid != null) return; _grid = new Dictionary<(int, int), List<int>>();
+            for (int i = 0; i < _points.Length; i++) { var k = Key(_points[i].x, _points[i].z); if (!_grid.TryGetValue(k, out var l)) _grid[k] = l = new List<int>(); l.Add(i); }
+        }
+
         /// <summary>The height of the water's surface at a point on the map, if there is water there. The bed may still be above it: compare with the ground.</summary>
         public bool SurfaceAt(Vector3 at, out float height)
         {
-            if (_grid == null)
-            {
-                _grid = new Dictionary<(int, int), List<int>>();
-                for (int i = 0; i < _points.Length; i++) { var k = Key(_points[i].x, _points[i].z); if (!_grid.TryGetValue(k, out var l)) _grid[k] = l = new List<int>(); l.Add(i); }
-            }
-            height = 0f; float best = float.MaxValue; (int cx, int cz) = Key(at.x, at.z);
+            Index(); height = 0f; float best = float.MaxValue; (int cx, int cz) = Key(at.x, at.z);
             for (int dx = -1; dx <= 1; dx++)
                 for (int dz = -1; dz <= 1; dz++)
                     if (_grid.TryGetValue((cx + dx, cz + dz), out var near))

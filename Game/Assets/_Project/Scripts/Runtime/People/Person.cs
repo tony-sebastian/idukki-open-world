@@ -61,6 +61,28 @@ namespace Idukki.People
             Vector3 next = OnTheGround(transform.position + transform.forward * (3.5f * dt)); if (Mathf.Abs(next.y - transform.position.y) < 0.5f) transform.position = next; if (_fear <= 0f) { _beatStart = transform.position; _outbound = true; }
         }
 
+        /// <summary>Running from something.</summary>
+        public bool Afraid => _fear > 0f;
+
+        Vector3? _errand; bool _seated, _leaving; float _gone;
+
+        /// <summary>Walks to a place of his own accord, or, with null, goes back to what he was doing.</summary>
+        public void GoTo(Vector3? place) { _errand = place; if (place == null) { _beatStart = transform.position; _outbound = true; } }
+
+        /// <summary>Takes a seat in a vehicle and travels with it.</summary>
+        public void Sit(Transform vehicle, Vector3 seat)
+        {
+            _errand = null; _seated = true; Attending = false; if (_own) _own.enabled = false; if (TryGetComponent(out FootPlacement feet)) feet.enabled = false; transform.SetParent(vehicle, false); transform.SetLocalPositionAndRotation(seat, Quaternion.identity);
+            _animator.speed = 1f; _animator.enabled = true; _animator.cullingMode = AnimatorCullingMode.AlwaysAnimate; foreach (Renderer r in _renderers) r.enabled = true; _shown = true; _animator.SetFloat(Speed, 0f); _animator.SetBool("Driving", true); _animator.Play("Drive");
+        }
+
+        /// <summary>Gets down at a place and walks away towards another; once out of sight he is gone.</summary>
+        public void GetDown(Vector3 at, Vector3 towards)
+        {
+            _seated = false; _leaving = true; _walks = false; transform.SetParent(null, true); Vector3 way = towards - at; way.y = 0f; transform.SetPositionAndRotation(OnTheGround(at), Quaternion.LookRotation(way.sqrMagnitude > 0.01f ? way : Vector3.forward)); if (_own) _own.enabled = true; if (TryGetComponent(out FootPlacement feet)) feet.enabled = true;
+            _animator.SetBool("Driving", false); _animator.cullingMode = AnimatorCullingMode.CullCompletely; _animator.Play("Locomotion"); _errand = towards;
+        }
+
         public Role Is => _role;
         public bool Walks => _walks;
         /// <summary>True while he has stopped to attend to the player.</summary>
@@ -93,6 +115,8 @@ namespace Idukki.People
             Camera eye = Camera.main; float dt = Time.deltaTime;
             bool shown = !eye || (eye.transform.position - transform.position).sqrMagnitude < _drawnWithin * _drawnWithin;
             if (Dead) { if (_fallen > 0f && (_fallen -= dt) <= 0f) { Audio.EffectSounds.Play("Body_Fall", transform.position, 0.9f, 3f); if (Core.GameSettings.Gore) for (int i = 0; i < 3; i++) Combat.Gore.Stain(transform.position + Vector3.up + Random.insideUnitSphere * 0.4f, 0.9f); } return; }
+            if (_seated) return;
+            if (_leaving && (_gone += dt) > 12f && eye && (eye.transform.position - transform.position).sqrMagnitude > 45f * 45f) { Destroy(gameObject); return; }
             if (shown != _shown) { _shown = shown; _animator.enabled = shown; foreach (Renderer r in _renderers) r.enabled = shown; }
             if (!shown) return;
 
@@ -101,6 +125,11 @@ namespace Idukki.People
             float speed = 0f;
             if (_reeling > 0f) { _reeling -= dt; if (_reeling <= 0f) _animator.CrossFadeInFixedTime("Locomotion", 0.15f, 0); _animator.speed = 1f; return; }
             if (_fear > 0f) { Attending = false; RunAway(dt); speed = 3.5f; }
+            else if (_errand is { } errand)
+            {
+                Attending = false; Vector3 to = errand - transform.position; to.y = 0f; if (to.magnitude > 0.35f) { Face(to, dt); speed = 1.5f * Mathf.Clamp01(Vector3.Dot(transform.forward, to.normalized)); transform.position = OnTheGround(transform.position + transform.forward * (speed * dt)); }
+                else if (_leaving) _errand = null;
+            }
             else if (Attending) Face(toPlayer, dt);
             else if (_walks)
             {

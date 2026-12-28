@@ -50,18 +50,44 @@ namespace Idukki.Combat
             for (int b = 0; b < Blades; b++) for (int i = 0; i < Nodes; i++) { int o = (b * Nodes + i) * 2; uv[o] = new Vector2(0f, i * 0.25f); uv[o + 1] = new Vector2(1f, i * 0.25f); if (i < Nodes - 1) tris.AddRange(new[] { o, o + 2, o + 1, o + 1, o + 2, o + 3 }); }
             _mesh.vertices = _v; _mesh.uv = uv; _mesh.SetTriangles(tris, 0); var go = new GameObject("Urumi"); go.AddComponent<MeshFilter>().sharedMesh = _mesh; _blades = go.AddComponent<MeshRenderer>(); _blades.sharedMaterial = _steel;
             _hilt = Part("Grip", PrimitiveType.Cylinder, _hand, new Vector3(0.026f, 0.055f, 0.026f), _grip); GameObject guard = Part("Guard", PrimitiveType.Sphere, _hilt.transform, new Vector3(3.6f, 0.35f, 2.6f), _steel); guard.transform.localPosition = new Vector3(0f, 1.05f, 0f);
-            _belt = new GameObject("Urumi Belt"); _belt.transform.SetParent(_hips, false); _belt.AddComponent<MeshFilter>().sharedMesh = Coil(); _belt.AddComponent<MeshRenderer>().sharedMaterial = _steel; Show(false);
+            _belt = new GameObject("Urumi Belt"); _belt.transform.SetParent(_body.transform, false); _spine = animator.GetBoneTransform(HumanBodyBones.Neck); _belt.AddComponent<MeshFilter>(); _belt.AddComponent<MeshRenderer>().sharedMaterial = _steel; Show(false);
         }
 
         static GameObject Part(string name, PrimitiveType shape, Transform parent, Vector3 size, Material material) { GameObject g = GameObject.CreatePrimitive(shape); g.name = name; Destroy(g.GetComponent<Collider>()); g.transform.SetParent(parent, false); g.transform.localScale = size; g.GetComponent<MeshRenderer>().sharedMaterial = material; return g; }
 
-        // Worn: three turns of thin steel round the waist.
-        static Mesh Coil()
+        // Worn: three turns of thin steel round the waist, on top of the clothes, following their shape.
+        const int Around = 40;
+        static Mesh Coil(float[] waist)
         {
-            var v = new List<Vector3>(); var t = new List<int>(); const int around = 40;
-            for (int turn = 0; turn < 3; turn++) for (int i = 0; i <= around; i++) { float a = i * Mathf.PI * 2f / around, rx = 0.172f + turn * 0.004f, rz = 0.128f + turn * 0.004f, y = 0.075f + turn * 0.017f; foreach (float h in new[] { -0.0075f, 0.0075f }) v.Add(new Vector3(Mathf.Cos(a) * rx, y + h, Mathf.Sin(a) * rz)); if (i < around) { int o = v.Count - 2; t.AddRange(new[] { o, o + 1, o + 2, o + 1, o + 3, o + 2 }); } }
-            var m = new Mesh { name = "Urumi coil" }; m.SetVertices(v); m.SetTriangles(t, 0); m.RecalculateNormals(); m.RecalculateBounds(); return m;
+            var v = new List<Vector3>(); var t = new List<int>();
+            for (int turn = 0; turn < 3; turn++) for (int i = 0; i <= Around; i++) { float a = i * Mathf.PI * 2f / Around, r = waist[i % Around] + 0.004f + turn * 0.002f, y = (turn - 1) * 0.017f; foreach (float h in new[] { -0.0075f, 0.0075f }) v.Add(new Vector3(Mathf.Cos(a) * r, y + h, Mathf.Sin(a) * r)); if (i < Around) { int o = v.Count - 2; t.AddRange(new[] { o, o + 1, o + 2, o + 1, o + 3, o + 2 }); } }
+            int n = v.Count; for (int i = 0; i < n; i++) v.Add(v[i]); int c = t.Count; for (int i = 0; i < c; i += 3) t.AddRange(new[] { t[i] + n, t[i + 2] + n, t[i + 1] + n }); var m = new Mesh { name = "Urumi coil" }; m.SetVertices(v); m.SetTriangles(t, 0); m.RecalculateNormals(); m.RecalculateBounds(); return m;
         }
+
+        // How far the clothes stand out from the middle of the waist, all the way round, at the height of the belt. Sleeves are not counted.
+        float[] Waist()
+        {
+            var r = new float[Around]; var animator = _body.GetComponent<Animator>(); var arms = new List<Transform> { animator.GetBoneTransform(HumanBodyBones.LeftUpperArm), animator.GetBoneTransform(HumanBodyBones.RightUpperArm) };
+            foreach (SkinnedMeshRenderer skin in _body.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                if (!skin.sharedMesh || !skin.sharedMesh.isReadable) continue; var now = new Mesh(); skin.BakeMesh(now, true); Vector3[] v = now.vertices; BoneWeight[] w = skin.sharedMesh.boneWeights; Transform[] bones = skin.bones; var sleeve = new bool[bones.Length]; for (int i = 0; i < bones.Length; i++) sleeve[i] = bones[i] && arms.Exists(a => bones[i] == a || bones[i].IsChildOf(a)); Matrix4x4 to = _belt.transform.worldToLocalMatrix * skin.transform.localToWorldMatrix;
+                for (int i = 0; i < v.Length; i++) { if (i < w.Length && sleeve[w[i].boneIndex0]) continue; Vector3 p = to.MultiplyPoint3x4(v[i]); if (Mathf.Abs(p.y) > 0.04f) continue; float d = new Vector2(p.x, p.z).magnitude; if (d > 0.27f) continue; int k = Mathf.RoundToInt(Mathf.Repeat(Mathf.Atan2(p.z, p.x), Mathf.PI * 2f) / (Mathf.PI * 2f) * Around) % Around; r[k] = Mathf.Max(r[k], d); }
+                Destroy(now);
+            }
+            for (int pass = 0; pass < Around && System.Array.Exists(r, x => x <= 0f); pass++) { var n = (float[])r.Clone(); for (int i = 0; i < Around; i++) if (r[i] <= 0f) n[i] = Mathf.Max(r[(i + 1) % Around], r[(i + Around - 1) % Around]); r = n; }
+            if (r[0] <= 0f) return null;
+            // Steel spans the hollows between folds: a pulled-tight band, never inside the cloth.
+            var tight = new float[Around]; for (int i = 0; i < Around; i++) for (int k = -1; k <= 1; k++) tight[i] = Mathf.Max(tight[i], r[(i + k + Around) % Around]); return tight;
+        }
+
+        // The belt sits a hand above the hip joint and leans with the trunk, whatever way the bones' own axes point.
+        void Fasten()
+        {
+            Vector3 up = (_spine.position - _hips.position).normalized, ahead = Vector3.ProjectOnPlane(_body.transform.forward, up).normalized; _belt.transform.SetPositionAndRotation(_hips.position + up * 0.06f, Quaternion.LookRotation(ahead, up));
+            // Measured once, the first time he stands on his own feet.
+            if (_fitted || _player.Current != PlayerSession.Mode.OnFoot || (_standing += Time.deltaTime) < 0.4f) return; float[] waist = Waist(); if (waist == null) return; _belt.GetComponent<MeshFilter>().sharedMesh = Coil(waist); _fitted = true;
+        }
+        Transform _spine; bool _fitted; float _standing;
 
         void Show(bool drawn)
         {
@@ -103,7 +129,7 @@ namespace Idukki.Combat
 
         void LateUpdate()
         {
-            if (!Drawn || !_hand) return;
+            if (!_hand) return; if (!Drawn) { if (_belt.activeSelf) Fasten(); return; }
             // The grip lies across the palm; the blades leave it past the thumb.
             Transform thumb = _hand.childCount > 0 ? _hand.GetChild(0) : null; Vector3 along = (_hand.position - _hand.parent.position).normalized, across = Vector3.ProjectOnPlane(_body.transform.up, along); if (across.sqrMagnitude < 0.01f) across = _body.transform.forward; across = Vector3.Slerp(across.normalized, along, 0.45f).normalized;
             _hilt.transform.position = _hand.position + along * 0.085f; _hilt.transform.rotation = Quaternion.FromToRotation(Vector3.up, across); Vector3 lossy = _hand.lossyScale; _hilt.transform.localScale = new Vector3(0.026f / lossy.x, 0.055f / lossy.y, 0.026f / lossy.z);
