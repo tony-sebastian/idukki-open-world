@@ -1,7 +1,7 @@
 #!/bin/bash
 # The whole check for a change, in the order that matters: import the world, edit tests, play tests.
 # Run from anywhere:  Tools/dev/check.sh [noimport|whole] [edit|play] [filter]
-#   whole      import every square of the world (what GitHub does), not only the nine round Perinjamkutty
+#   whole      import every square of the world (what GitHub does), not only the nine round the start
 #   noimport   keep the scene as it is (nothing in the importer, world data or art changed)
 #   edit|play  run only that kind of test
 #   filter     a test name or class for -testFilter, e.g. Idukki.Tests.WorldRulesTests.NoGroundShowsThroughARoad

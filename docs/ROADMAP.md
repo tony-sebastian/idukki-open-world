@@ -3,10 +3,10 @@
 | Milestone | Goal | State |
 |---|---|---|
 | 0.1 Real Ground | Real terrain and roads for one region, drivable, project standards in place | Done |
-| 0.2 Feels Real | Look: scanned ground, real sky and light, forest from land cover, grass, modelled jeep, houses and shops, stream banks (done for Perinjamkutty). Still to do: researched vehicle physics (suspension, tyres, gears, engine braking, weight transfer), engine and tyre sound, wind in trees, proper river water, bridges and culverts, road edges and markings | In progress |
+| 0.2 Feels Real | Look: scanned ground, real sky and light, forest from land cover, grass, modelled jeep, houses and shops, stream banks (done). Still to do: researched vehicle physics (suspension, tyres, gears, engine braking, weight transfer), engine and tyre sound, wind in trees, proper river water, bridges and culverts, road edges and markings | In progress |
 | 0.3 A Place With People | Landmark buildings from reference photos (church, school, shops), pedestrians, traffic on the road graph | Planned |
 | 0.4 Something To Do | Mission system, first missions (jeep taxi, spice delivery), save and load, menus | Planned |
-| 0.5 More Idukki | Streaming and 16 x 25 km (done 2026-12-28); the whole district | In progress |
+| 0.5 More Idukki | Streaming and 120 squares of 2 km, with Adimali and the dams (done 2026-12-28); the whole district | In progress |
 | 0.6 Store Ready | Steam integration (achievements, cloud saves), settings, localisation, installer | Planned |
 | Later | Festivals and art-form events, monsoon and landslides, online play, Android | Planned |
 

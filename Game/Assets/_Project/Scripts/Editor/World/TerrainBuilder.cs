@@ -122,7 +122,8 @@ namespace Idukki.Editor.World
             HeightField ground = build.Ground;
             int n = build.Terrain.alphamapResolution;
             var weights = new float[n, n, 4];
-            for (int j = 0; j < n; j++)
+            Strips.Rows(n, j =>
+            {
                 for (int i = 0; i < n; i++)
                 {
                     int x = i + from, z = j + from; float wx = x * ground.Cx + build.Shift.x + 700f, wz = z * ground.Cz + build.Shift.y + 700f;        // noise by the place in the world, so it runs on across a seam
@@ -143,6 +144,7 @@ namespace Idukki.Editor.World
                     weights[j, i, 2] = rest * grass;
                     weights[j, i, 3] = earth;
                 }
+            });
             build.Terrain.SetAlphamaps(0, 0, weights);
             EditorUtility.SetDirty(build.Terrain);
         }

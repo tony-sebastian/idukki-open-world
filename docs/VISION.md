@@ -6,7 +6,7 @@ and art forms at its centre.
 
 ## Pillars
 1. **Real place.** Terrain, roads, rivers and landmarks come from real data and local knowledge. A person from
-   Perinjamkutty should recognise the bend before the bridge.
+   Idukki should recognise the bend before the bridge.
 2. **Kerala first.** Hindu, Muslim and Christian life side by side: perunnal with ganamela, temple utsavam with
    chenda melam, nercha, Onam. Kathakali, Mohiniyattam, Theyyam, Oppana and Margamkali appear as living events.
 3. **Believable physics.** Vehicles, weather and terrain behave the way they do on a hill road in monsoon.
@@ -14,7 +14,7 @@ and art forms at its centre.
 5. **Built to last.** Clean data, standards and automation so the project can grow for years and move platforms.
 
 ## Scope today
-One region around Perinjamkutty and Melechinnar, one vehicle, free driving. Everything else is on the
+Idukki district, growing towards all of it: driving, walking, water, people. Everything else is on the
 [roadmap](ROADMAP.md).
 
 ## Targets

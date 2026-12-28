@@ -12,7 +12,8 @@ namespace Idukki.Editor.World
         public HeightField(float[,] h, float sizeX, float sizeZ) { H = h; Res = h.GetLength(0); SizeX = sizeX; SizeZ = sizeZ; Cx = sizeX / (Res - 1); Cz = sizeZ / (Res - 1); }
 
         /// <summary>Distance in metres from each cell to the nearest stamped point of the last carve (float.MaxValue where untouched), and that point's flat radius.</summary>
-        public float[,] Dist => _dist; public float[,] Flat => _flat;
+        public float[,] Dist { get { Settle(); return _dist; } }
+        public float[,] Flat { get { Settle(); return _flat; } }
 
         public float Sample(Vector2 p)
         {
@@ -31,7 +32,7 @@ namespace Idukki.Editor.World
 
         public void BeginCarve()
         {
-            _dist = new float[Res, Res]; _target = new float[Res, Res]; _flat = new float[Res, Res]; _fall = new float[Res, Res]; _group = new int[Res, Res];
+            _waiting.Clear(); _dist = new float[Res, Res]; _target = new float[Res, Res]; _flat = new float[Res, Res]; _fall = new float[Res, Res]; _group = new int[Res, Res];
             for (int z = 0; z < Res; z++) for (int x = 0; x < Res; x++) _dist[z, x] = float.MaxValue;
         }
 
@@ -40,11 +41,23 @@ namespace Idukki.Editor.World
         /// stamp decides a cell. Stamps can carry a group (one per road, say): where the flat zones of two different groups overlap, the
         /// lower target wins, so ground shaped for one road never stands on another road beside it.
         /// </summary>
-        public void Stamp(Vector2 p, float target, float flat, float falloff, int group = 0)
+        public void Stamp(Vector2 p, float target, float flat, float falloff, int group = 0) => _waiting.Add(new Mark { P = p, Target = target, Flat = flat, Fall = falloff, Group = group });
+
+        // Stamps are kept in the order they came and put on the ground together, strip by strip on all cores: each cell still sees them in that order.
+        struct Mark { public Vector2 P; public float Target, Flat, Fall; public int Group, X, Z; public bool Cell; }
+        readonly List<Mark> _waiting = new List<Mark>();
+
+        void Settle()
         {
-            float outer = flat + falloff;
+            if (_waiting.Count == 0) return;
+            Strips.Bands(Res, (first, after) => { foreach (Mark m in _waiting) if (m.Cell) { if (m.Z >= first && m.Z < after) PutCell(m.X, m.Z, m.Target, m.Fall, m.Group); } else Put(m.P, m.Target, m.Flat, m.Fall, m.Group, first, after); }); _waiting.Clear();
+        }
+
+        void Put(Vector2 p, float target, float flat, float falloff, int group, int first, int after)
+        {
+            float outer = flat + falloff; if ((p.y + outer) / Cz < first - 1 || (p.y - outer) / Cz > after + 1) return;
             int x0 = Mathf.Max(0, Mathf.FloorToInt((p.x - outer) / Cx)), x1 = Mathf.Min(Res - 1, Mathf.CeilToInt((p.x + outer) / Cx));
-            int z0 = Mathf.Max(0, Mathf.FloorToInt((p.y - outer) / Cz)), z1 = Mathf.Min(Res - 1, Mathf.CeilToInt((p.y + outer) / Cz));
+            int z0 = Mathf.Max(first, Mathf.FloorToInt((p.y - outer) / Cz)), z1 = Mathf.Min(after - 1, Mathf.CeilToInt((p.y + outer) / Cz));
             for (int z = z0; z <= z1; z++) for (int x = x0; x <= x1; x++)
             {
                 float dx = x * Cx - p.x, dz = z * Cz - p.y, d = Mathf.Sqrt(dx * dx + dz * dz);
@@ -67,6 +80,11 @@ namespace Idukki.Editor.World
         public void StampCell(int x, int z, float target, float falloff, int group)
         {
             if (x < 0 || z < 0 || x >= Res || z >= Res) return;
+            _waiting.Add(new Mark { Cell = true, X = x, Z = z, Target = target, Fall = falloff, Group = group });
+        }
+
+        void PutCell(int x, int z, float target, float falloff, int group)
+        {
             if (_dist[z, x] != float.MaxValue && _group[z, x] != 0 && _group[z, x] != group && _dist[z, x] <= _flat[z, x] && _target[z, x] <= target) return;
             _dist[z, x] = 0f; _target[z, x] = target; _flat[z, x] = 0.01f; _fall[z, x] = falloff; _group[z, x] = group;
         }
@@ -108,11 +126,12 @@ namespace Idukki.Editor.World
         {
             var ceiling = new float[Res, Res]; var floor = new float[Res, Res]; var bed = new float[Res, Res]; var nearest = new float[Res, Res];
             for (int z = 0; z < Res; z++) for (int x = 0; x < Res; x++) { ceiling[z, x] = float.MaxValue; floor[z, x] = float.MinValue; nearest[z, x] = float.MaxValue; }
-            foreach ((Vector2 p, float height, float flat) in points)
+            var all = new List<(Vector2 p, float height, float flat)>(points);
+            Strips.Bands(Res, (first, after) => { foreach ((Vector2 p, float height, float flat) in all)
             {
-                float outer = flat + reach;
+                float outer = flat + reach; if ((p.y + outer) / Cz < first - 1 || (p.y - outer) / Cz > after + 1) continue;
                 int x0 = Mathf.Max(0, Mathf.FloorToInt((p.x - outer) / Cx)), x1 = Mathf.Min(Res - 1, Mathf.CeilToInt((p.x + outer) / Cx));
-                int z0 = Mathf.Max(0, Mathf.FloorToInt((p.y - outer) / Cz)), z1 = Mathf.Min(Res - 1, Mathf.CeilToInt((p.y + outer) / Cz));
+                int z0 = Mathf.Max(first, Mathf.FloorToInt((p.y - outer) / Cz)), z1 = Mathf.Min(after - 1, Mathf.CeilToInt((p.y + outer) / Cz));
                 for (int z = z0; z <= z1; z++) for (int x = x0; x <= x1; x++)
                 {
                     float dx = x * Cx - p.x, dz = z * Cz - p.y, d = Mathf.Sqrt(dx * dx + dz * dz); if (d >= outer) continue;
@@ -120,25 +139,26 @@ namespace Idukki.Editor.World
                     float beyond = d - flat;
                     ceiling[z, x] = Mathf.Min(ceiling[z, x], height + beyond * cutRise); floor[z, x] = Mathf.Max(floor[z, x], height - beyond * fillDrop);
                 }
-            }
-            for (int z = 0; z < Res; z++) for (int x = 0; x < Res; x++)
+            } });
+            Strips.Rows(Res, z => { for (int x = 0; x < Res; x++)
             {
                 if (leaveAlone != null && leaveAlone(x, z)) continue;
                 if (nearest[z, x] != float.MaxValue) { H[z, x] = bed[z, x]; continue; }
                 if (ceiling[z, x] == float.MaxValue) continue;
                 H[z, x] = Mathf.Min(Mathf.Max(H[z, x], floor[z, x]), ceiling[z, x]);       // the ceiling is applied last: lower wins
-            }
+            } });
         }
 
         /// <summary>Applies the stamps. lowerOnly never raises ground (channels); raiseOnly never lowers it (banks and levees).</summary>
         public void EndCarve(bool lowerOnly, bool raiseOnly = false)
         {
-            for (int z = 0; z < Res; z++) for (int x = 0; x < Res; x++)
+            Settle();
+            Strips.Rows(Res, z => { for (int x = 0; x < Res; x++)
             {
                 if (_dist[z, x] == float.MaxValue) continue;
                 float w = Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(_flat[z, x], _flat[z, x] + _fall[z, x], _dist[z, x]));
                 float v = Mathf.Lerp(H[z, x], _target[z, x], w); H[z, x] = lowerOnly ? Mathf.Min(H[z, x], v) : raiseOnly ? Mathf.Max(H[z, x], v) : v;
-            }
+            } });
         }
     }
 
@@ -149,9 +169,14 @@ namespace Idukki.Editor.World
         public ProximityGrid(float sizeX, float sizeZ, int n = 640) { _n = n; _cx = sizeX / n; _cz = sizeZ / n; _d = new float[n, n]; for (int z = 0; z < n; z++) for (int x = 0; x < n; x++) _d[z, x] = float.MaxValue; }
 
         /// <param name="nearer">What is stamped is this much bigger than a point: distances are counted from nearer to it.</param>
-        public void Stamp(Vector2 p, float radius, float nearer = 0f)
+        public void Stamp(Vector2 p, float radius, float nearer = 0f) => _waiting.Add((p, radius, nearer));
+
+        readonly List<(Vector2 p, float radius, float nearer)> _waiting = new List<(Vector2, float, float)>();          // put in together, on all cores, when the first distance is asked for
+        void Settle() { Strips.Bands(_n, (first, after) => { foreach (var (p, radius, nearer) in _waiting) Put(p, radius, nearer, first, after); }); _waiting.Clear(); }
+
+        void Put(Vector2 p, float radius, float nearer, int first, int after)
         {
-            int x0 = Mathf.Max(0, (int)((p.x - radius) / _cx)), x1 = Mathf.Min(_n - 1, (int)((p.x + radius) / _cx)), z0 = Mathf.Max(0, (int)((p.y - radius) / _cz)), z1 = Mathf.Min(_n - 1, (int)((p.y + radius) / _cz));
+            int z0 = Mathf.Max(first, (int)((p.y - radius) / _cz)), z1 = Mathf.Min(after - 1, (int)((p.y + radius) / _cz)); if (z0 > z1) return; int x0 = Mathf.Max(0, (int)((p.x - radius) / _cx)), x1 = Mathf.Min(_n - 1, (int)((p.x + radius) / _cx));
             for (int z = z0; z <= z1; z++) for (int x = x0; x <= x1; x++)
             {
                 float dx = (x + 0.5f) * _cx - p.x, dz = (z + 0.5f) * _cz - p.y, d = Mathf.Max(0f, Mathf.Sqrt(dx * dx + dz * dz) - nearer);
@@ -159,6 +184,6 @@ namespace Idukki.Editor.World
             }
         }
 
-        public float Distance(Vector2 p) => _d[Mathf.Clamp((int)(p.y / _cz), 0, _n - 1), Mathf.Clamp((int)(p.x / _cx), 0, _n - 1)];
+        public float Distance(Vector2 p) { if (_waiting.Count > 0) Settle(); return _d[Mathf.Clamp((int)(p.y / _cz), 0, _n - 1), Mathf.Clamp((int)(p.x / _cx), 0, _n - 1)]; }
     }
 }

@@ -27,7 +27,7 @@ every side. `Tools/geo/fetch_world.sh` downloads everything (about 400 MB, outsi
 To make the world larger, change the numbers of tiles (and the pieces fetched) in `fetch_world.sh`; nothing in the importer knows the size.
 
 ## Import into Unity
-`Idukki > World > Import the Whole World` (12 minutes, about 3 GB of generated files) or `Import round Perinjamkutty Only` (nine squares, under 2 minutes: enough for almost any
+`Idukki > World > Import the Whole World` (12 minutes, about 3 GB of generated files) or `Import round the Start Only` (nine squares, under 2 minutes: enough for almost any
 work). From the command line `Tools/dev/check.sh` imports the nine and runs the tests; `Tools/dev/check.sh whole` imports all, as GitHub does. The importer bakes tree pictures, so
 it needs a graphics device; without one, software OpenGL under a virtual display does (see the script).
 

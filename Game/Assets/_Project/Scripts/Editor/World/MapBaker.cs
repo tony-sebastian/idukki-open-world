@@ -37,7 +37,8 @@ namespace Idukki.Editor.World
             float mx = area.width / w, mz = area.height / h; var px = new Color[w * h]; Vector3 light = new Vector3(-1f, 1.3f, 1f).normalized;      // sun from the north-west, as on printed maps
 
             // Ground: land cover for colour, slope towards the light for relief.
-            for (int y = 0; y < h; y++)
+            Strips.Rows(h, y =>
+            {
                 for (int x = 0; x < w; x++)
                 {
                     var p = new Vector2(area.x + (x + 0.5f) * mx, area.y + (y + 0.5f) * mz); byte cls = cover(p); Color c = cls == 10 ? Forest : cls == 40 ? Crop : cls == 50 ? Built : cls == 80 ? Water : Open;
@@ -45,6 +46,7 @@ namespace Idukki.Editor.World
                     float lit = Vector3.Dot(new Vector3(-dx, 1f, -dz).normalized, light), flat = light.y;
                     c *= Mathf.Clamp(1f + (lit - flat) * 1.1f, 0.62f, 1.45f); c.a = 1f; px[y * w + x] = c;
                 }
+            });
 
             // Water under roads, roads under buildings. Thin things are widened to stay readable when the map is zoomed out.
             List<Vector2> At(Run r) { if (area.x == 0f && area.y == 0f) return r.P; var moved = new List<Vector2>(r.Count); foreach (Vector2 p in r.P) moved.Add(p - area.min); return moved; }

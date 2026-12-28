@@ -194,7 +194,7 @@ namespace Idukki.UI
             }
             switch (Current)
             {
-                case Page.Pause: _place.text = NearestPlace(); Root.Q<Button>("resume").Focus(); break;
+                case Page.Pause: _place.text = InTheDistrict(NearestPlace()); Root.Q<Button>("resume").Focus(); break;
                 case Page.Graphics: Root.Q<Toggle>("fullscreen").SetValueWithoutNotify(!DisplayMode.Windowed); RefreshGraphics(); break;
                 case Page.Controls: RefreshKeys(); break;
                 case Page.ConfirmQuit: Root.Q<Button>("quit-no").Focus(); break;
@@ -221,6 +221,9 @@ namespace Idukki.UI
             _status.text = q.Automatic ? "Auto is using " + QualityLevels.NameOf(q.Current) + " on this PC: " + fps + ". It lowers the level if the game stops running smoothly."
                                        : QualityLevels.NameOf(q.Current) + ": " + fps + ". A lower level draws less grass, nearer shadows and a softer picture.";
         }
+
+        // The game is about the whole district; the village is only where he happens to be.
+        static string InTheDistrict(string place) => string.IsNullOrEmpty(place) ? "Idukki district" : place + ", Idukki district";
 
         static string NearestPlace()
         {

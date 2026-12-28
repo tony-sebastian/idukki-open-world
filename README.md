@@ -1,10 +1,9 @@
 # Idukki Open World
 
 An open-world game set in the real hills of Idukki district, Kerala, India. The world is built from real elevation
-and real roads; the goal is a Kerala-first game with driving, exploration and missions around Perinjamkutty,
-Melechinnar, Nedumkandam, Kattappana and Adimali.
+and real roads; the goal is a Kerala-first game with driving, exploration and missions across the whole Idukki district.
 
-**Status:** pre-alpha, milestone 0.2 "Feels Real" in progress. 16.4 km x 24.6 km of Idukki, from Kattappana to Panickankudy and Nedumkandam, is drivable at
+**Status:** pre-alpha, milestone 0.2 "Feels Real" in progress. A large part of Idukki district (120 squares of about 2 km, some 500 square kilometres, with its towns, villages, reservoirs and dams) is drivable at
 true 1:1 scale on real terrain and the real road network, with scanned ground textures, a photographed sky, forest
 placed from satellite land cover, grass, streams in real channels, a modelled hill jeep and generated houses and
 shops. The surrounding 11 km of hills is drawn as backdrop. Driving physics follows the real vehicles' figures; sound is being replaced piece by piece, the jeep first.
@@ -48,7 +47,7 @@ docs/                 vision, architecture, standards, decisions, roadmap
 
 1. Install Unity Hub and editor **6000.3.31f1** with Windows build support. A free Unity Personal licence is enough.
 2. Clone this repository and open the `Game` folder in Unity Hub.
-3. Build the world from data: menu **Idukki > World > Import round Perinjamkutty Only** (2 minutes), or **Import the Whole World** (12 minutes; the generated
+3. Build the world from data: menu **Idukki > World > Import round the Start Only** (4 minutes), or **Import the Whole World** (about 25 minutes; the generated
    terrain, meshes and scene are not stored in git).
 4. Open `Assets/_Project/Scenes/Idukki.unity` and press Play.
 5. Build: menu **Idukki > Build > Windows 64-bit** (output in `Builds/Windows`).

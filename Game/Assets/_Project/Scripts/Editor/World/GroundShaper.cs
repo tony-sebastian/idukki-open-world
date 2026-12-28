@@ -22,15 +22,15 @@ namespace Idukki.Editor.World
 
         public static void Shape(WorldBuild build)
         {
-            StandDamsClear(build);
-            CutChannels(build);
-            CutRoadBeds(build);
-            LevelBuildingPads(build);
-            LimitSlopesBesideRoads(build);
-            SlopeDownToTheWater(build);
-            CutGroundOffRoads(build);
-            KeepGroundUnderTarmac(build);
-            GiveUpUnevenSites(build);
+            StandDamsClear(build); StepClock.Lap("ground: StandDamsClear");
+            CutChannels(build); StepClock.Lap("ground: CutChannels");
+            CutRoadBeds(build); StepClock.Lap("ground: CutRoadBeds");
+            LevelBuildingPads(build); StepClock.Lap("ground: LevelBuildingPads");
+            LimitSlopesBesideRoads(build); StepClock.Lap("ground: LimitSlopesBesideRoads");
+            SlopeDownToTheWater(build); StepClock.Lap("ground: SlopeDownToTheWater");
+            CutGroundOffRoads(build); StepClock.Lap("ground: CutGroundOffRoads");
+            KeepGroundUnderTarmac(build); StepClock.Lap("ground: KeepGroundUnderTarmac");
+            GiveUpUnevenSites(build); StepClock.Lap("ground: GiveUpUnevenSites");
         }
 
         // The ten-metre heights round a dam's wall are a smear between the lake's bed and the valley. The wall is put on clean ground: the valley floor runs level up to

@@ -55,8 +55,8 @@ namespace Idukki.Editor.World
         {
             float tile = Region.tile, size = tile + 2f * Margin; int cells = Mathf.RoundToInt(tile / WorldBuild.CellSize), res = cells + 2 * Mathf.RoundToInt(Margin / WorldBuild.CellSize) + 1; double ox = tx * (double)tile - Margin, oz = tz * (double)tile - Margin;
             var h = new float[res, res];
-            for (int z = 0; z < res; z++) for (int x = 0; x < res; x++) h[z, x] = Region.Ground(ox + x * WorldBuild.CellSize, oz + z * WorldBuild.CellSize);        // Perlin noise is Unity's and stays on this thread
-            int n = Mathf.RoundToInt(size / 10f); var cover = new byte[n, n]; for (int z = 0; z < n; z++) for (int x = 0; x < n; x++) cover[z, x] = Region.Cover(ox + (x + 0.5) * size / n, oz + (z + 0.5) * size / n);
+            Strips.Rows(res, z => { for (int x = 0; x < res; x++) h[z, x] = Region.Ground(ox + x * WorldBuild.CellSize, oz + z * WorldBuild.CellSize); });
+            int n = Mathf.RoundToInt(size / 10f); var cover = new byte[n, n]; Strips.Rows(n, z => { for (int x = 0; x < n; x++) cover[z, x] = Region.Cover(ox + (x + 0.5) * size / n, oz + (z + 0.5) * size / n); });
             var shift = new Vector2((float)ox, (float)oz); var build = new WorldBuild(this, tx, tz, shift, new HeightField(h, size, size), cover);
 
             // The stretches of each run inside the window, and where each of their samples went.

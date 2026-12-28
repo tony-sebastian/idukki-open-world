@@ -98,7 +98,7 @@ namespace Idukki.Editor.World
                 if (a.Node + a.Cut >= far - b.Cut) { int middle = (a.Node + far) / 2; if (middle == a.Node) middle++; a.Cut = middle - a.Node; b.Cut = far - middle; if (b.Cut == 0) b.Cut = 1; a.Shared = b.Shared = true; }
             }
 
-            var patches = new List<JunctionPatch>(); int left = 0;
+            var patches = new List<JunctionPatch>(); int left = 0; var work = new List<System.Func<System.Action>>();
             foreach (var entry in members)
             {
                 List<Arm> mine = entry.Value; int outward = 0; foreach (Arm a in mine) if (!a.Inner) outward++; if (outward < 2) { left++; continue; }
@@ -112,7 +112,7 @@ namespace Idukki.Editor.World
                     legs.Add(MakeLeg(runs, a, overWater));
                 }
                 if (!string.IsNullOrEmpty(Trace) && legs.Exists(l => runs[l.Run].Way.id.ToString() == Trace)) foreach (Leg l in legs) Debug.Log($"IDUKKI_LEG run {l.Run} way {runs[l.Run].Way.id} out {l.Out} cut {l.CutAt} of {l.P.Length} half {l.Half} from {l.P[0]} h {l.H[0]:0.00} to {l.P[l.P.Length - 1]} h {l.H[l.H.Length - 1]:0.00} at {l.Cut}");
-                Sheet(patch, legs, Radius(narrow, wide)); patches.Add(patch);
+                float round = Radius(narrow, wide); work.Add(() => Sheet(patch, legs, round)); patches.Add(patch);
                 foreach (Arm a in mine) for (int k = 1; k < (a.Inner ? a.Most : a.Cut); k++) taken[a.Run][a.Node + a.Step * k] = true;
                 foreach (int j in patch.Members) foreach (var (run, idx) in junctions[j].Nodes)
                 {
@@ -120,6 +120,8 @@ namespace Idukki.Editor.World
                     if (every) taken[run][idx] = true;
                 }
             }
+            // The arithmetic of all sheets on all cores; the meshes, which are Unity's, one after another.
+            var finish = new System.Action[work.Count]; Strips.Rows(work.Count, k => finish[k] = work[k]()); foreach (System.Action done in finish) done();
             Debug.Log($"IDUKKI_JUNCTION_BUILD {patches.Count} sheets for {junctions.Count} junctions; {left} at the edge have none"); return patches;
         }
 
@@ -144,7 +146,7 @@ namespace Idukki.Editor.World
 
         static float Smooth01(float t) { t = Mathf.Clamp01(t); return t * t * (3f - 2f * t); }
 
-        static void Sheet(JunctionPatch patch, List<Leg> legs, float radius)
+        static System.Action Sheet(JunctionPatch patch, List<Leg> legs, float radius)
         {
             Vector2 min = Vector2.one * float.MaxValue, max = Vector2.one * float.MinValue; float widest = 0f; foreach (Leg l in legs) { min = Vector2.Min(min, l.Min); max = Vector2.Max(max, l.Max); widest = Mathf.Max(widest, l.Half); }
             float rim = widest + 2.5f; min -= Vector2.one * rim; max += Vector2.one * rim; int nx = Mathf.CeilToInt((max.x - min.x) / Cell) + 1, nz = Mathf.CeilToInt((max.y - min.y) / Cell) + 1; Vector2 At(int i) => min + new Vector2(i % nx, i / nx) * Cell;
@@ -209,7 +211,7 @@ namespace Idukki.Editor.World
             for (int pass = 0; pass < Rolls; pass++)
             {
                 var next = (float[])h.Clone();
-                for (int z = 1; z + 1 < nz; z++) for (int x = 1; x + 1 < nx; x++) { int i = z * nx + x; if (float.IsNaN(h[i]) || hold[i] > 0.98f) continue; if (f[i] > Cell * 1.3f) continue; float s = 0f; foreach (int k in new[] { i - 1, i + 1, i - nx, i + nx }) s += float.IsNaN(h[k]) || f[k] > Cell * 1.3f ? h[i] : h[k]; next[i] = Mathf.Lerp(h[i], s * 0.25f, 0.5f * (1f - hold[i])); }        // only the sheet itself: what lies beyond its edge may be a bank metres higher
+                for (int z = 1; z + 1 < nz; z++) for (int x = 1; x + 1 < nx; x++) { int i = z * nx + x; if (float.IsNaN(h[i]) || hold[i] > 0.98f) continue; if (f[i] > Cell * 1.3f) continue; float s = 0f; s += From(i - 1); s += From(i + 1); s += From(i - nx); s += From(i + nx); float From(int k) => float.IsNaN(h[k]) || f[k] > Cell * 1.3f ? h[i] : h[k]; next[i] = Mathf.Lerp(h[i], s * 0.25f, 0.5f * (1f - hold[i])); }        // only the sheet itself: what lies beyond its edge may be a bank metres higher
                 h = next;
             }
 
@@ -260,21 +262,24 @@ namespace Idukki.Editor.World
                 int start = 0; if (count < 4) for (int k = 0; k < polygon.Count; k++) if (kind[k] == 0) { start = k; break; }        // from a point inside, so that an inserted corner stays a corner
                 for (int k = 1; k + 1 < polygon.Count; k++) Lay(polygon[start], polygon[(start + k) % polygon.Count], polygon[(start + k + 1) % polygon.Count]);
             }
-            var uv = new Vector2[v.Count]; Vector2 centre = Vector2.zero; for (int i = 0; i < v.Count; i++) { uv[i] = new Vector2(v[i].x, v[i].z); centre += uv[i]; } centre /= Mathf.Max(1, v.Count);
-            var mesh = new Mesh { indexFormat = v.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 }; mesh.SetVertices(v); mesh.SetUVs(0, uv); patch.Earth = !anyPaved || anyBare && earth.Count > 0; patch.Tar = anyPaved; mesh.subMeshCount = patch.Tar && earth.Count > 0 ? 2 : 1; mesh.SetTriangles(tar, 0); if (mesh.subMeshCount == 2) mesh.SetTriangles(earth, 1);
-            mesh.RecalculateNormals(); Vector3[] n3 = mesh.normals; for (int i = 0; i < n3.Length; i++) if (normals[i].HasValue) n3[i] = normals[i].Value; mesh.normals = n3; mesh.RecalculateTangents(); mesh.RecalculateBounds();
-            patch.Surface = mesh; patch.Centre = centre; foreach (Vector3 p in v) patch.Reach = Mathf.Max(patch.Reach, (new Vector2(p.x, p.z) - centre).magnitude);
-
-            // A curtain under the outline, so that no daylight shows where the ground falls away.
-            var sv = new List<Vector3>(); var st = new List<int>(); var suv = new List<Vector2>();
-            foreach (var (ia, ib, over) in outline)
+            return () =>
             {
-                if (over) continue; Vector3 a = v[ia], b = v[ib], drop = Vector3.down * 2.5f; int s = sv.Count; sv.AddRange(new[] { a, b, a + drop, b + drop });
-                suv.AddRange(new[] { new Vector2(a.x + a.z, a.y), new Vector2(b.x + b.z, b.y), new Vector2(a.x + a.z, a.y - 2.5f), new Vector2(b.x + b.z, b.y - 2.5f) }); st.AddRange(new[] { s, s + 2, s + 1, s + 1, s + 2, s + 3, s, s + 1, s + 2, s + 1, s + 3, s + 2 });          // seen from either side
-            }
-            if (sv.Count > 0) { patch.Skirt = new Mesh { indexFormat = sv.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 }; patch.Skirt.SetVertices(sv); patch.Skirt.SetUVs(0, suv); patch.Skirt.SetTriangles(st, 0); patch.Skirt.RecalculateNormals(); patch.Skirt.RecalculateBounds(); }
-            for (int z = 0; z < nz; z += 2) for (int x = 0; x < nx; x += 2) { int i = z * nx + x; if (f[i] < 0f && !wet[i]) patch.Ground.Add((At(i), h[i])); }
-            foreach (int i in crossAt.Values) if (i % 2 == 0 && !(patch.Field.Wet(new Vector2(v[i].x, v[i].z)))) patch.Ground.Add((new Vector2(v[i].x, v[i].z), v[i].y));
+                var uv = new Vector2[v.Count]; Vector2 centre = Vector2.zero; for (int i = 0; i < v.Count; i++) { uv[i] = new Vector2(v[i].x, v[i].z); centre += uv[i]; } centre /= Mathf.Max(1, v.Count);
+                var mesh = new Mesh { indexFormat = v.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 }; mesh.SetVertices(v); mesh.SetUVs(0, uv); patch.Earth = !anyPaved || anyBare && earth.Count > 0; patch.Tar = anyPaved; mesh.subMeshCount = patch.Tar && earth.Count > 0 ? 2 : 1; mesh.SetTriangles(tar, 0); if (mesh.subMeshCount == 2) mesh.SetTriangles(earth, 1);
+                mesh.RecalculateNormals(); Vector3[] n3 = mesh.normals; for (int i = 0; i < n3.Length; i++) if (normals[i].HasValue) n3[i] = normals[i].Value; mesh.normals = n3; mesh.RecalculateTangents(); mesh.RecalculateBounds();
+                patch.Surface = mesh; patch.Centre = centre; foreach (Vector3 p in v) patch.Reach = Mathf.Max(patch.Reach, (new Vector2(p.x, p.z) - centre).magnitude);
+
+                // A curtain under the outline, so that no daylight shows where the ground falls away.
+                var sv = new List<Vector3>(); var st = new List<int>(); var suv = new List<Vector2>();
+                foreach (var (ia, ib, over) in outline)
+                {
+                    if (over) continue; Vector3 a = v[ia], b = v[ib], drop = Vector3.down * 2.5f; int s = sv.Count; sv.AddRange(new[] { a, b, a + drop, b + drop });
+                    suv.AddRange(new[] { new Vector2(a.x + a.z, a.y), new Vector2(b.x + b.z, b.y), new Vector2(a.x + a.z, a.y - 2.5f), new Vector2(b.x + b.z, b.y - 2.5f) }); st.AddRange(new[] { s, s + 2, s + 1, s + 1, s + 2, s + 3, s, s + 1, s + 2, s + 1, s + 3, s + 2 });          // seen from either side
+                }
+                if (sv.Count > 0) { patch.Skirt = new Mesh { indexFormat = sv.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 }; patch.Skirt.SetVertices(sv); patch.Skirt.SetUVs(0, suv); patch.Skirt.SetTriangles(st, 0); patch.Skirt.RecalculateNormals(); patch.Skirt.RecalculateBounds(); }
+                for (int z = 0; z < nz; z += 2) for (int x = 0; x < nx; x += 2) { int i = z * nx + x; if (f[i] < 0f && !wet[i]) patch.Ground.Add((At(i), h[i])); }
+                foreach (int i in crossAt.Values) if (i % 2 == 0 && !(patch.Field.Wet(new Vector2(v[i].x, v[i].z)))) patch.Ground.Add((new Vector2(v[i].x, v[i].z), v[i].y));
+            };
         }
     }
 
