@@ -211,6 +211,7 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 ### Changed
 - The urumi is made anew: one blade of real spring steel instead of four short whips, moved only by the hand and physics; proper circular strokes, a leaping turn, and a figure-eight whirl while the
   button is held. The steel itself cuts, not an invisible zone.
+- The graphics level now holds for every square of the world as it loads. Before, squares arrived with the richest setting, so all levels drew trees to five kilometres and full grass.
 - Standing still, the player no longer turns with the camera: look all the way round him and see his face.
 - The urumi is no longer seen round his waist when it is put away.
 - Idukki district stands in front in the menu and the documents, not one village.

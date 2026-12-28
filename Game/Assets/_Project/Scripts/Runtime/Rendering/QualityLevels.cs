@@ -57,7 +57,7 @@ namespace Idukki.Rendering
         bool _automatic, _steppedDown; float _clock, _settle = SettleSeconds * 2f; int _frames;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        static void Boot() => Instance = new GameObject("Quality Levels").AddComponent<QualityLevels>();
+        static void Boot() { Instance = new GameObject("Quality Levels").AddComponent<QualityLevels>(); DontDestroyOnLoad(Instance.gameObject); }
 
         void Start()
         {
@@ -79,6 +79,7 @@ namespace Idukki.Rendering
 
         void Update()
         {
+            ToTerrains();
             if (_settle > 0f) { _settle -= Time.unscaledDeltaTime; _clock = 0f; _frames = 0; return; }       // ignore the frames spent loading or switching
             _clock += Time.unscaledDeltaTime; _frames++;
             if (_clock < MeasureSeconds) return;
@@ -95,6 +96,15 @@ namespace Idukki.Rendering
             if (choice < 0) StartAutomatic(); else { _automatic = false; Apply((Level)choice); }
         }
 
+        // Squares of the world come with the richest setting and arrive all the time, the first one after the game has begun: each has to be given the level as it comes.
+        // (Before this only what happened to be loaded when the level was chosen got it, and every level drew trees to five kilometres.)
+        static readonly System.Collections.Generic.List<Terrain> Terrains = new System.Collections.Generic.List<Terrain>();
+        void ToTerrains()
+        {
+            Settings s = Table[(int)Current]; Terrain.GetActiveTerrains(Terrains);
+            foreach (Terrain t in Terrains) { if (t.treeDistance == s.TreeDistance && t.detailObjectDistance == s.DetailDistance && t.heightmapPixelError == s.TerrainPixelError) continue; t.detailObjectDistance = s.DetailDistance; t.detailObjectDensity = s.DetailDensity; t.treeDistance = s.TreeDistance; t.heightmapPixelError = s.TerrainPixelError; }
+        }
+
         void Apply(Level level)
         {
             Current = level; Settings s = Table[(int)level]; _settle = SettleSeconds;
@@ -103,10 +113,7 @@ namespace Idukki.Rendering
                 urp.shadowDistance = s.ShadowDistance; urp.shadowCascadeCount = s.ShadowCascades; urp.renderScale = s.RenderScale;
             }
             QualitySettings.lodBias = s.LodBias;
-            foreach (Terrain t in Terrain.activeTerrains)
-            {
-                t.detailObjectDistance = s.DetailDistance; t.detailObjectDensity = s.DetailDensity; t.treeDistance = s.TreeDistance; t.heightmapPixelError = s.TerrainPixelError;
-            }
+            ToTerrains();
             Camera cam = Camera.main;
             if (cam && cam.TryGetComponent(out UniversalAdditionalCameraData data)) { data.antialiasing = s.Antialiasing; data.SetRenderer(s.Renderer); }
         }

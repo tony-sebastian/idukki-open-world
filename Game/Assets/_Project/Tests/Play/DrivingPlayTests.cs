@@ -415,6 +415,20 @@ namespace Idukki.Tests.Play
             foreach (var p in new[] { man, boy, second, behind }) if (p) Object.Destroy(p.gameObject); foreach (GameObject g in Object.FindObjectsByType<Transform>(FindObjectsSortMode.None).Where(t => t.name is "Severed Head" or "Blood Stain").Select(t => t.gameObject).ToArray()) Object.Destroy(g); Object.Destroy(floor); walker.Teleport(_startPosition + Vector3.up * 0.3f, 0f);
         }
 
+        /// <summary>The graphics level holds for squares of the world that arrive after it was chosen (they did not get it once, and Extra Low drew trees to five kilometres).</summary>
+        [UnityTest, Timeout(600000)] public IEnumerator TheGraphicsLevelReachesSquaresThatComeLater()
+        {
+            var levels = Idukki.Rendering.QualityLevels.Instance; Assert.IsTrue(levels, "the levels are at work"); int saved = PlayerPrefs.GetInt("Idukki.Quality", -1); var world = Idukki.World.WorldStreamer.Instance;
+            void All(string when) { Terrain[] all = Terrain.activeTerrains; Assert.IsNotEmpty(all); foreach (Terrain t in all) { Assert.AreEqual(0f, t.detailObjectDistance, $"grass is off on {t.name}, {when}"); Assert.LessOrEqual(t.treeDistance, 1200f, $"trees on {t.name}, {when}"); } }
+            try
+            {
+                levels.Choose(0); yield return Seconds(0.2f); All("here");
+                var far = Object.FindObjectsByType<Idukki.World.WorldPlace>(FindObjectsSortMode.None).Where(w => world.Exists(w.transform.position) && !world.IsLoaded(w.transform.position)).OrderBy(w => Vector3.Distance(w.transform.position, _startPosition)).First(); Rigidbody body = _jeep.GetComponent<Rigidbody>();
+                _jeep.Teleport(far.transform.position + Vector3.up * 400f, Quaternion.identity); yield return Frame(); body.isKinematic = true; yield return Settled(); Assert.IsTrue(world.IsLoaded(far.transform.position)); yield return Seconds(0.2f); All("in another square"); body.isKinematic = false;
+            }
+            finally { PlayerPrefs.SetInt("Idukki.Quality", saved); levels.Choose(saved); }
+        }
+
         /// <summary>He stands; the player turns the mouse. The view goes round to his face and he does not turn away from it. As soon as he walks he goes the way that is looked.</summary>
         [UnityTest] public IEnumerator StandingStillHeLetsTheViewGoRoundToHisFace()
         {
