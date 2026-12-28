@@ -60,9 +60,13 @@ namespace Idukki.Player
         /// <summary>Puts the player somewhere, standing still.</summary>
         public void Teleport(Vector3 position, float heading)
         {
+            Placed++;
             Place(position); transform.rotation = Quaternion.Euler(0f, heading, 0f);
             _velocity = Vector3.zero; _wasGrounded = true; Distance = 0f; Now = Doing.Walking; _busy = _inAir = 0f; WaterDepth = 0f; _scrambling = false; _goal = null; _flipped = _wallDone = false; Spin = WallSide = 0f; Crouch(false);
         }
+
+        /// <summary>How often he has been set down somewhere: his body then faces that way at once.</summary>
+        public int Placed { get; private set; }
 
         Vector3? _goal; float _goalFor;
         /// <summary>Has him walk to a place by himself. Any movement key gives him back to the player.</summary>

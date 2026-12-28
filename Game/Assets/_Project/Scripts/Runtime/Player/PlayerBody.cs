@@ -31,6 +31,7 @@ namespace Idukki.Player
         };
         Transform[] _fingers; Transform _leftHand, _rightHand; float _holding;
 
+        int _placed;
         Animator _animator; Renderer[] _renderers; Transform _head; VehicleController _seatedIn; VehicleCabin _cabin; SteeringWheel _steering; readonly People.SeatedPose _pose = new People.SeatedPose(); string _act; float _leaning; bool _hidden, _headless, _justStood = true, _facing; float _shownSpeed, _heading, _turning; Idukki.People.FootPlacement _feet;
 
         public bool SeatedAtTheWheel => _seatedIn;
@@ -140,7 +141,7 @@ namespace Idukki.Player
         float Heading()
         {
             float view = _player.transform.eulerAngles.y; Vector3 going = _walker ? _walker.Velocity : Vector3.zero; going.y = 0f; float dt = Time.deltaTime;
-            if (_justStood) { _justStood = false; return _heading = view; }
+            if (_justStood || (_walker && _placed != _walker.Placed)) { _justStood = false; if (_walker) _placed = _walker.Placed; _turning = 0f; return _heading = view; }
             if (_walker && _walker.Now == Doing.Pushing) return _heading = view;
             if (_walker && _walker.Now == Doing.Climbing) going = _walker.Climbing;
             if (Combat.Urumi.Instance && Combat.Urumi.Instance.Aiming) return _heading = Mathf.SmoothDampAngle(_heading, view, ref _turning, 0.07f, 1400f, dt);          // he strikes at what he looks at

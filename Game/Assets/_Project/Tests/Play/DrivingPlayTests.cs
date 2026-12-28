@@ -395,6 +395,13 @@ namespace Idukki.Tests.Play
             Object.Destroy(floor); Object.Destroy(wall); Object.Destroy(beam); walker.Teleport(_startPosition + Vector3.up * 0.3f, 0f);
         }
 
+        /// <summary>Put down somewhere facing a given way, his body faces that way at once, whichever way he stood before.</summary>
+        [UnityTest] public IEnumerator SetDownSomewhereHeFacesTheWayHeIsSetDown()
+        {
+            yield return OnFoot(); var walker = _player.GetComponent<PlayerWalker>(); Transform body = Object.FindFirstObjectByType<PlayerBody>().transform; Vector3 at = _startPosition + Vector3.up * 0.2f;
+            foreach (float way in new[] { 0f, 170f, -60f }) { walker.Teleport(at, way); yield return Seconds(0.2f); Assert.Less(Mathf.Abs(Mathf.DeltaAngle(body.eulerAngles.y, way)), 2f, $"set down facing {way}, he faces {body.eulerAngles.y:0}"); }
+        }
+
         [UnityTest] public IEnumerator TheUrumiCutsMenAndTakesAHeadButNeverHarmsAChild()
         {
             yield return OnFoot(); Object.FindFirstObjectByType<PlayerBody>().GetComponent<Animator>().cullingMode = AnimatorCullingMode.AlwaysAnimate;          // the test's own camera shows nothing, and an unseen body is not posed
