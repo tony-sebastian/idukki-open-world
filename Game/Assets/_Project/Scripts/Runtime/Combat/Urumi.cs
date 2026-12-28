@@ -36,7 +36,7 @@ namespace Idukki.Combat
         public SteelRibbon Blade => _blade;
 
         UrumiRig _rig; readonly SteelRibbon _blade = new SteelRibbon(); BladeLook _look; GameObject _hilt; Transform _hand; readonly Vector3[] _before = new Vector3[SteelRibbon.Nodes]; readonly List<Person> _near = new List<Person>(); readonly Dictionary<Person, float> _cutAt = new Dictionary<Person, float>(); readonly Dictionary<Person, Vector3> _stood = new Dictionary<Person, Vector3>();
-        float _time, _since = 9f, _much, _held, _clashed, _sang, _tipBefore; int _next; bool _again, _begun; UrumiForm.Pose _pose, _from; GameControls _controls; static readonly RaycastHit[] Under = new RaycastHit[8];
+        float _wound, _time, _since = 9f, _much, _held, _clashed, _sang, _tipBefore; int _next; bool _again, _begun; UrumiForm.Pose _pose, _from; GameControls _controls; static readonly RaycastHit[] Under = new RaycastHit[8];
 
         public void Configure(PlayerSession player, PlayerWalker walker, PlayerBody body, Material steel, Material grip, Material sheen, GameObject blood, Material stain, Material flesh) { _player = player; _walker = walker; _body = body; _steel = steel; _grip = grip; _sheen = sheen; _bloodPrefab = blood; _stain = stain; _flesh = flesh; }
 
@@ -78,7 +78,9 @@ namespace Idukki.Combat
             Turn = acts ? _pose.Turn : 0f; Lift = acts ? _pose.Lift : 0f; _much = Mathf.MoveTowards(_much, acts ? 1f : 0f, dt / (acts ? 0.10f : 0.45f));
             SteelRibbon.Grip grip = _rig.Pose(_pose, Mathf.SmoothStep(0f, 1f, _much), dt); if (!_begun) { _blade.Posts.Clear(); _rig.Own(_blade.Posts); for (int i = 0; i < SteelRibbon.Nodes; i++) _blade.Ground[i] = _walker.transform.position.y; _blade.Begin(grip); _begun = true; }
             _hilt.transform.SetPositionAndRotation(grip.At - grip.Way * 0.06f, Quaternion.LookRotation(grip.Edge, grip.Way));
-            _blade.Posts.Clear(); _rig.Own(_blade.Posts); People(acts); Floor(); for (int i = 0; i < SteelRibbon.Nodes; i++) _before[i] = _blade.At[i];
+            // From some starts the whirling blade would wind itself round him and stay there. A trained hand feels it and brings the steel clear: his own body lets it by until it is open again.
+            _wound = Striking == Whirling && FurthestTip < 1.1f ? _wound + dt : Mathf.Max(0f, _wound - dt * 0.5f); if (_wound > 0.10f) _wound = Mathf.Min(_wound, 0.35f);
+            _blade.Posts.Clear(); if (_wound < 0.10f) _rig.Own(_blade.Posts); People(acts); Floor(); for (int i = 0; i < SteelRibbon.Nodes; i++) _before[i] = _blade.At[i];
             _blade.Move(grip, dt, before => _look.Remember(_blade, Time.time, before)); foreach (SteelRibbon.Hit hit in _blade.Hits) Bite(_near[hit.Man], hit); Clash(); Sing();
             Camera eye = Camera.main; Light sun = RenderSettings.sun; Color light = sun ? Color.Lerp(RenderSettings.ambientLight, sun.color, 0.6f) * Mathf.Clamp(sun.intensity, 0.15f, 1f) : Color.gray; _look.Draw(_blade, eye ? eye.transform.position : transform.position, light);
         }

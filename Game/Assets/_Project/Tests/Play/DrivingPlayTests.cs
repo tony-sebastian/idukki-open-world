@@ -395,6 +395,19 @@ namespace Idukki.Tests.Play
             Object.Destroy(floor); Object.Destroy(wall); Object.Destroy(beam); walker.Teleport(_startPosition + Vector3.up * 0.3f, 0f);
         }
 
+        /// <summary>Held, the whirl stays open whatever came before it: from rest, or out of a stroke broken into at any moment.</summary>
+        [UnityTest] public IEnumerator TheWhirlOpensFromEveryStart()
+        {
+            yield return OnFoot(); Object.FindFirstObjectByType<PlayerBody>().GetComponent<Animator>().cullingMode = AnimatorCullingMode.AlwaysAnimate; var walker = _player.GetComponent<PlayerWalker>(); var urumi = Idukki.Combat.Urumi.Instance; Mouse mouse = Mouse.current ?? InputSystem.AddDevice<Mouse>(); Vector3 high = _startPosition + Vector3.up * 60f; GameObject floor = Platform(high, new Vector3(30f, 1f, 30f));
+            void Button(bool down) => InputSystem.QueueStateEvent(mouse, down ? new MouseState().WithButton(UnityEngine.InputSystem.LowLevel.MouseButton.Left) : new MouseState()); string told = ""; bool good = true; walker.Teleport(high + Vector3.up * 0.1f, 0f); yield return Seconds(0.6f); if (!urumi.Drawn) yield return Tap(Key.Q);
+            for (int start = 0; start < 9; start++)
+            {
+                walker.Teleport(high + Vector3.up * 0.1f, start * 80f); yield return Seconds(0.15f + start * 0.13f); for (int k = 0; k < start % 3; k++) { Button(true); yield return Frame(); yield return Frame(); Button(false); for (int i = 0; i < 6 + start * 2; i++) yield return Frame(); }
+                Button(true); float open = 0f; int seen = 0; for (int i = 0; i < 260; i++) { yield return Frame(); if (urumi.Striking == 3 && i > 110) { open += urumi.FurthestTip; seen++; } } Button(false); yield return Frame(); yield return Frame(); float mean = seen > 0 ? open / seen : 0f; told += $"{mean:0.00} "; good &= seen > 60 && mean > 1.12f;
+            }
+            Debug.Log("IDUKKI_WHIRLS " + told); yield return Tap(Key.Q); Object.Destroy(floor); walker.Teleport(_startPosition + Vector3.up * 0.3f, 0f); yield return Seconds(0.3f); Assert.IsTrue(good, "metres from the hand to the tip, on average, for each start: " + told);
+        }
+
         /// <summary>Put down somewhere facing a given way, his body faces that way at once, whichever way he stood before.</summary>
         [UnityTest] public IEnumerator SetDownSomewhereHeFacesTheWayHeIsSetDown()
         {
