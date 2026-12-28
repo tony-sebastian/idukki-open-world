@@ -240,6 +240,8 @@ comparing `Builds/Previews` before and after (they must match) and by a `-idukki
   play test fails only on GitHub, read `test-results-play.xml` and the scene loads in `tests-play.log` from the `logs-tests` artifact before changing anything.
 - A vehicle the player drives is moved into the main scene (`PlayerSession.Take`) and its square must not bring it again: `WorldStreamer.Took` / `Arrived` know each
   vehicle by its place in the square's file. Anything else that can leave its square for good needs the same.
+- Play tests run on one fixed graphics level (set in `Prepare`). Auto measures the machine's real speed, so with it the level, and the number of vehicles on the road, would depend on the machine. Before a push run the whole play suite, not only the new test; a saved level on this machine can hide what a fresh one shows.
+- `git checkout -- Game/ProjectSettings/EditorBuildSettings.asset` leaves only the squares round the start in the scene list. Play tests that travel (passenger, crocodile, fish) need `check.sh whole` first.
 - The importer on GitHub reuses the last world unless `WorldSignature` differs. It follows the importer's compiled code and hashes the files it reads. If the importer starts to read a file
   outside `Assets/_Project`, `Assets/Settings`, `ProjectSettings`, `Packages` or `WorldData`, add it to `WorldSignature.Files`, or changes to it will not reach the game.
 - Size: Unity glues everything static in a square into combined meshes, a full copy each. Anything that repeats (boulders, posts) is drawn from shared meshes by instancing

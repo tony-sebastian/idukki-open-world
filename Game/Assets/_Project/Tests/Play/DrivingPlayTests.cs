@@ -44,6 +44,7 @@ namespace Idukki.Tests.Play
 #endif
                 Idukki.Core.SaveGame.FilePath = System.IO.Path.Combine(Application.temporaryCachePath, "test-save.json"); System.IO.File.Delete(Idukki.Core.SaveGame.FilePath);      // never the player's own game
                 yield return SceneManager.LoadSceneAsync(0, LoadSceneMode.Single);
+                Idukki.Rendering.QualityLevels.Instance.Choose((int)Idukki.Rendering.QualityLevels.Level.Medium);        // one level, whatever the machine: Auto steps down on a slow one, and the lowest level has fewer vehicles on the road
             }
             Time.captureFramerate = FramesPerSecond;
             _keys = Keyboard.current ?? InputSystem.AddDevice<Keyboard>();
@@ -418,7 +419,7 @@ namespace Idukki.Tests.Play
         /// <summary>The graphics level holds for squares of the world that arrive after it was chosen (they did not get it once, and Extra Low drew trees to five kilometres).</summary>
         [UnityTest, Timeout(600000)] public IEnumerator TheGraphicsLevelReachesSquaresThatComeLater()
         {
-            var levels = Idukki.Rendering.QualityLevels.Instance; Assert.IsTrue(levels, "the levels are at work"); int saved = PlayerPrefs.GetInt("Idukki.Quality", -1); var world = Idukki.World.WorldStreamer.Instance;
+            var levels = Idukki.Rendering.QualityLevels.Instance; Assert.IsTrue(levels, "the levels are at work"); int before = (int)levels.Current, saved = PlayerPrefs.GetInt("Idukki.Quality", -1); var world = Idukki.World.WorldStreamer.Instance;
             void All(string when) { Terrain[] all = Terrain.activeTerrains; Assert.IsNotEmpty(all); foreach (Terrain t in all) { Assert.AreEqual(0f, t.detailObjectDistance, $"grass is off on {t.name}, {when}"); Assert.LessOrEqual(t.treeDistance, 1200f, $"trees on {t.name}, {when}"); } }
             try
             {
@@ -426,7 +427,7 @@ namespace Idukki.Tests.Play
                 var far = Object.FindObjectsByType<Idukki.World.WorldPlace>(FindObjectsSortMode.None).Where(w => world.Exists(w.transform.position) && !world.IsLoaded(w.transform.position)).OrderBy(w => Vector3.Distance(w.transform.position, _startPosition)).First(); Rigidbody body = _jeep.GetComponent<Rigidbody>();
                 _jeep.Teleport(far.transform.position + Vector3.up * 400f, Quaternion.identity); yield return Frame(); body.isKinematic = true; yield return Settled(); Assert.IsTrue(world.IsLoaded(far.transform.position)); yield return Seconds(0.2f); All("in another square"); body.isKinematic = false;
             }
-            finally { PlayerPrefs.SetInt("Idukki.Quality", saved); levels.Choose(saved); }
+            finally { levels.Choose(before); if (saved < 0) PlayerPrefs.DeleteKey("Idukki.Quality"); }        // the tests after this one count on the level they started with
         }
 
         /// <summary>He stands; the player turns the mouse. The view goes round to his face and he does not turn away from it. As soon as he walks he goes the way that is looked.</summary>
