@@ -68,6 +68,13 @@ namespace Idukki.Tests
             Assert.Greater(speed, grade > 0.25f ? 4f : 8f, $"km/h up {grade * 100f:0}%"); Assert.AreEqual(gear - 1, changes, $"up {grade * 100f:0}% it goes up through the gears once and stays in {gear}");
         }
 
+        /// <summary>Up a steep road every vehicle pulls 30% harder and goes at least 20% faster than its engine alone would take it; on the level and on gentle slopes nothing has changed.</summary>
+        [Test] public void OnSteepClimbsItPullsAThirdHarderAndGoesAFifthFaster([Values("MahindraMajor", "BajajRE")] string model, [Values(0.10f, 0.12f, 0.15f, 0.20f, 0.25f, 0.30f)] float grade)
+        {
+            VehicleSpec spec = VehicleSpec.ByModel(model); float hill = Mathf.Sin(Mathf.Atan(grade)) * spec.MassKg * 9.81f; var (with, gear, _) = spec.Climb(grade); var (alone, gearAlone, _) = spec.Climb(grade, 40f, false); TestContext.WriteLine($"{model} up {grade * 100f:0}%: {alone:0.0} km/h in {gearAlone}, now {with:0.0} in {gear}");
+            Assert.AreEqual(1.30f, spec.DriveForce(1.2f * 5f, 1, hill) / spec.DriveForce(5f, 1), 0.001f, "pull"); Assert.GreaterOrEqual(with, alone * 1.17f, $"{alone:0.0} km/h without, {with:0.0} with"); Assert.AreEqual(spec.DriveForce(5f, 1), spec.DriveForce(5f, 1, 0.03f * spec.MassKg * 9.81f), 0.01f, "nothing on a gentle slope"); Assert.AreEqual(spec.DriveForce(5f, 1), spec.DriveForce(5f, 1, -hill), 0.01f, "nor downhill");
+        }
+
         [Test] public void TheShortCrawlingGearTakesNothingOffTheTopSpeedAndIsOutOfTheWayOnTheLevel([Values("MahindraMajor", "BajajRE")] string model)
         {
             VehicleSpec spec = VehicleSpec.ByModel(model); float weight = spec.MassKg * 9.81f;

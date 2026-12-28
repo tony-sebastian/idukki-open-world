@@ -65,6 +65,9 @@ meter, the horn's own sound (it uses the jeep's), and the lean of the body on it
 
 ## Hills
 
+- Help on steep climbs (the owner's wish, 2026-12-29): `VehicleSpec.ClimbTorque` 1.30 and `ClimbSpeed` 1.20 for every vehicle, traffic too. It comes in between a 5% and a 9% grade, never on the level or downhill.
+  The gear is chosen as without it. Because of the extra pull the speed gained is 20 to 41%: the jeep up 20% goes 66 km/h instead of 47, the auto 21 instead of 17.
+
 - `VehicleSpec.NextGear` gets the force the slope pulls back with. It changes up only if the next gear, after the speed lost in the 0.45 s of
   the change, still pulls 15% more than the hill and is not labouring. Test: `ClimbsEveryGradeWithoutHuntingBetweenGears`, 0 to 35%, both vehicles.
 - `VehicleSpec.Crawl` shortens first gear (jeep's low range 2.3, auto 1.8) only when first alone is close to failing, and fades out by

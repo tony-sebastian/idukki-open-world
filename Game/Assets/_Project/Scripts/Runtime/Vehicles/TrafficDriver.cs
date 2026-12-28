@@ -85,7 +85,7 @@ namespace Idukki.Vehicles
             Vector3 line = Lane(1) - Lane(0), off = me - Lane(0); line.y = 0f; off.y = 0f; line.Normalize(); OffLine = Mathf.Abs(line.x * off.z - line.z * off.x);
 
             // How fast: the sharpest bend within braking distance, the end of the road, and whatever stands in the way.
-            float wanted = _cruiseKmh / 3.6f, on2 = 0f; RoadGraph road = RoadGraph.Instance;
+            float wanted = _cruiseKmh / 3.6f * Mathf.Lerp(1f, VehicleSpec.ClimbSpeed, _vehicle.ClimbHelp), on2 = 0f; RoadGraph road = RoadGraph.Instance;
             for (int k = 1; k + 4 < _way.Count; k++)
             {
                 Vector3 a = road.Point(_way[Mathf.Max(0, k - 3)]), b = road.Point(_way[k]), c = road.Point(_way[k + 3]); on2 += Vector3.Distance(road.Point(_way[k - 1]), b); Vector3 ab = b - a, bc = c - b; ab.y = bc.y = 0f; float turn = Vector3.Angle(ab, bc) * Mathf.Deg2Rad; if (turn < 0.03f) continue;

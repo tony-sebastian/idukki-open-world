@@ -51,6 +51,9 @@ namespace Idukki.Vehicles
         public float LockNow { get; private set; } = 30f;
         public float Wheelbase => _wheelbase;
 
+        /// <summary>0 on the level, 1 on a steep climb, where every vehicle pulls harder and goes faster (VehicleSpec.ClimbTorque).</summary>
+        public float ClimbHelp { get; private set; }
+
         /// <summary>How much the tyres are sliding, 0 (gripping) to 1 (fully sliding): drives tyre squeal.</summary>
         public float Slip { get; private set; }
         /// <summary>The share of its wheels that run on bare ground, 0 to 1.</summary>
@@ -121,15 +124,17 @@ namespace Idukki.Vehicles
                 int next = Spec.NextGear(Mathf.Max(0f, forward), index, _hill);
                 if (next != index) { index = next; Gear = index + 1; _shiftTimer = VehicleSpec.ShiftSeconds; }
             }
+            // More pull and more speed up a steep road, for every vehicle: VehicleSpec.ClimbTorque.
+            float pull = transform.forward.y * (Gear == -1 ? -1f : 1f) * Spec.MassKg * 9.81f; ClimbHelp = Spec.Steep(Gear == -1 ? pull : _hill); float longer = Mathf.Lerp(1f, VehicleSpec.ClimbSpeed, ClimbHelp), stronger = Mathf.Lerp(1f, VehicleSpec.ClimbTorque, ClimbHelp);
             float ratio = (Gear == -1 ? Spec.ReverseRatio : Spec.GearRatios[index]) * Spec.FinalDrive;
-            if (Gear == -1 || index == 0) ratio *= Spec.Crawl(forward, transform.forward.y * (Gear == -1 ? -1f : 1f) * Spec.MassKg * 9.81f);        // the last, steepest metres
+            if (Gear == -1 || index == 0) ratio *= Spec.Crawl(forward / longer, pull);        // the last, steepest metres
 
             // Engine: full-throttle torque from the curve, scaled by the pedal, through the gears to four wheels.
             _shiftTimer -= dt; float pedal = againstMotion || _shiftTimer > 0f || !EngineRunning ? 0f : Mathf.Abs(throttle); Throttle01 = pedal;
             // In first and reverse the clutch slips on the way off the line, so the revs rise with the pedal before the wheels catch up.
             float slipping = Gear == -1 || index == 0 ? Mathf.Lerp(Spec.IdleRpm, Spec.LaunchRpm, pedal) : Spec.IdleRpm;
-            EngineRpm = Mathf.Lerp(EngineRpm, Mathf.Max(slipping, Mathf.Abs(forward) / Spec.TyreRadius * ratio * 60f / (2f * Mathf.PI)), 1f - Mathf.Exp(-12f * dt));
-            float wheelTorque = Spec.TorqueAt(EngineRpm) * PowerLeft * pedal * ratio * Spec.DrivelineEfficiency / _driven.Length * (Gear == -1 ? -1f : 1f);
+            EngineRpm = Mathf.Lerp(EngineRpm, Mathf.Max(slipping, Mathf.Abs(forward) / longer / Spec.TyreRadius * ratio * 60f / (2f * Mathf.PI)), 1f - Mathf.Exp(-12f * dt));
+            float wheelTorque = Spec.TorqueAt(EngineRpm) * PowerLeft * pedal * ratio * stronger * Spec.DrivelineEfficiency / _driven.Length * (Gear == -1 ? -1f : 1f);
             // With the pedal up the engine holds the vehicle back, more in the low gears: this is what makes hill descents safe.
             float engineBrake = pedal > 0.02f || _shiftTimer > 0f ? 0f : Spec.EngineBrakingNm * Mathf.InverseLerp(Spec.IdleRpm, Spec.GovernedRpm, EngineRpm) * ratio / _driven.Length;
             float brake = _input.Handbrake ? _brakeTorque : againstMotion ? _brakeTorque * 0.7f : engineBrake + (Mathf.Abs(throttle) < 0.05f ? 60f : 0f);
