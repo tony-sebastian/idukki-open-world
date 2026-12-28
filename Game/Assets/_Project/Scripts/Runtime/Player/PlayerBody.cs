@@ -136,8 +136,7 @@ namespace Idukki.Player
             _animator.SetFloat(ActSpeed, wanted switch { "Climb" => 0.667f / Mathf.Max(0.2f, _walker.ClimbSeconds), "JumpStart" => 1.5f, "Land" => 1.4f, "Roll" => 1.45f, "FlipLoop" => 1.2f, "Swim" => Mathf.Clamp(_walker.Velocity.magnitude / 1.1f, 0.7f, 1.5f), _ => 1f });
         }
 
-        // A person turns to walk where they are going; they do not slide sideways facing the camera. Standing still they keep the way they
-        // last faced until the view has gone well round, and then turn after it.
+        // A person turns to walk where they are going; they do not slide sideways facing the camera. Standing still they keep the way they last faced.
         float Heading()
         {
             float view = _player.transform.eulerAngles.y; Vector3 going = _walker ? _walker.Velocity : Vector3.zero; going.y = 0f; float dt = Time.deltaTime;
@@ -146,6 +145,8 @@ namespace Idukki.Player
             if (_walker && _walker.Now == Doing.Climbing) going = _walker.Climbing;
             if (Combat.Urumi.Instance && Combat.Urumi.Instance.Aiming) return _heading = Mathf.SmoothDampAngle(_heading, view, ref _turning, 0.07f, 1400f, dt);          // he strikes at what he looks at
             if (going.sqrMagnitude > 0.09f) { float wanted = Mathf.Atan2(going.x, going.z) * Mathf.Rad2Deg; return _heading = Mathf.SmoothDampAngle(_heading, wanted, ref _turning, 0.13f, 720f, dt); }
+            // Standing, he stays as he stands while the view goes all the way round him, so that his face can be seen. Only through his own eyes the body has to come along.
+            if (_footCamera && _footCamera.enabled && _footCamera.ThirdPerson) { _facing = false; _turning = 0f; return _heading; }
             if (Mathf.Abs(Mathf.DeltaAngle(_heading, view)) > 75f) _facing = true;
             if (_facing) { _heading = Mathf.SmoothDampAngle(_heading, view, ref _turning, 0.22f, 260f, dt); if (Mathf.Abs(Mathf.DeltaAngle(_heading, view)) < 6f) _facing = false; }
             return _heading;

@@ -415,6 +415,16 @@ namespace Idukki.Tests.Play
             foreach (var p in new[] { man, boy, second, behind }) if (p) Object.Destroy(p.gameObject); foreach (GameObject g in Object.FindObjectsByType<Transform>(FindObjectsSortMode.None).Where(t => t.name is "Severed Head" or "Blood Stain").Select(t => t.gameObject).ToArray()) Object.Destroy(g); Object.Destroy(floor); walker.Teleport(_startPosition + Vector3.up * 0.3f, 0f);
         }
 
+        /// <summary>He stands; the player turns the mouse. The view goes round to his face and he does not turn away from it. As soon as he walks he goes the way that is looked.</summary>
+        [UnityTest] public IEnumerator StandingStillHeLetsTheViewGoRoundToHisFace()
+        {
+            yield return OnFoot(); yield return Seconds(0.5f); var body = Object.FindFirstObjectByType<PlayerBody>().transform; Mouse mouse = Mouse.current ?? InputSystem.AddDevice<Mouse>(); float stood = body.eulerAngles.y, view = _player.transform.eulerAngles.y; Vector3 at = body.position;
+            for (int i = 0; i < 400 && Mathf.Abs(Mathf.DeltaAngle(view, _player.transform.eulerAngles.y)) < 172f; i++) { InputSystem.QueueStateEvent(mouse, new MouseState { delta = new Vector2(14f, 0f) }); yield return Frame(); Assert.Less(Mathf.Abs(Mathf.DeltaAngle(stood, body.eulerAngles.y)), 3f, "he stays as he stands"); }
+            InputSystem.QueueStateEvent(mouse, new MouseState()); yield return Seconds(1.5f); Assert.Greater(Mathf.Abs(Mathf.DeltaAngle(view, _player.transform.eulerAngles.y)), 165f, "the view went round"); Assert.Less(Mathf.Abs(Mathf.DeltaAngle(stood, body.eulerAngles.y)), 3f, "and he still stands as he stood");
+            Vector3 eye = Camera.main.transform.position - body.position; eye.y = 0f; Assert.Greater(Vector3.Dot(eye.normalized, body.forward), 0.9f, "the camera is before him"); yield return ShowMe("his_face", Camera.main.transform.position, body.position + Vector3.up * 1.45f);
+            Hold(Key.W); yield return Seconds(1.2f); Hold(); Assert.Less(Mathf.Abs(Mathf.DeltaAngle(_player.transform.eulerAngles.y, body.eulerAngles.y)), 25f, "walking, he turns to where he goes");
+        }
+
         [UnityTest] public IEnumerator AHardLandingAtARunIsRolledOut()
         {
             yield return OnFoot(); var walker = _player.GetComponent<PlayerWalker>(); Vector3 high = _startPosition + Vector3.up * 60f; GameObject step = Platform(high + Vector3.up * 3.2f, new Vector3(4f, 1f, 8f)), floor = Platform(high, new Vector3(20f, 1f, 60f));

@@ -71,6 +71,14 @@ What the owner has asked for and is not built yet, in the order it will be done.
    simply switched off beyond 110 m); stepping out of the way of a vehicle.
 11. Later: traffic and pedestrians, missions, festivals, weather, online play (see `ROADMAP.md`).
 
+## Next, in the owner's order (evening of 2026-12-28)
+
+N1. [x] Standing still, he does not turn with the camera: the view goes all the way round him and shows his face.
+N2. [ ] Speed. On the owner's laptop (Intel UHD, 1920 x 1080) only Extra Low is playable. Find what costs the most and make Low, then Medium, playable there; Extra Low must not look worse.
+N3. [ ] Town junctions that differ from place to place: tea shop, stationery, barber, bakery (item 9).
+N4. [ ] People who fight back, and police.
+Not now: missions (the owner decides the story first), the rest of Idukki district.
+
 ## Day of 2026-12-28 (the owner's words, in his order; a line is ticked only when tested and looked at)
 
 R1. [x] Junctions smooth as tarred road: no steps, creases or sharp corners (`JunctionBuilder`).
