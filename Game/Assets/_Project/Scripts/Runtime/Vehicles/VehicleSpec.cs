@@ -48,6 +48,7 @@ namespace Idukki.Vehicles
         public static VehicleSpec BajajRE() => new VehicleSpec
         {
             Name = "Bajaj RE (petrol)", KerbWeightKg = 362f, IdleRpm = 1300f, GovernedRpm = 5300f, LaunchRpm = 2600f,
+            LeastClimbKmh = 35f,
             TorqueCurve = new[] { new Vector2(1300f, 13.5f), new Vector2(2200f, 17.2f), new Vector2(3250f, 19.2f), new Vector2(4000f, 17.8f), new Vector2(4500f, 16.13f), new Vector2(5000f, 13.6f), new Vector2(5300f, 11.5f) },
             GearRatios = new[] { 5.10f, 2.90f, 1.80f, 1.26f }, ReverseRatio = 5.60f, FinalDrive = 4.60f, DrivelineEfficiency = 0.85f,
             TyreRadius = 0.205f, DragArea = 1.05f, RollingResistance = 0.020f, ShiftUpRpm = 4300f, ShiftDownRpm = 2000f, EngineBrakingNm = 6f, LowRange = 1.8f, CrawlKmh = 14f,
@@ -84,8 +85,9 @@ namespace Idukki.Vehicles
         /// comes in between the two grades and is not there on the level or downhill.
         /// </summary>
         public const float ClimbTorque = 1.30f, ClimbSpeed = 1.20f, SteepFrom = 0.05f, SteepFully = 0.09f;
-        /// <summary>However steep, at full throttle no vehicle is slower than this (the owner's wish): below it the pull is always enough to go on gaining speed.</summary>
-        public const float LeastClimbKmh = 40f; const float GainsAtLeast = 1.1f;
+        /// <summary>However steep, at full throttle this vehicle is no slower than this (the owner's wish: jeep 40, auto 35): below it the pull is always enough to go on gaining speed.</summary>
+        public float LeastClimbKmh = 40f;
+        const float GainsAtLeast = 1.1f;
 
         /// <summary>The least pull at the tyres on a slope, in newtons: enough to hold the hill and gather speed up to <see cref="LeastClimbKmh"/>, gone just above it.</summary>
         public float LeastPull(float metresPerSecond, float hill) => Steep(hill) * (hill + Resistance(metresPerSecond) + GainsAtLeast * MassKg) * (1f - Mathf.InverseLerp(LeastClimbKmh + 0.5f, LeastClimbKmh + 5f, metresPerSecond * 3.6f));
