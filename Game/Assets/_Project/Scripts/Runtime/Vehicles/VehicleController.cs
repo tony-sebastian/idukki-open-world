@@ -59,7 +59,9 @@ namespace Idukki.Vehicles
         /// <summary>How hard the road is throwing the body about, 0 (smooth) to 1 (a heavy bump), fading over a moment: drives the rattling.</summary>
         public float Shake { get; private set; }
         /// <summary>True once the engine has been cranked and has fired. Getting in starts it; there is nothing for the player to do.</summary>
-        public bool EngineRunning => _runningFor >= StartSeconds && PowerLeft > 0f;
+        public bool EngineRunning => _runningFor >= StartSeconds && PowerLeft > 0f && !Drowned;
+        /// <summary>The engine has swallowed water (VehicleInWater): dead until it has stood dry a while, then it is cranked again.</summary>
+        public bool Drowned { get; set; }
         /// <summary>The share of its power the engine still has after damage (VehicleDamage); 0 is a dead engine.</summary>
         public float PowerLeft { get; set; } = 1f;
 
@@ -90,7 +92,7 @@ namespace Idukki.Vehicles
             // A parked vehicle's body goes to sleep, and torque at a wheel does not wake it: without this a vehicle that has stood
             // for a while sits still for seconds after the driver puts a foot down.
             if (Occupied && _body.IsSleeping()) _body.WakeUp();
-            _runningFor = Occupied ? _runningFor + Time.fixedDeltaTime : 0f;
+            _runningFor = Occupied && !Drowned ? _runningFor + Time.fixedDeltaTime : 0f;
             float throttle = _input.Throttle, kmh = SpeedKmh, dt = Time.fixedDeltaTime;
             // A key is either down or up, but hands take time: turn the wheel at a human rate, and let it run back faster than it was wound on.
             float wanted = _input.Steer; bool unwinding = Mathf.Abs(wanted) < Mathf.Abs(Steer) || wanted * Steer < 0f;

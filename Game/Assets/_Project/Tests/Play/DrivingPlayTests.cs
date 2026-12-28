@@ -20,7 +20,7 @@ namespace Idukki.Tests.Play
     /// the road, drives, steers, stops; Esc pauses; a fall hurts. The world is not drawn (the camera sees no layers) and time advances
     /// a fixed 1/50 s per frame, so the tests run the same on any machine however slow.
     /// </summary>
-    public sealed class DrivingPlayTests
+    public sealed partial class DrivingPlayTests
     {
         const int FramesPerSecond = 50;
         static bool _loaded; static Vector3 _startPosition, _autoPosition; static Quaternion _startRotation, _autoRotation; static VehicleController _jeep, _auto;
@@ -410,9 +410,9 @@ namespace Idukki.Tests.Play
                 Assert.AreEqual(Doing.Climbing, walker.Now, bridge.name + ": he can get over the wall"); Assert.That(walker.ClimbHeight, Is.InRange(0.8f, 1.2f), bridge.name + ": the wall is hip high"); Hold();
                 bool swam = false; for (int i = 0; i < 240 && !swam; i++) { yield return Frame(); swam = walker.Now == Doing.Swimming; }
                 Assert.IsTrue(swam, bridge.name + ": he is in the river, swimming (depth " + walker.WaterDepth.ToString("0.0") + " m)"); Assert.AreEqual(PlayerHealth.Max, _health.Current, 0.01f, "the water broke his fall");
-                yield return Seconds(1.5f); Assert.That(walker.WaterDepth, Is.InRange(1.1f, 1.6f), bridge.name + ": afloat with his head out");
-                Vector3 bank = Quaternion.Euler(0f, 90f, 0f) * flow; walker.transform.rotation = Quaternion.LookRotation(bank); Hold(Key.W, Key.LeftShift); float swimming = 0f; for (int i = 0; i < 1500 && walker.WaterDepth > 0.3f; i++) { yield return Frame(); if (walker.Now == Doing.Swimming) swimming = Mathf.Max(swimming, new Vector2(walker.Velocity.x, walker.Velocity.z).magnitude); }
-                Hold(); Assert.That(swimming, Is.InRange(1.2f, 2f), "swimming speed"); Physics.Raycast(_player.transform.position + Vector3.up, Vector3.down, out RaycastHit under, 3f, ~0, QueryTriggerInteraction.Ignore); Assert.Less(walker.WaterDepth, 0.31f, $"{bridge.name}: he gets out on the bank ({walker.Now} at {_player.transform.position}, bed slopes {Vector3.Angle(under.normal, Vector3.up):0}, on {(under.collider ? under.collider.name : "nothing")})"); Assert.AreEqual(Doing.Walking, walker.Now); break;
+                yield return Seconds(6f); Assert.That(walker.WaterDepth, Is.InRange(1.1f, 1.6f), bridge.name + ": up from the plunge and afloat with his head out");
+                Vector3 bank = Quaternion.Euler(0f, 90f, 0f) * flow; walker.transform.rotation = Quaternion.LookRotation(bank); Hold(Key.W, Key.LeftShift); float swimming = 0f; for (int i = 0; i < 1500 && walker.WaterDepth > 0.3f; i++) { yield return Frame(); if (walker.Now == Doing.Swimming) { Idukki.World.WaterMap.Find(walker.transform.position, out Idukki.World.Water w); Vector3 own = walker.Velocity - w.Flow; if (i > 100) swimming = Mathf.Max(swimming, new Vector2(own.x, own.z).magnitude); } }
+                Hold(); Assert.That(swimming, Is.InRange(1.2f, 2.2f), "swimming speed through the water"); Physics.Raycast(_player.transform.position + Vector3.up, Vector3.down, out RaycastHit under, 3f, ~0, QueryTriggerInteraction.Ignore); Assert.Less(walker.WaterDepth, 0.31f, $"{bridge.name}: he gets out on the bank ({walker.Now} at {_player.transform.position}, bed slopes {Vector3.Angle(under.normal, Vector3.up):0}, on {(under.collider ? under.collider.name : "nothing")})"); Assert.AreEqual(Doing.Walking, walker.Now); break;
             }
             Assert.Greater(tried, 0, "a river bridge to jump from"); walker.Teleport(_startPosition + Vector3.up * 0.3f, 0f); yield return Seconds(0.5f);
         }

@@ -32,9 +32,10 @@ namespace Idukki.Editor.World
             Region = region; float Height(Vector2 p) => region.Ground(p.x, p.y); bool Inside(Vector2 p) => p.x > -region.margin && p.y > -region.margin && p.x < region.SizeX + region.margin && p.y < region.SizeZ + region.margin;
             float Dry(Vector2 p) => Mathf.Max(Height(p), (region.Lakes.Level(p.x, p.y) ?? -100f) + 1.1f);          // a road beside a lake stays above it, and one across it is a causeway
             float Wet(Vector2 p) => Mathf.Max(Height(p), (region.Lakes.Level(p.x, p.y) ?? -100f) - 0.06f);         // a river ends at the lake's level, not on its bed
-            foreach (Way way in region.roads) { if (way.cls is "path" or "steps" or "footway") continue; Run road = RoadNetwork.Resample(way, Dry, Inside); RoadNetwork.Smooth(road, 15, 2); Roads.Add(road); }
-            foreach (Way way in region.waterways) { Run water = RoadNetwork.Resample(way, Wet, Inside); RoadNetwork.MakeFlowDownhill(water); Waters.Add(water); }
-            RoadPlanner.Heights(Roads, Waters, out Crossings, out Junctions);
+            foreach (Way way in region.roads) { if (way.cls is "path" or "steps" or "footway") continue; Roads.Add(RoadNetwork.Resample(way, Dry, Inside)); }
+            RoadNetwork.RoundBends(Roads); foreach (Run road in Roads) { for (int i = 0; i < road.Count; i++) { road.H[i] = Dry(road.P[i]); road.Inside[i] = Inside(road.P[i]); } RoadNetwork.Smooth(road, 15, 2); }
+            foreach (Way way in region.waterways) foreach (Run water in Rivers.CutAtDams(RoadNetwork.Resample(way, Wet, Inside), region)) { RoadNetwork.MakeFlowDownhill(water); Waters.Add(water); }
+            Rivers.PoolsAndRapids(Waters); Rivers.Widen(Waters, Roads); Rivers.Mouths(Waters); RoadPlanner.Heights(Roads, Waters, out Crossings, out Junctions);
             foreach (Place p in region.places) { float reach = p.kind switch { "town" => 420f, "village" => 190f, "hamlet" => 120f, _ => 0f }; if (reach > 0f) Villages.Add((new Vector2(p.x, p.z), reach, p.name)); }
             Origin = Villages.Find(v => v.name == "Perinjamkutty").at; Origin = new Vector2(Mathf.Round(Origin.x / region.tile) * region.tile, Mathf.Round(Origin.y / region.tile) * region.tile);
             void Index(Dictionary<(int, int), List<int>> into, int i, Vector2 p) { for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) { var k = (Mathf.FloorToInt((p.x + dx * (Margin + 4f)) / region.tile), Mathf.FloorToInt((p.y + dz * (Margin + 4f)) / region.tile)); if (!into.TryGetValue(k, out var l)) into[k] = l = new List<int>(); if (l.Count == 0 || l[^1] != i) l.Add(i); } }
@@ -69,8 +70,8 @@ namespace Idukki.Editor.World
                     {
                         if (i > 0) gone += Vector2.Distance(g.P[i], g.P[i - 1]); Vector2 p = g.P[i] - shift;
                         if (p.x <= 1f || p.y <= 1f || p.x >= size - 1f || p.y >= size - 1f || (all == Waters && Region.Lakes.Inside(g.P[i].x, g.P[i].y) > 1)) { part = null; continue; }        // out in a lake there is no river to be seen
-                        if (part == null) { part = new Run { Way = g.Way, Gone = gone % 12f }; into.Add(part); }
-                        part.P.Add(p); part.H.Add(g.H[i]); part.IsNode.Add(g.IsNode[i]); part.Inside.Add(p.x > 3f && p.y > 3f && p.x < size - 3f && p.y < size - 3f); went[(r, i)] = (into.Count - 1, part.Count - 1);
+                        if (part == null) { part = new Run { Way = g.Way, Gone = gone % 12f, Bed = g.Bed == null ? null : new List<float>() }; into.Add(part); }
+                        part.P.Add(p); part.H.Add(g.H[i]); part.Bed?.Add(g.Bed[i]); part.IsNode.Add(g.IsNode[i]); part.Inside.Add(p.x > 3f && p.y > 3f && p.x < size - 3f && p.y < size - 3f); went[(r, i)] = (into.Count - 1, part.Count - 1);
                     }
                 }
                 return went;

@@ -136,6 +136,7 @@ namespace Idukki.Editor.World
                     grass *= 1f - bank;
                     seedlings = Mathf.Clamp01(seedlings * (1f - bank) + bank * 0.92f);
 
+                    if (build.Water.Reaches(z, x)) earth = Mathf.Max(earth, Fade(build.Water.Flat[z, x] + 1.2f, build.Water.Flat[z, x] + 2.8f + Noise(wx, wz, 5f, 17f), build.Water.Distance[z, x]) * (0.72f + 0.28f * Noise(wx, wz, 3.5f, 83f)));       // sand and gravel under water
                     float rest = 1f - earth;
                     weights[j, i, 0] = rest * (1f - grass - seedlings);
                     weights[j, i, 1] = rest * seedlings;

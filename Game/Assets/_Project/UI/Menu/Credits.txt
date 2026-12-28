@@ -10,6 +10,7 @@ Unity 6.3 LTS, Universal Render Pipeline, Input System, Cinemachine (Unity Techn
 
 # Models, pictures, movement and sound
 Ground, road, wall, roof, door and bark textures: Poly Haven (CC0)
+Tar of the roads Asphalt031: ambientCG (CC0)
 Sky kloofendal_48d_partly_cloudy_puresky: Poly Haven (CC0)
 Leaf and grass scans LeafSet022, Foliage008, Foliage001: ambientCG (CC0)
 Human body, skeleton and skin weights (MakeHuman base mesh and targets, MPFB2 mixamo_unity rig): MakeHuman community (CC0)

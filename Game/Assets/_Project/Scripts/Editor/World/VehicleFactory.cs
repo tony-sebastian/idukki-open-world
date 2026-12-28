@@ -155,6 +155,7 @@ namespace Idukki.Editor.World
             // A speedometer on the face of the dashboard above the column, seen through the top half of the steering wheel.
             AddDial(t, new Vector3(0.36f, 0.615f, 0.455f), new Vector3(0f, 0.28f, -1f), 0.044f, true, car.GetComponent<VehicleController>(), 120f, mats["Plate"], mats["Dark"], mats["RedLight"]);
             // Right-hand drive: seat, eyes and door on the right.
+            car.AddComponent<VehicleInWater>();
             car.AddComponent<VehicleCabin>().Configure(new Vector3(0.36f, 0.2f, -0.2f), new Vector3(0.36f, -0.11f, -0.22f), new Vector3(0.36f, 0.88f, -0.22f), 1.45f, 7.5f, 1.3f, wheelInHand);
             car.GetComponent<VehicleCabin>().ConfigureFeet(new Vector3(0.21f, 0.15f, 0.20f), 10f, new Vector3(0.49f, 0.16f, 0.26f), 32f, 0.625f - RideHeight);
             // One sound source at the engine; recordings mixed by engine speed (Audio/VehicleSoundSampler).
@@ -239,6 +240,7 @@ namespace Idukki.Editor.World
             // The speedometer's needle, on the face modelled into the handlebar's pod.
             AddDial(barPivot.transform, new Vector3(0f, 0.058f, -0.040f), new Vector3(0f, 0.45f, -0.89f), 0.036f, false, controller, 80f, mats["Dial"], mats["Dark"], mats["RedLight"]);
             // The driver sits well forward on the bench, close to the bars, as auto drivers do: arms bent, not stretched.
+            car.AddComponent<VehicleInWater>().Configure(new Vector3(1.2f, 0.6f, 2.3f), new Vector3(0f, -0.1f, -0.1f), new Vector3(0f, -0.05f, -0.95f), 7f);
             car.AddComponent<VehicleCabin>().Configure(new Vector3(0f, 0.30f, 0.08f), new Vector3(0f, -0.16f, 0.08f), new Vector3(0f, 0.83f, 0.12f), 1.0f, 5.6f, 1.15f, bar);
             car.GetComponent<VehicleCabin>().ConfigureFeet(new Vector3(-0.17f, 0.022f, 0.40f), 0f, new Vector3(0.17f, 0.022f, 0.40f), 8f, 0.332f - ride); car.GetComponent<VehicleCabin>().ConfigurePassenger(new Vector3(-0.29f, -0.18f, -0.70f));
             // One sound source at the engine, under the back seat: a single cylinder.

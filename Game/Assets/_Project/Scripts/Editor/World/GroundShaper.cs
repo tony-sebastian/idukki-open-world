@@ -22,10 +22,12 @@ namespace Idukki.Editor.World
 
         public static void Shape(WorldBuild build)
         {
+            StandDamsClear(build);
             CutChannels(build);
             CutRoadBeds(build);
             LevelBuildingPads(build);
             LimitSlopesBesideRoads(build);
+            SlopeDownToTheWater(build);
             CutGroundOffRoads(build);
             KeepGroundUnderTarmac(build);
             GiveUpUnevenSites(build);
@@ -36,33 +38,82 @@ namespace Idukki.Editor.World
         /// air, then the channel cut into it (lower only). The water surface is wider than the channel and its edges are buried in the bank,
         /// so the shoreline is wherever the ground meets the water, not a ruled line.
         /// </summary>
+        // The ten-metre heights round a dam's wall are a smear between the lake's bed and the valley. The wall is put on clean ground: the valley floor runs level up to
+        // its foot, the lake is deep before it, and nothing grows or is built where it stands.
+        static void StandDamsClear(WorldBuild build)
+        {
+            WorldRegion world = build.Plan.Region; if (world.dams == null) return; HeightField ground = build.Ground;
+            foreach (Dam dam in world.dams)
+            {
+                float length = dam.Length, reach = length * 0.5f + dam.toe + 60f; Vector2 mid = build.Local(dam.Point(length * 0.5f, 0f)); if (mid.x < -reach || mid.y < -reach || mid.x > ground.SizeX + reach || mid.y > ground.SizeZ + reach) continue;
+                var floor = new float[Mathf.CeilToInt(length / 4f) + 1]; for (int i = 0; i < floor.Length; i++) { floor[i] = float.MaxValue; for (int k = 0; k < 3; k++) { Vector2 p = dam.Point(Mathf.Min(length, i * 4f), dam.toe + k * 12f); floor[i] = Mathf.Min(floor[i], world.Smooth(p.x, p.y)); } }
+                Vector2 lake = dam.Point(length * 0.5f, -30f); float belly = dam.kind == "arch" ? -23f : 0f, level = world.Lakes.Level(lake.x, lake.y) ?? dam.full - world.minHeight;
+                for (int z = 0; z < ground.Res; z++) for (int x = 0; x < ground.Res; x++)
+                {
+                    var here = new Vector2(x * ground.Cx, z * ground.Cz); if (Mathf.Abs(here.x - mid.x) > reach || Mathf.Abs(here.y - mid.y) > reach) continue; dam.Place(here + build.Shift, out float s, out float d); if (s < 0f || s > length) continue; float side = Mathf.Min(s, length - s);
+                    if (d >= belly && d <= dam.toe) { float at = s / 4f; int i = Mathf.Min((int)at, floor.Length - 2); ground.H[z, x] = Mathf.Min(ground.H[z, x], Mathf.Lerp(floor[i], floor[i + 1], at - i) + (dam.toe - d) * 0.03f); }
+                    else if (d < belly && d > -34f) ground.H[z, x] = Mathf.Min(ground.H[z, x], level - Mathf.Min(15f, side * 0.45f) * Mathf.Clamp01((d + 34f) / 14f));
+                }
+                for (float s = -4f; s <= length + 4f; s += 6f) for (float d = -6f; d < (dam.kind == "arch" ? 26f : dam.toe * 0.8f); d += 8f) build.WaterNear.Stamp(build.Local(dam.Point(s, d)), 24f, 8f);
+            }
+        }
+
         static void CutChannels(WorldBuild build)
         {
             HeightField ground = build.Ground;
             ground.BeginCarve();
             foreach (Run water in build.Waters)
             {
-                float bed = WorldBuild.BedHalf(water), bank = WorldBuild.BankReach(water);
+                float bank = WorldBuild.BankReach(water);
                 for (int i = 0; i < water.Count; i++)
-                    if (water.Inside[i]) ground.Stamp(water.P[i], water.H[i] + 0.25f, bed + bank + 0.3f, bank + 1f);
+                    {
+                    if (!water.Inside[i]) continue; float flat = WorldBuild.BedHalf(water, i) + bank + 0.3f, high = 0f; Vector2 along = (water.P[Mathf.Min(water.Count - 1, i + 1)] - water.P[Mathf.Max(0, i - 1)]).normalized, side = new Vector2(-along.y, along.x);
+                    // The higher the hill beside it, the further back it is worn: a slope, not a wall.
+                    for (float away = 6f; away <= 24f; away += 6f) high = Mathf.Max(high, Mathf.Max(ground.Sample(water.P[i] + side * (flat + away)), ground.Sample(water.P[i] - side * (flat + away))) - water.H[i] - away * 0.45f);
+                    ground.Stamp(water.P[i], water.H[i] + 0.25f, flat, Mathf.Clamp(high * 1.9f, bank + 1f, 30f));
+                }
             }
             ground.EndCarve(false, true);
 
-            ground.BeginCarve();
-            foreach (Run water in build.Waters)
+            // The streams first, then the rivers, each only ever deeper: a stream's shallow bed does not run out into the river as a tongue of earth.
+            foreach (bool rivers in new[] { false, true })
             {
-                float depth = water.Way.cls == "river" ? 2.8f : 0.55f;
-                for (int i = 0; i < water.Count; i++)
+                ground.BeginCarve();
+                foreach (Run water in build.Waters) for (int i = 0; i < water.Count; i++)
                 {
-                    if (!water.Inside[i]) continue;
-                    ground.Stamp(water.P[i], water.H[i] - depth, WorldBuild.BedHalf(water), WorldBuild.BankReach(water));
-                    build.WaterNear.Stamp(water.P[i], NearWater);
+                    if (water.Way.cls == "river" != rivers || !water.Inside[i]) continue;
+                    ground.Stamp(water.P[i], water.H[i] - Rivers.Depth(water, i, build.Shift), WorldBuild.BedHalf(water, i), WorldBuild.BankReach(water));
+                    build.WaterNear.Stamp(water.P[i], NearWater, Mathf.Max(0f, WorldBuild.BedHalf(water, i) + WorldBuild.BankReach(water) - 3.4f));         // the distances everywhere are those from the middle of a small stream
                 }
+                ground.EndCarve(true);
             }
             // Lakes count as water too: nothing is built or planted in them.
-            Lakes lakes = build.Plan.Region.Lakes; for (float z = 5f; z < ground.SizeZ; z += 10f) for (float x = 5f; x < ground.SizeX; x += 10f) { int inside = lakes.Inside(x + build.Shift.x, z + build.Shift.y); if (inside > 0) build.WaterNear.Stamp(new Vector2(x, z), inside < 3 ? NearWater : 16f); }
-            ground.EndCarve(true);
-            build.Water = new Zones(ground);
+            Lakes lakes = build.Plan.Region.Lakes; for (float z = 5f; z < ground.SizeZ; z += 10f) for (float x = 5f; x < ground.SizeX; x += 10f) { int inside = lakes.Inside(x + build.Shift.x, z + build.Shift.y); if (inside > 0) build.WaterNear.Stamp(new Vector2(x, z), inside < 3 ? NearWater : 16f, 7.5f); }
+            // Where the water is, both kinds together.
+            ground.BeginCarve(); foreach (Run water in build.Waters) for (int i = 0; i < water.Count; i++) if (water.Inside[i]) ground.Stamp(water.P[i], water.H[i], WorldBuild.BedHalf(water, i), WorldBuild.BankReach(water)); build.Water = new Zones(ground);
+        }
+
+        // A road's fill used to run out level towards a river far below and end in a wall at the water. From the water's edge the ground now rises evenly, no steeper
+        // than it must. Roads and yards keep their heights.
+        static void SlopeDownToTheWater(WorldBuild build)
+        {
+            const float Reach = 26f, RiverBank = 0.95f, StreamBank = 1.15f; HeightField ground = build.Ground; var most = new float[ground.Res, ground.Res]; for (int z = 0; z < ground.Res; z++) for (int x = 0; x < ground.Res; x++) most[z, x] = float.MaxValue;
+            foreach (Run water in build.Waters)
+            {
+                float least = water.Way.cls == "river" ? RiverBank : StreamBank; var rise = new float[water.Count];
+                void Cells(int i, System.Action<int, int, float> each)
+                {
+                    Vector2 p = water.P[i]; float edge = Edge(i), outer = edge + Reach; int x0 = Mathf.Max(0, Mathf.CeilToInt((p.x - outer) / ground.Cx)), x1 = Mathf.Min(ground.Res - 1, Mathf.FloorToInt((p.x + outer) / ground.Cx)), z0 = Mathf.Max(0, Mathf.CeilToInt((p.y - outer) / ground.Cz)), z1 = Mathf.Min(ground.Res - 1, Mathf.FloorToInt((p.y + outer) / ground.Cz));
+                    for (int z = z0; z <= z1; z++) for (int x = x0; x <= x1; x++) { float dx = x * ground.Cx - p.x, dz = z * ground.Cz - p.y, d = Mathf.Sqrt(dx * dx + dz * dz); if (d < outer) each(x, z, d - edge); }
+                }
+                float Edge(int i) => WorldBuild.BedHalf(water, i) + WorldBuild.BankReach(water) * 0.6f;
+                // As steep as it takes to come up to a road that runs close above, up to 65 degrees.
+                for (int i = 0; i < water.Count; i++) { rise[i] = least; if (!water.Inside[i]) continue; Cells(i, (x, z, off) => { if (off > 2f && OnRoadBed(x, z)) rise[i] = Mathf.Max(rise[i], Mathf.Min(2.1f, (ground.H[z, x] - water.H[i] - 0.3f) / (off - 1f))); }); }
+                var even = new float[water.Count]; for (int i = 0; i < water.Count; i++) { float high = 0f; for (int k = Mathf.Max(0, i - 3); k <= Mathf.Min(water.Count - 1, i + 3); k++) high = Mathf.Max(high, rise[k]); even[i] = high; }
+                for (int i = 0; i < water.Count; i++) if (water.Inside[i]) Cells(i, (x, z, off) => most[z, x] = Mathf.Min(most[z, x], water.H[i] + 0.3f + Mathf.Max(0f, off) * even[i]));
+            }
+            bool OnRoadBed(int x, int z) => build.Road.Reaches(z, x) && build.Road.Distance[z, x] <= build.Road.Flat[z, x] + 0.6f;
+            for (int z = 0; z < ground.Res; z++) for (int x = 0; x < ground.Res; x++) { if (ground.H[z, x] <= most[z, x] || OnRoadBed(x, z) || build.Pad.Reaches(z, x) && build.Pad.Distance[z, x] <= build.Pad.Flat[z, x] + 0.6f) continue; ground.H[z, x] = most[z, x]; }
         }
 
         static void CutRoadBeds(WorldBuild build)
@@ -218,12 +269,12 @@ namespace Idukki.Editor.World
                 if (build.PatchOf.TryGetValue(j, out JunctionPatch patch))
                 {
                     foreach ((Vector2 p, float h) in patch.Ground) build.Ground.Stamp(p, h - RoadBed, besidePoint, fallOff, group);
-                    StampUnder(build.Ground, patch.Surface, fallOff, group);
+                    StampUnder(build.Ground, patch.Surface.bounds, (p, beyond) => !patch.Field.Wet(p) && patch.Field.Height(p, beyond, out float h) ? h : null, fallOff, group);        // not under a deck
                 }
                 else if (build.DiscOf.TryGetValue(j, out Mesh disc))
                 {
                     build.Ground.Stamp(junction.P, junction.H - RoadBed, junction.Width * 0.62f + besideDisc, fallOff, group);
-                    StampUnder(build.Ground, disc, fallOff, group);
+                    float reach = junction.Width * 0.6f; StampUnder(build.Ground, disc.bounds, (p, beyond) => (p - junction.P).magnitude < reach + beyond ? RoadNetwork.HeightOnRoads(build.Roads, junction.Nodes, p, junction.H) : null, fallOff, group);
                 }
             }
         }
@@ -231,27 +282,16 @@ namespace Idukki.Editor.World
         /// <summary>
         /// The ground under a junction, cell by cell. A junction on a hill is not level, and ground cut to the height of the nearest of a
         /// handful of points stands above the tarmac on the downhill side of each. Every terrain cell under the surface, and one cell beyond
-        /// its rim (the terrain between two cells is a blend of both), is put below the lowest the surface gets within a cell of it.
+        /// its rim (the terrain between two cells is a blend of both), follows the surface a hand below it. What still comes through is cut by
+        /// <see cref="KeepGroundUnderTarmac"/>; cutting deep enough here to be sure left the sheet standing half a metre above its own verge.
         /// </summary>
-        static void StampUnder(HeightField ground, Mesh surface, float fallOff, int group)
+        static void StampUnder(HeightField ground, Bounds bounds, System.Func<Vector2, float, float?> surface, float fallOff, int group)
         {
-            Vector3[] fan = surface.vertices;
-            float[] angles = RoadNetwork.FanAngles(fan);
-            Bounds bounds = surface.bounds;
-            float beyond = Mathf.Sqrt(ground.Cx * ground.Cx + ground.Cz * ground.Cz);
-            int x0 = Mathf.FloorToInt((bounds.min.x - beyond) / ground.Cx), x1 = Mathf.CeilToInt((bounds.max.x + beyond) / ground.Cx);
-            int z0 = Mathf.FloorToInt((bounds.min.z - beyond) / ground.Cz), z1 = Mathf.CeilToInt((bounds.max.z + beyond) / ground.Cz);
+            float beyond = Mathf.Sqrt(ground.Cx * ground.Cx + ground.Cz * ground.Cz); int x0 = Mathf.FloorToInt((bounds.min.x - beyond) / ground.Cx), x1 = Mathf.CeilToInt((bounds.max.x + beyond) / ground.Cx), z0 = Mathf.FloorToInt((bounds.min.z - beyond) / ground.Cz), z1 = Mathf.CeilToInt((bounds.max.z + beyond) / ground.Cz);
             for (int z = z0; z <= z1; z++)
                 for (int x = x0; x <= x1; x++)
                 {
-                    var cell = new Vector2(x * ground.Cx, z * ground.Cz);
-                    if (!RoadNetwork.HeightOnFan(fan, angles, cell, beyond, out float lowest)) continue;
-                    for (int dz = -2; dz <= 2; dz++)
-                        for (int dx = -2; dx <= 2; dx++)
-                        {
-                            Vector2 beside = cell + new Vector2(dx * 0.5f * ground.Cx, dz * 0.5f * ground.Cz);
-                            if (RoadNetwork.HeightOnFan(fan, angles, beside, beyond, out float h)) lowest = Mathf.Min(lowest, h);
-                        }
+                    var cell = new Vector2(x * ground.Cx, z * ground.Cz); if (surface(cell, beyond) is not { } lowest) continue;
                     ground.StampCell(x, z, lowest - RoadBed, fallOff, group);
                 }
         }
@@ -268,7 +308,7 @@ namespace Idukki.Editor.World
             {
                 Run road = build.Roads[r];
                 foreach (var (start, end) in RoadNetwork.Spans(road, build.InJunction[r]))
-                    build.Strips.Add((road, RoadNetwork.Ribbon(road, start, end, road.Way.width, 0f)));
+                    build.Strips.Add((road, RoadNetwork.Ribbon(RoadNetwork.Fine(road, start, end, out int[] at), 0, at[end - start], road.Way.width, 0f)));
             }
 
             int lowered = 0;

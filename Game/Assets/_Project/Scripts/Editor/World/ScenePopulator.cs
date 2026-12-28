@@ -68,7 +68,7 @@ namespace Idukki.Editor.World
             session.gameObject.AddComponent<FareWork>();
             CreateScreens(plan, session, map);
             CreateSoundAndBirds();
-            world.Lakes.Create(plan, Gen);
+            world.Lakes.Create(plan, Gen); DamBuilder.Create(plan, WorldBuild.Gen);
             return home.Outside.position;
         }
 
@@ -124,7 +124,7 @@ namespace Idukki.Editor.World
             go.transform.LookAt(jeep.position + Vector3.up);
             var follow = go.AddComponent<FollowCamera>();
             follow.SetTarget(jeep);
-            go.AddComponent<GodMode>().Configure(follow, jeep.GetComponent<VehicleController>());
+            Rivers.SetUp(go); go.AddComponent<GodMode>().Configure(follow, jeep.GetComponent<VehicleController>());
             return go;
         }
 
@@ -181,6 +181,7 @@ namespace Idukki.Editor.World
             new GameObject("Effect Sounds").AddComponent<EffectSounds>().Configure(AudioAssets.Effects(), AudioAssets.Group("SFX"));
             AudioClip Water(string kind) => MaterialLibrary.Load<AudioClip>($"Assets/_Project/Audio/Nature/AMB_Water_{kind}.ogg"); new GameObject("Water Sound").AddComponent<WaterSound>().Configure(AudioAssets.Group("Ambience"), Water("Brook"), Water("River"), Water("Falls"));
             new GameObject("Nature Sound").AddComponent<NatureSound>().Configure(AudioAssets.Group("Ambience"), NatureAssets.Bank());
+            AnimalFactory.Create(Gen);
             new GameObject("Bird Life").AddComponent<BirdLife>().Configure(BirdFactory.CreateAll(Gen));
         }
     }

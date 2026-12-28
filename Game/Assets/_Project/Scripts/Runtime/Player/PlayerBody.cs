@@ -93,7 +93,7 @@ namespace Idukki.Player
             if (vehicle) transform.SetPositionAndRotation(vehicle.transform.TransformPoint(_cabin ? _cabin.BodySeat : Vector3.zero), vehicle.transform.rotation);
             else
             {
-                Quaternion facing = Quaternion.Euler(0f, Heading(), 0f); _leaning = Mathf.MoveTowards(_leaning, _walker ? _walker.WallSide * 20f : 0f, 140f * Time.deltaTime); float spin = _walker ? _walker.Spin : 0f; Vector3 feet = _player.transform.position;
+                Quaternion facing = Quaternion.Euler(0f, Heading(), 0f); _leaning = Mathf.MoveTowards(_leaning, _walker ? _walker.WallSide * 20f : 0f, 140f * Time.deltaTime); float spin = _walker ? _walker.Now == Doing.Swimming ? _walker.SwimPitch : _walker.Spin : 0f; Vector3 feet = _player.transform.position;
                 if (spin != 0f || _leaning != 0f) { Quaternion turned = facing * Quaternion.Euler(spin, 0f, _leaning); Vector3 middle = feet + Vector3.up * (spin != 0f ? 0.95f : 0f); transform.SetPositionAndRotation(middle - turned * Vector3.up * (spin != 0f ? 0.95f : 0f), turned); }        // round his own middle in a flip, tilted off the wall in a wall run
                 else transform.SetPositionAndRotation(feet, facing);
             }

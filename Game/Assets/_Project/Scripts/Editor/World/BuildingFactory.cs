@@ -65,7 +65,7 @@ namespace Idukki.Editor.World
                 if (p.x < core.xMin + FromSeam || p.y < core.yMin + FromSeam || p.x > core.xMax - FromSeam || p.y > core.yMax - FromSeam) return false;
                 int x = Mathf.RoundToInt(p.x / hf.Cx), z = Mathf.RoundToInt(p.y / hf.Cz);
                 if (roadDist[z, x] != float.MaxValue && roadDist[z, x] < roadFlat[z, x] + 1.5f) return false;
-                if (water.Distance(p) < 14f || hf.SlopeDegrees(p) > 21f) return false;
+                if (water.Distance(p) < 8f || hf.SlopeDegrees(p) > 21f) return false;
                 foreach (var s in sites) if (Vector2.Distance(s.P, p) < (s.Home.HasValue ? Mathf.Max(clearance, 24f) : clearance)) return false;
                 return true;
             }

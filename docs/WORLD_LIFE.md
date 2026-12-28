@@ -35,6 +35,21 @@ from OpenStreetMap; housing colonies named by caste, and businesses, are left ou
 and sits (`Person.Sit`, `VehicleCabin.PassengerSeat`), names a place 0.7 to 7 km off by road, and pays on arrival. Fare: 30 rupees for the first 1.5 km, then 15 a kilometre, 1.6 times that by
 jeep; a tenth on top for a ride without a bump, a tenth less for each bump, never under half. The figures are the auto fare as the author knows it: the owner should correct them.
 
+## Water
+
+**Shape** (`Editor/World/Rivers`): `PoolsAndRapids` turns each river's even fall into near-level pools (1 in 1000) and short rapids; `Widen` gives every point its bed width from the length of streams
+above it, less where a road runs beside; the river's line moves up to 11 m away from a road's bank; `Mouths` brings streams down to the river at its bank. `GroundShaper` cuts the beds and slopes the
+ground down to the water. Each point of the surface mesh carries depth (red), white water (green) and the current in m/s (second texture coordinate).
+
+**Knowing it** (`World/WaterMap`, `World/Water`): `WaterMap.Find(place, out Water)` gives the surface height, the current (Manning's rule for a stony bed, slower towards the banks) and the half width.
+Level water stands still. Anything that can get wet asks there.
+
+**Seeing it**: `Art/Shaders/IdukkiWater.shader` draws the surface from above and from below; `Rendering/UnderwaterView` on the camera puts `IdukkiUnderwater.shader` over the lens and dulls the sound.
+Both read `T_Water_Patterns.png` (`Tools/assets/make_water_patterns.py`).
+
+**Being in it**: `PlayerWalker.Swim` (drag by the square of the speed against the water, lift of the lungs until about ten metres down, 50 s of breath), `Vehicles/VehicleInWater` (lift at eight points of
+the hull, drag, flooding, a drowned engine), `World/WaterEffects` (spray, foam, bubbles). `Tests/Play/WaterPlayTests` measures all of it in a tank of known depth and current.
+
 ## Water and tyres
 
 `Audio/WaterSound` has three voices (brook, river, fall) that sit at the nearest water of their kind within 32, 95 and 150 m; `WaterMap.Around` gives width and slope. Loops come from

@@ -65,7 +65,7 @@ namespace Idukki.Editor.World
                         for (float x = -HalfWidth; x <= HalfWidth && clear; x += 2f)
                             for (float z = -Back; z <= Gate && clear; z += 2f)
                             {
-                                Vector2 q = p + right * x + toRoad * z; if (q.x < core.xMin + 14f || q.y < core.yMin + 14f || q.x > core.xMax - 14f || q.y > core.yMax - 14f || water.Distance(q) < 13f) { clear = false; break; }
+                                Vector2 q = p + right * x + toRoad * z; if (q.x < core.xMin + 14f || q.y < core.yMin + 14f || q.x > core.xMax - 14f || q.y > core.yMax - 14f || water.Distance(q) < 9f) { clear = false; break; }
                                 int cx = Mathf.RoundToInt(q.x / ground.Cx), cz = Mathf.RoundToInt(q.y / ground.Cz); if (z < Gate - 1.5f && road.Covers(cz, cx, 0.3f)) { clear = false; break; }
                                 moved += Mathf.Abs(ground.Sample(q) - level); n++;
                             }

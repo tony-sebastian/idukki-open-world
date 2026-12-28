@@ -93,6 +93,7 @@ grep -E "error CS|IDUKKI_" import.log shot.log linux.log player.log win.log
 Tools/dev/check.sh            # or: Tools/dev/check.sh noimport edit Idukki.Tests.HeightFieldTests
 # pictures from the real game -> Builds/Shots/*.png (about 15 minutes; start detached; nothing else heavy meanwhile)
 Tools/dev/shots.sh
+# any place, river or height profile: IDUKKI_PLACES, see PreviewCapture.CapturePlaces ("Rivers", "@x;h;z;heading;pitch;fov[;w]", "#x;z;x2;z2")
 # junction pictures -> Builds/Previews/junction_NN.png (look at them after any change to roads)
 LIBGL_ALWAYS_SOFTWARE=1 $X $U -batchmode -force-glcore -projectPath Game -executeMethod Idukki.Editor.Build.PreviewCapture.CaptureJunctions -logFile junctions.log
 # missing scripts, broken or duplicate GUIDs, files moved without their .meta (reads only; must report 0 errors)
@@ -207,6 +208,7 @@ comparing `Builds/Previews` before and after (they must match) and by a `-idukki
   growing in patches (never lone tufts), thick on verges and open land, none on roads, yards, banks or steep ground.
 - Trees: real leaf scans on cards whose normals point away from the crown centre, bark from scans, two mesh LODs
   and a billboard baked from the model itself. Foliage materials have highlights and reflections off.
+- Water: read `docs/WORLD_LIFE.md` (Water) before touching any of it. Noise that shapes the ground takes the place in the world (`build.Shift` added), or two squares disagree at their seam.
 - Water sits in a channel: bank raised first, channel cut second, water surface wider than the channel with its
   edges underground. Banks are wet earth. The surface is mostly a mirror with faint ripples at two scales.
 - Roads: asphalt from scans, a ragged laterite verge, then grass. Kerala roadside earth is red laterite.
@@ -263,15 +265,14 @@ from its edge, never climbing from its centre line); steps closed where roads sh
 roads lift each other in turn: it runs away. A rule that is known not to hold yet is written as a test and marked
 `Ignore` with the measured failure, never left unwritten and never loosened until it passes.
 
-Junctions (`RoadNetwork.BuildJunctions`): a junction is one surface, never road strips laid over each other. Each
-arriving road is cut at its first sample clear of the other roads' tarmac (at most 36 m back, never onto a deck); the
-surface is a fan from the centre to the far side of every piece of road inside those cuts; its rim holds the two corners
-of every strip end exactly, and the strip begins there (`RoadNetwork.Spans`). Junctions closer than 16 m along a road
-are one surface, because each would otherwise leave the link between them to the other and nobody paves it. A junction
-with a node on a bridge or culvert is not built this way and gets `RoadNetwork.Disc`, a round patch whose rim takes the
-height of the junction's own roads point by point (only its own: a hairpin's other leg is within reach on the map and
-metres higher). Three tests hold this: every road paved along its whole length (holes are worse than steps: never ship
-a hole), no step where surfaces overlap, and every strip corner at a junction on the junction's rim to 3 cm.
+Junctions (`JunctionBuilder`): a junction is one sheet, never road strips laid over each other. Each road is cut back to where it
+runs clear of the others; the outline is the union of the roads with inner corners rounded (radius 2 to 4.5 m) and drawn smooth; the
+height blends from road to road and is rolled until no crease is left; at each cut the sheet has exactly the strip's two corners,
+height and slope. No tar is filled in down a bank. Junctions closer than 16 m along a road are one sheet. Its outermost ring of grid
+points has no opinion of its own on whether it lies over water: ask a point's neighbours too (`SheetField.Wet`), or cones of earth stand under bridges.
+Bends: `RoundBends` turns corners into curves (hairpins may move 5.5 m so that the inside keeps a radius), `Fine` draws four points for one in a bend.
+Tests: every road paved along its whole length, every strip corner on the sheet's rim to 3 cm, folds under 5.5 degrees, and
+`EveryRoadIsSmoothToDriveAlong` (change of slope from sample to sample).
 Anything laid on a road strip (paint, later patches and manholes) takes its height from the strip's own triangles, not
 from a blend of the two sample heights: the strip is folded along a diagonal and on a steep bend the two differ by
 centimetres. `RoadNetwork.Stripe` shows how.

@@ -139,7 +139,7 @@ namespace Idukki.Tests
             var runs = new System.Collections.Generic.List<Run> { main, side }; var junctions = RoadNetwork.JoinAtJunctions(runs);
             Assert.AreEqual(1, junctions.Count, "one junction");
             var dry = new[] { new bool[main.Count], new bool[side.Count] };
-            var patches = RoadNetwork.BuildJunctions(runs, junctions, dry, 0f, out bool[][] taken); Assert.AreEqual(1, patches.Count, "built as one surface");
+            var patches = JunctionBuilder.Build(runs, junctions, dry, out bool[][] taken); Assert.AreEqual(1, patches.Count, "built as one surface");
             Vector3[] fan = patches[0].Surface.vertices; int ends = 0;
             for (int r = 0; r < runs.Count; r++)
             {
@@ -149,7 +149,7 @@ namespace Idukki.Tests
                     Vector3[] strip = RoadNetwork.Ribbon(runs[r], a, b, runs[r].Way.width, 0f).vertices;
                     foreach (int k in new[] { 0, 1, strip.Length - 2, strip.Length - 1 })
                     {
-                        if (Vector2.Distance(new Vector2(strip[k].x, strip[k].z), new Vector2(50f, 50f)) > 20f) continue;      // the far end of the road, not the junction's
+                        if (Vector2.Distance(new Vector2(strip[k].x, strip[k].z), new Vector2(50f, 50f)) > 30f) continue;      // the far end of the road, not the junction's
                         float nearest = float.MaxValue; foreach (Vector3 q in fan) nearest = Mathf.Min(nearest, (q - strip[k]).magnitude);
                         Assert.Less(nearest, 0.002f, $"a corner of road {r}'s strip at {strip[k]} is a corner of the junction"); ends++;
                     }
@@ -185,15 +185,22 @@ namespace Idukki.Tests
             Assert.AreEqual(falling.H[0], falling.H[1], 0.0001f); for (int i = 1; i <= 30; i++) Assert.Less(falling.H[i - 1] - falling.H[i], 0.26f, "no step on the way down");
         }
 
-        [Test] public void TheHeightOfAFanIsReadSectorBySectorAndOnlyALittleBeyondItsRim()
+        [Test] public void AJunctionIsSmoothAndItsCornersAreRound()
         {
-            Vector3[] fan = { new Vector3(10f, 5f, 10f), new Vector3(14f, 5f, 10f), new Vector3(10f, 7f, 14f), new Vector3(6f, 5f, 10f), new Vector3(10f, 3f, 6f) };
-            float[] angles = RoadNetwork.FanAngles(fan);
-            Assert.IsTrue(RoadNetwork.HeightOnFan(fan, angles, new Vector2(10f, 12f), 1f, out float h)); Assert.AreEqual(6f, h, 0.001f, "halfway up the rising side");
-            Assert.IsTrue(RoadNetwork.HeightOnFan(fan, angles, new Vector2(10f, 8f), 1f, out h)); Assert.AreEqual(4f, h, 0.001f, "halfway down the falling side");
-            Assert.IsTrue(RoadNetwork.HeightOnFan(fan, angles, new Vector2(12f, 10f), 1f, out h)); Assert.AreEqual(5f, h, 0.001f, "level along the level side");
-            Assert.IsTrue(RoadNetwork.HeightOnFan(fan, angles, new Vector2(10f, 14.5f), 1f, out h)); Assert.AreEqual(7.25f, h, 0.001f, "just past the rim the slope carries on");
-            Assert.IsFalse(RoadNetwork.HeightOnFan(fan, angles, new Vector2(10f, 17f), 1f, out h), "well past the rim there is no surface");
+            // The same T with a steep side road (10%), and a third road at a sharp angle: no crease on the sheet is felt, and the corners are filled.
+            Run main = Road(8f, i => new Vector2(i * 2f, 80f), i => 10f + i * 0.04f, 81, 40), side = Road(4f, i => new Vector2(80f, 80f + i * 2f), i => 11.6f + i * 0.2f, 36, 0), slant = Road(4f, i => new Vector2(80f, 80f) + new Vector2(0.8f, -0.6f) * (i * 2f), i => 11.6f - i * 0.2f, 36, 0);
+            var runs = new System.Collections.Generic.List<Run> { main, side, slant }; var junctions = RoadNetwork.JoinAtJunctions(runs); RoadNetwork.Grade(runs, new System.Collections.Generic.List<Crossing>(), 14);
+            JunctionPatch patch = JunctionBuilder.Build(runs, junctions, new[] { new bool[main.Count], new bool[side.Count], new bool[slant.Count] }, out _)[0]; Mesh sheet = patch.Surface;
+            Assert.IsFalse(float.IsNaN(SurfaceAt(sheet, new Vector2(82.6f, 84.6f))), "the inside of a corner is tarred"); Assert.IsTrue(float.IsNaN(SurfaceAt(sheet, new Vector2(88f, 90f))), "but not the field behind it");
+            // Neighbouring triangles never meet at more than a slight angle.
+            Vector3[] v = sheet.vertices; int[] t = sheet.triangles; var edges = new System.Collections.Generic.Dictionary<(int, int), Vector3>(); float worst = 0f; Vector3 where = default;
+            for (int i = 0; i < t.Length; i += 3)
+            {
+                Vector3 n = Vector3.Cross(v[t[i + 1]] - v[t[i]], v[t[i + 2]] - v[t[i]]); Assert.Greater(n.y, 0f, "every triangle faces up"); float longest = Mathf.Max((v[t[i + 1]] - v[t[i]]).magnitude, (v[t[i + 2]] - v[t[i]]).magnitude, (v[t[i + 2]] - v[t[i + 1]]).magnitude); if (n.magnitude / longest < 0.08f) continue;        // a splinter a few centimetres wide has no angle to speak of
+                for (int e = 0; e < 3; e++) { int a = t[i + e], b = t[i + (e + 1) % 3]; var key = a < b ? (a, b) : (b, a); if (edges.TryGetValue(key, out Vector3 other)) { if (Vector3.Angle(n, other) > worst) { worst = Vector3.Angle(n, other); where = v[a]; } } else edges[key] = n; }
+            }
+            Debug.Log($"IDUKKI_FOLD {worst:0.00} at {where}");
+            Assert.Less(worst, 5.5f, "the sharpest fold on the sheet, in degrees");        // in the crotch between a level road and one falling at 10%
         }
 
         [Test] public void ARoundPatchLiesOnEachOfItsOwnRoads()

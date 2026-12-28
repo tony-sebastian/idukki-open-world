@@ -87,7 +87,7 @@ namespace Idukki.Player
                 Vector3 to = goal - transform.position; to.y = 0f; _goalFor -= dt;
                 if (stick.sqrMagnitude > 0.01f || jump || to.sqrMagnitude < 0.04f || _goalFor <= 0f) _goal = null; else way = to.normalized * 0.75f;
             }
-            Wade(); Scramble();
+            Wade(); Scramble(); Breathe(dt);
             if (Now == Doing.Swimming || WaterDepth > SwimDepth) { Swim(way, jump, dt); return; }
 
             bool grounded = _body.isGrounded; _busy = Mathf.Max(0f, _busy - dt); if (_busy <= 0f && Now is Doing.Landing or Doing.Rolling) Now = Doing.Walking; Tricks(way, jump, grounded, dt);
@@ -228,8 +228,9 @@ namespace Idukki.Player
 
         void Wade()
         {
-            bool was = WaterDepth > SwimDepth; WaterDepth = WaterMap.Find(transform.position, out float surface) ? Mathf.Max(0f, surface - transform.position.y) : 0f;
-            if (!was && WaterDepth > SwimDepth && Now != Doing.Swimming) { Splash?.Invoke(Mathf.Max(0f, -_velocity.y)); if (Now == Doing.Sliding) Crouch(false); Spin = WallSide = 0f; Now = Doing.Swimming; _velocity *= 0.4f; }        // the water breaks the fall: no damage
+            bool was = WaterDepth > SwimDepth; bool wet = WaterMap.Find(transform.position, out Water water); WaterDepth = wet ? Mathf.Max(0f, water.Surface - transform.position.y) : 0f; _current = WaterDepth > 0f ? water.Flow : Vector3.zero;
+            if (Now != Doing.Swimming && WaterDepth > 0.35f && WaterDepth <= SwimDepth) { float grip = Mathf.InverseLerp(0.35f, SwimDepth, WaterDepth); _body.Move(_current * (grip * grip * 0.8f * Time.deltaTime)); }          // wading in a current he is pushed along with it
+            if (!was && WaterDepth > SwimDepth && Now != Doing.Swimming) { Splash?.Invoke(Mathf.Max(0f, -_velocity.y)); if (Now == Doing.Sliding) Crouch(false); Spin = WallSide = 0f; Now = Doing.Swimming; _velocity = new Vector3(_velocity.x * 0.7f, _velocity.y * 0.8f, _velocity.z * 0.7f); }        // the water breaks the fall: no damage
         }
 
         bool Bed(float within, out RaycastHit bed) => Physics.Raycast(transform.position + Vector3.up * 0.5f, Vector3.down, out bed, 0.5f + within, ~0, QueryTriggerInteraction.Ignore) && !(bed.collider is CharacterController);
@@ -241,15 +242,48 @@ namespace Idukki.Player
             _body.slopeLimit = _scrambling ? ScrambleLimit : _dryLimit;
         }
 
+        /// <summary>His head is under water.</summary>
+        public bool Under => WaterDepth > HeadUnder;
+        /// <summary>The air he has left, 1 to 0. At 0 he begins to drown.</summary>
+        public float Breath { get; private set; } = 1f;
+        /// <summary>How his body lies while he swims under water: degrees below (positive) or above the level.</summary>
+        public float SwimPitch { get; private set; }
+
+        const float HeadUnder = 1.68f, BreathFor = 50f, BreathBack = 4f, DrownPerSecond = 14f, Drag = 1.15f, PlungeDrag = 0.75f, UnderSpeed = 1.15f, NeutralAt = 7f; Vector3 _current;
+
+        void Breathe(float dt)
+        {
+            if (!Under) { Breath = Mathf.Min(1f, Breath + dt / BreathBack); return; }
+            Breath = Mathf.Max(0f, Breath - dt / BreathFor * (Running ? 1.6f : 1f)); if (Breath <= 0f && _health) _health.Damage(DrownPerSecond * dt);
+        }
+
+        // Water is eight hundred times as dense as air. What moves in it is slowed by the square of its speed against the water, not against the bank, so he is
+        // carried by the current and loses the speed of a dive within a body's length or two. Full lungs lift him near the surface; some seven metres down
+        // they are pressed small and he no longer rises by himself.
         void Swim(Vector3 way, bool jump, float dt)
         {
-            Now = Doing.Swimming; if (jump && StartClimb(way.sqrMagnitude > 0.01f ? way.normalized : transform.forward)) return;        // out onto a bank or a rock
-            if (WaterDepth < SwimDepth - 0.12f && (_body.isGrounded || Bed(0.3f, out _))) { Now = Doing.Walking; _wasGrounded = true; return; }                    // standing again
-            Vector3 flat = Vector3.MoveTowards(new Vector3(_velocity.x, 0f, _velocity.z), way * (Running ? _fastSwimSpeed : _swimSpeed), 2.2f * dt);
-            // Upright in the water when still, stretched out on it when moving; he bobs back to that depth like a cork, slowly.
-            float ride = Mathf.Lerp(FloatUpright, FloatFlat, Mathf.InverseLerp(0.15f, 0.6f, flat.magnitude)); float rise = Mathf.Clamp((WaterDepth - ride) * 3.2f, -1.5f, 1.8f);
-            float vertical = Mathf.MoveTowards(_velocity.y, WaterDepth <= 0f ? -4f : rise, 14f * dt);
-            _velocity = new Vector3(flat.x, vertical, flat.z); _body.Move(_velocity * dt); if (WaterDepth <= 0f && _body.isGrounded) Now = Doing.Walking;
+            Now = Doing.Swimming; bool dive = _controls.Dive.IsPressed(), rise = _controls.Jump.IsPressed();
+            if (jump && !Under && StartClimb(way.sqrMagnitude > 0.01f ? way.normalized : transform.forward)) return;                                              // out onto a bank or a rock
+            if (!dive && WaterDepth < SwimDepth - 0.12f && (_body.isGrounded || Bed(0.3f, out _))) { Now = Doing.Walking; _wasGrounded = true; SwimPitch = 0f; return; }        // standing again
+
+            // Where he pulls: along the water at the surface; where he looks, once he is under or goes under.
+            Vector3 pull = way * (Running ? _fastSwimSpeed : _swimSpeed); bool below = Under || dive;
+            if (below) { float by = Running ? 1.35f : 1f; Camera eye = Camera.main; float look = eye ? eye.transform.forward.y : 0f; if (way.sqrMagnitude > 0.01f && Vector3.Dot(way, transform.forward) > 0.3f && Under) pull = (way * Mathf.Sqrt(Mathf.Max(0f, 1f - look * look)) + Vector3.up * look * way.magnitude) * (UnderSpeed * by); if (dive) pull.y = -UnderSpeed * by; else if (rise) pull.y = UnderSpeed * by; }
+
+            Vector3 against = _velocity - _current; var flat = new Vector3(against.x, 0f, against.z); var pullFlat = new Vector3(pull.x, 0f, pull.z);
+            flat += (pullFlat * pullFlat.magnitude - flat * flat.magnitude) * (Drag * dt) + (pullFlat - flat) * Mathf.Min(1f, 0.9f * dt);
+            float up = against.y; up -= up * Mathf.Abs(up) * PlungeDrag * dt;
+            if (WaterDepth <= 0f) up -= _gravity * dt;                                                                       // a leap or a wave has him in the air
+            else if (below && (dive || Mathf.Abs(pull.y) > 0.05f)) up = Mathf.MoveTowards(up, pull.y, 2.6f * dt);
+            else if (WaterDepth > 2.1f) up = Mathf.MoveTowards(up, Mathf.Lerp(0.8f, -0.15f, WaterDepth / (NeutralAt * 1.5f)), 1.6f * dt);        // the lift of his lungs
+            else
+            {
+                // At the surface: upright when still, stretched out when moving; held there by hands and feet, with the slow bob of a body afloat.
+                float ride = Mathf.Lerp(FloatUpright, FloatFlat, Mathf.InverseLerp(0.15f, 0.6f, flat.magnitude)); up += Mathf.Clamp((WaterDepth - ride) * 11f - up * 5.2f, -6f, 6f) * dt;
+            }
+            _velocity = _current + flat + Vector3.up * up; _body.Move(_velocity * dt); Vector3 real = _body.velocity; if (_body.isGrounded && _velocity.y < 0f) _velocity.y = 0f; if ((_body.collisionFlags & CollisionFlags.Sides) != 0) _velocity = new Vector3(real.x, _velocity.y, real.z);
+            float lean = Under && _velocity.magnitude > 0.35f ? Mathf.Clamp(-Mathf.Atan2(up, Mathf.Max(0.15f, flat.magnitude)) * Mathf.Rad2Deg, -75f, 75f) : 0f; SwimPitch = Mathf.MoveTowards(SwimPitch, lean, 120f * dt);
+            if (WaterDepth <= 0f && _body.isGrounded) { Now = Doing.Walking; SwimPitch = 0f; }
         }
     }
 }

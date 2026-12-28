@@ -35,6 +35,8 @@ namespace Idukki.World
         int Index(int x, int z) => x < 0 || z < 0 || x >= _across || z >= _along ? -1 : z * _across + x;
 
         /// <summary>Whether the square a place is in is loaded (or there is none there to load).</summary>
+        /// <summary>Whether the place lies in a square that was built.</summary>
+        public bool Exists(Vector3 at) { (int x, int z) = Square(at); int i = Index(x, z); return i >= 0 && _exists[i]; }
         public bool IsLoaded(Vector3 at) { (int x, int z) = Square(at); int i = Index(x, z); return i < 0 || !_exists[i] || _here.Contains(i); }
 
         void Awake()

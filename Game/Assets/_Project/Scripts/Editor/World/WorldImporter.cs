@@ -50,11 +50,12 @@ namespace Idukki.Editor.World
             var plan = new WorldPlan(WorldRegion.Load(region)); WorldRegion world = plan.Region; Debug.Log($"IDUKKI_PLAN {plan.Roads.Count} roads, {plan.Waters.Count} waters, {plan.Crossings.Count} crossings, {plan.Junctions.Count} junctions at {Took()}");
             Vector2 middle = plan.Villages.Find(v => v.name == "Perinjamkutty").at; int sx = Mathf.FloorToInt(middle.x / world.tile), sz = Mathf.FloorToInt(middle.y / world.tile);
             var exists = new bool[world.tilesX * world.tilesZ]; var far = new GameObject[exists.Length]; var scenes = new List<EditorBuildSettingsScene> { new EditorBuildSettingsScene(MainScene, true) }; int plants = 0, buildings = 0, made = 0;
-            string[] also = (System.Environment.GetEnvironmentVariable("IDUKKI_SQUARES") ?? "").Split(' ');            // with ImportNear: more squares to build, "4,1 6,5"
+            string[] also = ("9,4 " + System.Environment.GetEnvironmentVariable("IDUKKI_SQUARES")).Split(' ');          // always the square of Erattayar: a reservoir and a dam to test in            // with ImportNear: more squares to build, "4,1 6,5"
             for (int tz = 0; tz < world.tilesZ; tz++)
                 for (int tx = 0; tx < world.tilesX; tx++)
                 {
                     if (squaresRoundStart is { } n && Mathf.Max(Mathf.Abs(tx - sx), Mathf.Abs(tz - sz)) > n && System.Array.IndexOf(also, $"{tx},{tz}") < 0) continue;
+                    if (!world.Has(tx, tz)) continue;
                     (int p, int b) = BuildTile(plan, tx, tz, vegetation, human, gait.Walk); plants += p; buildings += b; made++; exists[tz * world.tilesX + tx] = true; scenes.Add(new EditorBuildSettingsScene(TileScene(tx, tz), true));
                     SceneManager.SetActiveScene(main); Debug.Log($"IDUKKI_TILE {tx},{tz}: {p} plants, {b} buildings, at {Took()}");
                     if (made % 4 == 0) { AssetDatabase.SaveAssets(); EditorUtility.UnloadUnusedAssetsImmediate(); System.GC.Collect(); }

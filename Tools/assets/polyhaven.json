@@ -6,7 +6,6 @@
     {"id": "forrest_ground_01", "name": "GrassGround"},
     {"id": "rock_face_03", "name": "RockFace"},
     {"id": "red_laterite_soil_stones", "name": "Laterite"},
-    {"id": "asphalt_02", "name": "Asphalt", "res": "2k"},
     {"id": "stony_dirt_path", "name": "DirtRoad"},
     {"id": "painted_plaster_wall", "name": "PaintedPlaster"},
     {"id": "clay_roof_tiles_02", "name": "ClayRoofTiles"},

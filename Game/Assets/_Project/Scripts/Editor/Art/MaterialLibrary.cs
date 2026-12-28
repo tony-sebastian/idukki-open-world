@@ -8,6 +8,9 @@ namespace Idukki.Editor.Art
     public static class MaterialLibrary
     {
         public const string PolyHaven = "Assets/_Project/Art/ThirdParty/PolyHaven/";
+        /// <summary>Surfaces the project draws itself (Tools/assets).</summary>
+        public const string Own = "Assets/_Project/Art/Environment/";
+        public const string AmbientCG = "Assets/_Project/Art/ThirdParty/AmbientCG/";
         static string _out;
 
         public static void Begin(string generatedRoot) { _out = generatedRoot + "/Materials"; AssetDatabase.CreateFolder(generatedRoot, "Materials"); }
@@ -19,7 +22,7 @@ namespace Idukki.Editor.Art
             return asset;
         }
 
-        static Material Save(Material m, string name) 
+        public static Material Save(Material m, string name) 
         {
             // The squares of the world share their materials: the first to ask makes one, the rest get the same.
             string path = _out + "/" + name + ".mat"; var made = AssetDatabase.LoadAssetAtPath<Material>(path); if (made) { Object.DestroyImmediate(m); return made; }
@@ -29,9 +32,9 @@ namespace Idukki.Editor.Art
         static Material NewLit() => new Material(Shader.Find("Universal Render Pipeline/Lit")) { enableInstancing = true };
 
         /// <summary>Photo-scanned surface: albedo, normal and mask (metallic R, occlusion G, smoothness A). metresPerTile is applied through UVs in metres.</summary>
-        public static Material Pbr(string name, string set, float metresPerTile, Color tint, float normalScale = 1f)
+        public static Material Pbr(string name, string set, float metresPerTile, Color tint, float normalScale = 1f, string from = PolyHaven)
         {
-            var m = NewLit(); string b = PolyHaven + set + "/T_" + set; var mask = Load<Texture2D>(b + "_Mask.png");
+            var m = NewLit(); string b = from + set + "/T_" + set; var mask = Load<Texture2D>(b + "_Mask.png");
             m.SetTexture("_BaseMap", Load<Texture2D>(b + "_Albedo.jpg")); m.SetColor("_BaseColor", tint);
             m.SetTexture("_BumpMap", Load<Texture2D>(b + "_Normal.jpg")); m.SetFloat("_BumpScale", normalScale); m.EnableKeyword("_NORMALMAP");
             m.SetTexture("_MetallicGlossMap", mask); m.EnableKeyword("_METALLICSPECGLOSSMAP"); m.SetFloat("_Smoothness", 1f);
@@ -85,15 +88,6 @@ namespace Idukki.Editor.Art
         {
             var m = NewLit(); m.SetTexture("_BaseMap", picture); m.SetFloat("_Smoothness", smoothness);
             if (glow > 0f) { m.SetTexture("_EmissionMap", picture); m.SetColor("_EmissionColor", Color.white * glow); m.EnableKeyword("_EMISSION"); m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.EmissiveIsBlack; }
-            return Save(m, name);
-        }
-
-        public static Material Water(string name, Texture2D normal, float metresPerTile)
-        {
-            var m = NewLit(); m.SetColor("_BaseColor", new Color(0.085f, 0.115f, 0.075f)); m.SetFloat("_Smoothness", 0.93f);       // shallow hill water: green-brown, and mostly a mirror of sky and trees
-            m.SetTexture("_BumpMap", normal); m.SetFloat("_BumpScale", 0.10f); m.EnableKeyword("_NORMALMAP"); m.SetTextureScale("_BaseMap", Vector2.one / metresPerTile);
-            // the same ripples again at a much finer scale, so the surface never shows one repeating tile
-            m.SetTexture("_DetailNormalMap", normal); m.SetFloat("_DetailNormalMapScale", 0.22f); m.SetTextureScale("_DetailAlbedoMap", Vector2.one * 3.7f); m.EnableKeyword("_DETAIL_MULX2");
             return Save(m, name);
         }
     }

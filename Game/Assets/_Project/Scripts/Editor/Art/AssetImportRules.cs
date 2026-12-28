@@ -10,7 +10,7 @@ namespace Idukki.Editor.Art
         const string Root = "Assets/_Project/";
 
         /// <summary>Raise this with every change to a rule. Unity keeps earlier import results, here and on the build server, until it changes.</summary>
-        public override uint GetVersion() => 6;
+        public override uint GetVersion() => 7;
 
         void OnPreprocessTexture()
         {
@@ -55,6 +55,7 @@ namespace Idukki.Editor.Art
             if (!assetPath.StartsWith(Root)) return;
             var mi = (ModelImporter)assetImporter; mi.importCameras = false; mi.importLights = false; mi.importBlendShapes = false;
             mi.importNormals = ModelImporterNormals.Import; mi.isReadable = assetPath.Contains("/Vehicles/") || (assetPath.Contains("/Characters/") && !assetPath.Contains("/Animations/"));        // vehicles are dented at run time (VehicleDamage)
+            if (assetPath.Contains("/Animals/Mugger/")) { mi.animationType = ModelImporterAnimationType.Generic; mi.avatarSetup = ModelImporterAvatarSetup.NoAvatar; mi.optimizeGameObjects = false; return; }          // moved bone by bone in code (Animals/Crocodile)
             if (!assetPath.Contains("/Characters/")) { mi.animationType = ModelImporterAnimationType.None; return; }
             // People: Unity's Humanoid, so a clip made for one character plays on any other. The captured movement is put on the
             // character's own skeleton in Blender (Tools/blender/make_human_anims.py); Unity is not asked to carry it across skeletons.

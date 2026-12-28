@@ -29,7 +29,7 @@ namespace Idukki.Editor.World
         /// <summary>The whole world on one sheet, about seven metres to the pixel, for the large map (powers of two, or it could not be compressed with its smaller copies).</summary>
         public static Texture2D BakeWorld(WorldPlan plan, Func<Run, float> waterHalfWidth)
         {
-            WorldRegion r = plan.Region; return Draw(WorldBuild.Gen + "/Map/T_Map.png", 2048, 4096, new Rect(0f, 0f, r.SizeX, r.SizeZ), p => r.Cover(p.x, p.y), p => r.Smooth(p.x, p.y), 14f, plan.Roads, plan.Waters, new List<BuildingFactory.Site>(), waterHalfWidth, 5f);
+            WorldRegion r = plan.Region; return Draw(WorldBuild.Gen + "/Map/T_Map.png", 4096, 4096, new Rect(0f, 0f, r.SizeX, r.SizeZ), p => r.Cover(p.x, p.y), p => r.Smooth(p.x, p.y), 14f, plan.Roads, plan.Waters, new List<BuildingFactory.Site>(), waterHalfWidth, 5f);
         }
 
         static Texture2D Draw(string path, int w, int h, Rect area, Func<Vector2, byte> cover, Func<Vector2, float> height, float slopeOver, List<Run> roads, List<Run> waters, List<BuildingFactory.Site> sites, Func<Run, float> waterHalfWidth, float thinnest)

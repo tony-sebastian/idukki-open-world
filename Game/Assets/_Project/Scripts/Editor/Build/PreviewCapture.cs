@@ -109,6 +109,23 @@ namespace Idukki.Editor.Build
             Idukki.Editor.World.WorldScenes.OpenStart(); _framesToWait = 8; EditorApplication.update += WaitThenPlaces;
         }
 
+        static void Rivers(System.Action<Vector3, Quaternion, float, string> draw)
+        {
+            int n = 0; foreach (MeshCollider bridge in Object.FindObjectsByType<MeshCollider>(FindObjectsSortMode.InstanceID))
+            {
+                if (!bridge.name.StartsWith("Bridge ") || n >= 4) continue; Vector3 mid = bridge.bounds.center, on = mid, along = Vector3.forward; float best = 1e9f;
+                foreach (WaterMap m in Object.FindObjectsByType<WaterMap>(FindObjectsSortMode.None)) { if (m.name != "Water") continue; Vector4[] p = m.Points; for (int i = 1; i < p.Length; i++) { float d = (p[i].x - mid.x) * (p[i].x - mid.x) + (p[i].z - mid.z) * (p[i].z - mid.z); Vector3 step = new Vector3(p[i].x - p[i - 1].x, 0f, p[i].z - p[i - 1].z); if (d < best && step.magnitude < 5f) { best = d; on = new Vector3(p[i].x, p[i].y, p[i].z); along = step.normalized; } } }
+                if (best > 900f) continue; n++; Vector3 side = Vector3.Cross(Vector3.up, along); Quaternion look = Quaternion.LookRotation(along); string at = $"river{n}_"; Debug.Log($"IDUKKI_RIVER {n} {bridge.name} at {on:0.0}");
+                draw(on - along * 34f + Vector3.up * 3.2f + side * 5f, Quaternion.LookRotation(along * 34f - side * 5f - Vector3.up * 2f), 62f, at + "bank"); draw(on - along * 45f + Vector3.up * 26f, look * Quaternion.Euler(27f, 0f, 0f), 60f, at + "air");
+                draw(on - along * 9f + Vector3.up * 0.35f, look * Quaternion.Euler(-4f, 0f, 0f), 70f, at + "under"); Vector3 deep = on - along * 14f; if (Surface(deep, out float top)) deep.y = top; deep -= Vector3.up * 1.4f; draw(deep, look * Quaternion.Euler(-48f, 0f, 0f), 75f, at + "below_up"); draw(deep, look * Quaternion.Euler(4f, 0f, 0f), 75f, at + "below_level"); draw(deep + Vector3.up * 1.41f, look, 70f, at + "half");
+            }
+        }
+
+        // Outside play nothing keeps a list of the water, so the pictures look for it themselves.
+        static bool Surface(Vector3 at, out float top) { foreach (WaterMap m in Object.FindObjectsByType<WaterMap>(FindObjectsSortMode.None)) if (m.Points.Length > 0 && m.SurfaceAt(at, out top)) return true; top = 0f; return false; }
+
+        static void SeeWater(Camera cam, Vector3 eye) { var view = cam.GetComponent<Idukki.Rendering.UnderwaterView>(); if (view) view.Look(Surface(eye, out float top) ? top : float.NegativeInfinity); }
+
         static readonly string[] PlacesToSee = { "Kattappana", "Nedumkandam", "Thankamani", "Erattayar", "Calvary Mount", "Panickankudy", "Anchuruly" };
 
         static void WaitThenPlaces()
@@ -120,15 +137,21 @@ namespace Idukki.Editor.Build
                 string wanted = System.Environment.GetEnvironmentVariable("IDUKKI_PLACES"); string[] names = string.IsNullOrEmpty(wanted) ? PlacesToSee : wanted.Split(',');
                 void Draw(Vector3 eye, Quaternion look, float fov, string file)
                 {
-                    cam.transform.SetPositionAndRotation(eye, look); cam.fieldOfView = fov; var rt = NewTarget(); cam.targetTexture = rt; cam.Render(); cam.Render(); RenderTexture.active = rt; var tex = new Texture2D(Width, Height, TextureFormat.RGB24, false); tex.ReadPixels(new Rect(0, 0, Width, Height), 0, 0); tex.Apply();
+                    cam.transform.SetPositionAndRotation(eye, look); cam.fieldOfView = fov; SeeWater(cam, eye); var rt = NewTarget(); cam.targetTexture = rt; cam.Render(); cam.Render(); RenderTexture.active = rt; var tex = new Texture2D(Width, Height, TextureFormat.RGB24, false); tex.ReadPixels(new Rect(0, 0, Width, Height), 0, 0); tex.Apply();
                     cam.targetTexture = null; RenderTexture.active = null; rt.Release(); File.WriteAllBytes(Path.Combine(PreviewFolder, file + ".png"), tex.EncodeToPNG()); Object.DestroyImmediate(tex);
                 }
                 foreach (string name in names)
                 {
-                    if (name[0] == '@')         // @x;height above ground;z;heading;pitch;field of view: any view in the scene
+                    if (name[0] == '#')         // #x;z;x2;z2: no picture, the heights of the ground along a line, every two metres, and of the water there
                     {
-                        float[] n = System.Array.ConvertAll(name.Substring(1).Split(';'), t => float.Parse(t, System.Globalization.CultureInfo.InvariantCulture)); var spot = new Vector3(n[0], 0f, n[2]); Idukki.Editor.World.WorldScenes.Around(spot, 500f); Physics.SyncTransforms(); spot.y = Ground.Height(spot, 0f) + n[1];
-                        Draw(spot, Quaternion.Euler(n[4], n[3], 0f), n[5], $"view_{n[0]:0}_{n[2]:0}"); continue;
+                        float[] q = System.Array.ConvertAll(name.Substring(1).Split(';'), t => float.Parse(t, System.Globalization.CultureInfo.InvariantCulture)); var a = new Vector3(q[0], 0f, q[1]); var b = new Vector3(q[2], 0f, q[3]); Idukki.Editor.World.WorldScenes.Around(a, 300f); Physics.SyncTransforms(); var line = new System.Text.StringBuilder("IDUKKI_LINE");
+                        for (float d = 0f; d <= Vector3.Distance(a, b); d += 2f) { Vector3 p = Vector3.MoveTowards(a, b, d); line.Append($" {d:0}:{Ground.Height(p, 0f):0.0}"); if (Surface(p, out float w)) line.Append($"~{w:0.0}"); } Debug.Log(line); continue;
+                    }
+                    if (name == "Rivers") { Rivers(Draw); continue; }         // every river bridge that is loaded: from the bank, from over it, from in the water under it, and from below the surface
+                    if (name[0] == '@')         // @x;height above ground;z;heading;pitch;field of view: any view in the scene; with ;w at the end the height is above the water
+                    {
+                        bool wet = name.EndsWith(";w"); float[] n = System.Array.ConvertAll((wet ? name.Substring(1, name.Length - 3) : name.Substring(1)).Split(';'), t => float.Parse(t, System.Globalization.CultureInfo.InvariantCulture)); var spot = new Vector3(n[0], 0f, n[2]); Idukki.Editor.World.WorldScenes.Around(spot, 500f); Physics.SyncTransforms(); spot.y = (wet && Surface(spot, out float top) ? top : Ground.Height(spot, 0f)) + n[1];
+                        Draw(spot, Quaternion.Euler(n[4], n[3], 0f), n[5], $"view_{n[0]:0}_{n[2]:0}{(wet ? "_w" + n[1].ToString("0.0") : "")}"); continue;
                     }
                     WorldPlace place = System.Array.Find(Object.FindObjectsByType<WorldPlace>(FindObjectsSortMode.None), w => w.DisplayName.StartsWith(name)); if (!place) { Debug.LogWarning("IDUKKI_WARN no place " + name); continue; }
                     Vector3 at = place.transform.position; Idukki.Editor.World.WorldScenes.Around(at, 600f); Physics.SyncTransforms(); Vector3 best = at, next = at + Vector3.forward; float near = float.MaxValue;

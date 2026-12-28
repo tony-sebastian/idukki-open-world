@@ -71,6 +71,15 @@ What the owner has asked for and is not built yet, in the order it will be done.
    simply switched off beyond 110 m); stepping out of the way of a vehicle.
 11. Later: traffic and pedestrians, missions, festivals, weather, online play (see `ROADMAP.md`).
 
+## Day of 2026-12-28 (the owner's words, in his order; a line is ticked only when tested and looked at)
+
+R1. [x] Junctions smooth as tarred road: no steps, creases or sharp corners (`JunctionBuilder`).
+R2. [x] Water, "very important, the physics should be perfect": rivers broader; proper water under bridges; from under water, looking up, the surface seen from below; diving and swimming;
+    vehicles in water. All of it tested.
+R3. [ ] Adimali and Kallarkutty dam are NOT in the world (it ends at 9.952 north; Adimali is at 10.01 north, 76.95 east). Extend the world to them. Dams: none is built, only the reservoirs' water.
+R4. [ ] Fish and crocodiles in the reservoirs.
+R5. [ ] An off-road track, extremely realistic to drive.
+
 ## Night of 2026-12-28: the order of work (owner asleep; decide, note the decision, do not wait)
 
 Nothing is left "to fix later": an item is done when it is tested, looked at in pictures, documented and pushed.

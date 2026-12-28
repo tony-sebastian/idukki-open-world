@@ -18,7 +18,7 @@ namespace Idukki.Editor.World
 
             // Where a road passes over water it becomes a bridge: the deck is lifted clear of the water, no ground is built under it, and
             // a deck, parapets, abutments and piers are added. Decks are raised before and after junction pinning, which can pull them down.
-            crossings = RoadNetwork.FindCrossings(roads, waters, w => WorldBuild.BedHalf(w) + WorldBuild.BankReach(w));
+            crossings = RoadNetwork.FindCrossings(roads, waters, (w, i) => WorldBuild.BedHalf(w, i) + WorldBuild.BankReach(w));
             RoadNetwork.RaiseDecks(roads, crossings);
             junctions = RoadNetwork.JoinAtJunctions(roads);
             RoadNetwork.RaiseDecks(roads, crossings);
@@ -30,6 +30,8 @@ namespace Idukki.Editor.World
             {
                 RoadNetwork.ConformOverlaps(roads, crossings); RoadNetwork.CloseSteps(roads, junctions);
             }
+            RoadNetwork.Grade(roads, crossings, 50);                 // the kinks all of this has left are rolled out, over the whole network at once
+            RoadNetwork.ConformOverlaps(roads, crossings); RoadNetwork.Grade(roads, crossings, 16); RoadNetwork.CloseSteps(roads, junctions);
         }
 
         /// <summary>What a tile works out for itself once it has its stretches of road: which samples are on bridges, and the surface of each junction.</summary>
@@ -45,7 +47,7 @@ namespace Idukki.Editor.World
         /// </summary>
         static void BuildJunctions(WorldBuild build)
         {
-            build.Patches = RoadNetwork.BuildJunctions(build.Roads, build.Junctions, build.OverWater, 0f, out build.InJunction);
+            build.Patches = JunctionBuilder.Build(build.Roads, build.Junctions, build.OverWater, out build.InJunction);
             foreach (JunctionPatch patch in build.Patches)
             {
                 build.PatchOf[patch.Members[0]] = patch;

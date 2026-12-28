@@ -71,7 +71,9 @@ namespace Idukki.Editor.World
         public bool OnOwnGround(int road, int sample) => Roads[road].Inside[sample] && !OverWater[road][sample] && !InJunction[road][sample];
 
         /// <summary>Half the width of a waterway's bed.</summary>
-        public static float BedHalf(Run r) => r.Way.cls == "river" ? r.Way.width * 0.5f : Mathf.Max(r.Way.width * 0.5f - 0.4f, 0.8f);
+        public static float BedHalf(Run r) { if (r.Bed != null && r.Bed.Count > 0) { float sum = 0f; foreach (float b in r.Bed) sum += b; return sum / r.Bed.Count; } return r.Way.cls == "river" ? r.Way.width * 0.5f : Mathf.Max(r.Way.width * 0.5f - 0.4f, 0.8f); }
+        /// <summary>The same at one point of it.</summary>
+        public static float BedHalf(Run r, int i) => r.Bed != null && i < r.Bed.Count ? r.Bed[i] : BedHalf(r);
 
         /// <summary>How far a waterway's bank slopes up from the edge of its bed.</summary>
         public static float BankReach(Run r) => r.Way.cls == "river" ? 7.5f : 2.2f;

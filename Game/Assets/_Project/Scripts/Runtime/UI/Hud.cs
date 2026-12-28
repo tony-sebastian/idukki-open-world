@@ -27,7 +27,7 @@ namespace Idukki.UI
         public Texture2D Map => _map;
 
         VisualElement _hud, _rotor, _zoom, _image, _arrow, _healthBar, _healthFill, _revs, _revsFill, _hurt, _down, _dash; Label _north, _place, _speed, _gear, _prompt, _said, _means; VisualElement _subtitle; People.Talk _talk; int _offered; string _saidShown = ""; bool _promptShown;
-        readonly System.Collections.Generic.List<VisualElement> _pieces = new System.Collections.Generic.List<VisualElement>(); int _tilesShown = -1; RouteLine _way; VisualElement _goal; int _wayShown = -1; HomeLife _home; FareWork _work; string _homeOffer; Label _notice; VisualElement _sleep; WorldPlace[] _places; Texture2D _vignette; float _metres = NearMetres, _flash, _nextPlace; int _shownSpeed = -1, _shownGear = int.MinValue; string _nearest = "";
+        readonly System.Collections.Generic.List<VisualElement> _pieces = new System.Collections.Generic.List<VisualElement>(); int _tilesShown = -1; RouteLine _way; VisualElement _goal; int _wayShown = -1; PlayerWalker _walker; VisualElement _breath, _breathFill; HomeLife _home; FareWork _work; string _homeOffer; Label _notice; VisualElement _sleep; WorldPlace[] _places; Texture2D _vignette; float _metres = NearMetres, _flash, _nextPlace; int _shownSpeed = -1, _shownGear = int.MinValue; string _nearest = "";
 
         public void Configure(PlayerSession player, PlayerHealth health, Texture2D map, Vector2 worldSize, float seaLevel)
         {
@@ -117,6 +117,7 @@ namespace Idukki.UI
             }
 
             // Health
+            if (_player) { if (!_walker) { _walker = _player.GetComponent<PlayerWalker>(); _breath = Root.Q("breath"); _breathFill = Root.Q("breath-fill"); } bool gasping = _walker && _walker.Breath < 0.995f; _breath.style.display = gasping ? DisplayStyle.Flex : DisplayStyle.None; if (gasping) _breathFill.style.width = Length.Percent(_walker.Breath * 100f); }
             if (_health)
             {
                 float f = _health.Fraction; _healthFill.style.width = Length.Percent(f * 100f);

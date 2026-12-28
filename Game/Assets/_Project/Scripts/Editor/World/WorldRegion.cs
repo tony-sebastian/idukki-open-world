@@ -12,9 +12,14 @@ namespace Idukki.Editor.World
     public sealed class WorldRegion
     {
         public string region; public double south, west; public float tile, margin, spacing, around, minHeight, maxHeight; public int tilesX, tilesZ, nx, nz, coverNx, coverNz, farRes;
-        public Way[] roads, waterways; public Building[] buildings; public Place[] places;
+        public Way[] roads, waterways; public Building[] buildings; public Place[] places; public Dam[] dams; public int[] squares;
 
         [NonSerialized] public float[] Heights; [NonSerialized] public Lakes Lakes; [NonSerialized] byte[] _cover; [NonSerialized] string _dir;
+
+        /// <summary>Whether a square belongs to the playable world; the others are only seen as far hills.</summary>
+        public bool Has(int tx, int tz) => squares == null || squares.Length == 0 || Array.IndexOf(squares, tz * tilesX + tx) >= 0;
+        /// <summary>On the dry side of a dam, close under it.</summary>
+        public bool BelowADam(double x, double z) { if (dams != null) foreach (Dam d in dams) { Vector2 a = d.P(0); if (Math.Abs(a.x - x) < 900 && Math.Abs(a.y - z) < 900 && d.Below(new Vector2((float)x, (float)z))) return true; } return false; }
 
         public float SizeX => tile * tilesX;
         public float SizeZ => tile * tilesZ;

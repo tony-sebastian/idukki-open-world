@@ -13,14 +13,17 @@ namespace Idukki.Editor.World
 
         public static void Create(WorldBuild build)
         {
-            Material asphalt = MaterialLibrary.Pbr("M_Road_Asphalt", "Asphalt", 4f, new Color(0.78f, 0.78f, 0.78f));
+            Material asphalt = MaterialLibrary.Pbr("M_Road_Asphalt", "Tar", 4f, new Color(0.33f, 0.33f, 0.34f), 1f, MaterialLibrary.AmbientCG);
             Material dirt = MaterialLibrary.Pbr("M_Road_Dirt", "DirtRoad", 3f, new Color(0.92f, 0.82f, 0.74f));
             Transform roads = new GameObject("Roads").transform;
             for (int r = 0; r < build.Roads.Count; r++)
             {
                 Run road = build.Roads[r];
                 foreach (var (from, to) in RoadNetwork.Spans(road, build.InJunction[r]))
-                    foreach (var (start, end) in build.Own(road, from, to)) Spawn(build, roads, NameOf(road, "Road"), RoadNetwork.Ribbon(road, start, end, road.Way.width, 0f, from, to), WorldBuild.Paved(road) ? asphalt : dirt, true);
+                {
+                    Run fine = RoadNetwork.Fine(road, from, to, out int[] at);
+                    foreach (var (start, end) in build.Own(road, from, to)) Spawn(build, roads, NameOf(road, "Road"), RoadNetwork.Ribbon(fine, at[start - from], at[end - from], road.Way.width, 0f, 0, fine.Count - 1, true), WorldBuild.Paved(road) ? asphalt : dirt, true);
+                }
             }
             CreateJunctions(build, roads, asphalt, dirt);
             RecordCentreLines(build, roads);
@@ -55,8 +58,7 @@ namespace Idukki.Editor.World
                 if (build.PatchOf.TryGetValue(j, out JunctionPatch patch))
                 {
                     if (!build.Owns(patch.Centre)) continue;
-                    bool paved = patch.Roads.Exists(road => WorldBuild.Paved(build.Roads[road]));
-                    Spawn(build, roads, "Junction", patch.Surface, paved ? asphalt : dirt, true);
+                    Spawn(build, roads, "Junction", patch.Surface, patch.Tar ? asphalt : dirt, true).GetComponent<MeshRenderer>().sharedMaterials = patch.Surface.subMeshCount == 2 ? new[] { asphalt, dirt } : new[] { patch.Tar ? asphalt : dirt };
                     if (patch.Skirt) Spawn(build, skirts, "Skirt", patch.Skirt, bank, false);
                 }
                 else if (build.DiscOf.TryGetValue(j, out Mesh disc))
@@ -100,13 +102,14 @@ namespace Idukki.Editor.World
                 int self = r;
                 bool NoPaint(Vector2 p) => InJunction(build, p) || others.AnotherRoadNear(p, self);
                 float edge = road.Way.width * 0.5f - 0.22f;
-                foreach (var (start, end) in RoadNetwork.Spans(road, build.InJunction[r]))
+                foreach (var (from, to) in RoadNetwork.Spans(road, build.InJunction[r]))
                 {
+                    Run fine = RoadNetwork.Fine(road, from, to, out _); int start = 0, end = fine.Count - 1;
                     var stripes = new[]
                     {
-                        RoadNetwork.Stripe(road, start, end, 0f, PaintWidth, 3f, 4.5f, PaintLift, NoPaint, build.Owns),
-                        RoadNetwork.Stripe(road, start, end, edge, PaintWidth, 1f, 0f, PaintLift, NoPaint, build.Owns),
-                        RoadNetwork.Stripe(road, start, end, -edge, PaintWidth, 1f, 0f, PaintLift, NoPaint, build.Owns),
+                        RoadNetwork.Stripe(fine, start, end, 0f, PaintWidth, 3f, 4.5f, PaintLift, NoPaint, build.Owns),
+                        RoadNetwork.Stripe(fine, start, end, edge, PaintWidth, 1f, 0f, PaintLift, NoPaint, build.Owns),
+                        RoadNetwork.Stripe(fine, start, end, -edge, PaintWidth, 1f, 0f, PaintLift, NoPaint, build.Owns),
                     };
                     foreach (Mesh stripe in stripes)
                     {
@@ -123,11 +126,8 @@ namespace Idukki.Editor.World
         {
             for (int j = 0; j < build.Junctions.Count; j++)
             {
-                if (build.PatchOf.TryGetValue(j, out JunctionPatch patch))
-                {
-                    float reach = patch.Reach + 0.5f;
-                    if ((patch.Centre - p).sqrMagnitude < reach * reach) return true;
-                }
+                if (build.PatchOf.TryGetValue(j, out JunctionPatch patch)) { float reach = patch.Reach + 0.5f; if ((patch.Centre - p).sqrMagnitude < reach * reach && patch.Field.Height(p, 0.2f, out _)) return true; continue; }
+                if (build.Absorbed.Contains(j)) continue;
                 float clear = build.Junctions[j].Width * 0.87f;
                 if ((build.Junctions[j].P - p).sqrMagnitude < clear * clear) return true;
             }
@@ -136,15 +136,12 @@ namespace Idukki.Editor.World
 
         static void CreateWater(WorldBuild build)
         {
-            var ripples = MaterialLibrary.Load<Texture2D>("Assets/_Project/Art/Environment/T_Water_Ripples_Normal.png");
-            Material material = MaterialLibrary.Water("M_Water_River", ripples, 6f);
-            Transform root = new GameObject("Water").transform; var points = new List<Vector4>();
+            Material material = Rivers.Material("M_Water_River", 6f, 0.55f, false); Transform root = new GameObject("Water").transform; var points = new List<Vector4>();
             foreach (Run water in build.Waters)
             {
-                float width = 2f * (WorldBuild.BedHalf(water) + WorldBuild.BankReach(water));
                 foreach (var (from, to) in RoadNetwork.InsideSpans(water))
-                    foreach (var (start, end) in build.Own(water, from, to)) Spawn(build, root, NameOf(water, water.Way.cls), RoadNetwork.Ribbon(water, start, end, width, 0f, from, to), material, false);
-                for (int i = 0; i < water.Count; i++) if (build.Owns(water.P[i])) points.Add(new Vector4(water.P[i].x, water.H[i], water.P[i].y, width * 0.5f));
+                    foreach (var (start, end) in build.Own(water, from, to)) Spawn(build, root, NameOf(water, water.Way.cls), Rivers.Surface(build, water, start, end, from, to), material, false);
+                for (int i = 0; i < water.Count; i++) if (build.Owns(water.P[i]) && WorldBuild.BedHalf(water, i) > 0f) points.Add(new Vector4(water.P[i].x, water.H[i], water.P[i].y, WorldBuild.BedHalf(water, i) + WorldBuild.BankReach(water)));
             }
             root.gameObject.AddComponent<WaterMap>().Configure(points.ToArray());
         }

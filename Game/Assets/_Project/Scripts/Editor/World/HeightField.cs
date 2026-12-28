@@ -148,12 +148,13 @@ namespace Idukki.Editor.World
         readonly float[,] _d; readonly int _n; readonly float _cx, _cz;
         public ProximityGrid(float sizeX, float sizeZ, int n = 640) { _n = n; _cx = sizeX / n; _cz = sizeZ / n; _d = new float[n, n]; for (int z = 0; z < n; z++) for (int x = 0; x < n; x++) _d[z, x] = float.MaxValue; }
 
-        public void Stamp(Vector2 p, float radius)
+        /// <param name="nearer">What is stamped is this much bigger than a point: distances are counted from nearer to it.</param>
+        public void Stamp(Vector2 p, float radius, float nearer = 0f)
         {
             int x0 = Mathf.Max(0, (int)((p.x - radius) / _cx)), x1 = Mathf.Min(_n - 1, (int)((p.x + radius) / _cx)), z0 = Mathf.Max(0, (int)((p.y - radius) / _cz)), z1 = Mathf.Min(_n - 1, (int)((p.y + radius) / _cz));
             for (int z = z0; z <= z1; z++) for (int x = x0; x <= x1; x++)
             {
-                float dx = (x + 0.5f) * _cx - p.x, dz = (z + 0.5f) * _cz - p.y, d = Mathf.Sqrt(dx * dx + dz * dz);
+                float dx = (x + 0.5f) * _cx - p.x, dz = (z + 0.5f) * _cz - p.y, d = Mathf.Max(0f, Mathf.Sqrt(dx * dx + dz * dz) - nearer);
                 if (d < _d[z, x]) _d[z, x] = d;
             }
         }

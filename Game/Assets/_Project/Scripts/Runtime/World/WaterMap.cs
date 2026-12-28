@@ -12,7 +12,7 @@ namespace Idukki.World
         const float Cell = 16f;
 
         /// <summary>x, surface height, z, half the width of the water.</summary>
-        [SerializeField] Vector4[] _points = new Vector4[0];
+        [SerializeField] Vector4[] _points = new Vector4[0]; [SerializeField] bool _lake;
 
         static readonly List<WaterMap> Loaded = new List<WaterMap>();
         /// <summary>The water that is loaded: the streams of each square near the player, and the lakes.</summary>
@@ -22,7 +22,7 @@ namespace Idukki.World
         bool _placed;
         Dictionary<(int, int), List<int>> _grid;
 
-        public void Configure(Vector4[] points) { _points = points; _grid = null; _placed = false; }
+        public void Configure(Vector4[] points, bool lake = false) { _points = points; _lake = lake; _grid = null; _placed = false; }
 
         void OnEnable() { Loaded.Add(this); Place(); }
         void OnDisable() => Loaded.Remove(this);
@@ -31,7 +31,7 @@ namespace Idukki.World
         void Place() { if (_placed) return; _placed = true; Vector3 at = transform.position; for (int i = 0; i < _points.Length; i++) _points[i] += new Vector4(at.x, at.y, at.z, 0f); _grid = null; }
 
         /// <summary>The surface of the water at a place, whichever square it is in.</summary>
-        public static bool Find(Vector3 at, out float height) { foreach (WaterMap m in Loaded) if (m.SurfaceAt(at, out height)) return true; height = 0f; return false; }
+        public static bool Find(Vector3 at, out float height) { bool found = Find(at, out Water water); height = water.Surface; return found; }
 
         static (int, int) Key(float x, float z) => (Mathf.FloorToInt(x / Cell), Mathf.FloorToInt(z / Cell));
 
@@ -56,18 +56,28 @@ namespace Idukki.World
         }
 
         /// <summary>The height of the water's surface at a point on the map, if there is water there. The bed may still be above it: compare with the ground.</summary>
-        public bool SurfaceAt(Vector3 at, out float height)
+        public bool SurfaceAt(Vector3 at, out float height) { bool found = At(at, out Water water); height = water.Surface; return found; }
+
+        /// <summary>The water at a place, whichever square it is in.</summary>
+        public static bool Find(Vector3 at, out Water water) { foreach (WaterMap m in Loaded) if (m.At(at, out water)) return true; water = default; return false; }
+
+        bool At(Vector3 at, out Water water)
         {
-            Index(); height = 0f; float best = float.MaxValue; (int cx, int cz) = Key(at.x, at.z);
-            for (int dx = -1; dx <= 1; dx++)
-                for (int dz = -1; dz <= 1; dz++)
+            Index(); water = default; float best = float.MaxValue; int nearest = -1; (int cx, int cz) = Key(at.x, at.z);
+            for (int dx = -2; dx <= 2; dx++)
+                for (int dz = -2; dz <= 2; dz++)
                     if (_grid.TryGetValue((cx + dx, cz + dz), out var near))
-                        foreach (int i in near)
-                        {
-                            Vector4 p = _points[i]; float d = (p.x - at.x) * (p.x - at.x) + (p.z - at.z) * (p.z - at.z);
-                            if (d < p.w * p.w && d < best) { best = d; height = p.y; }
-                        }
-            return best < float.MaxValue;
+                        foreach (int i in near) { Vector4 p = _points[i]; float d = (p.x - at.x) * (p.x - at.x) + (p.z - at.z) * (p.z - at.z); if (d < p.w * p.w && d < best) { best = d; nearest = i; } }
+            if (nearest < 0) return false;
+            // Between two points the surface is the line that joins them, and the water runs along it, downhill.
+            Vector4 a = _points[nearest]; float height = a.y; Vector3 run = Vector3.zero; float fall = 0f;
+            foreach (int k in new[] { nearest - 1, nearest + 1 })
+            {
+                if (k < 0 || k >= _points.Length) continue; Vector4 b = _points[k]; var ab = new Vector2(b.x - a.x, b.z - a.z); float length = ab.magnitude; if (length < 0.05f || length > 5f) continue; float t = Vector2.Dot(new Vector2(at.x - a.x, at.z - a.z), ab) / (length * length); if (t > 0f) height = Mathf.Lerp(a.y, b.y, Mathf.Clamp01(t));
+                run += (k > nearest ? 1f : -1f) * new Vector3(ab.x, 0f, ab.y) / length; fall = Mathf.Max(fall, Mathf.Abs(b.y - a.y) / length);
+            }
+            if (run.sqrMagnitude > 0.01f) { int from = Mathf.Max(0, nearest - 4), to = Mathf.Min(_points.Length - 1, nearest + 4); float far = new Vector2(_points[to].x - _points[from].x, _points[to].z - _points[from].z).magnitude; if (far is > 4f and < 22f) fall = Mathf.Abs(_points[from].y - _points[to].y) / far; run = run.normalized * Water.Speed(fall, a.w); run *= 1f - 0.75f * Mathf.Sqrt(best) / a.w; }        // slower towards the banks
+            water = new Water(height, run, a.w, _lake); return true;
         }
     }
 }

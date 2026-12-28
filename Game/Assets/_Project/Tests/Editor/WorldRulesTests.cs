@@ -49,7 +49,7 @@ namespace Idukki.Tests
         {
             foreach (MeshFilter mf in GameObject.Find("Water").GetComponentsInChildren<MeshFilter>())
             {
-                Vector3[] v = WorldVertices(mf); for (int i = 0; i + 1 < v.Length; i += 2) Assert.AreEqual(v[i].y, v[i + 1].y, 0.002f, $"{mf.name} tilts sideways at vertex {i}");
+                Vector3[] v = WorldVertices(mf); for (int i = 0; i < v.Length; i += Idukki.Editor.World.Rivers.Across) for (int k = 1; k < Idukki.Editor.World.Rivers.Across; k++) Assert.AreEqual(v[i].y, v[i + k].y, 0.002f, $"{mf.name} tilts sideways at vertex {i}");
             }
         }
 
@@ -80,13 +80,8 @@ namespace Idukki.Tests
             foreach (MeshFilter mf in GameObject.Find("Roads").GetComponentsInChildren<MeshFilter>())
             {
                 if (!mf.name.StartsWith("Junction")) continue;
-                Vector3[] v = WorldVertices(mf);            // a fan: the centre, then the rim
-                for (int i = 1; i < v.Length; i++)
-                    foreach (float t in new[] { 0.3f, 0.6f, 0.92f })
-                    {
-                        Vector3 p = Vector3.Lerp(v[0], v[i], t); float above = GroundAt(p) - p.y; points++;
-                        if (above > 0.01f) { through++; if (above > worst) { worst = above; where = $"{mf.name} at {p}"; } }
-                    }
+                Vector3[] v = WorldVertices(mf); int[] tri = mf.sharedMesh.triangles;
+                for (int i = 0; i < tri.Length; i += 3) { Vector3 p = (v[tri[i]] + v[tri[i + 1]] + v[tri[i + 2]]) / 3f; float above = GroundAt(p) - p.y; points++; if (above > 0.01f) { through++; if (above > worst) { worst = above; where = $"{mf.name} at {p}"; } } }
             }
             Assert.Greater(points, 5000, "junction surfaces");
             Assert.AreEqual(0, through, $"{through} of {points} points on junctions have ground above the tarmac; worst {worst:0.00} m, {where}");
@@ -310,6 +305,17 @@ namespace Idukki.Tests
             }
             Assert.Greater(junctions.Count, 12, "junctions built as one surface"); Assert.Greater(ends, junctions.Count * 4, "road strips that end at those junctions");
             Assert.Less(loose, Mathf.Max(4, ends / 25), $"{loose} of {ends} corners of road strips at a junction are not on the junction's rim:{where}");
+        }
+
+        // What a driver feels: along the middle of every road, over junctions too, the slope of the tar never changes suddenly.
+        [Test] public void EveryRoadIsSmoothToDriveAlong()
+        {
+            Physics.SyncTransforms(); Transform roads = GameObject.Find("Roads").transform; Vector3[] p = roads.GetComponent<RoadSamples>().Points; var bends = new System.Collections.Generic.List<(float bend, Vector3 at)>();
+            float Top(Vector3 at) { float best = float.NaN, near = 0.6f; foreach (RaycastHit h in Physics.RaycastAll(at + Vector3.up * 3f, Vector3.down, 6f)) if (h.collider.transform.IsChildOf(roads) && Mathf.Abs(h.point.y - at.y) < near) { near = Mathf.Abs(h.point.y - at.y); best = h.point.y; } return best; }
+            float Flat(Vector3 a, Vector3 b) => new Vector2(a.x - b.x, a.z - b.z).magnitude; var y = new float[p.Length]; for (int i = 0; i < p.Length; i++) y[i] = Top(p[i]);
+            for (int i = 1; i + 1 < p.Length; i++) { float a = Flat(p[i - 1], p[i]), b = Flat(p[i], p[i + 1]); if (a > 2.5f || b > 2.5f || a < 1.2f || b < 1.2f || float.IsNaN(y[i - 1]) || float.IsNaN(y[i]) || float.IsNaN(y[i + 1])) continue; bends.Add((Mathf.Abs((y[i + 1] - y[i]) / b - (y[i] - y[i - 1]) / a), p[i])); }
+            bends.Sort((u, w) => w.bend.CompareTo(u.bend)); int rough = bends.FindIndex(b => b.bend < 0.06f); string worst = ""; for (int i = 0; i < Mathf.Min(12, bends.Count); i++) worst += $" [{bends[i].bend:0.000} at east {bends[i].at.x:0}, north {bends[i].at.z:0} {Names(bends[i].at)}]"; string Names(Vector3 at) { string n = ""; foreach (RaycastHit h in Physics.RaycastAll(at + Vector3.up * 3f, Vector3.down, 6f)) n += h.collider.name + " " + (h.point.y - at.y).ToString("0.00") + ","; return n; } Debug.Log($"IDUKKI_RIDE {_place}: {rough} of {bends.Count} points where the slope changes by more than 6% within 2 m; the worst:{worst}");
+            Assert.Greater(bends.Count, 1000); Assert.Less(rough, bends.Count / 300, "sudden changes of slope" + worst); Assert.Less(bends[0].bend, 0.12f, "the sharpest: a steep lane may meet a road with a crest or dip of some 17 m radius, no less" + worst);
         }
 
         [Test] public void TheMainRoadIsPainted()

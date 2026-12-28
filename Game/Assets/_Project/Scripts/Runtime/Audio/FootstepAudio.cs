@@ -33,7 +33,8 @@ namespace Idukki.Audio
             if (weight > 0.92f) _source.PlayOneShot(sounds.Pick("Step_" + LastGround), 0.6f);        // a landing is both feet
         }
 
-        void Splash(float speed) => EffectSounds.Play(speed > 3.5f ? "Splash_Big" : "Splash_Small", _walker.transform.position + Vector3.up, Mathf.Clamp01(0.35f + speed / 9f), 6f);
+        void Splash(float speed) { Vector3 at = _walker.transform.position; if (Idukki.World.WaterMap.Find(at, out float top)) at.y = top; Idukki.World.WaterEffects.Splash(at, Mathf.Clamp01(speed / 14f)); Sound(speed); }
+        void Sound(float speed) => EffectSounds.Play(speed > 3.5f ? "Splash_Big" : "Splash_Small", _walker.transform.position + Vector3.up, Mathf.Clamp01(0.35f + speed / 9f), 6f);
 
         void Update()
         {

@@ -18,6 +18,7 @@
                 <ui:Label name="north" text="N" class="minimap__north" picking-mode="Ignore" />
             </ui:VisualElement>
             <ui:VisualElement class="health" picking-mode="Ignore"><ui:VisualElement name="health-fill" class="health__fill" picking-mode="Ignore" /></ui:VisualElement>
+            <ui:VisualElement name="breath" class="health breath" picking-mode="Ignore"><ui:VisualElement name="breath-fill" class="health__fill" picking-mode="Ignore" /></ui:VisualElement>
             <ui:Label name="place" text="" class="hud__place" picking-mode="Ignore" />
         </ui:VisualElement>
 

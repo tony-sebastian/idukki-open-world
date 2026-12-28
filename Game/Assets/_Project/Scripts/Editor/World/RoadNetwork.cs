@@ -10,17 +10,20 @@ namespace Idukki.Editor.World
         /// <summary>Metres of the road before this stretch begins, so that its texture runs on from tile to tile.</summary>
         public float Gone;
         public Way Way; public List<Vector2> P = new(); public List<float> H = new(); public List<bool> Inside = new(), IsNode = new();
+        /// <summary>Half the width of a waterway's bed at each point (Rivers.Widen); null for a road.</summary>
+        public List<float> Bed;
         public int Count => P.Count;
     }
 
     public struct Junction { public Vector2 P; public float H, Width; public List<(int run, int idx)> Nodes; }
 
-    /// <summary>The tarmac of one junction as a single surface, with the ground it needs under it.</summary>
+    /// <summary>The tarmac of one junction as a single surface (<see cref="JunctionBuilder"/>), with the ground it needs under it.</summary>
     public sealed class JunctionPatch
     {
         public int Junction; public Mesh Surface, Skirt; public Vector2 Centre; public float Reach;     // Reach: how far from the centre the surface extends
         public readonly List<int> Members = new List<int>();                                // the junctions it covers (several, when they are a few metres apart)
         public readonly List<int> Roads = new List<int>();                                  // the roads that meet here (indices into the list of runs)
+        public SheetField Field; public bool Tar, Earth;                                    // its height everywhere; whether tar and bare earth are parts of it (sub-meshes, tar first)
         public readonly List<(Vector2 p, float h)> Ground = new List<(Vector2, float)>();    // points of the surface, close enough together to shape the terrain under it
     }
 
@@ -156,12 +159,12 @@ namespace Idukki.Editor.World
         /// Finds where roads pass over water. A road sample is over water when it lies within the channel (bed plus banks) of the nearest
         /// waterway; neighbouring samples form one crossing. Long stretches are a road running beside a stream, not a crossing, and are left out.
         /// </summary>
-        public static List<Crossing> FindCrossings(List<Run> roads, List<Run> waters, System.Func<Run, float> channelHalfWidth)
+        public static List<Crossing> FindCrossings(List<Run> roads, List<Run> waters, System.Func<Run, int, float> channelHalfWidth)
         {
-            const int MaxStreamSamples = 16, MaxRiverSamples = 34, Gap = 3; const float Cell = 32f; var found = new List<Crossing>();
+            const int MaxStreamSamples = 20, MaxRiverSamples = 46, Gap = 3; const float Cell = 32f; var found = new List<Crossing>();
             // The water in squares of 32 metres (no channel is wider), so that a road asks only the water beside it.
             var near = new Dictionary<(int, int), List<(Vector2 p, float h, float half2, bool river)>>();
-            foreach (Run w in waters) { float half = channelHalfWidth(w); for (int k = 0; k < w.Count; k++) { var key = (Mathf.FloorToInt(w.P[k].x / Cell), Mathf.FloorToInt(w.P[k].y / Cell)); if (!near.TryGetValue(key, out var l)) near[key] = l = new List<(Vector2, float, float, bool)>(); l.Add((w.P[k], w.H[k], half * half, w.Way.cls == "river")); } }
+            foreach (Run w in waters) { for (int k = 0; k < w.Count; k++) { float half = channelHalfWidth(w, k); var key = (Mathf.FloorToInt(w.P[k].x / Cell), Mathf.FloorToInt(w.P[k].y / Cell)); if (!near.TryGetValue(key, out var l)) near[key] = l = new List<(Vector2, float, float, bool)>(); l.Add((w.P[k], w.H[k], half * half, w.Way.cls == "river")); } }
             for (int ri = 0; ri < roads.Count; ri++)
             {
                 Run r = roads[ri]; int start = -1, last = -1; float level = float.MinValue; bool river = false;
@@ -170,8 +173,9 @@ namespace Idukki.Editor.World
                     if (start >= 0)
                     {
                         int a = Mathf.Max(0, start - 1), b = Mathf.Min(r.Count - 1, last + 1);
-                        if (b - a >= 2 && b - a <= (river ? MaxRiverSamples : MaxStreamSamples)) found.Add(new Crossing { Run = ri, Start = a, End = b, WaterLevel = level, River = river });
+                        if (b - a >= 1 && b - a <= (river ? MaxRiverSamples : MaxStreamSamples)) found.Add(new Crossing { Run = ri, Start = a, End = b, WaterLevel = level, River = river });
                     }
+                    if (start >= 0 && river && last - start + 2 > MaxRiverSamples) Debug.Log($"IDUKKI_WET_ROAD {r.Way.id} {r.Way.name} lies in a river for {last - start + 1} samples near {r.P[start]}");
                     start = -1; level = float.MinValue; river = false;
                 }
                 for (int i = 0; i < r.Count; i++)
@@ -356,6 +360,64 @@ namespace Idukki.Editor.World
             }
         }
 
+        /// <summary>
+        /// Rolls the whole network smooth, as a road is graded before it is tarred: every point moves towards the line between its neighbours, across junctions
+        /// too, so that a road has long even curves and no kinks. Points where roads meet stay one height; decks stay where they are.
+        /// </summary>
+        public static void Grade(List<Run> runs, List<Crossing> crossings, int passes)
+        {
+            static (int, int) Key(Vector2 p) => (Mathf.RoundToInt(p.x * 4f), Mathf.RoundToInt(p.y * 4f)); var fixedAt = new bool[runs.Count][]; for (int r = 0; r < runs.Count; r++) fixedAt[r] = new bool[runs[r].Count]; var least = new Dictionary<(int, int), float>(); foreach (Crossing c in crossings) { float ends = Mathf.Min(runs[c.Run].H[c.Start], runs[c.Run].H[c.End]), low = Mathf.Max(c.WaterLevel + DeckHeightAboveWater(c), ends - 0.5f); for (int i = c.Start; i <= c.End; i++) { fixedAt[c.Run][i] = true; least[(c.Run, i)] = low; } }          // a deck bends with the road, but never below its clearance over the water
+            var shared = new Dictionary<(int, int), List<(int run, int idx)>>(); for (int r = 0; r < runs.Count; r++) for (int i = 0; i < runs[r].Count; i++) if (runs[r].IsNode[i] || i == 0 || i == runs[r].Count - 1) { if (!shared.TryGetValue(Key(runs[r].P[i]), out var l)) shared[Key(runs[r].P[i])] = l = new List<(int, int)>(); l.Add((r, i)); }
+            var meets = new List<List<(int run, int idx)>>(); foreach (var l in shared.Values) if (l.Count > 1) meets.Add(l); var next = new float[runs.Count][]; for (int r = 0; r < runs.Count; r++) next[r] = new float[runs[r].Count];
+            for (int pass = 0; pass < passes; pass++)
+            {
+                for (int r = 0; r < runs.Count; r++)
+                {
+                    Run a = runs[r]; for (int i = 0; i < a.Count; i++)
+                    {
+                        next[r][i] = a.H[i]; if (i == 0 || i == a.Count - 1 ) continue; float before = Mathf.Max(0.05f, Vector2.Distance(a.P[i], a.P[i - 1])), after = Mathf.Max(0.05f, Vector2.Distance(a.P[i], a.P[i + 1]));
+                        next[r][i] = Mathf.Lerp(a.H[i], (a.H[i - 1] * after + a.H[i + 1] * before) / (before + after), 0.5f); if (fixedAt[r][i]) next[r][i] = Mathf.Max(next[r][i], least[(r, i)]);
+                    }
+                }
+                foreach (var meet in meets)
+                {
+                    float sum = 0f, weight = 0f, now = 0f, floor = float.MinValue; foreach (var (r, i) in meet) { Run a = runs[r]; now += a.H[i] / meet.Count; if (fixedAt[r][i]) floor = Mathf.Max(floor, least[(r, i)]); foreach (int k in new[] { i - 1, i + 1 }) if (k >= 0 && k < a.Count) { float w = a.Way.width / Mathf.Max(0.3f, Vector2.Distance(a.P[i], a.P[k])); sum += w * a.H[k]; weight += w; } }
+                    float h = Mathf.Max(floor, weight > 0f ? Mathf.Lerp(now, sum / weight, 0.5f) : now); foreach (var (r, i) in meet) next[r][i] = h;
+                }
+                for (int r = 0; r < runs.Count; r++) for (int i = 0; i < runs[r].Count; i++) runs[r].H[i] = next[r][i];
+            }
+        }
+
+        /// <summary>
+        /// The map gives a road as straight lines between points; a road is built in curves. Every point moves towards the middle of its neighbours, at most
+        /// <paramref name="most"/> metres from where the map has it; points shared by several roads move together, and the ends of a road stay.
+        /// </summary>
+        const int Hairpin = 48;
+        public static void RoundBends(List<Run> runs, int passes = 24, float most = 1.6f)
+        {
+            static (int, int) Key(Vector2 p) => (Mathf.RoundToInt(p.x * 4f), Mathf.RoundToInt(p.y * 4f)); var from = new Vector2[runs.Count][]; for (int r = 0; r < runs.Count; r++) from[r] = runs[r].P.ToArray();
+            var shared = new Dictionary<(int, int), List<(int run, int idx)>>(); for (int r = 0; r < runs.Count; r++) for (int i = 0; i < runs[r].Count; i++) if (runs[r].IsNode[i]) { if (!shared.TryGetValue(Key(runs[r].P[i]), out var l)) shared[Key(runs[r].P[i])] = l = new List<(int, int)>(); l.Add((r, i)); }
+            var meets = new List<List<(int run, int idx)>>(); foreach (var l in shared.Values) { bool several = false; foreach (var n in l) several |= n.run != l[0].run; if (several) meets.Add(l); }
+            var meeting = new HashSet<(int, int)>(); foreach (var l in meets) foreach (var n in l) meeting.Add(n);
+            // Hairpins drawn on the map as a corner may move more, until a lorry could get round: the inside of the bend keeps a radius of its own.
+            var may = new float[runs.Count][]; for (int r = 0; r < runs.Count; r++) { may[r] = new float[runs[r].Count]; System.Array.Fill(may[r], most); }
+            void LetHairpinsMove() { for (int r = 0; r < runs.Count; r++) { List<Vector2> p = runs[r].P; float least = runs[r].Way.width * 0.5f + 3f; for (int i = 2; i + 2 < p.Count; i++) if (Radius(p[i - 2], p[i], p[i + 2]) < least) for (int k = Mathf.Max(0, i - 7); k <= Mathf.Min(p.Count - 1, i + 7); k++) may[r][k] = Mathf.Max(may[r][k], Mathf.Lerp(5.5f, most, Mathf.Abs(k - i) / 8f)); } }
+            static float Radius(Vector2 a, Vector2 b, Vector2 c) { float area = Mathf.Abs((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)); return area < 1e-4f ? 1e4f : (b - a).magnitude * (c - b).magnitude * (a - c).magnitude / (2f * area); }
+            for (int pass = 0; pass < passes + Hairpin; pass++)
+            {
+                if (pass >= passes && (pass - passes) % 8 == 0) LetHairpinsMove(); var next = new Vector2[runs.Count][];
+                for (int r = 0; r < runs.Count; r++) { List<Vector2> p = runs[r].P; next[r] = p.ToArray(); for (int i = 1; i + 1 < p.Count; i++) if (!meeting.Contains((r, i))) next[r][i] = from[r][i] + Vector2.ClampMagnitude(Vector2.Lerp(p[i], (p[i - 1] + p[i + 1]) * 0.5f, 0.5f) - from[r][i], may[r][i]); }
+                // Where roads meet, the bigger road's curve decides; a road that only ends there follows.
+                foreach (var meet in meets)
+                {
+                    Vector2 sum = Vector2.zero, first = from[meet[0].run][meet[0].idx], now = runs[meet[0].run].P[meet[0].idx]; float weight = 0f, widest = 0f; foreach (var (r, _) in meet) widest = Mathf.Max(widest, runs[r].Way.width); int ways = 0;
+                    foreach (var (r, i) in meet) if (runs[r].Way.width > widest - 0.1f) foreach (int k in new[] { i - 1, i + 1 }) if (k >= 0 && k < runs[r].Count) { sum += runs[r].P[k]; weight++; ways++; }
+                    Vector2 at = ways == 2 ? first + Vector2.ClampMagnitude(Vector2.Lerp(now, sum / weight, 0.5f) - first, most) : now; foreach (var (r, i) in meet) next[r][i] = at;
+                }
+                for (int r = 0; r < runs.Count; r++) for (int i = 0; i < runs[r].Count; i++) runs[r].P[i] = next[r][i];
+            }
+        }
+
         /// <summary>For each road, which samples are on a crossing (no ground is built under those).</summary>
         public static bool[][] OverWater(List<Run> roads, List<Crossing> crossings)
         {
@@ -434,7 +496,7 @@ namespace Idukki.Editor.World
             if (r.Count < 2) return;
             int k = Mathf.Max(1, r.Count / 10); float head = 0, tail = 0;
             for (int i = 0; i < k; i++) { head += r.H[i]; tail += r.H[r.Count - 1 - i]; }
-            if (tail > head) { r.P.Reverse(); r.H.Reverse(); r.Inside.Reverse(); r.IsNode.Reverse(); }
+            if (tail > head) { r.P.Reverse(); r.H.Reverse(); r.Inside.Reverse(); r.IsNode.Reverse(); r.Bed?.Reverse(); }
             Smooth(r, 4, 1);
             for (int i = 1; i < r.Count; i++) if (r.H[i] > r.H[i - 1]) r.H[i] = r.H[i - 1];
         }
@@ -450,7 +512,22 @@ namespace Idukki.Editor.World
             }
         }
 
-        /// <summary>A flat-topped strip along the run between two sample indices. UVs are in metres.</summary>
+        /// <summary>
+        /// The course of a road between two samples, drawn finely where it bends: four points for one along a smooth curve through the samples, which keep their
+        /// places. The first and last pieces stay straight, because a junction's sheet meets them square. <paramref name="at"/>: where each sample is in it.
+        /// </summary>
+        public static Run Fine(Run r, int start, int end, out int[] at)
+        {
+            var f = new Run { Way = r.Way, Gone = r.Gone }; for (int i = 1; i <= start; i++) f.Gone += Vector2.Distance(r.P[i], r.P[i - 1]); f.Gone %= 60f; at = new int[end - start + 1];
+            float Turn(int i) => i <= start || i >= end ? 0f : Vector2.Angle(r.P[i] - r.P[i - 1], r.P[i + 1] - r.P[i]); void Put(Vector2 p, float h, bool node) { f.P.Add(p); f.H.Add(h); f.Inside.Add(true); f.IsNode.Add(node); }
+            for (int i = start; i <= end; i++)
+            {
+                at[i - start] = f.Count; Put(r.P[i], r.H[i], r.IsNode[i]); if (i == end || i == start || i == end - 1 || Turn(i) < 2.5f && Turn(i + 1) < 2.5f) continue;
+                for (int k = 1; k < 4; k++) { float t = k * 0.25f, u = 1f - t; Vector2 a = r.P[i - 1], b = r.P[i], c = r.P[i + 1], d = r.P[i + 2]; Vector2 p = b + 0.5f * t * (c - a + t * (2f * a - 5f * b + 4f * c - d + t * (3f * (b - c) + d - a))); Put(p, r.H[i] * u + r.H[i + 1] * t, false); }
+            }
+            return f;
+        }
+
         /// <summary>
         /// A painted line along a road: <paramref name="offset"/> metres left of the centre line (negative is right), in dashes of
         /// <paramref name="dash"/> metres with <paramref name="gap"/> between (gap 0 for a continuous line). Dashes whose middle
@@ -517,7 +594,7 @@ namespace Idukki.Editor.World
         }
 
         /// <param name="spanStart">The strip this is a piece of (when a tile's edge cuts it) runs from here to <paramref name="spanEnd"/>: its cut ends then match the neighbour's exactly.</param>
-        public static Mesh Ribbon(Run r, int start, int end, float width, float lift, int spanStart = -1, int spanEnd = -1)
+        public static Mesh Ribbon(Run r, int start, int end, float width, float lift, int spanStart = -1, int spanEnd = -1, bool byMap = false)
         {
             if (spanStart < 0) spanStart = start; if (spanEnd < 0) spanEnd = end; int n = end - start + 1; var v = new Vector3[n * 2]; var uv = new Vector2[n * 2]; var tri = new int[(n - 1) * 6]; float dist = r.Gone; for (int i = 1; i <= start; i++) dist += Vector2.Distance(r.P[i], r.P[i - 1]);
             for (int i = 0; i < n; i++)
@@ -526,7 +603,7 @@ namespace Idukki.Editor.World
                 Vector2 l = r.P[s] + side, rr = r.P[s] - side; float y = r.H[s] + lift;
                 v[i * 2] = new Vector3(l.x, y, l.y); v[i * 2 + 1] = new Vector3(rr.x, y, rr.y);
                 if (i > 0) dist += Vector2.Distance(r.P[s], r.P[s - 1]);
-                uv[i * 2] = new Vector2(0, dist); uv[i * 2 + 1] = new Vector2(width, dist);
+                if (byMap) { uv[i * 2] = l; uv[i * 2 + 1] = rr; } else { uv[i * 2] = new Vector2(0, dist); uv[i * 2 + 1] = new Vector2(width, dist); }
                 if (i < n - 1) { int t = i * 6, a = i * 2; tri[t] = a; tri[t + 1] = a + 2; tri[t + 2] = a + 1; tri[t + 3] = a + 1; tri[t + 4] = a + 2; tri[t + 5] = a + 3; }
             }
             var m = new Mesh { indexFormat = n * 2 > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16, vertices = v, uv = uv, triangles = tri };
@@ -546,7 +623,7 @@ namespace Idukki.Editor.World
         }
 
         /// <summary>The height of the nearest of a junction's own roads at a point: along each road through one of its nodes, <paramref name="along"/> samples either way.</summary>
-        static float HeightOnRoads(List<Run> runs, List<(int run, int idx)> nodes, Vector2 p, float otherwise, int along = 8)
+        public static float HeightOnRoads(List<Run> runs, List<(int run, int idx)> nodes, Vector2 p, float otherwise, int along = 8)
         {
             float best = float.MaxValue, h = otherwise; if (nodes == null) return h;
             foreach (var (run, idx) in nodes)
@@ -561,236 +638,6 @@ namespace Idukki.Editor.World
             return h;
         }
 
-        /// <summary>The direction of each rim point of a fan (centre first, then the rim in order round it), as an angle from the first rim point, 0 to 2 pi.</summary>
-        public static float[] FanAngles(Vector3[] fan)
-        {
-            var angles = new float[fan.Length - 1]; float first = Mathf.Atan2(fan[1].z - fan[0].z, fan[1].x - fan[0].x);
-            for (int i = 1; i < fan.Length; i++) angles[i - 1] = Mathf.Repeat(Mathf.Atan2(fan[i].z - fan[0].z, fan[i].x - fan[0].x) - first, 2f * Mathf.PI);
-            return angles;
-        }
-
-        /// <summary>
-        /// The height of a fan-shaped surface (a junction) at a point on the map. Outside the rim, up to <paramref name="beyond"/>
-        /// metres, the sector's plane is carried on; further out there is no answer.
-        /// </summary>
-        public static bool HeightOnFan(Vector3[] fan, float[] angles, Vector2 p, float beyond, out float height)
-        {
-            height = fan[0].y; Vector2 c = new Vector2(fan[0].x, fan[0].z), d = p - c; int n = angles.Length; if (d.sqrMagnitude < 1e-6f) return true;
-            float angle = Mathf.Repeat(Mathf.Atan2(d.y, d.x) - Mathf.Atan2(fan[1].z - fan[0].z, fan[1].x - fan[0].x), 2f * Mathf.PI);
-            int lo = 0, hi = n - 1; while (lo < hi) { int mid = (lo + hi + 1) / 2; if (angles[mid] <= angle) lo = mid; else hi = mid - 1; }        // the last rim point at or before this direction
-            for (int tries = 0; tries < 3; tries++)                         // rim points that share a direction make a sector of no width: try the next
-            {
-                Vector3 a = fan[1 + (lo + tries) % n], b = fan[1 + (lo + tries + 1) % n]; Vector2 ea = new Vector2(a.x, a.z) - c, eb = new Vector2(b.x, b.z) - c; float det = ea.x * eb.y - ea.y * eb.x;
-                if (Mathf.Abs(det) < 1e-6f) continue;
-                float s = (d.x * eb.y - d.y * eb.x) / det, t = (ea.x * d.y - ea.y * d.x) / det; if (s < -0.02f || t < -0.02f) continue;
-                float sum = s + t; if (sum > 1f && d.magnitude * (1f - 1f / sum) > beyond) return false;
-                height = fan[0].y + s * (a.y - fan[0].y) + t * (b.y - fan[0].y); return true;
-            }
-            return false;
-        }
-
-        sealed class Arm { public int Junction, Run, Node, Step, Most, Cut, FarJunction = -1; public bool Shared, Inner; public float Half; }
-
-        static float DistanceToPath(Vector2 p, Run r, int from, int step, int count)
-        {
-            float best = (r.P[from] - p).sqrMagnitude;
-            for (int k = 0; k < count; k++)
-            {
-                Vector2 a = r.P[from + step * k], ab = r.P[from + step * (k + 1)] - a; float t = ab.sqrMagnitude < 1e-6f ? 0f : Mathf.Clamp01(Vector2.Dot(p - a, ab) / ab.sqrMagnitude);
-                best = Mathf.Min(best, (a + ab * t - p).sqrMagnitude);
-            }
-            return Mathf.Sqrt(best);
-        }
-
-        /// <summary>
-        /// Builds every junction as one surface. Each road arriving at a junction is cut back to where its strip no longer overlaps
-        /// its neighbours' strips, and the junction is the shape those road ends enclose, fanned from its centre: looking out from
-        /// the centre in every direction, the surface reaches the far side of the furthest piece of road that way. Its rim meets
-        /// each strip's end exactly, so there is nothing to overlap and nothing to step. Junctions a few metres apart on one road
-        /// (a staggered crossroads) are built as one. <paramref name="taken"/> marks the samples of each road that now lie inside a
-        /// junction and get no strip of their own (see <see cref="Spans"/>). A junction that cannot be built this way (on a bridge
-        /// or culvert, or at the map's edge) gets no patch and keeps its round one.
-        /// </summary>
-        public static List<JunctionPatch> BuildJunctions(List<Run> runs, List<Junction> junctions, bool[][] overWater, float lift, out bool[][] taken)
-        {
-            const int Longest = 18;          // samples (36 m): beyond this, roads that still overlap are running side by side, which ConformOverlaps looks after
-            const int Close = 8;             // samples (16 m): junctions nearer than this along a road are one junction
-            taken = new bool[runs.Count][]; for (int r = 0; r < runs.Count; r++) taken[r] = new bool[runs[r].Count];
-            var owner = new Dictionary<(int, int), int>(); var usable = new bool[junctions.Count];
-            for (int j = 0; j < junctions.Count; j++)
-            {
-                if (junctions[j].Nodes == null) continue; usable[j] = true;
-                foreach (var (run, idx) in junctions[j].Nodes) { owner[(run, idx)] = j; if (overWater[run][idx]) usable[j] = false; }
-            }
-            var arms = new List<Arm>();
-            for (int j = 0; j < junctions.Count; j++)
-            {
-                if (!usable[j]) continue;
-                foreach (var (run, idx) in junctions[j].Nodes)
-                    foreach (int step in new[] { 1, -1 })
-                    {
-                        Run r = runs[run]; var arm = new Arm { Junction = j, Run = run, Node = idx, Step = step, Half = r.Way.width * 0.5f };
-                        // How far this arm may be cut back: not off the map, not onto a bridge, and not past the next junction.
-                        while (arm.Most < Longest)
-                        {
-                            int n = idx + step * (arm.Most + 1); if (n < 0 || n >= r.Count || !r.Inside[n] || overWater[run][n] || (n + step >= 0 && n + step < r.Count && overWater[run][n + step])) break;
-                            arm.Most++; if (r.IsNode[n]) { if (owner.TryGetValue((run, n), out int far) && usable[far]) arm.FarJunction = far; break; }
-                        }
-                        if (arm.Most > 0) arms.Add(arm);
-                    }
-            }
-            // Junctions close together along a road become one.
-            var group = new int[junctions.Count]; for (int j = 0; j < group.Length; j++) group[j] = j;
-            int Find(int x) { while (group[x] != x) x = group[x] = group[group[x]]; return x; }
-            foreach (Arm a in arms) if (a.FarJunction >= 0 && a.FarJunction != a.Junction && a.Most <= Close) group[Find(a.Junction)] = Find(a.FarJunction);
-            foreach (Arm a in arms) a.Inner = a.FarJunction >= 0 && a.Most <= Close && Find(a.FarJunction) == Find(a.Junction);
-            var members = new Dictionary<int, List<Arm>>();
-            foreach (Arm a in arms) { int g = Find(a.Junction); if (!members.TryGetValue(g, out var list)) members[g] = list = new List<Arm>(); list.Add(a); }
-
-            // Cut each outward arm at the first sample that is clear of every other road of its junction.
-            foreach (Arm a in arms)
-            {
-                if (a.Inner) { a.Cut = a.Most; continue; }
-                Run r = runs[a.Run]; a.Cut = a.Most;
-                for (int k = 1; k <= a.Most; k++)
-                {
-                    Vector2 p = r.P[a.Node + a.Step * k]; bool clear = true;
-                    foreach (Arm b in members[Find(a.Junction)])
-                    {
-                        if (b == a || (b.Run == a.Run && !b.Inner) || (b.Run == a.Run && b.Node == a.Node)) continue;          // the same road carrying on through is not a neighbour
-                        if (DistanceToPath(p, runs[b.Run], b.Node, b.Step, b.Most) < a.Half + b.Half + 0.4f) { clear = false; break; }
-                    }
-                    if (clear) { a.Cut = k; break; }
-                }
-            }
-            // Two separate junctions on one road whose cuts would cross meet halfway and share that end.
-            foreach (Arm a in arms)
-            {
-                if (a.Step != 1 || a.Inner || a.FarJunction < 0) continue; int far = a.Node + a.Most;
-                Arm b = arms.Find(x => x.Run == a.Run && x.Node == far && x.Step == -1 && !x.Inner); if (b == null) continue;
-                if (a.Node + a.Cut >= far - b.Cut) { int middle = (a.Node + far) / 2; a.Cut = middle - a.Node; b.Cut = far - middle; a.Shared = b.Shared = true; }
-            }
-
-            var patches = new List<JunctionPatch>(); int unusable = 0; foreach (bool u in usable) if (!u) unusable++;
-            foreach (var entry in members)
-            {
-                List<Arm> mine = entry.Value; int outward = 0; foreach (Arm a in mine) if (!a.Inner) outward++;
-                if (outward < 2) continue;
-                var patch = new JunctionPatch { Junction = entry.Key }; Vector2 centre = Vector2.zero; float height = 0f; int nodes = 0; var own = new List<(int run, int idx)>();
-                // A hub at each node: a disc as wide as the widest road through that node, which rounds the outside of a bend where no
-                // road goes. One per node, not one round the middle: the middle of two junctions joined together is on the link between
-                // them, and a disc there as wide as the main road is a blob of tarmac in a lane.
-                var hubs = new List<(Vector2 p, float radius)>();
-                for (int j = 0; j < junctions.Count; j++)
-                {
-                    if (!usable[j] || Find(j) != entry.Key) continue; patch.Members.Add(j); float widest = 0f;
-                    foreach (var (run, idx) in junctions[j].Nodes) { centre += runs[run].P[idx]; height += runs[run].H[idx]; nodes++; own.Add((run, idx)); widest = Mathf.Max(widest, runs[run].Way.width * 0.5f); if (!patch.Roads.Contains(run)) patch.Roads.Add(run); }
-                    hubs.Add((junctions[j].P, widest));
-                }
-                centre /= nodes; height = HeightOnRoads(runs, own, centre, height / nodes); patch.Centre = centre;
-                // Each road as a chain of four-sided pieces, sharing edges, from its node out to its cut (or on to the next node of the
-                // same junction); the last edge of an outward arm is exactly the cross-section the road's own strip begins with.
-                var pieces = new List<(Vector2 a0, Vector2 a1, Vector2 b1, Vector2 b0, Vector2 from, Vector2 to, float hFrom, float hTo, bool last)>();
-                var ends = new List<(Vector2 p, float h)>();
-                foreach (Arm arm in mine)
-                {
-                    Run r = runs[arm.Run];
-                    if (arm.Inner && arm.Step == -1 && mine.Exists(x => x.Inner && x.Run == arm.Run && x.Step == 1 && x.Node + x.Most == arm.Node)) continue;       // a link between two nodes, already laid from its other end
-                    Vector2 Side(int k)
-                    {
-                        int s = arm.Node + arm.Step * k; Vector2 dir;
-                        if (k == arm.Cut && !arm.Inner) dir = arm.Shared ? r.P[Mathf.Min(r.Count - 1, s + 1)] - r.P[Mathf.Max(0, s - 1)] : arm.Step == 1 ? (s + 1 < r.Count ? r.P[s + 1] - r.P[s] : r.P[s] - r.P[s - 1]) : (s > 0 ? r.P[s] - r.P[s - 1] : r.P[s + 1] - r.P[s]);
-                        else if (k == 0 || k == arm.Cut) dir = (r.P[s + arm.Step * (k == 0 ? 1 : 0)] - r.P[s - arm.Step * (k == 0 ? 0 : 1)]) * arm.Step;
-                        else dir = (r.P[s + arm.Step] - r.P[s - arm.Step]) * arm.Step;
-                        dir.Normalize(); return new Vector2(-dir.y, dir.x) * arm.Half;          // to the left of increasing sample number, as Ribbon has it
-                    }
-                    for (int k = 0; k < arm.Cut; k++)
-                    {
-                        int s0 = arm.Node + arm.Step * k, s1 = s0 + arm.Step; Vector2 side0 = Side(k), side1 = Side(k + 1);
-                        pieces.Add((r.P[s0] + side0, r.P[s0] - side0, r.P[s1] - side1, r.P[s1] + side1, r.P[s0], r.P[s1], r.H[s0], r.H[s1], !arm.Inner && k == arm.Cut - 1));
-                    }
-                    if (arm.Inner) continue;
-                    int c = arm.Node + arm.Step * arm.Cut; Vector2 end = Side(arm.Cut); ends.Add((r.P[c] + end, r.H[c])); ends.Add((r.P[c] - end, r.H[c]));
-                }
-                // The rim: looking out from the centre in every direction, the far side of the furthest piece of road or hub that way.
-                var rim = new List<(float angle, Vector2 p, float h, bool end)>(); const int Rays = 144;
-                foreach (var e in ends) rim.Add((Mathf.Atan2(e.p.y - centre.y, e.p.x - centre.x), e.p, e.h, true));
-                for (int i = 0; i < Rays; i++)
-                {
-                    float angle = -Mathf.PI + (i + 0.5f) * 2f * Mathf.PI / Rays; Vector2 u = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)); float far = 0.3f, h = height; bool atEnd = false, onRoad = false;
-                    foreach (var hub in hubs)
-                    {
-                        Vector2 to = hub.p - centre; float along = Vector2.Dot(u, to), inside = along * along - to.sqrMagnitude + hub.radius * hub.radius; if (inside < 0f) continue;
-                        far = Mathf.Max(far, along + Mathf.Sqrt(inside));
-                    }
-                    foreach (var q in pieces)
-                    {
-                        // Clip the ray against the piece's four edges (a convex shape, corners in order).
-                        float t0 = 0f, t1 = float.MaxValue; bool miss = false; Vector2[] corner = { q.a0, q.a1, q.b1, q.b0 }; float turn = 0f; int exitEdge = -1;
-                        for (int e = 0; e < 4; e++) { Vector2 x = corner[(e + 1) % 4] - corner[e], y = corner[(e + 2) % 4] - corner[(e + 1) % 4]; turn += x.x * y.y - x.y * y.x; }
-                        for (int e = 0; e < 4 && !miss; e++)
-                        {
-                            Vector2 edge = corner[(e + 1) % 4] - corner[e], normal = turn > 0f ? new Vector2(edge.y, -edge.x) : new Vector2(-edge.y, edge.x);       // pointing out of the piece
-                            float along = Vector2.Dot(u, normal), off = Vector2.Dot(corner[e] - centre, normal);
-                            if (Mathf.Abs(along) < 1e-7f) { if (off < -1e-4f) miss = true; continue; }
-                            float t = off / along; if (along > 0f) { if (t < t1) { t1 = t; exitEdge = e; } } else if (t > t0) t0 = t;
-                        }
-                        if (miss || t1 <= t0 + 1e-4f || t1 <= far) continue;
-                        Vector2 p = centre + u * t1, ab = q.to - q.from; float w = Mathf.Clamp01(Vector2.Dot(p - q.from, ab) / Mathf.Max(1e-6f, ab.sqrMagnitude));
-                        far = t1; onRoad = true; h = Mathf.Lerp(q.hFrom, q.hTo, w); atEnd = q.last && exitEdge == 2; if (atEnd) h = q.hTo;        // edge 2 is the far cross-section
-                    }
-                    if (!onRoad) h = HeightOnRoads(runs, own, centre + u * far, height);          // a hub's edge lies on the roads it reaches over, not level with the middle
-                    rim.Add((angle, centre + u * far, h, atEnd));
-                }
-                rim.Sort((x, y) => x.angle.CompareTo(y.angle));
-                var v = new Vector3[rim.Count + 1]; var uv = new Vector2[rim.Count + 1]; var tri = new int[rim.Count * 3];
-                v[0] = new Vector3(centre.x, height + lift, centre.y); uv[0] = centre;
-                for (int i = 0; i < rim.Count; i++)
-                {
-                    v[i + 1] = new Vector3(rim[i].p.x, rim[i].h + lift, rim[i].p.y); uv[i + 1] = rim[i].p; patch.Reach = Mathf.Max(patch.Reach, (rim[i].p - centre).magnitude);
-                    tri[i * 3] = 0; tri[i * 3 + 1] = 1 + (i + 1) % rim.Count; tri[i * 3 + 2] = 1 + i;
-                }
-                patch.Surface = new Mesh { vertices = v, uv = uv, triangles = tri }; patch.Surface.RecalculateNormals(); patch.Surface.RecalculateTangents(); patch.Surface.RecalculateBounds();
-                // A curtain under the rim wherever it is not the end of a road, so that no daylight shows where the ground falls away.
-                var sv = new List<Vector3>(); var st = new List<int>(); var suv = new List<Vector2>();
-                for (int i = 0; i < rim.Count; i++)
-                {
-                    int next = (i + 1) % rim.Count; if (rim[i].end && rim[next].end) continue;
-                    Vector3 a = v[i + 1], b = v[next + 1], drop = Vector3.down * 2.5f; int at = sv.Count; sv.AddRange(new[] { a, b, a + drop, b + drop });
-                    suv.AddRange(new[] { new Vector2(a.x + a.z, a.y), new Vector2(b.x + b.z, b.y), new Vector2(a.x + a.z, a.y - 2.5f), new Vector2(b.x + b.z, b.y - 2.5f) });      // metres along and down
-                    st.AddRange(new[] { at, at + 2, at + 1, at + 1, at + 2, at + 3, at, at + 1, at + 2, at + 1, at + 3, at + 2 });          // seen from either side
-                }
-                if (sv.Count > 0) { patch.Skirt = new Mesh(); patch.Skirt.SetVertices(sv); patch.Skirt.SetUVs(0, suv); patch.Skirt.SetTriangles(st, 0); patch.Skirt.RecalculateNormals(); patch.Skirt.RecalculateBounds(); }
-                // Points all over the surface for shaping the ground under it: along each spoke, no closer together than they need to be.
-                patch.Ground.Add((centre, height)); float between = 2f * Mathf.PI / rim.Count;
-                for (int i = 0; i < rim.Count; i++)
-                {
-                    float length = (rim[i].p - centre).magnitude; int steps = Mathf.Max(1, Mathf.CeilToInt(length / 2.2f));
-                    for (int s = 1; s <= steps; s++)
-                    {
-                        float w = s / (float)steps, radius = length * w; int every = Mathf.Max(1, Mathf.FloorToInt(1.8f / Mathf.Max(0.05f, between * radius)));
-                        if (i % every == 0 || s == steps) patch.Ground.Add((Vector2.Lerp(centre, rim[i].p, w), Mathf.Lerp(height, rim[i].h, w)));
-                    }
-                }
-                patches.Add(patch);
-                // The samples inside the junction have no strip of their own: along each arm up to its cut, the whole of a link between
-                // two of its nodes, and each node unless a strip has to begin there (the road goes on that side but could not be cut back).
-                foreach (Arm a in mine) for (int k = 1; k < (a.Inner ? a.Most : a.Cut); k++) taken[a.Run][a.Node + a.Step * k] = true;
-                foreach (int j in patch.Members)
-                    foreach (var (run, idx) in junctions[j].Nodes)
-                    {
-                        bool every = true;
-                        foreach (int step in new[] { 1, -1 })
-                        {
-                            int n = idx + step; bool goesOn = n >= 0 && n < runs[run].Count && runs[run].Inside[n];
-                            if (goesOn && !mine.Exists(x => x.Run == run && x.Node == idx && x.Step == step)) every = false;
-                        }
-                        if (every) taken[run][idx] = true;
-                    }
-            }
-            Debug.Log($"IDUKKI_JUNCTION_BUILD {patches.Count} surfaces for {junctions.Count - unusable} junctions; {unusable} on a bridge or culvert keep a round patch");
-            return patches;
-        }
 
         /// <summary>
         /// The round patch of tarmac at a junction that could not be built as one surface (one beside a bridge or culvert). Roads on a

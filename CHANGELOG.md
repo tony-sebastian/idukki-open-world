@@ -6,6 +6,12 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 ## [Unreleased]
 
 ### Added
+- Water that behaves like water. Rivers are two to three times broader (up to 30 m), lie in long calm pools and drop over white rapids, and widen on their way down; streams fall into them as
+  cascades. The bed is seen through the water, bent and dimmed by depth, with nets of sunlight on it; the sky is mirrored in it.
+- Under water: looking up he sees the sky and the trees through a round, rippling window and the rest of the surface as a mirror; light dies with depth, sun shafts, dull sounds, bubbles.
+  Half in and half out, both are seen. He dives (Left Ctrl), swims where he looks, comes up (Space), and has some fifty seconds of air, shown on the screen.
+- The physics of it: a current that carries him and anything else along, a dive that goes as deep as the height he jumps from, lungs that lift him. The jeep and the auto ford shallows, float at first
+  in deep water, drift, fill, drown and sink; the engine starts again once it has stood dry. Splashes, foam and wakes.
 - A living: press T at the wheel to take passengers. Somebody nearby wants a ride, gets in, says where to, and pays an auto's fare by the kilometre; bumps on the way cost money.
 - Rivers, streams and falls are heard where they run (real recordings), louder the wider and steeper they are.
 - Tyres sound of tarmac or of gravel, from real recordings, by what is under the wheels.
@@ -196,6 +202,7 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 - Owner's direction recorded in `docs/decisions/0002-direction-from-owner.md`.
 
 ### Changed
+- Junctions are laid as one smooth sheet of tar with rounded corners; bends are curves, not corners; hairpins are wide enough to drive; the tar is a new scan, dark and even.
 - Shade is brighter, as under a tropical sky; woods no longer turn black.
 - The world importer, one method of about 310 lines with several statements to a line, is now one short list of steps, each a class
   of its own (`RoadPlanner`, `GroundShaper`, `TerrainBuilder`, `RoadAndWaterBuilder`, `VegetationPlanter`,

@@ -34,6 +34,9 @@ namespace Idukki.Editor.World
             for (byte d = 2; ring.Count > 0 && d < 60; d++) { var next = new List<int>(); foreach (int c in ring) foreach (int n in Beside(c, w, h)) if (_lakeAt[n] != 0 && _in[n] == 0) { _in[n] = d; next.Add(n); } ring = next; }
             foreach (Lake lake in All) foreach (int c in lake.Cells) if (_in[c] == 0) _in[c] = 60;
 
+            // A wall is no shore: the water is as deep before it as in the middle.
+            if (world.dams != null) foreach (Dam dam in world.dams) { float l = dam.Length; for (float s = 5f; s < l; s += 5f) for (float d = 3f; d < 75f; d += 5f) { Vector2 p = dam.Point(s, -d); int c = CellOf(p.x, p.y); if (_lakeAt[c] != 0) _in[c] = (byte)Mathf.Max(_in[c], Mathf.Min(60f, Mathf.Min(s, l - s) / Cell)); } }
+
             float[] ground = world.Heights;
             for (int z = 0; z < world.nz; z++)
                 for (int x = 0; x < world.nx; x++)
@@ -42,7 +45,7 @@ namespace Idukki.Editor.World
                     int inside = int.MaxValue; short lake = 0; bool all = true; for (int dz = -1; dz <= 0; dz++) for (int dx = -1; dx <= 0; dx++) { int c = Mathf.Clamp(z + dz, 0, h - 1) * w + Mathf.Clamp(x + dx, 0, w - 1); if (_lakeAt[c] == 0) all = false; else { lake = _lakeAt[c]; inside = Mathf.Min(inside, _in[c]); } }
                     int i = z * world.nx + x; if (lake != 0 && all) { ground[i] = All[lake - 1].Level - Mathf.Min(Deepest, 0.5f + inside * Cell * BedSlope); continue; }
                     if (lake == 0) for (int dz = -3; dz <= 2 && lake == 0; dz++) for (int dx = -3; dx <= 2 && lake == 0; dx++) lake = _lakeAt[Mathf.Clamp(z + dz, 0, h - 1) * w + Mathf.Clamp(x + dx, 0, w - 1)];
-                    if (lake != 0) ground[i] = Mathf.Max(ground[i], All[lake - 1].Level + ShoreAbove);
+                    if (lake != 0 && !world.BelowADam(x * world.spacing - world.margin, z * world.spacing - world.margin)) ground[i] = Mathf.Max(ground[i], All[lake - 1].Level + ShoreAbove);
                 }
         }
 
@@ -58,22 +61,23 @@ namespace Idukki.Editor.World
         /// <summary>The level of the lake at a place, or of one within some thirty metres of it.</summary>
         public float? Level(double x, double z)
         {
+            if (_world.BelowADam(x, z)) return null;
             for (int r = 0; r <= 3; r++) for (int dz = -r; dz <= r; dz++) for (int dx = -r; dx <= r; dx++) if (Math.Max(Math.Abs(dx), Math.Abs(dz)) == r && _lakeAt[CellOf(x + dx * Cell, z + dz * Cell)] is > 0 and var l) return All[l - 1].Level; return null;
         }
 
         /// <summary>The water surfaces of all lakes, for the main scene: always there, near and far, over the squares and over the hills round the world.</summary>
         public void Create(WorldPlan plan, string gen)
         {
-            Transform root = new GameObject("Lakes").transform; Material water = MaterialLibrary.Water("M_Water_Lake", MaterialLibrary.Load<Texture2D>("Assets/_Project/Art/Environment/T_Water_Ripples_Normal.png"), 9f); var points = new List<Vector4>(); int w = _world.coverNx, h = _world.coverNz, number = 0;
+            Transform root = new GameObject("Lakes").transform; Material water = Rivers.Material("M_Water_Lake", 9f, 0.6f, true); var points = new List<Vector4>(); int w = _world.coverNx, h = _world.coverNz, number = 0;
             foreach (Lake lake in All)
             {
-                var wet = new HashSet<int>(lake.Cells); var spread = new HashSet<int>(wet); foreach (int c in lake.Cells) if (_in[c] == 1) for (int dz = -2; dz <= 2; dz++) for (int dx = -2; dx <= 2; dx++) { int x = c % w + dx, z = c / w + dz; if (x >= 0 && z >= 0 && x < w && z < h) spread.Add(z * w + x); }       // its edge is buried in the shore
+                var wet = new HashSet<int>(lake.Cells); var spread = new HashSet<int>(wet); foreach (int c in lake.Cells) if (_in[c] == 1) for (int dz = -2; dz <= 2; dz++) for (int dx = -2; dx <= 2; dx++) { int x = c % w + dx, z = c / w + dz; if (x >= 0 && z >= 0 && x < w && z < h && !_world.BelowADam((x + 0.5) * Cell - _world.margin, (z + 0.5) * Cell - _world.margin)) spread.Add(z * w + x); }       // its edge is buried in the shore
                 var strips = new List<Rect>(); var rows = new SortedDictionary<int, List<int>>(); foreach (int c in spread) { if (!rows.TryGetValue(c / w, out var row)) rows[c / w] = row = new List<int>(); row.Add(c % w); }
                 foreach (var row in rows) { row.Value.Sort(); int from = row.Value[0], last = from; void End() => strips.Add(new Rect(from * Cell - _world.margin, row.Key * Cell - _world.margin, (last - from + 1) * Cell, Cell)); foreach (int x in row.Value) { if (x > last + 1) { End(); from = x; } last = x; } End(); }
                 Surface(root, $"Lake {++number} at {_world.minHeight + lake.Level:0} m", strips, lake.Level, plan, water, gen);
                 foreach (int c in wet) if ((c % w) % 2 == 0 && (c / w) % 2 == 0) { Vector3 at = plan.ToScene(new Vector2((c % w + 1f) * Cell - _world.margin, (c / w + 1f) * Cell - _world.margin), lake.Level); points.Add(new Vector4(at.x, at.y, at.z, 15f)); }
             }
-            root.gameObject.AddComponent<WaterMap>().Configure(points.ToArray());
+            root.gameObject.AddComponent<WaterMap>().Configure(points.ToArray(), true);
 
             // The same reservoirs where they reach past the edge of the world.
             (float[,] heights, byte[,] cover) = _world.ReadFar(); int res = _world.farRes; float sx = (_world.SizeX + 2f * _world.around) / (res - 1), sz = (_world.SizeZ + 2f * _world.around) / (res - 1);
