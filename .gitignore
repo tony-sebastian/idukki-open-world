@@ -32,3 +32,7 @@ __pycache__/
 UnityEntitlementLicense.xml
 credentials.json
 .env
+
+# Scenes the test runner leaves behind when it is stopped
+InitTestScene*.unity
+InitTestScene*.unity.meta

@@ -74,7 +74,7 @@ What the owner has asked for and is not built yet, in the order it will be done.
 ## Next, in the owner's order (evening of 2026-12-28)
 
 N1. [x] Standing still, he does not turn with the camera: the view goes all the way round him and shows his face.
-N2. [ ] Speed. On the owner's laptop (Intel UHD, 1920 x 1080) only Extra Low is playable. Find what costs the most and make Low, then Medium, playable there; Extra Low must not look worse.
+N2. [x] Speed: the owner is content with Extra Low on his laptop and will test other levels himself; not a task now. (Fixed on the way: the chosen level reached only the squares loaded at the time.)
 N3. [ ] Town junctions that differ from place to place: tea shop, stationery, barber, bakery (item 9).
 N4. [ ] People who fight back, and police.
 Not now: missions (the owner decides the story first), the rest of Idukki district.
