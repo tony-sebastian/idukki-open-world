@@ -176,6 +176,21 @@ Make one test view with pictures for him before changing the world.
 - Art in the land: Theyyam, Kathakali, kalamezhuthu, mural and pookalam patterns, visible from above in tea rows and hills.
 - A second state of the world (dawn, mist, festivals, missions) where colour deepens and patterns move.
 
+## The new body and what the owner said on seeing the build of 6256b05 (2026-12-29, night; decision 0008)
+
+In his order of importance: every movement of the character and his dress come first.
+
+- [ ] N1 The player on the Rocketbox man in a boxer (`make_man.py`, `skin_tone.py`): Kerala brown, black hair, dark eyes; seen and scored against the library's own picture before the owner sees him.
+- [ ] N2 The library's walk, jog, run and standing on him; then turns, starting and stopping, sitting down and standing up, more ways of standing.
+- [ ] N3 Shirt: "was very bad". Made right on the new body: collar, sleeves, fall, cloth that reads as woven.
+- [ ] N4 Mundu: he starts with it let down. Folded up only when the player does it, never by itself when he runs; over the shirt; with a movement of the hands that does the folding ("otherwise it is very sad to look at").
+- [ ] N5 Jump, climb, swim, getting into the jeep and the auto: "very, very bad" on the old body; looked at one by one on the new one and replaced where they do not hold.
+- [ ] N6 Water (bug, his build): swimming and diving do not work; in the water he is stuck and can hardly move. Find the cause first.
+- [ ] N7 Stars and police switched off for now (the code stays).
+- [ ] N8 The face and hair (MF): see the open point of decision 0008.
+- [ ] N9 The woman's base body (`Sports_Female_01`) and the other people onto library bodies.
+- [ ] N10 A weapon wheel (owner, 2026-12-29 23:37): a key (he suggests Q) opens a wheel from which the weapon is picked. Today only the urumi; a country gun with its cartridges is to come (he said a word heard as "Totakodal": ask him for the spelling before it is written anywhere). First study how the wheel is laid out and behaves in GTA 5, GTA 6 and other big games (slots by kind, time slowing while it is open, ammunition shown, stick or mouse to choose), then design ours.
+
 ## The people's body (owner, 2026-12-29; decision 0007)
 
 - [ ] B1 The man rebuilt on the same generator: skin with photographed detail and relief, head on its own sheet, real proportions, hands at rest, natural standing pose. Shown only when it beats the Rocketbox man in the same picture.

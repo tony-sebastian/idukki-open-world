@@ -261,6 +261,7 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 - Owner's direction recorded in `docs/decisions/0002-direction-from-owner.md`.
 
 ### Changed
+- GitHub builds the game first and uploads it at once; the tests then run on the same world, without building it again, and a failed test no longer holds the game back (owner, 2026-12-29).
 - Unity 6.7 LTS (6000.7.1f1), and from now on always the latest stable one. A warning in our own code stops the build; six packages nothing used are gone; GitHub's steps run on their current versions.
 - The game is smaller: 4.1 GB became 2.5 GB when the world was no longer stored a second time in glued copies; on top of it directions and colours of all roads, walls and houses take 8 bits instead of 32, and the painted ground is packed.
 - The game is stored once, not twice: static batching, which kept a second, glued copy of every road, house and shop (4.07 of 7.8 GB before packing), is off. The picture is the same.

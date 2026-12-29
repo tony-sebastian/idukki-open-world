@@ -164,8 +164,8 @@ main scene. Use `ImportNear` (nine squares, under 2 minutes) while working and `
 otherwise and Unity aborts at start with "Failed to initialise UDS client". `build.yml` runs it with `--shm-size=4g`. Any other
 container this project's Unity runs in needs the same.
 
-## Tests (a failed test means no build)
-Four kinds, all run by GitHub between the world import and the build; one failure and no game is built.
+## Tests (a failed test turns the run red; it no longer holds the game back)
+Four kinds, all run by GitHub after the game has been built and uploaded, on the same world (owner, 2026-12-29: the game is to be had as soon as it is built; a failed test is fixed in the next push, before anything else).
 - Code tests (`Tests/Editor`): arithmetic with no scene: terrain carving, the jeep's figures, key bindings, the generated
   sound, bird calls (length, level, pitch where the recipe says), map projection, damage, picture statistics, and the character (animated skin stays on its skeleton and in its
   culling box).
@@ -421,7 +421,7 @@ Look at junctions after any change to roads: `Idukki > Build > Capture Junctions
 - Build detailed from the start: do not ship a crude version of a feature and call it done.
 
 - Decision 0004: game UI is UI Toolkit; settings apply and save at once; vehicle sound is generated in code (replaced for the jeep by recordings: decision 0006).
-- Decision 0003: a failed test stops the GitHub build; steering wheels are on the right; town names are spelled as in
+- Decision 0003: a failed test stopped the GitHub build (changed by the owner on 2026-12-29: the game is uploaded first, the tests follow and turn the run red); steering wheels are on the right; town names are spelled as in
   `docs/decisions/0003-tests-steering-places.md` (the owner dictates by voice, so never trust a transcript's spelling).
 
 ## Open decisions (ask the owner, then record the answer in `docs/decisions/`)

@@ -1,7 +1,7 @@
 #!/bin/bash
-# Runs inside the unityci/editor image on GitHub (see .github/workflows/build.yml), on two machines at once:
-#   PART=tests   makes sure of the world and runs the automated tests
-#   PART=game    makes sure of the world and builds the Windows game (the workflow publishes it only if the tests pass)
+# Runs inside the unityci/editor image on GitHub (see .github/workflows/build.yml), in two jobs, one after the other:
+#   PART=game    makes sure of the world and builds the Windows game, which the workflow uploads at once
+#   PART=tests   takes that same world and runs the automated tests on it
 # "Makes sure of the world": WorldImporter.ImportIfChanged uses the world from the last build if nothing it depends on has changed, and builds it anew otherwise.
 # Signs in to Unity's licensing service for a Personal seat, reports progress once a minute and always gives the seat back.
 # Needs UNITY_EMAIL and UNITY_PASSWORD in the environment. IDUKKI_REBUILD=1 builds the world anew whatever the check says.
