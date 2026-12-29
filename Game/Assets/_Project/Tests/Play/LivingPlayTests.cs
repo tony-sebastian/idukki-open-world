@@ -47,6 +47,44 @@ namespace Idukki.Tests.Play
             Assert.IsNotNull(down, "birds on the ground"); Transform bird = down.parent; yield return ShowMe("birds_settled", bird.position + new Vector3(2.2f, 0.9f, 1.4f), bird.position); int before = birds.TakenOff; Vector3 at = bird.position; walker.Teleport(at + new Vector3(4f, 1.5f, 0f), 0f); yield return Seconds(2f); Assert.Greater(birds.TakenOff, before, "they fly off"); if (bird) Assert.Greater(bird.position.y, at.y + 1f, "and up"); 
         }
 
+        [UnityTest]
+        public IEnumerator HisKeysTakeHisShirtAndMunduOffAndPutThemOn()
+        {
+            yield return OnFoot();
+            yield return Settled();
+            var walker = _player.GetComponent<PlayerWalker>();
+
+            // Clothes are changed standing or at a walk: he has to be standing quietly, where he got down from the jeep.
+            int quiet = 0;
+            for (int i = 0; i < 10 * FramesPerSecond && quiet < FramesPerSecond; i++)
+            {
+                quiet = walker.Grounded && walker.Now == Doing.Walking ? quiet + 1 : 0;
+                yield return Frame();
+            }
+
+            Assert.AreEqual(FramesPerSecond, quiet, "he stands quietly; he is " + walker.Now);
+            Idukki.People.Mundu worn = Object.FindAnyObjectByType<PlayerBody>().GetComponent<Idukki.People.Mundu>();
+            Assert.IsNotNull(worn, "the player's own clothes");
+            worn.Have(true, true);
+            worn.Wear(false);
+
+            yield return Tap(Key.H);
+            Assert.IsFalse(worn.HasShirt, "H takes the shirt off; he is " + walker.Now);
+            yield return Tap(Key.J);
+            Assert.IsFalse(worn.HasMundu, "J takes the mundu off; he is " + walker.Now);
+
+            yield return Tap(Key.H);
+            Assert.IsTrue(worn.HasShirt, "H puts the shirt on again; he is " + walker.Now);
+            yield return Tap(Key.J);
+            Assert.IsTrue(worn.HasMundu, "J puts the mundu on again; he is " + walker.Now);
+            Assert.IsFalse(worn.Folded, "let down, as he goes about");
+
+            yield return Tap(Key.G);
+            Assert.IsTrue(worn.Folded, "G folds it up; he is " + walker.Now);
+            yield return Tap(Key.G);
+            Assert.IsFalse(worn.Folded, "and lets it down");
+        }
+
         [UnityTest, Timeout(600000)] public IEnumerator HeBuysClothesAndWearsThem()
         {
             yield return OnFoot(); yield return Settled(); Shop shop = Shop.All.Where(s => s.Trade == "Textiles").OrderBy(s => (s.transform.position - _startPosition).sqrMagnitude).FirstOrDefault(); if (!shop) Assert.Ignore("no textile shop in the squares round the start"); var walker = _player.GetComponent<PlayerWalker>(); var life = _player.GetComponent<HomeLife>(); var clothes = _player.GetComponent<Wardrobe>(); int had = SaveGame.Current.Money;

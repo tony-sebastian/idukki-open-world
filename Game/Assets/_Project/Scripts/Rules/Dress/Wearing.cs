@@ -50,17 +50,34 @@ namespace Idukki.Rules.Dress
         /// One moment of his day. Nobody runs in a mundu at the ankle: as soon as he does more than walk it is folded. His own key folds
         /// it and lets it down, only while he walks or stands.
         /// </summary>
-        public void Step(bool walkingOrStanding, bool running, bool keyPressed)
+        public void Step(bool walkingOrStanding, bool running, bool foldKey)
         {
-            if (!HasMundu) return;
+            Step(walkingOrStanding, running, new DressKeys(foldKey, false, false));
+        }
+
+        /// <summary>
+        /// The same moment with all his keys: one folds the mundu, one takes the shirt off or puts it on, one the mundu. Clothes are
+        /// changed standing or at a walk, never at a run or in the air. A mundu put on again is let down.
+        /// </summary>
+        public void Step(bool walkingOrStanding, bool running, DressKeys keys)
+        {
             bool doingMore = running || !walkingOrStanding;
+            if (!doingMore && keys.Shirt) HasShirt = !HasShirt;
+            if (!doingMore && keys.Mundu) PutOnOrTakeOffTheMundu();
+            if (!HasMundu) return;
             if (doingMore)
             {
                 Folded = true;
                 return;
             }
 
-            if (keyPressed) Folded = !Folded;
+            if (keys.Fold && !keys.Mundu) Folded = !Folded;
+        }
+
+        void PutOnOrTakeOffTheMundu()
+        {
+            HasMundu = !HasMundu;
+            Folded = false;
         }
     }
 }

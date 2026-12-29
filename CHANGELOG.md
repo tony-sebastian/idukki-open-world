@@ -6,6 +6,9 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 ## [Unreleased]
 
 ### Added
+- **Shirt and mundu come off and go on by key** (backlog N4a, the owner: "shirt removable, body seen; mundu removable, boxer and
+  full legs seen"): on foot H is the shirt, J the mundu, G still folds it. Written as a rule first (`Rules/Dress`), so the keys only
+  work standing or at a walk and a mundu put on again is let down. Both keys are in the settings and can be changed.
 - **Rules and glue** (decision 0009, the owner's major rule): a new assembly `Idukki.Rules` that cannot see the engine holds what
   the game decides; components pass numbers in and apply what comes back. First system moved: a person in water
   (`Rules/Water`: `Wading`, `Lungs`, `Swimming`), with 15 code tests that need no engine; `PlayerWalker`'s water part is glue now and

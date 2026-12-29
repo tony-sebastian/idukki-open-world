@@ -104,6 +104,50 @@ namespace Idukki.Tests
         }
 
         [Test]
+        public void HisKeysTakeTheShirtAndTheMunduOffAndPutThemOn()
+        {
+            var wearing = new Wearing(true, true, false);
+            wearing.Step(true, false, new DressKeys(false, true, false));
+            Assert.IsFalse(wearing.HasShirt, "shirt off");
+            Assert.IsTrue(wearing.Shown.Chest, "his chest is seen");
+
+            wearing.Step(true, false, new DressKeys(false, false, true));
+            Assert.IsFalse(wearing.HasMundu, "mundu off");
+            Assert.IsTrue(wearing.Shown.Hips, "the boxer");
+            Assert.IsTrue(wearing.Shown.Legs, "and the whole leg are seen");
+
+            wearing.Step(true, false, new DressKeys(false, true, true));
+            Assert.IsTrue(wearing.HasShirt);
+            Assert.IsTrue(wearing.HasMundu, "both on again");
+        }
+
+        [Test]
+        public void ClothesAreChangedStandingOrAtAWalkNeverAtARunOrInTheAir()
+        {
+            var wearing = new Wearing(true, true, false);
+            wearing.Step(true, true, new DressKeys(false, true, true));
+            Assert.IsTrue(wearing.HasShirt, "not at a run");
+            Assert.IsTrue(wearing.HasMundu);
+
+            wearing.Step(false, false, new DressKeys(false, true, true));
+            Assert.IsTrue(wearing.HasShirt, "not in the air");
+            Assert.IsTrue(wearing.HasMundu);
+        }
+
+        [Test]
+        public void AMunduPutOnAgainIsLetDown()
+        {
+            var wearing = new Wearing(true, true, true);
+            wearing.Step(true, false, new DressKeys(false, false, true));
+            Assert.IsFalse(wearing.HasMundu);
+
+            wearing.Step(true, false, new DressKeys(false, false, true));
+            Assert.IsTrue(wearing.HasMundu);
+            Assert.IsFalse(wearing.Folded, "he puts it on the way he goes about");
+            Assert.IsTrue(wearing.Shown.MunduDown);
+        }
+
+        [Test]
         public void WithNoMunduOnNothingIsFolded()
         {
             var wearing = new Wearing(false, true, false);

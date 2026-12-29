@@ -71,6 +71,11 @@ namespace Idukki.People
             Show();
         }
 
+        static DressKeys Keys(GameControls controls)
+        {
+            return new DressKeys(controls.Mundu.WasPressedThisFrame(), controls.Shirt.WasPressedThisFrame(), controls.MunduOff.WasPressedThisFrame());
+        }
+
         void Show()
         {
             Shown shown = Dressed.Shown;
@@ -96,11 +101,14 @@ namespace Idukki.People
         void Update()
         {
             if (!_walker) return;
-            bool was = Dressed.Folded;
             GameControls controls = GameControls.Instance;
-            bool key = controls != null && controls.Mundu.WasPressedThisFrame();
-            Dressed.Step(_walker.Now == Doing.Walking, _walker.Running, key);
-            if (Dressed.Folded != was) Show();
+            DressKeys keys = controls == null ? default : Keys(controls);
+            Wearing dressed = Dressed;
+            bool folded = dressed.Folded;
+            bool mundu = dressed.HasMundu;
+            bool shirt = dressed.HasShirt;
+            dressed.Step(_walker.Now == Doing.Walking, _walker.Running, keys);
+            if (dressed.Folded != folded || dressed.HasMundu != mundu || dressed.HasShirt != shirt) Show();
         }
     }
 }
