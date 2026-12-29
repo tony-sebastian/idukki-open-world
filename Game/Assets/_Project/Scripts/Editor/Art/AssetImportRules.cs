@@ -10,7 +10,7 @@ namespace Idukki.Editor.Art
         const string Root = "Assets/_Project/";
 
         /// <summary>Raise this with every change to a rule. Unity keeps earlier import results, here and on the build server, until it changes.</summary>
-        public override uint GetVersion() => 7;
+        public override uint GetVersion() => 8;
 
         void OnPreprocessTexture()
         {
@@ -34,7 +34,8 @@ namespace Idukki.Editor.Art
             if (n == "T_Shop_Things_Albedo" && ti.maxTextureSize != 4096) { ti.maxTextureSize = 4096; ti.anisoLevel = 4; changed = true; }          // everything in every shop is on this one picture
             if (n.StartsWith("T_Sign_") && ti.anisoLevel != 8) { ti.anisoLevel = 8; ti.wrapMode = TextureWrapMode.Clamp; changed = true; }          // read from the road, at a slant
             if (n.StartsWith("HDR_") && ti.maxTextureSize != 4096) { ti.maxTextureSize = 4096; ti.wrapModeU = TextureWrapMode.Repeat; ti.wrapModeV = TextureWrapMode.Clamp; changed = true; }
-            bool foliage = (path.Contains("/Vegetation/") && n.EndsWith("_Albedo")) || n.EndsWith("_Billboard");
+            if (n.EndsWith("_Far_Facing") && (ti.sRGBTexture || ti.wrapMode != TextureWrapMode.Clamp)) { ti.sRGBTexture = false; ti.alphaIsTransparency = false; ti.wrapMode = TextureWrapMode.Clamp; ti.textureCompression = TextureImporterCompression.CompressedHQ; changed = true; }          // which way each leaf faces, and how deep it lies
+            bool foliage = (path.Contains("/Vegetation/") && n.EndsWith("_Albedo")) || n.EndsWith("_Far_Colour");
             if (foliage && !ti.mipMapsPreserveCoverage)
             {
                 ti.alphaIsTransparency = true; ti.mipMapsPreserveCoverage = true; ti.alphaTestReferenceValue = 0.35f; ti.wrapMode = TextureWrapMode.Clamp; changed = true;

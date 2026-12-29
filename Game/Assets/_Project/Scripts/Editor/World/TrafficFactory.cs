@@ -20,6 +20,7 @@ namespace Idukki.Editor.World
             var jeep = AssetDatabase.LoadAssetAtPath<GameObject>(gen + "/Vehicles/PF_Vehicle_Jeep_A.prefab"); var auto = AssetDatabase.LoadAssetAtPath<GameObject>(gen + "/Vehicles/PF_Vehicle_Auto_A.prefab"); var made = new List<GameObject>();
             // (vehicle, who drives, cruising speed, paint or null for its own)
             GameObject red = BusFactory.Create(gen, "Red", new Color(0.42f, 0.03f, 0.05f), new Color(0.90f, 0.84f, 0.66f), new Color(0.92f, 0.58f, 0.08f), "Kattappana"), blue = BusFactory.Create(gen, "Blue", new Color(0.05f, 0.20f, 0.42f), new Color(0.92f, 0.92f, 0.90f), new Color(0.93f, 0.76f, 0.10f), "Nedumkandam"), white = BusFactory.Create(gen, "White", new Color(0.86f, 0.85f, 0.80f), new Color(0.06f, 0.32f, 0.20f), new Color(0.80f, 0.16f, 0.08f), "Adimali");
+            int plate = 1;
             foreach ((string name, GameObject vehicle, string who, float kmh, Color? paint) in new[]
             {
                 ("Auto_1", auto, "D", 31f, (Color?)null), ("Jeep_Green", jeep, "B", 38f, new Color(0.10f, 0.25f, 0.16f)), ("Auto_2", auto, "A", 28f, null), ("Bus_Red", red, "Man_Mundu", 30f, null), ("Jeep_Maroon", jeep, "C", 34f, new Color(0.36f, 0.05f, 0.06f)),
@@ -27,6 +28,7 @@ namespace Idukki.Editor.World
             })
             {
                 var car = (GameObject)PrefabUtility.InstantiatePrefab(vehicle); car.name = "PF_Traffic_" + name; bool isJeep = vehicle == jeep, isBus = name.StartsWith("Bus");
+                if (isJeep) { plate++; foreach (MeshRenderer part in car.GetComponentsInChildren<MeshRenderer>()) if (part.name.StartsWith("Plate")) part.sharedMaterial = VehicleFactory.PlateNumber(plate); }          // 1 is the player's own
                 if (paint.HasValue)
                     foreach (MeshRenderer part in car.GetComponentsInChildren<MeshRenderer>())
                     {
@@ -37,7 +39,7 @@ namespace Idukki.Editor.World
                 var person = AssetDatabase.LoadAssetAtPath<GameObject>($"{gen}/Characters/PF_Person_{who}.prefab"); var driver = (GameObject)Object.Instantiate(person); driver.name = "Driver";
                 foreach (System.Type extra in new[] { typeof(Person), typeof(FootPlacement), typeof(CapsuleCollider), typeof(Rigidbody) }) { Component c = driver.GetComponent(extra); if (c) Object.DestroyImmediate(c); }
                 driver.transform.SetParent(car.transform, false); driver.AddComponent<SeatedDriver>(); driver.GetComponent<Animator>().cullingMode = AnimatorCullingMode.CullCompletely;
-                car.GetComponent<VehicleInput>().enabled = false; car.AddComponent<TrafficDriver>().Configure(driver, person, kmh, isBus ? 4.35f : isJeep ? 1.85f : 1.35f, isBus ? 1.22f : isJeep ? 0.83f : 0.65f); if (isBus) { car.GetComponent<TrafficDriver>().MakeBus(); BusFactory.Fill(car.transform, gen, 6, name.Length); }
+                car.GetComponent<VehicleInput>().enabled = false; car.AddComponent<TrafficDriver>().Configure(driver, person, kmh, isBus ? 4.35f : isJeep ? 1.95f : 1.35f, isBus ? 1.22f : isJeep ? 0.86f : 0.65f); if (isBus) { car.GetComponent<TrafficDriver>().MakeBus(); BusFactory.Fill(car.transform, gen, 6, name.Length); }
                 if (name == "Police") Beacon(car.transform, gen); GameObject saved = PrefabUtility.SaveAsPrefabAsset(car, $"{gen}/Traffic/{car.name}.prefab"); Object.DestroyImmediate(car);
                 if (name != "Police") made.Add(saved); else new GameObject("Law").AddComponent<Law>().Configure(saved, new[] { "Man_Police", "Woman_Police" }.Select(k => AssetDatabase.LoadAssetAtPath<GameObject>($"{gen}/Characters/PF_Person_{k}.prefab")).ToArray());
             }

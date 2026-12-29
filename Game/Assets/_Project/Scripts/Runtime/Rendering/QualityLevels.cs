@@ -112,7 +112,7 @@ namespace Idukki.Rendering
             {
                 urp.shadowDistance = s.ShadowDistance; urp.shadowCascadeCount = s.ShadowCascades; urp.renderScale = s.RenderScale;
             }
-            QualitySettings.lodBias = s.LodBias; Shader.SetGlobalFloat("_GrassReach", s.DetailDistance);          // grass grows smaller towards the end of its range
+            QualitySettings.lodBias = s.LodBias; Shader.SetGlobalFloat("_GrassReach", s.DetailDistance); Shader.SetGlobalFloat("_IdukkiFarViews", Current == Level.ExtraLow ? 1f : 3f);          // grass grows smaller towards the end of its range
             ToTerrains();
             Camera cam = Camera.main;
             if (cam && cam.TryGetComponent(out UniversalAdditionalCameraData data)) { data.antialiasing = s.Antialiasing; data.SetRenderer(s.Renderer); }

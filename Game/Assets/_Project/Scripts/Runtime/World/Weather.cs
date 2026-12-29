@@ -37,6 +37,8 @@ namespace Idukki.World
         /// <summary>How dark the cloud is, 0 to 1.</summary>
         public float Darkness => _now.Dark;
         public float Wet { get; private set; }
+        /// <summary>How hard it blows: 1 on a breezy day, still in thick mist, twice as much in a downpour (Art/Shaders/IdukkiWind.hlsl).</summary>
+        public float Wind => Mathf.Clamp(0.85f + 0.25f * _now.Dark + 0.9f * _now.Rain * _now.Rain - 0.07f * (_now.Mist - 3f) * (_now.Rain > 0.1f ? 0f : 1f) * (_now.Mist > 3f ? 1f : 0f), 0.3f, 2.1f);
         /// <summary>Whether the listener is under a roof or in a vehicle.</summary>
         public bool Sheltered { get; private set; }
         /// <summary>Kept as it is until changed again: for checking, and for the story.</summary>
@@ -45,7 +47,7 @@ namespace Idukki.World
         State _now, _from; float _over = 1f, _until, _drift, _fell, _flash, _thunderAt = -1f, _nextLightning, _shelterLook, _roofIn, _gust; Mesh _mesh; Light _sun; UnityEngine.Random.State _dice; AudioSource[] _sounds;
         float _sunFull, _shadow, _haze; Color _hazeColour, _sky, _horizon, _ground, _sunColour; bool _knows; (float smooth, Color colour)[] _dry; Bounds _shelter; Matrix4x4 _shelterFrame = Matrix4x4.identity; Vector3 _shelterSize; static readonly RaycastHit[] Up = new RaycastHit[12];
 
-        static readonly int SkyWeather = Shader.PropertyToID("_SkyWeather"), Fall = Shader.PropertyToID("_RainFall"), How = Shader.PropertyToID("_RainHow"), Shelter = Shader.PropertyToID("_RainShelter"), ShelterSize = Shader.PropertyToID("_RainShelterSize"), WetId = Shader.PropertyToID("_IdukkiWet"), Smooth = Shader.PropertyToID("_Smoothness"), Base = Shader.PropertyToID("_BaseColor");
+        static readonly int SkyWeather = Shader.PropertyToID("_SkyWeather"), Fall = Shader.PropertyToID("_RainFall"), How = Shader.PropertyToID("_RainHow"), Shelter = Shader.PropertyToID("_RainShelter"), ShelterSize = Shader.PropertyToID("_RainShelterSize"), WetId = Shader.PropertyToID("_IdukkiWet"), WindId = Shader.PropertyToID("_IdukkiWind"), Smooth = Shader.PropertyToID("_Smoothness"), Base = Shader.PropertyToID("_BaseColor");
 
         public void Configure(Material rain, Material[] roads, AudioMixerGroup group, AudioClip light, AudioClip heavy, AudioClip roof) { _rain = rain; _roads = roads; _group = group; _light = light; _heavy = heavy; _roof = roof; }
 
@@ -98,7 +100,7 @@ namespace Idukki.World
             Color Dull(Color c, float keep) { float y = c.r * 0.2126f + c.g * 0.7152f + c.b * 0.0722f; return Color.Lerp(c, new Color(0.95f, 1f, 1.05f) * y * keep, grey) * Mathf.Lerp(1f, 0.55f, w.Dark) + Color.white * (flicker * 0.35f); }
             if (dt <= 0f || Time.frameCount % 4 == 0 || flicker > 0f) { RenderSettings.ambientSkyColor = Dull(l.Sky, 1.15f); RenderSettings.ambientEquatorColor = Dull(l.Horizon, 1.1f); RenderSettings.ambientGroundColor = Dull(l.Ground, 0.9f); RenderSettings.reflectionIntensity = Mathf.Lerp(1f, 0.55f, Mathf.Max(grey * 0.6f, w.Dark)); }
             RenderSettings.fogDensity = _haze * (l.Thick + w.Mist); RenderSettings.fogColor = Color.Lerp(l.Haze, new Color(0.70f, 0.74f, 0.76f) * (Mathf.Lerp(1f, 0.42f, w.Dark) * Mathf.Max(0.018f, l.Level)), grey) + new Color(0.75f, 0.8f, 1f) * (flicker * 0.15f);
-            Shader.SetGlobalFloat(WetId, Wet); Hold = 1f - 0.20f * Wet; if (_dry != null) for (int i = 0; i < _roads.Length; i++) if (_roads[i]) { _roads[i].SetFloat(Smooth, _dry[i].smooth * Mathf.Lerp(1f, 1.55f, Wet)); _roads[i].SetColor(Base, _dry[i].colour * new Color(Mathf.Lerp(1f, 0.42f, Wet), Mathf.Lerp(1f, 0.42f, Wet), Mathf.Lerp(1f, 0.44f, Wet), 1f)); }
+            Shader.SetGlobalFloat(WindId, Wind); Shader.SetGlobalFloat(WetId, Wet); Hold = 1f - 0.20f * Wet; if (_dry != null) for (int i = 0; i < _roads.Length; i++) if (_roads[i]) { _roads[i].SetFloat(Smooth, _dry[i].smooth * Mathf.Lerp(1f, 1.55f, Wet)); _roads[i].SetColor(Base, _dry[i].colour * new Color(Mathf.Lerp(1f, 0.42f, Wet), Mathf.Lerp(1f, 0.42f, Wet), Mathf.Lerp(1f, 0.44f, Wet), 1f)); }
         }
 
         void LateUpdate()

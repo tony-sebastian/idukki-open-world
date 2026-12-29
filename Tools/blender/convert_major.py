@@ -12,11 +12,11 @@ from mathutils import Matrix, Vector
 OUT = sys.argv[sys.argv.index("--") + 1]; FRONT, REAR, HUB, RADIUS = -3.045, 2.615, .85, .85; SCALE = 2.311 / (REAR - FRONT); LIFT = .36 - HUB * SCALE          # the game's axle height is 0.36 m
 PLACE = Matrix.Translation((0, 0, LIFT)) @ Matrix.Rotation(math.pi, 4, "Z") @ Matrix.Scale(SCALE, 4) @ Matrix.Translation((0, -(FRONT + REAR) / 2, 0))
 SLOTS = {"Car_paint": "Paint", "Metal": "Dark", "Metal _Bump": "Dark", "Metal Grey semi": "Dark", "Diffuse Black Body": "Dark", "Glossy Plastic": "Dark", "Plastic": "Dark", "Chrome": "Metal", "Mirror": "Metal", "Fabric": "Seat", "Glass": "Glass",
-         "Glass Back Light White": "Lights", "Glass Back Light": "RedLight", "Glass Back Light Orange": "Amber", "Rubber": "Rubber", "Tire Shader": "Rubber", "License Plate": "Plate"}
-NEVER = re.compile(r"Backdrop|EMPTY|CAR_FUEL BOOLEAN|Light_Back_BOOLEAN|Speedometer$|Gulfbox_BOOLEAN$|^Rim|^Wheel Carrier|^Wheel_|^Tyres|Mirror\.001|Rear View mirror$|Rear View mirror\.001|Dial_(Fuel|Temp|Volt|speedo)|Dihal|Meter_Glass|^Steering Wheel|^Steering_steering_horn|Nut's|u bolt Nut")
-WHEEL = {"Wheel_Tyres Low Poly.002": 2600, "Wheel_rim.002": 1700, "Wheel_Lock_Nut.002": 420}; HAND = {"Steering Wheel": 900, "Steering_steering_horn": 360, "Steering_steering_horn.001": 120}
+         "Glass Back Light White": "Lights", "Glass Back Light": "RedLight", "Glass Back Light Orange": "Amber", "Rubber": "Rubber", "Tire Shader": "Rubber", "License Plate": "Plate", "License Plate Front": "Plate"}
+NEVER = re.compile(r"Backdrop|EMPTY|CAR_FUEL BOOLEAN|Light_Back_BOOLEAN|Speedometer$|Gulfbox_BOOLEAN$|^Rim|^Wheel Carrier|^Wheel_|^Tyres|Mirror\.001|Rear View mirror$|Rear View mirror\.001|Dial_|Dihal|Meter_Glass|^Steering Wheel|^Steering_steering_horn|Nut's|u bolt Nut|^Plane|Small Monitor")
+WHEEL = {"Wheel_Tyres Low Poly.002": 2600, "Wheel_rim.002": 1700, "Wheel_Lock_Nut.002": 420}; HAND = {"Steering Wheel": 2400, "Steering_steering_horn": 360, "Steering_steering_horn.001": 120}
 MOST = {"Front-Back Fender": 700, "Seat_Front": 700, "Seat_Back_Pass": 1000, "Dashboard_Gauge's": 700, "Dashboard_Gauge-Meter": 500, "Car_Mirror": 420, "Glass_Windshield": 900, "Car_footstep_Side": 900, "Front Gill": 3100, "Car_Body Panel": 2900, "Engine_Exhaust": 420, "leaf Spring": 700,
-        "Headlight": 1500, "Car_Clutch": 220, "Gearbox_shifter": 420, "Car_Back Hood": 1500, "wishbone": 420, "U bolt": 200, "footStep_Rear": 420, "Windshield_Glass": 160, "Cooling Fan": 300, "steering _box": 420, "Brake Light": 420, "bonnet-Locker": 420, "Stop Button": 60}
+        "Headlight": 1500, "Car_Clutch": 220, "Gearbox_shifter": 420, "Car_Back Hood": 1500, "wishbone": 420, "U bolt": 200, "footStep_Rear": 420, "Windshield_Glass": 160, "Cooling Fan": 300, "steering _box": 420, "Brake Light": 420, "bonnet-Locker": 420, "Stop Button": 312}
 MATERIALS = {}
 def slot(name): return MATERIALS.setdefault(name, bpy.data.materials.new("G_" + name))
 def named(source, part):
@@ -65,8 +65,10 @@ scene = bpy.context.scene
 for n, by in (("Car_Accerator", -.77), ("Car_Clutch", .77)): scene.objects[n].matrix_world = Matrix.Translation((by, 0, 0)) @ scene.objects[n].matrix_world          # the file has them the wrong way round: clutch left, accelerator right
 for o in scene.objects:
     for m in o.modifiers:
-        if m.type == "SUBSURF": m.levels = m.render_levels = min(m.levels, 1) if o.name not in ("Glass_Windshield", "Car_Back Hood") else m.levels
+        if m.type == "SUBSURF": m.levels = m.render_levels = min(m.levels, 1) if o.name not in ("Glass_Windshield", "Car_Back Hood", "Steering Wheel") else m.levels
         if m.type == "NODES": m.show_viewport = False
+        if m.type == "SCREW" and o.name == "Steering Wheel": m.steps = m.render_steps = 44          # round for the eye that sits behind it
+        if m.type == "MIRROR" and o.name == "License Plate Back": m.show_viewport = False          # one number plate behind, not two
 limit = lambda n: next((v for k, v in MOST.items() if k in n), 400)
 body = [o for o in scene.objects if o.type in ("MESH", "CURVE") and not NEVER.search(o.name)]
 hidden = re.compile(r"engine|Cooling|Clutch|Accer|Brake$|leaf|wishbone|bolt|Joint|Exhaust|Gulfbox|Dashboard_Gauge|Dashb|shifter|Support_bar|Storage|Monitor|Stop Button|Wiper|bonnet-Locker|Hinge|hinge|Lock Handle|indicator_bar|fitting|Plane|Roller")

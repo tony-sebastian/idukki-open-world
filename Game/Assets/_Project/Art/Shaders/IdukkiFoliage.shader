@@ -15,13 +15,15 @@ Shader "Idukki/Foliage"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
         #include "IdukkiLamps.hlsl"
+        #include "IdukkiWind.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/LODCrossFade.hlsl"
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
         CBUFFER_START(UnityPerMaterial) float4 _BaseMap_ST; half4 _BaseColor; half _Cutoff, _Wind, _Through; CBUFFER_END
         struct Attributes { float4 position : POSITION; float3 normal : NORMAL; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
         struct Varyings { float4 clip : SV_POSITION; float2 uv : TEXCOORD0; float3 world : TEXCOORD1; half3 normal : TEXCOORD2; half4 lightFog : TEXCOORD3; UNITY_VERTEX_INPUT_INSTANCE_ID UNITY_VERTEX_OUTPUT_STEREO };
         // The whole tree leans and comes back, more the higher; the sprays flutter each in its own time.
-        float3 Blown(float3 p, float3 local) { float2 root = float2(UNITY_MATRIX_M._m03, UNITY_MATRIX_M._m23); float t = _Time.y, high = saturate(local.y * 0.06) * _Wind, sway = sin(t * 0.9 + dot(root, float2(0.07, 0.05))) * 0.6 + sin(t * 1.7 + root.x * 0.13) * 0.25 + 0.35; float flutter = sin(t * 3.4 + dot(p, float3(1.3, 0.9, 1.7))) * 0.035 * _Wind * saturate(length(local.xz)); return p + float3(sway * 0.16 * high * high * 4 + flutter, flutter * 0.6, sway * 0.09 * high * high * 4 - flutter); }
+        float3 Blown(float3 p, float3 local) { float2 root = float2(UNITY_MATRIX_M._m03, UNITY_MATRIX_M._m23); float t = _Time.y, high = saturate(local.y * 0.06) * _Wind, crown = high * high * 4; float3 wind = WindAt(root);          // the whole tree leans with the gusts, slowly rocking back; its leaves tremble as much as it blows where they are
+            float rock = 1 + 0.35 * sin(t * 1.3 + WindDice(root) * 6.28), flutter = sin(t * 5.2 + dot(p, float3(1.3, 0.9, 1.7))) * 0.030 * _Wind * WindAt(p.xz).z * saturate(length(local.xz)); return p + float3(wind.x * 0.20 * crown * rock + flutter, flutter * 0.6, wind.y * 0.20 * crown * rock - flutter); }
         // From one level of detail to the next both are drawn for a while, each in the points the other leaves out.
         #if defined(LOD_FADE_CROSSFADE)
         #define FADE(i) UNITY_SETUP_INSTANCE_ID(i); LODFadeCrossFade(i.clip);

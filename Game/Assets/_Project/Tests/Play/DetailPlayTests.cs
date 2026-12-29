@@ -34,6 +34,16 @@ namespace Idukki.Tests.Play
             me.Teleport(walker.transform.position + walker.transform.right * 8f + Vector3.up * 0.5f, 0f); yield return Seconds(0.5f); Assert.IsTrue(walker.GetComponent<Animator>().enabled, "near by he moves every frame");
         }
 
+        /// <summary>Not a test but a film, for the eye: grass and trees in the wind, 4 seconds in a breeze and 4 in a downpour, as pictures in Builds/Previews/wind. Runs only when it is asked for by name.</summary>
+        [UnityTest, Explicit, Timeout(900000)] public IEnumerator FilmOfTheWind()
+        {
+            yield return OnFoot(); System.IO.Directory.CreateDirectory("Builds/Previews/wind"); var eye = new GameObject("Eye").AddComponent<Camera>(); eye.enabled = false; eye.farClipPlane = 1500f; eye.fieldOfView = 48f; var target = new RenderTexture(854, 480, 24); eye.targetTexture = target; var shot = new Texture2D(854, 480, TextureFormat.RGB24, false);
+            Vector3 stand = _startPosition + _startRotation * new Vector3(5.5f, 1.5f, 2f), look = _startPosition + _startRotation * new Vector3(11f, 0.9f, 14f); if (Physics.Raycast(stand + Vector3.up * 30f, Vector3.down, out RaycastHit hit, 60f)) stand.y = hit.point.y + 1.5f; eye.transform.position = stand; eye.transform.LookAt(look);
+            foreach ((string name, float wind) in new[] { ("breeze", 1f), ("storm", 1.9f) })
+                for (int i = 0; i < 60; i++) { for (int k = 0; k < Mathf.Max(1, FramesPerSecond / 15); k++) yield return Frame(); Shader.SetGlobalFloat("_IdukkiWind", wind); eye.Render(); RenderTexture.active = target; shot.ReadPixels(new Rect(0, 0, 854, 480), 0, 0); RenderTexture.active = null; System.IO.File.WriteAllBytes($"Builds/Previews/wind/{name}_{i:00}.jpg", shot.EncodeToJPG(88)); }
+            eye.targetTexture = null; Object.Destroy(eye.gameObject); target.Release(); Object.Destroy(shot);
+        }
+
         static RectInt _outlineNear, _outlineFar;
 
         // The largest change from one picture to the next, 0 to 1, while all levels pass by: the eye stands still and only the bias is let down in small steps, so nothing else changes in the picture.

@@ -6,58 +6,11 @@ using UnityEngine;
 
 namespace Idukki.Editor.World
 {
-    /// <summary>Assembles the drivable jeep prefab from the Blender-built body and wheel meshes (Tools/blender/make_jeep.py).</summary>
+    /// <summary>Assembles the drivable jeep prefab from the Mahindra Major model (Tools/blender/convert_major.py).</summary>
     public static class VehicleFactory
     {
         const string Dir = "Assets/_Project/Art/Vehicles/Jeep/";
-        const float AxleHeight = 0.36f, HalfTrack = 0.66f, HalfWheelbase = 1.05f, RideHeight = 0.57f;   // model metres; RideHeight = body origin above ground at rest
-
-        /// <summary>A steering wheel in the XY plane facing -Z (towards the driver): round rim, hub, three spokes (left, right, down).</summary>
-        static Mesh SteeringWheelMesh(float radius, float tube)
-        {
-            var v = new List<Vector3>(); var n = new List<Vector3>(); var tri = new List<int>();
-            const int around = 40, across = 10;
-            for (int i = 0; i <= around; i++)
-                for (int j = 0; j <= across; j++)
-                {
-                    float a = i * Mathf.PI * 2f / around, b = j * Mathf.PI * 2f / across; var ring = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f);
-                    Vector3 normal = ring * Mathf.Cos(b) + Vector3.forward * Mathf.Sin(b); v.Add(ring * radius + normal * tube); n.Add(normal);
-                }
-            for (int i = 0; i < around; i++)
-                for (int j = 0; j < across; j++)
-                {
-                    int p = i * (across + 1) + j, q = p + across + 1; tri.Add(p); tri.Add(q); tri.Add(p + 1); tri.Add(p + 1); tri.Add(q); tri.Add(q + 1);
-                }
-            void Slab(Vector3 centre, Vector3 size, float rollDegrees)       // a flat-shaded box, turned about Z
-            {
-                Quaternion r = Quaternion.Euler(0f, 0f, rollDegrees); Vector3 h = size * 0.5f;
-                Vector3[] dirs = { Vector3.right, Vector3.left, Vector3.up, Vector3.down, Vector3.forward, Vector3.back };
-                foreach (Vector3 d in dirs)
-                {
-                    Vector3 u = Mathf.Abs(d.y) > 0.5f ? Vector3.right : Vector3.up, w = Vector3.Cross(d, u); int at = v.Count;
-                    foreach ((float su, float sw) in new[] { (-1f, -1f), (1f, -1f), (1f, 1f), (-1f, 1f) }) { v.Add(centre + r * Vector3.Scale(d + u * su + w * sw, h)); n.Add(r * d); }
-                    tri.Add(at); tri.Add(at + 1); tri.Add(at + 2); tri.Add(at); tri.Add(at + 2); tri.Add(at + 3);
-                }
-            }
-            float reach = radius - tube * 0.5f;
-            Slab(new Vector3(-reach * 0.5f, 0f, 0.012f), new Vector3(reach, 0.030f, 0.012f), 0f); Slab(new Vector3(reach * 0.5f, 0f, 0.012f), new Vector3(reach, 0.030f, 0.012f), 0f);
-            Slab(new Vector3(0f, -reach * 0.5f, 0.012f), new Vector3(0.030f, reach, 0.012f), 0f);
-            for (int k = 0; k < 8; k++) Slab(new Vector3(0f, 0f, 0.008f), new Vector3(0.078f, 0.078f * 0.414f, 0.034f), k * 22.5f);        // hub: slabs turned into a 16-sided boss
-            var mesh = new Mesh { name = "SM_Vehicle_Jeep_A_SteeringWheel" }; mesh.SetVertices(v); mesh.SetNormals(n); mesh.SetTriangles(tri, 0); mesh.RecalculateBounds(); return mesh;
-        }
-
-        /// <summary>The steering column: a tube from the wheel (at the origin) forward along +Z to the dashboard.</summary>
-        static Mesh ColumnMesh(float radius, float length)
-        {
-            var v = new List<Vector3>(); var n = new List<Vector3>(); var tri = new List<int>(); const int sides = 14;
-            for (int i = 0; i <= sides; i++)
-            {
-                float a = i * Mathf.PI * 2f / sides; var dir = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f);
-                v.Add(dir * radius + Vector3.forward * 0.02f); n.Add(dir); v.Add(dir * radius + Vector3.forward * length); n.Add(dir);
-            }
-            for (int i = 0; i < sides; i++) { int p = i * 2; tri.Add(p); tri.Add(p + 1); tri.Add(p + 2); tri.Add(p + 2); tri.Add(p + 1); tri.Add(p + 3); }
-            var mesh = new Mesh { name = "SM_Vehicle_Jeep_A_SteeringColumn" }; mesh.SetVertices(v); mesh.SetNormals(n); mesh.SetTriangles(tri, 0); mesh.RecalculateBounds(); return mesh;
-        }
+        const float AxleHeight = 0.36f, HalfTrack = 0.737f, HalfWheelbase = 1.1555f, RideHeight = 0.57f;   // model metres; RideHeight = body origin above ground at rest
 
         /// <summary>
         /// A round instrument facing the driver: a face with tick marks (left out where the model already has a face) and a red needle
@@ -99,6 +52,14 @@ namespace Idukki.Editor.World
             root.AddComponent<Mirror>().Configure(draw, across, high);
         }
 
+        /// <summary>The writing on a number plate, on a sheet just in front of the plate itself. The numbers are of a series that is never given out (Tools/assets/make_dial_numbers.py).</summary>
+        static void Plate(Transform car, string name, Vector3 at, bool behind, float across, int number)
+        {
+            var go = new GameObject(name); go.transform.SetParent(car, false); go.transform.localPosition = at; go.transform.localRotation = Quaternion.LookRotation(behind ? Vector3.forward : Vector3.back); go.transform.localScale = new Vector3(across, across * 0.25f, 1f);
+            go.AddComponent<MeshFilter>().sharedMesh = Resources.GetBuiltinResource<Mesh>("Quad.fbx"); var draw = go.AddComponent<MeshRenderer>(); draw.sharedMaterial = PlateNumber(number); draw.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
+        internal static Material PlateNumber(int number) => MaterialLibrary.Character("M_Plate_" + number, MaterialLibrary.Load<Texture2D>($"Assets/_Project/Art/Vehicles/T_Plate_{number}.png"), null, 0.3f, true, false);
+
         public static GameObject CreateJeep(string gen)
         {
             var mats = new Dictionary<string, Material>
@@ -131,11 +92,14 @@ namespace Idukki.Editor.World
             var visual = new GameObject("Body"); visual.transform.SetParent(t, false); visual.transform.localPosition = new Vector3(0, -RideHeight, 0);
             visual.transform.localRotation = Quaternion.Euler(0, 180, 0);     // the model is exported with its bonnet towards -Z
             visual.AddComponent<MeshFilter>().sharedMesh = bodyMesh; visual.AddComponent<MeshRenderer>().sharedMaterials = Resolve(bodyModel);
-            var spare = new GameObject("SpareWheel"); spare.transform.SetParent(visual.transform, false); spare.transform.localPosition = new Vector3(-0.18f, 1.02f, 1.95f); spare.transform.localRotation = Quaternion.Euler(0, -90, 0);
+            // The plainer body for far away; the wheels are light enough as they are.
+            Mesh plain = MaterialLibrary.Load<GameObject>(Dir + "SM_Vehicle_Jeep_A_Body_Plain.fbx").GetComponentInChildren<MeshFilter>().sharedMesh; var far = new GameObject("BodyPlain"); far.transform.SetParent(visual.transform, false); far.AddComponent<MeshFilter>().sharedMesh = plain; var farDraw = far.AddComponent<MeshRenderer>(); farDraw.sharedMaterials = Resolve(MaterialLibrary.Load<GameObject>(Dir + "SM_Vehicle_Jeep_A_Body_Plain.fbx"));
+            var levels = visual.AddComponent<LODGroup>(); levels.fadeMode = LODFadeMode.None; levels.SetLODs(new[] { new LOD(0.13f, new Renderer[] { visual.GetComponent<MeshRenderer>() }), new LOD(0.004f, new Renderer[] { farDraw }) }); levels.RecalculateBounds();
+            var spare = new GameObject("SpareWheel"); spare.transform.SetParent(visual.transform, false); spare.transform.localPosition = new Vector3(-0.206f, 1.031f, 1.883f); spare.transform.localRotation = Quaternion.Euler(0, -90, 0);
             spare.AddComponent<MeshFilter>().sharedMesh = wheelMesh; spare.AddComponent<MeshRenderer>().sharedMaterials = wheelMats;
 
             void Collider(Vector3 centre, Vector3 size) { var c = car.AddComponent<BoxCollider>(); c.center = centre + Vector3.down * RideHeight; c.size = size; }
-            Collider(new Vector3(0, 0.80f, -0.10f), new Vector3(1.52f, 0.62f, 3.56f)); Collider(new Vector3(0, 1.45f, -0.68f), new Vector3(1.50f, 0.70f, 2.30f));
+            Collider(new Vector3(0, 0.86f, -0.06f), new Vector3(1.66f, 0.66f, 3.45f)); Collider(new Vector3(0, 1.54f, -0.78f), new Vector3(1.64f, 0.76f, 2.05f));
 
             string[] names = { "FL", "FR", "RL", "RR" }; var colliders = new WheelCollider[4]; var visuals = new Transform[4];
             for (int i = 0; i < 4; i++)
@@ -151,25 +115,23 @@ namespace Idukki.Editor.World
                 mesh.AddComponent<MeshFilter>().sharedMesh = wheelMesh; mesh.AddComponent<MeshRenderer>().sharedMaterials = wheelMats;
                 colliders[i] = w; visuals[i] = pivot;
             }
-            car.AddComponent<VehicleInput>(); car.AddComponent<VehicleController>().Configure(colliders, visuals);
-            // Steering wheel on the right (India drives on the left): a thin three-spoke wheel on a raked column in front of the driver's seat.
-            var column = new GameObject("SteeringColumn"); column.transform.SetParent(t, false); column.transform.localPosition = new Vector3(0.36f, 0.63f, 0.24f); column.transform.localRotation = Quaternion.Euler(32f, 0f, 0f);   // the column runs forward and down to the bulkhead; the wheel faces the driver
+            car.AddComponent<VehicleInput>(); car.AddComponent<VehicleController>().Configure(colliders, visuals); car.GetComponent<VehicleController>().Wheels(2f * HalfWheelbase);
+            // Steering wheel on the right (India drives on the left): the model's own, on its column, which belongs to the body.
+            var column = new GameObject("SteeringColumn"); column.transform.SetParent(t, false); column.transform.localPosition = new Vector3(0.343f, 1.154f - RideHeight, 0.040f); column.transform.localRotation = Quaternion.Euler(32.6f, 0f, 0f);
             if (!AssetDatabase.IsValidFolder(gen + "/Vehicles")) AssetDatabase.CreateFolder(gen, "Vehicles");
-            Mesh wheelRim = SteeringWheelMesh(0.195f, 0.013f), columnMesh = ColumnMesh(0.020f, 0.30f);
-            AssetDatabase.CreateAsset(wheelRim, gen + "/Vehicles/SM_Vehicle_Jeep_A_SteeringWheel.asset"); AssetDatabase.CreateAsset(columnMesh, gen + "/Vehicles/SM_Vehicle_Jeep_A_SteeringColumn.asset");
-            column.AddComponent<MeshFilter>().sharedMesh = columnMesh; column.AddComponent<MeshRenderer>().sharedMaterial = mats["Dark"];
-            var steering = new GameObject("SteeringWheel"); steering.transform.SetParent(column.transform, false);
-            steering.AddComponent<MeshFilter>().sharedMesh = wheelRim; steering.AddComponent<MeshRenderer>().sharedMaterial = mats["Dark"];
-            var wheelInHand = steering.AddComponent<SteeringWheel>(); wheelInHand.Configure(car.GetComponent<VehicleController>());
-            // A speedometer on the face of the dashboard above the column, seen through the top half of the steering wheel.
-            AddDial(t, new Vector3(0.36f, 0.615f, 0.455f), new Vector3(0f, 0.28f, -1f), 0.044f, true, car.GetComponent<VehicleController>(), 120f, mats["Plate"], mats["Dark"], mats["RedLight"]);
-            foreach ((float side, Dial.Reading reads) in new[] { (-1f, Dial.Reading.Fuel), (1f, Dial.Reading.Heat) }) AddDial(t, new Vector3(0.36f + side * 0.080f, 0.600f, 0.455f), new Vector3(0f, 0.28f, -1f), 0.026f, true, car.GetComponent<VehicleController>(), 1f, mats["Plate"], mats["Dark"], mats["RedLight"], reads);
-            AddMirror(t, new Vector3(0.02f, 1.03f, 0.34f), new Vector3(0.36f, 0.88f, -0.22f), 0.20f, 0.060f, mats["Dark"]);
-            AddMirror(t, new Vector3(0.93f, 0.80f, 0.42f), new Vector3(0.36f, 0.88f, -0.22f), 0.13f, 0.085f, mats["Dark"]); AddMirror(t, new Vector3(-0.93f, 0.80f, 0.42f), new Vector3(0.36f, 0.88f, -0.22f), 0.13f, 0.085f, mats["Dark"]);
+            var rim = MaterialLibrary.Load<GameObject>(Dir + "SM_Vehicle_Jeep_A_SteeringWheel.fbx"); var steering = new GameObject("SteeringWheel"); steering.transform.SetParent(column.transform, false);
+            steering.AddComponent<MeshFilter>().sharedMesh = rim.GetComponentInChildren<MeshFilter>().sharedMesh; steering.AddComponent<MeshRenderer>().sharedMaterials = Resolve(rim);
+            var wheelInHand = steering.AddComponent<SteeringWheel>(); wheelInHand.Configure(car.GetComponent<VehicleController>()); wheelInHand.ConfigureRim(0.186f);
+            // The five holes of the Major's own instrument panel, in the middle of the dashboard: speed large, then temperature and charge above, oil and fuel below.
+            void Gauge(float across, float up, float radius, Dial.Reading reads) => AddDial(t, new Vector3(across, up - RideHeight, 0.289f), Vector3.back, radius, true, car.GetComponent<VehicleController>(), reads == Dial.Reading.Speed ? 120f : 1f, mats["Plate"], mats["Dark"], mats["RedLight"], reads);
+            Gauge(0f, 1.111f, 0.042f, Dial.Reading.Speed); Gauge(-0.097f, 1.133f, 0.021f, Dial.Reading.Heat); Gauge(0.097f, 1.133f, 0.021f, Dial.Reading.Charge); Gauge(-0.0755f, 1.081f, 0.021f, Dial.Reading.Oil); Gauge(0.0755f, 1.081f, 0.021f, Dial.Reading.Fuel);
+            Plate(t, "PlateFront", new Vector3(0f, 0.565f - RideHeight, 1.6695f), false, 0.56f, 1); Plate(t, "PlateBack", new Vector3(0.670f, 0.520f - RideHeight, -1.8475f), true, 0.30f, 1);
+            Vector3 eye = new Vector3(0.367f, 0.90f, -0.20f); AddMirror(t, new Vector3(0f, 1.561f - RideHeight, 0.180f), eye, 0.17f, 0.050f, mats["Dark"]);
+            foreach (float side in new[] { 1f, -1f }) AddMirror(t, new Vector3(side * 0.882f, 1.337f - RideHeight, 0.236f), eye, 0.095f, 0.160f, mats["Dark"]);
             // Right-hand drive: seat, eyes and door on the right.
             car.AddComponent<VehicleInWater>();
-            car.AddComponent<VehicleCabin>().Configure(new Vector3(0.36f, 0.2f, -0.2f), new Vector3(0.36f, -0.11f, -0.22f), new Vector3(0.36f, 0.88f, -0.22f), 1.45f, 7.5f, 1.3f, wheelInHand);
-            car.GetComponent<VehicleCabin>().ConfigureFeet(new Vector3(0.21f, 0.15f, 0.20f), 10f, new Vector3(0.49f, 0.16f, 0.26f), 32f, 0.625f - RideHeight);
+            car.AddComponent<VehicleCabin>().Configure(new Vector3(0.367f, 0.22f, -0.18f), new Vector3(0.367f, -0.09f, -0.20f), eye, 1.50f, 7.5f, 1.3f, wheelInHand);
+            car.GetComponent<VehicleCabin>().ConfigureFeet(new Vector3(0.22f, 0.11f, 0.24f), 10f, new Vector3(0.53f, 0.12f, 0.30f), 32f, 0.583f - RideHeight); car.GetComponent<VehicleCabin>().ConfigurePassenger(new Vector3(-0.41f, -0.09f, -0.20f));
             // One sound source at the engine; recordings mixed by engine speed (Audio/VehicleSoundSampler).
             var voice = new GameObject("Sound"); voice.transform.SetParent(car.transform, false); voice.transform.localPosition = new Vector3(0f, 0.9f, 1.1f);
             var source = voice.AddComponent<AudioSource>(); source.outputAudioMixerGroup = Audio.AudioAssets.Group("SFX"); source.spatialBlend = 0.85f; source.rolloffMode = AudioRolloffMode.Logarithmic; source.minDistance = 7f; source.maxDistance = 260f;

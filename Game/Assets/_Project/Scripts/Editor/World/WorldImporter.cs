@@ -61,7 +61,7 @@ namespace Idukki.Editor.World
 
             // What all squares share: sky and sun, plants, vehicles, people.
             Scene main = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single); MaterialLibrary.Begin(WorldBuild.Gen); Light sun = SkyAndLighting.Apply(WorldBuild.Gen);
-            List<VegetationFactory.Prototype> vegetation = VegetationFactory.Build(WorldBuild.Gen, sun); BuildingFactory.Begin(WorldBuild.Gen); VehicleFactory.CreateJeep(WorldBuild.Gen); VehicleFactory.CreateAuto(WorldBuild.Gen);
+            List<VegetationFactory.Prototype> vegetation = VegetationFactory.Build(WorldBuild.Gen); BuildingFactory.Begin(WorldBuild.Gen); VehicleFactory.CreateJeep(WorldBuild.Gen); VehicleFactory.CreateAuto(WorldBuild.Gen);
             GameObject human = CharacterFactory.CreateHuman(WorldBuild.Gen, out CharacterFactory.Gait gait); EditorSceneManager.SaveScene(main, MainScene); Debug.Log("IDUKKI_SHARED ready at " + Took());
 
             OffRoadTrail.Forget(); var plan = new WorldPlan(WorldRegion.Load(region)); WorldRegion world = plan.Region; Debug.Log($"IDUKKI_PLAN {plan.Roads.Count} roads, {plan.Waters.Count} waters, {plan.Crossings.Count} crossings, {plan.Junctions.Count} junctions at {Took()}");

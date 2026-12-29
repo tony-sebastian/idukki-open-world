@@ -9,7 +9,7 @@ namespace Idukki.Vehicles
     /// </summary>
     public sealed class Dial : MonoBehaviour
     {
-        public enum Reading { Speed, Revs, Fuel, Heat }
+        public enum Reading { Speed, Revs, Fuel, Heat, Charge, Oil }
 
         [SerializeField] VehicleController _vehicle;
         [SerializeField] Transform _needle;
@@ -20,7 +20,7 @@ namespace Idukki.Vehicles
 
         float _shown;
 
-        public void Configure(VehicleController vehicle, Transform needle, Reading reading, float fullScale, float sweep = 270f) { _vehicle = vehicle; _needle = needle; _reading = reading; _fullScale = fullScale; _sweep = sweep; if (reading is Reading.Fuel or Reading.Heat) _settle = 2f; }
+        public void Configure(VehicleController vehicle, Transform needle, Reading reading, float fullScale, float sweep = 270f) { _vehicle = vehicle; _needle = needle; _reading = reading; _fullScale = fullScale; _sweep = sweep; if (reading is not (Reading.Speed or Reading.Revs)) _settle = 2f; }
         public Reading Shows => _reading;
 
         /// <summary>Needle angle in degrees clockwise from straight up, as the driver sees it, for a value on a scale.</summary>
@@ -32,7 +32,8 @@ namespace Idukki.Vehicles
         void LateUpdate()
         {
             if (!_vehicle || !_needle) return;
-            float value = _reading switch { Reading.Speed => _vehicle.SpeedKmh, Reading.Fuel => _vehicle.Occupied ? _vehicle.Fuel : 0f, Reading.Heat => _vehicle.Occupied ? _vehicle.Heat : 0f, _ => _vehicle.Occupied ? _vehicle.EngineRpm : 0f };
+            float value = _reading switch { Reading.Speed => _vehicle.SpeedKmh, Reading.Fuel => _vehicle.Occupied ? _vehicle.Fuel : 0f, Reading.Heat => _vehicle.Occupied ? _vehicle.Heat : 0f,
+                Reading.Charge => !_vehicle.Occupied ? 0.5f : 0.52f + 0.14f * Mathf.InverseLerp(700f, 2200f, _vehicle.EngineRpm), Reading.Oil => !_vehicle.Occupied ? 0f : 0.38f + 0.34f * Mathf.InverseLerp(500f, 2400f, _vehicle.EngineRpm), _ => _vehicle.Occupied ? _vehicle.EngineRpm : 0f };
             _shown = Mathf.Lerp(_shown, value, 1f - Mathf.Exp(-_settle * Time.deltaTime));
             float a = AngleFor(_shown, _fullScale, _sweep) * Mathf.Deg2Rad;
             _needle.localRotation = Quaternion.LookRotation(Vector3.forward, new Vector3(Mathf.Sin(a), Mathf.Cos(a), 0f));

@@ -12,6 +12,7 @@ Shader "Idukki/Grass"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
         #include "IdukkiLamps.hlsl"
+        #include "IdukkiWind.hlsl"
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap); float _GrassReach;          // how far grass is drawn, set by QualityLevels; 0: not known, no shrinking
         CBUFFER_START(UnityPerMaterial) float4 _BaseMap_ST; half4 _BaseColor; half _Cutoff; CBUFFER_END
         struct Attributes { float4 position : POSITION; float3 normal : NORMAL; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
@@ -21,7 +22,8 @@ Shader "Idukki/Grass"
         {
             float4x4 m = GetObjectToWorldMatrix(); float3 foot = float3(m._m03, m._m13, m._m23); root = foot.xz; float3 p = TransformObjectToWorld(v.position.xyz) - foot; float away = distance(foot, _WorldSpaceCameraPos);
             float left = _GrassReach > 1 ? saturate((_GrassReach - away) / (_GrassReach * 0.35)) : 1; p *= smoothstep(0, 1, left); float high = saturate(p.y * 1.6); high *= high; float t = _Time.y;
-            float gust = sin(t * 1.1 + dot(root, float2(0.11, 0.08))) * 0.5 + sin(t * 2.7 + dot(root, float2(0.45, 0.31))) * 0.3 + 0.35; p.xz += float2(0.16, 0.09) * gust * high + sin(t * 5 + p.zx * 9 + root.x) * 0.012 * high; return foot + p;
+            float3 wind = WindAt(root); float2 bend = wind.xy * 0.42 * high; float down = dot(bend, bend); p.y -= down / max(0.15, p.y) * 0.5;          // a blade that leans over does not grow longer
+            p.xz += bend + sin(t * 14 + p.zx * 9 + WindDice(root) * 6.28) * 0.014 * wind.z * high; return foot + p;
         }
         void Cut(float2 uv, float4 clipAt) { half a = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uv).a; float noise = InterleavedGradientNoise(clipAt.xy, 0); clip(a - lerp(_Cutoff, 0.12 + noise * 0.8, saturate(1 - frac(uv.y * 2) * 9))); }
         ENDHLSL

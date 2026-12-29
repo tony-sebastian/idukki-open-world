@@ -57,6 +57,8 @@ namespace Idukki.Vehicles
         /// <summary>The furthest the front wheels may turn at the present speed, in degrees.</summary>
         public float LockNow { get; private set; } = 30f;
         public float Wheelbase => _wheelbase;
+        /// <summary>The distance between the axles, in metres.</summary>
+        public void Wheels(float wheelbase) => _wheelbase = wheelbase;
 
         /// <summary>0 on the level, 1 on a steep climb, where every vehicle pulls harder and goes faster (VehicleSpec.ClimbTorque).</summary>
         public float ClimbHelp { get; private set; }
