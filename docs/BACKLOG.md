@@ -15,6 +15,8 @@ Rewritten on 2026-12-29: what is built was taken out (it is in `CHANGELOG.md`), 
 5. The hidden plantation's teleport and the teleport to any spot (`CheckTeleport`) come out when he says so.
 6. Tests: add a play test with every new thing the player can do.
 7. Vehicles, unknown figures: the jeep's low range and fifth gear, a measured 0-60 time (`VEHICLES.md`).
+8. The look, from the owner's two videos of 2026-12-29 (`.claude/skills/idukki-game/references/graphics-techniques.md`), in this order, waiting for his yes: time of day with low sun, night and lamps; volumetric mist in the valleys; rock with
+   real shape near the player; clear coat on vehicles, light through cloth and skin; wet edges and puddles; weak motion blur, depth of field when talking. And a workshop to paint the jeep and buy fittings.
 10b. Roads.
    Still wrong: (1) steps of more than 15 cm where road surfaces overlap: 6 of 1,186 points in Kattappana, all at one spot (east 3884, north -15454, where two junctions' surfaces lie on each other; worst 0.55 m), none anywhere
    else (measured on the whole world, 2026-12-29). The step test prints every such place in the edit-test log (`IDUKKI_ROAD_STEPS`).

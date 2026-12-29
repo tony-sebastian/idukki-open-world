@@ -27,6 +27,7 @@ things stand and what to do next.
 | `WorldData/idukki` | heights, land cover + `world.json` (engine-neutral) of the whole world, imported in 96 squares |
 | `Tools/geo/fetch_world.sh`, `build_world.py` | fetch the open data and build `WorldData` from Copernicus DEM + OpenStreetMap + ESA WorldCover |
 | `Tools/assets/`, `Tools/blender/` | texture fetch, foliage and sky tools; Blender scripts for trees and the jeep |
+| `.claude/skills/idukki-game/references/` | notes from research: graphics techniques |
 | `docs/standards/` | CODING, ART, AUDIO, GIT - binding for people and agents |
 
 ## Rules that are never broken
@@ -197,6 +198,7 @@ Light layers stay on: switching them off changed shadow and foliage edges. Any c
 comparing `Builds/Previews` before and after (they must match) and by a `-idukki-strict` build run with `-idukki-shot`.
 
 ## What makes it look real (keep all of these true)
+- Before any work on the look, read `references/graphics-techniques.md`: eighteen techniques by name, which of them the game has, what each is for here, the order to build them in, and how to word a request.
 - Light: one sun matched to the sky photograph, plus sky light as a three-colour gradient (zenith, horizon, ground
   bounce) owned by `EnvironmentLighting`. A scene that was never baked has no ambient light, and Unity rebuilds its
   ambient probe only when a value changes, so the component sets the colours on load. Shade must be about half
