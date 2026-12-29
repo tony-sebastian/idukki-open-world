@@ -279,6 +279,7 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
   Unity Personal with the account's sign-in (secrets `UNITY_EMAIL`, `UNITY_PASSWORD`); no licence file is needed.
 
 ### Fixed
+- Streams come out of the ground at their springs; before, 493 of them began as a white sheet cut off square.
 - Somebody standing at the door no longer keeps the driver in his seat: he gets out beside him.
 - The gorge under the Idukki arch was filled by the coarse sheet of the far hills (the smooth green lawn there). That sheet now lies under the lowest ground near each of its points.
 - Drivers get round turns of more than a right angle: they swing out first and, if that is not enough, go back a little and on. Before, they ended off the road.

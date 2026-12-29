@@ -30,9 +30,6 @@ Each has a check that says when it is done. Do one at a time.
 4. **The last road steps** (one junction in Kattappana, with its numbers in `docs/BACKLOG.md` 10b; the step test prints them as
    `IDUKKI_ROAD_STEPS` in the edit-test log). *Done when:* the count is 0 and the limit in
    `RoadsThatMeetHaveNoStepBetweenThem` is 1.
-5. **Retaining walls where hairpin legs overlap** on the map. *Done when:* a new world-rule test finds no road strip
-   hanging more than 0.6 m over ground that belongs to the leg below without a wall under its edge.
-
 6. **The other dense files**, the same way as the importer was done (list the scene before and after; no difference):
    `RoadNetwork`, `VehicleFactory`, `BuildingFactory`, `VegetationFactory`. One file at a time, when next touching it.
 

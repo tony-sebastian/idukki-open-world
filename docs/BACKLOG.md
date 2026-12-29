@@ -26,7 +26,7 @@ Rewritten on 2026-12-29: what is built was taken out (it is in `CHANGELOG.md`), 
    sheet with a stone texture, not a built wall with a coping and weep holes. A junction's tarmac runs a few metres up
    an earth track that joins it, with a straight edge. Where one road's strip lies exactly on another's (a side road
    on the main road's tarmac) the two surfaces are at one height and may shimmer against each other at a distance.
-   (2) Hairpin legs overlap in plan (walls on the hill side are built since 2026-12-29: `Roadside`). (3) and (5), the river too wide under its bridge and the heap of earth
+   (2) Hairpins: looked at from above at the tightest places on 2026-12-29; a bank or a breast wall lies between the legs everywhere, no road hangs over another. (3) and (5), the river too wide under its bridge and the heap of earth
    by the main junction: not seen any more in the pictures of 2026-12-29. (4) Cured: bridges have posts, rails and joints.
 11. Later: online play, Android (see `ROADMAP.md`).
 

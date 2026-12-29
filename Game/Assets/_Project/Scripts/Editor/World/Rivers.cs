@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Idukki.Editor.Art;
 using Idukki.World;
 using UnityEditor;
@@ -143,13 +144,15 @@ namespace Idukki.Editor.World
         public static Mesh Surface(WorldBuild build, Run water, int start, int end, int spanStart, int spanEnd)
         {
             int across = Across, n = end - start + 1; var v = new Vector3[n * across]; var c = new Color[v.Length]; var uv = new Vector2[v.Length]; var flow = new Vector2[v.Length]; var t = new int[(n - 1) * (across - 1) * 6]; float gone = water.Gone; for (int i = 1; i <= start; i++) gone += Vector2.Distance(water.P[i], water.P[i - 1]);
+            // A stream that comes from no other water comes out of the ground: a thread at first, not a sheet cut off square.
+            bool spring = water.Way.cls != "river" && !build.Waters.Any(o => o != water && o.P.Any(q => (q - water.P[0]).sqrMagnitude < 64f)); float head = 0f; for (int i = 1; i <= start && head < 12f; i++) head += Vector2.Distance(water.P[i], water.P[i - 1]);
             for (int k = 0; k < n; k++)
             {
-                int s = start + k; if (k > 0) gone += Vector2.Distance(water.P[s], water.P[s - 1]); int a = Mathf.Max(spanStart, s - 2), b = Mathf.Min(spanEnd, s + 2); Vector2 along = water.P[b] - water.P[a]; float run = Mathf.Max(0.1f, along.magnitude), slope = Mathf.Max(0f, water.H[a] - water.H[b]) / run; along /= run;
-                float bed = WorldBuild.BedHalf(water, s), half = bed + WorldBuild.BankReach(water), speed = Water.Speed(slope, bed), white = Mathf.Clamp01(Mathf.InverseLerp(0.045f, 0.30f, slope)) * 0.95f + Mathf.Clamp01((speed - 2f) * 0.22f);
+                int s = start + k; if (k > 0) { float step = Vector2.Distance(water.P[s], water.P[s - 1]); gone += step; head += step; } float grown = spring ? Mathf.SmoothStep(0f, 1f, head / 8f) : 1f; int a = Mathf.Max(spanStart, s - 2), b = Mathf.Min(spanEnd, s + 2); Vector2 along = water.P[b] - water.P[a]; float run = Mathf.Max(0.1f, along.magnitude), slope = Mathf.Max(0f, water.H[a] - water.H[b]) / run; along /= run;
+                float bed = WorldBuild.BedHalf(water, s), half = (bed + WorldBuild.BankReach(water)) * Mathf.Lerp(0.03f, 1f, grown), speed = Water.Speed(slope, bed), white = Mathf.Clamp01(Mathf.InverseLerp(0.045f, 0.30f, slope)) * 0.95f + Mathf.Clamp01((speed - 2f) * 0.22f); white *= grown; float level = water.H[s];
                 for (int j = 0; j < across; j++)
                 {
-                    float side = (j / (across - 1f) * 2f - 1f), off = side * half; Vector2 p = water.P[s] + new Vector2(-along.y, along.x) * -off; int o = k * across + j; v[o] = new Vector3(p.x, water.H[s], p.y); float deep = Mathf.Max(0f, water.H[s] - build.Ground.Sample(p)), slow = 1f - 0.75f * Mathf.Abs(side);
+                    float side = (j / (across - 1f) * 2f - 1f), off = side * half; Vector2 p = water.P[s] + new Vector2(-along.y, along.x) * -off; int o = k * across + j; v[o] = new Vector3(p.x, level, p.y); float deep = Mathf.Max(0f, level - build.Ground.Sample(p)), slow = 1f - 0.75f * Mathf.Abs(side);
                     c[o] = new Color(Mathf.Clamp01(deep / 4f), white * Mathf.Lerp(0.55f, 1f, slow), 0f, 1f); uv[o] = new Vector2(off, gone); flow[o] = along * speed * slow;
                     if (k + 1 < n && j + 1 < across) { int q = (k * (across - 1) + j) * 6; t[q] = o; t[q + 1] = o + 1; t[q + 2] = o + across; t[q + 3] = o + 1; t[q + 4] = o + across + 1; t[q + 5] = o + across; }
                 }
