@@ -27,7 +27,7 @@ fi
 status=0
 for kind in $kinds; do
   platform=EditMode; [ $kind = play ] && platform=PlayMode
-  unity 1500 -runTests -testPlatform $platform ${filter:+-testFilter "$filter"} -testResults "$OUT/$kind.xml" -logFile "$OUT/$kind.log"
+  unity ${TEST_LIMIT:-3600} -runTests -testPlatform $platform ${filter:+-testFilter "$filter"} -testResults "$OUT/$kind.xml" -logFile "$OUT/$kind.log"
   grep -E "error CS" "$OUT/$kind.log" | sort -u | cut -c1-200 | head -5 >> "$S"
   python3 -I Tools/dev/test_report.py "$OUT/$kind.xml" "$kind tests" >> "$S" || status=1
 done

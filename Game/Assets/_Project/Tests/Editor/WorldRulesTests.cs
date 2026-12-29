@@ -392,6 +392,13 @@ namespace Idukki.Tests
             });
         }
 
+        [Test] public void TheSunRisesInTheEastStandsHighAtNoonAndSetsInTheWest()
+        {
+            Assert.Less(Mathf.Abs(Daylight.Elevation(6.5f)), 6f, "sunrise"); Assert.Greater(Daylight.SunAt(7f).x, 0.8f, "in the east"); Assert.Less(Daylight.SunAt(17.5f).x, -0.8f, "in the west"); Assert.That(Daylight.Elevation(Daylight.SolarNoon), Is.InRange(60f, 80f), "high at noon"); Assert.Less(Daylight.SunAt(12.35f).z, 0f, "from the south in winter"); Assert.Less(Daylight.Elevation(0f), -40f);
+            var noon = new Daylight.Look { Sun = Color.white, Sky = new Color(.9f, .9f, .95f), Horizon = new Color(.7f, .7f, .72f), Ground = new Color(.4f, .38f, .26f), Haze = new Color(.46f, .5f, .6f), Strength = 1f, Shadow = 0.92f, Thick = 1f }; float last = -1f; for (float h = 4.8f; h <= 11f; h += 0.1f) { float now = Daylight.LookAt(h, noon).Sky.grayscale; Assert.GreaterOrEqual(now, last - 1e-4f, "the morning only gets lighter, at " + h); last = now; }
+            for (float h = 0f; h < 24f; h += 0.25f) { Daylight.Look l = Daylight.LookAt(h, noon); Assert.Greater(l.Sky.grayscale, 0.03f, "never quite black, at " + h); if (Daylight.Elevation(h) < -9f && Daylight.Elevation(h) > -80f && h is > 20f or < 4f) Assert.Greater(l.Strength, 0.05f, "the moon is up, at " + h); }
+        }
+
         [Test] public void TheSceneHasWhatTheGameNeeds()
         {
             Assert.IsNotNull(Camera.main, "main camera"); Assert.IsNotNull(Object.FindFirstObjectByType<VehicleController>(), "vehicle");

@@ -34,13 +34,13 @@ namespace Idukki.Editor.World
             if (made > 0) Debug.Log($"IDUKKI_FESTIVAL {build.SceneName}: {made} festival grounds");
         }
 
-        static bool Along(Run road, int from, float metres, out Vector2 p, out float h, out Vector2 way)
+        internal static bool Along(Run road, int from, float metres, out Vector2 p, out float h, out Vector2 way)
         {
             p = way = default; h = 0f; int step = metres >= 0f ? 1 : -1; float left = Mathf.Abs(metres); for (int i = from; i + step >= 1 && i + step < road.Count - 1; i += step) { Vector2 a = road.P[i], b = road.P[i + step]; float l = Vector2.Distance(a, b); if (l < left) { left -= l; continue; } float t = l > 0f ? left / l : 0f; p = Vector2.Lerp(a, b, t); h = Mathf.Lerp(road.H[i], road.H[i + step], t); way = (b - a).normalized * step; return road.Inside[i] && road.Inside[i + step]; } return false;
         }
 
-        static bool Clear(Vector3 feet, float radius, float high) => !Physics.OverlapCapsule(feet + Vector3.up * (radius + 0.25f), feet + Vector3.up * (high - radius), radius).Any(c => !(c is TerrainCollider) && !c.isTrigger);
-        static bool Floor(Vector2 p, float near, out Vector3 at) { at = new Vector3(p.x, near, p.y); float best = float.MinValue; foreach (RaycastHit hit in Physics.RaycastAll(at + Vector3.up * 2.2f, Vector3.down, 5f)) if (!hit.collider.isTrigger && !hit.collider.attachedRigidbody && !hit.collider.GetComponentInParent<Person>()) best = Mathf.Max(best, hit.point.y); if (best == float.MinValue) return false; at.y = best; return true; }
+        internal static bool Clear(Vector3 feet, float radius, float high) => !Physics.OverlapCapsule(feet + Vector3.up * (radius + 0.25f), feet + Vector3.up * (high - radius), radius).Any(c => !(c is TerrainCollider) && !c.isTrigger);
+        internal static bool Floor(Vector2 p, float near, out Vector3 at) { at = new Vector3(p.x, near, p.y); float best = float.MinValue; foreach (RaycastHit hit in Physics.RaycastAll(at + Vector3.up * 2.2f, Vector3.down, 5f)) if (!hit.collider.isTrigger && !hit.collider.attachedRigidbody && !hit.collider.GetComponentInParent<Person>()) best = Mathf.Max(best, hit.point.y); if (best == float.MinValue) return false; at.y = best; return true; }
 
         static bool Put(WorldBuild build, string town, Run road, int middle, AudioClip clip, BeatList beats, float walkClipSpeed)
         {

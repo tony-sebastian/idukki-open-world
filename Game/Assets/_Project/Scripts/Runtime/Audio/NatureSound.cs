@@ -10,7 +10,7 @@ namespace Idukki.Audio
     /// </summary>
     public sealed class NatureSound : MonoBehaviour
     {
-        const float BreezeLow = 0.07f, BreezeHigh = 0.30f, InsectLevel = 0.13f;
+        const float BreezeLow = 0.07f, BreezeHigh = 0.30f, InsectLevel = 0.13f, NightInsects = 0.10f;
         public const float BirdLevel = 1.4f;
 
         [SerializeField] AudioMixerGroup _group;
@@ -63,9 +63,10 @@ namespace Idukki.Audio
         void Update()
         {
             if (GameState.MenuOpen) return;
-            float dt = Time.deltaTime; _breeze.volume = Breeze(_wind + Time.time); _insects.volume = InsectVolume(_crickets);
+            float dt = Time.deltaTime; _breeze.volume = Breeze(_wind + Time.time); float night = World.Daylight.Instance ? Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(2f, -6f, World.Daylight.Elevation(World.Daylight.Instance.Hour))) : 0f; _insects.volume = Mathf.Max(InsectVolume(_crickets), night * NightInsects * (0.75f + 0.25f * Mathf.PerlinNoise(Time.time * 0.07f, 9.1f)));          // by day they come and go; after sunset they are the sound of the hills
             _crickets.Tick(dt);
-            if (_crickets.Level <= 0f) { if (_insects.isPlaying) _insects.Stop(); }
+            if (_crickets.Level <= 0f && night > 0.02f) { if (!_insects.isPlaying) { _insects.clip = _bank.Insects[(int)(_schedule.Random01() * _bank.Insects.Length)]; _insects.Play(); } }
+            else if (_crickets.Level <= 0f) { if (_insects.isPlaying) _insects.Stop(); }
             else if (!_insects.isPlaying && _insectVisit != _crickets.Visits)
             {
                 _insectVisit = _crickets.Visits; AudioClip clip = _bank.Insects[(int)(_schedule.Random01() * _bank.Insects.Length)]; _insects.clip = clip; _insects.time = _schedule.Random01() * clip.length * 0.9f; _insects.Play();
@@ -73,6 +74,7 @@ namespace Idukki.Audio
             Camera ears = Camera.main; if (ears && (_lookRound -= dt) <= 0f) { _lookRound = 4f; LookRound(ears.transform.position); } if (!ears || !_schedule.Tick(dt, out WildlifeSchedule.Call call)) return;
             int free = System.Array.FindIndex(_birds, s => !s.isPlaying); if (free < 0) return;
             if (World.Weather.Instance && World.Weather.Instance.Raining > 0.25f) return;          // birds sit rain out in silence
+            if (night > 0.6f && WildlifeSpecies.All[call.Species].Key != "owlet" && !(WildlifeSpecies.All[call.Species].Key is "koel" or "cuckoo" && _schedule.Random01() < 0.15f)) return;          // asleep, but for the owlet, and a koel that cannot wait for the morning
             Sing(free, ears.transform.position, call);
         }
 

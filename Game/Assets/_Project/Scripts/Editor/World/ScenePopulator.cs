@@ -34,7 +34,7 @@ namespace Idukki.Editor.World
             // Where the game begins: a level, straight stretch of the main road by Perinjamkutty.
             Vector2 hamlet = build.Local(build.Plan.Villages.Find(v => v.name == "Perinjamkutty").at); Vector3? start = null; Vector3 direction = Vector3.forward;
             if (build.Owns(hamlet)) { (Vector3 at, Vector3 way) = FindStart(build, hamlet); start = at; direction = way; build.Plan.RoadStart = (at + build.Plan.ToScene(build.Shift), way); }
-            AutoStands.Create(build, start, direction); PeopleFactory.Populate(Gen, human, walkClipSpeed, build.Sites); FestivalGround.Create(build, walkClipSpeed); HiddenPlantation.Build(build);
+            AutoStands.Create(build, start, direction); PeopleFactory.Populate(Gen, human, walkClipSpeed, build.Sites); StreetLamps.Create(build); FestivalGround.Create(build, walkClipSpeed); HiddenPlantation.Build(build);
         }
 
         /// <summary>The scene that is always there: the player, his houses and jeep, the screens, traffic and sound. Returns where the player starts.</summary>
@@ -185,6 +185,9 @@ namespace Idukki.Editor.World
             new GameObject("Nature Sound").AddComponent<NatureSound>().Configure(AudioAssets.Group("Ambience"), NatureAssets.Bank());
             AudioClip Rain(string kind) => MaterialLibrary.Load<AudioClip>($"Assets/_Project/Audio/Nature/AMB_Rain_{kind}.ogg");
             new GameObject("Weather").AddComponent<Weather>().Configure(MaterialLibrary.Save(new Material(Shader.Find("Idukki/Rain")) { name = "M_FX_Rain" }, "M_FX_Rain"), new[] { MaterialLibrary.Pbr("M_Road_Asphalt", "Tar", 4f, new Color(0.33f, 0.33f, 0.34f), 1f, MaterialLibrary.AmbientCG) }, AudioAssets.Group("Ambience"), Rain("Light"), Rain("Heavy"), Rain("Roof"));
+            // The hour, and the lamps of the evening. The probe draws nothing but the sky: a small picture of it for everything that mirrors.
+            var clock = new GameObject("Daylight"); clock.transform.position = new Vector3(0f, 9000f, 0f); var probe = clock.AddComponent<ReflectionProbe>(); probe.mode = UnityEngine.Rendering.ReflectionProbeMode.Realtime; probe.refreshMode = UnityEngine.Rendering.ReflectionProbeRefreshMode.ViaScripting; probe.timeSlicingMode = UnityEngine.Rendering.ReflectionProbeTimeSlicingMode.IndividualFaces; probe.cullingMask = 0; probe.clearFlags = UnityEngine.Rendering.ReflectionProbeClearFlags.Skybox; probe.resolution = 128; probe.hdr = true; probe.size = Vector3.one; probe.importance = 0; clock.AddComponent<Daylight>().Configure(probe);
+            Color boards = BuildingFactory.Boards.GetColor("_EmissionColor"); new GameObject("Night Lights").AddComponent<NightLights>().Configure(new[] { new NightLights.Glowing { Material = BuildingFactory.Boards, Day = boards, Full = new Color(1.15f, 1.12f, 1.0f) }, new NightLights.Glowing { Material = Bazaar.Things, Day = Color.black, Full = new Color(0.42f, 0.39f, 0.32f) }, new NightLights.Glowing { Material = StreetLamps.Glass(), Day = Color.black, Full = new Color(9f, 7.4f, 5.2f) } });
             AnimalFactory.Create(Gen);
             new GameObject("Bird Life").AddComponent<BirdLife>().Configure(BirdFactory.CreateAll(Gen));
         }

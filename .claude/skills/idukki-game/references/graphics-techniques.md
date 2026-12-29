@@ -4,6 +4,8 @@ Source: two short videos the owner sent on 2026-12-29 (`kaivo_edits`, "say these
 looked at frame by frame. Their point: "make it epic" or "make it realistic" changes nothing; naming the technique does. Both add one technique at a time to the same scene, so what each one gives can be seen.
 Their scenes are made for the web, not Unity: take the technique, not the code. "Have it" was checked in this repository and in the URP package of 6000.3.31f1 on that day; check again before building.
 
+**State:** the first of the order below, time of day with lamps at night, was built on 2026-12-29 (`docs/WORLD_LIFE.md`, "The time of day"); the table shows the state before it.
+
 **What the frames show that the words do not say.** Most of the change in the first video comes when the sun goes low and gold (from "soft shadows" on), and the haze after it is lit by that sun. In the second it is again the
 low sun, then night with lamps. Our sun stands still at one height. That, not a missing effect, is the largest difference between their pictures and ours.
 

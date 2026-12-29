@@ -1,0 +1,52 @@
+# Speed and size techniques by name, and what each one means for this game
+
+Source: a short video the owner sent on 2026-12-29 ("don't type fix the lag, use these 12 words"): a pink seaside city with a police chase, seen from behind the car above and from the air below, with a counter that goes from 6 to 60 frames a
+second and from 186 to 1.8 MB while one technique after the other is switched on. Heard, and looked at second by second. Made for a web game, so its numbers are not ours. Seven of its words are about speed, five about size.
+"In our game" was checked in this repository, and sizes in GitHub's build log of the same day.
+
+| # | Technique | What the video shows | In our game now | What to do with it here |
+|---|---|---|---|---|
+| 1 | Frustum culling | what is outside the camera's view is not drawn | Unity does it by itself for everything with bounds | Keep pieces small enough to be left out (roads, walls and flags are cut into pieces). `Graphics.RenderMesh` needs true `worldBounds` |
+| 2 | Occlusion culling | what stands behind buildings is not drawn | **none** | The hills here hide a great deal. Unity's baked data does not suit squares that come and go; the GPU kind (GPU Resident Drawer) needs static batching off and shaders made for it. Worth a trial after 3 |
+| 3 | Draw call batching | 1,240 calls become 1 | SRP Batcher on, GPU instancing on; **static batching on, and it is the biggest thing in the game**, see below | Switch static batching off and let the SRP Batcher and instancing do it |
+| 4 | Level of detail | a taxi of 60,000 triangles becomes 500 | have it: houses, shops, people, vehicles, trees, with fading | Nothing new |
+| 5 | Billboard impostors | far towers are flat pictures | have it for trees (side and top); far towns are one plain shape | Nothing new |
+| 6 | Light baking | 40 live lamps become 0, their glow is painted on | nothing is baked: it does not fit in the workspace's memory, and the light changes with the hour | Half of it: the pool of light under each street lamp as a painted decal or in the tar's own colour, so that every lamp shows its light and only the nearest few are real (`NightLights`) |
+| 7 | Object pooling | raindrops are used again, not thrown away | rain, birds, traffic, night lights, clods and dust are used again; walkers are destroyed and made anew | Keep walkers (`Passersby`) and police jeeps and hand them on. No new lists, `RaycastAll` or Linq in anything that runs every frame |
+| 8 | Mesh quantization | points of 32 bits become 8 | half of it (vertex compression for normals and coordinates); model files uncompressed | Positions as 16-bit in the importer's own meshes, 16-bit triangle lists wherever a mesh has fewer than 65,000 points, `meshCompression` Low for models that are not animated |
+| 9 | Trim sheets | one picture dresses every shop | have it: shop boards one sheet, all goods and rooms one picture | Nothing new. New shop things go on the same sheet |
+| 10 | Tree shaking | unused code falls off | engine code stripped, shader variants stripped (`ShaderStripping`) | Managed stripping to Medium is possible; saves little here |
+| 11 | Audio synthesis | the engine sound is made from maths | **not for us**: the owner marked the generated engine 1 out of 100 and the birds 0 | All our sounds together are 6.4 MB. Recordings stay |
+| 12 | Procedural generation | a whole city from one number | have it, from open data and seeds; but the results are stored in the game, not made on his PC | Long term: grass, stones and small roadside things made when a square loads |
+
+## What the build log says
+Windows game of 2026-12-29: 4.1 GB, 7.8 GB before packing. By cause:
+
+| What | Before packing | Share |
+|---|---|---|
+| Glued copies of meshes (`Combined Mesh`, static batching), a second copy of what is in the next two rows | 4.07 GB | 52% |
+| Ground of the 127 squares (`Terrain_Tile_*`: heights, painted layers, grass and tree positions) | 1.69 GB | 22% |
+| Houses and shops (`Tile_*_Buildings`) | 0.87 GB | 11% |
+| Roads, walls, rock, water (`Tile_*_Meshes`) | 0.80 GB | 10% |
+| Pictures of the large map | 0.17 GB | 2% |
+| Everything else: people, vehicles, trees, textures, sounds | about 0.25 GB | 3% |
+
+All meshes together are 73%; the glued copies alone are 52%. Unity stores such a copy of everything marked static in each square. It costs download, disk, memory and the time a square takes to load, and with the SRP Batcher it gives
+little back. So the size comes from the world, but more than half of it is the world stored twice.
+
+## Order for this game
+1. **Static batching off** (Player settings), then compare: build size, memory, seconds until a square is ready, pictures before and after, and frames a second on the owner's laptop. One line, and the largest gain in the list.
+2. **16-bit positions and triangle lists** in the importer's meshes.
+2a. **The ground:** look at what a square's 13 MB is made of (painted layers are stored uncompressed) before touching any resolution.
+3. **Walkers and patrols used again** instead of made anew; then look for what is still thrown away every frame with the Profiler.
+4. **Painted light under street lamps.**
+5. **Occlusion culling** on the graphics card, as a trial.
+
+## Words to use when asking
+Name the technique, the thing, and the number that must change. Never "fix the lag" or "optimise it" alone.
+- "Turn static batching off and rely on the SRP Batcher and GPU instancing; report build size, memory with nine squares loaded and draw calls in Kattappana before and after."
+- "Pool the walkers: no Instantiate or Destroy after the first minute, and no garbage each frame from `Passersby`."
+- "Quantize building meshes to 16-bit positions; no corner may move by more than a millimetre and the size of the buildings file must halve."
+- "Level of detail for the bus: 60,000 triangles near, 2,000 beyond 60 metres, the outline within a pixel."
+- "Bake the light of the street lamps into the road as a decal; two real lights on Extra Low, the same look from 50 metres."
+Measure first, change one thing, measure again, and keep the pictures the same.

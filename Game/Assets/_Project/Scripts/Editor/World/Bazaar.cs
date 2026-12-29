@@ -40,8 +40,10 @@ namespace Idukki.Editor.World
         public static void Begin()
         {
             _things = new Material(Shader.Find("Universal Render Pipeline/Lit")); var mask = MaterialLibrary.Load<Texture2D>(Dir + "T_Shop_Things_Mask.png"); _things.SetTexture("_BaseMap", MaterialLibrary.Load<Texture2D>(Dir + "T_Shop_Things_Albedo.png")); _things.SetTexture("_BumpMap", MaterialLibrary.Load<Texture2D>(Dir + "T_Shop_Things_Normal.png")); _things.EnableKeyword("_NORMALMAP");
-            _things.SetTexture("_MetallicGlossMap", mask); _things.EnableKeyword("_METALLICSPECGLOSSMAP"); _things.SetFloat("_Smoothness", 0.85f); _things.SetTexture("_OcclusionMap", mask); _things.EnableKeyword("_OCCLUSIONMAP"); _things = MaterialLibrary.Save(_things, "M_Shop_Things"); _glass = MaterialLibrary.Glass("M_Shop_Glass", new Color(0.80f, 0.90f, 0.92f, 0.10f));
+            _things.SetTexture("_MetallicGlossMap", mask); _things.EnableKeyword("_METALLICSPECGLOSSMAP"); _things.SetFloat("_Smoothness", 0.85f); _things.SetTexture("_OcclusionMap", mask); _things.EnableKeyword("_OCCLUSIONMAP"); _things.SetTexture("_EmissionMap", _things.GetTexture("_BaseMap")); _things.SetColor("_EmissionColor", Color.black); _things.EnableKeyword("_EMISSION"); _things.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive; _things = MaterialLibrary.Save(_things, "M_Shop_Things"); _glass = MaterialLibrary.Glass("M_Shop_Glass", new Color(0.80f, 0.90f, 0.92f, 0.10f));
         }
+
+        public static Material Things => _things;
 
         public static int Units(float width) => Mathf.Clamp(Mathf.FloorToInt(width / 3.2f), 1, 4);
 

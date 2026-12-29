@@ -1,5 +1,5 @@
 #!/bin/bash
-# Brings the external Unity skill repositories under .claude/skills/idukki-game/external to their latest commit.
+# Brings the external skill and tool repositories under .claude/skills/idukki-game/external to their latest commit.
 # Run at the start of each working day, before any development (see CLAUDE.md / AGENTS.md).
 # Prints what changed; commit the updated pointers with:  git commit -am "chore(skills): update external skills"
 set -uo pipefail

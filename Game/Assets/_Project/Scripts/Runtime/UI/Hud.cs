@@ -155,7 +155,7 @@ namespace Idukki.UI
             {
                 _nextPlace = Time.unscaledTime + 0.5f; float best = float.MaxValue;
                 foreach (WorldPlace p in _places) { float d = (p.transform.position - subject.position).sqrMagnitude; if (d < best) { best = d; _nearest = p.DisplayName; } }
-                string height = Mathf.RoundToInt(subject.position.y + _seaLevel) + " m"; _place.text = _nearest.Length > 0 ? _nearest + "  \u00b7  " + height : height;
+                string height = Mathf.RoundToInt(subject.position.y + _seaLevel) + " m"; string clock = World.Daylight.Instance ? "  \u00b7  " + World.Daylight.Instance.Clock : ""; _place.text = (_nearest.Length > 0 ? _nearest + "  \u00b7  " + height : height) + clock;
             }
         }
 

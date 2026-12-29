@@ -33,7 +33,7 @@ namespace Idukki.Controls
 
         public readonly InputActionAsset Asset;
         public readonly InputActionMap Driving, OnFoot, General;
-        public readonly InputAction Throttle, Steer, Handbrake, Horn, ChangeView, Recover, Work, MouseLook, StickLook, Pause, Map;
+        public readonly InputAction Throttle, Steer, Handbrake, Horn, ChangeView, Recover, Work, Lamps, MouseLook, StickLook, Pause, Map;
         public readonly InputAction Weapon, Strike, Walk, Run, Jump, Dive, WalkView, WalkLook, WalkStickLook, EnterExit, Talk;
         public IReadOnlyList<Entry> Rebindable => _entries;
 
@@ -64,6 +64,7 @@ namespace Idukki.Controls
             ChangeView = Button(Driving, "ChangeView", "v", "<Gamepad>/rightStickPress");
             Recover = Button(Driving, "Recover", "r", "<Gamepad>/select");
             Work = Button(Driving, "Work", "t", "<Gamepad>/dpad/down");
+            Lamps = Button(Driving, "Lamps", "l", "<Gamepad>/dpad/left");
             MouseLook = Driving.AddAction("MouseLook", InputActionType.Value, "<Mouse>/delta");
             StickLook = Driving.AddAction("StickLook", InputActionType.Value, "<Gamepad>/rightStick");
             Pause = General.AddAction("Pause", InputActionType.Button, "<Keyboard>/escape"); Pause.AddBinding("<Gamepad>/start");
@@ -83,7 +84,7 @@ namespace Idukki.Controls
 
             const ControlContext D = ControlContext.Driving, F = ControlContext.OnFoot;
             Add("Accelerate", D, Throttle, 2, 5); Add("Brake and reverse", D, Throttle, 1, 4); Add("Steer left", D, Steer, 1, 4); Add("Steer right", D, Steer, 2, 5);
-            Add("Handbrake", D, Handbrake, 0, 1); Add("Horn", D, Horn, 0, 1); Add("Change view", D, ChangeView, 0, 1); Add("Put the vehicle back on its wheels", D, Recover, 0, 1); Add("Take passengers, or stop taking them", D, Work, 0, 1);
+            Add("Handbrake", D, Handbrake, 0, 1); Add("Horn", D, Horn, 0, 1); Add("Lamps on or off", D, Lamps, 0, 1); Add("Change view", D, ChangeView, 0, 1); Add("Put the vehicle back on its wheels", D, Recover, 0, 1); Add("Take passengers, or stop taking them", D, Work, 0, 1);
             Add("Walk forward", F, Walk, 1, 6); Add("Walk back", F, Walk, 2, 7); Add("Step left", F, Walk, 3, 8); Add("Step right", F, Walk, 4, 9);
             Add("Run", F, Run, 0, 1); Add("Jump", F, Jump, 0, 1); Add("Roll, slide when running, dive when swimming", F, Dive, 0, 1); Add("Draw or put away the urumi (left mouse button: strike, held: whirl; without it, fists)", F, Weapon, 0, 1); Add("Change view on foot", F, WalkView, 0, 1); Add("Talk to someone", F, Talk, 0, 1);
             Add("Get in or out of a vehicle", ControlContext.Always, EnterExit, 0, 1); Add("Map", ControlContext.Always, Map, 0, 1);

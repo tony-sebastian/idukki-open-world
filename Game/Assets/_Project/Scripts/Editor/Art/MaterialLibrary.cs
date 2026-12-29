@@ -46,7 +46,7 @@ namespace Idukki.Editor.Art
         public static Material Plain(string name, Color color, float smoothness, float metallic = 0f, Color? emission = null)
         {
             var m = NewLit(); m.SetColor("_BaseColor", color); m.SetFloat("_Smoothness", smoothness); m.SetFloat("_Metallic", metallic);
-            if (emission.HasValue) { m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", emission.Value); m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None; }
+            if (emission.HasValue) { m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", emission.Value); m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive; }
             return Save(m, name);
         }
 
@@ -83,7 +83,7 @@ namespace Idukki.Editor.Art
         public static Material Plain(string name, Texture2D picture, float smoothness, float glow = 0f)
         {
             var m = NewLit(); m.SetTexture("_BaseMap", picture); m.SetFloat("_Smoothness", smoothness);
-            if (glow > 0f) { m.SetTexture("_EmissionMap", picture); m.SetColor("_EmissionColor", Color.white * glow); m.EnableKeyword("_EMISSION"); m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.EmissiveIsBlack; }
+            if (glow > 0f) { m.SetTexture("_EmissionMap", picture); m.SetColor("_EmissionColor", Color.white * glow); m.EnableKeyword("_EMISSION"); m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive; }
             return Save(m, name);
         }
     }

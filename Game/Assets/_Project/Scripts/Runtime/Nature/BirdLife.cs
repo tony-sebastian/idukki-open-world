@@ -88,7 +88,7 @@ namespace Idukki.Nature
         {
             Camera eye = Camera.main; if (!eye || _kinds.Count == 0) return;
             Vector3 here = eye.transform.position; float dt = Time.deltaTime, now = Time.time;
-            bool dry = !World.Weather.Instance || World.Weather.Instance.Raining < 0.4f; Settled(here, dt, now, dry); _wait -= dt;
+            bool dry = (!World.Weather.Instance || World.Weather.Instance.Raining < 0.4f) && !(World.Daylight.Instance && World.Daylight.Elevation(World.Daylight.Instance.Hour) < -1f); Settled(here, dt, now, dry); _wait -= dt;
             if (_wait <= 0f && dry) { _wait = Mathf.Lerp(_quietMin, _quietMax, Random01()); Kind kind = Pick(); if (kind != null && InTheAir + kind.PartyMax <= _most) Launch(kind, here); }
             for (int i = _parties.Count - 1; i >= 0; i--)
             {

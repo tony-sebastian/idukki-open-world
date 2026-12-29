@@ -14,6 +14,7 @@ Shader "Idukki/Foliage"
         #pragma target 3.5
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+        #include "IdukkiLamps.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/LODCrossFade.hlsl"
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
         CBUFFER_START(UnityPerMaterial) float4 _BaseMap_ST; half4 _BaseColor; half _Cutoff, _Wind, _Through; CBUFFER_END
@@ -41,7 +42,7 @@ Shader "Idukki/Foliage"
             #pragma multi_compile_fog
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
-            Varyings Vert(Attributes v) { Varyings o = (Varyings)0; UNITY_SETUP_INSTANCE_ID(v); UNITY_TRANSFER_INSTANCE_ID(v, o); o.world = Blown(TransformObjectToWorld(v.position.xyz), v.position.xyz); o.clip = TransformWorldToHClip(o.world); o.uv = TRANSFORM_TEX(v.uv, _BaseMap); o.normal = TransformObjectToWorldNormal(v.normal); o.lightFog = half4(SampleSH(o.normal), ComputeFogFactor(o.clip.z)); return o; }
+            Varyings Vert(Attributes v) { Varyings o = (Varyings)0; UNITY_SETUP_INSTANCE_ID(v); UNITY_TRANSFER_INSTANCE_ID(v, o); o.world = Blown(TransformObjectToWorld(v.position.xyz), v.position.xyz); o.clip = TransformWorldToHClip(o.world); o.uv = TRANSFORM_TEX(v.uv, _BaseMap); o.normal = TransformObjectToWorldNormal(v.normal); o.lightFog = half4(SampleSH(o.normal) + LampLight(o.world, o.normal), ComputeFogFactor(o.clip.z)); return o; }
             half4 Frag(Varyings i) : SV_Target
             {
                 FADE(i) half4 c = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv); clip(c.a - _Cutoff); half3 leaf = c.rgb * _BaseColor.rgb; Light sun = GetMainLight(TransformWorldToShadowCoord(i.world)); half shade = sun.shadowAttenuation * sun.distanceAttenuation;

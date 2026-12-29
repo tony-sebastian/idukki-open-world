@@ -10,3 +10,23 @@
 [submodule ".claude/skills/idukki-game/external/gamedev-skills_awesome-gamedev-agent-skills"]
 	path = .claude/skills/idukki-game/external/gamedev-skills_awesome-gamedev-agent-skills
 	url = https://github.com/gamedev-skills/awesome-gamedev-agent-skills.git
+[submodule ".claude/skills/idukki-game/external/Donchitos_Claude-Code-Game-Studios"]
+	path = .claude/skills/idukki-game/external/Donchitos_Claude-Code-Game-Studios
+	url = https://github.com/Donchitos/Claude-Code-Game-Studios.git
+	shallow = true
+[submodule ".claude/skills/idukki-game/external/NVIDIA_Audio2Face-3D-SDK"]
+	path = .claude/skills/idukki-game/external/NVIDIA_Audio2Face-3D-SDK
+	url = https://github.com/NVIDIA/Audio2Face-3D-SDK.git
+	shallow = true
+[submodule ".claude/skills/idukki-game/external/NVIDIA_Audio2Face-3D"]
+	path = .claude/skills/idukki-game/external/NVIDIA_Audio2Face-3D
+	url = https://github.com/NVIDIA/Audio2Face-3D.git
+	shallow = true
+[submodule ".claude/skills/idukki-game/external/ACE-Step_ACE-Step-1.5"]
+	path = .claude/skills/idukki-game/external/ACE-Music_ACE-Step-1.5
+	url = https://github.com/ACE-Music/ACE-Step-1.5.git
+	shallow = true
+[submodule ".claude/skills/idukki-game/external/wrong-nebula_sculta"]
+	path = .claude/skills/idukki-game/external/wrong-nebula_sculta
+	url = https://github.com/wrong-nebula/sculta.git
+	shallow = true

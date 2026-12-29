@@ -33,7 +33,7 @@ namespace Idukki.World
         {
             if (!_on || _prefabs.Length == 0 || !RoadGraph.Instance || !PlayerSession.Instance || (WorldStreamer.Instance && !WorldStreamer.Instance.Ready) || (_wait -= Time.deltaTime) > 0f) return;
             _wait = Every; Vector3 player = PlayerSession.Instance.transform.position; _out.RemoveAll(t => !t || !t.enabled);        // taken by the player, or gone
-            int wanted = Rendering.QualityLevels.Instance && Rendering.QualityLevels.Instance.Current == Rendering.QualityLevels.Level.ExtraLow ? _fewest : _most;
+            int wanted = Rendering.QualityLevels.Instance && Rendering.QualityLevels.Instance.Current == Rendering.QualityLevels.Level.ExtraLow ? _fewest : _most; if (Daylight.Instance) wanted = Mathf.Max(1, Mathf.RoundToInt(wanted * Mathf.Lerp(1f, 0.35f, Daylight.Instance.Late)));
             foreach (TrafficDriver t in _out)
             {
                 float away = Vector3.Distance(t.transform.position, player); bool hidden = !Seen(t.transform.position);

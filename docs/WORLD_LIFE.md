@@ -49,6 +49,21 @@ was thrown away. Somebody who knows the tradition should hear and see it (`docs/
 (`People/Fighter`) get down near him. Until they have seen him once, the time after which they give up runs four times slower. Taken in, he pays 2,000, 10,000 or 40,000 rupees and stands beside the road of the
 nearest town. The police are shown fairly: they do their work and nobody is mocked.
 
+## The time of day
+
+`World/Daylight` (hour, sun, moon, colours), `Weather` (puts cloud on top and writes the light), `NightLights`, `StreetLamp`, `Vehicles/Headlamps`, shaders `Idukki/Sky`, `Idukki/Window`, `Idukki/Far Town`, `IdukkiLamps.hlsl`.
+
+- The sun stands where it stands over 9.85 degrees north in February. Day (6.00 to 18.30) passes in 40 minutes, night in 20. A new game begins at 7.24; the hour is saved; sleeping sets 6.36.
+- Everything comes from the sun's height through the tables in `Daylight`: colours of sun, sky, horizon, ground and haze. The last row of each is the scene's own light, made from the sky photograph. So while the sun is above 35 degrees the
+  game looks as the importer made it, and tests hold the clock at 9.36; the approved pictures have no clock and show the same.
+- The sky at other hours is painted from the photograph: what is not blue in it is cloud, lit anew. The photograph's own sun is burnt out, so a cap round it is replaced (`_PhotoSun`).
+- Hills hide the sun before it sets: `Daylight.Reaches` looks for the ridge in its direction. 38% stays, because the light is one for the whole view and farther slopes still have it.
+- Mirrors: by day the photograph as a cube; at other hours a 128-pixel probe that draws only the sky, every five seconds. It needs `QualitySettings.realtimeReflectionProbes`, which `Daylight` switches on.
+- Lamps: glass that glows is a shared material (`NightLights.Glowing`). Real lights are few (2 to 20 by graphics level) and go to the nearest street lamps and shops. Leaves and grass get up to ten of them from global arrays, because they
+  are lit at their points. Head lamps: one spot a vehicle, set a little above the glass, on the nearest one to eight vehicles.
+- To look at an hour: god mode (F1), comma and full stop turn the clock. In a test: `Daylight.Instance.Hold(hour)`.
+- Not yet: shops do not close at night, lamps cast no shadows, the moon is always nearly full.
+
 ## Weather
 
 `World/Weather` owns everything the weather changes: sun, sky light, haze, `_SkyWeather` in the sky shader, falling rain (`Idukki/Rain`, one mesh round the camera), the gloss and colour of the tar, `Weather.Hold`

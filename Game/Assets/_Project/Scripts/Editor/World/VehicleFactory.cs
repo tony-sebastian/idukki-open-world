@@ -113,7 +113,7 @@ namespace Idukki.Editor.World
                 ["Dark"] = MaterialLibrary.Plain("M_Jeep_DarkTrim", new Color(0.035f, 0.035f, 0.038f), 0.38f, 0.3f),
                 ["Lights"] = MaterialLibrary.Plain("M_Jeep_Headlight", new Color(0.92f, 0.93f, 0.90f), 0.95f, 0.1f, new Color(0.25f, 0.24f, 0.20f)),
                 ["Amber"] = MaterialLibrary.Plain("M_Jeep_Indicator", new Color(0.95f, 0.50f, 0.05f), 0.85f),
-                ["RedLight"] = MaterialLibrary.Plain("M_Jeep_TailLight", new Color(0.60f, 0.03f, 0.03f), 0.85f),
+                ["RedLight"] = MaterialLibrary.Plain("M_Jeep_TailLight", new Color(0.60f, 0.03f, 0.03f), 0.85f, 0f, Color.black),
                 ["Plate"] = MaterialLibrary.Plain("M_Jeep_Plate", new Color(0.90f, 0.90f, 0.86f), 0.4f),
             };
             Material[] Resolve(GameObject model)
@@ -201,7 +201,7 @@ namespace Idukki.Editor.World
                 ["Dark"] = MaterialLibrary.Plain("M_Auto_DarkTrim", new Color(0.035f, 0.035f, 0.038f), 0.38f, 0.3f),
                 ["Lights"] = MaterialLibrary.Plain("M_Auto_Headlight", new Color(0.92f, 0.93f, 0.90f), 0.95f, 0.1f, new Color(0.25f, 0.24f, 0.20f)),
                 ["Amber"] = MaterialLibrary.Plain("M_Auto_Indicator", new Color(0.95f, 0.50f, 0.05f), 0.85f),
-                ["RedLight"] = MaterialLibrary.Plain("M_Auto_TailLight", new Color(0.60f, 0.03f, 0.03f), 0.85f),
+                ["RedLight"] = MaterialLibrary.Plain("M_Auto_TailLight", new Color(0.60f, 0.03f, 0.03f), 0.85f, 0f, Color.black),
                 ["Plate"] = MaterialLibrary.Plain("M_Auto_Plate", new Color(0.92f, 0.80f, 0.20f), 0.4f),       // yellow plate: a hired vehicle
                 ["Dial"] = MaterialLibrary.Plain("M_Auto_Dial", new Color(0.86f, 0.86f, 0.82f), 0.45f),
             };

@@ -7,7 +7,8 @@ References are for analysis only; nothing is copied or sampled from commercial r
 
 ## How music is made
 - Composed and rendered in code (the project owner's music workflow: analyse references in depth, write new
-  material, render, mix, master). No AI music-generation services.
+  material, render, mix, master). No AI music-generation services. One exception, by the owner's wish (2026-12-29): modern pieces (tea shop, radio, menu, drive, chase) may be made with ACE-Step 1.5 on a
+  machine of our own, under the conditions in `.claude/skills/idukki-game/references/studio-voice-music.md`. Never traditional, temple, church or festival music.
 - Music is adaptive: each cue is delivered as loopable stems (percussion, bass or drone, melody, texture) at
   the same tempo and length so the game can add and remove layers by situation (calm drive, town, festival, chase).
 - Festivals use their real instruments and rhythms; get them checked by someone who knows the tradition.
@@ -39,7 +40,7 @@ References are for analysis only; nothing is copied or sampled from commercial r
 ## Sound effects from descriptions (second choice)
 
 Raw sounds are made by `Tools/audio/moss_sfx.py` (MOSS-SoundEffect v2.0, Apache 2.0, runs without a GPU in about 5 to 8 minutes
-a sound) from prompts kept in the repository (`Tools/audio/*_prompts.json`). This is for sound effects only, never music.
+a sound) from prompts kept in the repository (`Tools/audio/*_prompts.json`). This tool is for sound effects only, never music.
 
 - One steady thing per prompt works: what makes the sound, its speed, "constant", how close, and what must not be heard.
 - A sequence does not work: "through first, second and third gear" gave one drop. Make steady parts; let the game make the change.

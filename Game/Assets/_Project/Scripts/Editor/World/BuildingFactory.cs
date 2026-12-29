@@ -15,7 +15,7 @@ namespace Idukki.Editor.World
         public struct Site { public Vector2 P; public float Yaw, PadHeight, Width, Depth; public bool Shop; public string Landmark; public int[] Trades; public int Open; public int Seed, Storeys; public HomeFactory.Wanted? Home; }
 
         const int Plaster = 0, Roof = 1, Wood = 2, Glass = 3, Concrete = 4, Iron = 5, Trim = 6, Board = 7, Goods = 8, Parts = 9;
-        static Material[] _plaster, _trim; static Material _tiles, _wood, _glass, _concrete, _iron, _boards, _goods; static Object _meshHost; static string _gen;
+        static Material[] _plaster, _trim; static Material _tiles, _wood, _glass, _concrete, _iron, _boards, _goods; public static Material Boards => _boards; static Object _meshHost; static string _gen;
 
         public static void Begin(string gen)
         {
@@ -36,7 +36,7 @@ namespace Idukki.Editor.World
             _goods = MaterialLibrary.Plain("M_Shop_Goods", MaterialLibrary.Load<Texture2D>("Assets/_Project/Art/Signs/T_Shop_Goods.png"), 0.35f);
             _tiles = MaterialLibrary.Pbr("M_Roof_ClayTiles", "ClayRoofTiles", 1.6f, new Color(0.92f, 0.82f, 0.78f));
             _wood = MaterialLibrary.Pbr("M_Wood_Door", "WoodDoor", 1.1f, new Color(0.62f, 0.50f, 0.40f));
-            _glass = MaterialLibrary.Plain("M_Window_Dark", new Color(0.05f, 0.07f, 0.08f), 0.9f);
+            _glass = MaterialLibrary.Save(new Material(MaterialLibrary.Load<Shader>("Assets/_Project/Art/Shaders/IdukkiWindow.shader")) { name = "M_Window_Dark", enableInstancing = true }, "M_Window_Dark");
             _concrete = MaterialLibrary.Pbr("M_Concrete_Worn", "WornConcrete", 2.5f, new Color(0.80f, 0.79f, 0.76f));
             _iron = MaterialLibrary.Pbr("M_Iron_Corrugated", "CorrugatedIron", 1.2f, new Color(0.72f, 0.74f, 0.76f));
         }
@@ -144,7 +144,7 @@ namespace Idukki.Editor.World
             // Near, all of it; from some eighty metres only walls and roofs: a town is hundreds of buildings, and a small computer has to draw them.
             for (int level = 0; level < 2; level++)
             {
-                var rnd = new System.Random(s.Seed); var mb = new MeshBuilder(Parts); bool detail = level == 0; if (s.Shop) Shop(mb, s, Mathf.Max(1, s.Storeys), rnd, detail); else if (s.Storeys > 1) TerraceHouse(mb, s.Width, s.Depth, rnd, detail); else House(mb, s.Width, s.Depth, rnd, detail);
+                var rnd = new System.Random(s.Seed); var mb = new MeshBuilder(Parts); bool detail = level == 0; if (s.Shop) Shop(mb, s, Mathf.Max(1, s.Storeys), rnd, detail); else if (s.Storeys > 1) TerraceHouse(mb, s.Width, s.Depth, rnd, detail); else House(mb, s.Width, s.Depth, rnd, detail); mb.Windows(Glass, s.Seed);
                 Mesh mesh = mb.Build($"SM_Building_{go.name}_{s.Seed}_LOD{level}", out int[] used); if (_meshHost == null) { AssetDatabase.CreateAsset(mesh, $"{_gen}/Tiles/{_tile}_Buildings.asset"); _meshHost = mesh; } else AssetDatabase.AddObjectToAsset(mesh, _meshHost);
                 Material[] all = { _plaster[paint], _tiles, _wood, _glass, _concrete, _iron, _trim[paint], _boards, _goods }; GameObject part = level == 0 ? go : new GameObject("Far") { isStatic = true }; if (level > 0) part.transform.SetParent(go.transform, false);
                 part.AddComponent<MeshFilter>().sharedMesh = mesh; var draw = part.AddComponent<MeshRenderer>(); draw.sharedMaterials = System.Array.ConvertAll(used, u => all[u]); if (level == 0) go.AddComponent<MeshCollider>().sharedMesh = mesh; var shown = new List<Renderer> { draw };

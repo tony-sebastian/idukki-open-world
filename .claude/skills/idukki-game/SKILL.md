@@ -27,7 +27,7 @@ things stand and what to do next.
 | `WorldData/idukki` | heights, land cover + `world.json` (engine-neutral) of the whole world, imported in 96 squares |
 | `Tools/geo/fetch_world.sh`, `build_world.py` | fetch the open data and build `WorldData` from Copernicus DEM + OpenStreetMap + ESA WorldCover |
 | `Tools/assets/`, `Tools/blender/` | texture fetch, foliage and sky tools; Blender scripts for trees and the jeep |
-| `.claude/skills/idukki-game/references/` | notes from research: graphics techniques |
+| `.claude/skills/idukki-game/references/` | notes from research: `graphics-techniques.md` (the look), `performance-techniques.md` (speed and size), `studio-voice-music.md` (how a studio works, faces that speak, music) |
 | `docs/standards/` | CODING, ART, AUDIO, GIT - binding for people and agents |
 
 ## Rules that are never broken
@@ -38,8 +38,8 @@ things stand and what to do next.
 5. `CHANGELOG.md` `[Unreleased]` and affected docs are updated in the same change.
 6. Say plainly what is placeholder and what was not tested. Never describe grey-box art as finished.
 
-## External Unity skills (pulled fresh every working day)
-Four public skill repositories live under `external/` as git submodules. Run `Tools/skills/update_skills.sh` first thing
+## External skills and tools (pulled fresh every working day)
+Nine public repositories live under `external/` as git submodules. Run `Tools/skills/update_skills.sh` first thing
 each day; it prints which ones changed. Open the matching skill before working on its topic. They are reference
 material: where one disagrees with this file or `docs/standards/`, this project wins.
 | Folder under `external/` | From | Use it for |
@@ -48,6 +48,10 @@ material: where one disagrees with this file or `docs/standards/`, this project 
 | `tjboudreaux_cc-plugin-unity-gamedev/skills/` | TJ Boudreaux (MIT) | `tools-unity-cinemachine` (cameras), `tools-unity-physics`, `tools-unity-test-framework`, `tools-unity-profiling`, `tools-unity-object-pooling`, `tools-unity-state-machine`, `tools-unity-navmesh`, `tools-unity-animation`, `tools-unity-ugui`, `tools-unity-scriptable-objects`, `tools-unity-addressables` |
 | `gamedev-skills_awesome-gamedev-agent-skills/skills/` | gamedev-skills (Apache 2.0) | engine-neutral design: `camera-systems`, `input-systems`, `physics-tuning`, `game-feel`, `game-ui-ux`, `level-design`, `performance-optimization`, `audio-design`, `game-ai` (ignore the Godot, Phaser, Bevy and other-engine skills) |
 | `Besty0728_Unity-Skills/` | Besty0728 (MIT) | a Unity editor automation package (`SkillsForUnity`) and its skill; needs a running editor, so use it as a reference for editor scripting until an editor session is available |
+| `Donchitos_Claude-Code-Game-Studios/` | Donchitos (MIT) | how a studio works: character sheets, balance of money, long-run tests, Steam's list. Only the parts named in `references/studio-voice-music.md`; never its hooks, settings or scripts |
+| `NVIDIA_Audio2Face-3D-SDK/`, `NVIDIA_Audio2Face-3D/` | NVIDIA (MIT) | faces that speak. Ours without a graphics card: `Tools/audio/face_from_voice.py` |
+| `ACE-Music_ACE-Step-1.5/` | ACE-Step (MIT) | music made on one's own machine; for modern music only, needs a graphics card |
+| `wrong-nebula_sculta/` | wrong-nebula (MIT) | small solid models from a few lines of text, checked for holes, with a picture, in a second: `Tools/dev/sculta.sh`. For kilometre stones, tanks, gates, benches, signs. Not for people, trees, cloth, ground or anything already built by `Tools/blender`. It does not make the game smaller |
 When Unity behaves in a way the manual does not explain, read Unity's own C# source before guessing:
 `git clone --depth 1 --branch 6000.3.31f1 https://github.com/Unity-Technologies/UnityCsReference /tmp/unity-source` (if that tag
 is missing, the nearest 6000.3 tag). It shows the C# side only, not the C++ core (PhysX, FMOD). Its licence is for reading:
@@ -173,6 +177,7 @@ When you add a rule, add its test in the same change. When a bug is found by eye
 caught it. A feature the player can do (get out, sound the horn, open the map) gets a play test.
 
 ## It must run on a modest PC
+Before any work on speed, memory or the size of the game, read `references/performance-techniques.md`: twelve techniques by name, which the game has, and what to do first.
 The owner's own PC is a laptop with Intel UHD integrated graphics at 1920 x 1080, and the game has to be playable
 there. `Rendering/QualityLevels` holds five levels (Extra Low, Low, Medium, High, Ultra), chosen in Settings > Graphics, and
 an Auto mode that steps down by measured frame rate. Every new visual feature needs a value per level in that table
@@ -199,7 +204,9 @@ comparing `Builds/Previews` before and after (they must match) and by a `-idukki
 
 ## What makes it look real (keep all of these true)
 - Before any work on the look, read `references/graphics-techniques.md`: eighteen techniques by name, which of them the game has, what each is for here, the order to build them in, and how to word a request.
-- Light: one sun matched to the sky photograph, plus sky light as a three-colour gradient (zenith, horizon, ground
+- The light changes with the hour (`World/Daylight`, `docs/WORLD_LIFE.md`): anything new that glows, mirrors or is drawn unlit must be looked at by day, at dusk and at night. A material that shall glow later needs the flag
+  `RealtimeEmissive` when it is made, or Unity takes its `_EMISSION` keyword away.
+- Light at noon: one sun matched to the sky photograph, plus sky light as a three-colour gradient (zenith, horizon, ground
   bounce) owned by `EnvironmentLighting`. A scene that was never baked has no ambient light, and Unity rebuilds its
   ambient probe only when a value changes, so the component sets the colours on load. Shade must be about half
   as bright as sunlit ground (less, and a wood of dark trees turns black), and only half as blue as the sky, or white paint turns lilac.

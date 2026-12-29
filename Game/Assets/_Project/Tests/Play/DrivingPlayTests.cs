@@ -56,7 +56,7 @@ namespace Idukki.Tests.Play
                 var world = Idukki.World.WorldStreamer.Instance; world.ReachOverride = 300f; while (!world.Ready) yield return null; yield return HeComesOutOfHisHouse(); _player.GetInto(_jeep); _jeep.Teleport(road.position, road.rotation);
             }
             Idukki.World.Traffic.Instance.On = false;                // only its own test has other people on the road
-            Idukki.World.Passersby.Instance.On = false; Idukki.World.Weather.Instance.Set(Idukki.World.Weather.Kind.Clear, true, true);          // and the same fine day for all
+            Idukki.World.Passersby.Instance.On = false; Idukki.World.Weather.Instance.Set(Idukki.World.Weather.Kind.Clear, true, true); Idukki.World.Daylight.Instance.Hold(9.6f);          // and the same fine forenoon for all
             _vehicle = _jeep; _menu = Object.FindFirstObjectByType<PauseMenu>();
             Assert.IsNotNull(_vehicle, "vehicle"); Assert.IsNotNull(_health, "player health"); Assert.IsNotNull(_menu, "pause menu"); Assert.IsNotNull(_player, "player");
             Camera view = Camera.main; if (view) { view.cullingMask = 0; view.clearFlags = CameraClearFlags.SolidColor; }

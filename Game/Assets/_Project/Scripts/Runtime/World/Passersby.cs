@@ -43,6 +43,7 @@ namespace Idukki.World
             }
             if ((_wait -= Time.deltaTime) > 0f) return; _wait = Every; bool village = false; foreach (Shop s in Shop.All) if ((s.transform.position - me).sqrMagnitude < VillageWithin * VillageWithin) { village = true; break; }
             int wanted = village ? _inVillage : _outside; var levels = Rendering.QualityLevels.Instance; if (levels && levels.Current == Rendering.QualityLevels.Level.ExtraLow) wanted = Mathf.Max(1, wanted / 3); else if (levels && levels.Current == Rendering.QualityLevels.Level.Low) wanted = Mathf.Max(2, wanted / 2);
+            if (Daylight.Instance) wanted = Mathf.RoundToInt(wanted * Mathf.Lerp(Mathf.Lerp(1f, 0.6f, Daylight.Dark), 0.1f, Daylight.Instance.Late));          // home in the evening, hardly anybody at night
             for (int i = _out.Count - 1; i >= 0; i--)
             {
                 Walk w = _out[i]; Vector3 at = w.Who.transform.position; float away = Vector3.Distance(at, me); w.Slow = (at - w.Was).sqrMagnitude < 0.04f ? w.Slow + Every : 0f; w.Was = at; if (away < LeftBehind && !(w.Slow > 14f && away > 25f && !Traffic.Seen(at)) && !(_out.Count > wanted && away > 60f && !Traffic.Seen(at))) continue;

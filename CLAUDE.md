@@ -3,7 +3,7 @@
 This file is for any AI coding agent (Claude Code, Codex, Cursor, Copilot and others).
 
 1. At the start of each working day, before any development, run `Tools/skills/update_skills.sh`. It pulls the external
-   Unity skill repositories to their latest version. Read what changed, then load the ones that apply to the day's work.
+   skill and tool repositories to their latest version. Read what changed, then load the ones that apply to the day's work.
 2. Read the project skill: [.claude/skills/idukki-game/SKILL.md](.claude/skills/idukki-game/SKILL.md).
    It is the single source of truth for how work is done here, and it lists the external skills and when to use each.
 3. Before building or changing a feature, open the external skill for that topic and use it together with what you

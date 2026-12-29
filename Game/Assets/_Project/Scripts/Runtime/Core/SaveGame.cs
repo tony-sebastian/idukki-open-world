@@ -20,6 +20,7 @@ namespace Idukki.Core
         public string Home = "";                            // the house he last slept in
         public List<string> Clothes = new List<string>();   // clothes he has bought
         public string Wearing = "";                         // and what he has on
+        public float Hour = 7.4f;                           // the time of day, hours since midnight
         public List<string> Houses = new List<string>();    // houses he has bought
 
         /// <summary>Where the file is. Tests point this somewhere else.</summary>
@@ -40,7 +41,7 @@ namespace Idukki.Core
             {
                 if (!File.Exists(FilePath)) return new SaveGame();
                 var read = JsonUtility.FromJson<SaveGame>(File.ReadAllText(FilePath));
-                if (read != null && read.Version is > 0 and <= CurrentVersion) { read.Money = Mathf.Max(0, read.Money); read.Health = Mathf.Clamp(read.Health, 1f, 100f); read.Houses ??= new List<string>(); read.Clothes ??= new List<string>(); read.Wearing ??= ""; return read; }
+                if (read != null && read.Version is > 0 and <= CurrentVersion) { read.Money = Mathf.Max(0, read.Money); read.Health = Mathf.Clamp(read.Health, 1f, 100f); read.Houses ??= new List<string>(); read.Clothes ??= new List<string>(); read.Wearing ??= ""; read.Hour = read.Hour is >= 0f and < 24f ? read.Hour : 7.4f; return read; }
                 throw new InvalidDataException("not a save this version can read");
             }
             catch (Exception e)

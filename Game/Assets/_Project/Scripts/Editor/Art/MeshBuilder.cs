@@ -45,6 +45,15 @@ namespace Idukki.Editor.Art
             Quad(sub, P(1, -1, -1), P(-1, -1, -1), P(-1, -1, 1), P(1, -1, 1));   // -Y
         }
 
+        int _windows = -1, _seed; 
+        /// <summary>Gives every box of a part a number of its own in the second texture coordinate, for the shader that lights windows at night. A cube (the water tank on the roof) gets 0: it is no window.</summary>
+        public void Windows(int sub, int seed) { _windows = sub; _seed = seed; }
+
+        void Number(Mesh m)
+        {
+            if (_windows < 0 || _tris[_windows].Count == 0) return; var own = new Vector2[_v.Count]; List<int> t = _tris[_windows]; var rnd = new System.Random(_seed); for (int i = 0; i + 35 < t.Count; i += 36) { var b = new Bounds(_v[t[i]], Vector3.zero); for (int k = 0; k < 36; k++) b.Encapsulate(_v[t[i + k]]); float n = Mathf.Min(b.size.x, b.size.z) > 0.5f ? 0f : 0.002f + 0.998f * (float)rnd.NextDouble(); for (int k = 0; k < 36; k++) own[t[i + k]] = new Vector2(n, 0f); } m.SetUVs(1, own);
+        }
+
         /// <summary>Builds the mesh with only the parts that have something in them; <paramref name="used"/> says which.</summary>
         public Mesh Build(string name, out int[] used)
         {
@@ -56,7 +65,7 @@ namespace Idukki.Editor.Art
             var m = new Mesh { name = name, indexFormat = _v.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
             m.SetVertices(_v); m.SetUVs(0, _uv); m.subMeshCount = _tris.Length;
             for (int i = 0; i < _tris.Length; i++) m.SetTriangles(_tris[i], i);
-            m.RecalculateNormals(); m.RecalculateTangents(); m.RecalculateBounds(); return m;
+            Number(m); m.RecalculateNormals(); m.RecalculateTangents(); m.RecalculateBounds(); return m;
         }
     }
 }

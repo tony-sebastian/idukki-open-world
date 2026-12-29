@@ -9,7 +9,7 @@ namespace Idukki.DevTools
     /// <summary>
     /// God mode (F1): detaches the camera to fly freely on all three axes with no ceiling or boundary. Mouse looks, W/S fly along
     /// the line of sight, A/D sideways, E or Space straight up, Q straight down, mouse wheel sets the speed, Shift = fast,
-    /// Ctrl = slow, T = drop the vehicle under the camera, F1 again = back to driving.
+    /// Ctrl = slow, comma and full stop = turn the clock, T = drop the vehicle under the camera, F1 again = back to driving.
     /// Ships in every build for now; gate behind a launch flag before public release (see docs/standards/CODING.md).
     /// </summary>
     public sealed class GodMode : MonoBehaviour
@@ -53,6 +53,7 @@ namespace Idukki.DevTools
             if (Ground.TryHeight(transform.position, out float ground) && transform.position.y < ground + 0.5f)
                 transform.position = new Vector3(transform.position.x, ground + 0.5f, transform.position.z);
 
+            if (Daylight.Instance) { float turn = (kb.periodKey.isPressed ? 1f : 0f) - (kb.commaKey.isPressed ? 1f : 0f); if (turn != 0f) Daylight.Instance.Hour += turn * 2.2f * Time.unscaledDeltaTime; }
             if (kb.tKey.wasPressedThisFrame && _vehicle)
             {
                 Vector3 p = transform.position; p.y = Ground.Height(p, p.y);
@@ -65,7 +66,7 @@ namespace Idukki.DevTools
             if (!Active) return;
             _style ??= new GUIStyle(GUI.skin.label) { fontSize = 15, normal = { textColor = Color.white } };
             Vector3 p = transform.position;
-            GUI.Label(new Rect(20, 96, 1200, 24), $"GOD MODE   east {p.x:0} m   north {p.z:0} m   height {p.y:0} m   speed {_speed:0} m/s (wheel changes it, Shift x{_fastMultiplier:0}, Ctrl slow)   E/Space up, Q down   T drops the jeep here", _style);
+            GUI.Label(new Rect(20, 96, 1200, 24), $"GOD MODE   east {p.x:0} m   north {p.z:0} m   height {p.y:0} m   speed {_speed:0} m/s (wheel changes it, Shift x{_fastMultiplier:0}, Ctrl slow)   E/Space up, Q down   T drops the jeep here   , and . turn the clock back and on ({(Daylight.Instance ? Daylight.Instance.Clock : "")})", _style);
         }
 
         void SetActive(bool on)

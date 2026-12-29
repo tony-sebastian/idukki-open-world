@@ -24,7 +24,7 @@ namespace Idukki.Editor.World
             _info = JsonUtility.FromJson<SkyInfo>(File.ReadAllText(SkyJson));
             AssetDatabase.CreateFolder(gen, "Sky");
             var sky = new Material(Shader.Find("Idukki/Sky")); sky.SetTexture("_MainTex", MaterialLibrary.Load<Texture2D>(SkyHdr));
-            sky.SetFloat("_Exposure", SkyExposure);
+            sky.SetFloat("_Exposure", SkyExposure); var at = new Vector3(_info.sunDirection[0], _info.sunDirection[1], _info.sunDirection[2]).normalized; sky.SetVector("_PhotoSun", at);
             AssetDatabase.CreateAsset(sky, gen + "/Sky/M_Sky_PartlyCloudy.mat"); RenderSettings.skybox = sky;
 
             // Ambient light: integrate the sky (sun removed) into spherical harmonics. Equivalent directional light for a patch = radiance * solidAngle / pi.

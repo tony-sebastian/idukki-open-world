@@ -34,6 +34,8 @@ namespace Idukki.World
         public Kind Now { get; private set; }
         /// <summary>How hard it rains here, 0 to 1, and how wet the ground is: it takes a minute to get wet and longer to dry.</summary>
         public float Raining => _now.Rain;
+        /// <summary>How dark the cloud is, 0 to 1.</summary>
+        public float Darkness => _now.Dark;
         public float Wet { get; private set; }
         /// <summary>Whether the listener is under a roof or in a vehicle.</summary>
         public bool Sheltered { get; private set; }
@@ -89,13 +91,13 @@ namespace Idukki.World
 
         void Show(float dt)
         {
-            if (!_sun) _sun = RenderSettings.sun; State w = _now; float flicker = _flash > 0f ? _flash * (0.6f + 0.4f * Mathf.Sin(Time.time * 71f)) : 0f; _drift += dt; float grey = w.Cloud;
+            if (!_sun) _sun = RenderSettings.sun; State w = _now; Daylight day = Daylight.Instance; var noon = new Daylight.Look { Sun = _sunColour, Sky = _sky, Horizon = _horizon, Ground = _ground, Haze = _hazeColour, Strength = 1f, Shadow = _shadow, Thick = 1f, Level = 1f }; Daylight.Look l = day ? Daylight.LookAt(day.Hour, noon) : noon; if (day) l.Strength *= day.Reaches; float flicker = _flash > 0f ? _flash * (0.6f + 0.4f * Mathf.Sin(Time.time * 71f)) : 0f; _drift += dt; float grey = w.Cloud;
             Shader.SetGlobalVector(SkyWeather, new Vector4(w.Cloud, w.Dark, flicker, _drift));
-            if (_sun) { _sun.intensity = _sunFull * Mathf.Lerp(1f, Mathf.Lerp(0.40f, 0.16f, w.Dark), grey) + flicker * 1.4f; _sun.shadowStrength = _shadow * Mathf.Lerp(1f, 0.35f, grey); _sun.color = Color.Lerp(_sunColour, new Color(0.86f, 0.91f, 1f), grey * 0.85f); }
+            if (_sun) { _sun.intensity = _sunFull * l.Strength * Mathf.Lerp(1f, Mathf.Lerp(0.40f, 0.16f, w.Dark), grey) + flicker * 1.4f; _sun.shadowStrength = l.Shadow * Mathf.Lerp(1f, 0.35f, grey); _sun.color = Color.Lerp(l.Sun, new Color(0.86f, 0.91f, 1f), grey * 0.85f); }
             // Under cloud the light comes from the whole sky, evenly and without its blue.
             Color Dull(Color c, float keep) { float y = c.r * 0.2126f + c.g * 0.7152f + c.b * 0.0722f; return Color.Lerp(c, new Color(0.95f, 1f, 1.05f) * y * keep, grey) * Mathf.Lerp(1f, 0.55f, w.Dark) + Color.white * (flicker * 0.35f); }
-            if (dt <= 0f || Time.frameCount % 4 == 0 || flicker > 0f) { RenderSettings.ambientSkyColor = Dull(_sky, 1.15f); RenderSettings.ambientEquatorColor = Dull(_horizon, 1.1f); RenderSettings.ambientGroundColor = Dull(_ground, 0.9f); RenderSettings.reflectionIntensity = Mathf.Lerp(1f, 0.55f, Mathf.Max(grey * 0.6f, w.Dark)); }
-            RenderSettings.fogDensity = _haze * (1f + w.Mist); RenderSettings.fogColor = Color.Lerp(_hazeColour, new Color(0.70f, 0.74f, 0.76f) * Mathf.Lerp(1f, 0.42f, w.Dark), grey) + new Color(0.75f, 0.8f, 1f) * (flicker * 0.15f);
+            if (dt <= 0f || Time.frameCount % 4 == 0 || flicker > 0f) { RenderSettings.ambientSkyColor = Dull(l.Sky, 1.15f); RenderSettings.ambientEquatorColor = Dull(l.Horizon, 1.1f); RenderSettings.ambientGroundColor = Dull(l.Ground, 0.9f); RenderSettings.reflectionIntensity = Mathf.Lerp(1f, 0.55f, Mathf.Max(grey * 0.6f, w.Dark)); }
+            RenderSettings.fogDensity = _haze * (l.Thick + w.Mist); RenderSettings.fogColor = Color.Lerp(l.Haze, new Color(0.70f, 0.74f, 0.76f) * (Mathf.Lerp(1f, 0.42f, w.Dark) * Mathf.Max(0.018f, l.Level)), grey) + new Color(0.75f, 0.8f, 1f) * (flicker * 0.15f);
             Shader.SetGlobalFloat(WetId, Wet); Hold = 1f - 0.20f * Wet; if (_dry != null) for (int i = 0; i < _roads.Length; i++) if (_roads[i]) { _roads[i].SetFloat(Smooth, _dry[i].smooth * Mathf.Lerp(1f, 1.55f, Wet)); _roads[i].SetColor(Base, _dry[i].colour * new Color(Mathf.Lerp(1f, 0.42f, Wet), Mathf.Lerp(1f, 0.42f, Wet), Mathf.Lerp(1f, 0.44f, Wet), 1f)); }
         }
 

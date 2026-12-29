@@ -6,6 +6,12 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 ## [Unreleased]
 
 ### Added
+- For the people who build it: four more sources linked and brought up to date daily (a studio's way of working, NVIDIA's Audio2Face, the ACE-Step music model, the Sculta modeller), and `Tools/audio/face_from_voice.py`, which turns a spoken line into the
+  movement of a mouth without a graphics card. Nothing of it is in the game yet.
+- Time of day: the sun rises, crosses the sky and sets where it does over Idukki; gold mornings and evenings with long shadows, dusk, and a night with moon and stars. A day lasts an hour of play, forty minutes of it light. The time
+  stands beside the name of the place; sleeping at home brings the morning. The sky, the haze, what water and paint mirror, birds, crickets, traffic and people on the road follow the hour; mist is thicker in the morning.
+- Lamps at night: street lamps in every village and town, lit shops and boards, windows with people behind them (fewer the later it is), points of light on far hills. Head lamps that light the road come on by themselves (L switches
+  them), tail and brake lamps on every vehicle.
 - Vehicles get dirty: red earth gathers on the wheels, sills and panels from tracks and mud, slowly from wet roads; rain and deep water wash it off. Every other vehicle on the road has some.
 - River bridges with the handrail they really have here: a kerb, concrete posts and three rails, and rubber joints across the tar over the piers.
 - The town festival, ready but waiting for its recording: paper flags over the road, a troupe of chenda and cymbals who strike on the beats of the music, people who listen (`docs/WORLD_LIFE.md`).

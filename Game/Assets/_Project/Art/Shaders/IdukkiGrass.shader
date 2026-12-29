@@ -11,6 +11,7 @@ Shader "Idukki/Grass"
         #pragma target 3.5
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+        #include "IdukkiLamps.hlsl"
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap); float _GrassReach;          // how far grass is drawn, set by QualityLevels; 0: not known, no shrinking
         CBUFFER_START(UnityPerMaterial) float4 _BaseMap_ST; half4 _BaseColor; half _Cutoff; CBUFFER_END
         struct Attributes { float4 position : POSITION; float3 normal : NORMAL; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
@@ -36,7 +37,7 @@ Shader "Idukki/Grass"
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
             Varyings Vert(Attributes v)
             {
-                Varyings o = (Varyings)0; UNITY_SETUP_INSTANCE_ID(v); float2 root; o.world = Placed(v, root); o.clip = TransformWorldToHClip(o.world); o.uv = v.uv; o.normal = normalize(lerp(TransformObjectToWorldNormal(v.normal), half3(0, 1, 0), 0.6)); o.lightFog = half4(SampleSH(o.normal), ComputeFogFactor(o.clip.z));
+                Varyings o = (Varyings)0; UNITY_SETUP_INSTANCE_ID(v); float2 root; o.world = Placed(v, root); o.clip = TransformWorldToHClip(o.world); o.uv = v.uv; o.normal = normalize(lerp(TransformObjectToWorldNormal(v.normal), half3(0, 1, 0), 0.6)); o.lightFog = half4(SampleSH(o.normal) + LampLight(o.world, o.normal), ComputeFogFactor(o.clip.z));
                 float a = Chance(floor(root * 1.7)), b = 0.5 + 0.5 * sin(root.x * 0.053 + sin(root.y * 0.041) * 2.1); o.tint = lerp(half3(0.86, 0.96, 0.92), half3(1.22, 1.10, 0.72), saturate(b * 0.7 + a * 0.4 - 0.15)) * lerp(0.86, 1.1, frac(a * 7.3)); return o;
             }
             half4 Frag(Varyings i) : SV_Target

@@ -81,6 +81,8 @@ namespace Idukki.Vehicles
         /// <summary>The share of its power the engine still has after damage (VehicleDamage); 0 is a dead engine.</summary>
         public float PowerLeft { get; set; } = 1f;
 
+        /// <summary>The foot or the hand is on the brake: the brake lamps burn.</summary>
+        public bool Braking { get; private set; }
         /// <summary>True while somebody is at the controls. An empty vehicle stands with its engine off and its brakes on.</summary>
         /// <summary>A gear is being changed this moment, up (1) or down (-1); 0 otherwise.</summary>
         public int Changing => _shiftTimer > 0f ? _changeWay : 0; int _changeWay;
@@ -150,7 +152,7 @@ namespace Idukki.Vehicles
             // With the pedal up the engine holds the vehicle back, more in the low gears: this is what makes hill descents safe.
             float engineBrake = pedal > 0.02f || _shiftTimer > 0f ? 0f : Spec.EngineBrakingNm * Mathf.InverseLerp(Spec.IdleRpm, Spec.GovernedRpm, EngineRpm) * ratio / _driven.Length;
             float brake = _input.Handbrake ? _brakeTorque : againstMotion ? _brakeTorque * 0.7f : engineBrake + (Mathf.Abs(throttle) < 0.05f ? 60f : 0f);
-            foreach (var w in _wheels) { w.motorTorque = 0f; w.brakeTorque = brake; }
+            Braking = _input.Handbrake || againstMotion; foreach (var w in _wheels) { w.motorTorque = 0f; w.brakeTorque = brake; }
             foreach (int i in _driven) _wheels[i].motorTorque = wheelTorque;
 
             // The ground under each wheel: how well it holds, and how hard it holds back.

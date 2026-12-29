@@ -91,7 +91,7 @@ namespace Idukki.Player
         }
 
         /// <summary>Heals, remembers the house and writes the save. False if it could not be written.</summary>
-        public bool SleepNow(House house) { _health.Restore(); SaveGame.Current.Health = _health.Current; SaveGame.Current.Home = house.Name; BringVehicleHome(); return SaveGame.Write(); }
+        public bool SleepNow(House house) { _health.Restore(); SaveGame.Current.Health = _health.Current; SaveGame.Current.Home = house.Name; BringVehicleHome(); if (Daylight.Instance) { Daylight.Instance.ToMorning(); SaveGame.Current.Hour = Daylight.Instance.Hour; } return SaveGame.Write(); }
 
         void Say(string notice) { Notice = notice; _noticeUntil = Time.time + NoticeFor; }
     }

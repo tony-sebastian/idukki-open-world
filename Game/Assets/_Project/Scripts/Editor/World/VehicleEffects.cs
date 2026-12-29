@@ -18,6 +18,9 @@ namespace Idukki.Editor.World
         public static void AddDamage(GameObject vehicle, MeshFilter bodywork, float engineAt, string gen)
         {
             if (!_prefab || _for != gen) Build(gen);
+            // Lamps: every part made of lamp glass, wherever it is on the vehicle; the beam starts in the middle of the front ones.
+            var glass = new System.Collections.Generic.List<Headlamps.Glass>(); Vector3 at = Vector3.zero; int parts = 0; foreach (MeshRenderer r in vehicle.GetComponentsInChildren<MeshRenderer>(true)) for (int k = 0; k < r.sharedMaterials.Length; k++) { Material m = r.sharedMaterials[k]; if (!m || !(m.name.EndsWith("_Headlight") || m.name.EndsWith("_TailLight")) || r.name is "Needle" || r.GetComponentInParent<Dial>()) continue; bool tail = m.name.EndsWith("_TailLight"); glass.Add(new Headlamps.Glass { Of = r, Part = k, Tail = tail }); if (tail) continue; Mesh mesh = r.GetComponent<MeshFilter>().sharedMesh; at += vehicle.transform.InverseTransformPoint(r.transform.TransformPoint(mesh.GetSubMesh(k).bounds.center)); parts++; }
+            vehicle.AddComponent<Headlamps>().Configure(glass.ToArray(), (parts > 0 ? at / parts : new Vector3(0f, 0.4f, 1.5f)) + Vector3.forward * 0.12f, vehicle.name.Contains("Auto") ? 0.55f : 1f);
             vehicle.AddComponent<WheelSpray>().Configure(_mud, _dust);
             vehicle.AddComponent<VehicleDamage>().Configure(bodywork, engineAt, _prefab, _burnt);
             // What earth clings to: the painted panels, the hood and the wheels.
@@ -34,7 +37,7 @@ namespace Idukki.Editor.World
         /// <summary>A burst of blood drops, for the urumi (Combat/Gore).</summary>
         public static GameObject Blood(string gen)
         {
-            Material drop = Sprite("M_FX_BloodDrop", "T_FX_BloodDrop", false); AssetDatabase.CreateAsset(drop, gen + "/Characters/M_FX_BloodDrop.mat"); var go = new GameObject("PF_FX_Blood"); var p = go.AddComponent<ParticleSystem>(); p.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            Material drop = Sprite("M_FX_BloodDrop", "T_FX_BloodDrop", false, true); AssetDatabase.CreateAsset(drop, gen + "/Characters/M_FX_BloodDrop.mat"); var go = new GameObject("PF_FX_Blood"); var p = go.AddComponent<ParticleSystem>(); p.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             ParticleSystem.MainModule m = p.main; m.playOnAwake = false; m.loop = true; m.duration = 5f; m.startLifetime = new ParticleSystem.MinMaxCurve(0.35f, 0.9f); m.startSpeed = new ParticleSystem.MinMaxCurve(1.2f, 4.6f); m.startSize = new ParticleSystem.MinMaxCurve(0.012f, 0.05f); m.gravityModifier = 1f; m.maxParticles = 90; m.simulationSpace = ParticleSystemSimulationSpace.World;
             ParticleSystem.EmissionModule e = p.emission; e.rateOverTime = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, 70f, 1f, 0f)); ParticleSystem.ShapeModule s = p.shape; s.shapeType = ParticleSystemShapeType.Cone; s.angle = 21f; s.radius = 0.03f; var look = go.GetComponent<ParticleSystemRenderer>(); look.sharedMaterial = drop; look.renderMode = ParticleSystemRenderMode.Stretch; look.velocityScale = 0.035f; look.lengthScale = 1.1f; look.shadowCastingMode = ShadowCastingMode.Off;
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(go, gen + "/Characters/PF_FX_Blood.prefab"); Object.DestroyImmediate(go); return prefab;
@@ -43,9 +46,9 @@ namespace Idukki.Editor.World
         /// <summary>The light a fast blade leaves behind it (Combat/BladeLook): seen from both sides, brightness in the mesh's own colours.</summary>
         public static Material Sheen() { Material m = Sprite("M_Urumi_Sheen", "T_FX_Spray", true); m.SetTexture("_BaseMap", null); m.SetFloat("_Cull", 0f); return m; }
 
-        static Material Sprite(string name, string texture, bool glows)
+        static Material Sprite(string name, string texture, bool glows, bool lit = false)
         {
-            var m = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit")) { name = name }; m.SetTexture("_BaseMap", MaterialLibrary.Load<Texture2D>(Dir + texture + ".png"));
+            var m = new Material(Shader.Find(lit ? "Universal Render Pipeline/Particles/Simple Lit" : "Universal Render Pipeline/Particles/Unlit")) { name = name }; m.SetTexture("_BaseMap", MaterialLibrary.Load<Texture2D>(Dir + texture + ".png"));
             m.SetFloat("_Surface", 1f); m.SetFloat("_Blend", glows ? 2f : 0f); m.SetOverrideTag("RenderType", "Transparent"); m.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha); m.SetFloat("_DstBlend", (float)(glows ? BlendMode.One : BlendMode.OneMinusSrcAlpha));
             m.SetFloat("_ZWrite", 0f); m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT"); m.renderQueue = (int)RenderQueue.Transparent + (glows ? 1 : 0); return m;
         }
@@ -64,10 +67,10 @@ namespace Idukki.Editor.World
         static void Build(string gen)
         {
             _for = gen; if (!AssetDatabase.IsValidFolder(gen + "/Vehicles")) AssetDatabase.CreateFolder(gen, "Vehicles");
-            Material smoke = Sprite("M_FX_Smoke", "T_FX_Smoke", false), flame = Sprite("M_FX_Flame", "T_FX_Flame", true), blast = Sprite("M_FX_Blast", "T_FX_Blast", false); foreach (Material m in new[] { smoke, flame, blast }) AssetDatabase.CreateAsset(m, $"{gen}/Vehicles/{m.name}.mat");
+            Material smoke = Sprite("M_FX_Smoke", "T_FX_Smoke", false, true), flame = Sprite("M_FX_Flame", "T_FX_Flame", true), blast = Sprite("M_FX_Blast", "T_FX_Blast", false); foreach (Material m in new[] { smoke, flame, blast }) AssetDatabase.CreateAsset(m, $"{gen}/Vehicles/{m.name}.mat");
             _burnt = MaterialLibrary.Plain("M_Vehicle_Burnt", new Color(0.022f, 0.019f, 0.017f), 0.12f); Material shard = MaterialLibrary.Plain("M_FX_Shard", new Color(0.55f, 0.57f, 0.58f), 0.75f, 0.4f);
 
-            Material clod = Sprite("M_FX_Mud", "T_FX_Spray", false); AssetDatabase.CreateAsset(clod, gen + "/Vehicles/M_FX_Mud.mat"); _mud = Spray(gen, "Mud", clod, 260, 1f, 1f, new Color(0.17f, 0.095f, 0.055f, 1f)); _dust = Spray(gen, "Dust", smoke, 120, -0.01f, 2.6f, new Color(0.62f, 0.40f, 0.26f, 0.42f));
+            Material clod = Sprite("M_FX_Mud", "T_FX_Spray", false, true); AssetDatabase.CreateAsset(clod, gen + "/Vehicles/M_FX_Mud.mat"); _mud = Spray(gen, "Mud", clod, 260, 1f, 1f, new Color(0.17f, 0.095f, 0.055f, 1f)); _dust = Spray(gen, "Dust", smoke, 120, -0.01f, 2.6f, new Color(0.62f, 0.40f, 0.26f, 0.42f));
 
             var root = new GameObject("PF_FX_VehicleDamage"); ParticleSystem Part(string name, Vector3 at, Material material, float life, float size, float speed, int most, int across, bool plays)
             {
