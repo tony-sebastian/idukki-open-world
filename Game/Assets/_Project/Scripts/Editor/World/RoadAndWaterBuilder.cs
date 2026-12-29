@@ -155,7 +155,9 @@ namespace Idukki.Editor.World
                 Run road = build.Roads[crossing.Run]; if (!build.Owns(road.P[(crossing.Start + crossing.End) / 2])) continue;
                 string name = (crossing.River ? "Bridge " : "Culvert ") + road.Way.id;
                 GameObject bridge = Spawn(build, root, name, RoadNetwork.Bridge(road, crossing, build.Ground), concrete, true);
-                bridge.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.On;
+                bridge.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.On; if (!crossing.River) continue;
+                Mesh wall = RoadNetwork.Bridge(road, crossing, build.Ground, true); build.Meshes.Add(wall, name + " Solid"); bridge.GetComponent<MeshCollider>().sharedMesh = wall;
+                Spawn(build, bridge.transform, "Joints", RoadNetwork.BridgeJoints(road, crossing), MaterialLibrary.Plain("M_Bridge_Joint", new Color(0.018f, 0.018f, 0.018f), 0.35f), false);
             }
         }
 

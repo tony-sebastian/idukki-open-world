@@ -20,6 +20,15 @@ namespace Idukki.Editor.World
             if (!_prefab || _for != gen) Build(gen);
             vehicle.AddComponent<WheelSpray>().Configure(_mud, _dust);
             vehicle.AddComponent<VehicleDamage>().Configure(bodywork, engineAt, _prefab, _burnt);
+            // What earth clings to: the painted panels, the hood and the wheels.
+            var dirty = new System.Collections.Generic.List<Renderer>(); foreach (MeshRenderer r in vehicle.GetComponentsInChildren<MeshRenderer>(true)) { bool any = false; foreach (Material m in r.sharedMaterials) any |= Coach(m); if (any) dirty.Add(r); } vehicle.AddComponent<VehicleDirt>().Configure(dirty.ToArray());
+        }
+
+        /// <summary>Gives a vehicle's plain paint the shader that shows dirt, keeping its colour and shine. False if earth does not cling to such a thing.</summary>
+        public static bool Coach(Material m)
+        {
+            if (!m) return false; bool wheel = m.name.Contains("_Rubber") || m.name.Contains("_Rim"); if (!wheel && !m.name.Contains("_Paint") && !m.name.Contains("_Yellow") && !m.name.Contains("_Canvas") && !m.name.Contains("_Trim_") && !m.name.Contains("_Stripe_")) return false; if (m.shader.name == "Idukki/Coachwork") return true;
+            Color paint = m.GetColor("_BaseColor"); float shine = m.GetFloat("_Smoothness"), metal = m.GetFloat("_Metallic"); m.shader = Shader.Find("Idukki/Coachwork"); m.SetColor("_BaseColor", paint); m.SetFloat("_Smoothness", shine); m.SetFloat("_Metallic", metal); m.SetFloat("_DirtFrom", wheel ? 1.05f : 1.15f); m.SetFloat("_DirtSpan", wheel ? 1.7f : 0.95f); m.enableInstancing = true; EditorUtility.SetDirty(m); return true;
         }
 
         /// <summary>A burst of blood drops, for the urumi (Combat/Gore).</summary>

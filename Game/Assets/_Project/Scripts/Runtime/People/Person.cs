@@ -170,6 +170,8 @@ namespace Idukki.People
         public Role Is => _role;
         /// <summary>Near enough to be drawn.</summary>
         public bool Shown => _shown;
+        /// <summary>His hands are full (a drummer at the festival): he neither turns to who comes up nor puts up an umbrella.</summary>
+        public bool Busy { get; set; }
         public bool Walks => _walks;
         /// <summary>True while he has stopped to attend to the player.</summary>
         public bool Attending { get; private set; }
@@ -225,9 +227,9 @@ namespace Idukki.People
         {
 
             PlayerSession player = PlayerSession.Instance; Vector3 toPlayer = player ? player.transform.position - transform.position : Vector3.zero; toPlayer.y = 0f;
-            Attending = player && player.Current == PlayerSession.Mode.OnFoot && toPlayer.sqrMagnitude < _noticesWithin * _noticesWithin;
+            Attending = !Busy && player && player.Current == PlayerSession.Mode.OnFoot && toPlayer.sqrMagnitude < _noticesWithin * _noticesWithin;
             // Out in the rain he puts his umbrella up; those under a roof, in a shop or at a bench do not, and one in five has forgotten it.
-            bool rains = World.Weather.Instance && World.Weather.Instance.Raining > 0.12f && (_role == Role.Bystander || _role == Role.AutoDriver) && !_child && !OnABench && _fear <= 0f && !Fights && _reeling <= 0f && _voice % 5 != 4; if (rains && !_umbrella) _umbrella = gameObject.AddComponent<Umbrella>(); if (_umbrella) _umbrella.Want(rains);
+            bool rains = World.Weather.Instance && World.Weather.Instance.Raining > 0.12f && (_role == Role.Bystander || _role == Role.AutoDriver) && !_child && !Busy && !OnABench && _fear <= 0f && !Fights && _reeling <= 0f && _voice % 5 != 4; if (rains && !_umbrella) _umbrella = gameObject.AddComponent<Umbrella>(); if (_umbrella) _umbrella.Want(rains);
             if (_face) _face.Mood = _fear > 0f || Fights ? -1f : _face.Speaks ? 0.7f : Attending ? 0.35f : 0f;
             float speed = 0f;
             if (_reeling > 0f) { _reeling -= dt; if (_reeling <= 0f) _animator.CrossFadeInFixedTime("Locomotion", 0.15f, 0); _animator.speed = 1f; return; }

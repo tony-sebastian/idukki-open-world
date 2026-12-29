@@ -1,0 +1,34 @@
+{
+ "parts": [
+  {
+   "part": "Body",
+   "textures": [
+    "T_Man_Drummer_Body.png"
+   ]
+  },
+  {
+   "part": "Eyes",
+   "textures": [
+    "T_Man_Drummer_Eyes.png"
+   ]
+  },
+  {
+   "part": "Eyebrows",
+   "textures": [
+    "T_Man_Drummer_Eyebrows.png"
+   ]
+  },
+  {
+   "part": "Hair",
+   "textures": [
+    "T_Man_Drummer_Hair.png"
+   ]
+  },
+  {
+   "part": "Clothes",
+   "textures": [
+    "T_Man_Drummer_Clothes.png"
+   ]
+  }
+ ]
+}

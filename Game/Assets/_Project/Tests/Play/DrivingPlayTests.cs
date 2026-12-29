@@ -365,7 +365,7 @@ namespace Idukki.Tests.Play
 
         // ---- What a person can do on foot.
 
-        IEnumerator OnFoot() { if (_player.Current == PlayerSession.Mode.Driving) { yield return Tap(Key.F); yield return Seconds(0.5f); } Assert.AreEqual(PlayerSession.Mode.OnFoot, _player.Current); }
+        IEnumerator OnFoot() { for (int i = 0; i < 4 && _player.Current == PlayerSession.Mode.Driving; i++) { yield return Tap(Key.F); yield return Seconds(0.5f); } Assert.AreEqual(PlayerSession.Mode.OnFoot, _player.Current); }
 
         GameObject Platform(Vector3 at, Vector3 size) { var g = GameObject.CreatePrimitive(PrimitiveType.Cube); g.transform.localScale = size; g.transform.position = at - Vector3.up * (size.y * 0.5f); Physics.SyncTransforms(); return g; }
 
@@ -432,6 +432,7 @@ namespace Idukki.Tests.Play
             var cut = new HashSet<Idukki.People.Person>(); System.Action<Idukki.People.Person, bool> note = (p, _) => cut.Add(p); Idukki.Combat.Urumi.Cut += note; yield return Strike(); Assert.AreEqual(0, urumi.Striking, "the first stroke"); float reach = 0f; for (int i = 0; i < 30; i++) { yield return Frame(); reach = Mathf.Max(reach, urumi.FurthestTip); } Assert.That(reach, Is.InRange(1.3f, 1.85f), "the blade flies out to its length and no further"); Assert.IsTrue(cut.Contains(man), "the steel reaches him"); Assert.IsFalse(man.Dead, "wounded, not dead");
             var second = Stand("Second", new Vector3(0.1f, 0f, 1.6f), false); var behind = Stand("Behind", new Vector3(0f, 0f, -1.6f), false); yield return Frame(); while (urumi.Striking >= 0) yield return Frame(); yield return Strike(); Assert.AreEqual(1, urumi.Striking, "the second follows on"); while (urumi.Striking >= 0) yield return Frame(); Assert.IsFalse(behind.Dead, "the second does not reach behind him"); Object.Destroy(behind.gameObject);
             // A fresh man, because the first ran for his life as soon as he saw somebody cut.
+            Object.Destroy(second.gameObject); yield return Frame();          // cut once more he would frighten the one behind, who then ran out of reach on one run in some
             behind = Stand("Fresh", new Vector3(0f, 0f, -1.6f), false); yield return Frame(); Physics.SyncTransforms();
             yield return Strike(); Assert.AreEqual(2, urumi.Striking, "the third turns all the way round"); while (urumi.Striking >= 0) yield return Frame(); yield return Frame();
             Assert.IsTrue(behind.Dead, "it reaches behind him"); Assert.IsNotNull(GameObject.Find("Severed Head"), "and takes the head"); Assert.Greater(GameObject.Find("Severed Head").GetComponentsInChildren<MeshFilter>().Where(m => m.name != "Cut").Sum(m => m.sharedMesh.vertexCount), 500, "a whole head"); Assert.IsFalse(boy.Dead, "the child is not touched"); Assert.IsTrue(Idukki.People.Person.All.Contains(boy));

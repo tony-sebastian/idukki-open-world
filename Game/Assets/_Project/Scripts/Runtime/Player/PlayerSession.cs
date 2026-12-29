@@ -141,13 +141,14 @@ namespace Idukki.Player
         {
             if (!CanGetOut) return false;
             // The driver's side first, then across the cabin; out of one that has rolled over, wherever there is room round it.
-            var ways = new System.Collections.Generic.List<Vector3>();
-            if (_vehicle.transform.up.y > 0.7f) foreach (float side in new[] { DoorSide, -DoorSide }) ways.Add(_vehicle.transform.TransformPoint(new Vector3(side, 1.2f, Seat.z)));
+            var ways = new System.Collections.Generic.List<Vector3>(); bool upright = _vehicle.transform.up.y > 0.7f;
+            // Somebody standing at both doors does not lock him in: then round the ends.
+            if (upright) { foreach (float side in new[] { DoorSide, -DoorSide }) ways.Add(_vehicle.transform.TransformPoint(new Vector3(side, 1.2f, Seat.z))); foreach (float along in new[] { -1.1f, 1.1f }) foreach (float side in new[] { DoorSide, -DoorSide }) ways.Add(_vehicle.transform.TransformPoint(new Vector3(side * 1.15f, 1.2f, Seat.z + along))); }
             else { Vector3 roof = VehicleRighting.PushFrom(_vehicle); for (int i = 0; i < 8; i++) ways.Add(_vehicle.transform.position + Quaternion.Euler(0f, i * 45f, 0f) * roof * 2.5f + Vector3.up * 1.6f); }
             foreach (Vector3 beside in ways)
             {
                 if (!Physics.Raycast(beside, Vector3.down, out RaycastHit ground, 4f, ~0, QueryTriggerInteraction.Ignore)) continue;
-                Vector3 feet = ground.point + Vector3.up * 0.05f; if (ground.collider.attachedRigidbody) continue;
+                Vector3 feet = ground.point + Vector3.up * 0.05f; if (ground.collider.attachedRigidbody || upright && ground.point.y < _vehicle.transform.position.y - 1.6f) continue;
                 if (Physics.CheckCapsule(feet + Vector3.up * (_body.radius + 0.1f), feet + Vector3.up * (_body.height - _body.radius), _body.radius * 0.9f, ~0, QueryTriggerInteraction.Ignore)) continue;
                 Current = Mode.OnFoot; _walker.Teleport(feet, _vehicle.transform.eulerAngles.y); Remember(feet, _vehicle.transform.eulerAngles.y); Apply(); return true;
             }

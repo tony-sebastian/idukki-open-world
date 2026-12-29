@@ -105,7 +105,7 @@ namespace Idukki.Editor.World
             List<GameObject> keepersOf = Folk(("Man_Mundu", w), ("Woman_Churidar", w), ("Man_Stout", w), ("Woman_Stout", w), ("Man_Young", D(0.60f, 0.80f, 1f)), ("Woman_Saree", D(0.55f, 0.75f, 1f)), ("Man_Mundu", D(0.72f, 0.95f, 0.85f)));
             List<GameObject> atHome = Folk(("Woman_Nightie", w), ("Man_Lungi_Home", w), ("Man_Old", w), ("Woman_Nightie", D(1f, 0.70f, 0.60f)), ("Woman_SetMundu", w), ("Man_Lungi_Home", D(1f, 0.75f, 0.60f)));
 
-            Folk(("Man_Police", w), ("Woman_Police", w));          // nobody of them stands about: the law sends them (World/Law)
+            Folk(("Man_Police", w), ("Woman_Police", w), ("Man_Drummer", w), ("Man_Drummer_Old", w));          // nobody of them stands about: the law sends them (World/Law)
             Transform root = new GameObject("People").transform; int count = 0, seed = prefabsSeed++; Physics.SyncTransforms();
             // Feet on whatever is really there: the road climbs away from the spot a position was worked out from.
             Vector3 Grounded(Vector3 at)

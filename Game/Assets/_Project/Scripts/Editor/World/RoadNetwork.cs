@@ -442,7 +442,8 @@ namespace Idukki.Editor.World
         /// at each end set into the bank, and on river spans piers standing on the bed. A stream crossing gets the same with lower parapets
         /// (a culvert bridge). Faces have their own vertices so edges stay sharp.
         /// </summary>
-        public static Mesh Bridge(Run r, Crossing c, HeightField hf)
+        /// <param name="solid">For the physics: the rails of a river bridge as one closed wall, so that nothing thin has to stop a jeep.</param>
+        public static Mesh Bridge(Run r, Crossing c, HeightField hf, bool solid = false)
         {
             const float SlabThickness = 0.5f, DeckOverhang = 0.45f, ParapetThickness = 0.24f, PierSpacing = 9f, PierThickness = 0.9f, AbutmentLength = 1.4f, AbutmentDepth = 2.8f;
             float parapet = c.River ? 1.0f : 0.9f, halfRoad = r.Way.width * 0.5f;
@@ -478,7 +479,16 @@ namespace Idukki.Editor.World
             for (int i = c.Start; i <= c.End; i++) { path.Add(At(i)); sides.Add(Side(i)); }
             Bar(path, sides, 0f, halfRoad + DeckOverhang, i => path[i].y - 0.02f, i => path[i].y - SlabThickness);
             foreach (float sign in new[] { 1f, -1f })
-                Bar(path, sides, sign * (halfRoad + DeckOverhang - ParapetThickness * 0.5f), ParapetThickness * 0.5f, i => path[i].y + parapet, i => path[i].y - SlabThickness);
+            {
+                float off = sign * (halfRoad + DeckOverhang - ParapetThickness * 0.5f); if (!c.River || solid) { Bar(path, sides, off, ParapetThickness * 0.5f, i => path[i].y + parapet, i => path[i].y - SlabThickness); continue; }
+                // The handrail of the public works: a kerb, posts of concrete every two metres or so, and three rails cast between them.
+                Bar(path, sides, off, ParapetThickness * 0.5f, i => path[i].y + 0.24f, i => path[i].y - SlabThickness); foreach (float rail in new[] { 0.45f, 0.68f, 0.91f }) Bar(path, sides, off, 0.05f, i => path[i].y + rail + 0.055f, i => path[i].y + rail - 0.055f);
+                float total = 0f, run = 0f; for (int i = 1; i < path.Count; i++) total += Vector3.Distance(path[i], path[i - 1]); int posts = Mathf.Max(2, Mathf.RoundToInt(total / 2f)); int at = 0; for (int k = 0; k <= posts; k++)
+                {
+                    float want = total * k / posts; while (at + 2 < path.Count && run + Vector3.Distance(path[at], path[at + 1]) < want) { run += Vector3.Distance(path[at], path[at + 1]); at++; } float t = Mathf.Clamp01((want - run) / Mathf.Max(0.01f, Vector3.Distance(path[at], path[at + 1]))); Vector3 p = Vector3.Lerp(path[at], path[at + 1], t), along = (path[at + 1] - path[at]).normalized, side = Vector3.Slerp(sides[at], sides[at + 1], t); bool last = k == 0 || k == posts; float thick = last ? 0.17f : 0.10f, high = last ? 1.12f : 1.02f; Vector3 set = last ? along * (k == 0 ? thick : -thick) : Vector3.zero;
+                    Bar(new List<Vector3> { p + set - along * thick, p + set + along * thick }, new List<Vector3> { side, side }, off, last ? 0.15f : 0.10f, _ => p.y + high, _ => p.y + 0.2f);
+                }
+            }
 
             foreach (int end in new[] { c.Start, c.End })        // abutments: blocks under each end of the deck, set back into the bank
             {
@@ -499,6 +509,17 @@ namespace Idukki.Editor.World
             }
             var m = new Mesh { indexFormat = v.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 }; m.SetVertices(v); m.SetUVs(0, uv); m.SetTriangles(tri, 0);
             m.RecalculateNormals(); m.RecalculateTangents(); m.RecalculateBounds(); return m;
+        }
+
+        /// <summary>The joints of a river bridge: strips of dark rubber across the tar at both ends of the deck and over every pier, where the slabs may move.</summary>
+        public static Mesh BridgeJoints(Run r, Crossing c)
+        {
+            const float PierSpacing = 9f, Half = 0.045f; var v = new List<Vector3>(); var uv = new List<Vector2>(); var t = new List<int>(); float halfRoad = r.Way.width * 0.5f + 0.18f, since = 0f; for (int i = c.Start; i <= c.End; i++)
+            {
+                if (i > c.Start) since += Vector2.Distance(r.P[i], r.P[i - 1]); bool pier = i > c.Start && i < c.End - 2 && since >= PierSpacing; if (pier) since = 0f; if (!pier && i != c.Start && i != c.End) continue; int a = Mathf.Max(0, i - 1), b = Mathf.Min(r.Count - 1, i + 1); Vector2 d = (r.P[b] - r.P[a]).normalized, s = new Vector2(-d.y, d.x); float slope = (r.H[b] - r.H[a]) / Mathf.Max(0.1f, Vector2.Distance(r.P[a], r.P[b])); int o = v.Count;
+                foreach ((float x, float z) in new[] { (-1f, -1f), (-1f, 1f), (1f, 1f), (1f, -1f) }) { Vector2 p = r.P[i] + s * (x * halfRoad) + d * (z * Half); v.Add(new Vector3(p.x, r.H[i] + slope * z * Half + 0.010f, p.y)); uv.Add(new Vector2(x * halfRoad, z * Half)); } bool up = Vector3.Cross(v[o + 1] - v[o], v[o + 2] - v[o]).y > 0f; t.AddRange(up ? new[] { o, o + 1, o + 2, o, o + 2, o + 3 } : new[] { o, o + 2, o + 1, o, o + 3, o + 2 });
+            }
+            var m = new Mesh(); m.SetVertices(v); m.SetUVs(0, uv); m.SetTriangles(t, 0); m.RecalculateNormals(); m.RecalculateBounds(); return m;
         }
 
         /// <summary>Orders samples from the high end to the low end and clamps the level so water never rises downstream.</summary>

@@ -69,7 +69,7 @@ namespace Idukki.Editor.World
         }
 
         // Another road's tarmac is nearer than so much.
-        static bool Beside(WorldBuild build, int own, Vector2 p, float room)
+        internal static bool Beside(WorldBuild build, int own, Vector2 p, float room)
         {
             for (int r = 0; r < build.Roads.Count; r++) { if (r == own) continue; Run o = build.Roads[r]; float reach = o.Way.width * 0.5f + room; for (int i = 0; i < o.Count; i += 1) { float dx = o.P[i].x - p.x; if (dx > 60f || dx < -60f) { i += 8; continue; } float dz = o.P[i].y - p.y; if (dx * dx + dz * dz < reach * reach + 4f) return true; } } return false;
         }

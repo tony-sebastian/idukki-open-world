@@ -75,6 +75,24 @@ namespace Idukki.Tests.Play
             _player.GetComponent<Talk>().Say("Sookshichu ponam, valavu kooduthala.", "Go carefully, there are many bends."); yield return Seconds(0.3f); StringAssert.Contains("സൂക്ഷിച്ച്", hud.Root.Q<Label>("said").text); yield return ScreenLook(hud.GetComponent<UIDocument>(), "hud_malayalam"); damage.Repair();
         }
     
+        [UnityTest, Timeout(600000)] public IEnumerator TheDrummersOfAFestivalStrikeWithTheMusic()
+        {
+            Festival feast = Object.FindObjectsByType<Festival>(FindObjectsInactive.Include, FindObjectsSortMode.None).OrderBy(x => x.Town).FirstOrDefault(); if (!feast) Assert.Ignore("no festival ground in the squares that are loaded");
+            feast.Hold(true); yield return Frame(); var drummers = feast.GetComponentsInChildren<Drummer>(); Assert.GreaterOrEqual(drummers.Length, 6, "a troupe"); Vector3 heart = drummers.Aggregate(Vector3.zero, (a, d) => a + d.transform.position) / drummers.Length, front = drummers[3].transform.forward; _vehicle.Teleport(heart + front * 26f + Vector3.up * 1.5f, Quaternion.LookRotation(front)); yield return Seconds(1f);
+            Drummer leader = drummers.First(d => d.HasDrum && d.name.EndsWith("4")); float low = 9f, high = -9f; int strokes = 0; bool down = false; for (int i = 0; i < 6 * FramesPerSecond; i++) { yield return null; float gap = leader.Gap(true); low = Mathf.Min(low, gap); high = Mathf.Max(high, gap); if (!down && gap < 0.05f) { strokes++; down = true; } else if (gap > 0.07f) down = false; }
+            Debug.Log($"IDUKKI_FESTIVAL_TEST {feast.Town}: stick {low:0.000} to {high:0.000} m over the hide, {strokes} strokes in 6 s");
+            Vector3 right = drummers[3].transform.right; yield return ShowMe("festival_troupe", heart + front * 6.5f + right * 2.5f + Vector3.up * 1.9f, heart + Vector3.up * 1.0f); yield return ShowMe("festival_drummer", leader.transform.position + front * 1.9f + right * 0.9f + Vector3.up * 1.5f, leader.transform.position + Vector3.up * 1.05f); yield return ShowMe("festival_listeners", heart - front * 1.2f + Vector3.up * 2.6f - right * 4.5f, heart + front * 9f + Vector3.up * 0.8f); yield return ShowMe("festival_road", heart + front * 4f - right * 26f + Vector3.up * 2.2f, heart + front * 4f + Vector3.up * 2.6f); feast.Hold(false);
+            Assert.Greater(low, -0.03f, "the stick goes into the drum"); Assert.Less(low, 0.05f, "it reaches the hide"); Assert.Greater(high, 0.08f, "it is lifted"); Assert.Greater(strokes, 5, "it keeps striking");
+        }
+
+        [UnityTest, Timeout(600000)] public IEnumerator EarthGathersOnTheJeepAndRainWashesItOff()
+        {
+            var dirt = _vehicle.GetComponent<VehicleDirt>(); float before = dirt.Amount; dirt.Amount = 0.1f; TrailSurface track = Object.FindObjectsByType<TrailSurface>(FindObjectsSortMode.None).OrderBy(t => t.name.Length).ThenBy(t => t.name).First(); int from = Mathf.Min(40, track.Count - 2); Vector3 way = track.Point(from + 1) - track.Point(from); way.y = 0f; _vehicle.Teleport(track.Point(from) + Vector3.up * 0.8f, Quaternion.LookRotation(way)); yield return Settled();
+            Hold(Key.W); float off = 0f; for (int i = 0; i < 9 * FramesPerSecond; i++) { yield return Frame(); off = Mathf.Max(off, _vehicle.OffTheTarmac); } Hold(); Assert.Greater(off, 0.5f, "on bare ground"); Assert.Greater(dirt.Amount, 0.115f, "it gets dirty"); _vehicle.Teleport(_startPosition + Vector3.up * 0.2f, _startRotation); yield return Settled();
+            foreach (float much in new[] { 0f, 0.4f, 0.9f }) { dirt.Amount = much; yield return ShowMe($"dirt_{much * 10:0}", _vehicle.transform.TransformPoint(new Vector3(-3.4f, 1.1f, 3.6f)), _vehicle.transform.TransformPoint(new Vector3(0f, 0.3f, 0f))); }
+            Weather.Instance.Set(Weather.Kind.Downpour, true, true); yield return Seconds(6f); Assert.Less(dirt.Amount, 0.885f, "the rain washes it"); Weather.Instance.Set(Weather.Kind.Clear, true, true); dirt.Amount = before;
+        }
+
         [UnityTest, Timeout(600000)] public IEnumerator SomebodySweepsAYardWithTheBroomOnTheGround()
         {
             yield return OnFoot(); Person one = Person.All.Where(p => p.Does == Person.Habit.Sweep).OrderBy(p => (p.transform.position - _startPosition).sqrMagnitude).FirstOrDefault(); Assert.IsNotNull(one, "somebody sweeps"); Vector3 at = one.transform.position; _player.GetComponent<PlayerWalker>().Teleport(at + one.transform.forward * 9f + Vector3.up * 2f, 0f); yield return Settled(); one = Person.All.Where(p => p.Does == Person.Habit.Sweep).OrderBy(p => (p.transform.position - at).sqrMagnitude).First();

@@ -9,6 +9,7 @@ Keep it true: when a task here is done, move it to `CHANGELOG.md` and delete it 
   built. A failed test means no game.
 - Playable: 16.4 km x 24.6 km (Kattappana, Nedumkandam, Erattayar, Panickankudy and all between) loaded in squares, on real elevation, roads with junctions and bridges, a jeep and
   auto rickshaws to drive, walking, people to talk to, birds, a settings menu with graphics levels and key mapping.
+- The owner's open questions and what waits for him are at the top of `docs/BACKLOG.md`.
 - Never done: a run on a real PC with someone watching the frame rate, and Claude hearing any sound (the owner listens and marks it). This
   workspace has no graphics card and no sound card. Treat every number about speed or loudness as unproven.
 
@@ -24,12 +25,9 @@ Keep it true: when a task here is done, move it to `CHANGELOG.md` and delete it 
 ## Next tasks, in order
 Each has a check that says when it is done. Do one at a time.
 
-1. **Numbers on the dials** of the jeep and the auto (0 to 120 and 0 to 80 km/h), readable from the driver's seat.
-   *Done when:* a play test reads the needle against the vehicle's speed at three speeds, and `player_driver.png` and
-   `player_auto_driver.png` show the numbers.
 3. **Layers for physics.** Vehicles, people and scenery each on their own layer; every raycast passes a mask instead of
    `~0`. *Done when:* no `~0` is left in `Scripts/Runtime` and all tests pass.
-4. **The last road steps** (two places, listed with their numbers in `docs/BACKLOG.md` 10b; the step test prints them as
+4. **The last road steps** (one junction in Kattappana, with its numbers in `docs/BACKLOG.md` 10b; the step test prints them as
    `IDUKKI_ROAD_STEPS` in the edit-test log). *Done when:* the count is 0 and the limit in
    `RoadsThatMeetHaveNoStepBetweenThem` is 1.
 5. **Retaining walls where hairpin legs overlap** on the map. *Done when:* a new world-rule test finds no road strip
@@ -52,6 +50,7 @@ animals are to be made; the autos' colours; whether the bird calls and the engin
 - **Editing during a build.** A build must be of one commit. Commit, then build, then touch nothing until it ends.
 - **A test that samples the wrong thing.** The old ground test looked at the road's centre line; the earth came through
   beside it. Sample the surface that is drawn, and after any change to what is drawn, look at it.
+- **A test that fails one run in some.** People are alive: who sees somebody cut runs away, who stands at a door is in the way. Repeat the test a dozen times in one run and print where everybody is; the cause shows at once.
 - **Loosening a test.** If a rule does not hold yet, keep the test, put the measured number in it and in the backlog,
   and lower the limit as the number falls. Never raise it.
 - **Holes.** A step in a road is a defect; a hole is worse. Any change to which stretches of road get a strip must keep
