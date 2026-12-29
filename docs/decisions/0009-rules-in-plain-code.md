@@ -8,7 +8,7 @@ later." And: "make sure you are enforcing this kind of development going forward
 
 ## Where the code stood
 
-82 components in `Idukki.Runtime`, 39 of them holding more than 60 statements each (semicolons, `using` lines not counted); the largest (`Person`, `PlayerWalker`, `Weather`,
+82 components in `Idukki.Runtime` deciding 3,186 things between them (every `if`, loop, case, `&&`, `||` and `? :`), 41 of them more than 25 each; the largest (`Person`, `PlayerWalker`, `Weather`,
 `TrafficDriver`, `VehicleDamage`, `BirdLife`, `VehicleController`) are the rules themselves. So most behaviour could only be tested by
 playing: 78 play tests in 32 minutes against 122 code tests in 2 minutes. Much of it is written many statements to a line, against
 `docs/standards/CODING.md`.
@@ -61,11 +61,13 @@ playing: 78 play tests in 32 minutes against 122 code tests in 2 minutes. Much o
 - `Tests/Editor/ArchitectureTests.cs`, run locally and on GitHub with every push:
   - the rules assembly has `noEngineReferences` and refers to no other assembly, and no file of it names the engine;
   - the rules are written one statement to a line, no line longer than 160 characters;
-  - **no new component may hold rules**: a component with more than 60 statements must be on the list
-    `docs/standards/components-holding-rules.txt`, which holds the 39 that do today, each with the number it has (a statement is
-    a semicolon; the `using` lines at the head of a file are not counted, because they decide nothing). A listed
-    component may not grow beyond its number, and a component that has been cut down must be taken off the list. The list only
-    gets shorter.
+  - **no new component may hold rules**: a component that decides more than 25 things must be on the list
+    `docs/standards/components-holding-rules.txt`, each with the number it decides. A listed component may not decide more than its
+    number, and a component that has been cut down must be taken off the list. The list only gets shorter.
+    What is counted are decisions (`if`, loops, cases, catches, `&&`, `||`, `? :`). The first night it was statements, and that was
+    wrong twice over: it counted `using` lines, and it punished exactly the rewriting this decision asks for, because giving a
+    condition a name or a declaration a line of its own adds statements and decides nothing. By decisions, every component that
+    lost rules that night got smaller, however it was rewritten.
 - `docs/standards/CODING.md` (the rule for people and agents), `CLAUDE.md` and `AGENTS.md` (read by every agent first), the project
   skill (rules never broken, the standard loop), `CONTRIBUTING.md` (definition of done), `docs/ARCHITECTURE.md` (where things are).
 
@@ -78,12 +80,15 @@ playing: 78 play tests in 32 minutes against 122 code tests in 2 minutes. Much o
 | 3 | The rest of `PlayerWalker` (pace, jumping, falling, landing, tricks, climbing decisions) | **partly 2026-12-30**: every figure and formula is a rule now (`Rules/OnFoot`: `Stride`, `Landing`, `ClimbOver`, `Acrobatics`) with code tests, movement play tests green. **Still in the component: the order of things** (which of walking, jumping, falling, rolling, climbing he is in, and when it changes). That is to become one rule stepped in two halves, before the engine moves him and after it reports what he touched; until then `PlayerWalker` stays on the list |
 | 4 | Health and damage (`PlayerHealth`, `VehicleDamage`) | the player's health (`Rules/Body`) and the state of a vehicle (`Rules/Vehicles/Condition`) **done 2026-12-30**; dents, glass and effects stay in `VehicleDamage`, which is the engine's work |
 | 5 | Vehicles' figures (`VehicleController`: engine, gears, torque; wheels stay the engine's) | `VehicleSpec` **moved 2026-12-30** (`Rules/Vehicles`); what `VehicleController` decides to come |
-| 6 | Money and work (`FareWork`, `GoodsWork`, `HomeLife`) and saved state | what work pays (`Rules/Work/Fares`) and the course of a ride (`Rules/Work/Ride`, the first rule that asks the world through a small interface) **done 2026-12-30**; the course of a delivery (`GoodsWork`) and the home (`HomeLife`) to come |
+| 6 | Money and work (`FareWork`, `GoodsWork`, `HomeLife`) and saved state | what work pays (`Rules/Work/Fares`) and the course of a ride (`Rules/Work/Ride`, the first rule that asks the world through a small interface) **done 2026-12-30**; the course of a delivery (`Rules/Work/Delivery`) **done 2026-12-30** too; the home (`HomeLife`) to come |
 | 7 | People (`Person`, `Passersby`, `Fighter`), traffic decisions, law | |
 | 8 | Weather, daylight, festival calendar | the clock of the day, sun and moon, the festival calendar and the drummers' beats **done 2026-12-30** (`Rules/World`); the light of each hour and the weather to come |
 | 9 | Birds, fish, crocodile: what they decide | |
 
-The list of components holding rules gets shorter at every step; its length is the measure of how far this has come.
+The list gets shorter at every step. How far this has come is measured by two numbers: the components on the list, and the
+decisions all components make between them. At the start: 41 components, 3,186 decisions. After the first night (2026-12-30):
+40 components, 3,079 decisions; seven rule folders (`Water`, `Dress`, `Body`, `Vehicles`, `Work`, `OnFoot`, `World`) and 94 new
+code tests that need no engine (266 where there were 172).
 
 ## What this does and does not buy (said to the owner, and accepted)
 

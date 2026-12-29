@@ -13,11 +13,18 @@ namespace Idukki.Tests
     /// </summary>
     public sealed class ArchitectureTests
     {
-        const int MostStatementsInAComponent = 60;
+        const int MostDecisionsInAComponent = 25;
         const int LongestLine = 160;
 
         static readonly Regex IsComponent = new Regex(@"class\s+\w+\s*:\s*[^{]*\bMonoBehaviour\b");
-        static readonly Regex UsingDirective = new Regex(@"^\s*using\s+[\w.=\s]+;\s*$", RegexOptions.Multiline);
+        static readonly Regex LineComment = new Regex(@"//[^\n]*");
+        static readonly Regex BlockComment = new Regex(@"/\*.*?\*/", RegexOptions.Singleline);
+        static readonly Regex VerbatimText = new Regex("@\"(?:[^\"]|\"\")*\"");
+        static readonly Regex Text = new Regex("\"(?:\\\\.|[^\"\\\\\n])*\"");
+        static readonly Regex Letter = new Regex(@"'(?:\\.|[^'\\])'");
+        static readonly Regex Branch = new Regex(@"\b(if|for|foreach|while|case|catch)\b");
+        static readonly Regex AndOr = new Regex(@"&&|\|\|");
+        static readonly Regex EitherOr = new Regex(@"(?<![?])\?(?![?.\[])");
 
         static string Project => Path.Combine(Application.dataPath, "_Project");
         static string Rules => Path.Combine(Project, "Scripts", "Rules");
@@ -71,18 +78,18 @@ namespace Idukki.Tests
                 string code = File.ReadAllText(file);
                 if (!IsComponent.IsMatch(code)) continue;
                 string name = file.Substring(Runtime.Length + 1).Replace('\\', '/');
-                int statements = StatementsIn(code);
+                int decisions = DecisionsIn(code);
                 found.Add(name);
 
                 bool isListed = listed.TryGetValue(name, out int allowed);
-                if (!isListed && statements > MostStatementsInAComponent)
+                if (!isListed && decisions > MostDecisionsInAComponent)
                 {
-                    faults.Add(name + " is a component with " + statements + " statements: what it decides belongs in Scripts/Rules, with code tests");
+                    faults.Add(name + " is a component that decides " + decisions + " things: what it decides belongs in Scripts/Rules, with code tests");
                 }
 
-                if (isListed && statements > allowed) faults.Add(name + " grew from " + allowed + " to " + statements + " statements: new behaviour is a rule in Scripts/Rules");
-                if (isListed && statements <= MostStatementsInAComponent) faults.Add(name + " is glue now (" + statements + " statements): take it off the list");
-                else if (isListed && statements < allowed) faults.Add(name + " shrank from " + allowed + " to " + statements + " statements: lower its number in the list");
+                if (isListed && decisions > allowed) faults.Add(name + " grew from " + allowed + " to " + decisions + " decisions: new behaviour is a rule in Scripts/Rules");
+                if (isListed && decisions <= MostDecisionsInAComponent) faults.Add(name + " is glue now (" + decisions + " decisions): take it off the list");
+                else if (isListed && decisions < allowed) faults.Add(name + " shrank from " + allowed + " to " + decisions + " decisions: lower its number in the list");
             }
 
             foreach (string name in listed.Keys.Where(name => !found.Contains(name)))
@@ -93,11 +100,17 @@ namespace Idukki.Tests
             Assert.IsEmpty(faults, string.Join("\n", faults) + "\n(list: docs/standards/components-holding-rules.txt)");
         }
 
-        // The size of a component: its semicolons, not counting the "using" lines at its head, which decide nothing.
-        static int StatementsIn(string code)
+        // How much a component decides: its "if", loops, cases and catches, its "and" and "or", and its either-or ("? :"), outside
+        // comments and text. Not its statements: giving a long condition a name adds a statement and decides nothing more, and a
+        // measure that punished that would punish code written to be read.
+        static int DecisionsIn(string code)
         {
-            string body = UsingDirective.Replace(code, "");
-            return body.Count(letter => letter == ';');
+            string bare = LineComment.Replace(code, "");
+            bare = BlockComment.Replace(bare, "");
+            bare = VerbatimText.Replace(bare, "\"\"");
+            bare = Text.Replace(bare, "\"\"");
+            bare = Letter.Replace(bare, "''");
+            return Branch.Matches(bare).Count + AndOr.Matches(bare).Count + EitherOr.Matches(bare).Count;
         }
 
         static string[] RuleFiles()

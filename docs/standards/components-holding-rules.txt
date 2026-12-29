@@ -1,44 +1,47 @@
 # Components that still hold rules of the game (decision 0009; checked by Tests/Editor/ArchitectureTests.cs).
-# One line each: the file under Game/Assets/_Project/Scripts/Runtime, and the number of statements it has (its semicolons, "using" lines not counted).
-# This list only gets shorter. A component not listed here may hold at most 60 statements. A listed component may not
-# grow past its number; when it shrinks the number is lowered, and at 60 or fewer it is taken off the list. A fault
-# fixed in an old component may raise its number by what the fix needs, said in the commit message; new behaviour never
-# does: new behaviour is a rule in Scripts/Rules.
-Animals/Crocodile.cs 244
-Animals/FishSchools.cs 108
-Audio/NatureSound.cs 105
-Audio/WaterSound.cs 65
-Cameras/FollowCamera.cs 89
-Combat/Urumi.cs 215
-DevTools/AutoScreenshot.cs 210
-DevTools/CheckTeleport.cs 85
-Nature/BirdLife.cs 228
-People/Drummer.cs 101
-People/Fighter.cs 93
-People/Person.cs 389
-People/Umbrella.cs 77
-Player/FareWork.cs 146
-Player/GoodsWork.cs 112
-Player/HomeLife.cs 98
-Player/PlayerBody.cs 184
-Player/PlayerSession.cs 175
-Player/PlayerWalker.cs 291
-Rendering/QualityLevels.cs 87
-UI/DressShop.cs 93
-UI/Hud.cs 234
-UI/PauseMenu.cs 269
-UI/WorldMap.cs 220
-Vehicles/Headlamps.cs 67
-Vehicles/TrafficDriver.cs 245
-Vehicles/VehicleController.cs 210
-Vehicles/VehicleDamage.cs 216
-Vehicles/VehicleInWater.cs 75
-World/Daylight.cs 126
-World/Law.cs 177
-World/NightLights.cs 106
-World/Passersby.cs 107
-World/RoadGraph.cs 81
-World/StoneField.cs 101
-World/WaterMap.cs 88
-World/Weather.cs 253
-World/WorldStreamer.cs 121
+# One line each: the file under Game/Assets/_Project/Scripts/Runtime, and the number of things it decides: its "if", loops,
+# cases and catches, its "and" and "or", and its either-or ("? :"), outside comments and text.
+# This list only gets shorter. A component not listed here may decide at most 25 things. A listed component may not
+# decide more than its number; when it decides less the number is lowered, and at 25 or fewer it is taken off the list.
+# A fault fixed in an old component may raise its number by what the fix needs, said in the commit message; new
+# behaviour never does: new behaviour is a rule in Scripts/Rules.
+Animals/Crocodile.cs 123
+Animals/FishSchools.cs 34
+Animals/WaterLife.cs 29
+Audio/NatureSound.cs 37
+Cameras/FollowCamera.cs 27
+Combat/Fists.cs 29
+Combat/Urumi.cs 102
+DevTools/AutoScreenshot.cs 64
+DevTools/CheckTeleport.cs 43
+DevTools/GodMode.cs 35
+Nature/BirdLife.cs 119
+People/Drummer.cs 32
+People/Face.cs 28
+People/Fighter.cs 55
+People/Person.cs 207
+Player/FareWork.cs 57
+Player/GoodsWork.cs 42
+Player/HomeLife.cs 51
+Player/PlayerBody.cs 133
+Player/PlayerSession.cs 101
+Player/PlayerWalker.cs 135
+Rendering/QualityLevels.cs 30
+UI/DressShop.cs 28
+UI/Hud.cs 102
+UI/PauseMenu.cs 83
+UI/WorldMap.cs 101
+Vehicles/Headlamps.cs 39
+Vehicles/TrafficDriver.cs 101
+Vehicles/VehicleController.cs 74
+Vehicles/VehicleDamage.cs 93
+World/Daylight.cs 38
+World/Law.cs 111
+World/NightLights.cs 47
+World/Passersby.cs 57
+World/RoadGraph.cs 26
+World/StoneField.cs 45
+World/Traffic.cs 48
+World/WaterMap.cs 28
+World/Weather.cs 89
+World/WorldStreamer.cs 59

@@ -17,9 +17,11 @@ This comes before everything else in this file. It is checked by the compiler an
   to show it works; 4. its cost measured and written down.
 - **Speed**: write it clear and correct, test it, measure it, then optimise what the measurement shows is slow. Never optimise in
   advance at the price of readability. A rule's step allocates nothing (tested with `Is.Not.AllocatingGCMemory()`).
-- **Old components that still hold rules** are listed in `docs/standards/components-holding-rules.txt` with the number of statements
-  each has. The list only gets shorter: a new component over 60 statements fails the tests, a listed one may not grow, and one that
-  has been cut down is taken off the list in the same change. Old code is moved a whole system at a time (order in decision 0009).
+- **Old components that still hold rules** are listed in `docs/standards/components-holding-rules.txt` with the number of things
+  each decides (its `if`, loops, cases, `&&`, `||` and `? :`). The list only gets shorter: a new component that decides more than 25
+  things fails the tests, a listed one may not decide more than it does, and one that has been cut down is taken off the list in
+  the same change. Decisions are counted and not statements on purpose: giving a long condition a name adds a statement and decides
+  nothing more. Old code is moved a whole system at a time (order in decision 0009).
 
 ## Layout
 - One public type per file; file name = type name. Folder = feature (`Vehicles`, `World`, `Missions`), not type kind.
