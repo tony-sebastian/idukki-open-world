@@ -1,0 +1,247 @@
+using System.Diagnostics;
+using System.Numerics;
+using Idukki.Rules.Water;
+using NUnit.Framework;
+using UnityEngine.TestTools.Constraints;
+using Is = UnityEngine.TestTools.Constraints.Is;
+
+namespace Idukki.Tests
+{
+    /// <summary>The rules of a person in water (Idukki.Rules.Water), tried without the engine: wading, breath, and swimming.</summary>
+    public sealed class WaterRulesTests
+    {
+        const float Dt = 0.02f;
+        const float EasySpeed = 0.9f;
+        const float HardSpeed = 1.6f;
+
+        static readonly Vector3 North = new Vector3(0f, 0f, 1f);
+
+        [Test]
+        public void InTheShallowsHeWalksFreelyAndTheDeeperHeWadesTheSlowerHeGoes()
+        {
+            Assert.AreEqual(1f, Wading.Pace(0f), "dry");
+            Assert.AreEqual(1f, Wading.Pace(0.15f), "ankle deep");
+            Assert.AreEqual(0.35f, Wading.Pace(Wading.SwimDepth), 0.001f, "where he begins to float");
+
+            float before = 1f;
+            for (float depth = 0.2f; depth <= Wading.SwimDepth; depth += 0.1f)
+            {
+                float pace = Wading.Pace(depth);
+                Assert.Less(pace, before, "slower at " + depth + " m");
+                before = pace;
+            }
+        }
+
+        [Test]
+        public void TheCurrentTakesAWaderOnlyFromAboveTheKnee()
+        {
+            Assert.AreEqual(0f, Wading.PushOfCurrent(0.3f), "below the knee he stands firm");
+            Assert.That(Wading.PushOfCurrent(0.8f), Is.InRange(0.05f, 0.5f), "at the waist it takes him a little");
+            Assert.AreEqual(0.8f, Wading.PushOfCurrent(Wading.SwimDepth), 0.001f, "at the chest it takes him most of the way");
+            Assert.AreEqual(0f, Wading.PushOfCurrent(Wading.SwimDepth + 0.1f), "deeper he swims, and swimming has its own rule");
+        }
+
+        [Test]
+        public void HeFloatsWhereHeCannotStandAndPutsHisFeetDownOnlyWithRoomToSpare()
+        {
+            Assert.IsFalse(Wading.Floats(Wading.SwimDepth));
+            Assert.IsTrue(Wading.Floats(Wading.SwimDepth + 0.01f));
+            Assert.IsTrue(Wading.CanStand(1.15f));
+            Assert.IsFalse(Wading.CanStand(1.25f), "between standing and floating he keeps swimming, so he does not flicker between the two");
+            Assert.IsFalse(Wading.HeadIsUnder(1.6f));
+            Assert.IsTrue(Wading.HeadIsUnder(1.7f));
+        }
+
+        [Test]
+        public void TheWaterBreaksAFall()
+        {
+            Vector3 after = Wading.BrokenFall(new Vector3(2f, -10f, 0f));
+            Assert.AreEqual(1.4f, after.X, 0.001f);
+            Assert.AreEqual(-8f, after.Y, 0.001f);
+        }
+
+        [Test]
+        public void ABreathLastsFiftySecondsKeepingStillAndLessSwimmingHard()
+        {
+            var still = new Lungs();
+            float harm = Hold(still, 49f, false);
+            Assert.Greater(still.Air, 0f, "air left after 49 seconds");
+            Assert.AreEqual(0f, harm, "no harm while there is air");
+
+            harm = Hold(still, 2f, false);
+            Assert.AreEqual(0f, still.Air, "gone after 51 seconds");
+            Assert.AreEqual(Lungs.DrownPerSecond * Dt, harm, 0.0001f, "then he drowns");
+
+            var hard = new Lungs();
+            Hold(hard, 32f, true);
+            Assert.AreEqual(0f, hard.Air, "swimming hard it is gone in about 31 seconds");
+        }
+
+        [Test]
+        public void ABreathComesBackInFourSecondsAtTheSurface()
+        {
+            var lungs = new Lungs();
+            Hold(lungs, 60f, false);
+            Assert.AreEqual(0f, lungs.Air);
+
+            for (float time = 0f; time < 3.5f; time += Dt) lungs.Step(false, false, Dt);
+            Assert.That(lungs.Air, Is.InRange(0.8f, 0.95f), "most of it after three and a half seconds");
+
+            for (float time = 0f; time < 1f; time += Dt) lungs.Step(false, false, Dt);
+            Assert.AreEqual(1f, lungs.Air, "all of it soon after four");
+        }
+
+        [Test]
+        public void LeftAloneHeFloatsUprightAtTheSurface()
+        {
+            var swimmer = new Swimmer(1.6f);
+            swimmer.Swim(Stroke(Vector3.Zero), 10f);
+            Assert.AreEqual(Swimming.FloatUpright, swimmer.Depth, 0.03f, "he rides with his head out");
+            Assert.AreEqual(0f, swimmer.Velocity.Length(), 0.03f, "and comes to rest");
+        }
+
+        [Test]
+        public void AStrokeBringsHimToHisSwimmingSpeedAndNoFurther()
+        {
+            var easy = new Swimmer(Swimming.FloatFlat);
+            easy.Swim(Stroke(North), 8f);
+            Assert.AreEqual(EasySpeed, easy.Velocity.Z, 0.05f, "an easy stroke");
+            Assert.AreEqual(Swimming.FloatFlat, easy.Depth, 0.05f, "stretched out he rides higher");
+
+            var hard = new Swimmer(Swimming.FloatFlat);
+            SwimStroke stroke = Stroke(North);
+            stroke.Fast = true;
+            hard.Swim(stroke, 8f);
+            Assert.AreEqual(HardSpeed, hard.Velocity.Z, 0.08f, "swimming hard");
+        }
+
+        [Test]
+        public void TheCurrentCarriesASwimmerWhoDoesNothing()
+        {
+            var swimmer = new Swimmer(Swimming.FloatUpright);
+            SwimStroke stroke = Stroke(Vector3.Zero);
+            stroke.Current = new Vector3(0.6f, 0f, 0f);
+            swimmer.Swim(stroke, 8f);
+            Assert.AreEqual(0.6f, swimmer.Velocity.X, 0.03f, "he drifts at the water's own speed");
+        }
+
+        [Test]
+        public void HeldDownHeDivesAndLetGoHisLungsLiftHim()
+        {
+            var swimmer = new Swimmer(Swimming.FloatUpright);
+            SwimStroke down = Stroke(Vector3.Zero);
+            down.Dive = true;
+            swimmer.Swim(down, 4f);
+            Assert.That(swimmer.Depth, Is.InRange(3.5f, 7f), "four seconds down");
+            Assert.IsTrue(Wading.HeadIsUnder(swimmer.Depth));
+
+            float deepest = swimmer.Depth;
+            swimmer.Swim(Stroke(Vector3.Zero), 4f);
+            Assert.Less(swimmer.Depth, deepest - 0.2f, "let go, he rises");
+        }
+
+        [Test]
+        public void VeryDeepHisLungsNoLongerLiftHim()
+        {
+            var swimmer = new Swimmer(11f);
+            swimmer.Swim(Stroke(Vector3.Zero), 3f);
+            Assert.Less(swimmer.Velocity.Y, 0f, "he sinks slowly");
+            Assert.Greater(swimmer.Velocity.Y, -0.3f);
+        }
+
+        [Test]
+        public void UnderWaterHeSwimsWhereHeLooksAndHisBodyLiesThatWay()
+        {
+            var swimmer = new Swimmer(3f);
+            SwimStroke stroke = Stroke(North);
+            stroke.LookUp = -0.5f;
+            SwimStep last = swimmer.Swim(stroke, 3f);
+            Assert.Less(last.Up, -0.3f, "looking down he goes down");
+            Assert.Greater(last.Along, 0.5f, "and forward");
+
+            float lean = Swimming.Lean(swimmer.Depth, swimmer.Velocity, last.Up, last.Along);
+            Assert.That(lean, Is.InRange(15f, 75f), "head down");
+            Assert.AreEqual(0f, Swimming.Lean(1.2f, swimmer.Velocity, last.Up, last.Along), "at the surface he lies level");
+        }
+
+        [Test]
+        public void OutOfTheWaterHeFalls()
+        {
+            SwimStroke stroke = Stroke(Vector3.Zero);
+            stroke.Depth = 0f;
+            SwimStep step = Swimming.Step(Vector3.Zero, stroke, Dt);
+            Assert.AreEqual(-9.81f * Dt, step.Velocity.Y, 0.0001f);
+        }
+
+        [Test]
+        public void TheBedStopsHimSinkingAndWhatHeSwimsAgainstTakesHisSpeedAlongIt()
+        {
+            var wanted = new Vector3(1f, -0.5f, 1f);
+            var moved = new Vector3(0.2f, 0f, 0.9f);
+            Assert.AreEqual(0f, Swimming.AfterMove(wanted, moved, true, false).Y, "on the bed");
+            Assert.AreEqual(1f, Swimming.AfterMove(wanted, moved, true, false).X, "free along it");
+
+            Vector3 held = Swimming.AfterMove(wanted, moved, false, true);
+            Assert.AreEqual(0.2f, held.X, "against a rock he keeps only the speed he really has");
+            Assert.AreEqual(-0.5f, held.Y, "and goes on sinking");
+        }
+
+        [Test]
+        public void AStepOfSwimmingAllocatesNothingAndItsCostIsKnown()
+        {
+            SwimStroke stroke = Stroke(North);
+            stroke.Depth = 3f;
+            Vector3 velocity = Vector3.Zero;
+            velocity = Swimming.Step(velocity, stroke, Dt).Velocity;
+
+            Assert.That(() => { velocity = Swimming.Step(velocity, stroke, Dt).Velocity; }, Is.Not.AllocatingGCMemory());
+
+            const int steps = 200000;
+            Stopwatch watch = Stopwatch.StartNew();
+            for (int i = 0; i < steps; i++) velocity = Swimming.Step(velocity, stroke, Dt).Velocity;
+            watch.Stop();
+
+            double nanoseconds = watch.Elapsed.TotalMilliseconds * 1000000.0 / steps;
+            UnityEngine.Debug.Log("IDUKKI_COST a step of swimming: " + nanoseconds.ToString("F0") + " ns");
+            Assert.Less(nanoseconds, 5000.0, "a step of swimming should cost far less than a thousandth of a frame");
+        }
+
+        static SwimStroke Stroke(Vector3 way)
+        {
+            return new SwimStroke { Way = way, Facing = North, Speed = EasySpeed, FastSpeed = HardSpeed, Gravity = 9.81f };
+        }
+
+        static float Hold(Lungs lungs, float seconds, bool hard)
+        {
+            float harm = 0f;
+            for (float time = 0f; time < seconds; time += Dt) harm = lungs.Step(true, hard, Dt);
+            return harm;
+        }
+
+        /// <summary>A swimmer in open, bottomless water: the rule moves him and the depth follows, as the engine would do it.</summary>
+        sealed class Swimmer
+        {
+            public float Depth { get; private set; }
+            public Vector3 Velocity { get; private set; }
+
+            public Swimmer(float depth)
+            {
+                Depth = depth;
+            }
+
+            public SwimStep Swim(SwimStroke stroke, float seconds)
+            {
+                SwimStep step = default;
+                for (float time = 0f; time < seconds; time += Dt)
+                {
+                    stroke.Depth = Depth;
+                    step = Swimming.Step(Velocity, stroke, Dt);
+                    Velocity = step.Velocity;
+                    Depth -= Velocity.Y * Dt;
+                }
+
+                return step;
+            }
+        }
+    }
+}

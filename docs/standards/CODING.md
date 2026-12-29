@@ -1,10 +1,32 @@
 # Coding standard (C#)
 
+## Rules and glue (the major rule; decision 0009)
+This comes before everything else in this file. It is checked by the compiler and by `Tests/Editor/ArchitectureTests.cs`.
+- **A rule is what the game decides** (how fast he wades, when he swims, how long his breath lasts, what a fare pays, what he wears,
+  what a crash costs, what the weather does next). Rules live in `Scripts/Rules` (assembly `Idukki.Rules`), which cannot see the
+  engine: `UnityEngine` does not compile there.
+- **A component is glue.** A `MonoBehaviour` reads input and the scene, hands the rule plain numbers, and applies what comes back to
+  the transform, the animator and the sound. It decides nothing about the game. An `if` in a component that is about the game, and
+  not about Unity being ready, belongs in a rule.
+- **The engine keeps what it is good at**: physics contacts and queries, animation, cloth, rendering, audio. A rule is told the result
+  as numbers ("the water here is 1.4 m deep and flows east at 0.6 m/s"), never handed a `Transform` or a `Collider`. No interface per
+  engine call; a rule that truly must ask the world something gets one small interface.
+- **A rule can be tested alone**: it keeps its own state, is stepped with a time step and plain inputs, uses `System.Numerics` for
+  vectors, and reads no clock, no global and no random number it was not given.
+- **Order of work for anything new**: 1. the rule with its code tests; 2. the glue; 3. a play test only if the engine must be running
+  to show it works; 4. its cost measured and written down.
+- **Speed**: write it clear and correct, test it, measure it, then optimise what the measurement shows is slow. Never optimise in
+  advance at the price of readability. A rule's step allocates nothing (tested with `Is.Not.AllocatingGCMemory()`).
+- **Old components that still hold rules** are listed in `docs/standards/components-holding-rules.txt` with the number of statements
+  each has. The list only gets shorter: a new component over 60 statements fails the tests, a listed one may not grow, and one that
+  has been cut down is taken off the list in the same change. Old code is moved a whole system at a time (order in decision 0009).
+
 ## Layout
 - One public type per file; file name = type name. Folder = feature (`Vehicles`, `World`, `Missions`), not type kind.
 - Namespaces mirror folders under `Idukki` (`Idukki.Vehicles`). Editor code lives under `Idukki.Editor` and in
   `Scripts/Editor`; it must never be referenced by runtime code.
-- New code area = new assembly definition only when it has a clear boundary (for example `Idukki.Platform.Steam`).
+- Assemblies: `Idukki.Rules` (no engine), `Idukki.Runtime` (glue and what belongs to the engine), `Idukki.Editor`, the two test
+  assemblies. Another assembly only for a clear boundary (for example `Idukki.Platform.Steam`).
 
 ## Naming
 | Thing | Style | Example |
@@ -33,7 +55,8 @@ Units go in the name when not metres, seconds or degrees: `SpeedKmh`, `_topSpeed
 
 ## Quality gates
 - Zero compiler errors and no new warnings.
-- Edit-mode tests for pure logic (data conversion, mission rules) in `Assets/_Project/Tests`. Add tests with the
-  first system that has logic worth testing.
+- Every rule has edit-mode tests in `Assets/_Project/Tests/Editor`, written with the rule. Play tests are for what needs the
+  engine running.
+- `ArchitectureTests` pass: the rules cannot see the engine, are written one statement to a line, and no new component holds rules.
 - Performance budget on the Low tier: 60 fps on the minimum PC in the test region; no per-frame GC allocations
-  in gameplay code.
+  in gameplay code. Cost is measured, not assumed: optimise what measures slow, after it is correct and tested.

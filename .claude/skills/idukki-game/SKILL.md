@@ -37,6 +37,10 @@ things stand and what to do next.
 4. Gameplay code never calls store or platform APIs directly (see `docs/ARCHITECTURE.md`).
 5. `CHANGELOG.md` `[Unreleased]` and affected docs are updated in the same change.
 6. Say plainly what is placeholder and what was not tested. Never describe grey-box art as finished.
+7. **Rules and glue** (owner's major rule, decision 0009). What the game decides is a rule in `Scripts/Rules` (`Idukki.Rules`, which
+   cannot see `UnityEngine`) with code tests written with it. A `MonoBehaviour` passes numbers in and applies what comes back; it
+   decides nothing. Never add a component to `docs/standards/components-holding-rules.txt`, never raise a number in it to make room
+   for new rules, never loosen `ArchitectureTests`.
 
 ## External skills and tools (pulled fresh every working day)
 Nine public repositories live under `external/` as git submodules. Run `Tools/skills/update_skills.sh` first thing
@@ -65,7 +69,10 @@ frame rate -> `performance-optimization`, `tools-unity-profiling`, `analyze-prof
 terrain -> `edit-terrain`; traffic and pedestrians -> `initialize-ai-navigation`, `tools-unity-navmesh`, `game-ai`.
 
 ## Standard loop for any change
-1. Read the relevant standard and the files you will touch.
+1. Read the relevant standard and the files you will touch. For gameplay code that is "Rules and glue" in
+   `docs/standards/CODING.md`: write the rule and its code tests first, then the glue, then a play test only if the engine must be
+   running to show it, then measure its cost (a step's time, and that a step allocates nothing) and write the number into
+   `references/performance-techniques.md`.
 2. Commit straight to `main` (the owner's instruction while he is the only developer; `docs/standards/GIT.md`). Push
    when a piece of work is finished and `Tools/dev/check.sh` passes: a push to `main` starts the GitHub build, so what is
    pushed must import, pass the tests and build. If the owner says to hold pushes, keep committing locally, send him a
@@ -213,7 +220,7 @@ comparing `Builds/Previews` before and after (they must match) and by a `-idukki
 - **Nothing may flicker** (owner, 2026-12-29). After a change to plants, materials, shadows, smoothing or lights run `Tools/dev/check.sh noimport play HuntForFlicker`: the camera creeps, and what jumps there and back is counted and mapped
   (`Game/Builds/Previews/flicker_*.png`). As it stands under half a thousandth of the picture; without smoothing over time 4 to 18. Look at `FilmOfADrive` for trails behind what moves.
 - **After a change to a tree or to `World/FarTreeBaker`** look at `Build/FarTreeView.Capture`: each tree beside its far picture from five sides.
-- **Rules live in plain code the engine cannot see; a MonoBehaviour is glue** (owner, 2026-12-30: "a major rule"; backlog N13, highest priority). So that the game could move to another engine, and so that rules are tested in milliseconds. A component reads input and the scene, hands them to the core, and applies what comes back; it decides nothing. The core does not reference `UnityEngine`, allocates nothing per frame, and is written to be read: one statement to a line. New code follows this from now; old code is moved system by system under N13, never half of a system. Speed is handled the way the owner settled it: write it clear and correct, test it, measure its cost and write the number down, and optimise hard only what the measurement shows is slow; never optimise in advance at the price of readability.
+- **Rules live in plain code the engine cannot see; a MonoBehaviour is glue** (owner, 2026-12-30: "a major rule"; decision 0009 and backlog N13, highest priority; the assembly is `Idukki.Rules` in `Scripts/Rules`, because `Idukki.Core` already names the saved settings). So that the game could move to another engine, and so that rules are tested in milliseconds. A component reads input and the scene, hands them to the core, and applies what comes back; it decides nothing. The core does not reference `UnityEngine`, allocates nothing per frame, and is written to be read: one statement to a line. New code follows this from now; old code is moved system by system under N13, never half of a system. Speed is handled the way the owner settled it: write it clear and correct, test it, measure its cost and write the number down, and optimise hard only what the measurement shows is slow; never optimise in advance at the price of readability.
 
 - **The player's body is the Rocketbox man in a boxer, dressed by us** (owner, 2026-12-30; decision 0008; `docs/CHARACTERS.md`, first section). `Tools/blender/make_man.py` + `skin_tone.py`. Prefer what an artist of that library made (bodies, garments, movements) to anything generated or written here; take a garment in the pose it was made in. He is whole under his clothes, in parts that are hidden while cloth covers them. Before a new garment or body, read the rules found on the way in that section.
 - **Clothes are cloth** (owner, 2026-12-29; decision 0007). People wear what `Tools/blender/garments.py` makes on their own body: read

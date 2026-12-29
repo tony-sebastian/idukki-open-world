@@ -1,0 +1,115 @@
+using System;
+using System.Numerics;
+
+namespace Idukki.Rules.Water
+{
+    /// <summary>
+    /// How a person moves in water too deep to stand in. Water is eight hundred times as dense as air: what moves in it is slowed by the
+    /// square of its speed against the water, not against the bank, so he is carried by the current and loses the speed of a dive within a
+    /// body's length or two. Full lungs lift him near the surface; some seven metres down they are pressed small and he no longer rises
+    /// by himself.
+    /// </summary>
+    public static class Swimming
+    {
+        /// <summary>How fast his body turns to lie along the way he swims under water, in degrees a second.</summary>
+        public const float LeanPerSecond = 120f;
+
+        /// <summary>The depth at which he rides the surface when he keeps still and upright, soles to surface.</summary>
+        public const float FloatUpright = 1.42f;
+
+        /// <summary>The depth at which he rides the surface stretched out and moving.</summary>
+        public const float FloatFlat = 1.02f;
+
+        const float Drag = 1.15f;
+        const float PlungeDrag = 0.75f;
+        const float UnderSpeed = 1.15f;
+        const float UnderFaster = 1.35f;
+        const float NeutralAt = 7f;
+        const float LungsLiftBelow = 2.1f;
+        const float SteepestLean = 75f;
+
+        /// <summary>The speed he is trying to reach: along the water at the surface; where he looks, once he is under or going under.</summary>
+        public static Vector3 Pull(in SwimStroke stroke)
+        {
+            float surfaceSpeed = stroke.Fast ? stroke.FastSpeed : stroke.Speed;
+            Vector3 pull = stroke.Way * surfaceSpeed;
+            bool under = Wading.HeadIsUnder(stroke.Depth);
+            bool below = under || stroke.Dive;
+            if (!below) return pull;
+
+            float speed = stroke.Fast ? UnderSpeed * UnderFaster : UnderSpeed;
+            bool asks = stroke.Way.LengthSquared() > 0.01f;
+            bool forward = asks && Vector3.Dot(stroke.Way, stroke.Facing) > 0.3f;
+            if (forward && under)
+            {
+                float level = MathF.Sqrt(MathF.Max(0f, 1f - stroke.LookUp * stroke.LookUp));
+                Vector3 whereHeLooks = stroke.Way * level + Vector3.UnitY * (stroke.LookUp * stroke.Way.Length());
+                pull = whereHeLooks * speed;
+            }
+
+            if (stroke.Dive) pull.Y = -speed;
+            else if (stroke.Rise) pull.Y = speed;
+            return pull;
+        }
+
+        /// <summary>One step of time: from the speed he has to the speed he has after it.</summary>
+        public static SwimStep Step(Vector3 velocity, in SwimStroke stroke, float dt)
+        {
+            Vector3 pull = Pull(stroke);
+            Vector3 againstWater = velocity - stroke.Current;
+            var along = new Vector3(againstWater.X, 0f, againstWater.Z);
+            var pullAlong = new Vector3(pull.X, 0f, pull.Z);
+            Vector3 strokeLessDrag = pullAlong * pullAlong.Length() - along * along.Length();
+            Vector3 easing = pullAlong - along;
+            along += strokeLessDrag * (Drag * dt) + easing * MathF.Min(1f, 0.9f * dt);
+
+            float up = againstWater.Y;
+            up -= up * MathF.Abs(up) * PlungeDrag * dt;
+            up = Rising(up, pull.Y, along.Length(), stroke, dt);
+
+            Vector3 overGround = stroke.Current + along + Vector3.UnitY * up;
+            return new SwimStep(overGround, up, along.Length());
+        }
+
+        /// <summary>His speed once the world has had its say: the bed stops him sinking, and what he swims against takes his speed along it.</summary>
+        public static Vector3 AfterMove(Vector3 velocity, Vector3 moved, bool onTheBed, bool againstSomething)
+        {
+            if (onTheBed && velocity.Y < 0f) velocity.Y = 0f;
+            if (againstSomething) velocity = new Vector3(moved.X, velocity.Y, moved.Z);
+            return velocity;
+        }
+
+        /// <summary>How his body should lie under water: degrees below the level (positive) or above it.
+        /// Level at the surface and when he hangs still.</summary>
+        public static float Lean(float depth, Vector3 velocity, float up, float along)
+        {
+            if (!Wading.HeadIsUnder(depth)) return 0f;
+            if (velocity.Length() <= 0.35f) return 0f;
+            float degrees = -MathF.Atan2(up, MathF.Max(0.15f, along)) * (180f / MathF.PI);
+            return Maths.Clamp(degrees, -SteepestLean, SteepestLean);
+        }
+
+        static float Rising(float up, float pullUp, float along, in SwimStroke stroke, float dt)
+        {
+            // A leap or a wave has him in the air.
+            if (stroke.Depth <= 0f) return up - stroke.Gravity * dt;
+
+            bool below = Wading.HeadIsUnder(stroke.Depth) || stroke.Dive;
+            bool steers = stroke.Dive || MathF.Abs(pullUp) > 0.05f;
+            if (below && steers) return Maths.Towards(up, pullUp, 2.6f * dt);
+
+            // The lift of his lungs, less the deeper he is.
+            if (stroke.Depth > LungsLiftBelow)
+            {
+                float lift = Maths.Lerp(0.8f, -0.15f, stroke.Depth / (NeutralAt * 1.5f));
+                return Maths.Towards(up, lift, 1.6f * dt);
+            }
+
+            // At the surface: upright when still, stretched out when moving; held there by hands and feet, with the slow bob of a body afloat.
+            float moving = Maths.InverseLerp(0.15f, 0.6f, along);
+            float rides = Maths.Lerp(FloatUpright, FloatFlat, moving);
+            float held = Maths.Clamp((stroke.Depth - rides) * 11f - up * 5.2f, -6f, 6f);
+            return up + held * dt;
+        }
+    }
+}

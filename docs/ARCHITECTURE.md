@@ -8,6 +8,10 @@ Open data  ->  Tools/geo  ->  WorldData/<region>  ->  Unity importer  ->  Genera
 World data is engine-neutral on purpose: another engine can read the same heightmap and JSON.
 
 ## Unity project (`Game/`)
+- `Assets/_Project/Scripts/Rules` (assembly `Idukki.Rules`, **no engine references**): what the game decides, in plain C# with
+  `System.Numerics`, by feature folder (`Water/` first). Nothing here can name `UnityEngine`; everything here has code tests.
+  The components below are being cut down to glue, system by system (decision 0009; the ones still holding rules are listed in
+  `docs/standards/components-holding-rules.txt`).
 - `Assets/_Project/Scripts/Runtime` (assembly `Idukki.Runtime`): game code, by feature folder
   - `Vehicles/` `VehicleSpec` (the real vehicle's figures), `VehicleController` (physics driven by the spec), `VehicleInput` (what the driver is asking for), `SteeringWheel` (the wheel or handlebar the driver holds, and where the hands go on it), `VehicleCabin` (where a person fits in this vehicle: seat, eyes, door side, steering)
   - `People/` `Person` (somebody who lives here), `Talk` (speaking to them), `Lines` (what they say)
@@ -43,6 +47,9 @@ World data is engine-neutral on purpose: another engine can read the same height
 - `Assets/Settings`: URP assets. `PC_RPAsset` and `Mobile_RPAsset` are the quality tiers.
 
 ## Rules that keep it portable
+- **Rules and glue** (decision 0009, `docs/standards/CODING.md`): the game's rules are in `Idukki.Rules`, which cannot see the
+  engine; components pass numbers in and apply what comes back; the engine keeps physics, animation, cloth, rendering and audio.
+  Enforced by the compiler and by `ArchitectureTests`.
 - Gameplay code does not call platform or store APIs directly. Store features (achievements, cloud saves)
   go behind an interface in a `Platform/` folder with one implementation per store.
 - Input is read only in `*Input` classes through the Input System.

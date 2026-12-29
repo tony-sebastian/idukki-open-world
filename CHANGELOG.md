@@ -6,6 +6,13 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 ## [Unreleased]
 
 ### Added
+- **Rules and glue** (decision 0009, the owner's major rule): a new assembly `Idukki.Rules` that cannot see the engine holds what
+  the game decides; components pass numbers in and apply what comes back. First system moved: a person in water
+  (`Rules/Water`: `Wading`, `Lungs`, `Swimming`), with 15 code tests that need no engine; `PlayerWalker`'s water part is glue now and
+  behaves as before. `ArchitectureTests` keep the rule: the rules cannot name the engine, are written one statement to a line, and
+  no new component may hold rules (the 44 old ones are listed in `docs/standards/components-holding-rules.txt` and may only shrink).
+  The rule is written into `CLAUDE.md`, `AGENTS.md`, `docs/standards/CODING.md`, `CONTRIBUTING.md`, `docs/ARCHITECTURE.md` and the
+  project skill.
 - His clothes move: the tail of his shirt, the ends of its sleeves and the hanging part of his mundu are cloth in the game, moved by his own movement and by the same gusts that bend the grass round him; held at collar, shoulders and waist. The jump, climb, swim, fight, sit and talk movements are made again on his new skeleton with the new hands.
 - The mundu can be let down and folded up again (G on foot, D-pad left): let down it reaches the ankle with the kara along the hem and the shirt's tail outside; folded up, its lifted half lies over the shirt. He folds it up by himself before he runs, jumps, climbs or swims. Shirts in the textile shop are the new shirt in other colours.
 - The player wears a half-sleeve checked shirt, a white mundu with a kara folded up (madakki kuthu) and rubber chappals, made as cloth on his body by `Tools/blender/garments.py`; his skin is a real brown with relief; he stands straight with his arms by his body, palms to his thighs and fingers at rest with thumbs.

@@ -62,3 +62,12 @@ GitHub gave is not known; compare the next run's `import.log` and `test-results-
 **Build of 149f635 (the run after):** the one-time parts were gone (first import 41 s) and it still took 63 minutes: world 1194 s, play tests 1897 s, the
 sunset test 360 s. So the slowness is lasting, not a slow machine: backlog N12. **Build of e15924f (new order of jobs):** the game was uploaded 25 minutes
 after the push (world used again, shaders from the store); the tests then ran 38 minutes on that same world without building it again.
+
+## What each rule costs (decision 0009: measured, then optimised only if slow)
+
+Measured by the rule's own code test in the editor (Mono, not the faster player build), logged as `IDUKKI_COST`. A frame at 60 fps is
+16,700,000 ns.
+
+| Rule | A step costs | Allocates | Measured | Verdict |
+|---|---|---|---|---|
+| `Rules/Water/Swimming.Step` | about 800 ns | nothing | 2026-12-30 | one swimmer a frame: nothing to optimise |

@@ -1,0 +1,94 @@
+# 0009 The game's rules live in plain code the engine cannot see
+
+Date: 2026-12-30. Asked by the owner, in his words: "we are only in the beginning of the game development... make sure the code is
+cleanly separated from MonoBehaviour glue so that in future, if I want to migrate to Unreal Engine, I should be able to do it very
+easily... the test cases also will become faster... this is going to be a major rule." And on speed, settled the same night: "Like how
+the experienced people write, they write clear code. Make sure it's proper. Measure it right and test it properly, and then optimize it
+later." And: "make sure you are enforcing this kind of development going forward everywhere."
+
+## Where the code stood
+
+82 components in `Idukki.Runtime`, 44 of them holding more than 60 statements each; the largest (`Person`, `PlayerWalker`, `Weather`,
+`TrafficDriver`, `VehicleDamage`, `BirdLife`, `VehicleController`) are the rules themselves. So most behaviour could only be tested by
+playing: 78 play tests in 32 minutes against 122 code tests in 2 minutes. Much of it is written many statements to a line, against
+`docs/standards/CODING.md`.
+
+## What others do (read before deciding)
+
+- Unity's own guidance is the "humble object": logic that does not use the Unity API goes into a separate class the component refers
+  to; plain C# classes can be shared with .NET code outside Unity.
+  https://unity.com/blog/technology/unit-testing-part-2-unit-testing-monobehaviours ,
+  https://unity.com/how-to/how-architect-code-your-project-scales
+- The boundary is enforced by an assembly definition with `noEngineReferences`.
+  https://docs.unity3d.com/Manual/assembly-definition-file-format.html
+- A studio that keeps gameplay in a library with no reference to Unity reports simpler tests, clearer ownership and faster work after a
+  painful split; its costs were data kept twice, engine features (triggers, coroutines) written again for gameplay, and an interface
+  for every engine call being too heavy to keep up. https://gamedeveloper.com/programming/separation-of-gameplay
+- How the two sides talk: the engine polls the simulation's state each frame and shows it; the simulation asks the host for a few
+  services only. https://bootrako.github.io/decouple-game-from-engine/
+- The external skills kept with this project say the same and warn against overdoing it: "prefer a few meaningful seams over
+  abstraction for its own sake", "a few meaningful assemblies over many tiny ones" (`Besty0728_Unity-Skills`: `testability`,
+  `asmdef`, `architecture`).
+
+## Decision
+
+1. **One assembly for the rules: `Idukki.Rules`** (`Game/Assets/_Project/Scripts/Rules`), with `noEngineReferences`. The compiler
+   refuses `UnityEngine` there. `Idukki.Runtime` refers to it; it refers to nothing. (Not named `Idukki.Core`: that namespace already
+   holds the saved settings, which are Unity code.)
+2. **A rule is what the game decides**: how fast he wades and when he swims, how long his breath lasts, what a fare pays, what he is
+   wearing, what a crash costs, what the weather does next, what a person does next. It keeps its own state, is stepped with a time
+   step and plain inputs, and gives plain results. Vectors are `System.Numerics`. It reads no clock, no global, and no random number
+   it was not given.
+3. **A component is glue**: it reads input and the scene, hands the rule numbers, and applies what comes back to the transform, the
+   animator and the sound. It decides nothing about the game.
+4. **The engine keeps what it is good at**: physics contacts and queries, animation, cloth, rendering, audio. The rule is told the
+   result as numbers ("the water here is 1.4 m deep and flows east at 0.6 m/s"), never handed a `Transform` or a `Collider`. No
+   interface is written for every engine call; a rule that truly needs to ask the world something gets one small interface.
+5. **State is not kept twice without need**: the rule owns what is a rule (what he is doing, breath, health, money, what he wears,
+   time of day); the engine owns positions it resolves itself (the character controller's collisions) and tells the rule.
+6. **Tests**: every rule has code tests that run in milliseconds, written with it. A play test is kept or written only for what
+   needs the engine running (contacts, animation, what is drawn).
+7. **Speed, as settled with the owner**: clear and correct first; tested; each moved system's cost measured (time for a step, and that
+   a step allocates nothing) and the number written into the skill's performance note; heavy optimisation only where the measurement
+   shows it is slow.
+8. **Old code moves system by system**, never half a system. Each move: code tests written first from what today's play tests and
+   code say it does; the rule moved without changing behaviour; the component cut down to glue; play tests green; cost written down.
+   Faults are fixed after the move, in the rule, with a test that shows the fault first.
+
+## How it is enforced (not left to good intentions)
+
+- The compiler: `noEngineReferences` on `Idukki.Rules`; warnings are errors there as everywhere.
+- `Tests/Editor/ArchitectureTests.cs`, run locally and on GitHub with every push:
+  - the rules assembly has `noEngineReferences` and refers to no other assembly, and no file of it names the engine;
+  - the rules are written one statement to a line, no line longer than 160 characters;
+  - **no new component may hold rules**: a component with more than 60 statements must be on the list
+    `docs/standards/components-holding-rules.txt`, which holds the 44 that do today, each with the number it has. A listed
+    component may not grow beyond its number, and a component that has been cut down must be taken off the list. The list only
+    gets shorter.
+- `docs/standards/CODING.md` (the rule for people and agents), `CLAUDE.md` and `AGENTS.md` (read by every agent first), the project
+  skill (rules never broken, the standard loop), `CONTRIBUTING.md` (definition of done), `docs/ARCHITECTURE.md` (where things are).
+
+## Order
+
+| Step | System | Done when |
+|---|---|---|
+| 1 | Water on foot: wading, swimming, breath (`PlayerWalker`'s water part) | rules in `Idukki.Rules.Water` with code tests; `WaterPlayTests` green; then the owner's water fault (backlog N6) fixed in the rule with a test |
+| 2 | What he wears (`Mundu`, dress shop state; backlog N4a) | wearing is a rule with tests; components only show and hide |
+| 3 | The rest of `PlayerWalker` (pace, jumping, falling, landing, tricks, climbing decisions) | component is glue; movement play tests green |
+| 4 | Health and damage (`PlayerHealth`, `VehicleDamage`) | |
+| 5 | Vehicles' figures (`VehicleController`: engine, gears, torque; wheels stay the engine's) | |
+| 6 | Money and work (`FareWork`, `GoodsWork`, `HomeLife`) and saved state | |
+| 7 | People (`Person`, `Passersby`, `Fighter`), traffic decisions, law | |
+| 8 | Weather, daylight, festival calendar | |
+| 9 | Birds, fish, crocodile: what they decide | |
+
+The list of components holding rules gets shorter at every step; its length is the measure of how far this has come.
+
+## What this does and does not buy (said to the owner, and accepted)
+
+- Tests of rules run in milliseconds instead of minutes, and a fault is either in a rule or in the glue.
+- A move to another engine becomes easier, not easy: the rules carry over (to Godot as C#; to Unreal they are rewritten in C++,
+  which is quick for clean logic), but scenes, materials, shaders, animation setup, physics tuning and the world's build tools
+  belong to the engine and are made again.
+- It costs some state kept on both sides and a little editor convenience (a rule's fields are not tuned in the Inspector unless the
+  glue hands them in).
