@@ -261,6 +261,9 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 - Owner's direction recorded in `docs/decisions/0002-direction-from-owner.md`.
 
 ### Changed
+- The player is a new man (decision 0008): the body in a boxer of the Microsoft Rocketbox library (MIT), with Kerala brown skin, black hair and dark eyes; the library's own half-sleeve shirt, fitted to him, light blue; our mundu and chappals. He is whole under his clothes, so shirt and mundu can come off. He walks, runs and stands with the library's own movements, made for his skeleton.
+- He starts with the mundu let down, the shirt hanging over it; it is folded up when he runs, jumps, climbs or swims, and never let down by itself. The other shirts in the shop are the same cloth in other colours.
+- A bird that has just taken wing is asked for the height it has climbed so far, not for the full 5 m (a test that failed by chance).
 - GitHub builds the game first and uploads it at once; the tests then run on the same world, without building it again, and a failed test no longer holds the game back (owner, 2026-12-29).
 - Unity 6.7 LTS (6000.7.1f1), and from now on always the latest stable one. A warning in our own code stops the build; six packages nothing used are gone; GitHub's steps run on their current versions.
 - The game is smaller: 4.1 GB became 2.5 GB when the world was no longer stored a second time in glued copies; on top of it directions and colours of all roads, walls and houses take 8 bits instead of 32, and the painted ground is packed.

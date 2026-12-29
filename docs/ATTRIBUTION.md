@@ -15,7 +15,7 @@ Referenced as git submodules under `.claude/skills/idukki-game/external/`; none 
 - Unity-Technologies/skills: Unity Companion License. tjboudreaux/cc-plugin-unity-gamedev: MIT.
   Besty0728/Unity-Skills: MIT. gamedev-skills/awesome-gamedev-agent-skills: Apache 2.0.
   Shimingyi/awesome-animation-datasets: a catalogue of motion-capture sets, referenced to find sources and their licences; nothing of it is copied into the game.
-- Microsoft Rocketbox avatar library (MIT): used as a yardstick in decision 0007 only; none of its files are in the repository or the game.
+- Microsoft Rocketbox avatar library (MIT): yardstick in decision 0007; from decision 0008 the player's body, skin pictures and his walk, jog, run and standing come from it (row and licence text below).
 
 ## Engine and packages
 - Unity 6.7 LTS, Universal Render Pipeline, Input System (Unity Technologies, Unity terms).
@@ -40,7 +40,8 @@ All Poly Haven and ambientCG assets are CC0 (public domain); attribution is give
 | Flowers, banana leaf, crotons, shop goods, blood | `Art/Vegetation/Textures/`, `Art/Signs/`, `Art/Effects/` | this project; leaves from the ambientCG scans above | project licence; CC0 | `Tools/assets/make_flower_textures.py`, `make_shop_goods.py`, `make_blood_pictures.py` | drawn |
 | What stands in the shops: 55 scanned models (furniture, food, tools, vessels) | `Art/Buildings/Shops/` | [Poly Haven](https://polyhaven.com/models), many artists; the list of names is in the script; rooms, goods, cloth and papers by this project | CC0 1.0; project licence | `Tools/assets/fetch_shop_models.py`, `make_shop_atlas.py`, `Tools/blender/make_shops.py` |
 | Shop name boards: trade words only, no business or brand | `Art/Signs/T_Sign_Shops.png` | this project; lettering Noto Sans Malayalam, Manjari, Chilanka, Baloo Chettan 2 | project licence; fonts SIL OFL 1.1, not shipped | `Tools/assets/make_shop_boards.py` | drawn |
-| Skin `young_asian_male`, eyes `low-poly`, `eyebrow012`, hair `short04`, clothes `male_casualsuit03`, `shoes01` | `Game/Assets/_Project/Art/Characters/Human_A/` (mesh parts and `T_Human_A_*.png`) | MakeHuman community (system assets pack) | CC0 ("explicitly released as CC0 in september 2020", stated in each asset file) | https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/ | skin tinted, textures resized, hidden skin removed |
+| The player: body, face shapes, skin pictures (repainted), half-sleeve shirt (from another of the library's men, repainted white), and his walk, run, fast run and standing | `Game/Assets/_Project/Art/Characters/Human_A/SM_Character_Human_A.fbx`, `T_Human_A_{Body,Head,Shirt}_*.png`, `Animations/ANIM_Human_{Walk,Jog,Run,Idle}.fbx` | Microsoft Rocketbox avatar library: `Professions/Sports_Male_01` (body), `Adults/Male_Adult_11` (shirt), `Animations/` (commit 0943055, 2022-10-02) | MIT, Copyright (c) 2020 Microsoft; text below | https://github.com/microsoft/Microsoft-Rocketbox | `Tools/blender/make_man.py`, `Tools/blender/skin_tone.py`: metres and our axes, our bone names, limbs re-hung and pointed, a root bone; skin, hair and eyes repainted, trunks made a plain boxer; shirt fitted to him; decision 0008 |
+| His mundu (both ways) and chappals; the other people's clothes (`T_Human_A_Clothes_*.png` is their shirt cloth) | `Game/Assets/_Project/Art/Characters/Human_A/` (parts `Mundu`, `MunduDown`, `Shoes`; `T_Human_A_{Mundu,Shoes,Clothes}_*.png`) | this project | project licence | `Tools/blender/garments.py` | original work |
 | Motion capture clips 39_04 (walk), 16_36 (jog), 09_09 (run), 14_30 (seated), 13_24 (sweeping) | `Game/Assets/_Project/Art/Characters/Human_A/Animations/ANIM_Human_*.fbx` | Carnegie Mellon University Graphics Lab; BVH conversion by B. Hahne | "free for use in research and commercial projects worldwide" | http://mocap.cs.cmu.edu, https://github.com/una-dinosauria/cmu-mocap | cut to loops, resampled, scaled by `Tools/blender/make_human_anims.py` |
 | Standing: 100STYLE dataset, `Neutral_ID` | `Game/Assets/_Project/Art/Characters/Human_A/Animations/ANIM_Human_Idle.fbx` | Ian Mason, Sebastian Starke, Taku Komura | CC BY 4.0 | https://zenodo.org/records/8127870 | cut, carried over to our character |
 | Flying bird model | `Game/Assets/_Project/Art/Birds/` | this project | project licence | built by `Tools/blender/make_bird.py` | original work |
@@ -68,3 +69,21 @@ The credits page of the game (Menu > Credits) is made from this file and `bird_s
 
 ## Acknowledgment asked for by a source
 The motion data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
+
+## Licence text that travels with the Microsoft Rocketbox files
+
+MIT License
+
+Copyright (c) 2020 Microsoft
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR
+ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

@@ -17,7 +17,7 @@ namespace Idukki.Editor.World
 
         public static void Dress(GameObject person)
         {
-            Transform Bone(string name) => person.GetComponentsInChildren<Transform>(true).First(b => b.name.EndsWith(name));
+            Transform Bone(string name) => person.GetComponentsInChildren<Transform>(true).First(b => b.name.EndsWith(":" + name));          // bones only: parts of the body have names too
             float Y(string bone) => person.transform.InverseTransformPoint(Bone(bone).position).y; float X(string bone) => Mathf.Abs(person.transform.InverseTransformPoint(Bone(bone).position).x);
             float hips = Y("Hips"), waist = hips + 0.11f, knee = Y("LeftLeg"), ankle = Y("LeftFoot"), armpit = Y("LeftArm") - 0.08f, neck = Y("Neck"), shoulder = X("LeftArm"), tail = hips - 0.095f;
             float Ramp(float from, float to, float y) => Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(from, to, y));

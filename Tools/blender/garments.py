@@ -26,10 +26,13 @@ def aim(rig, name, child, target):
     pb = rig.pose.bones[name]; pb.matrix = R.inverted() @ (Matrix.Translation(h) @ q.to_matrix().to_4x4() @ Matrix.Translation(-h) @ (R @ pb.matrix)); bpy.context.view_layer.update()
 
 
-def stand(rig):
+def stand(rig, arms=None):
     """Legs under him as he stands. Clothes are made on a standing man: made on the rest pose, with its legs apart, a mundu comes
-    out a tent."""
-    for side, s in (("Left", 1), ("Right", -1)): aim(rig, P + side + "UpLeg", P + side + "Leg", (s * 0.045, -0.02, -1)); aim(rig, P + side + "Leg", P + side + "Foot", (s * 0.02, 0.03, -1))
+    out a tent. `arms`: degrees his upper arms are held out from straight down, for a body that rests with its arms half raised; a
+    sleeve cut on a raised arm stands off the shoulder like a box once the arm hangs."""
+    for side, s in (("Left", 1), ("Right", -1)):
+        aim(rig, P + side + "UpLeg", P + side + "Leg", (s * 0.045, -0.02, -1)); aim(rig, P + side + "Leg", P + side + "Foot", (s * 0.02, 0.03, -1))
+        if arms is not None: t = math.tan(math.radians(arms)); aim(rig, P + side + "Arm", P + side + "ForeArm", (s * t, 0.0, -1)); aim(rig, P + side + "ForeArm", P + side + "Hand", (s * t * 0.8, -0.06, -1))
 
 
 def rest(rig):
@@ -59,7 +62,7 @@ class Man:
     def __init__(self, body, rig):
         # The body as it stands now: clothes are made on a standing man and taken back to the rest pose by follow().
         self.body, self.rig = body, rig; me = body.data; W = body.matrix_world; dg = bpy.context.evaluated_depsgraph_get(); posed = body.evaluated_get(dg).data
-        self.co = np.array([W @ v.co for v in posed.vertices]); bones = {b.name for b in rig.data.bones}; names = {g.index: g.name.replace(P, "") for g in body.vertex_groups if g.name in bones}          # MPFB adds groups that are not bones
+        self.co = np.array([W @ v.co for v in posed.vertices]); bones = {b.name for b in rig.data.bones}; names = {g.index: (g.name.replace(P, "") if g.name.startswith(P) else "Head") for g in body.vertex_groups if g.name in bones}          # MPFB adds groups that are not bones; a face's own bones (jaw, lids, lips) are his head
         self.main = [max(((g.weight, names[g.group]) for g in v.groups if g.group in names), default=(0, ""))[1] for v in me.vertices]
         self.arm = np.array([any(k in m for k in ARM) for m in self.main]); self.head = np.array([m in ("Head", "Neck") for m in self.main])
         self.floor = self.co[:, 2].min(); self.top = self.co[:, 2].max(); self.H = self.top - self.floor
@@ -640,7 +643,7 @@ def chappals(man, name="Shoes", sole=0.013, colour=(0.10, 0.17, 0.42), top=(0.90
     def add(pts, quads, uv, w): base = len(verts); verts.extend(pts); faces.extend([tuple(base + i for i in q) for q in quads]); uvs.extend([uv] * len(pts)); weights.extend(w)
     for side, sgn in (("Left", 1), ("Right", -1)):
         foot = man.co[np.array([side in m and ("Foot" in m or "Toe" in m) for m in man.main])]; floor = foot[:, 2].min(); low = foot[foot[:, 2] < floor + 0.035]
-        hull = convex(low[:, :2]); centre = hull.mean(0); hull = centre + (hull - centre) * 1.0 + (hull - centre) / np.linalg.norm(hull - centre, axis=1)[:, None] * 0.005
+        hull = convex(low[:, :2]); centre = hull.mean(0); hull = centre + (hull - centre) * 1.0 + (hull - centre) / np.linalg.norm(hull - centre, axis=1)[:, None] * 0.008
         toe_y = float(np.array(man.at(side + "ToeBase"))[1]); front = hull[:, 1].min(); back = hull[:, 1].max(); n = len(hull)
         bone = lambda y: {side + "ToeBase": float(smooth(toe_y + 0.015, toe_y - 0.015, y)), side + "Foot": 1.0 - float(smooth(toe_y + 0.015, toe_y - 0.015, y))}
         ring_top = [(p[0], p[1], floor - 0.0006) for p in hull]; ring_low = [(p[0], p[1], floor - sole) for p in hull]; mid_top = (centre[0], centre[1], floor - 0.0006); mid_low = (centre[0], centre[1], floor - sole)

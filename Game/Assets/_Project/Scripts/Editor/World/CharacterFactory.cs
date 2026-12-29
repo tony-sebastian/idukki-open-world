@@ -23,6 +23,9 @@ namespace Idukki.Editor.World
         /// <summary>Farthest any part of a person gets from their hips, in metres: an arm stretched overhead, with room to spare.</summary>
         public const float Reach = 1.3f;
 
+        /// <summary>The light blue of the shirt he starts in. The shop's other shirts are the same cloth in other colours.</summary>
+        public static readonly Color ShirtAsHeComes = new Color(0.72f, 0.82f, 0.93f);
+
         /// <summary>The clips that are things people do, besides getting about.</summary>
         public static readonly string[] Actions = { "JumpStart", "Fall", "Land", "Roll", "Climb", "Swim", "Tread", "Push", "FlipStart", "FlipLoop", "FlipLand", "Slide", "SlashA", "SlashB", "SlashC", "Guard", "Death", "Struck", "Punch", "Jab", "Reel", "Drink", "Sit", "SitTalk", "FoldArms", "Chat", "Phone", "Pick", "Hand", "Chop", "Rise", "Sweep" };
 
@@ -61,38 +64,46 @@ namespace Idukki.Editor.World
             Texture2D Tex(string part, string kind) => AssetDatabase.LoadAssetAtPath<Texture2D>(Dir + "T_Human_A_" + part + "_" + kind + ".png");
             var look = new Dictionary<string, (float smoothness, bool cutout)>
             {
-                ["Body"] = (0.22f, false), ["Legs"] = (0.22f, false), ["Clothes"] = (0.08f, false), ["Mundu"] = (0.10f, false), ["Shoes"] = (0.35f, false), ["Hair"] = (0.08f, true),
+                ["Body"] = (0.22f, false), ["Head"] = (0.22f, false), ["Legs"] = (0.22f, false), ["Boxer"] = (0.22f, false), ["Chest"] = (0.22f, false), ["Clothes"] = (0.08f, false), ["Mundu"] = (0.10f, false), ["Shoes"] = (0.35f, false), ["Hair"] = (0.08f, true),
                 ["Eyes"] = (0.85f, false), ["Teeth"] = (0.6f, false), ["Eyebrows"] = (0.1f, true), ["Eyelashes"] = (0.1f, true),
             };
             foreach (SkinnedMeshRenderer part in person.GetComponentsInChildren<SkinnedMeshRenderer>())
             {
                 string key = look.Keys.FirstOrDefault(k => part.name.StartsWith(k)); if (key == null) { Debug.LogWarning("IDUKKI_WARN character part with no material rule: " + part.name); continue; }
-                if (key == "Legs") key = "Body";          // his legs from the shin up are his skin, a part of their own so that a mundu let down can hide them
-                Texture2D albedo = Tex(key, "Albedo"); if (!albedo) throw new FileNotFoundException("Missing texture for " + key);
-                part.sharedMaterial = MaterialLibrary.Character("M_Human_A_" + key, albedo, key is "Eyebrows" ? null : Tex(key, "Normal"), look[key].smoothness, look[key].cutout, highlights: key is not ("Hair" or "Eyebrows" or "Eyelashes"));
+                // Skin that clothes cover is kept in parts of its own, hidden while they are worn (People/Mundu): legs and hips under the mundu,
+                // the chest under the shirt. They are his skin, on the body's picture, or the head's where the chest reaches the neck.
+                string picture = part.name == "ChestTop" ? "Head" : key is "Legs" or "Boxer" or "Chest" ? "Body" : key == "Clothes" && Tex("Shirt", "Albedo") ? "Shirt" : key;
+                Texture2D albedo = Tex(picture, "Albedo"); if (!albedo) throw new FileNotFoundException("Missing texture for " + picture);
+                part.sharedMaterial = MaterialLibrary.Character("M_Human_A_" + picture, albedo, key is "Eyebrows" ? null : Tex(picture, "Normal"), look[key].smoothness, look[key].cutout, highlights: key is not ("Hair" or "Eyebrows" or "Eyelashes"));
+                if (picture == "Shirt") part.sharedMaterial.SetColor("_BaseColor", ShirtAsHeComes);          // the shirt's picture is white cotton; its colour is the material's
                 if (key is "Clothes" or "Mundu")
                 {
                     // Cloth is one layer, seen from both sides at every hem and sleeve. The mundu's picture covers the whole cloth,
-                    // so its weave is laid over it as a detail that repeats (the shirt's pictures repeat by themselves).
+                    // so its weave is laid over it as a detail that repeats: faintly, a weave to be felt, not squared paper seen from across the road.
                     Material cloth = part.sharedMaterial; cloth.SetFloat("_Cull", (float)UnityEngine.Rendering.CullMode.Off); cloth.doubleSidedGI = true;
-                    if (key == "Mundu" && Tex("Clothes", "Normal")) { cloth.SetTexture("_DetailNormalMap", Tex("Clothes", "Normal")); cloth.SetTextureScale("_DetailAlbedoMap", new Vector2(5.2f, 2.3f)); cloth.SetFloat("_DetailNormalMapScale", 0.7f); cloth.EnableKeyword("_DETAIL_MULX2"); }
+                    if (key == "Mundu" && Tex("Clothes", "Normal")) { cloth.SetTexture("_DetailNormalMap", Tex("Clothes", "Normal")); cloth.SetTextureScale("_DetailAlbedoMap", new Vector2(5.2f, 2.3f)); cloth.SetFloat("_DetailNormalMapScale", 0.28f); cloth.EnableKeyword("_DETAIL_MULX2"); }
                     EditorUtility.SetDirty(cloth);
                 }
                 part.updateWhenOffscreen = false; part.skinnedMotionVectors = false;
             }
             // A person is a person's size. A model that arrives scaled or stretched is refused here, not discovered in the game.
-            Bounds size = new Bounds(person.transform.position, Vector3.zero); foreach (SkinnedMeshRenderer part in person.GetComponentsInChildren<SkinnedMeshRenderer>()) size.Encapsulate(part.bounds);
-            if (size.size.y < 1.5f || size.size.y > 1.9f) throw new System.InvalidOperationException($"The character is {size.size.y:0.00} m tall: the model was exported at the wrong scale.");
+            // Measured on his points as they stand, not on the importer's boxes: those lie in the frame of whichever bone tops each part, and
+            // a tilted box round a head reads a decimetre taller than the man.
+            float low = float.MaxValue, high = float.MinValue; var standing = new Mesh();
+            foreach (SkinnedMeshRenderer part in person.GetComponentsInChildren<SkinnedMeshRenderer>()) { part.BakeMesh(standing, true); foreach (Vector3 v in standing.vertices) { float y = part.transform.TransformPoint(v).y; low = Mathf.Min(low, y); high = Mathf.Max(high, y); } }
+            Object.DestroyImmediate(standing);
+            if (high - low < 1.5f || high - low > 1.9f) throw new System.InvalidOperationException($"The character is {high - low:0.00} m tall: the model was exported at the wrong scale.");
             foreach (Transform bone in person.GetComponentsInChildren<Transform>())
                 if ((bone.localScale - Vector3.one).sqrMagnitude > 1e-4f) throw new System.InvalidOperationException($"'{bone.name}' in the character has scale {bone.localScale}: apply all transforms before exporting, or Humanoid animation will stretch it.");
             // Culling box. The importer's box is the rest pose in the mesh's own frame, which is wrong the moment the figure sits, bends
             // or is seen from inside (the driver's arms vanished from the driver's own view). No part of a person is ever more than
             // an arm's reach from the hips, so every part gets one generous box that travels with the hips.
-            Transform hips = person.GetComponentsInChildren<Transform>().FirstOrDefault(b => b.name.EndsWith("Hips"));
+            Transform hips = person.GetComponentsInChildren<Transform>().FirstOrDefault(b => b.name.EndsWith(":Hips"));          // the bone, by its whole name: a part of the body may be called anything
             if (!hips) throw new System.InvalidOperationException("The character has no hips bone to hang its culling box on.");
             foreach (SkinnedMeshRenderer part in person.GetComponentsInChildren<SkinnedMeshRenderer>()) { part.rootBone = hips; part.localBounds = new Bounds(Vector3.zero, Vector3.one * (2f * Reach)); }
             SkinnedMeshRenderer Worn(string part) => person.GetComponentsInChildren<SkinnedMeshRenderer>(true).FirstOrDefault(r => r.name == part);
-            if (Worn("Mundu") && Worn("MunduDown")) person.AddComponent<Idukki.People.Mundu>().Configure(Worn("Mundu"), Worn("MunduDown"), Worn("Clothes"), Worn("ClothesTucked"), Worn("Legs"));          // folded up unless he lets it down
+            SkinnedMeshRenderer[] Skin(string start) => person.GetComponentsInChildren<SkinnedMeshRenderer>(true).Where(r => r.name.StartsWith(start)).ToArray();
+            if (Worn("Mundu") && Worn("MunduDown")) person.AddComponent<Idukki.People.Mundu>().Configure(Worn("Mundu"), Worn("MunduDown"), Worn("Clothes"), Worn("ClothesTucked"), Worn("Legs"), Skin("Boxer"), Skin("Chest"));          // let down unless he folds it up
             var animator = person.GetComponent<Animator>(); if (!animator) animator = person.AddComponent<Animator>();
             animator.avatar = avatar; animator.runtimeAnimatorController = controller; animator.applyRootMotion = false; animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
             person.AddComponent<Idukki.People.FootPlacement>();
@@ -109,7 +120,7 @@ namespace Idukki.Editor.World
         {
             string dir = PeopleDir + name + "/", file = dir + "SM_Character_" + name + ".fbx"; var person = (GameObject)Object.Instantiate(MaterialLibrary.Load<GameObject>(file)); person.name = "PF_Person_" + look;
             Avatar avatar = AssetDatabase.LoadAllAssetsAtPath(file).OfType<Avatar>().FirstOrDefault(); if (!avatar || !avatar.isValid || !avatar.isHuman) throw new System.InvalidOperationException(name + " has no valid Humanoid avatar.");
-            var list = JsonUtility.FromJson<PartList>(File.ReadAllText(dir + "materials.json")); Transform hips = person.GetComponentsInChildren<Transform>().First(b => b.name.EndsWith("Hips"));
+            var list = JsonUtility.FromJson<PartList>(File.ReadAllText(dir + "materials.json")); Transform hips = person.GetComponentsInChildren<Transform>().First(b => b.name.EndsWith(":Hips"));
             foreach (SkinnedMeshRenderer skin in person.GetComponentsInChildren<SkinnedMeshRenderer>())
             {
                 Part part = list.parts.First(p => skin.name.StartsWith(p.part)); bool cloth = part.part == "Clothes", hair = part.part is "Hair" or "Eyebrows"; if (part.textures.Length != skin.sharedMesh.subMeshCount) throw new System.InvalidOperationException($"{name} {part.part}: {part.textures.Length} pictures for {skin.sharedMesh.subMeshCount} parts.");

@@ -1,0 +1,555 @@
+"""The man of the game, on the bare body of the Microsoft Rocketbox library (MIT).
+
+    blender -b --python Tools/blender/make_man.py -- <Microsoft-Rocketbox clone> <work folder> <stage>
+    python3 Tools/blender/skin_tone.py <clone>/Assets/Avatars/Professions/Sports_Male_01/Textures <work>/regions.json <work>/skin
+
+Stages, in this order (skin_tone.py runs between "body" and "export"):
+  body    the library's man in a boxer (Sports_Male_01) brought into our frame and our bone names: body.blend, regions.json for
+          skin_tone.py, and the skeleton as numbers (human_a_rig.json) for the scripts that make his movements.
+  export  his parts, face shapes and pictures as the game takes them: SM_Character_Human_A.fbx and T_Human_A_*.png in <work>/out.
+  anims   the library's own movements (made for this very skeleton) put on him: ANIM_Human_*.fbx in <work>/out/Animations.
+Decision 0008 says why this body.
+
+What is changed from the library's file, and why:
+  * Metres, Z up, facing -Y, no scale or turn left on the skeleton. The file comes from 3ds Max in centimetres on a turned root.
+  * Bones renamed to the names the rest of this project uses (mixamorig:*), so garments.py and the Unity Humanoid setup need no
+    second vocabulary. Face bones keep the library's names.
+  * Thighs hang from the hips and collar bones from the chest. In the Max biped they hang from the lowest spine bone and the
+    neck, which no retargeting understands. Rest positions do not move, so the skin is untouched.
+  * Every limb bone points at the joint after it. Max bones point where Max likes; the scripts that carry captured movement
+    over read a bone's own direction as the limb's.
+"""
+import bpy, bmesh, sys, os, json, math
+from mathutils import Vector, Matrix, Quaternion
+
+argv = sys.argv[sys.argv.index("--") + 1:]; ROCKETBOX, WORK = argv[0], argv[1]; STAGE = argv[2] if len(argv) > 2 else "body"
+WHO = os.environ.get("IDUKKI_BODY", "Professions/Sports_Male_01")
+SRC = os.path.join(ROCKETBOX, "Assets", "Avatars", WHO); os.makedirs(WORK, exist_ok=True)
+P = "mixamorig:"
+HEIGHT = float(os.environ.get("IDUKKI_HEIGHT", "1.71"))
+
+def names():
+    n = {"Bip01 Pelvis": "Hips", "Bip01 Spine": "Spine", "Bip01 Spine1": "Spine1", "Bip01 Spine2": "Spine2", "Bip01 Neck": "Neck", "Bip01 Head": "Head",
+         "Bip01 LEye": "LeftEye", "Bip01 REye": "RightEye"}
+    for s, side in (("L", "Left"), ("R", "Right")):
+        n.update({f"Bip01 {s} Clavicle": side + "Shoulder", f"Bip01 {s} UpperArm": side + "Arm", f"Bip01 {s} Forearm": side + "ForeArm", f"Bip01 {s} Hand": side + "Hand",
+                  f"Bip01 {s} Thigh": side + "UpLeg", f"Bip01 {s} Calf": side + "Leg", f"Bip01 {s} Foot": side + "Foot", f"Bip01 {s} Toe0": side + "ToeBase"})
+        for i, finger in enumerate(("Thumb", "Index", "Middle", "Ring", "Pinky")):
+            for j, tail in enumerate(("", "1", "2")): n[f"Bip01 {s} Finger{i}{tail}"] = f"{side}Hand{finger}{j + 1}"
+    return {k: P + v for k, v in n.items()}
+
+def bring_in(who=None):
+    """One of the library's people in our frame and names. `who` given: brought in beside what is already there (to take a garment
+    from), from the plain file without face shapes."""
+    if who is None: bpy.ops.wm.read_factory_settings(use_empty=True)
+    before = set(bpy.context.scene.objects)
+    bpy.ops.import_scene.fbx(filepath=os.path.join(ROCKETBOX, "Assets", "Avatars", who, "Export", os.path.basename(who) + ".fbx") if who else os.path.join(SRC, "Export", os.path.basename(WHO) + "_facial.fbx"))
+    came = [o for o in bpy.context.scene.objects if o not in before]
+    rig = next(o for o in came if o.type == "ARMATURE")
+    body = max((o for o in came if o.type == "MESH"), key=lambda o: len(o.data.vertices))
+    for o in came:
+        if o not in (rig, body): bpy.data.objects.remove(o, do_unlink=True)
+    # One plain frame for both.
+    bpy.context.view_layer.update(); world = body.matrix_world.copy()
+    print("MAN as it came: skeleton scale", tuple(round(x, 3) for x in rig.matrix_world.to_scale()), "skin scale", tuple(round(x, 3) for x in world.to_scale()), "skin parent", body.parent.name if body.parent else None)
+    body.parent = None; body.matrix_parent_inverse.identity(); body.matrix_world = world; bpy.context.view_layer.update()
+    # The file carries a one-frame take that holds the skeleton in its Max frame; left in, it undoes the change below.
+    # One at a time: applied together, Blender puts the skeleton's frame into the skin a second time.
+    for o in (body, rig):
+        o.animation_data_clear()
+        bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.context.view_layer.objects.active = o
+        bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    # A man of Kerala's height. The library's man is 1.80 m; the jeep's seat, the doors and the eye of the camera are set for about 1.71.
+    tall = max(v.co.z for v in body.data.vertices) - min(v.co.z for v in body.data.vertices); k = HEIGHT / tall
+    for o in (body, rig):
+        o.scale = (k, k, k); bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.context.view_layer.objects.active = o; bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    bpy.context.view_layer.objects.active = rig
+    body.parent = rig; body.matrix_parent_inverse.identity()
+    for m in body.modifiers:
+        if m.type == "ARMATURE": m.object = rig
+    # Names, then the two places where the Max biped hangs a limb from the wrong bone.
+    table = names()
+    for b in rig.data.bones:
+        if b.name in table: b.name = table[b.name]
+    as_made = {b.name: b.matrix_local.to_3x3() for b in rig.data.bones}
+    bpy.ops.object.mode_set(mode="EDIT"); e = rig.data.edit_bones
+    for b in e: b.use_connect = False
+    for side in ("Left", "Right"):
+        e[P + side + "UpLeg"].parent = e[P + "Hips"]; e[P + side + "Shoulder"].parent = e[P + "Spine2"]
+    # Each limb bone from its joint to the next one; the last of a chain carries on as the one before it went.
+    to = {"Hips": "Spine", "Spine": "Spine1", "Spine1": "Spine2", "Spine2": "Neck", "Neck": "Head"}
+    for side in ("Left", "Right"):
+        to.update({side + a: side + b for a, b in (("Shoulder", "Arm"), ("Arm", "ForeArm"), ("ForeArm", "Hand"), ("Hand", "HandMiddle1"), ("UpLeg", "Leg"), ("Leg", "Foot"), ("Foot", "ToeBase"))})
+        for finger in ("Thumb", "Index", "Middle", "Ring", "Pinky"): to.update({f"{side}Hand{finger}{j}": f"{side}Hand{finger}{j + 1}" for j in (1, 2)})
+    heads = {b.name: b.head.copy() for b in e}
+    # A root over the hips that only travels: Unity hangs every part's box on it and measures a clip's going from it. Without one the
+    # hips bone is the top, its box is tilted with the pelvis, and the clips' files no longer match the character's.
+    root = e.new(P + "Root"); root.head = heads[P + "Hips"]; root.tail = Vector((0, 0.025, 0.02)); root.use_deform = True; e[P + "Hips"].parent = root
+    for a, b in to.items(): e[P + a].tail = heads[P + b]
+    e[P + "Head"].tail = heads[P + "Head"] + Vector((0, 0, 0.17))
+    for side in ("Left", "Right"):
+        e[P + side + "ToeBase"].tail = heads[P + side + "ToeBase"] + Vector((0, -0.07, 0))
+        for finger in ("Thumb", "Index", "Middle", "Ring", "Pinky"):
+            a, b = heads[f"{P}{side}Hand{finger}2"], heads[f"{P}{side}Hand{finger}3"]; e[f"{P}{side}Hand{finger}3"].tail = b + (b - a) * 0.8
+    for b in e:
+        if b.name.startswith(P): b.align_roll(Vector((0, 0, 1)) if "ToeBase" in b.name or "Foot" in b.name else Vector((0, -1, 0)))
+    bpy.ops.object.mode_set(mode="OBJECT")
+    rig.name = "Human_A" if who is None else "Donor"; body.name = "Body" if who is None else "DonorBody"          # the name every file of his carries; "Armature" is what half the world calls theirs; bpy.context.view_layer.update()
+    # How each bone was turned from the way the library made it: the library's movements are told in the library's bone frames.
+    rig["turned"] = json.dumps({b.name: [list(r) for r in (as_made[b.name].inverted() @ b.matrix_local.to_3x3())] for b in rig.data.bones if b.name in as_made})
+    return rig, body
+
+def check(rig, body):
+    """He stands on the ground, faces -Y, is a man's height, and his skin follows his bones."""
+    pts = [body.matrix_world @ v.co for v in body.data.vertices]; top = max(p.z for p in pts); low = min(p.z for p in pts)
+    assert abs(top - low - HEIGHT) < 0.01 and abs(low) < 0.02, (top, low)
+    head = rig.data.bones[P + "Head"].head_local
+    assert 0.84 * HEIGHT < head.z < 0.92 * HEIGHT, head
+    nose = min((p for p in pts if p.z > head.z), key=lambda p: p.y); assert nose.y < head.y - 0.05, "he must face -Y"
+    assert rig.data.bones[P + "LeftArm"].head_local.x > 0.1, "his left arm must be at +X"
+    # Bend an elbow: the hand's skin must go with it.
+    g = body.vertex_groups[P + "LeftHand"].index; hand = [v.index for v in body.data.vertices if any(w.group == g and w.weight > 0.9 for w in v.groups)]
+    before = [body.matrix_world @ body.data.vertices[i].co for i in hand]
+    rig.pose.bones[P + "LeftForeArm"].rotation_mode = "XYZ"; rig.pose.bones[P + "LeftForeArm"].rotation_euler = (0, 0, math.radians(60)); bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get(); ev = body.evaluated_get(dg); me = ev.to_mesh()
+    moved = sum((ev.matrix_world @ me.vertices[i].co - before[k]).length for k, i in enumerate(hand)) / len(hand); ev.to_mesh_clear()
+    rig.pose.bones[P + "LeftForeArm"].rotation_euler = (0, 0, 0); bpy.context.view_layer.update()
+    assert 0.08 < moved < 0.5, moved
+    print("MAN height %.3f m, %d bones, %d triangles, %d face shapes, hand moved %.2f m with the elbow" % (top - low, len(rig.data.bones), sum(len(p.vertices) - 2 for p in body.data.polygons), len(body.data.shape_keys.key_blocks) - 1 if body.data.shape_keys else 0, moved))
+
+def regions(rig, body):
+    """Which triangles of his skin pictures are palm, sole, eye and the inside of the mouth: skin_tone.py paints by these."""
+    me = body.data; uv = me.uv_layers.active.data; groups = {g.index: g.name for g in body.vertex_groups}
+    slot = {i: ("head" if "head" in s.material.name.lower() else "body") for i, s in enumerate(body.material_slots)}
+    def main(v): w = max(v.groups, key=lambda g: g.weight, default=None); return groups[w.group] if w else ""
+    bone = [main(v) for v in me.vertices]
+    out = {"body": {"all": [], "palm": [], "sole": []}, "head": {"all": [], "eye": [], "inner": []}}
+    palm = {}
+    for side, sx in (("Left", 1.0), ("Right", -1.0)):
+        b = rig.data.bones; h = b[P + side + "Hand"].head_local
+        n = (b[P + side + "HandMiddle1"].head_local - h).cross(b[P + side + "HandIndex1"].head_local - b[P + side + "HandPinky1"].head_local).normalized()
+        palm[side] = n if n.dot(Vector((-sx, 0, -1))) > 0 else -n
+    # Islands of the head's picture: the big one is face and scalp, the one the eye bones hold is the eye, the rest is inside the mouth.
+    bm = bmesh.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table(); layer = bm.loops.layers.uv.active
+    seen = {}; islands = []
+    for f in bm.faces:
+        if f.index in seen or slot[f.material_index] != "head": continue
+        stack = [f]; seen[f.index] = len(islands); isle = []
+        while stack:
+            a = stack.pop(); isle.append(a.index)
+            for l in a.loops:
+                for o in l.edge.link_loops:
+                    c = o.face
+                    if c.index in seen or slot[c.material_index] != "head": continue
+                    # joined in the picture only if both ends of the shared edge have the same place there
+                    here = {tuple(round(x, 4) for x in k[layer].uv) for k in a.loops if k.vert in l.edge.verts}; there = {tuple(round(x, 4) for x in k[layer].uv) for k in c.loops if k.vert in l.edge.verts}
+                    if here == there: seen[c.index] = len(islands); stack.append(c)
+        islands.append(isle)
+    bm.free()
+    def area(isle): return sum(me.polygons[i].area for i in isle)
+    biggest = max(range(len(islands)), key=lambda i: area(islands[i]))
+    kind = {}
+    for i, isle in enumerate(islands):
+        eyes = sum(1 for f in isle for v in me.polygons[f].vertices if bone[v] in (P + "LeftEye", P + "RightEye")); total = sum(len(me.polygons[f].vertices) for f in isle)
+        kind[i] = "skin" if i == biggest else "eye" if eyes > 0.5 * total else "inner"
+    print("MAN head islands:", {k: sum(1 for v in kind.values() if v == k) for k in ("skin", "eye", "inner")})
+    for p in me.polygons:
+        part = slot[p.material_index]; corners = [tuple(uv[l].uv) for l in p.loop_indices]
+        tris = [[corners[0], corners[i], corners[i + 1]] for i in range(1, len(corners) - 1)]
+        out[part]["all"] += tris
+        if part == "head":
+            k = kind[seen[p.index]]
+            if k != "skin": out["head"][k] += tris
+            continue
+        names_ = [bone[v] for v in p.vertices]
+        for side in ("Left", "Right"):
+            if all(n.startswith(P + side + "Hand") for n in names_) and p.normal.dot(palm[side]) > 0.25: out["body"]["palm"] += tris
+            if all(n in (P + side + "Foot", P + side + "ToeBase") for n in names_) and p.normal.z < -0.45: out["body"]["sole"] += tris
+    out["body"]["trunks_below"] = 0.17          # the trunks lie in the top sixth of the body's picture
+    json.dump(out, open(os.path.join(WORK, "regions.json"), "w"))
+    print("MAN regions: palm %d, sole %d, eye %d, inner mouth %d triangles" % (len(out["body"]["palm"]), len(out["body"]["sole"]), len(out["head"]["eye"]), len(out["head"]["inner"])))
+
+def skeleton_file(rig):
+    """The skeleton as numbers (Tools/blender/data/human_a_rig.json): the movement scripts rebuild it from these and need no body."""
+    bpy.ops.object.select_all(action="DESELECT"); rig.select_set(True); bpy.context.view_layer.objects.active = rig; bpy.ops.object.mode_set(mode="EDIT")
+    bones = [{"name": b.name, "parent": b.parent.name if b.parent else None, "head": [round(c, 6) for c in b.head], "tail": [round(c, 6) for c in b.tail], "roll": round(b.roll, 6),
+              "connect": False, "deform": b.use_deform} for b in rig.data.edit_bones]
+    bpy.ops.object.mode_set(mode="OBJECT")
+    json.dump({"name": rig.name, "source": "Microsoft Rocketbox " + WHO + " (MIT)", "bones": bones, "turned": json.loads(rig["turned"]), "library_names": {v: k for k, v in names().items()}},
+              open(os.path.join(WORK, "human_a_rig.json"), "w"), indent=0)
+
+OUT = os.path.join(WORK, "out")
+EXPORT = dict(apply_scale_options="FBX_SCALE_UNITS", bake_space_transform=False, axis_forward="-Z", axis_up="Y", add_leaf_bones=False, use_armature_deform_only=True)
+
+def picture(path, name, data=False):
+    im = bpy.data.images.load(path); im.name = name
+    if data: im.colorspace_settings.name = "Non-Color"
+    return im
+
+def skin_material(name, color, normal):
+    m = bpy.data.materials.new(name); m.use_nodes = True; n, l = m.node_tree.nodes, m.node_tree.links; b = n["Principled BSDF"]
+    t = n.new("ShaderNodeTexImage"); t.image = color; l.new(t.outputs[0], b.inputs["Base Color"])
+    t = n.new("ShaderNodeTexImage"); t.image = normal; k = n.new("ShaderNodeNormalMap"); l.new(t.outputs[0], k.inputs["Color"]); l.new(k.outputs[0], b.inputs["Normal"])
+    b.inputs["Roughness"].default_value = 0.55
+    return m
+
+def face_shapes(head):
+    """The four the game moves by name (People/Face), made from the library's 175."""
+    keys = head.data.shape_keys.key_blocks; n = len(head.data.vertices); import numpy as np
+    def co(k): a = np.empty(n * 3, np.float32); k.data.foreach_get("co", a); return a
+    base = co(keys[0]); move = {k.name.split("_", 2)[-1]: co(k) - base for k in keys[1:]}
+    mix = {"Blink": {"EyeBlinkLeft": 1, "EyeBlinkRight": 1}, "Speak": {"JawOpen": 0.55, "MouthFunnel": 0.2}, "Smile": {"MouthSmileLeft": 0.8, "MouthSmileRight": 0.8, "CheekSquintLeft": 0.5, "CheekSquintRight": 0.5},
+           "Frown": {"MouthFrownLeft": 0.8, "MouthFrownRight": 0.8, "BrowDownLeft": 0.7, "BrowDownRight": 0.7}}
+    made = {name: base + sum(move[k] * w for k, w in parts.items()) for name, parts in mix.items()}
+    head.shape_key_clear(); head.shape_key_add(name="Basis", from_mix=False)
+    for name, a in made.items(): head.shape_key_add(name=name, from_mix=False).data.foreach_set("co", a)
+
+def library_shirt(rig, tailor, who="Adults/Male_Adult_11"):
+    """The half-sleeve shirt an artist of the library made for another of its men, taken off him and put on ours. Same skeleton, so
+    it comes across bone for bone; where our man is broader than the one it was made on it is let out until it clears his skin."""
+    import numpy as np, glob
+    from mathutils.bvhtree import BVHTree
+    donor_rig, donor = bring_in(who); me = donor.data; uv = me.uv_layers.active.data
+    slot = {i: ("head" if "head" in s.material.name.lower() else "body") for i, s in enumerate(donor.material_slots)}
+    def pixels(kind): im = bpy.data.images.load(glob.glob(os.path.join(ROCKETBOX, "Assets", "Avatars", who, "Textures", f"*_{kind}_color.tga"))[0]); w, h = im.size; return np.array(im.pixels[:], np.float32).reshape(h, w, 4)[..., :3]
+    px = {"body": pixels("body"), "head": pixels("head")}; hips = donor_rig.data.bones[P + "Hips"].head_local.z
+    def cloth(part, u, v, loose=False):
+        a = px[part]; h, w = a.shape[:2]; r, g, b = a[min(h - 1, max(0, int(v * h))), min(w - 1, max(0, int(u * w)))]
+        skin = r > g > b and r - b > 0.08 and max(r, g, b) > 0.40
+        return not skin and not (b > r * 1.08) and (loose or max(r, g, b) < 0.55)          # not skin, not the blue of his jeans, and dark as this shirt is
+    bm = bmesh.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table(); layer = bm.loops.layers.uv.active
+    def is_cloth(f, loose=False):
+        if f.calc_center_median().z < hips - 0.16: return False
+        part = slot[f.material_index]; c = np.mean([l[layer].uv for l in f.loops], axis=0)
+        return cloth(part, c[0], c[1], loose) and (loose or sum(cloth(part, *l[layer].uv) for l in f.loops) >= len(f.loops) - 1)
+    kept = {f.index for f in bm.faces if is_cloth(f)}
+    # buttons, a pocket's shine and the lightest folds fail the colour test: a face with shirt on two or more sides is shirt
+    for _ in range(6):
+        more = [f.index for f in bm.faces if f.index not in kept and sum(1 for e in f.edges for o in e.link_faces if o.index in kept) >= 2 and is_cloth(f, True)]
+        if not more: break
+        kept.update(more)
+    gone = [f for f in bm.faces if f.index not in kept]
+    bmesh.ops.delete(bm, geom=gone, context="FACES"); bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+    # loose scraps (a belt loop, a shoe's shadow) go: the shirt is the biggest piece
+    seen = set(); pieces = []
+    for f in bm.faces:
+        if f in seen: continue
+        stack = [f]; seen.add(f); piece = [f]
+        while stack:
+            for e in stack.pop().edges:
+                for o in e.link_faces:
+                    if o not in seen: seen.add(o); stack.append(o); piece.append(o)
+        pieces.append(piece)
+    pieces.sort(key=len, reverse=True)
+    for piece in pieces[1:]: bmesh.ops.delete(bm, geom=piece, context="FACES")
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+    # Yoke and collar are drawn on his head's picture. They move to a corner of the body's picture that the shirt does not use (his
+    # jeans were there), so the shirt has one picture; skin_tone.py copies the patch across.
+    top = [f for f in bm.faces if slot[f.material_index] == "head"]; rest_uv = [l[layer].uv.copy() for f in bm.faces if slot[f.material_index] == "body" for l in f.loops]
+    atlas = None
+    if top:
+        us = [l[layer].uv.x for f in top for l in f.loops]; vs = [l[layer].uv.y for f in top for l in f.loops]; a = (min(us) - 0.01, min(vs) - 0.01, max(us) + 0.01, max(vs) + 0.01)
+        for b in ((0.012, 0.615, 0.235, 0.988), (0.765, 0.615, 0.988, 0.988)):
+            if not any(b[0] < q.x < b[2] and b[1] < q.y < b[3] for q in rest_uv): break
+        else: raise RuntimeError("no free corner in the shirt's picture for its yoke and collar")
+        k = min((b[2] - b[0]) / (a[2] - a[0]), (b[3] - b[1]) / (a[3] - a[1])); b = (b[0], b[1], b[0] + (a[2] - a[0]) * k, b[1] + (a[3] - a[1]) * k)
+        for f in top:
+            for l in f.loops: l[layer].uv = ((l[layer].uv.x - a[0]) * k + b[0], (l[layer].uv.y - a[1]) * k + b[1])
+        atlas = {"from": a, "to": b}
+    json.dump(atlas, open(os.path.join(WORK, "shirt_atlas.json"), "w"))
+    for f in bm.faces: f.material_index = 0
+    shirt_me = bpy.data.meshes.new("Clothes"); bm.to_mesh(shirt_me); bm.free()
+    shirt = bpy.data.objects.new("Clothes", shirt_me); bpy.context.scene.collection.objects.link(shirt)
+    for g in donor.vertex_groups: shirt.vertex_groups.new(name=g.name)
+    # weights and places: copied by position from the donor's skin (the points are the same points)
+    index = {tuple(round(c, 5) for c in v.co): v for v in me.vertices}; names = {g.index: g.name for g in donor.vertex_groups}
+    ours = {b.name: b.matrix_local for b in rig.data.bones}; theirs = {b.name: b.matrix_local for b in donor_rig.data.bones}
+    for v in shirt_me.vertices:
+        src = index[tuple(round(c, 5) for c in v.co)]; at = Vector((0, 0, 0)); total = 0.0
+        for g in src.groups:
+            n = names[g.group]
+            if n not in ours or g.weight <= 0: continue
+            shirt.vertex_groups[n].add([v.index], g.weight, "REPLACE"); at += (ours[n] @ theirs[n].inverted() @ src.co) * g.weight; total += g.weight
+        v.co = at / total
+    for g in [g for g in shirt.vertex_groups if g.name not in ours]: shirt.vertex_groups.remove(g)
+    shirt.parent = rig; shirt_me.update(); tight = outside(shirt, tailor, 0.007) + outside(shirt, bpy.data.objects["Body"], 0.006); n = len(shirt_me.vertices)
+    m = shirt.modifiers.new("Armature", "ARMATURE"); m.object = rig
+    for p in shirt_me.polygons: p.use_smooth = True
+    zs = [v.co.z for v in shirt_me.vertices]
+    print("MAN shirt from %s: %d triangles, from %.2f to %.2f m above the floor; let out at %d of %d points" % (who, sum(len(p.vertices) - 2 for p in shirt_me.polygons), min(zs), max(zs), tight, n))
+    bpy.data.objects.remove(donor, do_unlink=True); bpy.data.objects.remove(donor_rig, do_unlink=True)
+    import subprocess
+    tex = lambda w_: os.path.join(ROCKETBOX, "Assets", "Avatars", w_, "Textures")
+    done = subprocess.run(["python3", os.path.join(os.path.dirname(os.path.abspath(__file__)), "skin_tone.py"), tex(WHO), os.path.join(WORK, "regions.json"), os.path.join(WORK, "skin"), "--shirt", tex(who), "--atlas", os.path.join(WORK, "shirt_atlas.json")], capture_output=True, text=True)
+    assert done.returncode == 0, done.stderr[-600:]
+    shirt.data.materials.append(skin_material("M_Shirt", picture(os.path.join(WORK, "skin", "shirt.png"), "T_shirt"), picture(os.path.join(WORK, "skin", "shirt_normal.png"), "T_shirt_n", True)))
+    return shirt
+
+def outside(cloth, under, ease, below=None, rings=10):
+    """Lets `cloth` out until it clears `under` by `ease`, the letting-out spread over its neighbours so a fold stays a fold."""
+    import numpy as np
+    from mathutils.bvhtree import BVHTree
+    tree = tree_of(under); me = cloth.data; n = len(me.vertices); push = np.zeros((n, 3), np.float32); moved = 0
+    for v in me.vertices:
+        if below is not None and v.co.z > below: continue
+        loc, normal, _, dist = tree.find_nearest(v.co, 0.08)
+        if loc is None: continue
+        out = (v.co - loc).dot(normal)
+        if out < ease: push[v.index] = np.array(normal * (ease - out)); moved += 1
+    near = [[] for _ in range(n)]
+    for e in me.edges: a, b = e.vertices; near[a].append(b); near[b].append(a)
+    spread = push.copy()
+    for _ in range(rings):
+        avg = np.array([spread[k].mean(0) if k else spread[i] for i, k in enumerate(near)]) * 0.9; bigger = (np.linalg.norm(avg, axis=1) > np.linalg.norm(spread, axis=1))[:, None]; spread = np.where(bigger, avg, spread)
+    # What lies together moves together: where one side of a shirt buttons over the other, the two layers are not joined, and let out
+    # each by itself the under one comes out through the upper.
+    from mathutils.kdtree import KDTree
+    kd = KDTree(n)
+    for v in me.vertices: kd.insert(v.co, v.index)
+    kd.balance(); even = np.array([np.mean([spread[i] for _, i, _ in kd.find_range(v.co, 0.035)], axis=0) for v in me.vertices])
+    short = (np.linalg.norm(even, axis=1) < np.linalg.norm(push, axis=1))[:, None]; even = np.where(short, push, even)
+    for v in me.vertices: v.co += Vector(even[v.index])
+    me.update(); return moved
+
+def tree_of(o):
+    """The object's own points as they rest (its skeleton is at rest and it has no frame of its own), without asking Blender to work the scene out again."""
+    from mathutils.bvhtree import BVHTree
+    return BVHTree.FromPolygons([v.co.copy() for v in o.data.vertices], [tuple(p.vertices) for p in o.data.polygons])
+
+def covered(body, cloths, reach=0.09, rim=0.025):
+    """Which faces of his skin lie under cloth: a ray from the middle of each face, outward, meets the cloth (or inward, within a
+    finger's breadth: where he is broader than the man a garment was made on, his skin stands out between the garment's few points).
+    Skin within `rim` of an open edge of the cloth (a hem, a cuff, a collar) counts as seen, so one still looks into a sleeve at an arm."""
+    from mathutils.kdtree import KDTree
+    trees = [tree_of(c) for c in cloths]; edge = []
+    for c in cloths:
+        bm = bmesh.new(); bm.from_mesh(c.data); edge += [(e.verts[0].co + e.verts[1].co) / 2 for e in bm.edges if len(e.link_faces) == 1] + [v.co.copy() for e in bm.edges if len(e.link_faces) == 1 for v in e.verts]; bm.free()
+    # The front of a shirt, where one side buttons over the other, is an open edge of the mesh but not an opening onto him.
+    low = min(q.z for q in edge); high = max(q.z for q in edge); edge = [q for q in edge if not (abs(q.x) < 0.04 and q.y < 0 and low + 0.05 < q.z < high - 0.11)]
+    kd = KDTree(len(edge))
+    for i, q in enumerate(edge): kd.insert(q, i)
+    kd.balance(); under = []
+    for p in body.data.polygons:
+        c, n = p.center, p.normal
+        behind = any(t.ray_cast(c + n * 0.0005, n, reach)[0] is not None for t in trees)
+        through = any(t.ray_cast(q - m * 0.0005, -m, 0.03)[0] is not None for t in trees for q, m in [(c, n)] + [(body.data.vertices[v].co, body.data.vertices[v].normal) for v in p.vertices])
+        under.append(through or behind and kd.find(c)[2] > rim)          # what stands out through the cloth is never "seen at the hem"
+    return under
+
+def take(body, name, faces):
+    """Faces of his skin as a part of their own, hidden while the cloth over them is worn and shown when it is taken off. The normals
+    along the cut are kept, so no line shows where the parts meet."""
+    bm = bmesh.new(); bm.from_mesh(body.data); bm.faces.ensure_lookup_table(); wanted = [bm.faces[i] for i in faces]
+    for f in bm.faces: f.select = False
+    for f in wanted: f.select = True
+    bm.select_mode = {"FACE"}; bm.select_flush_mode(); bm.to_mesh(body.data); bm.free()
+    bpy.ops.object.select_all(action="DESELECT"); body.select_set(True); bpy.context.view_layer.objects.active = body
+    before = set(bpy.context.scene.objects); bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.separate(type="SELECTED"); bpy.ops.object.mode_set(mode="OBJECT")
+    part = next(o for o in bpy.context.scene.objects if o not in before); part.name = name; part.data.name = name
+    return part
+
+def dress(rig, body):
+    """His shirt (the library's, see library_shirt), his mundu both ways and his chappals (garments.py), and the skin they cover taken away."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import garments, numpy as np
+    # The tailor works on a finer copy of him: the library's body has a point every few centimetres, too few to cut cloth by.
+    fine = body.copy(); fine.data = body.data.copy(); fine.name = "Tailor"; bpy.context.scene.collection.objects.link(fine); fine.shape_key_clear()
+    bpy.ops.object.select_all(action="DESELECT"); fine.select_set(True); bpy.context.view_layer.objects.active = fine
+    m = fine.modifiers.new("fine", "SUBSURF"); m.levels = 2; m.boundary_smooth = "PRESERVE_CORNERS"; bpy.ops.object.modifier_move_to_index(modifier="fine", index=0); bpy.ops.object.modifier_apply(modifier="fine")
+    shirt = library_shirt(rig, fine)          # as he rests, arms as the library holds them: the shirt was made in that very pose
+    bpy.context.view_layer.objects.active = rig; garments.stand(rig); man = garments.Man(fine, rig)
+    cloth = garments.cotton("T_mundu"); down = garments.mundu(man, cloth, folded=False, name="MunduDown"); mundu = garments.mundu(man, cloth, folded=True)
+    slippers = garments.chappals(garments.Man(body, rig))          # on his feet as they are: the finer copy is a little smaller wherever he is small, and toes are
+    garments.rest(rig)
+    for o in (fine, mundu, down):
+        for m in [m for m in o.modifiers if m.type == "COLLISION"]: o.modifiers.remove(m)
+    at = lambda n: rig.data.bones[P + n].head_local; waist = at("Hips").z + 0.110; knee = at("LeftLeg").z; floor = min(v.co.z for v in body.data.vertices)
+    # Let down, the mundu is under the shirt, whose tail hangs outside it. Folded up, its lifted half lies over the shirt: for that the
+    # shirt is a second part, drawn in to his body from the waist down, where the mundu holds it.
+    tucked = shirt.copy(); tucked.data = shirt.data.copy(); tucked.name = "ClothesTucked"; bpy.context.scene.collection.objects.link(tucked)
+    from mathutils.bvhtree import BVHTree
+    tree = tree_of(fine)
+    for v in tucked.data.vertices:
+        k = min(1.0, max(0.0, (waist + 0.05 - v.co.z) / 0.06))
+        if k > 0:
+            loc, normal, _, _ = tree.find_nearest(v.co)
+            if loc is not None: v.co = v.co.lerp(loc + normal * 0.003, k * k * (3 - 2 * k))
+    bm = bmesh.new(); bm.from_mesh(tucked.data); under = [f for f in bm.faces if all(v.co.z < waist - 0.03 for v in f.verts)]
+    bmesh.ops.delete(bm, geom=under, context="FACES"); bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS"); bm.to_mesh(tucked.data); bm.free(); tucked.data.update()
+    # Under the shirt the mundu's top is not seen. The bundle of its pleats, tucked in at the waist on his right, lies in under the
+    # shirt and the shirt hangs as if nothing were there (owner: no bulge): the mundu is cut away a little above the shirt's hem and
+    # what is left of it there is drawn in under the shirt. The shirt itself is not let out over it.
+    hem = min(v.co.z for v in shirt.data.vertices); bm = bmesh.new(); bm.from_mesh(down.data); up = [f for f in bm.faces if all(v.co.z > hem + 0.03 for v in f.verts)]
+    bmesh.ops.delete(bm, geom=up, context="FACES"); bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS"); bm.to_mesh(down.data); bm.free(); down.data.update()
+    body_tree = tree_of(fine); drawn = 0
+    for v in down.data.vertices:
+        k = min(1.0, max(0.0, (v.co.z - (hem - 0.07)) / 0.06)); k = k * k * (3 - 2 * k)          # from a hand's breadth below the hem, fully just under it
+        if k <= 0: continue
+        skin, sn, _, _ = body_tree.find_nearest(v.co)
+        if skin is None: continue
+        off = (v.co - skin).dot(sn)
+        if off > 0.006: v.co = v.co.lerp(skin + sn * 0.006, k); drawn += 1          # wrapped tight on his hips, pleats and all, as a mundu is
+    down.data.update(); eased = sum(outside(shirt, down, 0.006, below=hem + 0.14, rings=16) for _ in range(2))
+    print("MAN shirt hem at %.2f m; the mundu's top laid close on him at %d points, the shirt's tail eased over it at %d" % (hem, drawn, eased))
+    # Skin under cloth is not drawn, or it comes through the moment he moves; but it stays, in parts of its own, because the shirt and
+    # the mundu can be taken off (owner, 2026-12-30): Chest under the shirt, Boxer (boxer and thighs; not "Hips", which is a bone) under the mundu either way, Legs
+    # (knee and shin) under the mundu let down.
+    groups = {g.index: g.name.replace(P, "") for g in body.vertex_groups}
+    def of_legs(lo, hi):          # (the points are numbered afresh after every part taken, so this is worked out each time)
+        main = [groups[max(v.groups, key=lambda g: g.weight).group] for v in body.data.vertices]
+        return [p.index for p in body.data.polygons if all(("UpLeg" in main[v] or main[v].endswith("Leg") or main[v] in ("Hips", "Spine")) for v in p.vertices) and lo < p.center.z <= hi]
+    hips = take(body, "Boxer", of_legs(knee + 0.09, waist - 0.02)); legs = take(body, "Legs", of_legs(floor + 0.17, knee + 0.09))
+    under = covered(body, [shirt]); chest = take(body, "Chest", [i for i, u in enumerate(under) if u])
+    print("MAN skin kept under cloth: chest %d, hips %d, legs %d faces" % (len(chest.data.polygons), len(hips.data.polygons), len(legs.data.polygons)))
+    bpy.data.objects.remove(fine, do_unlink=True)
+    worn = [mundu, down, shirt, tucked, slippers]; skin = [legs, hips, chest]
+    # Their pictures, as the game names them: both ways of wearing the mundu are one cloth and one picture; so are the two shirts.
+    for o in worn:
+        kind_of = "Mundu" if o.name.startswith("Mundu") else "Shirt" if o.name.startswith("Clothes") else o.name
+        for slot in o.material_slots:
+            for node in [n for n in slot.material.node_tree.nodes if n.type == "TEX_IMAGE" and n.image]:
+                kind = "Normal" if any(l.to_node.type in ("NORMAL_MAP", "BUMP") for out in node.outputs for l in out.links) else "Albedo"
+                path = os.path.join(OUT, f"T_Human_A_{kind_of}_{kind}.png"); im = node.image.copy(); im.scale(min(im.size[0], 2048), min(im.size[1], 2048)); im.filepath_raw = path; im.file_format = "PNG"; im.save()
+                node.image = bpy.data.images.load(path)
+                if kind == "Normal": node.image.colorspace_settings.name = "Non-Color"
+    return skin, worn
+
+def export():
+    bpy.ops.wm.open_mainfile(filepath=os.path.join(WORK, "body.blend")); rig = bpy.data.objects["Human_A"]; body = bpy.data.objects["Body"]
+    os.makedirs(OUT, exist_ok=True); import shutil
+    skin, worn = dress(rig, body) if os.environ.get("IDUKKI_BARE") != "1" else ([], [])
+    # Head and body as two parts, each with one picture, as the game's materials are one to a part. The normals they share along
+    # the neck are kept (they came with the file), so no line shows there.
+    slot = {i: ("Head" if "head" in s.material.name.lower() else "Body") for i, s in enumerate(body.material_slots)}
+    bpy.ops.object.select_all(action="DESELECT"); body.select_set(True); bpy.context.view_layer.objects.active = body
+    bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT"); bpy.ops.mesh.separate(type="MATERIAL"); bpy.ops.object.mode_set(mode="OBJECT")
+    parts = [o for o in bpy.context.scene.objects if o.type == "MESH" and o not in worn and o not in skin]
+    for o in parts:
+        kind = "Head" if "head" in o.material_slots[o.data.polygons[0].material_index].material.name.lower() else "Body"; o.name = kind; o.data.name = kind
+        color = os.path.join(WORK, "skin", kind.lower() + ".png"); normal = os.path.join(OUT, f"T_Human_A_{kind}_Normal.png")
+        shutil.copyfile(color, os.path.join(OUT, f"T_Human_A_{kind}_Albedo.png"))
+        shutil.copyfile(os.path.join(WORK, "skin", kind.lower() + "_normal.png"), normal)
+        o.data.materials.clear(); o.data.materials.append(skin_material("M_" + kind, picture(os.path.join(OUT, f"T_Human_A_{kind}_Albedo.png"), kind), picture(normal, kind + "N", True)))
+        if kind == "Head": face_shapes(o)
+        else: o.shape_key_clear()
+        for g in [g for g in o.vertex_groups if g.name not in rig.data.bones]: o.vertex_groups.remove(g)
+    print("MAN parts", {o.name: sum(len(p.vertices) - 2 for p in o.data.polygons) for o in parts}, "face shapes", [k.name for k in bpy.data.objects["Head"].data.shape_keys.key_blocks[1:]])
+    # The parts of skin kept under cloth: each is all of one picture, or it is cut in two by picture as the body was.
+    for o in skin:
+        o.shape_key_clear(); used = sorted({p.material_index for p in o.data.polygons}); kinds = {i: ("Head" if "head" in o.material_slots[i].material.name.lower() else "Body") for i in used}
+        if len(set(kinds.values())) > 1:          # the chest reaches up onto the head's picture (neck and collar bones)
+            bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.context.view_layer.objects.active = o; before = set(bpy.context.scene.objects)
+            bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT"); bpy.ops.mesh.separate(type="MATERIAL"); bpy.ops.object.mode_set(mode="OBJECT")
+            pieces = [o] + [q for q in bpy.context.scene.objects if q not in before]
+        else: pieces = [o]
+        for q in pieces:
+            kind = "Head" if "head" in q.material_slots[q.data.polygons[0].material_index].material.name.lower() else "Body"
+            q.name = o.name.split(".")[0] + ("Top" if kind == "Head" and len(pieces) > 1 else ""); q.data.materials.clear(); q.data.materials.append(bpy.data.objects[kind].data.materials[0])
+            for g in [g for g in q.vertex_groups if g.name not in rig.data.bones]: q.vertex_groups.remove(g)
+            parts.append(q)
+    parts += worn
+    bones = {b.name for b in rig.data.bones}
+    for o in parts:
+        index = {g.index: g.name for g in o.vertex_groups}; loose = sum(1 for v in o.data.vertices if sum(g.weight for g in v.groups if index.get(g.group) in bones) < 0.01)
+        assert loose == 0, f"{o.name}: {loose} points follow no bone"
+    print("MAN wears", {o.name: sum(len(p.vertices) - 2 for p in o.data.polygons) for o in parts})
+    skeleton_file(rig)
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in parts + [rig]: o.select_set(True)
+    bpy.context.view_layer.objects.active = rig
+    bpy.ops.export_scene.fbx(filepath=os.path.join(OUT, "SM_Character_Human_A.fbx"), use_selection=True, object_types={"ARMATURE", "MESH"}, mesh_smooth_type="FACE", bake_anim=False,
+                             use_mesh_modifiers=True, path_mode="STRIP", **EXPORT)
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(WORK, "man.blend")); print("MAN_EXPORT_OK")
+
+# ---------------------------------------------------------------- the library's movements
+# name in the game: (folder, file, first frame, last frame; None = the whole clip)
+CLIPS = {"Walk": ("xy", "m_walk_neutral"), "Jog": ("xy", "m_run_neutral_02"), "Run": ("xy", "m_run_fast_01"), "Idle": ("static", "m_idle_neutral_01")}          # 1.33, 2.9 and 5.5 m/s on him: the game walks at 1.45 and runs at 4, between the last two
+
+def build_person(rigfile):
+    data = bpy.data.armatures.new(rigfile["name"]); person = bpy.data.objects.new(rigfile["name"], data); bpy.context.scene.collection.objects.link(person)
+    bpy.ops.object.select_all(action="DESELECT"); person.select_set(True); bpy.context.view_layer.objects.active = person; bpy.ops.object.mode_set(mode="EDIT")
+    for b in rigfile["bones"]:
+        e = data.edit_bones.new(b["name"]); e.head, e.tail, e.roll = b["head"], b["tail"], b["roll"]; e.use_deform = b["deform"]
+    for b in rigfile["bones"]:
+        if b["parent"]: data.edit_bones[b["name"]].parent = data.edit_bones[b["parent"]]
+    bpy.ops.object.mode_set(mode="OBJECT")
+    for pb in person.pose.bones: pb.rotation_mode = "QUATERNION"
+    return person
+
+def carry(rigfile, name, folder, file, first=None, last=None):
+    """One of the library's movements on our skeleton: every bone turned in the world exactly as the library turns its own, the hips
+    carried along. Lengths are our man's; the library's file knows only its own standard man's."""
+    bpy.ops.wm.read_factory_settings(use_empty=True); scene = bpy.context.scene
+    bpy.ops.import_scene.fbx(filepath=os.path.join(ROCKETBOX, "Assets", "Animations", "all_animations_max_motextr_" + folder, file + ".max.fbx"))
+    src = next(o for o in scene.objects if o.type == "ARMATURE"); action = src.animation_data.action; scene.render.fps = 30
+    f0, f1 = int(action.frame_range[0]) if first is None else first, int(action.frame_range[1]) if last is None else last
+    person = build_person(rigfile); bones = list(person.data.bones); rest = {b.name: b.matrix_local.copy() for b in bones}
+    local = {b.name: (rest[b.parent.name].inverted() @ rest[b.name]) if b.parent else rest[b.name] for b in bones}
+    turned = {k: Matrix(v) for k, v in rigfile["turned"].items()}; theirs = rigfile["library_names"]
+    def length(o, a, b, world): return ((world @ o.pose.bones[a].head) - (world @ o.pose.bones[b].head)).length
+    scene.frame_set(f0); bpy.context.view_layer.update()
+    legs = (length(person, P + "LeftUpLeg", P + "LeftLeg", Matrix()) + length(person, P + "LeftLeg", P + "LeftFoot", Matrix())) / (length(src, "Bip01 L Thigh", "Bip01 L Calf", src.matrix_world) + length(src, "Bip01 L Calf", "Bip01 L Foot", src.matrix_world))
+    turns = {b.name: [] for b in bones}; places = []; ground = []; lead = []
+    for f in range(f0, f1 + 1):
+        scene.frame_set(f); bpy.context.view_layer.update(); W = src.matrix_world; pose = {}
+        for b in bones:                                  # parents come first in a skeleton's own order
+            their = theirs.get(b.name, b.name); parent = pose[b.parent.name] if b.parent else None
+            if their in src.pose.bones:
+                world = (W @ src.pose.bones[their].matrix).to_3x3().normalized() @ turned[b.name]
+                at = (parent @ local[b.name]).to_translation()
+                m = world.to_4x4(); m.translation = at
+            elif not b.parent: m = rest[b.name].copy(); m.translation = (W @ src.pose.bones["Bip01 Pelvis"].head) * legs          # the root only travels
+            else: m = parent @ local[b.name]
+            pose[b.name] = m
+            basis = (local[b.name].inverted() @ parent.inverted() @ m) if b.parent else (rest[b.name].inverted() @ m)
+            q = basis.to_quaternion()
+            if turns[b.name] and q.dot(turns[b.name][-1]) < 0: q.negate()
+            turns[b.name].append(q)
+            if not b.parent: places.append(basis.to_translation())
+        ground.append(min(pose[P + s + "ToeBase"].translation.z for s in ("Left", "Right"))); lead.append(pose[P + "RightFoot"].translation.y - pose[P + "LeftFoot"].translation.y)
+    n = f1 - f0
+    # Every clip of going on foot starts on the same step: his left foot farthest forward. The game blends walk into run by speed and
+    # plays them in step with one another; two clips that start on different feet cancel each other's legs out, and he floats on tiptoe.
+    if n > 4 and (places[-1] - places[0]).length > 0.3:
+        start = max(range(n), key=lambda k: lead[k]); whole = places[-1] - places[0]; way = whole.normalized()
+        order = [(start + k) % n for k in range(n + 1)]
+        # Only his going forward is counted from the new first frame; his height and his sway are the frame's own, or he walks a hand's
+        # breadth above the road (as he did: +4 cm at a walk, -5 at a run, by however the hips stood at the frame the clip now begins on).
+        back = way * (places[start] - places[0]).dot(way)
+        places = [places[i] + (whole if start + k >= n else Vector((0, 0, 0))) - back for k, i in enumerate(order)]
+        for b in bones:
+            q = [turns[b.name][i].copy() for i in order]
+            for k in range(1, len(q)):
+                if q[k].dot(q[k - 1]) < 0: q[k].negate()
+            turns[b.name] = q
+        print("MAN clip %s: begins %d frames into the library's clip, on the left foot's step" % (name, start))
+    person.animation_data_create(); act = bpy.data.actions.new("ANIM_Human_" + name); person.animation_data.action = act
+    for pb in person.pose.bones:                         # frame 0 is the resting skeleton, as in every file of his
+        pb.rotation_quaternion = (1, 0, 0, 0); pb.keyframe_insert("rotation_quaternion", frame=0)
+        if not pb.parent: pb.location = (0, 0, 0); pb.keyframe_insert("location", frame=0)
+    for b in bones:
+        for i in range(4):
+            c = act.fcurves.find(f'pose.bones["{b.name}"].rotation_quaternion', index=i)
+            for k, q in enumerate(turns[b.name]): c.keyframe_points.insert(1 + k, q[i], options={"FAST"})
+        if not b.parent:
+            for i in range(3):
+                c = act.fcurves.find(f'pose.bones["{b.name}"].location', index=i)
+                for k, v in enumerate(places): c.keyframe_points.insert(1 + k, v[i], options={"FAST"})
+    for c in act.fcurves: c.update()
+    travel = (places[-1] - places[0]).length
+    assert min(ground) > -0.02 and min(ground) < 0.03, f"{name}: his lower foot comes no nearer the floor than {min(ground):.3f} m"
+    print("MAN clip %s: %s, %d frames (%.2f s), goes %.2f m (%.2f m/s), toes between %.3f and %.3f m, legs %.3f of the library's" % (name, file, n, n / 30, travel, travel / (n / 30) if n else 0, min(ground), max(ground), legs))
+    os.makedirs(os.path.join(OUT, "Animations"), exist_ok=True)
+    for o in bpy.data.objects: o.select_set(o == person)
+    bpy.context.view_layer.objects.active = person; scene.frame_start, scene.frame_end = 1, 1 + n; scene.frame_set(0)
+    bpy.ops.export_scene.fbx(filepath=os.path.join(OUT, "Animations", f"ANIM_Human_{name}.fbx"), use_selection=True, object_types={"ARMATURE"}, bake_anim=True, bake_anim_use_all_bones=True,
+                             bake_anim_use_nla_strips=False, bake_anim_use_all_actions=False, bake_anim_force_startend_keying=True, bake_anim_step=1, bake_anim_simplify_factor=0.0, **EXPORT)
+
+if STAGE == "body":
+    rig, body = bring_in(); check(rig, body); regions(rig, body)
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(WORK, "body.blend")); print("MAN_BODY_OK")
+elif STAGE == "export": export()
+elif STAGE == "anims":
+    rigfile = json.load(open(os.path.join(WORK, "human_a_rig.json"))); only = os.environ.get("IDUKKI_CLIPS", "").split(",") if os.environ.get("IDUKKI_CLIPS") else None
+    for name, clip in CLIPS.items():
+        if not only or name in only: carry(rigfile, name, *clip)
+    print("MAN_ANIMS_OK")

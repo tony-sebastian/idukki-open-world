@@ -3,6 +3,54 @@
 How the people in the game are made, where every part comes from, and the mistakes that are easy to make and hard to see.
 `Human_A` is the player; ten others live in the world ("Other people" below).
 
+## The player's body since decision 0008 (2026-12-30)
+
+The player is the man in a boxer of the Microsoft Rocketbox library (`Professions/Sports_Male_01`, MIT), dressed by us. What follows in
+this file about MakeHuman, the generated body and its captures still describes the **other people**, who move to library bodies later
+(backlog N9); for the player read this section first.
+
+```bash
+git clone --filter=blob:none --sparse https://github.com/microsoft/Microsoft-Rocketbox <rb>      # then sparse-checkout add the folders named below
+git -C <rb> sparse-checkout add Assets/Avatars/Professions/Sports_Male_01 Assets/Avatars/Adults/Male_Adult_11 Assets/Animations
+blender-4.2 -b --python Tools/blender/make_man.py -- <rb> <work> body        # his body in our frame and names; regions.json
+python3 Tools/blender/skin_tone.py <rb>/Assets/Avatars/Professions/Sports_Male_01/Textures <work>/regions.json <work>/skin
+blender-4.2 -b --python Tools/blender/make_man.py -- <rb> <work> export      # shirt, mundu, chappals, parts, face shapes: <work>/out
+cp <work>/human_a_rig.json Tools/blender/data/                               # the skeleton as numbers, for the three scripts below
+blender-4.2 -b --python Tools/blender/make_man.py -- <rb> <work> anims       # the library's walk, run, fast run and standing
+blender-4.2 -b --python Tools/blender/make_human_anims.py -- <captures> <work>/cap      # Drive, Sweep (and four clips the library's replace)
+blender-4.2 -b --python Tools/blender/make_action_clips.py -- <quaternius> <work>/cap   # jump, climb, swim, fight, sit ...
+# copy <work>/out/* and <work>/cap/* into Art/Characters/Human_A (the library's four clips last), then import
+```
+
+**Parts** (all on one skeleton, one picture each): `Head`, `Body` (what is always seen: face, neck, forearms, hands, feet), and the skin
+that clothes cover, kept so that clothes can come off: `Chest` and `ChestTop` (under the shirt), `Boxer` (boxer and thighs), `Legs` (knee
+and shin). Worn: `Clothes` and `ClothesTucked` (the shirt, hanging out or drawn in under a folded mundu), `MunduDown`, `Mundu`, `Shoes`.
+`People/Mundu` shows and hides them: he starts with the mundu let down and the shirt out.
+
+**The shirt** is the library's own half-sleeve shirt, taken off `Adults/Male_Adult_11` (`library_shirt`): same skeleton, so it comes across
+bone for bone; it is let out where our man is broader, and repainted as white cotton that keeps its folds, seams, buttons and pocket. The
+material gives it its colour (`CharacterFactory.ShirtAsHeComes`; the shop's shirts are other colours of the same cloth). A shirt made by
+moving the body's own faces outward, which is what `garments.shirt` does and what most guides describe, gave boxes for sleeves on this body.
+
+**Rules found on the way**
+- A garment made on a raised arm stands off the shoulder like a box when the arm hangs. Take garments made in the body's own rest pose.
+- The library's body is coarse (a point every few centimetres). Cloth is cut on a copy subdivided twice (`Tailor`); skin under cloth is
+  judged face by face, never by stepping back rings of points, which on a coarse mesh leaves half a chest in place.
+- Skin within 2.5 cm of a garment's open edge stays visible, so one looks into a sleeve at an arm. The buttoned front of a shirt is an
+  open edge of its mesh but not an opening: it is left out of that rule, or skin shows between the buttons.
+- Where he is broader than the garment's first owner his skin stands out between the garment's few points: that skin is hidden too.
+- The mundu's top lies tight on his hips and under the shirt; the shirt's tail is let out evenly over it. Letting the shirt out over the
+  bundle of pleats makes a bulge the owner refused; so does a mundu that stands off the hips more than the shirt does.
+- Two layers of one garment that are not joined (a placket) must be moved together, or the under one comes through the upper.
+- Every clip of going on foot begins on the same step (left foot forward). The blend tree plays walk, jog and run in step; two runs that
+  begin on different feet cancel each other's legs out and he floats on tiptoe.
+- The skeleton is called `Human_A` in every file. A skeleton called `Armature` is confused with the capture library's own, and its clips
+  come out on the wrong bones.
+- A part of the body must not be named like a bone. A part called `Hips` was taken for the hips bone by every lookup that asked for a name ending in "Hips": culling boxes sat at his feet and the cloth had no waist. Bones are looked up by their whole name (`:Hips`).
+- A root bone that only travels sits over the hips. Without it Unity hangs each part's box on the tilted pelvis.
+- When the character's skeleton changes, Unity first imports the clips against the old avatar and logs "Rig Error ... mis-match" for each,
+  then imports the character and the clips again. Read the end of the log, not the first screen of it.
+
 ## What a character is made of
 
 | Part | Where it comes from | Licence |

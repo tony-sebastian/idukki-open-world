@@ -50,12 +50,13 @@ namespace Idukki.Editor.World
         /// <summary>What the player can buy at a textile shop: his own clothes dyed, so they sit on him as they should.</summary>
         public static Wardrobe.Outfit[] Outfits(string gen, GameObject player)
         {
-            var source = new Texture2D(2, 2, TextureFormat.RGBA32, false); source.LoadImage(File.ReadAllBytes("Assets/_Project/Art/Characters/Human_A/T_Human_A_Clothes_Albedo.png")); Color32[] cloth = source.GetPixels32(); int size = source.width; Object.DestroyImmediate(source); Material own = player.GetComponentsInChildren<SkinnedMeshRenderer>().First(r => r.name.StartsWith("Clothes")).sharedMaterial;
-            Wardrobe.Outfit Make(string name, string key, int price, Color? shirt, Color stripe, Color? trousers) { var m = new Material(own) { name = "M_Outfit_" + key }; m.SetTexture("_BaseMap", Dye(gen, cloth, size, "Outfit_" + key, shirt, stripe, trousers)); AssetDatabase.CreateAsset(m, $"{gen}/Characters/{m.name}.mat"); return new Wardrobe.Outfit { Name = name, Price = price, Cloth = m }; }
+            Material own = player.GetComponentsInChildren<SkinnedMeshRenderer>(true).First(r => r.name.StartsWith("Clothes")).sharedMaterial;
+            // His shirt's picture is white cotton with its folds and seams; a shirt of another colour is the same cloth with the colour laid over it.
+            Wardrobe.Outfit Make(string name, string key, int price, Color? shirt, Color stripe, Color? trousers) { var m = new Material(own) { name = "M_Outfit_" + key }; m.SetColor("_BaseColor", shirt ?? Color.white); AssetDatabase.CreateAsset(m, $"{gen}/Characters/{m.name}.mat"); return new Wardrobe.Outfit { Name = name, Price = price, Cloth = m }; }
             Color C(float r, float g, float b) => new Color(r, g, b);
             return new[]
             {
-                new Wardrobe.Outfit { Name = "What he came in", Price = 0, Cloth = own }, Make("White shirt, blue checks", "White", 1250, C(0.90f, 0.90f, 0.87f), C(0.62f, 0.70f, 0.85f), C(0.14f, 0.14f, 0.17f)), Make("Bottle green shirt", "Green", 1350, C(0.07f, 0.22f, 0.14f), C(0.12f, 0.32f, 0.20f), C(0.60f, 0.52f, 0.38f)),
+                new Wardrobe.Outfit { Name = "What he came in", Price = 0, Cloth = own }, Make("White shirt", "White", 1250, C(0.90f, 0.90f, 0.87f), C(0.62f, 0.70f, 0.85f), C(0.14f, 0.14f, 0.17f)), Make("Bottle green shirt", "Green", 1350, C(0.07f, 0.22f, 0.14f), C(0.12f, 0.32f, 0.20f), C(0.60f, 0.52f, 0.38f)),
                 Make("Sky blue shirt", "Sky", 1150, C(0.45f, 0.62f, 0.80f), C(0.75f, 0.84f, 0.94f), null), Make("Maroon shirt", "Maroon", 1450, C(0.30f, 0.05f, 0.07f), C(0.42f, 0.10f, 0.11f), C(0.06f, 0.06f, 0.07f)), Make("Cream shirt", "Cream", 1650, C(0.86f, 0.78f, 0.62f), C(0.78f, 0.68f, 0.50f), C(0.24f, 0.15f, 0.09f)),
                 Make("Black shirt", "Black", 1550, C(0.05f, 0.05f, 0.06f), C(0.13f, 0.13f, 0.15f), C(0.34f, 0.35f, 0.37f)),
             };

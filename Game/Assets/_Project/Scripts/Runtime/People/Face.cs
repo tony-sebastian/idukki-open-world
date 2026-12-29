@@ -21,7 +21,8 @@ namespace Idukki.People
 
         void Awake()
         {
-            _dice = (uint)GetEntityId().GetHashCode() * 2654435761u | 1u; if (!_skin) foreach (SkinnedMeshRenderer r in GetComponentsInChildren<SkinnedMeshRenderer>()) if (r.name.StartsWith("Body")) _skin = r; if (!_skin) return;
+            _dice = (uint)GetEntityId().GetHashCode() * 2654435761u | 1u; if (!_skin) foreach (SkinnedMeshRenderer r in GetComponentsInChildren<SkinnedMeshRenderer>()) if (r.name.StartsWith("Head")) _skin = r;          // a head of its own, where the body has one
+            if (!_skin) foreach (SkinnedMeshRenderer r in GetComponentsInChildren<SkinnedMeshRenderer>()) if (r.name.StartsWith("Body")) _skin = r; if (!_skin) return;
             Mesh m = _skin.sharedMesh; for (int i = 0; i < m.blendShapeCount; i++) { string n = m.GetBlendShapeName(i); if (n.EndsWith("Blink")) _blink = i; else if (n.EndsWith("Speak")) _speak = i; else if (n.EndsWith("Smile")) _smile = i; else if (n.EndsWith("Frown")) _frown = i; } _next = 1f + Dice() * 4f;
         }
 

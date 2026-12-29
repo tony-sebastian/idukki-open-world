@@ -217,7 +217,9 @@ namespace Idukki.Editor.World
             // The driver sits well forward on the bench, close to the bars, as auto drivers do: arms bent, not stretched.
             car.AddComponent<VehicleInWater>().Configure(new Vector3(1.2f, 0.6f, 2.3f), new Vector3(0f, -0.1f, -0.1f), new Vector3(0f, -0.05f, -0.95f), 7f);
             car.AddComponent<VehicleCabin>().Configure(new Vector3(0f, 0.30f, 0.08f), new Vector3(0f, -0.16f, 0.08f), new Vector3(0f, 0.83f, 0.12f), 1.0f, 5.6f, 1.15f, bar);
-            car.GetComponent<VehicleCabin>().ConfigureFeet(new Vector3(-0.17f, 0.022f, 0.40f), 0f, new Vector3(0.17f, 0.022f, 0.40f), 8f, 0.332f - ride); car.GetComponent<VehicleCabin>().ConfigurePassenger(new Vector3(-0.29f, -0.18f, -0.70f));
+            // His ankles as he sits: 11.4 cm above the floor plate, which is his own ankle (10.1 cm) on a chappal's sole (1.3 cm). Set lower, as for
+            // the first man, his toes lie in the plate.
+            car.GetComponent<VehicleCabin>().ConfigureFeet(new Vector3(-0.17f, 0.046f, 0.40f), 0f, new Vector3(0.17f, 0.046f, 0.40f), 8f, 0.332f - ride); car.GetComponent<VehicleCabin>().ConfigurePassenger(new Vector3(-0.29f, -0.18f, -0.70f));
             // One sound source at the engine, under the back seat: a single cylinder.
             var voice = new GameObject("Sound"); voice.transform.SetParent(t, false); voice.transform.localPosition = new Vector3(0f, 0.2f, -1.0f);
             var source = voice.AddComponent<AudioSource>(); source.outputAudioMixerGroup = Audio.AudioAssets.Group("SFX"); source.spatialBlend = 0.85f; source.rolloffMode = AudioRolloffMode.Logarithmic; source.minDistance = 5f; source.maxDistance = 200f;

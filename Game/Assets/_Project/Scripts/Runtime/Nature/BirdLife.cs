@@ -59,6 +59,9 @@ namespace Idukki.Nature
             foreach (Party p in _parties) foreach (Bird b in p.Birds) yield return (p.Kind.Name, b.Root, b.Left, b.Right);
         }
 
+        /// <summary>How much of its climb the bird's party has behind it: 0 as it leaves the ground, 1 at its height.</summary>
+        public float Climbed(Transform body) { foreach (Party p in _parties) foreach (Bird b in p.Birds) if (b.Root == body) return p.Rise; return 1f; }
+
         void Awake() => Instance = this;
         void OnDestroy() { if (Instance == this) Instance = null; }
 

@@ -52,7 +52,7 @@ namespace Idukki.Tests
             Assert.That(bounds.size.y, Is.InRange(1.5f, 1.85f), "height"); Assert.Less(bounds.size.x, 1.0f, "width with the arms down"); Assert.Less(bounds.size.z, 0.8f, "depth");
         }
 
-        [Test] public void TheMunduIsFoldedUpOverTheShirtOrLetDownUnderIt()
+        [Test] public void TheMunduIsLetDownUnderTheShirtOrFoldedUpOverItAndClothesComeOff()
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Idukki.Editor.World.WorldBuild.Gen + "/Characters/PF_Character_Human_A.prefab"); if (!prefab) Assert.Ignore("the world has not been imported");
             var person = Object.Instantiate(prefab);
@@ -61,10 +61,16 @@ namespace Idukki.Tests
                 var mundu = person.GetComponent<Idukki.People.Mundu>(); Assert.IsNotNull(mundu, "the character wears a mundu");
                 SkinnedMeshRenderer Part(string name) => person.GetComponentsInChildren<SkinnedMeshRenderer>(true).First(r => r.name == name);
                 SkinnedMeshRenderer up = Part("Mundu"), down = Part("MunduDown"), shirt = Part("Clothes"), tucked = Part("ClothesTucked");
-                Assert.IsTrue(mundu.Folded && up.gameObject.activeSelf && !down.gameObject.activeSelf, "he goes about with it folded up"); Assert.IsTrue(tucked.gameObject.activeSelf && !shirt.gameObject.activeSelf, "folded up, the mundu is over the shirt");
-                mundu.Wear(false); Assert.IsTrue(!up.gameObject.activeSelf && down.gameObject.activeSelf, "let down"); Assert.IsFalse(Part("Legs").gameObject.activeSelf, "his legs are not drawn under it"); Assert.IsTrue(shirt.gameObject.activeSelf && !tucked.gameObject.activeSelf, "let down, the shirt's tail is outside");
+                bool On(string start) => person.GetComponentsInChildren<SkinnedMeshRenderer>(true).Where(r => r.name.StartsWith(start)).All(r => r.gameObject.activeSelf);
+                bool Off(string start) => person.GetComponentsInChildren<SkinnedMeshRenderer>(true).Where(r => r.name.StartsWith(start)).All(r => !r.gameObject.activeSelf);
+                Assert.IsTrue(!mundu.Folded && !up.gameObject.activeSelf && down.gameObject.activeSelf, "he goes about with it let down"); Assert.IsFalse(Part("Legs").gameObject.activeSelf, "his legs are not drawn under it"); Assert.IsTrue(shirt.gameObject.activeSelf && !tucked.gameObject.activeSelf, "let down, the shirt's tail is outside");
+                Assert.IsTrue(Off("Boxer") && Off("Chest"), "skin that cloth covers is not drawn");
+                mundu.Wear(true); Assert.IsTrue(up.gameObject.activeSelf && !down.gameObject.activeSelf, "folded up"); Assert.IsTrue(tucked.gameObject.activeSelf && !shirt.gameObject.activeSelf, "folded up, the mundu is over the shirt"); Assert.IsTrue(Part("Legs").gameObject.activeSelf && Off("Boxer"), "knees and shins show, the rest does not");
+                // Taken off, each shows what was under it: a chest, a boxer and whole legs.
+                mundu.Have(true, false); Assert.IsTrue(On("Chest") && !shirt.gameObject.activeSelf && !tucked.gameObject.activeSelf, "shirt off: his chest"); mundu.Have(false, true); Assert.IsTrue(On("Boxer") && Part("Legs").gameObject.activeSelf && !up.gameObject.activeSelf && !down.gameObject.activeSelf && shirt.gameObject.activeSelf, "mundu off: boxer and legs, the shirt hanging out");
+                mundu.Have(true, true); mundu.Wear(false);
                 float hem(SkinnedMeshRenderer r) { var m = new Mesh(); r.BakeMesh(m, true); float low = m.vertices.Min(v => r.transform.TransformPoint(v).y); Object.DestroyImmediate(m); return low; }
-                Assert.Less(hem(down), 0.20f, "let down it reaches the ankle"); mundu.Wear(true); Assert.Greater(hem(up), 0.40f, "folded up it ends at the knee");
+                Assert.Less(hem(down), 0.20f, "let down it reaches the ankle"); mundu.Wear(true); Assert.Greater(hem(up), 0.40f, "folded up it ends at the knee"); mundu.Wear(false);
             }
             finally { Object.DestroyImmediate(person); }
         }
