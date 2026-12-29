@@ -24,6 +24,8 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
   Then the clock of the day and where sun and moon stand (`Rules/World`: `DayClock`, `SunAndMoon`), which town has its festival
   and the drummers' beats (`FestivalCalendar`, `DrumBeats`).
   Then the state a vehicle is in (`Rules/Vehicles/Condition`: what a blow costs, smoking, failing, fire, explosion, the blast).
+  Then the course of a ride with a passenger (`Rules/Work/Ride`, asking the world through one small interface, `IRideWorld`):
+  12 code tests where there was one long play test.
 - His clothes move: the tail of his shirt, the ends of its sleeves and the hanging part of his mundu are cloth in the game, moved by his own movement and by the same gusts that bend the grass round him; held at collar, shoulders and waist. The jump, climb, swim, fight, sit and talk movements are made again on his new skeleton with the new hands.
 - The mundu can be let down and folded up again (G on foot, D-pad left): let down it reaches the ankle with the kara along the hem and the shirt's tail outside; folded up, its lifted half lies over the shirt. He folds it up by himself before he runs, jumps, climbs or swims. Shirts in the textile shop are the new shirt in other colours.
 - The player wears a half-sleeve checked shirt, a white mundu with a kara folded up (madakki kuthu) and rubber chappals, made as cloth on his body by `Tools/blender/garments.py`; his skin is a real brown with relief; he stands straight with his arms by his body, palms to his thighs and fingers at rest with thumbs.
