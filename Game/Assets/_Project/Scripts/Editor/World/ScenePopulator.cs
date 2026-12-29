@@ -53,7 +53,7 @@ namespace Idukki.Editor.World
             if (plan.RoadStart is not { } road) throw new System.InvalidOperationException("No start: the square with Perinjamkutty was not built.");
             // The stretch of road by the hamlet that the standard pictures and the driving tests use; his jeep stands in the yard of his house.
             Vector3 start = road.at; new GameObject(RoadStart).transform.SetPositionAndRotation(start + Vector3.up * 0.75f, Quaternion.LookRotation(road.direction, Vector3.up));
-            var jeep = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(Gen + "/Vehicles/PF_Vehicle_Jeep_A.prefab")); House home = Object.FindObjectsByType<House>(FindObjectsSortMode.None).FirstOrDefault(h => h.Price == 0);
+            var jeep = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(Gen + "/Vehicles/PF_Vehicle_Jeep_A.prefab")); House home = Object.FindObjectsByType<House>().FirstOrDefault(h => h.Price == 0);
             if (!home) throw new System.InvalidOperationException("The player has no house."); jeep.transform.SetPositionAndRotation(home.Parking.position, home.Parking.rotation);
 
             GameObject camera = CreateCamera(jeep.transform);

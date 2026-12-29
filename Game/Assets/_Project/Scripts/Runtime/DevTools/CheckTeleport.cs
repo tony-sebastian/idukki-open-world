@@ -28,7 +28,7 @@ namespace Idukki.DevTools
             _go = new Button(() => { if (WorldMap.Goal is { } goal) Go(goal); }) { text = "Go to the marked spot" }; _go.AddToClassList("check__go"); _panel.Add(_go);
             var skies = new VisualElement(); skies.AddToClassList("check__skies"); _panel.Add(skies); foreach (Weather.Kind kind in System.Enum.GetValues(typeof(Weather.Kind))) { Weather.Kind k = kind; var b = new Button(() => { if (Weather.Instance) Weather.Instance.Set(k, true, true); }) { text = k.ToString() }; b.AddToClassList("check__sky"); skies.Add(b); }
             var free = new Button(() => { if (Weather.Instance) Weather.Instance.Release(); }) { text = "Changing" }; free.AddToClassList("check__sky"); skies.Add(free);
-            var list = new ScrollView(ScrollViewMode.Vertical); list.AddToClassList("check__list"); _panel.Add(list); var names = FindFirstObjectByType<MapNames>();
+            var list = new ScrollView(ScrollViewMode.Vertical); list.AddToClassList("check__list"); _panel.Add(list); var names = FindAnyObjectByType<MapNames>();
             void Row(string name, Vector3 at) { if (WorldStreamer.Instance && !WorldStreamer.Instance.Exists(at)) return; var b = new Button(() => Go(at)) { text = name }; b.AddToClassList("check__row"); list.Add(b); }
             if (names) foreach (MapNames.Entry e in names.Entries.Where(e => e.What is MapNames.Kind.Hidden or MapNames.Kind.Important).OrderBy(e => e.What == MapNames.Kind.Hidden ? 0 : 1)) Row(e.Name, new Vector3(e.At.x, 0f, e.At.y));
             foreach (House h in House.All) { House at = h; Row(at.Name, at.Outside.position); }

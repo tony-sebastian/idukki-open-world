@@ -38,7 +38,7 @@ animals are to be made; the autos' colours; whether the bird calls and the engin
 
 ## What goes wrong
 - **Two Unitys.** One Unity or game process at a time; a second is killed for memory (exit code 137). `check.sh` and
-  `shots.sh` wait their turn. If you write your own wait, use `pgrep -x "Unity|IdukkiOpenWorld.*"`: with `pgrep -f`
+  `shots.sh` wait their turn. If you write your own wait, use `pgrep -x "Unity|Unity Main Thre|IdukkiOpenWorld.*"`: with `pgrep -f`
   inside `bash -c` the shell finds itself and waits for ever.
 - **Changing the world by accident.** For a tidy-up, list the scene before and after (`Idukki > World > List Scene`) and
   `diff` the two files. No difference is the proof; the fingerprint alone covers only the ground and the roads.

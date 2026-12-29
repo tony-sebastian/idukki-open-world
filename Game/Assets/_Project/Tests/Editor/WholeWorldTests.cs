@@ -16,8 +16,8 @@ namespace Idukki.Tests
 
         [Test] public void EveryPlaceHeAskedForIsReachedByRoadFromWhereTheGameStarts()
         {
-            EditorSceneManager.OpenScene(WorldImporter.MainScene); var roads = Object.FindFirstObjectByType<RoadGraph>(); roads.Read(); Vector3 start = GameObject.Find("Road Start").transform.position; var way = new List<Vector3>(); string lost = "", list = "";
-            WorldPlace[] places = Object.FindObjectsByType<WorldPlace>(FindObjectsSortMode.None);
+            EditorSceneManager.OpenScene(WorldImporter.MainScene); var roads = Object.FindAnyObjectByType<RoadGraph>(); roads.Read(); Vector3 start = GameObject.Find("Road Start").transform.position; var way = new List<Vector3>(); string lost = "", list = "";
+            WorldPlace[] places = Object.FindObjectsByType<WorldPlace>();
             foreach (string name in Wanted)
             {
                 WorldPlace place = places.FirstOrDefault(p => p.DisplayName == name); if (!place) { lost += $" {name} is not on the map;"; continue; }
@@ -28,8 +28,8 @@ namespace Idukki.Tests
 
         [Test] public void SquaresMeetWithoutASeam()
         {
-            WorldScenes.OpenStart(); var world = Object.FindFirstObjectByType<WorldStreamer>(); Vector3 start = GameObject.Find("Road Start").transform.position; float size = world.Size; int x = Mathf.FloorToInt((start.x - world.Corner.x) / size), z = Mathf.FloorToInt((start.z - world.Corner.y) / size);
-            WorldScenes.Around(new Vector3(world.Corner.x + (x + 0.5f) * size, 0f, world.Corner.y + (z + 0.5f) * size), size * 0.6f); WorldTile[] tiles = WorldTile.Loaded.Count > 0 ? WorldTile.Loaded.ToArray() : Object.FindObjectsByType<WorldTile>(FindObjectsSortMode.None); Assert.GreaterOrEqual(tiles.Length, 4, "neighbours"); Physics.SyncTransforms();
+            WorldScenes.OpenStart(); var world = Object.FindAnyObjectByType<WorldStreamer>(); Vector3 start = GameObject.Find("Road Start").transform.position; float size = world.Size; int x = Mathf.FloorToInt((start.x - world.Corner.x) / size), z = Mathf.FloorToInt((start.z - world.Corner.y) / size);
+            WorldScenes.Around(new Vector3(world.Corner.x + (x + 0.5f) * size, 0f, world.Corner.y + (z + 0.5f) * size), size * 0.6f); WorldTile[] tiles = WorldTile.Loaded.Count > 0 ? WorldTile.Loaded.ToArray() : Object.FindObjectsByType<WorldTile>(); Assert.GreaterOrEqual(tiles.Length, 4, "neighbours"); Physics.SyncTransforms();
             float worst = 0f; int crossings = 0, holes = 0; string where = "", hole = "";
             foreach (WorldTile a in tiles)
                 foreach (WorldTile b in tiles)

@@ -24,7 +24,7 @@ namespace Idukki.Audio
             _uiSource = gameObject.AddComponent<AudioSource>(); _uiSource.outputAudioMixerGroup = _ui; _uiSource.playOnAwake = false; _uiSource.spatialBlend = 0f;
             _uiSource.ignoreListenerPause = true;                    // menus are used while the world's sound is paused
             _click = MakeClick();
-            var menu = FindFirstObjectByType<UI.PauseMenu>(); if (menu) menu.Clicked += Click;
+            var menu = FindAnyObjectByType<UI.PauseMenu>(); if (menu) menu.Clicked += Click;
         }
 
         void OnDestroy() => GameSettings.Changed -= ApplyVolumes;

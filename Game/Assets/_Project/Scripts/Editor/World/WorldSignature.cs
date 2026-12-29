@@ -63,7 +63,7 @@ namespace Idukki.Editor.World
         /// <summary>One line for each method and type of ours that can be reached from these, with what is in it.</summary>
         public static IEnumerable<string> From(IEnumerable<MethodBase> roots, out int methods, out int types)
         {
-            var ours = AppDomain.CurrentDomain.GetAssemblies().Where(a => a.GetName().Name.StartsWith("Idukki.")).ToArray(); var classes = ours.SelectMany(a => a.GetTypes()).ToArray(); bool Ours(Type t) => t != null && Array.IndexOf(ours, t.Assembly) >= 0;
+            var ours = UnityEngine.Assemblies.CurrentAssemblies.GetLoadedAssemblies().Where(a => a.GetName().Name.StartsWith("Idukki.")).ToArray(); var classes = ours.SelectMany(a => a.GetTypes()).ToArray(); bool Ours(Type t) => t != null && Array.IndexOf(ours, t.Assembly) >= 0;
             var lines = new List<string>(); var seen = new HashSet<MethodBase>(); var known = new HashSet<Type>(); var todo = new Queue<MethodBase>();
             void Reach(MethodBase m)
             {

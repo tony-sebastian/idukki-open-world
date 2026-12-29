@@ -15,7 +15,7 @@ namespace Idukki.Tests.Play
         /// <summary>A careful driver takes the jeep over the whole off-road track with the keys anybody has. It must be hard going and it must be possible.</summary>
         [UnityTest, Timeout(1800000)] public IEnumerator TheJeepCanBeDrivenOverTheWholeOffRoadTrack()
         {
-            if (_player.Current != Idukki.Player.PlayerSession.Mode.Driving) _player.GetInto(_jeep); _vehicle = _jeep; var line = new List<Vector3>(); foreach (TrailSurface t in Object.FindObjectsByType<TrailSurface>(FindObjectsSortMode.None).OrderBy(t => int.Parse(t.name.Substring(6)))) for (int i = line.Count == 0 ? 0 : 1; i < t.Count; i++) line.Add(t.Point(i));
+            if (_player.Current != Idukki.Player.PlayerSession.Mode.Driving) _player.GetInto(_jeep); _vehicle = _jeep; var line = new List<Vector3>(); foreach (TrailSurface t in Object.FindObjectsByType<TrailSurface>().OrderBy(t => int.Parse(t.name.Substring(6)))) for (int i = line.Count == 0 ? 0 : 1; i < t.Count; i++) line.Add(t.Point(i));
             Assert.Greater(line.Count, 1000, "the track is in the world"); Rigidbody body = _jeep.GetComponent<Rigidbody>(); _jeep.Teleport(line[14] + Vector3.up * 0.9f, Quaternion.LookRotation(line[20] - line[14])); yield return Seconds(2f);
             int at = 14, furthest = 14, still = 0; float slowest = 1f, shaken = 0f, lean = 0f, sum = 0f; int frames = 0, rough = 0; Assert.IsTrue(_jeep.EngineRunning);
             for (; frames < 50 * 900 && at < line.Count - 16; frames++)
@@ -36,7 +36,7 @@ namespace Idukki.Tests.Play
         /// </summary>
         [UnityTest, Timeout(1800000)] public IEnumerator NothingOnTheOffRoadTrackHoldsTheJeepForGood()
         {
-            if (_player.Current != Idukki.Player.PlayerSession.Mode.Driving) _player.GetInto(_jeep); _vehicle = _jeep; var line = new List<Vector3>(); foreach (TrailSurface t in Object.FindObjectsByType<TrailSurface>(FindObjectsSortMode.None).OrderBy(t => int.Parse(t.name.Substring(6)))) for (int i = line.Count == 0 ? 0 : 1; i < t.Count; i++) line.Add(t.Point(i));
+            if (_player.Current != Idukki.Player.PlayerSession.Mode.Driving) _player.GetInto(_jeep); _vehicle = _jeep; var line = new List<Vector3>(); foreach (TrailSurface t in Object.FindObjectsByType<TrailSurface>().OrderBy(t => int.Parse(t.name.Substring(6)))) for (int i = line.Count == 0 ? 0 : 1; i < t.Count; i++) line.Add(t.Point(i));
             Rigidbody body = _jeep.GetComponent<Rigidbody>(); float off = 0.5f; string held = "";
             for (int begin = 20; begin < line.Count - 60; begin += 230)
             {

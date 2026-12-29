@@ -23,7 +23,7 @@ concurrency:
   group: build-windows      # one build at a time, and the newest push wins: a new run stops the one in progress
   cancel-in-progress: true
 env:
-  UNITY_IMAGE: unityci/editor:ubuntu-6000.3.31f1-windows-mono-4    # editor version must match Game/ProjectSettings/ProjectVersion.txt
+  UNITY_IMAGE: unityci/editor:ubuntu-6000.7.1f1-windows-mono-4    # editor version must match Game/ProjectSettings/ProjectVersion.txt
 jobs:
   build:
     name: ${{ matrix.part }}
@@ -35,21 +35,22 @@ jobs:
         part: [tests, game]
     steps:
       - name: Free disk space for the Unity image
-        uses: jlumbroso/free-disk-space@v1.3.1
+        uses: jlumbroso/free-disk-space@v2.0.0
         with:
           tool-cache: false
           large-packages: false
           docker-images: false
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # Unity's Library holds imported assets and compiled shaders. Restoring it turns an hour of shader compiling into minutes. It can never make a build old: Unity itself
       # compares every asset with what is in it. Each machine has its own, because one works for Windows and the other does not.
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache/restore@v6
         id: library
         with:
           path: |
             Game/Library/ShaderCache
             Game/Library/ShaderCache.db
             Game/Library/Artifacts
+            Game/Library/DataStore
             Game/Library/ArtifactDB
             Game/Library/SourceAssetDB
             Game/Library/PackageCache
@@ -61,7 +62,7 @@ jobs:
             Library-Windows-${{ hashFiles('Game/ProjectSettings/ProjectVersion.txt', 'Game/Packages/packages-lock.json') }}-
       # The world of the newest build that made one. Whether it may be used is not decided here but by the importer (WorldSignature): it compares the map data, art, sounds,
       # settings and its own compiled code with what this world was built from, and builds the world anew if anything differs.
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache/restore@v6
         id: world
         with:
           path: |
@@ -81,20 +82,21 @@ jobs:
           docker run --rm --init -e UNITY_EMAIL -e UNITY_PASSWORD -e PART -e IDUKKI_REBUILD -v "$GITHUB_WORKSPACE:/work" -w /work "$UNITY_IMAGE" bash Tools/ci/build_windows.sh
           mkdir -p "$RUNNER_TEMP/world" && cp Game/Assets/_Project/Generated/world-fingerprint.txt "$RUNNER_TEMP/world/"
       # Saved even when the run fails or is stopped, so the work done so far is not repeated next time.
-      - uses: actions/cache/save@v4
+      - uses: actions/cache/save@v6
         if: always() && steps.library.outputs.cache-hit != 'true'
         with:
           path: |
             Game/Library/ShaderCache
             Game/Library/ShaderCache.db
             Game/Library/Artifacts
+            Game/Library/DataStore
             Game/Library/ArtifactDB
             Game/Library/SourceAssetDB
             Game/Library/PackageCache
             Game/Library/ScriptAssemblies
             Game/Library/Bee
           key: Library-${{ matrix.part }}-${{ hashFiles('Game/ProjectSettings/ProjectVersion.txt', 'Game/Packages/packages-lock.json') }}-${{ hashFiles('Game/Assets/**', 'Game/ProjectSettings/**') }}
-      - uses: actions/cache/save@v4
+      - uses: actions/cache/save@v6
         if: always() && matrix.part == 'tests' && hashFiles('Game/Assets/_Project/Generated/world-signature.txt') != '' && !contains(steps.world.outputs.cache-matched-key, hashFiles('Game/Assets/_Project/Generated/world-signature.txt'))
         with:
           path: |
@@ -103,12 +105,12 @@ jobs:
             Game/Assets/_Project/Scenes/Idukki.unity
             Game/Assets/_Project/Scenes/Idukki.unity.meta
           key: BuiltWorld-${{ hashFiles('Game/Assets/_Project/Generated/world-signature.txt') }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: matrix.part == 'tests'
         with:
           name: world-fingerprint
           path: ${{ runner.temp }}/world
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: logs-${{ matrix.part }}
@@ -132,7 +134,7 @@ jobs:
           done
           gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" -n world-fingerprint -D "$RUNNER_TEMP/tested"
           diff "$RUNNER_TEMP/tested/world-fingerprint.txt" "$RUNNER_TEMP/world/world-fingerprint.txt" && echo "The game holds the world that was tested." || { echo "::error::The two machines built different worlds: the game is not published."; exit 1; }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: matrix.part == 'game'
         with:
           name: IdukkiOpenWorld-Windows

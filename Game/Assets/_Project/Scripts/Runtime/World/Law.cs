@@ -92,14 +92,14 @@ namespace Idukki.World
             _taking = true; int level = Level, fine = Mathf.Min(Core.SaveGame.Current.Money, Fines[level]); var life = player.GetComponent<HomeLife>();
             yield return life.Blackout(() =>
             {
-                CallOff(); foreach (Person o in FindObjectsByType<Person>(FindObjectsSortMode.None)) if (o.Is == Person.Role.Police) Destroy(o.gameObject); Core.SaveGame.Current.Money -= fine; player.GetComponent<PlayerHealth>().Restore(); if (Combat.Urumi.Instance) Combat.Urumi.Instance.Draw(false); Vector3 door = Station(player.transform.position); player.StandAt(door, 0f); Arrests++;
+                CallOff(); foreach (Person o in FindObjectsByType<Person>()) if (o.Is == Person.Role.Police) Destroy(o.gameObject); Core.SaveGame.Current.Money -= fine; player.GetComponent<PlayerHealth>().Restore(); if (Combat.Urumi.Instance) Combat.Urumi.Instance.Draw(false); Vector3 door = Station(player.transform.position); player.StandAt(door, 0f); Arrests++;
             }, $"Released. Fine paid: {Core.SaveGame.Rupees(fine)}"); _taking = false;
         }
 
         /// <summary>Before the station: the side of the road in the nearest town.</summary>
         public static Vector3 Station(Vector3 from)
         {
-            WorldPlace town = FindObjectsByType<WorldPlace>(FindObjectsSortMode.None).Where(p => p.Kind == "town" && (!WorldStreamer.Instance || WorldStreamer.Instance.Exists(p.transform.position))).OrderBy(p => (p.transform.position - from).sqrMagnitude).FirstOrDefault(); RoadGraph road = RoadGraph.Instance; if (!town || !road) return from; int at = Route.Nearest(road, town.transform.position); if (at < 0) return from;
+            WorldPlace town = FindObjectsByType<WorldPlace>().Where(p => p.Kind == "town" && (!WorldStreamer.Instance || WorldStreamer.Instance.Exists(p.transform.position))).OrderBy(p => (p.transform.position - from).sqrMagnitude).FirstOrDefault(); RoadGraph road = RoadGraph.Instance; if (!town || !road) return from; int at = Route.Nearest(road, town.transform.position); if (at < 0) return from;
             var next = new List<int>(); road.Next(at, next); Vector3 along = next.Count > 0 ? road.Point(next[0]) - road.Point(at) : Vector3.forward; along.y = 0f; Vector3 side = Vector3.Cross(Vector3.up, along.sqrMagnitude > 0.01f ? along.normalized : Vector3.forward); return road.Point(at) + side * (road.HalfWidth(at) - 0.6f) + Vector3.up * 0.15f;
         }
 

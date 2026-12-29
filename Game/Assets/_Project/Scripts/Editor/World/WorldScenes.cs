@@ -21,7 +21,7 @@ namespace Idukki.Editor.World
         /// <summary>Adds the squares near a place to what is open, and closes those that are not.</summary>
         public static void Around(Vector3 at, float reach)
         {
-            WorldStreamer world = Object.FindFirstObjectByType<WorldStreamer>(); Vector2 corner = world.Corner; float size = world.Size; var keep = new HashSet<string>();
+            WorldStreamer world = Object.FindAnyObjectByType<WorldStreamer>(); Vector2 corner = world.Corner; float size = world.Size; var keep = new HashSet<string>();
             for (int x = Mathf.FloorToInt((at.x - reach - corner.x) / size); x <= Mathf.FloorToInt((at.x + reach - corner.x) / size); x++)
                 for (int z = Mathf.FloorToInt((at.z - reach - corner.y) / size); z <= Mathf.FloorToInt((at.z + reach - corner.y) / size); z++)
                 {

@@ -36,7 +36,7 @@ namespace Idukki.Editor.World
         public static void Round()
         {
             Stage(out GameObject person, out Camera eye); var animator = person.GetComponent<Animator>(); animator.cullingMode = AnimatorCullingMode.AlwaysAnimate; animator.Rebind(); animator.Update(0f); animator.Update(1f); person.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity); Freeze(person);
-            const int w = 420, h = 900, views = 5; var target = new RenderTexture(w, h, 24) { antiAliasing = 4 }; eye.targetTexture = target; eye.aspect = w / (float)h; eye.fieldOfView = 19f; var sheet = new Texture2D(w * views, h, TextureFormat.RGB24, false); Light sun = Object.FindFirstObjectByType<Light>();
+            const int w = 420, h = 900, views = 5; var target = new RenderTexture(w, h, 24) { antiAliasing = 4 }; eye.targetTexture = target; eye.aspect = w / (float)h; eye.fieldOfView = 19f; var sheet = new Texture2D(w * views, h, TextureFormat.RGB24, false); Light sun = Object.FindAnyObjectByType<Light>();
             for (int i = 0; i < views; i++)
             {
                 Quaternion round = Quaternion.Euler(0f, i * 45f, 0f); eye.transform.position = round * new Vector3(0f, 1f, 5.6f); eye.transform.LookAt(new Vector3(0f, 0.86f, 0f)); sun.transform.rotation = Quaternion.Euler(40f, 180f + i * 45f + 35f, 0f);

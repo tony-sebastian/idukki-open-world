@@ -20,7 +20,7 @@ namespace Idukki.People
         void Awake()
         {
             _animator = GetComponent<Animator>(); _hand = _animator.GetBoneTransform(HumanBodyBones.RightHand); _grip = new HandGrip(_animator, true); if (!_roof) Make();
-            Material cloth = Passersby.Instance ? Passersby.Instance.Cloth(name.GetHashCode() ^ GetInstanceID()) : null; _whole = new GameObject("Umbrella").transform; _whole.SetParent(transform, false);
+            Material cloth = Passersby.Instance ? Passersby.Instance.Cloth(name.GetHashCode() ^ GetEntityId().GetHashCode()) : null; _whole = new GameObject("Umbrella").transform; _whole.SetParent(transform, false);
             _cloth = Part("Cloth", _roof, cloth); Part("Stick", _stick, cloth); _whole.gameObject.SetActive(false);
         }
 

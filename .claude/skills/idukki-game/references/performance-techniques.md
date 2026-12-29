@@ -34,6 +34,8 @@ Windows game of 2026-12-29: 4.1 GB, 7.8 GB before packing. By cause:
 All meshes together are 73%; the glued copies alone are 52%. Unity stores such a copy of everything marked static in each square. It costs download, disk, memory and the time a square takes to load, and with the SRP Batcher it gives
 little back. So the size comes from the world, but more than half of it is the world stored twice.
 
+**After static batching went off** (build of commit 1ce3e74, measured on GitHub): 4.1 GB became **2.5 GB**; before packing 7.8 became 4.6 GB: meshes 2.5, textures 1.1, other (the ground) 1.0. Not one `Combined Mesh` is left.
+
 ## Order for this game
 1. **Static batching off** (Player settings): switched off on 2026-12-29, the same 24 day and night pictures compared, only traffic, wind and clouds differ. Never switch it on again. Still to compare: build size, memory, seconds until a square is ready, pictures before and after, and frames a second on the owner's laptop. One line, and the largest gain in the list.
 2. **16-bit positions and triangle lists** in the importer's meshes.

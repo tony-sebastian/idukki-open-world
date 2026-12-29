@@ -68,7 +68,7 @@ namespace Idukki.Editor.World
         static Prototype Make(string gen, string name, Material bark, Material leaves, float lod1At, float billboardAt, float cullAt, float trunkRadius, bool billboard, string model = null)
         {
             Mesh m0 = MaterialLibrary.Load<GameObject>(Models + "SM_" + (model ?? name) + "_LOD0.fbx").GetComponentInChildren<MeshFilter>().sharedMesh;
-            Mesh m1 = MaterialLibrary.Load<GameObject>(Models + "SM_" + (model ?? name) + "_LOD1.fbx").GetComponentInChildren<MeshFilter>().sharedMesh;
+            Mesh m1 = MaterialLibrary.Load<GameObject>(Models + "SM_" + (model ?? name) + "_Far1.fbx").GetComponentInChildren<MeshFilter>().sharedMesh;
             Bounds b = m0.bounds; var mats = m0.subMeshCount > 1 ? new[] { bark, leaves } : new[] { leaves };     // card-only plants have no bark part
             Debug.Log($"IDUKKI_VEG {name} bounds centre {b.center} size {b.size} submeshes {m0.subMeshCount}");
 

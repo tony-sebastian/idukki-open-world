@@ -25,7 +25,7 @@ namespace Idukki.DevTools
 
         IEnumerator Start()
         {
-            Directory.CreateDirectory(_folder); var cam = FindFirstObjectByType<FollowCamera>();
+            Directory.CreateDirectory(_folder); var cam = FindAnyObjectByType<FollowCamera>();
             // He starts in his house: a picture of that, then into the jeep on the road.
             while (World.WorldStreamer.Instance && !World.WorldStreamer.Instance.Ready) yield return null; for (int f = 0; f < 4 * SettleFrames; f++) yield return null; yield return new WaitForEndOfFrame();
             var first = ScreenCapture.CaptureScreenshotAsTexture(); File.WriteAllBytes(Path.Combine(_folder, "start.png"), first.EncodeToPNG()); Destroy(first); var he = Player.PlayerSession.Instance; GameObject road = GameObject.Find("Road Start");
@@ -57,7 +57,7 @@ namespace Idukki.DevTools
                 }
             }
             // The driver, seen through the windscreen from in front of the vehicle.
-            var driver = FindFirstObjectByType<Player.PlayerBody>();
+            var driver = FindAnyObjectByType<Player.PlayerBody>();
             if (driver && cam)
             {
                 cam.SetView(FollowCamera.View.Chase); yield return null; cam.enabled = false; Transform seat = driver.transform;
@@ -75,7 +75,7 @@ namespace Idukki.DevTools
                 map.Show(true); for (int f = 0; f < 6; f++) yield return null; yield return new WaitForEndOfFrame(); var sheet = ScreenCapture.CaptureScreenshotAsTexture(); File.WriteAllBytes(Path.Combine(_folder, "map.png"), sheet.EncodeToPNG()); Destroy(sheet); map.Show(false); yield return null;
             }
             // The HUD after a hard knock (low health, red edge).
-            var health = FindFirstObjectByType<Player.PlayerHealth>();
+            var health = FindAnyObjectByType<Player.PlayerHealth>();
             if (health)
             {
                 if (cam) cam.SetView(FollowCamera.View.Chase);
@@ -92,7 +92,7 @@ namespace Idukki.DevTools
                 yield return new WaitForEndOfFrame();
                 var foot = ScreenCapture.CaptureScreenshotAsTexture(); File.WriteAllBytes(Path.Combine(_folder, "player_onfoot.png"), foot.EncodeToPNG()); Destroy(foot);
                 // The person, face on, so a build check shows who the player is.
-                var footCam = FindFirstObjectByType<OnFootCamera>(); Camera lens = footCam ? footCam.GetComponent<Camera>() : null;
+                var footCam = FindAnyObjectByType<OnFootCamera>(); Camera lens = footCam ? footCam.GetComponent<Camera>() : null;
                 if (lens)
                 {
                     footCam.enabled = false; float fov = lens.fieldOfView; Transform me = player.transform;
@@ -145,7 +145,7 @@ namespace Idukki.DevTools
             {
                 foreach (string name in new[] { "Kattappana", "Nedumkandam", "Anchuruli", "Kailasam" })
                 {
-                    World.WorldPlace place = Array.Find(FindObjectsByType<World.WorldPlace>(FindObjectsSortMode.None), w => w.DisplayName == name); int at = place ? World.Route.Nearest(roads, place.transform.position) : -1; if (at < 0) continue;
+                    World.WorldPlace place = Array.Find(FindObjectsByType<World.WorldPlace>(), w => w.DisplayName == name); int at = place ? World.Route.Nearest(roads, place.transform.position) : -1; if (at < 0) continue;
                     var next = new System.Collections.Generic.List<int>(); roads.Next(at, next); Vector3 here = roads.Point(at), way = next.Count > 0 ? roads.Point(next[0]) - here : Vector3.forward; way.y = 0f;
                     float asked = Time.realtimeSinceStartup; player.Vehicle.Teleport(here + Vector3.up * 0.8f, Quaternion.LookRotation(way)); yield return null; yield return null; while (!streamer.Ready) yield return null; float ready = Time.realtimeSinceStartup - asked;
                     cam.SetView(FollowCamera.View.Chase); for (int f = 0; f < SettleFrames; f++) yield return null; yield return new WaitForEndOfFrame(); var there = ScreenCapture.CaptureScreenshotAsTexture(); File.WriteAllBytes(Path.Combine(_folder, "place_" + name.ToLowerInvariant() + ".png"), there.EncodeToPNG()); Destroy(there);
@@ -153,7 +153,7 @@ namespace Idukki.DevTools
                 }
             }
             // Every menu page too, so a build check shows the screens a player will use.
-            var menu = FindFirstObjectByType<UI.PauseMenu>();
+            var menu = FindAnyObjectByType<UI.PauseMenu>();
             if (menu)
                 foreach (UI.PauseMenu.Page page in new[] { UI.PauseMenu.Page.Pause, UI.PauseMenu.Page.Graphics, UI.PauseMenu.Page.Controls, UI.PauseMenu.Page.Sound, UI.PauseMenu.Page.ConfirmQuit, UI.PauseMenu.Page.Closed })
                 {

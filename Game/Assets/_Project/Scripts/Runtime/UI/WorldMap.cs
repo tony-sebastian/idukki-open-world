@@ -123,7 +123,7 @@ namespace Idukki.UI
             }
             // The houses first: their names are never left out, so the others give way to them.
             foreach (House h in House.All) Add("spot", h.Owned ? "home" : "sale", h.Name, h.transform.position, 0f);
-            var names = FindFirstObjectByType<MapNames>();
+            var names = FindAnyObjectByType<MapNames>();
             if (names) foreach (MapNames.Entry e in names.Entries) if (e.What == MapNames.Kind.Important) Add("important", "important", e.Name, new Vector3(e.At.x, 0f, e.At.y), e.Weight); else if (e.What != MapNames.Kind.Hidden) Add(e.What == MapNames.Kind.Place ? "place" : e.What == MapNames.Kind.Road ? "road" : e.What == MapNames.Kind.Water ? "water" : "note", e.What == MapNames.Kind.Place ? "place" : null, e.Name, new Vector3(e.At.x, 0f, e.At.y), e.Weight);
             PlayerSession player = PlayerSession.Instance; if (player) { VehicleController car = player.FirstVehicle; if (car && car.gameObject.activeSelf && player.Vehicle != car) Add("spot", "car", null, car.transform.position, 0f); }
             if (Goal != null) Add("spot", "goal", null, Goal.Value, 0f);

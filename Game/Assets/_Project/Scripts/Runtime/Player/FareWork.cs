@@ -112,7 +112,7 @@ namespace Idukki.Player
         bool FindDestination()
         {
             RoadGraph road = RoadGraph.Instance; Vector3 me = _vehicle.transform.position; var way = new List<Vector3>(); bool jeep = _vehicle.GetComponent<VehicleCabin>().PassengerSeat.z > -0.5f;
-            foreach (WorldPlace place in FindObjectsByType<WorldPlace>(FindObjectsSortMode.None).Where(p => Flat(p.transform.position - me) is > ShortestRide * 0.6f and < LongestRide).OrderBy(_ => _dice.Next()).Take(8))
+            foreach (WorldPlace place in FindObjectsByType<WorldPlace>().Where(p => Flat(p.transform.position - me) is > ShortestRide * 0.6f and < LongestRide).OrderBy(_ => _dice.Next()).Take(8))
             {
                 if (!Route.Find(road, me, place.transform.position, way)) continue; float metres = Route.Length(way); if (metres is < ShortestRide or > LongestRide) continue;
                 Destination = way[^1]; DestinationName = place.DisplayName; Fare = FareFor(metres, jeep); return true;

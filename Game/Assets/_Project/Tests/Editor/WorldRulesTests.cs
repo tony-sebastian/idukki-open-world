@@ -25,9 +25,9 @@ namespace Idukki.Tests
         {
             Assert.IsNotEmpty(EditorBuildSettings.scenes, "No scene in the build list: run Idukki > World > Import first.");
             EditorSceneManager.OpenScene(Idukki.Editor.World.WorldImporter.MainScene); Vector3 at;
-            if (Start) at = GameObject.Find("Road Start").transform.position; else { var there = Object.FindObjectsByType<WorldPlace>(FindObjectsSortMode.None).FirstOrDefault(w => w.DisplayName == _place); Assert.IsNotNull(there, _place + " is on the map"); at = there.transform.position; }
-            Idukki.Editor.World.WorldScenes.Around(at, 0f); if (Object.FindFirstObjectByType<WorldTile>() == null) { Assert.IsFalse(Start, "the start square was not imported"); Assert.Ignore(_place + " was not imported (only the squares round the start)"); }
-            _terrain = Object.FindObjectsByType<Terrain>(FindObjectsSortMode.None).First(t => t.name == "Terrain");
+            if (Start) at = GameObject.Find("Road Start").transform.position; else { var there = Object.FindObjectsByType<WorldPlace>().FirstOrDefault(w => w.DisplayName == _place); Assert.IsNotNull(there, _place + " is on the map"); at = there.transform.position; }
+            Idukki.Editor.World.WorldScenes.Around(at, 0f); if (Object.FindAnyObjectByType<WorldTile>() == null) { Assert.IsFalse(Start, "the start square was not imported"); Assert.Ignore(_place + " was not imported (only the squares round the start)"); }
+            _terrain = Object.FindObjectsByType<Terrain>().First(t => t.name == "Terrain");
         }
 
         // The strip along the square's edge is shared with a neighbour that is not open here; WholeWorldTests looks at it.
@@ -38,7 +38,7 @@ namespace Idukki.Tests
         {
             Vector3 middle = _terrain.transform.position + _terrain.terrainData.size * 0.5f;
             try { foreach (Vector3 p in points) { Idukki.Editor.World.WorldScenes.Around(p, 70f); Physics.SyncTransforms(); look(p); } }
-            finally { Idukki.Editor.World.WorldScenes.Around(middle, 0f); Resources.UnloadUnusedAssets(); Physics.SyncTransforms(); if (!_terrain) _terrain = Object.FindObjectsByType<Terrain>(FindObjectsSortMode.None).First(t => t.name == "Terrain"); }
+            finally { Idukki.Editor.World.WorldScenes.Around(middle, 0f); Resources.UnloadUnusedAssets(); Physics.SyncTransforms(); if (!_terrain) _terrain = Object.FindObjectsByType<Terrain>().First(t => t.name == "Terrain"); }
         }
         static bool OfARoad(Collider c) { for (Transform t = c.transform; t; t = t.parent) if (t.name == "Roads") return true; return false; }
         float GroundAt(Vector3 p) => _terrain.SampleHeight(p) + _terrain.transform.position.y;
@@ -172,7 +172,7 @@ namespace Idukki.Tests
         /// <summary>Every open shop has a counter one can stand at and a keeper, with a floor under both; no two doors side by side sell the same; neither a shop's steps nor what stands at a junction reaches onto the tar.</summary>
         [Test] public void ShopsAreFittedOutAndNothingOfThemStandsOnTheRoad()
         {
-            Physics.SyncTransforms(); var shops = Object.FindObjectsByType<Shop>(FindObjectsSortMode.None); if (shops.Length == 0) Assert.Ignore("no shops in this square"); Transform roads = GameObject.Find("Roads").transform; var wrong = new System.Collections.Generic.List<string>();
+            Physics.SyncTransforms(); var shops = Object.FindObjectsByType<Shop>(); if (shops.Length == 0) Assert.Ignore("no shops in this square"); Transform roads = GameObject.Find("Roads").transform; var wrong = new System.Collections.Generic.List<string>();
             foreach (Shop s in shops)
             {
                 foreach (Transform point in new[] { s.Stand, s.Keeper }) if (!Physics.Raycast(point.position + Vector3.up * 1.2f, Vector3.down, out RaycastHit floor, 1.6f) || Mathf.Abs(floor.point.y - point.position.y) > 0.12f) wrong.Add($"{s.Trade} at {s.transform.position}: no floor at its {point.name} but {(floor.collider ? $"{floor.collider.name} of {floor.collider.transform.root.name} {floor.point.y - point.position.y:0.00} m up" : "nothing")}");
@@ -189,13 +189,13 @@ namespace Idukki.Tests
 
         [Test] public void NobodyStandsOnARoof()
         {
-            foreach (var person in Object.FindObjectsByType<Idukki.People.Person>(FindObjectsInactive.Include, FindObjectsSortMode.None)) Assert.Less(person.transform.position.y - GroundAt(person.transform.position), 1.2f, person.name + " stands high above the ground");
+            foreach (var person in Object.FindObjectsByType<Idukki.People.Person>(FindObjectsInactive.Include)) Assert.Less(person.transform.position.y - GroundAt(person.transform.position), 1.2f, person.name + " stands high above the ground");
         }
 
         [Test] public void TheSceneHasBirdsToSeeAndToHear()
         {
-            var nature = Object.FindFirstObjectByType<Idukki.Audio.NatureSound>(); Assert.IsNotNull(nature, "nature sound"); Assert.IsNotNull(nature.Bank, "its recordings");
-            var sky = Object.FindFirstObjectByType<Idukki.Nature.BirdLife>(); Assert.IsNotNull(sky, "bird life"); Assert.GreaterOrEqual(sky.Kinds.Count, 5, "several kinds of bird in the sky");
+            var nature = Object.FindAnyObjectByType<Idukki.Audio.NatureSound>(); Assert.IsNotNull(nature, "nature sound"); Assert.IsNotNull(nature.Bank, "its recordings");
+            var sky = Object.FindAnyObjectByType<Idukki.Nature.BirdLife>(); Assert.IsNotNull(sky, "bird life"); Assert.GreaterOrEqual(sky.Kinds.Count, 5, "several kinds of bird in the sky");
             Assert.IsTrue(sky.Kinds.Any(k => k.Soars) && sky.Kinds.Any(k => !k.Soars), "birds that soar and birds that fly across");
             foreach (var kind in sky.Kinds)
             {
@@ -221,13 +221,13 @@ namespace Idukki.Tests
                 float ground = hits.Where(h => h.collider.transform.IsChildOf(roads)).Max(h => h.point.y);
                 Assert.That(auto.transform.position.y - ground, Is.InRange(0.3f, 0.75f), auto.name + ": set down just above the road, not in it or in the air");
             }
-            Transform jeep = Object.FindFirstObjectByType<Idukki.Player.PlayerSession>().Vehicle.transform;
+            Transform jeep = Object.FindAnyObjectByType<Idukki.Player.PlayerSession>().Vehicle.transform;
             foreach (VehicleController auto in autos) Assert.Greater(Vector3.Distance(auto.transform.position, jeep.position), 4f, auto.name + " is parked on top of the jeep");
         }
 
         [Test] public void TerrainsStayWithinTheGroundLayerLimit()
         {
-            foreach (Terrain t in Object.FindObjectsByType<Terrain>(FindObjectsSortMode.None))
+            foreach (Terrain t in Object.FindObjectsByType<Terrain>())
                 Assert.LessOrEqual(t.terrainData.terrainLayers.Length, ShaderStripping.MaxTerrainLayers, t.name);
         }
 
@@ -401,14 +401,14 @@ namespace Idukki.Tests
 
         [Test] public void TheSceneHasWhatTheGameNeeds()
         {
-            Assert.IsNotNull(Camera.main, "main camera"); Assert.IsNotNull(Object.FindFirstObjectByType<VehicleController>(), "vehicle");
-            Assert.IsNotNull(Object.FindFirstObjectByType<EnvironmentLighting>(), "sky light"); Assert.IsNotNull(RenderSettings.sun, "sun");
-            var hud = Object.FindFirstObjectByType<Idukki.UI.Hud>(); Assert.IsNotNull(hud, "HUD"); Assert.IsNotNull(hud.Map, "minimap picture");
-            Assert.IsNotNull(Object.FindFirstObjectByType<Idukki.UI.PauseMenu>(), "pause menu"); Assert.IsNotNull(Object.FindFirstObjectByType<Idukki.Player.PlayerHealth>(), "player health"); Assert.IsNotNull(Object.FindFirstObjectByType<Idukki.Player.PlayerSession>(), "player");
-            Assert.IsNotNull(Object.FindFirstObjectByType<Idukki.Audio.GameAudio>(), "game audio");
-            var voice = Object.FindFirstObjectByType<Idukki.Audio.VehicleAudio>(); Assert.IsNotNull(voice, "vehicle sound"); Assert.IsNotNull(voice.GetComponent<AudioSource>().outputAudioMixerGroup, "vehicle sound is routed to a mixer group");
-            foreach (var v in Object.FindObjectsByType<Idukki.Audio.VehicleAudio>(FindObjectsSortMode.None)) Assert.IsNotNull(v.Bank, v.transform.root.name + " has its recorded sounds");
-            foreach (var doc in Object.FindObjectsByType<UnityEngine.UIElements.UIDocument>(FindObjectsSortMode.None)) { Assert.IsNotNull(doc.panelSettings, doc.name + " panel"); Assert.IsNotNull(doc.visualTreeAsset, doc.name + " layout"); }
+            Assert.IsNotNull(Camera.main, "main camera"); Assert.IsNotNull(Object.FindAnyObjectByType<VehicleController>(), "vehicle");
+            Assert.IsNotNull(Object.FindAnyObjectByType<EnvironmentLighting>(), "sky light"); Assert.IsNotNull(RenderSettings.sun, "sun");
+            var hud = Object.FindAnyObjectByType<Idukki.UI.Hud>(); Assert.IsNotNull(hud, "HUD"); Assert.IsNotNull(hud.Map, "minimap picture");
+            Assert.IsNotNull(Object.FindAnyObjectByType<Idukki.UI.PauseMenu>(), "pause menu"); Assert.IsNotNull(Object.FindAnyObjectByType<Idukki.Player.PlayerHealth>(), "player health"); Assert.IsNotNull(Object.FindAnyObjectByType<Idukki.Player.PlayerSession>(), "player");
+            Assert.IsNotNull(Object.FindAnyObjectByType<Idukki.Audio.GameAudio>(), "game audio");
+            var voice = Object.FindAnyObjectByType<Idukki.Audio.VehicleAudio>(); Assert.IsNotNull(voice, "vehicle sound"); Assert.IsNotNull(voice.GetComponent<AudioSource>().outputAudioMixerGroup, "vehicle sound is routed to a mixer group");
+            foreach (var v in Object.FindObjectsByType<Idukki.Audio.VehicleAudio>()) Assert.IsNotNull(v.Bank, v.transform.root.name + " has its recorded sounds");
+            foreach (var doc in Object.FindObjectsByType<UnityEngine.UIElements.UIDocument>()) { Assert.IsNotNull(doc.panelSettings, doc.name + " panel"); Assert.IsNotNull(doc.visualTreeAsset, doc.name + " layout"); }
         }
     }
 }

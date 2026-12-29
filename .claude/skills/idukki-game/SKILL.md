@@ -120,7 +120,7 @@ GitHub builds Windows on every push to `main` (`.github/workflows/build.yml`, se
 no licence file; details in `docs/BUILD.md`). Check a run: `gh api "repos/tony-sebastian/idukki-open-world/actions/runs?per_page=3"`.
 Only one Unity or game process at a time, ever. The project can be open in one Unity only (if one is killed, delete
 `Game/Temp/UnityLockfile`), and the workspace's memory holds one: a second Unity, or the Linux player beside a Unity, is
-killed by the system (exit code 137) and its results are lost. Wait for `pgrep -x "Unity|IdukkiOpenWorld.*"`
+killed by the system (exit code 137) and its results are lost. Wait for `pgrep -x "Unity|Unity Main Thre|IdukkiOpenWorld.*"`
 to be empty before starting the next; `Tools/dev/check.sh` does this itself.
 Start long Unity runs detached (`setsid nohup ... &`) and poll for the result, so a tool timeout does not kill them. When
 polling for a marker in a report file, make sure the old report is gone first, or the loop ends at once on the old one.

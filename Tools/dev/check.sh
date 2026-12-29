@@ -15,9 +15,11 @@ cd "$(git -C "$(dirname "$0")" rev-parse --show-toplevel)" || exit 2
 U=${UNITY:-/opt/unity/Editor/Unity}; OUT=${OUT:-/tmp/idukki-check}; mkdir -p "${OUT:?}"; S="${OUT:?}/summary.txt"
 rm -f "${OUT:?}/summary.txt" "${OUT:?}/edit.xml" "${OUT:?}/play.xml"
 export LIBGL_ALWAYS_SOFTWARE=1
+# Unity needs more than the 8 GB of the cloud workspace, and its swap file switches itself off when the workspace restarts.
+[ -e /swapfile ] && ! swapon --show | grep -q /swapfile && { swapon /swapfile || echo "swap is off: Unity may be killed for memory" >&2; }
 import=1; importer=Idukki.Editor.World.WorldImporter.ImportNear; kinds="edit play"; filter=""
 for arg in "$@"; do case "$arg" in noimport) import=0;; whole) importer=Idukki.Editor.World.WorldImporter.ImportIfChanged;; edit) kinds="edit";; play) kinds="play";; *) filter="$arg";; esac; done
-while pgrep -x "Unity|IdukkiOpenWorld.*" >/dev/null; do sleep 5; done
+while pgrep -x "Unity|Unity Main Thre|IdukkiOpenWorld.*" >/dev/null; do sleep 5; done
 unity() { timeout "$1" xvfb-run -a -s "-screen 0 1280x720x24" "$U" -batchmode -force-glcore -projectPath Game "${@:2}" >/dev/null 2>&1; }
 if [ $import = 1 ]; then
   unity ${IMPORT_LIMIT:-7200} -executeMethod "$importer" -logFile "$OUT/import.log"

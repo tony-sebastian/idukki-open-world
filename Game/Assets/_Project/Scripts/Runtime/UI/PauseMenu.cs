@@ -243,7 +243,7 @@ namespace Idukki.UI
         {
             Camera cam = Camera.main; if (!cam) return "";
             string best = ""; float bestDistance = float.MaxValue;
-            foreach (World.WorldPlace place in FindObjectsByType<World.WorldPlace>(FindObjectsSortMode.None))
+            foreach (World.WorldPlace place in FindObjectsByType<World.WorldPlace>())
             {
                 float d = (place.transform.position - cam.transform.position).sqrMagnitude; if (d < bestDistance) { bestDistance = d; best = place.DisplayName; }
             }

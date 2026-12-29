@@ -26,7 +26,7 @@ namespace Idukki.Editor.UI
         [InitializeOnLoadMethod] static void SwitchOnShaping() { System.Reflection.PropertyInfo on = Settings?.GetProperty("enableAdvancedText", Any); if (on != null && !(bool)on.GetValue(null)) on.SetValue(null, true); }
         const System.Reflection.BindingFlags Any = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
         static System.Type Settings => Named("UnityEditor.UIElements.UIToolkitProjectSettings");
-        static System.Type Named(string name) { foreach (System.Reflection.Assembly a in System.AppDomain.CurrentDomain.GetAssemblies()) if (a.GetType(name) is { } t) return t; return null; }
+        static System.Type Named(string name) { foreach (System.Reflection.Assembly a in UnityEngine.Assemblies.CurrentAssemblies.GetLoadedAssemblies()) if (a.GetType(name) is { } t) return t; return null; }
 
         /// <summary>
         /// Malayalam letters join and stack, which only Unity's advanced text generator does, and that needs its language data on the Panel Settings. The Editor puts it there when "Advanced Text" is on in

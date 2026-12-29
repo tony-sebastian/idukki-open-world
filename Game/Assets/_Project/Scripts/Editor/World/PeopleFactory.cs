@@ -140,11 +140,11 @@ namespace Idukki.Editor.World
                 }
             List<GameObject> menOf = keepersOf.Where(p => p.name.Contains("Man_") && !p.name.Contains("Woman_")).ToList();
             // Somebody in every open shop, behind the counter or beside the barber's chair.
-            int keepers = 0; foreach (Idukki.World.Shop shop in Object.FindObjectsByType<Idukki.World.Shop>(FindObjectsSortMode.None).OrderBy(x => x.transform.position.x).ThenBy(x => x.transform.position.z))
+            int keepers = 0; foreach (Idukki.World.Shop shop in Object.FindObjectsByType<Idukki.World.Shop>().OrderBy(x => x.transform.position.x).ThenBy(x => x.transform.position.z))
             { if (shop.gameObject.scene != root.gameObject.scene) continue; Place($"Shopkeeper {++keepers} ({shop.Trade})", Person.Role.Shopkeeper, shop.Trade is "Barber shop" or "Fish stall" or "Auto works" or "Cycle works" ? menOf : keepersOf, shop.Keeper.position, shop.Keeper.eulerAngles.y, false, Vector3.zero, 38f); }
             // Some of the benches are taken: tea shops and the reading room by men mostly, the bus shelter by anybody. Who sits talks, if there is somebody beside him.
             int sitting = 0; Idukki.World.Seat before = null; Person beforeHim = null; List<GameObject> old = abroad.Concat(atHome).Where(p => p.name.Contains("Man_") && !p.name.Contains("Woman_")).ToList(), any = abroad.Where(p => !p.name.Contains("Boy_") && !p.name.Contains("Girl_")).ToList();
-            foreach (Idukki.World.Seat seat in Object.FindObjectsByType<Idukki.World.Seat>(FindObjectsSortMode.None).OrderBy(x => x.transform.position.x).ThenBy(x => x.transform.position.z))
+            foreach (Idukki.World.Seat seat in Object.FindObjectsByType<Idukki.World.Seat>().OrderBy(x => x.transform.position.x).ThenBy(x => x.transform.position.z))
             {
                 if (seat.gameObject.scene != root.gameObject.scene || sitting >= 16) continue; int dice = Mathf.Abs(Mathf.RoundToInt(seat.transform.position.x * 13f) * 31 + Mathf.RoundToInt(seat.transform.position.z * 13f) * 17); if (dice % 100 >= 48) continue;
                 Transform s = seat.transform; string by = s.parent.name; Place($"Sitting {++sitting}", Person.Role.Bystander, by.Contains("Shed") ? any : old, s.position, s.eulerAngles.y, false, Vector3.zero, 70f); Transform him = root.GetChild(root.childCount - 1); him.position = s.position + Vector3.down * (SitsAt * him.localScale.y) + s.forward * SitsForward; Person who = him.GetComponent<Person>();

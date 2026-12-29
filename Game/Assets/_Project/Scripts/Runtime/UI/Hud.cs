@@ -47,7 +47,7 @@ namespace Idukki.UI
             if (WorldStreamer.Instance) MapProjection.Corner = WorldStreamer.Instance.Corner;
             // The map is laid out at one pixel per metre and scaled by the zoom element, so nothing is laid out again while driving.
             _image.style.width = _worldSize.x; _image.style.height = _worldSize.y; if (_map) _image.style.backgroundImage = new StyleBackground(_map);
-            _places = FindObjectsByType<WorldPlace>(FindObjectsSortMode.None);
+            _places = FindObjectsByType<WorldPlace>();
             foreach (WorldPlace place in _places)
             {
                 Vector2 at = MapProjection.ToMap(place.transform.position, _worldSize); var dot = new VisualElement { pickingMode = PickingMode.Ignore };

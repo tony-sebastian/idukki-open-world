@@ -25,7 +25,7 @@ namespace Idukki.Audio
 
         void Awake()
         {
-            _source = GetComponent<AudioSource>(); int rate = AudioSettings.outputSampleRate; uint seed = (uint)Mathf.Abs(GetInstanceID()) + 1u;
+            _source = GetComponent<AudioSource>(); int rate = AudioSettings.outputSampleRate; uint seed = (uint)Mathf.Abs(GetEntityId().GetHashCode()) + 1u;
             _voice = _bank ? new VehicleSoundSampler(rate, _bank.Load(), seed) : new VehicleSoundSynth(rate, _cylinders, seed);
             _voice.EngineOn = false; _silent = true; if (_vehicle) _cabin = _vehicle.GetComponent<VehicleCabin>();
             // The source plays a clip of constant 1. Unity scales that by distance and pans it; OnAudioFilterRead multiplies our sound into it.

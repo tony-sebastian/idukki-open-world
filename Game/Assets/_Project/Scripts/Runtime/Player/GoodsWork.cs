@@ -81,7 +81,7 @@ namespace Idukki.Player
         bool Find()
         {
             RoadGraph road = RoadGraph.Instance; if (!road) return false; Vector3 me = _player.Vehicle.transform.position; var way = new List<Vector3>(); bool small = _player.Vehicle.GetComponent<VehicleCabin>().PassengerSeat.z < -0.5f;
-            foreach (WorldPlace place in FindObjectsByType<WorldPlace>(FindObjectsSortMode.None).Where(p => p.Kind is "town" or "village" && Vector3.Distance(p.transform.position, me) is > Nearest * 0.6f and < Furthest).OrderBy(_ => _dice.Next()).Take(6))
+            foreach (WorldPlace place in FindObjectsByType<WorldPlace>().Where(p => p.Kind is "town" or "village" && Vector3.Distance(p.transform.position, me) is > Nearest * 0.6f and < Furthest).OrderBy(_ => _dice.Next()).Take(6))
             {
                 if (!Route.Find(road, me, place.transform.position, way)) continue; float metres = Route.Length(way); if (metres is < Nearest or > Furthest * 1.4f) continue; Destination = way[^1]; DestinationName = place.DisplayName; Pay = PayFor(metres, small); return true;
             }

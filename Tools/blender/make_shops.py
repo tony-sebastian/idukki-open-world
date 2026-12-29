@@ -2,7 +2,8 @@
 
 Run:  blender -b -P Tools/blender/make_shops.py -- <folder of fetch_shop_models.py, with fields.json of make_shop_atlas.py> <output folder> [room ...]
 Blender axes: +Y is the front (the road), +Z up. The origin is on the floor in the middle of the open front; a room reaches from x = -1.45 to 1.45 and back to y = -3.5, and what stands
-outside under the awning reaches to y = 1.2. Files: SM_Shop_<Room>.fbx with the mesh SM_Shop_<Room> (materials Things and Glass) and SM_Shop_<Room>_Solid, the few boxes one bumps into.
+outside under the awning reaches to y = 1.2. Files: SM_Shop_<Room>.fbx with the mesh SM_Shop_<Room> (materials Things and Glass) and SM_Shop_<Room>_Solid, the few boxes one bumps into
+(left out where there are none: Unity warns of an empty mesh).
 Everything uses the one picture sheet T_Shop_Things, so a room is one draw call, two with its glass. Scanned models are thinned to what is needed at two metres.
 """
 import bpy, json, math, os, random, sys
@@ -62,7 +63,7 @@ class Room:
         bpy.context.view_layer.objects.active = o; o.select_set(True); bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT"); bpy.ops.mesh.remove_doubles(threshold=.0004); bpy.ops.object.mode_set(mode="OBJECT"); bpy.ops.object.shade_smooth_by_angle(angle=math.radians(38))
         v, f = [], []
         for x0, x1, y0, y1, z0, z1 in self.solid: i = len(v); v += [(x, y, z) for z in (z0, z1) for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))]; f += [tuple(i + k for k in q) for q in ((3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7))]
-        s = bpy.data.meshes.new(me.name + "_Solid"); s.from_pydata(v, [], f); q = bpy.data.objects.new(s.name, s); bpy.context.collection.objects.link(q); q.select_set(True)
+        if v: s = bpy.data.meshes.new(me.name + "_Solid"); s.from_pydata(v, [], f); q = bpy.data.objects.new(s.name, s); bpy.context.collection.objects.link(q); q.select_set(True)
         bpy.ops.export_scene.fbx(filepath=f"{OUT}/{me.name}.fbx", use_selection=True, object_types={"MESH"}, apply_scale_options="FBX_SCALE_UNITS", mesh_smooth_type="FACE", use_tspace=False, bake_anim=False, axis_forward="-Z", axis_up="Y", bake_space_transform=True)
         print("ROOM", self.name, sum(len(p.vertices) - 2 for p in me.polygons), "triangles", len(me.vertices), "points", flush=True); bpy.ops.object.select_all(action="DESELECT"); o.hide_render = True; return o
 

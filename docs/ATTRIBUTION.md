@@ -16,7 +16,7 @@ Referenced as git submodules under `.claude/skills/idukki-game/external/`; none 
   Besty0728/Unity-Skills: MIT. gamedev-skills/awesome-gamedev-agent-skills: Apache 2.0.
 
 ## Engine and packages
-- Unity 6.3 LTS, Universal Render Pipeline, Input System, Cinemachine (Unity Technologies, Unity terms).
+- Unity 6.7 LTS, Universal Render Pipeline, Input System (Unity Technologies, Unity terms).
 
 ## Art and audio
 The jeep's engine and a few of the auto's sounds were generated with an AI model; everything else that is heard is a recording (rows below). Every asset gets a row here before it is committed.
@@ -42,7 +42,8 @@ All Poly Haven and ambientCG assets are CC0 (public domain); attribution is give
 | Motion capture clips 39_04 (walk), 16_36 (jog), 09_09 (run), 14_30 (seated), 13_24 (sweeping) | `Game/Assets/_Project/Art/Characters/Human_A/Animations/ANIM_Human_*.fbx` | Carnegie Mellon University Graphics Lab; BVH conversion by B. Hahne | "free for use in research and commercial projects worldwide" | http://mocap.cs.cmu.edu, https://github.com/una-dinosauria/cmu-mocap | cut to loops, resampled, scaled by `Tools/blender/make_human_anims.py` |
 | Standing: 100STYLE dataset, `Neutral_ID` | `Game/Assets/_Project/Art/Characters/Human_A/Animations/ANIM_Human_Idle.fbx` | Ian Mason, Sebastian Starke, Taku Komura | CC BY 4.0 | https://zenodo.org/records/8127870 | cut, carried over to our character |
 | Flying bird model | `Game/Assets/_Project/Art/Birds/` | this project | project licence | built by `Tools/blender/make_bird.py` | original work |
-| Trees, palm, cardamom, jeep and auto rickshaw models | `Game/Assets/_Project/Art/Vegetation/Models/`, `Art/Vehicles/Jeep/`, `Art/Vehicles/Auto/` | this project | project licence | built by `Tools/blender/make_trees.py`, `make_jeep.py`, `make_auto.py` | original work, modelled from published dimensions; no maker's badge or name is shown |
+| Trees, palm, cardamom and auto rickshaw models | `Game/Assets/_Project/Art/Vegetation/Models/`, `Art/Vehicles/Auto/` | this project | project licence | built by `Tools/blender/make_trees.py`, `make_auto.py` | original work, modelled from published dimensions; no maker's badge or name is shown |
+| The jeep: "Mahindra Major 3D Model" | `Game/Assets/_Project/Art/Vehicles/Jeep/` | Aakash Damare (Aakash2--2; Instagram aakash.damare, YouTube "Aakash 3D") | CGTrader Royalty Free License (no AI training); his note in the file: "Copyright Free Model", credit by choice. In a game: yes. The .blend itself is not to be handed on | https://www.cgtrader.com/free-3d-models/car/suv/mahindra-major-3d-model (designer: https://www.cgtrader.com/designers/aakash2--2) | parts chosen, thinned from 281,000 to 36,000 triangles, brought to real size, pedals put in order, materials renamed (`Tools/blender/convert_major.py`); no badges |
 | Canopy, water-ripple and sky-data files | `Game/Assets/_Project/Art/Environment/` | this project | project licence | built by `Tools/assets/make_environment_data.py` | original work, sky data derived from the CC0 sky above |
 | Jeep sounds (all but the tyres), auto rattle and horn | `Game/Assets/_Project/Audio/Vehicles/` | this project, generated with MOSS-SoundEffect v2.0 (OpenMOSS) | model and code Apache 2.0 | https://github.com/OpenMOSS/MOSS-TTS | AI-generated from `Tools/audio/*_prompts.json`, cut and looped by `Tools/audio/make_vehicle_sounds.py` |
 | Auto idle, high revs, overrun, start, switch-off, gear lever: "Auto Rickshaw" 261055, 261050, 261061 | `Game/Assets/_Project/Audio/Vehicles/Auto/` | kalhan (freesound.org) | CC BY 4.0 | https://freesound.org/people/kalhan/packs/16017/ | cut, looped, level evened |

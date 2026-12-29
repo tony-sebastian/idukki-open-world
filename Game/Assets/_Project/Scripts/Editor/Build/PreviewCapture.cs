@@ -15,6 +15,9 @@ namespace Idukki.Editor.Build
 
         static int _framesToWait; static bool _approve;
 
+        /// <summary>Things of one kind in an order that is the same every time: Unity gives them in any order.</summary>
+        static IEnumerable<T> InOrder<T>(T[] found) where T : Component { System.Array.Sort(found, (a, b) => { Vector3 p = a.transform.position, q = b.transform.position; int c = string.CompareOrdinal(a.name, b.name); if (c == 0) c = p.x.CompareTo(q.x); return c != 0 ? c : p.z.CompareTo(q.z); }); return found; }
+
         /// <summary>Opens the build scene, lets the editor run a few frames so lighting settings take effect, then captures.</summary>
         [MenuItem("Idukki/Build/Capture Previews")]
         public static void Capture()
@@ -60,17 +63,17 @@ namespace Idukki.Editor.Build
         /// </summary>
         public static List<(string name, Texture2D picture)> RenderStandardViews(int width, int height, string[] only = null)
         {
-            var cam = Camera.main; Transform car = Object.FindFirstObjectByType<Idukki.Player.PlayerSession>().Vehicle.transform; var result = new List<(string, Texture2D)>();
+            var cam = Camera.main; Transform car = Object.FindAnyObjectByType<Idukki.Player.PlayerSession>().Vehicle.transform; var result = new List<(string, Texture2D)>();
             GameObject road = GameObject.Find(Idukki.Editor.World.ScenePopulator.RoadStart); if (road) car.SetPositionAndRotation(road.transform.position, road.transform.rotation);
             foreach (var behaviour in cam.GetComponents<MonoBehaviour>()) if (behaviour.GetType().Namespace != null && behaviour.GetType().Namespace.StartsWith("Idukki")) behaviour.enabled = false;
             if (Physics.Raycast(car.position + Vector3.up * 30f, Vector3.down, out RaycastHit hit, 200f)) car.position = hit.point + Vector3.up * 0.58f;       // rest on the road as it will after the physics settles
-            var body = Object.FindFirstObjectByType<Idukki.Player.PlayerBody>(); if (body) { var pose = body.GetComponent<Animator>(); pose.cullingMode = AnimatorCullingMode.AlwaysAnimate; pose.Rebind(); pose.SetBool("Driving", true); pose.Play("Drive", 0, 0.3f); pose.Update(0f); pose.Update(0.05f); } if (body) body.transform.SetPositionAndRotation(car.TransformPoint(car.GetComponent<VehicleCabin>().BodySeat), car.rotation);       // the driver goes with it
+            var body = Object.FindAnyObjectByType<Idukki.Player.PlayerBody>(); if (body) { var pose = body.GetComponent<Animator>(); pose.cullingMode = AnimatorCullingMode.AlwaysAnimate; pose.Rebind(); pose.SetBool("Driving", true); pose.Play("Drive", 0, 0.3f); pose.Update(0f); pose.Update(0.05f); } if (body) body.transform.SetPositionAndRotation(car.TransformPoint(car.GetComponent<VehicleCabin>().BodySeat), car.rotation);       // the driver goes with it
             RenderTexture Target() => new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
             var warm = Target(); cam.targetTexture = warm; cam.Render(); cam.Render(); cam.targetTexture = null;   // the first frames after load are drawn before textures and terrain data have streamed in
             foreach (var s in Shots)
             {
                 if (only != null && System.Array.IndexOf(only, s.name) < 0) continue;
-                var home = s.name.StartsWith("home") ? System.Array.Find(Object.FindObjectsByType<House>(FindObjectsSortMode.None), h => h.Price == 0) : null; Transform about = home ? home.transform : car;
+                var home = s.name.StartsWith("home") ? System.Array.Find(Object.FindObjectsByType<House>(), h => h.Price == 0) : null; Transform about = home ? home.transform : car;
                 Vector3 p = about.position + about.rotation * s.off; float ground = Ground.Height(p, p.y - 2f) + 1.2f; if (s.off.magnitude > 20f && p.y < ground) p.y = ground;
                 cam.transform.position = p; cam.transform.LookAt(about.position + about.rotation * s.look); cam.fieldOfView = s.fov; cam.nearClipPlane = s.name == "driver" ? 0.08f : 0.3f;
                 if (body) foreach (Renderer part in body.GetComponentsInChildren<Renderer>()) part.enabled = s.name != "driver";        // through his own eyes his head is not there; a pose cannot be changed between two pictures of one frame
@@ -111,10 +114,10 @@ namespace Idukki.Editor.Build
 
         static void Rivers(System.Action<Vector3, Quaternion, float, string> draw)
         {
-            int n = 0; foreach (MeshCollider bridge in Object.FindObjectsByType<MeshCollider>(FindObjectsSortMode.InstanceID))
+            int n = 0; foreach (MeshCollider bridge in InOrder(Object.FindObjectsByType<MeshCollider>()))
             {
                 if (!bridge.name.StartsWith("Bridge ") || n >= 4) continue; Vector3 mid = bridge.bounds.center, on = mid, along = Vector3.forward; float best = 1e9f;
-                foreach (WaterMap m in Object.FindObjectsByType<WaterMap>(FindObjectsSortMode.None)) { if (m.name != "Water") continue; Vector4[] p = m.Points; for (int i = 1; i < p.Length; i++) { float d = (p[i].x - mid.x) * (p[i].x - mid.x) + (p[i].z - mid.z) * (p[i].z - mid.z); Vector3 step = new Vector3(p[i].x - p[i - 1].x, 0f, p[i].z - p[i - 1].z); if (d < best && step.magnitude < 5f) { best = d; on = new Vector3(p[i].x, p[i].y, p[i].z); along = step.normalized; } } }
+                foreach (WaterMap m in Object.FindObjectsByType<WaterMap>()) { if (m.name != "Water") continue; Vector4[] p = m.Points; for (int i = 1; i < p.Length; i++) { float d = (p[i].x - mid.x) * (p[i].x - mid.x) + (p[i].z - mid.z) * (p[i].z - mid.z); Vector3 step = new Vector3(p[i].x - p[i - 1].x, 0f, p[i].z - p[i - 1].z); if (d < best && step.magnitude < 5f) { best = d; on = new Vector3(p[i].x, p[i].y, p[i].z); along = step.normalized; } } }
                 if (best > 900f) continue; n++; Vector3 side = Vector3.Cross(Vector3.up, along); Quaternion look = Quaternion.LookRotation(along); string at = $"river{n}_"; Debug.Log($"IDUKKI_RIVER {n} {bridge.name} at {on:0.0}");
                 draw(on - along * 34f + Vector3.up * 3.2f + side * 5f, Quaternion.LookRotation(along * 34f - side * 5f - Vector3.up * 2f), 62f, at + "bank"); draw(on - along * 45f + Vector3.up * 26f, look * Quaternion.Euler(27f, 0f, 0f), 60f, at + "air");
                 draw(on - along * 9f + Vector3.up * 0.35f, look * Quaternion.Euler(-4f, 0f, 0f), 70f, at + "under"); Vector3 deep = on - along * 14f; if (Surface(deep, out float top)) deep.y = top; deep -= Vector3.up * 1.4f; draw(deep, look * Quaternion.Euler(-48f, 0f, 0f), 75f, at + "below_up"); draw(deep, look * Quaternion.Euler(4f, 0f, 0f), 75f, at + "below_level"); draw(deep + Vector3.up * 1.41f, look, 70f, at + "half");
@@ -122,7 +125,7 @@ namespace Idukki.Editor.Build
         }
 
         // Outside play nothing keeps a list of the water, so the pictures look for it themselves.
-        static bool Surface(Vector3 at, out float top) { foreach (WaterMap m in Object.FindObjectsByType<WaterMap>(FindObjectsSortMode.None)) if (m.Points.Length > 0 && m.SurfaceAt(at, out top)) return true; top = 0f; return false; }
+        static bool Surface(Vector3 at, out float top) { foreach (WaterMap m in Object.FindObjectsByType<WaterMap>()) if (m.Points.Length > 0 && m.SurfaceAt(at, out top)) return true; top = 0f; return false; }
 
         static void SeeWater(Camera cam, Vector3 eye) { var view = cam.GetComponent<Idukki.Rendering.UnderwaterView>(); if (view) view.Look(Surface(eye, out float top) ? top : float.NegativeInfinity); }
 
@@ -147,23 +150,23 @@ namespace Idukki.Editor.Build
                         float[] q = System.Array.ConvertAll(name.Substring(1).Split(';'), t => float.Parse(t, System.Globalization.CultureInfo.InvariantCulture)); var a = new Vector3(q[0], 0f, q[1]); var b = new Vector3(q[2], 0f, q[3]); Idukki.Editor.World.WorldScenes.Around(a, 300f); Physics.SyncTransforms(); var line = new System.Text.StringBuilder("IDUKKI_LINE");
                         for (float d = 0f; d <= Vector3.Distance(a, b); d += 2f) { Vector3 p = Vector3.MoveTowards(a, b, d); line.Append($" {d:0}:{Ground.Height(p, 0f):0.0}"); if (Surface(p, out float w)) line.Append($"~{w:0.0}"); } Debug.Log(line); continue;
                     }
-                    if (name == "Track") { int k = 0; TrailSurface[] all = Object.FindObjectsByType<TrailSurface>(FindObjectsSortMode.None); System.Array.Sort(all, (u, w) => int.Parse(u.name.Substring(6)).CompareTo(int.Parse(w.name.Substring(6)))); foreach (TrailSurface t in all) { Vector3 from = t.Point(2), to = t.Point(Mathf.Min(t.Count - 1, 30)); Draw(from + Vector3.up * 2.1f, Quaternion.LookRotation(to + Vector3.up * 0.2f - from - Vector3.up * 2.1f), 62f, $"track_{++k:00}"); } continue; }
+                    if (name == "Track") { int k = 0; TrailSurface[] all = Object.FindObjectsByType<TrailSurface>(); System.Array.Sort(all, (u, w) => int.Parse(u.name.Substring(6)).CompareTo(int.Parse(w.name.Substring(6)))); foreach (TrailSurface t in all) { Vector3 from = t.Point(2), to = t.Point(Mathf.Min(t.Count - 1, 30)); Draw(from + Vector3.up * 2.1f, Quaternion.LookRotation(to + Vector3.up * 0.2f - from - Vector3.up * 2.1f), 62f, $"track_{++k:00}"); } continue; }
                     if (name == "Rivers") { Rivers(Draw); continue; }         // every river bridge that is loaded: from the bank, from over it, from in the water under it, and from below the surface
                     if (name[0] == '=')         // =Name;how many: the first so many things of that name beside a road, each seen along its length from the road
                     {
-                        string[] q = name.Substring(1).Split(';'); int k = 0; foreach (MeshFilter thing in Object.FindObjectsByType<MeshFilter>(FindObjectsSortMode.InstanceID))
+                        string[] q = name.Substring(1).Split(';'); int k = 0; foreach (MeshFilter thing in InOrder(Object.FindObjectsByType<MeshFilter>()))
                         {
                             if (thing.name != q[0] || !thing.sharedMesh || k >= int.Parse(q[1])) continue; Vector3[] v = thing.sharedMesh.vertices; Vector3 first = thing.transform.TransformPoint(v[0]), mid = thing.transform.TransformPoint(v[v.Length / 2]), road = mid; float least = 1e9f; if ((first - mid).magnitude < 9f) continue; k++;
-                            foreach (RoadSamples r in Object.FindObjectsByType<RoadSamples>(FindObjectsSortMode.None)) foreach (Vector3 p in r.Points) { float d = (p - first).sqrMagnitude; if (d < least) { least = d; road = p; } } Vector3 eye = road + (first - mid).normalized * 3f + Vector3.up * 1.9f; Draw(eye, Quaternion.LookRotation(mid + Vector3.up * 0.4f - eye), 58f, q[0].Replace(" ", "") + k);
+                            foreach (RoadSamples r in Object.FindObjectsByType<RoadSamples>()) foreach (Vector3 p in r.Points) { float d = (p - first).sqrMagnitude; if (d < least) { least = d; road = p; } } Vector3 eye = road + (first - mid).normalized * 3f + Vector3.up * 1.9f; Draw(eye, Quaternion.LookRotation(mid + Vector3.up * 0.4f - eye), 58f, q[0].Replace(" ", "") + k);
                         }
                         continue;
                     }
                     if (name[0] == '$')         // $x;z;how many: the open shops nearest to a point, each from the road, and down the street past the first of them
                     {
                         float[] q = System.Array.ConvertAll(name.Substring(1).Split(';'), t => float.Parse(t, System.Globalization.CultureInfo.InvariantCulture)); var middle = new Vector3(q[0], 0f, q[1]); Idukki.Editor.World.WorldScenes.Around(middle, 300f); Physics.SyncTransforms();
-                        Shop[] shops = Object.FindObjectsByType<Shop>(FindObjectsSortMode.None); System.Array.Sort(shops, (u, w) => new Vector2(u.transform.position.x - middle.x, u.transform.position.z - middle.z).sqrMagnitude.CompareTo(new Vector2(w.transform.position.x - middle.x, w.transform.position.z - middle.z).sqrMagnitude));
+                        Shop[] shops = Object.FindObjectsByType<Shop>(); System.Array.Sort(shops, (u, w) => new Vector2(u.transform.position.x - middle.x, u.transform.position.z - middle.z).sqrMagnitude.CompareTo(new Vector2(w.transform.position.x - middle.x, w.transform.position.z - middle.z).sqrMagnitude));
                         for (int i = 0; i < Mathf.Min(shops.Length, (int)q[2]); i++) { Transform t = shops[i].transform; Debug.Log($"IDUKKI_PREVIEW shop {i} {shops[i].Trade} {t.position}"); Draw(t.TransformPoint(new Vector3(0.6f, 1.55f, 5.2f)), t.rotation * Quaternion.Euler(4f, 187f, 0f), 58f, $"shop_{i}"); if (i % 4 == 0) Draw(t.TransformPoint(new Vector3(-9f, 1.9f, 5.5f)), t.rotation * Quaternion.Euler(2f, 118f, 0f), 62f, $"street_{i}"); }
-                        var faces = new List<LODGroup>(System.Array.FindAll(Object.FindObjectsByType<LODGroup>(FindObjectsSortMode.None), g => g.name.StartsWith("Landmark"))); faces.Sort((u, w) => (u.transform.position - middle).sqrMagnitude.CompareTo((w.transform.position - middle).sqrMagnitude));
+                        var faces = new List<LODGroup>(System.Array.FindAll(Object.FindObjectsByType<LODGroup>(), g => g.name.StartsWith("Landmark"))); faces.Sort((u, w) => (u.transform.position - middle).sqrMagnitude.CompareTo((w.transform.position - middle).sqrMagnitude));
                         for (int i = 0; i < Mathf.Min(faces.Count, 6); i++) { Transform t = faces[i].transform; Debug.Log($"IDUKKI_PREVIEW landmark {i} {t.name} {t.position}"); Draw(t.TransformPoint(new Vector3(5.5f, 2.3f, 8.5f)), t.rotation * Quaternion.Euler(3f, 212f, 0f), 62f, $"landmark_{i}"); }
                         continue;
                     }
@@ -172,9 +175,9 @@ namespace Idukki.Editor.Build
                         bool wet = name.EndsWith(";w"); float[] n = System.Array.ConvertAll((wet ? name.Substring(1, name.Length - 3) : name.Substring(1)).Split(';'), t => float.Parse(t, System.Globalization.CultureInfo.InvariantCulture)); var spot = new Vector3(n[0], 0f, n[2]); Idukki.Editor.World.WorldScenes.Around(spot, 500f); Physics.SyncTransforms(); spot.y = (wet && Surface(spot, out float top) ? top : Ground.Height(spot, 0f)) + n[1];
                         Draw(spot, Quaternion.Euler(n[4], n[3], 0f), n[5], $"view_{n[0]:0}_{n[2]:0}{(wet ? "_w" + n[1].ToString("0.0") : "")}"); continue;
                     }
-                    WorldPlace place = System.Array.Find(Object.FindObjectsByType<WorldPlace>(FindObjectsSortMode.None), w => w.DisplayName.StartsWith(name)); if (!place) { Debug.LogWarning("IDUKKI_WARN no place " + name); continue; }
+                    WorldPlace place = System.Array.Find(Object.FindObjectsByType<WorldPlace>(), w => w.DisplayName.StartsWith(name)); if (!place) { Debug.LogWarning("IDUKKI_WARN no place " + name); continue; }
                     Vector3 at = place.transform.position; Idukki.Editor.World.WorldScenes.Around(at, 600f); Physics.SyncTransforms(); Vector3 best = at, next = at + Vector3.forward; float near = float.MaxValue;
-                    foreach (RoadSamples roads in Object.FindObjectsByType<RoadSamples>(FindObjectsSortMode.None)) { Vector3[] p = roads.Points; for (int i = 0; i + 6 < p.Length; i++) { float d = new Vector2(p[i].x - at.x, p[i].z - at.z).sqrMagnitude; if (d < near && (p[i + 6] - p[i]).magnitude < 16f) { near = d; best = p[i]; next = p[i + 6]; } } }
+                    foreach (RoadSamples roads in Object.FindObjectsByType<RoadSamples>()) { Vector3[] p = roads.Points; for (int i = 0; i + 6 < p.Length; i++) { float d = new Vector2(p[i].x - at.x, p[i].z - at.z).sqrMagnitude; if (d < near && (p[i + 6] - p[i]).magnitude < 16f) { near = d; best = p[i]; next = p[i + 6]; } } }
                     Vector3 way = next - best; way.y = 0f; way.Normalize(); float height = Mathf.Max(best.y, Ground.Height(best, best.y));
                     foreach ((Vector3 from, Vector3 to, string view) in new[] { (best + Vector3.up * 2.4f - way * 4f, best + Vector3.up * 1.4f + way * 20f, "road"), (new Vector3(best.x, height + 90f, best.z) - way * 170f, best + way * 60f, "air") })
                     {
@@ -215,7 +218,7 @@ namespace Idukki.Editor.Build
             EditorApplication.update -= WaitThenTour;
             try
             {
-                var cam = Camera.main; Transform car = Object.FindFirstObjectByType<Idukki.Player.PlayerSession>().Vehicle.transform;
+                var cam = Camera.main; Transform car = Object.FindAnyObjectByType<Idukki.Player.PlayerSession>().Vehicle.transform;
                 foreach (var behaviour in cam.GetComponents<MonoBehaviour>()) if (behaviour.GetType().Namespace != null && behaviour.GetType().Namespace.StartsWith("Idukki")) behaviour.enabled = false;
                 if (Physics.Raycast(car.position + Vector3.up * 30f, Vector3.down, out RaycastHit hit, 200f)) car.position = hit.point + Vector3.up * 0.58f;
                 string dir = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "Builds", "Previews")); Directory.CreateDirectory(dir);

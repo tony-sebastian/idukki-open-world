@@ -10,7 +10,7 @@
 cd "$(git -C "$(dirname "$0")" rev-parse --show-toplevel)" || exit 2
 U=${UNITY:-/opt/unity/Editor/Unity}; OUT=${OUT:-/tmp/idukki-check}; mkdir -p "${OUT:?}"; S="${OUT:?}/shots.txt"; rm -f "${OUT:?}/shots.txt"
 export LIBGL_ALWAYS_SOFTWARE=1
-while pgrep -x "Unity|IdukkiOpenWorld.*" >/dev/null; do sleep 5; done
+while pgrep -x "Unity|Unity Main Thre|IdukkiOpenWorld.*" >/dev/null; do sleep 5; done
 if [ "$1" != "nobuild" ]; then
   timeout 3400 "$U" -batchmode -nographics -projectPath Game -buildTarget StandaloneLinux64 -executeMethod Idukki.Editor.Build.BuildScript.BuildLinux -logFile "$OUT/build_linux.log" >/dev/null 2>&1
   grep -E "error CS|IDUKKI_BUILD" "$OUT/build_linux.log" | cut -c1-200 | head -4 >> "$S"

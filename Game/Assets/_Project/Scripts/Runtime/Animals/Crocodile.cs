@@ -37,7 +37,7 @@ namespace Idukki.Animals
 
         bool Man(out Vector3 at, out float wet)
         {
-            if (!_session) { _session = FindFirstObjectByType<PlayerSession>(); if (_session) { _man = _session.GetComponent<PlayerWalker>(); _health = _session.GetComponent<PlayerHealth>(); } }
+            if (!_session) { _session = FindAnyObjectByType<PlayerSession>(); if (_session) { _man = _session.GetComponent<PlayerWalker>(); _health = _session.GetComponent<PlayerHealth>(); } }
             at = default; wet = 0f; if (!_session || _session.Current != PlayerSession.Mode.OnFoot || !_health || _health.IsDown) return false; at = _man.transform.position; wet = _man.WaterDepth; return true;
         }
 
