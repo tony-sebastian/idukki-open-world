@@ -57,6 +57,20 @@ namespace Idukki.Editor.World
             return all;
         }
 
+        /// <summary>Crags on the steep sides of the gorge under an arch dam: broad blocks sunk deep into the slope.</summary>
+        public static void InTheGorge(WorldBuild build, List<Boulder> into)
+        {
+            if (build.Plan.Region.dams == null) return; foreach (Dam dam in build.Plan.Region.dams)
+            {
+                if (dam.kind != "arch") continue; float length = dam.Length; for (float s = -70f; s < length + 70f; s += 7f) for (float d = 14f; d < dam.toe + 190f; d += 7f)
+                {
+                    var rnd = new System.Random(unchecked(Mathf.RoundToInt(s) * 92821 ^ Mathf.RoundToInt(d) * 68917)); float R() => (float)rnd.NextDouble(); Vector2 p = build.Local(dam.Point(s + (R() - 0.5f) * 6f, d + (R() - 0.5f) * 6f)); if (!build.Owns(p)) continue; float slope = build.Ground.SlopeDegrees(p); bool under = d < dam.toe + 90f && s > -10f && s < length + 10f; if (R() > (under ? 0.42f : slope < 27f ? 0f : (slope - 20f) / 26f) || build.RoadNear.Distance(p) < 12f || build.HouseNear.Distance(p) < 14f) continue;
+                    float e = 2f; Vector3 up = new Vector3(build.Ground.Sample(p - new Vector2(e, 0f)) - build.Ground.Sample(p + new Vector2(e, 0f)), 2f * e, build.Ground.Sample(p - new Vector2(0f, e)) - build.Ground.Sample(p + new Vector2(0f, e))).normalized; float size = 1.8f + 3.4f * R() * R(); var half = new Vector3(size * (0.9f + 0.7f * R()), size * (0.45f + 0.3f * R()), size * (0.9f + 0.7f * R()));
+                    into.Add(new Boulder(new Vector3(p.x, build.Ground.Sample(p), p.y) - up * (half.y * 0.35f), half, Quaternion.FromToRotation(Vector3.up, up) * Quaternion.Euler(0f, R() * 360f, 0f), rnd.Next(Kinds)));
+                }
+            }
+        }
+
         /// <summary>How large the stones of a class are, in metres: the pattern of the rock is as coarse on a big one as on a small one, so each class has meshes of its own.</summary>
         static readonly float[] Classes = { 0.30f, 0.65f, 1.15f, 2.0f };
         static StoneField.Shape[] _shared;

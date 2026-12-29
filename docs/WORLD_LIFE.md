@@ -61,6 +61,9 @@ from OpenStreetMap; housing colonies named by caste, and businesses, are left ou
 and sits (`Person.Sit`, `VehicleCabin.PassengerSeat`), names a place 0.7 to 7 km off by road, and pays on arrival. Fare: 30 rupees for the first 1.5 km, then 15 a kilometre, 1.6 times that by
 jeep; a tenth on top for a ride without a bump, a tenth less for each bump, never under half. The figures are the auto fare as the author knows it: the owner should correct them.
 
+`Player/GoodsWork`: standing before the shop of a trader (`Shop.Trade`: cardamom, pepper, rice, manure, vegetables) the same key takes a load on board; it goes to a town or village 1.5 to 20 km off by road and
+pays 90 rupees and 26 a kilometre (an auto carries less: six tenths). `FareWork` asks it first when the key is pressed. These figures too are the author's guess.
+
 ## Water
 
 **Shape** (`Editor/World/Rivers`): `PoolsAndRapids` turns each river's even fall into near-level pools (1 in 1000) and short rapids; `Widen` gives every point its bed width from the length of streams

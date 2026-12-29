@@ -250,6 +250,20 @@ namespace Idukki.Tests
             }
         }
 
+        /// <summary>Walls, guard stones and drains stand beside the tar of every road, not on it, and in no house.</summary>
+        [Test] public void NothingBesideTheRoadStandsOnIt()
+        {
+            GameObject side = GameObject.Find("Roadside"); if (!side) Assert.Ignore("nothing stands beside the roads of this square"); Transform roads = GameObject.Find("Roads").transform; Physics.SyncTransforms(); int points = 0, on = 0; string where = "";
+            foreach (MeshFilter mf in side.GetComponentsInChildren<MeshFilter>())
+            {
+                bool drain = mf.name == "Covered Drain"; Vector3[] v = WorldVertices(mf); for (int i = 0; i < v.Length; i += 7)
+                {
+                    points++; foreach (RaycastHit hit in Physics.RaycastAll(v[i] + Vector3.up * 4f, Vector3.down, 7f)) if (hit.collider.transform.IsChildOf(roads) && Mathf.Abs(hit.point.y - v[i].y) < 3f) { on++; if (where.Length < 600) where += $" {mf.name} at {v[i]};"; break; }
+                }
+            }
+            Assert.Greater(points, 50); Assert.Less(on, points / 400f + 1f, $"{on} of {points} points stand on tar:{where}");
+        }
+
         [Test] public void RoadsCrossWaterOnBridges()
         {
             Transform bridges = GameObject.Find("Bridges").transform; Assert.GreaterOrEqual(bridges.childCount, 1, "Most water crossings have no bridge.");

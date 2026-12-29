@@ -116,7 +116,7 @@ namespace Idukki.People
         public bool Afraid => _fear > 0f;
 
         /// <summary>What somebody does when nothing else calls for him: talks to the one opposite, holds a telephone, drinks his tea, sits on a bench. The clip of that name plays; somebody walking up, a vehicle or a fright interrupts it.</summary>
-        public enum Habit { None, Chat, Phone, FoldArms, Drink, Sit, SitTalk }
+        public enum Habit { None, Chat, Phone, FoldArms, Drink, Sit, SitTalk, Sweep }
         [SerializeField] Habit _habit; bool _atIt, _once; float _soon, _again;
         public Habit Does => _habit;
         bool OnABenchOrMeantTo => _habit is Habit.Sit or Habit.SitTalk;
@@ -168,6 +168,8 @@ namespace Idukki.People
         }
 
         public Role Is => _role;
+        /// <summary>Near enough to be drawn.</summary>
+        public bool Shown => _shown;
         public bool Walks => _walks;
         /// <summary>True while he has stopped to attend to the player.</summary>
         public bool Attending { get; private set; }

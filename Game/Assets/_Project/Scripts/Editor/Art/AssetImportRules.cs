@@ -95,7 +95,7 @@ namespace Idukki.Editor.Art
             // Things done once play through and stop. A climb's rise belongs to the game, which knows how high the wall is.
             bool once = name is "JumpStart" or "Land" or "Roll" or "Climb" or "FlipStart" or "FlipLand" or "SlashA" or "SlashB" or "SlashC" or "Death" or "Struck" or "Punch" or "Jab" or "Reel" or "Drink" or "Hand" or "Pick" or "Rise"; clip.loopTime = !once; clip.loopPose = !once;
             clip.lockRootRotation = true; clip.keepOriginalOrientation = false; clip.lockRootHeightY = name != "Climb"; clip.keepOriginalPositionY = true; clip.heightFromFeet = false;
-            clip.lockRootPositionXZ = false; clip.keepOriginalPositionXZ = false;
+            bool steps = name == "Sweep"; clip.lockRootPositionXZ = steps; clip.keepOriginalPositionXZ = steps;          // who sweeps steps about on his place
             mi.clipAnimations = new[] { clip };
         }
 

@@ -108,6 +108,13 @@ namespace Idukki.Editor.World
             go.AddComponent<MeshFilter>().sharedMesh = seen; var draw = go.AddComponent<MeshRenderer>(); draw.sharedMaterials = seen.subMeshCount > 1 ? new[] { _things, _glass } : new[] { _things }; go.AddComponent<MeshCollider>().sharedMesh = Part("SM_Shop_" + name + "_Solid"); return draw;
         }
 
+        /// <summary>A load of full sacks for the back of a jeep, as a prefab.</summary>
+        public static GameObject Sacks(string gen)
+        {
+            if (!_things) Begin(); var go = new GameObject("PF_Load_Sacks"); go.transform.localRotation = Quaternion.identity; var model = MaterialLibrary.Load<GameObject>($"{Dir}SM_Shop_Load.fbx"); go.AddComponent<MeshFilter>().sharedMesh = model.GetComponentsInChildren<MeshFilter>().First(f => f.sharedMesh.name == "SM_Shop_Load").sharedMesh; go.AddComponent<MeshRenderer>().sharedMaterial = _things;
+            GameObject saved = PrefabUtility.SaveAsPrefabAsset(go, gen + "/PF_Load_Sacks.prefab"); Object.DestroyImmediate(go); return saved;
+        }
+
         public static string NameOf(int trade) => Trades[trade].Name;
 
         // Where the shopkeeper and the customer stand in each room (the SPOTS line of make_shops.py), as x and distance out from the shop front.

@@ -13,8 +13,8 @@ them is not. Prefer your own photos, Mapillary (CC BY-SA) and local knowledge. C
 buildings should be made in OpenStreetMap itself, then re-extracted, so everyone benefits.
 
 ## The world: `WorldData/idukki`
-16.4 km x 24.6 km, 235 m to 1737 m above the sea, from Kattappana in the south to Panickankudy and Parathode in the north and Nedumkandam in the east:
-2,942 roads (1,599 km), 1,941 waterways, 8 lakes, 3,247 surveyed buildings. It is divided into **8 x 12 squares of 2,048 m**, and the hills are drawn seven kilometres further out on
+26.6 km x 32.8 km, of which 127 squares of 2 km are built, 56 m to 2621 m above the sea, from Kattappana in the south to Panickankudy and Parathode in the north and Nedumkandam in the east:
+4,151 roads (2,136 km), 2,851 waterways, 4,698 surveyed buildings, 8 dams. It is divided into **13 x 16 squares of 2,048 m**, and the hills are drawn seven kilometres further out on
 every side. `Tools/geo/fetch_world.sh` downloads everything (about 400 MB, outside the repository) and builds the files:
 
 - `heights_r16.raw`: a height every 10 m (`nx` x `nz`, unsigned 16 bit little-endian, row 0 = south), metres above `minHeight` = `value / 65535 * (maxHeight - minHeight)`.

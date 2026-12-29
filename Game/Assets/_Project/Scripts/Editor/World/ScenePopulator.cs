@@ -65,7 +65,7 @@ namespace Idukki.Editor.World
             TrafficFactory.Create(plan, Gen);
             session.gameObject.AddComponent<Talk>();
             session.gameObject.AddComponent<HomeLife>();
-            session.gameObject.AddComponent<FareWork>();
+            session.gameObject.AddComponent<FareWork>(); session.gameObject.AddComponent<GoodsWork>().Configure(Bazaar.Sacks(WorldBuild.Gen));
             CreateScreens(plan, session, map);
             CreateSoundAndBirds();
             world.Lakes.Create(plan, Gen); DamBuilder.Create(plan, WorldBuild.Gen);

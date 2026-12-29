@@ -33,14 +33,14 @@ namespace Idukki.Player
         public int Fare { get; private set; }
         public int Bumps { get; private set; }
         /// <summary>What can be done, for the HUD, and what has just happened.</summary>
-        public string Offer => !_player || !_player.Vehicle || Now != Stage.Off || Time.time > _tellUntil ? "" : "Take passengers";
+        public string Offer => !_player || !_player.Vehicle || Now != Stage.Off || _goods && _goods.Now != GoodsWork.Stage.None ? "" : _goods && _goods.Offer.Length > 0 ? _goods.Offer : Time.time > _tellUntil ? "" : "Take passengers";
         public string Notice { get; private set; } = "";
         const float TellFor = 8f; float _tellUntil; VehicleController _toldIn;          // said for a moment after getting in, then out of the way of the dials
 
-        PlayerSession _player; GameControls _controls; VehicleController _vehicle; VehicleDamage _damage; float _until, _again, _wait; System.Random _dice = new System.Random();
+        GoodsWork _goods; PlayerSession _player; GameControls _controls; VehicleController _vehicle; VehicleDamage _damage; float _until, _again, _wait; System.Random _dice = new System.Random();
         static readonly (string said, string means)[] Going = { ("{0} vare pokanam.", "I need to go to {0}."), ("{0} pokumo, chetta?", "Will you go to {0}, brother?"), ("{0}, pathukke poyal mathi.", "{0}. No hurry, go gently.") };
 
-        void Awake() { _player = GetComponent<PlayerSession>(); _controls = GameControls.Instance; }
+        void Awake() { _player = GetComponent<PlayerSession>(); _controls = GameControls.Instance; _goods = GetComponent<GoodsWork>(); }
         void OnDisable() => Follow(null);
 
         /// <summary>The fare for a distance by road, in whole rupees.</summary>
@@ -53,7 +53,7 @@ namespace Idukki.Player
         {
             if (Notice.Length > 0 && Time.time > _until) Notice = "";
             if (GameState.MenuOpen) return; bool driving = _player.Vehicle; if (_player.Vehicle != _toldIn) { _toldIn = _player.Vehicle; _tellUntil = Time.time + TellFor; }
-            if (driving && _controls.Work.WasPressedThisFrame()) { if (Now == Stage.Off) StartWork(); else StopWork(Now == Stage.Carrying ? "Your passenger gets down without paying" : "No more passengers for now"); return; }
+            if (driving && _controls.Work.WasPressedThisFrame()) { if (Now == Stage.Off && _goods && _goods.Pressed()) return; if (Now == Stage.Off) StartWork(); else StopWork(Now == Stage.Carrying ? "Your passenger gets down without paying" : "No more passengers for now"); return; }
             if (Now == Stage.Off) return;
             if (!driving || _player.Vehicle != _vehicle) { if (Now != Stage.Boarding || !_vehicle) { StopWork(Now == Stage.Carrying ? "Your passenger gets down without paying" : ""); return; } }
             switch (Now)
@@ -121,6 +121,6 @@ namespace Idukki.Player
         }
 
         static void Mark(Vector3 at) { if (!WorldMap.Instance) return; WorldMap.Instance.Clear(); WorldMap.Instance.Mark(at); }
-        void Say(string notice) { Notice = notice; _until = Time.time + NoticeFor; }
+        public void Say(string notice) { Notice = notice; _until = Time.time + NoticeFor; }
     }
 }

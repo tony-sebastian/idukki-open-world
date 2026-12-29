@@ -47,8 +47,8 @@ What the owner has asked for and is not built yet, in the order it will be done.
    sheet with a stone texture, not a built wall with a coping and weep holes. A junction's tarmac runs a few metres up
    an earth track that joins it, with a straight edge. Where one road's strip lies exactly on another's (a side road
    on the main road's tarmac) the two surfaces are at one height and may shimmer against each other at a distance.
-   (2) Hairpin legs overlap in plan and need retaining walls. (3) The river is drawn too wide under its bridge. (4) No
-   roadside drains, kerbs, expansion joints or railings detail. (5) A heap of earth remains beside the shop at the main
+   (2) Hairpin legs overlap in plan (walls on the hill side are built since 2026-12-29: `Roadside`). (3) The river is drawn too wide under its bridge. (4) No
+   expansion joints or railings detail on bridges. (5) A heap of earth remains beside the shop at the main
    junction (inside its building pad).
 10c. Jeep sound: recorded loops mixed by engine speed (the generated engine was marked 1 out of 100 by the owner, the birds 0).
    He judged the gear-change method "okay". Auto (real Bajaj recordings), birds, breeze and crickets are done the same
@@ -94,7 +94,8 @@ R1. [x] Junctions smooth as tarred road: no steps, creases or sharp corners (`Ju
 R2. [x] Water, "very important, the physics should be perfect": rivers broader; proper water under bridges; from under water, looking up, the surface seen from below; diving and swimming;
     vehicles in water. All of it tested.
 R3. [x] Adimali and Kallarkutty dam: the world was extended to them and to the Idukki dams; six dams are built (`DamBuilder`).
-    Open: Sengulam, Kulamavu and Lower Periyar dams; gates that can be opened; the slope under the Idukki arch is too smooth and grassy; the off-road track crosses no stream.
+    Lower Periyar and Sengulam followed on 2026-12-29, with gates that open in the rain and rock under the arch. Open: Kulamavu (it lies west of the built country and comes with the rest of the district);
+    the off-road track crosses no stream, because no stream lies on a slope a jeep can climb near his house.
 R4. [x] Fish and crocodiles in the reservoirs.
 R5. [x] An off-road track, extremely realistic to drive.
 

@@ -20,7 +20,7 @@ Urumi: blade in the air, steel, cuts, cries, falls: Freesound: 82027 raubana; 14
 Sixteen people: MakeHuman skins, hair, eyes, brows and one shirt; all other clothes and slippers: MakeHuman community (system assets pack); clothes: this project (CC0; project licence)
 What stands in the shops: 55 scanned models (furniture, food, tools, vessels): Poly Haven, many artists; the list of names is in the script; rooms, goods, cloth and papers by this project (CC0 1.0; project licence)
 Skin young_asian_male, eyes low-poly, eyebrow012, hair short04, clothes male_casualsuit03, shoes01: MakeHuman community (system assets pack) (CC0 ("explicitly released as CC0 in september 2020", stated in each asset file))
-Motion capture clips 39_04 (walk), 16_36 (jog), 09_09 (run), 14_30 (seated): Carnegie Mellon University Graphics Lab; BVH conversion by B. Hahne ("free for use in research and commercial projects worldwide")
+Motion capture clips 39_04 (walk), 16_36 (jog), 09_09 (run), 14_30 (seated), 13_24 (sweeping): Carnegie Mellon University Graphics Lab; BVH conversion by B. Hahne ("free for use in research and commercial projects worldwide")
 Standing: 100STYLE dataset, Neutral_ID: Ian Mason, Sebastian Starke, Taku Komura (CC BY 4.0)
 Jeep sounds (all but the tyres), auto rattle and horn: this project, generated with MOSS-SoundEffect v2.0 (OpenMOSS) (model and code Apache 2.0)
 Auto idle, high revs, overrun, start, switch-off, gear lever: "Auto Rickshaw" 261055, 261050, 261061: kalhan (freesound.org) (CC BY 4.0)

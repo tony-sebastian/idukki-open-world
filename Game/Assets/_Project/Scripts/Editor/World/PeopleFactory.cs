@@ -1,6 +1,7 @@
 using System.Linq;
 using System.Collections.Generic;
 using System.IO;
+using Idukki.Editor.Art;
 using Idukki.People;
 using Idukki.Player;
 using Idukki.Vehicles;
@@ -156,7 +157,12 @@ namespace Idukki.Editor.World
                 if (site.Home.HasValue || site.Landmark != null || site.Seed % 5 != 0) continue; if (site.Shop ? street >= 14 : home >= 14) continue;
                 var turn = Quaternion.Euler(0f, site.Yaw, 0f); Vector3 middle = new Vector3(site.P.x, site.PadHeight, site.P.y), spot = middle + turn * (site.Shop ? new Vector3(site.Width * 0.38f, 0f, site.Depth * 0.5f + 2.7f) : new Vector3(site.Width * 0.30f, 0f, site.Depth * 0.5f + 4.6f)); Vector3 feet = Grounded(spot);
                 if (Mathf.Abs(feet.y - site.PadHeight) > 0.8f || System.Linq.Enumerable.Any(Physics.OverlapCapsule(feet + Vector3.up * 0.6f, feet + Vector3.up * 1.5f, 0.24f), c => !(c is TerrainCollider))) continue;
-                Place(site.Shop ? "Shopper" : "At home", Person.Role.Bystander, site.Shop ? abroad : atHome, spot, site.Yaw + (site.Seed % 120) - 60f, false, Vector3.zero); if (site.Shop) street++; else home++;
+                Place(site.Shop ? "Shopper" : "At home", Person.Role.Bystander, site.Shop ? abroad : atHome, spot, site.Yaw + (site.Seed % 120) - 60f, false, Vector3.zero); if (site.Shop) street++; else if (home++ % 3 == 1)
+                {
+                    // The yard is swept, with the long broom.
+                    Transform one = root.GetChild(root.childCount - 1); one.GetComponent<Person>().SetHabit(Person.Habit.Sweep); MeshFilter broom = MaterialLibrary.Load<GameObject>("Assets/_Project/Art/Props/SM_Prop_Broom.fbx").GetComponentInChildren<MeshFilter>(); var held = new GameObject("Broom"); held.transform.SetParent(one, false); held.transform.localPosition = new Vector3(0.2f, 0.85f, 0.4f); held.AddComponent<MeshFilter>().sharedMesh = broom.sharedMesh;
+                    held.AddComponent<MeshRenderer>().sharedMaterials = broom.GetComponent<MeshRenderer>().sharedMaterials.Select(m => m.name.StartsWith("Stick") ? MaterialLibrary.Plain("M_Broom_Stick", new Color(0.42f, 0.33f, 0.17f), 0.35f) : m.name.StartsWith("Ribs") ? MaterialLibrary.Plain("M_Broom_Ribs", new Color(0.30f, 0.21f, 0.11f), 0.2f) : MaterialLibrary.Plain("M_Broom_Binding", new Color(0.05f, 0.10f, 0.22f), 0.3f)).ToArray(); held.AddComponent<Broom>().Configure(one.GetComponent<Animator>(), one.GetComponent<Person>());
+                }
             }
             Debug.Log($"IDUKKI_PEOPLE {count} people, {prefabs.Count} looks, {keepers} shopkeepers");
             return count;

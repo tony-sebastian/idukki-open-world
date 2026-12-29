@@ -15,15 +15,16 @@ namespace Idukki.Editor.World
             for (int z = 0; z < res; z++) for (int x = 0; x < res; x++) { float h = own[z, x] = build.Ground.H[z + from, x + from]; low = Mathf.Min(low, h); high = Mathf.Max(high, h); }
             low = Mathf.Floor(low) - 1f; high = Mathf.Ceil(high) + 1f; for (int z = 0; z < res; z++) for (int x = 0; x < res; x++) own[z, x] -= low;
             TerrainData data = CreateData("Tiles/Terrain_" + build.SceneName, own, new Vector3(build.Core.width, high - low, build.Core.height), cells);
+            Dam gorge = Gorge(build);
             data.terrainLayers = new[]
             {
                 Layer("TL_LeafLitter", "LeafLitter", 2.1f, new Color(0.92f, 0.86f, 0.74f)),
-                Layer("TL_MudSeedlings", "MudSeedlings", 2.7f, new Color(0.74f, 0.80f, 0.62f)),
+                gorge != null ? Layer("TL_RockFace", "RockFace", 15f, new Color(0.58f, 0.60f, 0.61f)) : Layer("TL_MudSeedlings", "MudSeedlings", 2.7f, new Color(0.74f, 0.80f, 0.62f)),
                 Layer("TL_GrassGround", "GrassGround", 3.3f, new Color(0.46f, 0.60f, 0.34f)),
                 Layer("TL_Laterite", "Laterite", 3.0f, new Color(0.52f, 0.50f, 0.47f)),
             };
             build.Terrain = data;
-            Paint(build, from);
+            Paint(build, from, gorge);
 
             Material material = LayeredMaterial("M_Terrain_Ground");
             GameObject go = Terrain.CreateTerrainGameObject(data);
@@ -117,7 +118,7 @@ namespace Idukki.Editor.World
         /// Under trees the ground is litter broken by patches of seedlings and grass; open land is mostly grass. Mixing by noise at several
         /// scales is what stops a tiled texture from reading as rows on a hillside.
         /// </summary>
-        static void Paint(WorldBuild build, int from)
+        static void Paint(WorldBuild build, int from, Dam gorge)
         {
             HeightField ground = build.Ground;
             int n = build.Terrain.alphamapResolution;
@@ -137,6 +138,14 @@ namespace Idukki.Editor.World
                     grass *= 1f - bank;
                     seedlings = Mathf.Clamp01(seedlings * (1f - bank) + bank * 0.92f);
 
+                    float rock = 0f;
+                    if (gorge != null)
+                    {
+                        // Bare gneiss under the arch: steep ground is stone, with grass on its ledges. The seedlings give up their layer to it here.
+                        gorge.Place(new Vector2(x * ground.Cx, z * ground.Cz) + build.Shift, out float along, out float down); float near = Fade(170f, 330f, Mathf.Max(Mathf.Abs(along - gorge.Length * 0.5f) - gorge.Length * 0.5f, Mathf.Abs(down - 60f)));
+                        float floor = Fade(gorge.toe + 70f, gorge.toe + 150f, down) * Rise(-20f, -4f, down) * Fade(8f, 50f, Mathf.Abs(along - gorge.Length * 0.5f) - gorge.Length * 0.5f);
+                        rock = near * Mathf.Max(Rise(24f, 36f, ground.SlopeDegrees(x, z) + (Noise(wx, wz, 17f, 13f) - 0.5f) * 26f), floor * 0.95f * Rise(0.30f, 0.46f, Noise(wx, wz, 23f, 29f))); grass = Mathf.Clamp01(grass + seedlings * 0.55f); seedlings = rock; grass *= 1f - rock; earth *= 1f - rock;
+                    }
                     if (build.Water.Reaches(z, x)) earth = Mathf.Max(earth, Fade(build.Water.Flat[z, x] + 1.2f, build.Water.Flat[z, x] + 2.8f + Noise(wx, wz, 5f, 17f), build.Water.Distance[z, x]) * (0.72f + 0.28f * Noise(wx, wz, 3.5f, 83f)));       // sand and gravel under water
                     float rest = 1f - earth;
                     weights[j, i, 0] = rest * (1f - grass - seedlings);
@@ -147,6 +156,16 @@ namespace Idukki.Editor.World
             });
             build.Terrain.SetAlphamaps(0, 0, weights);
             EditorUtility.SetDirty(build.Terrain);
+        }
+
+        /// <summary>The arch dam whose gorge reaches into this square, if there is one.</summary>
+        static Dam Gorge(WorldBuild build)
+        {
+            if (build.Plan.Region.dams == null) return null; foreach (Dam dam in build.Plan.Region.dams)
+            {
+                if (dam.kind != "arch") continue; Vector2 at = build.Local(dam.Point(dam.Length * 0.5f, 0f)); Rect c = build.Core; if (at.x > c.xMin - 500f && at.x < c.xMax + 500f && at.y > c.yMin - 500f && at.y < c.yMax + 500f) return dam;
+            }
+            return null;
         }
 
         /// <summary>How much of the ground here is bare laterite.</summary>

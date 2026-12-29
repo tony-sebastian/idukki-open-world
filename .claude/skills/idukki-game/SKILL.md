@@ -256,9 +256,10 @@ comparing `Builds/Previews` before and after (they must match) and by a `-idukki
 - Arithmetic in the importer goes over all cores with `Strips`; compare the import log's IDUKKI_FINGERPRINT lines before and after any change that should alter nothing. IDUKKI_CLOCK says what is slow.
 - A picture of a moving person in a play test: use `ShowMe` (it waits for a finished frame). `Look` draws at once and shows the skin of an older pose, open hands and all.
 - In play tests nothing is drawn by the game's camera, so people are not posed unless their Animator is set to AlwaysAnimate.
+- Ground that looks smooth, stretched and bare of plants may be the far hills' coarse sheet (`BackdropBuilder`) showing above the real ground, not the ground itself. Ask the terrain for its height there before changing the paint.
 - `ShowMe` takes its picture at the very end of `LateUpdate` and animates whoever is near for it. Things drawn with `Graphics.RenderMesh` (rain, grass, fish) exist only from their `LateUpdate` to the end of
   that frame: a picture taken at another moment lacks them.
-- A setting of the Unity Editor may live in the user's own settings, not in the repository (`UserSettings/`): a fresh machine does not have it. Set it from code when the Editor opens (see `UiAssets.SwitchOnShaping`).
+- A setting of the Unity Editor that nobody has touched has no file in `ProjectSettings/`, so a fresh machine has the default. Set it from code when the Editor opens (see `UiAssets.SwitchOnShaping`).
 - A test that hits, cuts or holds a button and fails leaves the button down for the next one: `LetGo` releases keyboard and mouse. If one test fails, look first whether the one before it failed.
 - Whoever is set down inside a vehicle is pushed out of it with great force, and the vehicle is damaged: set people down beside things.
 - One heavy process at a time: Unity beside the running player runs out of memory (8 GB) and one of them is killed.

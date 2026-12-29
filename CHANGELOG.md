@@ -6,6 +6,11 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 ## [Unreleased]
 
 ### Added
+- Two more dams near Adimali with their real figures: Lower Periyar (Pambla) and Sengulam, and the country round them: 7 more squares, 127 in all.
+- Beside the hill roads: breast walls of rubble masonry with coping and weep holes, painted guard stones where the ground falls away, covered drains before the shops.
+- Bare rock and crags in the gorge under the Idukki arch, which now stands its whole 165 metres.
+- A second living: stop before a trader's shop and carry his cardamom, pepper, rice, manure or vegetables to another place (T). It pays more than passengers do; a crash spoils some of it.
+- People who sweep their yards with the long broom.
 - People who fight back: hit somebody with bare fists (left mouse button, blade away) and most run, a few hit back, with stagger, blocks and falls; who is knocked down gets up again. A child cannot be hit.
 - The police: what somebody sees is reported, a patrol comes by jeep with its lamp turning and its siren on, constables get down and go for him. Out of sight long enough, they give up; caught, he pays a fine
   and is let go in the nearest town. Three levels, shown on the screen.
@@ -271,6 +276,7 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
   Unity Personal with the account's sign-in (secrets `UNITY_EMAIL`, `UNITY_PASSWORD`); no licence file is needed.
 
 ### Fixed
+- The gorge under the Idukki arch was filled by the coarse sheet of the far hills (the smooth green lawn there). That sheet now lies under the lowest ground near each of its points.
 - Drivers get round turns of more than a right angle: they swing out first and, if that is not enough, go back a little and on. Before, they ended off the road.
 - The bench at the barber's is as high as a bench.
 - The off-road track no longer crosses itself: the way down keeps clear of the way up, and where it leaves a road no earth lies on the tar.

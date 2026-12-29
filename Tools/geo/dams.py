@@ -3,7 +3,7 @@
 The satellite's thirty-metre heights see a dam as a soft bank a hundred metres wide. Here the valley floor below each dam is carried up to the foot of its wall,
 so that the wall (built in Unity from the same numbers, World/DamBuilder) stands as high as the real one, with the reservoir behind it.
 Crest lines follow OpenStreetMap (ODbL). Levels, lengths and gates are the published figures of the Kerala State Electricity Board's Dam Safety Organisation
-(dams.kseb.in). `lake` is given where the wall is too low to tell the water from its bank. `toe` is how far downstream of the crest the measured ground is the real valley floor again.
+(dams.kseb.in). `lake` is given where the wall is too low to tell the water from its bank. `below` is a point downstream, where the lake cannot tell. `toe` is how far downstream of the crest the measured ground is the real valley floor again.
 """
 import math
 import numpy as np
@@ -16,8 +16,8 @@ DAMS = [
     {"name": "Cheruthoni Dam", "ml": "ചെറുതോണി അണക്കെട്ട്", "kind": "gravity", "full": 732.62, "crest": 736.1, "gates": 5, "gateWidth": 12.19, "gateHeight": 10.36, "toe": 130, "local": [(3965, 12770), (4058, 12842), (4240, 13000)]},
     {"name": "Erattayar Dam", "ml": "ഇരട്ടയാർ അണക്കെട്ട്", "kind": "gravity", "full": 747.6, "crest": 750.4, "lake": 746.2, "gorge": 738, "gates": 4, "gateWidth": 7.62, "gateHeight": 5.5, "toe": 45, "local": [(19151, 8867), (19282, 8886)]},
     {"name": "Kallar Dam", "ml": "കല്ലാർ അണക്കെട്ട്", "kind": "gravity", "full": 824.48, "crest": 826.6, "lake": 823.0, "gorge": 814.5, "gates": 4, "gateWidth": 7.62, "gateHeight": 6.1, "toe": 35, "way": 617137996},
-    {"name": "Lower Periyar Dam", "ml": "ലോവർ പെരിയാർ അണക്കെട്ട്", "kind": "gravity", "full": 253.0, "crest": 257.5, "gates": 5, "gateWidth": 13.5, "gateHeight": 15.65, "toe": 90, "way": 285660506},
-    {"name": "Sengulam Dam", "ml": "ചെങ്കുളം അണക്കെട്ട്", "kind": "gravity", "full": 847.65, "crest": 850.6, "gates": 3, "gateWidth": 4.8, "gateHeight": 1.8, "toe": 45, "way": 959178844},
+    {"name": "Lower Periyar Dam", "ml": "ലോവർ പെരിയാർ അണക്കെട്ട്", "kind": "gravity", "full": 253.0, "crest": 257.5, "gates": 5, "gateWidth": 13.5, "gateHeight": 15.65, "toe": 90, "below": (2824, 25832), "local": [(2844, 25634), (2900, 25716), (2944, 25768)]},
+    {"name": "Sengulam Dam", "ml": "ചെങ്കുളം അണക്കെട്ട്", "kind": "gravity", "full": 847.65, "crest": 850.6, "gates": 3, "gateWidth": 4.8, "gateHeight": 1.8, "toe": 45, "local": [(11209, 31120), (11173, 31007)]},
 ]
 LOCAL_WEST = 76.93063917420898; LOCAL_SOUTH = 9.73; METRES_LAT = 110574.0            # what "local" counts from, whatever the world's own corner is
 
@@ -51,6 +51,7 @@ def carve(dams, xs, zs, h, ground, water):
         L = dam.at[-1]; toe = dam.d["toe"]; s = np.linspace(4, L - 4, 60)
         wet = [float(np.mean([water(*dam.point(s, side * r)) for r in (15, 25, 40, 60)])) for side in (1, -1)]
         if wet[0] > wet[1]: dam.turn()
+        if "below" in dam.d and dam.place(np.array([dam.d["below"][0]], float), np.array([dam.d["below"][1]], float))[1][0] < 0: dam.turn()          # a river as broad below as above: said outright
         s = np.linspace(0, L, 80); level = dam.d.get("lake") or float(np.median(ground(*dam.point(np.linspace(L * .25, L * .75, 40), np.full(40, -45.0))))); floor = np.minimum.reduce([ground(*dam.point(s, np.full(80, float(toe + k)))) for k in (0, 12, 24)])
         zz, xx = np.meshgrid(zs, xs, indexing="ij"); near = (np.abs(xx - dam.p[:, 0].mean()) < L + toe + 60) & (np.abs(zz - dam.p[:, 1].mean()) < L + toe + 60); x, z = xx[near], zz[near]; a, d = dam.place(x, z)
         inside = (d >= 0) & (d <= toe) & (a >= 0) & (a <= L); target = np.interp(a, s, floor) + (toe - d) * 0.03; new = h[near]; new = np.where(inside, np.minimum(new, target), new); h[near] = new

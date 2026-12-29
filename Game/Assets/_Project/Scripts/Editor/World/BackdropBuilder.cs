@@ -21,7 +21,10 @@ namespace Idukki.Editor.World
                 for (int x = 0; x < res; x++)
                 {
                     float wx = x * sizeX / (res - 1) - world.around, wz = z * sizeZ / (res - 1) - world.around, inside = Mathf.Min(Mathf.Min(wx, world.SizeX - wx), Mathf.Min(wz, world.SizeZ - wz));
-                    if (inside > 0f) heights[z, x] = Mathf.Max(0f, heights[z, x] - SinkMetres * Mathf.SmoothStep(0f, 1f, inside / SinkOver));
+                    if (inside <= 0f) continue;
+                    // Under the lowest ground near it: a gorge narrower than a step of this sheet would otherwise be filled by it.
+                    float low = heights[z, x], cell = sizeX / (res - 1); if (inside > cell * 1.5f) for (int dz = -3; dz <= 3; dz++) for (int dx = -3; dx <= 3; dx++) low = Mathf.Min(low, world.Ground(wx + dx * cell * 0.4f, wz + dz * cell * 0.4f));
+                    heights[z, x] = Mathf.Max(0f, low - SinkMetres * Mathf.SmoothStep(0f, 1f, inside / SinkOver));
                 }
             Vector3 at = plan.ToScene(new Vector2(-world.around, -world.around), -Drop); Sheet("Backdrop Terrain", "Terrain_Backdrop", heights, new Vector3(sizeX, world.maxHeight - world.minHeight, sizeZ), PaintResolution, (x, z) => cover[Mathf.Clamp((int)(z * res), 0, res - 1), Mathf.Clamp((int)(x * res), 0, res - 1)], at, 7f, null);
         }

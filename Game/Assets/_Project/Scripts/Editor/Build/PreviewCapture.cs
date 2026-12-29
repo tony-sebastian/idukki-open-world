@@ -149,6 +149,15 @@ namespace Idukki.Editor.Build
                     }
                     if (name == "Track") { int k = 0; TrailSurface[] all = Object.FindObjectsByType<TrailSurface>(FindObjectsSortMode.None); System.Array.Sort(all, (u, w) => int.Parse(u.name.Substring(6)).CompareTo(int.Parse(w.name.Substring(6)))); foreach (TrailSurface t in all) { Vector3 from = t.Point(2), to = t.Point(Mathf.Min(t.Count - 1, 30)); Draw(from + Vector3.up * 2.1f, Quaternion.LookRotation(to + Vector3.up * 0.2f - from - Vector3.up * 2.1f), 62f, $"track_{++k:00}"); } continue; }
                     if (name == "Rivers") { Rivers(Draw); continue; }         // every river bridge that is loaded: from the bank, from over it, from in the water under it, and from below the surface
+                    if (name[0] == '=')         // =Name;how many: the first so many things of that name beside a road, each seen along its length from the road
+                    {
+                        string[] q = name.Substring(1).Split(';'); int k = 0; foreach (MeshFilter thing in Object.FindObjectsByType<MeshFilter>(FindObjectsSortMode.InstanceID))
+                        {
+                            if (thing.name != q[0] || !thing.sharedMesh || k >= int.Parse(q[1])) continue; Vector3[] v = thing.sharedMesh.vertices; Vector3 first = thing.transform.TransformPoint(v[0]), mid = thing.transform.TransformPoint(v[v.Length / 2]), road = mid; float least = 1e9f; if ((first - mid).magnitude < 9f) continue; k++;
+                            foreach (RoadSamples r in Object.FindObjectsByType<RoadSamples>(FindObjectsSortMode.None)) foreach (Vector3 p in r.Points) { float d = (p - first).sqrMagnitude; if (d < least) { least = d; road = p; } } Vector3 eye = road + (first - mid).normalized * 3f + Vector3.up * 1.9f; Draw(eye, Quaternion.LookRotation(mid + Vector3.up * 0.4f - eye), 58f, q[0].Replace(" ", "") + k);
+                        }
+                        continue;
+                    }
                     if (name[0] == '$')         // $x;z;how many: the open shops nearest to a point, each from the road, and down the street past the first of them
                     {
                         float[] q = System.Array.ConvertAll(name.Substring(1).Split(';'), t => float.Parse(t, System.Globalization.CultureInfo.InvariantCulture)); var middle = new Vector3(q[0], 0f, q[1]); Idukki.Editor.World.WorldScenes.Around(middle, 300f); Physics.SyncTransforms();
