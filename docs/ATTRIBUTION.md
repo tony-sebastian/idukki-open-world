@@ -14,6 +14,8 @@
 Referenced as git submodules under `.claude/skills/idukki-game/external/`; none of their content is copied into this repository.
 - Unity-Technologies/skills: Unity Companion License. tjboudreaux/cc-plugin-unity-gamedev: MIT.
   Besty0728/Unity-Skills: MIT. gamedev-skills/awesome-gamedev-agent-skills: Apache 2.0.
+  Shimingyi/awesome-animation-datasets: a catalogue of motion-capture sets, referenced to find sources and their licences; nothing of it is copied into the game.
+- Microsoft Rocketbox avatar library (MIT): used as a yardstick in decision 0007 only; none of its files are in the repository or the game.
 
 ## Engine and packages
 - Unity 6.7 LTS, Universal Render Pipeline, Input System (Unity Technologies, Unity terms).

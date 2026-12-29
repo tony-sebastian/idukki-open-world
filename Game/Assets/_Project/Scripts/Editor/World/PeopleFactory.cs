@@ -28,7 +28,7 @@ namespace Idukki.Editor.World
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(person, $"{gen}/Characters/{person.name}.prefab"); Object.DestroyImmediate(person); return prefab;
         }
 
-        /// <summary>The character's clothes in other colours: trousers keep the cloth's own light and shade, the shirt its stripes.</summary>
+        /// <summary>The character's shirt in other colours: the ground of the cloth and the lines woven into it. (`trousers` is kept for callers and no longer used: he wears a mundu.)</summary>
         static Texture2D Dye(string gen, Color32[] cloth, int size, string name, Color? shirt, Color stripe, Color? trousers)
         {
             int half = size / 2; var dyed = new Color32[half * half];
@@ -38,12 +38,9 @@ namespace Idukki.Editor.World
                     float r = 0f, g = 0f, b = 0f;
                     for (int k = 0; k < 4; k++) { Color32 c = cloth[(y * 2 + (k >> 1)) * size + x * 2 + (k & 1)]; r += c.r; g += c.g; b += c.b; }
                     r /= 1020f; g /= 1020f; b /= 1020f; float light = 0.3f * r + 0.59f * g + 0.11f * b; Color result = new Color(r, g, b);
-                    if (r + g + b > 0.03f)
-                    {
-                        bool jeans = b > r + 0.02f && b > g * 0.95f;
-                        if (jeans) { if (trousers.HasValue) result = trousers.Value * Mathf.Clamp(light / 0.37f, 0.45f, 1.5f); }
-                        else if (shirt.HasValue) result = Color.Lerp(shirt.Value, stripe, Mathf.InverseLerp(0.13f, 0.40f, light)) * Mathf.Lerp(0.82f, 1f, Mathf.InverseLerp(0.05f, 0.11f, light));
-                    }
+                    // The picture is the shirt's cloth alone: a ground with finer lines woven in. The ground takes the shirt's colour and
+                    // the lines the stripe's; the mundu has its own picture and stays as it is.
+                    if (shirt.HasValue) result = Color.Lerp(stripe, shirt.Value, Mathf.InverseLerp(0.55f, 0.80f, light)) * Mathf.Lerp(0.92f, 1.04f, Mathf.InverseLerp(0.70f, 0.90f, light));
                     dyed[y * half + x] = new Color32((byte)(Mathf.Clamp01(result.r) * 255f), (byte)(Mathf.Clamp01(result.g) * 255f), (byte)(Mathf.Clamp01(result.b) * 255f), 255);
                 }
             var texture = new Texture2D(half, half, TextureFormat.RGBA32, false); texture.SetPixels32(dyed); string path = $"{gen}/Characters/T_Person_{name}_Clothes.png";
@@ -58,9 +55,9 @@ namespace Idukki.Editor.World
             Color C(float r, float g, float b) => new Color(r, g, b);
             return new[]
             {
-                new Wardrobe.Outfit { Name = "What he came in", Price = 0, Cloth = own }, Make("White striped shirt, dark trousers", "White", 1250, C(0.90f, 0.90f, 0.87f), C(0.62f, 0.70f, 0.85f), C(0.14f, 0.14f, 0.17f)), Make("Bottle green shirt, khaki trousers", "Green", 1350, C(0.07f, 0.22f, 0.14f), C(0.12f, 0.32f, 0.20f), C(0.60f, 0.52f, 0.38f)),
-                Make("Sky blue shirt, blue jeans", "Sky", 1150, C(0.45f, 0.62f, 0.80f), C(0.75f, 0.84f, 0.94f), null), Make("Maroon shirt, black trousers", "Maroon", 1450, C(0.30f, 0.05f, 0.07f), C(0.42f, 0.10f, 0.11f), C(0.06f, 0.06f, 0.07f)), Make("Cream shirt, brown trousers", "Cream", 1650, C(0.86f, 0.78f, 0.62f), C(0.78f, 0.68f, 0.50f), C(0.24f, 0.15f, 0.09f)),
-                Make("Black shirt, grey trousers", "Black", 1550, C(0.05f, 0.05f, 0.06f), C(0.13f, 0.13f, 0.15f), C(0.34f, 0.35f, 0.37f)),
+                new Wardrobe.Outfit { Name = "What he came in", Price = 0, Cloth = own }, Make("White shirt, blue checks", "White", 1250, C(0.90f, 0.90f, 0.87f), C(0.62f, 0.70f, 0.85f), C(0.14f, 0.14f, 0.17f)), Make("Bottle green shirt", "Green", 1350, C(0.07f, 0.22f, 0.14f), C(0.12f, 0.32f, 0.20f), C(0.60f, 0.52f, 0.38f)),
+                Make("Sky blue shirt", "Sky", 1150, C(0.45f, 0.62f, 0.80f), C(0.75f, 0.84f, 0.94f), null), Make("Maroon shirt", "Maroon", 1450, C(0.30f, 0.05f, 0.07f), C(0.42f, 0.10f, 0.11f), C(0.06f, 0.06f, 0.07f)), Make("Cream shirt", "Cream", 1650, C(0.86f, 0.78f, 0.62f), C(0.78f, 0.68f, 0.50f), C(0.24f, 0.15f, 0.09f)),
+                Make("Black shirt", "Black", 1550, C(0.05f, 0.05f, 0.06f), C(0.13f, 0.13f, 0.15f), C(0.34f, 0.35f, 0.37f)),
             };
         }
 
@@ -87,8 +84,8 @@ namespace Idukki.Editor.World
                 var person = (GameObject)Object.Instantiate(human); person.name = "PF_Person_" + look.name; person.transform.localScale = Vector3.one * look.height;
                 foreach (SkinnedMeshRenderer part in person.GetComponentsInChildren<SkinnedMeshRenderer>())
                 {
-                    bool skin = part.name.StartsWith("Body"), clothes = part.name.StartsWith("Clothes"); if (!skin && !clothes) continue;
-                    var material = new Material(part.sharedMaterial) { name = $"M_Person_{look.name}_{(skin ? "Skin" : "Clothes")}" };
+                    bool skin = part.name.StartsWith("Body") || part.name.StartsWith("Legs"), clothes = part.name.StartsWith("Clothes"); if (!skin && !clothes) continue;
+                    var material = new Material(part.sharedMaterial) { name = $"M_Person_{look.name}_{(skin ? part.name.StartsWith("Legs") ? "Legs" : "Skin" : "Clothes")}" };
                     if (skin) material.SetColor("_BaseColor", look.skin); else material.SetTexture("_BaseMap", Dyed(look.name, look.shirt, look.stripe, look.trousers));
                     AssetDatabase.CreateAsset(material, $"{gen}/Characters/{material.name}.mat"); part.sharedMaterial = material;
                 }

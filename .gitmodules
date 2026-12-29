@@ -30,3 +30,6 @@
 	path = .claude/skills/idukki-game/external/wrong-nebula_sculta
 	url = https://github.com/wrong-nebula/sculta.git
 	shallow = true
+[submodule ".claude/skills/idukki-game/external/Shimingyi_awesome-animation-datasets"]
+	path = .claude/skills/idukki-game/external/Shimingyi_awesome-animation-datasets
+	url = https://github.com/Shimingyi/awesome-animation-datasets

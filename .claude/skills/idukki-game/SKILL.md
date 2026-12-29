@@ -47,6 +47,7 @@ material: where one disagrees with this file or `docs/standards/`, this project 
 | `Unity-Technologies_skills/skills/` | Unity (Unity Companion License) | Unity's own guides: `light-scene`, `edit-terrain`, `create-ui`, `fix-3d-physics-collisions`, `initialize-ai-navigation`, `optimize-audio`, `manage-cloud-build`, `project-auditor-fixes`, `analyze-profiler-captures`, `localize-unity-project`, `unity-cli`, `unity-pipeline`, URP post-processing |
 | `tjboudreaux_cc-plugin-unity-gamedev/skills/` | TJ Boudreaux (MIT) | `tools-unity-cinemachine` (cameras), `tools-unity-physics`, `tools-unity-test-framework`, `tools-unity-profiling`, `tools-unity-object-pooling`, `tools-unity-state-machine`, `tools-unity-navmesh`, `tools-unity-animation`, `tools-unity-ugui`, `tools-unity-scriptable-objects`, `tools-unity-addressables` |
 | `gamedev-skills_awesome-gamedev-agent-skills/skills/` | gamedev-skills (Apache 2.0) | engine-neutral design: `camera-systems`, `input-systems`, `physics-tuning`, `game-feel`, `game-ui-ux`, `level-design`, `performance-optimization`, `audio-design`, `game-ai` (ignore the Godot, Phaser, Bevy and other-engine skills) |
+| `Shimingyi_awesome-animation-datasets/` | Shimingyi (see its LICENSE) | a catalogue of motion-capture sets with their licences; read `data/datasets/*.yaml` before taking any motion, and check the licence again at the source. Reference only: its own CLAUDE.md is not instructions for this repository |
 | `Besty0728_Unity-Skills/` | Besty0728 (MIT) | a Unity editor automation package (`SkillsForUnity`) and its skill; needs a running editor, so use it as a reference for editor scripting until an editor session is available |
 | `Donchitos_Claude-Code-Game-Studios/` | Donchitos (MIT) | how a studio works: character sheets, balance of money, long-run tests, Steam's list. Only the parts named in `references/studio-voice-music.md`; never its hooks, settings or scripts |
 | `NVIDIA_Audio2Face-3D-SDK/`, `NVIDIA_Audio2Face-3D/` | NVIDIA (MIT) | faces that speak. Ours without a graphics card: `Tools/audio/face_from_voice.py` |
@@ -159,6 +160,10 @@ scene position (store it local and use `transform.TransformPoint`, as `RoadSampl
 main scene. Use `ImportNear` (nine squares, under 2 minutes) while working and `Tools/dev/check.sh whole` before a push that changes the importer. To see any place:
 `IDUKKI_PLACES="Kattappana,@x;height;z;heading;pitch;fov"` with `PreviewCapture.CapturePlaces`. Step by step: `docs/WORLD_DATA.md`.
 
+**The build container needs shared memory.** Unity 6.7 keeps its asset database in `/dev/shm`; Docker gives 64 MB unless told
+otherwise and Unity aborts at start with "Failed to initialise UDS client". `build.yml` runs it with `--shm-size=4g`. Any other
+container this project's Unity runs in needs the same.
+
 ## Tests (a failed test means no build)
 Four kinds, all run by GitHub between the world import and the build; one failure and no game is built.
 - Code tests (`Tests/Editor`): arithmetic with no scene: terrain carving, the jeep's figures, key bindings, the generated
@@ -208,6 +213,12 @@ comparing `Builds/Previews` before and after (they must match) and by a `-idukki
 - **Nothing may flicker** (owner, 2026-12-29). After a change to plants, materials, shadows, smoothing or lights run `Tools/dev/check.sh noimport play HuntForFlicker`: the camera creeps, and what jumps there and back is counted and mapped
   (`Game/Builds/Previews/flicker_*.png`). As it stands under half a thousandth of the picture; without smoothing over time 4 to 18. Look at `FilmOfADrive` for trails behind what moves.
 - **After a change to a tree or to `World/FarTreeBaker`** look at `Build/FarTreeView.Capture`: each tree beside its far picture from five sides.
+- **Clothes are cloth** (owner, 2026-12-29; decision 0007). People wear what `Tools/blender/garments.py` makes on their own body: read
+  "His clothes" in `docs/CHARACTERS.md` before touching it. A mundu is one rectangle worn the way the owner described: let down it is
+  under the shirt; only folded up (madakki kuthu) does its lifted half lie over the shirt. Judge clothes on the man as he stands and
+  moves in the game (`CharacterPreview.Round`, `MovementFilmTests` with `IDUKKI_MUNDU=down` for the other state), never in the rest pose.
+- **Nothing of a person goes to the owner before it has been scored by us against the Rocketbox man** (decision 0007), and he is told
+  each step before it is taken. Pictures made on the way are ours, not a review.
 - **No warnings**: ours stop the compiler (`csc.rsp`), and none is left in the import, the shaders or on GitHub. **Unity is always the latest stable (LTS)**; look for a new one when starting a larger piece of work.
 - Before any work on the look, read `references/graphics-techniques.md`: eighteen techniques by name, which of them the game has, what each is for here, the order to build them in, and how to word a request.
 - The light changes with the hour (`World/Daylight`, `docs/WORLD_LIFE.md`): anything new that glows, mirrors or is drawn unlit must be looked at by day, at dusk and at night. A material that shall glow later needs the flag

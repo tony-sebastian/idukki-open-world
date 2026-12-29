@@ -6,6 +6,9 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 ## [Unreleased]
 
 ### Added
+- The mundu can be let down and folded up again (G on foot, D-pad left): let down it reaches the ankle with the kara along the hem and the shirt's tail outside; folded up, its lifted half lies over the shirt. He folds it up by himself before he runs, jumps, climbs or swims. Shirts in the textile shop are the new shirt in other colours.
+- The player wears a half-sleeve checked shirt, a white mundu with a kara folded up (madakki kuthu) and rubber chappals, made as cloth on his body by `Tools/blender/garments.py`; his skin is a real brown with relief; he stands straight with his arms by his body, palms to his thighs and fingers at rest with thumbs.
+- Decision 0007: the people keep the MakeHuman body; skin, proportions, clothes (shirt and a mundu folded up), hands and standing pose are rebuilt against a measured comparison with the Microsoft Rocketbox avatars. The owner's character-movement brief is saved in `docs/briefs/`.
 - The jeep is a Mahindra Major, from the model by Aakash Damare (credited in the game): its own dashboard with five gauges that work, seats, mirrors, spare wheel, number plates of a series that is never given out, and a plainer body for far off.
 - Wind that comes in gusts: three patterns at once, fast, over grass and trees; still in mist, strong in a downpour.
 - Far trees with depth: each kind is photographed from 256 sides with the direction and depth of its leaves, so the light on a far hill follows the sun and nothing jumps as one goes round it.
@@ -293,6 +296,8 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
   Unity Personal with the account's sign-in (secrets `UNITY_EMAIL`, `UNITY_PASSWORD`); no licence file is needed.
 
 ### Fixed
+- The approved picture of the driver's view was still the old jeep's; it is now the Mahindra Major's cabin, so the picture check passes again.
+- The GitHub build of Unity 6.7 aborted at start ("Failed to initialise UDS client"): the build container now gets 4 GB of shared memory.
 - Flicker: blades of grass, leaves and the ribs of shutters are thinner than a point of the picture and jumped there and back as one moved, on every graphics level. The picture is now smoothed over time; measured, 97% less (`Tests/Play/FlickerPlayTests`).
 - Streams come out of the ground at their springs; before, 493 of them began as a white sheet cut off square.
 - Somebody standing at the door no longer keeps the driver in his seat: he gets out beside him.

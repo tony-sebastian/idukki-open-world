@@ -9,7 +9,8 @@ How the people in the game are made, where every part comes from, and the mistak
 |---|---|---|
 | Body, face, proportions | MakeHuman base mesh and shape targets, set through the MPFB2 add-on | CC0 |
 | Skeleton and skin weights | MPFB2 built-in rig `mixamo_unity` (64 bones, fingers included) | CC0 |
-| Skin, eyes, eyebrows, eyelashes, hair, shirt and trousers, shoes | MakeHuman system assets pack | CC0 |
+| Skin (a light and a dark skin of the pack mixed), eyes, eyebrows, hair | MakeHuman system assets pack | CC0 |
+| Shirt, mundu, chappals | made here as cloth by `Tools/blender/garments.py` | ours |
 | Walk, jog, run and seated movement | CMU Graphics Lab Motion Capture Database, BVH conversion by B. Hahne | free for research and commercial projects |
 | Standing | 100STYLE (I. Mason, S. Starke, T. Komura), style "Neutral" | CC BY 4.0 |
 
@@ -17,10 +18,51 @@ Nothing is traced or copied from a photograph of a real person, and no asset wit
 `docs/ATTRIBUTION.md` has the rows and the acknowledgment CMU asks for.
 
 `Human_A`: a man of about 35, 1.70 m, lean and strong (`BUILD` in `make_human.py`), black hair, moustache and a day's stubble
-(painted into the skin by the same script), thick brows, no added lashes, striped shirt, jeans, leather shoes.
+(painted into the skin by the same script), thick brows, no added lashes, a half-sleeve checked shirt worn out, a white mundu with
+a kara folded up (madakki kuthu), rubber chappals.
 Look at `CharacterPreview.Round` (five sides and three portraits) after any change to him: his back and his face are where it went wrong.
-About 30,000 triangles in seven parts (the build script prints the exact count), textures up to 2048 px. Clothes for Kerala are not in the
-MakeHuman pack; `make_people.py` makes them.
+About 55,000 triangles in seven parts (the build script prints the exact count; the cloth is still at the density it was simulated
+at and is to be thinned), textures up to 2048 px. Clothes for Kerala are not in the MakeHuman pack: `garments.py` makes his,
+`make_people.py` those of the others (to be moved onto `garments.py`).
+
+## His clothes (`Tools/blender/garments.py`)
+
+Decision 0007 says why the body stays and the clothes are made here. How they are made, and what went wrong on the way:
+
+- **Made on a standing man, kept in the rest pose.** The body is posed with its legs under it, the cloth is made and let fall
+  there, and `follow()` takes every point back to the rest pose through the bones it follows. Made on the rest pose itself
+  (legs apart) a mundu is a tent.
+- **The mundu is a rectangle.** Every row of the cloth is the same length (the girth of the seat plus the lap). Where the body is
+  narrower the cloth laps further over itself, so the outer end runs at a slant down the front on his right, as on a real one.
+  The waist is held to the body, the outer corner is drawn across and up (the tuck), the rest falls by Blender's cloth solver
+  without self-collision, and `calm()` takes out the small crumples a solver leaves and keeps the outer end clear of the start.
+  That is the mundu let down (`folded=False`, the part `MunduDown`): to the ankle, kara along the hem and down the outer end,
+  the last stretch of the cloth gathered into the njurukku and tucked on his right.
+- **Folded up (`mundu_folded`, the part `Mundu`)** is drawn, not simulated: what hangs from the waist to the knee is the upper
+  half of the cloth, and the lower half is turned up over it, its hem with the kara tucked at the waist in front and sagging to
+  the seat behind, with ridges that fan out from the tuck. It lies over the shirt.
+- **The shirt has two shapes.** As made, its tail hangs outside the let-down mundu (after the solver it is pushed back out to
+  where it was cut to hang: the solver knows only the body). Its shape key `Tucked` draws it in to the body from a hand above
+  the waist down, for when the mundu is folded over it. `Idukki.People.Mundu` shows one mundu and sets the key.
+- **His legs from the shin up are a part of their own (`Legs`)**, not drawn while the mundu is let down: skinned cloth cannot
+  keep a bending knee inside it, and the knee came through at every step. Nobody runs, jumps, climbs or swims in a mundu at
+  the ankle either: `Idukki.People.Mundu` folds it up first, and the key (G) only lets it down while he walks or stands.
+- **The solver works on twice the points the eye needs.** The let-down mundu keeps every second point; the shirt is not
+  subdivided unless `fine=True`. He is about 45,000 triangles with both mundus in the file, some 30,000 on screen.
+- **The shirt is the skin of the trunk and upper arms moved out to where a shirt hangs**: the outline of the chest and of what is
+  worn under it, carried straight down; sleeves as tubes hanging from the top of the arm. Under the arm the cloth is smoothed
+  into a plain membrane (taken from the skin of the armpit it comes out crumpled). Below the hips the body is two legs, so the
+  tail is drawn straight down from a level cut. Neck, open front, tail and sleeves are cut clean with planes; collar, placket,
+  buttons, pocket and hems are added after the fall. Slivers left by the cuts are merged before the solver runs, or it blows up.
+- **Sleeves and armholes are held in the solver**; only the trunk falls. Between arm and ribs the solver only crumples them.
+- **Skin under cloth is removed** (`bare()`), or it comes through the cloth the moment he moves. Below the seat the mundu follows
+  the thighs, not the hips, for the same reason; the tail of the shirt follows the hips alone.
+- **Pictures made in memory are written to a file and read back** (`picture()`): Blender copies an unsaved picture as black.
+- The shirt's pictures repeat by the metre (checks, and the relief of the weave); the mundu's picture covers the whole cloth
+  (kara along the lifted hem and down the outer end) and gets the weave as a repeating detail in Unity (`CharacterFactory`).
+
+Judge them with the man posed as he stands (`CharacterPreview.Round`), never in the rest pose, and beside the Rocketbox man of
+decision 0007.
 
 ## Tools (workspace setup, once)
 
@@ -58,6 +100,14 @@ seated stretch). `Tools/blender/find_gaits.py` ranks a folder of captures by spe
 proportion to leg length, and the whole clip is turned so the figure faces forward. The script rebuilds the character's
 skeleton from `Tools/blender/data/human_a_rig.json`, which `make_human.py` writes, and prints how closely the limbs follow
 the capture (it refuses anything over 4 degrees; the clips are at 0.0).
+
+### Standing at ease (`ease` in `make_human_anims.py`, for Idle and Walk)
+
+An actor in a capture suit stands with his head down, his wrists cocked out and his palms to the back. Each habit is measured over
+the clip and taken out by one fixed amount, so the movement itself is untouched: the chest is brought upright and the head level,
+arms that hang more than 8 degrees off the body are brought in, the forearm and hand are rolled until the palm faces the thigh,
+and a hanging hand is put in line with its forearm. Fingers curl by `RELAXED`: least at the index, most at the little finger,
+the thumb in toward the index. Running and jogging are left alone: there the lean and the bent arms are the movement.
 
 ### What makes a captured walk look robotic (each of these was in the game)
 

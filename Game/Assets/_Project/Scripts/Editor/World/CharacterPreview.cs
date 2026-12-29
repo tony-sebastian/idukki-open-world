@@ -12,6 +12,9 @@ namespace Idukki.Editor.World
     {
         const int Moments = 8, W = 240, H = 440;
 
+        /// <summary>Builds the character's prefab again from his model and pictures, without importing the world: for work on the man himself.</summary>
+        public static void Remake() { Idukki.Editor.Art.MaterialLibrary.Begin(WorldBuild.Gen); CharacterFactory.CreateHuman(WorldBuild.Gen, out _); AssetDatabase.SaveAssets(); Debug.Log("IDUKKI_PREVIEW character made again"); }
+
         public static void Strips()
         {
             Stage(out GameObject person, out Camera eye);

@@ -31,7 +31,9 @@ TRIM = {"Neutral_FW.bvh": (327, 7445), "Neutral_FR.bvh": (357, 4227), "Neutral_I
 RENAME = [("Chest", "LowerBack"), ("Chest2", "Spine"), ("Chest4", "Spine1")]
 for side in ("Left", "Right"):
     RENAME += [(side + a, side + b) for a, b in (("Shoulder", "Arm"), ("Collar", "Shoulder"), ("Elbow", "ForeArm"), ("Wrist", "Hand"), ("Hip", "UpLeg"), ("Knee", "Leg"), ("Ankle", "Foot"), ("Toe", "ToeBase"))]
-RELAXED = (22.0, 30.0, 16.0)         # degrees each finger joint is bent in a hand that is doing nothing: knuckle, middle, tip
+# Degrees each joint is bent in a hand that is doing nothing: knuckle, middle, tip. The little finger curls most, the index least, and
+# the thumb comes in toward the index. Four fingers bent alike with a straight thumb is a claw.
+RELAXED = {"Index": (12.0, 20.0, 12.0), "Middle": (18.0, 26.0, 14.0), "Ring": (24.0, 30.0, 16.0), "Pinky": (28.0, 34.0, 18.0), "Thumb": (8.0, 10.0, 14.0)}
 
 def find(folder, name):
     for root, _, files in os.walk(folder):
@@ -93,8 +95,10 @@ def build_person():
     for pb in person.pose.bones: pb.rotation_mode = "QUATERNION"
     return person
 
-def carry_over(source, name, start, end, STEP, feet="lowest"):
-    """Makes an action on the character's skeleton in which every paired bone turns, in the world, exactly as its capture joint turns."""
+def carry_over(source, name, start, end, STEP, feet="lowest", ease=False):
+    """Makes an action on the character's skeleton in which every paired bone turns, in the world, exactly as its capture joint turns.
+    With `ease` (standing and going on foot) the actor's habits in a capture suit are taken out, each by one fixed amount for the whole
+    clip so the movement itself is untouched: he stands straight with his head up, his arms hang by his body and his palms face his thighs."""
     scene = bpy.context.scene; person = build_person(); person.animation_data_create(); person.animation_data.action = bpy.data.actions.new("ANIM_Human_" + name)
     sw = source.matrix_world.to_3x3()
     src_rest = {a: (sw @ source.data.bones[a].matrix_local.to_3x3()) for a, _ in PAIRS}
@@ -114,7 +118,7 @@ def carry_over(source, name, start, end, STEP, feet="lowest"):
     # A man at ease stands with the pelvis tucked under him; the base mesh rests with it tipped forward, which pushes the seat out.
     align["Hips"] = Matrix.Rotation(math.radians(-5.0), 3, "X")
     # This actor stood looking at the floor in front of him; people here look at whoever is coming.
-    if "Chest3" in source.data.bones: align["Neck"] = align["Head"] = Matrix.Rotation(math.radians(-11.0), 3, "X")
+    if "Chest3" in source.data.bones and not ease: align["Neck"] = align["Head"] = Matrix.Rotation(math.radians(-11.0), 3, "X")
     # Toes turn with the foot's own correction: some captures have a toe joint of no length, whose direction means nothing.
     for side in ("Left", "Right"): align[side + "ToeBase"] = align[side + "Foot"]
     # The hands. The capture's T-pose has the palms down; the character rests with them turned some other way, and pointing the arm the
@@ -128,10 +132,10 @@ def carry_over(source, name, start, end, STEP, feet="lowest"):
         align[side + "Hand"] = Matrix.Rotation(roll, 3, along) @ align[side + "Hand"]; align[side + "ForeArm"] = Matrix.Rotation(roll * 0.5, 3, src_rest[side + "ForeArm"].col[1].normalized()) @ align[side + "ForeArm"]
     curl = {}         # finger bone -> (axis at rest, degrees): towards the palm; the thumb a little less
     for side in ("Left", "Right") if name != "Drive" else ():            # at the wheel the game closes the hands itself (PlayerBody.CloseHands)
-        for finger in ("Index", "Middle", "Ring", "Pinky"):
+        for finger in ("Index", "Middle", "Ring", "Pinky", "Thumb"):
             for j in (1, 2, 3):
                 bone = person.data.bones[P + side + "Hand" + finger + str(j)]; along = (bone.tail_local - bone.head_local).normalized()
-                curl[bone.name] = (along.cross(-back[side]).normalized(), RELAXED[j - 1] * {"Index": 0.8, "Middle": 1.0, "Ring": 1.15, "Pinky": 1.25}[finger])
+                curl[bone.name] = (along.cross(-back[side]).normalized(), RELAXED[finger][j - 1])
     assert (source.matrix_world @ source.data.bones["LeftArm"].head_local).x * person.data.bones[P + "LeftArm"].head_local.x > 0, "the capture and the character face opposite ways"
     # Leg length decides how far the hips travel and how high they ride: a shorter-legged figure takes shorter steps.
     def leg(bones, up, low, foot, world=Matrix.Identity(4)):
@@ -155,21 +159,50 @@ def carry_over(source, name, start, end, STEP, feet="lowest"):
     # A jump, a swim or a climb has no lowest step to stand on: there the two skeletons' resting ankles are matched instead.
     if feet == "rest": floor = min(person.data.bones[P + n].head_local.z for n in ("LeftFoot", "RightFoot")) - k * min((source.matrix_world @ source.data.bones[n].head_local).z for n in ("LeftFoot", "RightFoot"))
     order = [pb for pb in person.pose.bones]            # parents come before children in a pose's bone list
-    paired = {P + b: a for a, b in PAIRS}; worst = 0.0; hands = []; origin = None
+    paired = {P + b: a for a, b in PAIRS}; worst = 0.0; hands = []; origin = None; up = Vector((0, 0, 1)); deg = math.degrees
+    def lean(m, rest, fwd): u = m @ rest.inverted() @ up; return deg(math.atan2(u.dot(fwd), u.z))          # how far forward a bone that rests upright is tipped
+    def solve(fix, notes=None):
+        """How every bone is turned, in the world, in the frame the scene is at. `fix` holds the amounts taken out of the actor's habits."""
+        world = {}; pose = {a: (sw @ source.pose.bones[a].matrix.to_3x3()) for a, _ in PAIRS}; want = {b: turn @ (pose[a] @ src_rest[a].inverted()) @ align[b] @ tgt_rest[b] for a, b in PAIRS}
+        fwd = want["Hips"] @ tgt_rest["Hips"].inverted() @ Vector((0, -1, 0)); fwd.z = 0; fwd.normalize(); left = up.cross(fwd)
+        if notes is not None: notes["chest"].append(lean(want["Spine2"], tgt_rest["Spine2"], fwd)); notes["head"].append(lean(want["Head"], tgt_rest["Head"], fwd))
+        for b, angle in (fix or {}).get("bend", {}).items(): want[b] = Matrix.Rotation(math.radians(angle), 3, left) @ want[b]
+        for side, sgn in (("Left", 1), ("Right", -1)):
+            d = want[side + "Arm"].col[1].normalized(); hang = min(1.0, max(0.0, (-d.z - 0.5) / 0.35)); along = want[side + "ForeArm"].col[1].normalized()
+            palm = want[side + "Hand"] @ tgt_rest[side + "Hand"].inverted() @ (-back[side]); goal = -left * sgn * 0.94 - fwd * 0.34          # toward the thigh, a little to the back
+            a_ = palm - along * palm.dot(along); b_ = goal - along * goal.dot(along)
+            if notes is not None and hang > 0.7: notes[side + "out"].append(deg(math.atan2(abs(d.dot(left)), -d.z))); notes[side + "roll"].append(deg(math.atan2(a_.cross(b_).dot(along), a_.dot(b_))))
+            if fix and hang > 0:
+                inward = Matrix.Rotation(math.radians(fix[side + "in"] * hang), 3, fwd)
+                if abs((inward @ d).dot(left)) > abs(d.dot(left)): inward = Matrix.Rotation(math.radians(-fix[side + "in"] * hang), 3, fwd)
+                for n in ("Arm", "ForeArm", "Hand"): want[side + n] = inward @ want[side + n]
+                along = want[side + "ForeArm"].col[1].normalized(); roll = math.radians(fix[side + "roll"] * hang)
+                want[side + "ForeArm"] = Matrix.Rotation(roll * 0.5, 3, along) @ want[side + "ForeArm"]; want[side + "Hand"] = Matrix.Rotation(roll, 3, along) @ want[side + "Hand"]
+                # a hanging hand is in line with its forearm; in a capture suit the wrists are cocked outward
+                q = want[side + "Hand"].col[1].normalized().rotation_difference(along); want[side + "Hand"] = Quaternion().slerp(q, 0.7 * hang).to_matrix() @ want[side + "Hand"]
+        for pb in order:
+            rest = pb.bone.matrix_local.to_3x3(); parent = pb.parent
+            if pb.name in paired: w = want[pb.name[len(P):]]
+            else: w = world[parent.name] @ parent.bone.matrix_local.to_3x3().inverted() @ rest if parent else rest          # rides on its parent
+            if pb.name in curl:
+                axis, degrees = curl[pb.name]; w = Matrix.Rotation(math.radians(degrees), 3, world[parent.name] @ parent.bone.matrix_local.to_3x3().inverted() @ axis) @ w
+            world[pb.name] = w
+        return world, pose
+    fix = None
+    if ease:
+        notes = {k: [] for k in ("chest", "head", "Leftout", "Rightout", "Leftroll", "Rightroll")}
+        for f in range(start, end + 1, STEP * 3): scene.frame_set(f); solve(None, notes)
+        avg = lambda k: float(np.mean(notes[k])) if len(notes[k]) >= 4 else 0.0; clamp = lambda x, lo, hi: max(lo, min(hi, x))
+        straighten = clamp(avg("chest") - 1.5, -4.0, 14.0); nod = clamp(avg("head"), -8.0, 22.0)
+        fix = {"bend": {"Spine": -0.35 * straighten, "Spine1": -0.7 * straighten, "Spine2": -straighten, "Neck": -0.6 * nod, "Head": -nod}}
+        for side in ("Left", "Right"): fix[side + "in"] = clamp(avg(side + "out") - 8.0, 0.0, 12.0); fix[side + "roll"] = 0.9 * clamp(avg(side + "roll"), -70.0, 70.0)
+        print(f"ANIM {name}: at ease: chest was {avg('chest'):+.0f} deg forward, head {avg('head'):+.0f}; arms {avg('Leftout'):.0f}/{avg('Rightout'):.0f} deg off the body, brought in {fix['Leftin']:.0f}/{fix['Rightin']:.0f}; palms turned {fix['Leftroll']:+.0f}/{fix['Rightroll']:+.0f} deg")
     for i, f in enumerate(range(start, end + 1, STEP)):
-        scene.frame_set(f); frame = 1 + i; world = {}
-        pose = {a: (sw @ source.pose.bones[a].matrix.to_3x3()) for a, _ in PAIRS}
+        scene.frame_set(f); frame = 1 + i; world, pose = solve(fix)
         sockets = 0.5 * ((source.matrix_world @ source.pose.bones["LeftUpLeg"].head) + (source.matrix_world @ source.pose.bones["RightUpLeg"].head))
         if origin is None: origin = Vector((sockets.x, sockets.y, 0.0))            # every clip starts over the origin
         for pb in order:
-            rest = pb.bone.matrix_local.to_3x3(); parent = pb.parent
-            if pb.name in paired:
-                a = paired[pb.name]; b = pb.name[len(P):]
-                want = turn @ (pose[a] @ src_rest[a].inverted()) @ align[b] @ tgt_rest[b]
-            else: want = world[parent.name] @ parent.bone.matrix_local.to_3x3().inverted() @ rest if parent else rest          # rides on its parent
-            if pb.name in curl:
-                axis, degrees = curl[pb.name]; want = Matrix.Rotation(math.radians(degrees), 3, world[parent.name] @ parent.bone.matrix_local.to_3x3().inverted() @ axis) @ want
-            world[pb.name] = want
+            rest = pb.bone.matrix_local.to_3x3(); parent = pb.parent; want = world[pb.name]
             basis = (rest.inverted() @ want) if not parent else ((parent.bone.matrix_local.to_3x3().inverted() @ rest).inverted() @ world[parent.name].inverted() @ want)
             pb.rotation_quaternion = basis.to_quaternion(); pb.keyframe_insert("rotation_quaternion", frame=frame)
             if not parent:
@@ -178,7 +211,7 @@ def carry_over(source, name, start, end, STEP, feet="lowest"):
         if i % 5 == 0:
             bpy.context.view_layer.update()
             for limb in LIMBS:
-                got = person.pose.bones[P + limb].matrix.to_3x3().col[1].normalized(); meant = (turn @ pose[limb]).col[1].normalized(); worst = max(worst, math.degrees(got.angle(meant)))
+                got = person.pose.bones[P + limb].matrix.to_3x3().col[1].normalized(); meant = (turn @ pose[limb]).col[1].normalized(); worst = max(worst, math.degrees(got.angle(meant)) if not (ease and "Arm" in limb) else 0.0)
             hips = person.pose.bones[P + "Hips"].head; hands.append(min(hips.z - person.pose.bones[P + "LeftHand"].head.z, hips.z - person.pose.bones[P + "RightHand"].head.z))
     feet = min(person.pose.bones[P + "LeftFoot"].head.z, person.pose.bones[P + "RightFoot"].head.z)
     return worst, f"turned {math.degrees(math.atan2(own.y, own.x) - math.atan2(mean.y, mean.x)) % 360:.0f} deg, stride scale {k:.2f}, hands at least {min(hands):+.2f} m below the hips, last frame ankle at {feet:.2f} m"
@@ -229,7 +262,7 @@ def main():
             start, end = first + at * STEP, first + (at + span) * STEP
             print(f"ANIM {name}: seated with hips at {sum(heights[at:at + span]) / span:.2f} m (standing {max(heights):.2f} m)")
         else: start, end = still(rig, first, last, cut[1], fps)
-        worst, facts = carry_over(rig, name, start, end, STEP)
+        worst, facts = carry_over(rig, name, start, end, STEP, ease=name in ("Idle", "Walk"))          # a runner leans and carries his arms bent: that is the run, not a habit
         path = save(name, (end - start) // STEP)
         print(f"ANIM {name}: {file} frames {start}-{end} ({(end - start) / fps:.2f} s); limbs within {worst:.1f} deg of the capture; {facts} -> {path}")
         assert worst < 4.0, f"{name}: the character's limbs do not follow the capture"

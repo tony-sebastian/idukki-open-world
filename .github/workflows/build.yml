@@ -79,7 +79,9 @@ jobs:
           PART: ${{ matrix.part }}
           IDUKKI_REBUILD: ${{ inputs.rebuild_world && '1' || '' }}
         run: |
-          docker run --rm --init -e UNITY_EMAIL -e UNITY_PASSWORD -e PART -e IDUKKI_REBUILD -v "$GITHUB_WORKSPACE:/work" -w /work "$UNITY_IMAGE" bash Tools/ci/build_windows.sh
+          # Unity 6.7 keeps its asset database in shared memory; Docker's default of 64 MB for /dev/shm aborts it at start
+          # ("Failed to initialise UDS client in the Editor: its shared memory could not be created or mapped").
+          docker run --rm --init --shm-size=4g -e UNITY_EMAIL -e UNITY_PASSWORD -e PART -e IDUKKI_REBUILD -v "$GITHUB_WORKSPACE:/work" -w /work "$UNITY_IMAGE" bash Tools/ci/build_windows.sh
           mkdir -p "$RUNNER_TEMP/world" && cp Game/Assets/_Project/Generated/world-fingerprint.txt "$RUNNER_TEMP/world/"
       # Saved even when the run fails or is stopped, so the work done so far is not repeated next time.
       - uses: actions/cache/save@v6

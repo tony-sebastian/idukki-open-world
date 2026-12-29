@@ -61,14 +61,23 @@ namespace Idukki.Editor.World
             Texture2D Tex(string part, string kind) => AssetDatabase.LoadAssetAtPath<Texture2D>(Dir + "T_Human_A_" + part + "_" + kind + ".png");
             var look = new Dictionary<string, (float smoothness, bool cutout)>
             {
-                ["Body"] = (0.22f, false), ["Clothes"] = (0.12f, false), ["Shoes"] = (0.35f, false), ["Hair"] = (0.08f, true),
+                ["Body"] = (0.22f, false), ["Legs"] = (0.22f, false), ["Clothes"] = (0.08f, false), ["Mundu"] = (0.10f, false), ["Shoes"] = (0.35f, false), ["Hair"] = (0.08f, true),
                 ["Eyes"] = (0.85f, false), ["Teeth"] = (0.6f, false), ["Eyebrows"] = (0.1f, true), ["Eyelashes"] = (0.1f, true),
             };
             foreach (SkinnedMeshRenderer part in person.GetComponentsInChildren<SkinnedMeshRenderer>())
             {
                 string key = look.Keys.FirstOrDefault(k => part.name.StartsWith(k)); if (key == null) { Debug.LogWarning("IDUKKI_WARN character part with no material rule: " + part.name); continue; }
+                if (key == "Legs") key = "Body";          // his legs from the shin up are his skin, a part of their own so that a mundu let down can hide them
                 Texture2D albedo = Tex(key, "Albedo"); if (!albedo) throw new FileNotFoundException("Missing texture for " + key);
                 part.sharedMaterial = MaterialLibrary.Character("M_Human_A_" + key, albedo, key is "Eyebrows" ? null : Tex(key, "Normal"), look[key].smoothness, look[key].cutout, highlights: key is not ("Hair" or "Eyebrows" or "Eyelashes"));
+                if (key is "Clothes" or "Mundu")
+                {
+                    // Cloth is one layer, seen from both sides at every hem and sleeve. The mundu's picture covers the whole cloth,
+                    // so its weave is laid over it as a detail that repeats (the shirt's pictures repeat by themselves).
+                    Material cloth = part.sharedMaterial; cloth.SetFloat("_Cull", (float)UnityEngine.Rendering.CullMode.Off); cloth.doubleSidedGI = true;
+                    if (key == "Mundu" && Tex("Clothes", "Normal")) { cloth.SetTexture("_DetailNormalMap", Tex("Clothes", "Normal")); cloth.SetTextureScale("_DetailAlbedoMap", new Vector2(5.2f, 2.3f)); cloth.SetFloat("_DetailNormalMapScale", 0.7f); cloth.EnableKeyword("_DETAIL_MULX2"); }
+                    EditorUtility.SetDirty(cloth);
+                }
                 part.updateWhenOffscreen = false; part.skinnedMotionVectors = false;
             }
             // A person is a person's size. A model that arrives scaled or stretched is refused here, not discovered in the game.
@@ -82,6 +91,8 @@ namespace Idukki.Editor.World
             Transform hips = person.GetComponentsInChildren<Transform>().FirstOrDefault(b => b.name.EndsWith("Hips"));
             if (!hips) throw new System.InvalidOperationException("The character has no hips bone to hang its culling box on.");
             foreach (SkinnedMeshRenderer part in person.GetComponentsInChildren<SkinnedMeshRenderer>()) { part.rootBone = hips; part.localBounds = new Bounds(Vector3.zero, Vector3.one * (2f * Reach)); }
+            SkinnedMeshRenderer Worn(string part) => person.GetComponentsInChildren<SkinnedMeshRenderer>(true).FirstOrDefault(r => r.name == part);
+            if (Worn("Mundu") && Worn("MunduDown")) person.AddComponent<Idukki.People.Mundu>().Configure(Worn("Mundu"), Worn("MunduDown"), Worn("Clothes"), Worn("Legs"));          // folded up unless he lets it down
             var animator = person.GetComponent<Animator>(); if (!animator) animator = person.AddComponent<Animator>();
             animator.avatar = avatar; animator.runtimeAnimatorController = controller; animator.applyRootMotion = false; animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
             person.AddComponent<Idukki.People.FootPlacement>();

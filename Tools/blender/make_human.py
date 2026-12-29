@@ -5,7 +5,8 @@ Run:  blender -b --python Tools/blender/make_human.py   (Blender 4.2 LTS with th
 <mpfb user dir> holds the unpacked MakeHuman system assets (CC0) under data/ (skins, clothes, hair, eyes, teeth ...).
 See docs/CHARACTERS.md for where the add-on and the assets come from and how to install them.
 
-What it does: a man of average Kerala build, skin tinted to a South Indian brown, short black hair, shirt, jeans and shoes;
+What it does: a man of average Kerala build, skin tinted to a South Indian brown, short black hair, a half-sleeve shirt and
+a mundu folded up (madakki kuthu), both made as cloth by garments.py;
 a Mixamo-named skeleton (Unity's Humanoid maps it by itself); one FBX and its textures.
 """
 import bpy, addon_utils, os, sys, json, math
@@ -20,26 +21,29 @@ from bl_ext.user_default.mpfb.services.humanservice import HumanService
 from bl_ext.user_default.mpfb.services.targetservice import TargetService
 
 for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)
+# Another face for him, as numbers: IDUKKI_FACE names a file with any of targets, macro, race, skin, tint, hair, brows, moustache, beard, grey (Tools/blender/data/faces/). Without it he is as he is in the game.
+FACE = json.load(open(os.environ["IDUKKI_FACE"])) if os.environ.get("IDUKKI_FACE") else {}
 
 # ---------------------------------------------------------------- body
 macro = TargetService.get_default_macro_info_dict()
-macro.update(gender=1.0, age=0.56, muscle=0.60, weight=0.54, height=0.44, proportions=0.5)        # about 35 years, 1.7 m, a man used to physical work
+macro.update(gender=1.0, age=0.56, muscle=0.66, weight=0.58, height=0.44, proportions=0.5)        # about 35 years, 1.7 m, a man used to physical work
 macro["race"] = {"asian": 0.34, "caucasian": 0.40, "african": 0.26}
+macro.update(FACE.get("macro", {})); macro["race"].update(FACE.get("race", {}))
 body = HumanService.create_human(mask_helpers=True, detailed_helpers=False, extra_vertex_groups=True, feet_on_ground=False, scale=0.1, macro_detail_dict=macro)
 body.name = "Body"
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import face_keys; face_keys.remember(body)          # while the points still have MakeHuman's numbers
 # Build, on top of the averages above. Without these the base mesh has sloping shoulders and a seat that stands out, and clothed it does
 # not read as a man from the side or behind. Judge with CharacterPreview.Round in Unity.
-BUILD = {"torso/torso-vshape-incr": 0.32, "torso/measure-shoulder-dist-incr": 0.22, "torso/torso-muscle-pectoral-incr": 0.3, "torso/torso-muscle-dorsi-incr": 0.2, "neck/neck-scale-horiz-incr": 0.35,
+BUILD = {"torso/torso-vshape-incr": 0.32, "torso/measure-shoulder-dist-incr": 0.50, "hands/l-hand-scale-decr": 0.30, "hands/r-hand-scale-decr": 0.30, "neck/measure-neck-height-decr": 0.30, "torso/torso-muscle-pectoral-incr": 0.3, "torso/torso-muscle-dorsi-incr": 0.2, "neck/neck-scale-horiz-incr": 0.35,
          "neck/neck-scale-depth-incr": 0.35, "arms/l-upperarm-shoulder-muscle-incr": 0.15, "arms/r-upperarm-shoulder-muscle-incr": 0.15, "arms/l-upperarm-muscle-incr": 0.2, "arms/r-upperarm-muscle-incr": 0.2,
          "buttocks/buttocks-volume-decr": 0.7, "hip/hip-scale-depth-decr": 0.35, "hip/hip-scale-horiz-decr": 0.35, "stomach/stomach-tone-incr": 0.3}
 import bl_ext.user_default.mpfb as mpfb_package
 TARGETS = os.path.join(os.path.dirname(mpfb_package.__file__), "data", "targets")
-for target, weight in BUILD.items(): TargetService.load_target(body, os.path.join(TARGETS, target + ".target.gz"), weight=weight, name=os.path.basename(target))
+for target, weight in {**BUILD, **FACE.get("targets", {})}.items(): TargetService.load_target(body, os.path.join(TARGETS, target + ".target.gz"), weight=weight, name=os.path.basename(target))
 # feet_on_ground stays off: MPFB grounds the body by moving its vertices, then fits the skeleton to the ungrounded shape, which leaves
 # every bone 0.87 m below the flesh it drives. The pair is lifted onto the ground together just before export instead.
 rig = HumanService.add_builtin_rig(body, "mixamo_unity", import_weights=True); rig.name = "Human_A"
-HumanService.set_character_skin(os.path.join(DATA, "skins/young_asian_male/young_asian_male.mhmat"), body, skin_type="MAKESKIN", material_instances=False)
+HumanService.set_character_skin(os.path.join(DATA, "skins/{0}/{0}.mhmat".format(FACE.get("skin", "young_asian_male"))), body, skin_type="MAKESKIN", material_instances=False)
 
 def wear(kind, relative, name):
     before = set(bpy.data.objects)
@@ -50,10 +54,9 @@ def wear(kind, relative, name):
     return new[0] if new else None
 
 parts = [body,
-         wear("Eyes", "eyes/low-poly/low-poly.mhclo", "Eyes"), wear("Eyebrows", "eyebrows/eyebrow012/eyebrow012.mhclo", "Eyebrows"),        # a man's brows, thick and unplucked; the pack's lashes are a made-up woman's, so he has none
+         wear("Eyes", "eyes/low-poly/low-poly.mhclo", "Eyes"), wear("Eyebrows", "eyebrows/{0}/{0}.mhclo".format(FACE.get("brows", "eyebrow012")), "Eyebrows"),        # a man's brows, thick and unplucked; the pack's lashes are a made-up woman's, so he has none
          # no teeth yet: with the mouth always shut they only poke through the cheek; they come back with speech
-         wear("Hair", "hair/short04/short04.mhclo", "Hair"), wear("Clothes", "clothes/male_casualsuit03/male_casualsuit03.mhclo", "Clothes"),
-         wear("Clothes", "clothes/shoes01/shoes01.mhclo", "Shoes")]
+         None if isinstance(FACE.get("hair"), dict) else wear("Hair", "hair/{0}/{0}.mhclo".format(FACE.get("hair", "short04")), "Hair")]
 parts = [p for p in parts if p]
 
 # ---------------------------------------------------------------- make the meshes final: targets baked, hidden skin removed
@@ -67,15 +70,34 @@ for o in parts:
             try: bpy.ops.object.modifier_apply(modifier=m.name)
             except Exception as e: print("HUMAN note: could not apply", m.name, "on", o.name, str(e)[:60])
 
-# ---------------------------------------------------------------- the collar gets an inside
-# Cloth is one-sided, so the far side of an open collar would be a hole. Only the collar is doubled, here in the model: a two-sided
-# material would fill the driver's own view with the inside of his shirt.
-import bmesh
-shirt = next(o for o in parts if o.name == "Clothes"); crown = max((body.matrix_world @ v.co).z for v in body.data.vertices)
-bm = bmesh.new(); bm.from_mesh(shirt.data)
-collar = [f for f in bm.faces if (c := shirt.matrix_world @ f.calc_center_median()).z > crown - 0.31 and abs(c.x) < 0.12]
-copy = bmesh.ops.duplicate(bm, geom=collar)["geom"]; bmesh.ops.reverse_faces(bm, faces=[g for g in copy if isinstance(g, bmesh.types.BMFace)])
-bm.to_mesh(shirt.data); bm.free(); print(f"HUMAN collar: {len(collar)} faces given an inside")
+if os.environ.get("IDUKKI_STAGE") == "body":          # the bare man, kept for work on his clothes (Tools/blender/garments.py)
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "body.blend")); print("HUMAN_BODY", os.path.join(OUT, "body.blend")); sys.exit(0)
+
+# ---------------------------------------------------------------- hair grown on this very head (hair.py), if the face asks for it
+HEAD = None
+if isinstance(FACE.get("hair"), dict):
+    import hair as growing
+    HEAD = growing.Head(body, next(o for o in parts if o.name == "Eyes")); grown = growing.grow(HEAD, FACE, "Hair", OUT); grown.vertex_groups.new(name="mixamorig:Head").add(range(len(grown.data.vertices)), 1.0, "REPLACE"); binding = grown.modifiers.new("Armature", "ARMATURE"); binding.object = rig; parts.append(grown)
+
+# ---------------------------------------------------------------- his clothes: a half-sleeve shirt and a mundu folded up, made as cloth (garments.py)
+import garments; from mathutils import Vector
+bpy.context.view_layer.objects.active = rig; garments.stand(rig); man = garments.Man(body, rig)
+# Let down, the mundu is under the shirt, whose tail hangs outside it. Folded up, its lifted half lies over the shirt, which then takes
+# its "Tucked" shape. The game shows one or the other (Idukki.People.Mundu); folded up is how he goes about.
+cloth = garments.cotton("T_mundu"); down = garments.mundu(man, cloth, folded=False, name="MunduDown"); shirt = garments.shirt(man, garments.shirting("T_shirt"), over=[down]); shirt.name = "Clothes"; mundu = garments.mundu(man, cloth, folded=True)
+low = man.knee + 0.02; collar = man.neck + 0.012; S, E = man.at("LeftArm"), man.at("LeftForeArm"); arm_length = (E - S).length
+def hidden(p, m):
+    if m in ("Head", "Neck") or "Hand" in m or "ForeArm" in m or "Foot" in m or "Toe" in m or m.endswith("Leg") and "Up" not in m: return False
+    if m.endswith("Arm"): side = 1 if p[0] > 0 else -1; return (Vector(p) - Vector((side * S.x, S.y, S.z))).dot(Vector((side * (E.x - S.x), E.y - S.y, E.z - S.z)).normalized()) / arm_length < 0.60 - 0.16
+    if "UpLeg" in m: return p[2] > low + 0.07
+    return p[2] < collar - 0.015 and not (abs(p[0]) < 0.065 and p[1] < man.at("Neck").y and p[2] > collar - 0.085 - 0.05)          # the open neck shows his chest
+slippers = garments.chappals(man); garments.bare(man, hidden)
+# His legs, from the shin up, are a part of their own: under a mundu let down to the ankle they are not drawn, or a knee comes through
+# the cloth at every step.
+legs = garments.part(man, "Legs", lambda p, m: ("UpLeg" in m or m.endswith("Leg")) and p[2] > man.floor + 0.17); garments.rest(rig)
+for o in (body, mundu, down, shirt):
+    for m in [m for m in o.modifiers if m.type == "COLLISION"]: o.modifiers.remove(m)
+parts += [legs, mundu, down, shirt, slippers]
 
 # ---------------------------------------------------------------- every vertex must follow the skeleton
 bones = {b.name for b in rig.data.bones}
@@ -92,7 +114,7 @@ for o in parts:
 # works that out itself when it builds the avatar; re-posing the meshes here only damaged the clothes.
 
 # ---------------------------------------------------------------- textures: copy out, skin tinted to a South Indian brown
-TINT = (0.70, 0.635, 0.60)
+TINT = tuple(FACE.get("tint", (0.70, 0.635, 0.60)))
 def export_texture(image, name, tint=None):
     cap = 2048 if ("_Body_" in name or "_Clothes_" in name) else 512 if ("_Teeth_" in name or "_Eyes_" in name) else 1024       # texels where the eye goes
     path = os.path.join(OUT, name + ".png"); image = image.copy(); image.scale(min(image.size[0], cap), min(image.size[1], cap))
@@ -118,7 +140,7 @@ def beard_mask(size):
         lip = smooth(upper - 0.0015, upper + 0.003, down) * (1 - smooth(lower - 0.0025, lower + 0.0012, down)) * (1 - smooth(0.026, 0.036, x)) * (0.72 + 0.28 * smooth(0.0, 0.005, x)) * (1 - smooth(0.035, 0.05, behind))
         jaw = smooth(0.028 - 0.12 * max(0, x - 0.03), 0.050 - 0.12 * max(0, x - 0.03), down) * (1 - smooth(0.085, 0.115, down)) * (1 - smooth(0.085, 0.11, behind))
         mouth = (1 - smooth(0.024, 0.030, x)) * smooth(0.020, 0.024, down) * (1 - smooth(0.040, 0.046, down))                                                                   # no hair on the lips
-        return max(0.92 * lip, 0.34 * jaw * (1 - mouth))
+        return max(FACE.get("moustache", 0.92) * lip, FACE.get("beard", 0.34) * jaw * (1 - mouth))
     mask = np.zeros((size, size), np.float32); me.calc_loop_triangles()
     for t in me.loop_triangles:
         pts = [co[i] for i in t.vertices]
@@ -134,6 +156,8 @@ def beard_mask(size):
 
 def grow_beard(path):
     import numpy as np
+    if HEAD:
+        image = bpy.data.images.load(path); size = image.size[0]; px = np.empty(size * size * 4, np.float32); image.pixels.foreach_get(px); px = growing.paint(px.reshape(size, size, 4), HEAD, FACE); image.pixels.foreach_set(px.ravel()); image.filepath_raw = path; image.file_format = "PNG"; image.save(); bpy.data.images.remove(image); return
     image = bpy.data.images.load(path); size = image.size[0]; assert image.size[1] == size; px = np.empty(size * size * 4, np.float32); image.pixels.foreach_get(px); px = px.reshape(size, size, 4)
     mask = beard_mask(size); grain = np.random.default_rng(7).random((size, size)); fine = np.random.default_rng(8).random((size // 6 + 1, size)).repeat(6, 0)[:size]; strands = 0.45 + 0.35 * grain + 0.45 * fine; m = np.clip(mask * strands, 0, 0.95)[..., None]
     px[..., :3] = px[..., :3] * (1 - m) + np.array([0.055, 0.045, 0.042]) * m; image.pixels.foreach_set(px.ravel()); image.filepath_raw = path; image.file_format = "PNG"; image.save(); bpy.data.images.remove(image)
@@ -145,8 +169,27 @@ def darken_irises(path):
     colour = np.clip((px[:, 0] - px[:, 2] - 0.10) * 6, 0, 1)[:, None]; grey = px[:, :3].mean(1, keepdims=True); px[:, :3] = px[:, :3] * (1 - colour) + grey * np.array([0.62, 0.40, 0.27]) * colour
     image.pixels.foreach_set(px.ravel()); image.filepath_raw = path; image.file_format = "PNG"; image.save(); bpy.data.images.remove(image)
 
+def blacken(path):
+    """Brows as black as the hair, whatever colour the pack gave them."""
+    import numpy as np
+    image = bpy.data.images.load(path); px = np.empty(image.size[0] * image.size[1] * 4, np.float32); image.pixels.foreach_get(px); px = px.reshape(-1, 4); g = px[:, :3].mean(1, keepdims=True); px[:, :3] = np.array([0.055, 0.046, 0.043]) * (0.6 + 1.2 * g); image.pixels.foreach_set(px.ravel()); image.filepath_raw = path; image.file_format = "PNG"; image.save(); bpy.data.images.remove(image)
+
+def kerala_skin(path):
+    """The pale skin tinted brown is flat paint. Mixed with the pack's dark skin (same layout) it keeps what a brown skin really has:
+    lighter palms and soles, darker knuckles, a scalp dark under the hair. Then a relief map from the picture and fine grain, so
+    light breaks on it as on skin and not on plastic."""
+    import numpy as np
+    image = bpy.data.images.load(path); size = image.size[0]; px = np.empty(size * size * 4, np.float32); image.pixels.foreach_get(px); px = px.reshape(size, size, 4)
+    dark = bpy.data.images.load(os.path.join(DATA, "skins/middleage_african_male/middleage_darkskinned_male_diffuse.png")); dark.scale(size, size); dk = np.empty(size * size * 4, np.float32); dark.pixels.foreach_get(dk); dk = dk.reshape(size, size, 4); bpy.data.images.remove(dark)
+    k = FACE.get("dark", 0.26); px[..., :3] = px[..., :3] * (1 - k) * 1.06 + dk[..., :3] * np.array([1.25, 1.15, 1.05]) * k
+    image.pixels.foreach_set(px.ravel()); image.filepath_raw = path; image.file_format = "PNG"; image.save(); bpy.data.images.remove(image)
+    grey = px[..., :3].mean(2); rng = np.random.default_rng(21); grain = rng.random((size, size)).astype(np.float32); grain = (grain + np.roll(grain, 1, 0) + np.roll(grain, 1, 1) + np.roll(grain, (1, 1), (0, 1))) / 4
+    height = grey * 1.6 + grain * 0.05; dx = (np.roll(height, -1, 1) - np.roll(height, 1, 1)) * 2.2; dy = (np.roll(height, -1, 0) - np.roll(height, 1, 0)) * 2.2; n = np.stack([-dx, -dy, np.ones_like(dx)], 2); n /= np.linalg.norm(n, axis=2, keepdims=True)
+    out = np.ones((size, size, 4), np.float32); out[..., :3] = n * 0.5 + 0.5; relief = bpy.data.images.new("relief", size, size, alpha=False); relief.pixels.foreach_set(out.ravel()); relief.filepath_raw = path.replace("_Albedo", "_Normal"); relief.file_format = "PNG"; relief.save(); bpy.data.images.remove(relief)
+
 materials = {}
 for o in parts:
+    if o.name == "Legs": continue          # the skin's own pictures, made with the body
     for slot in o.material_slots:
         mat = slot.material
         if not mat or not mat.use_nodes: continue
@@ -156,12 +199,15 @@ for o in parts:
                 kind = "Normal" if any(l.to_node.type in ("NORMAL_MAP", "BUMP") for out in node.outputs for l in out.links) else "Albedo"
                 if kind == "Albedo" or "Normal" not in images: images.setdefault(kind, node)
         for kind, node in images.items():
-            name = f"T_Human_A_{o.name}_{kind}"; path = export_texture(node.image, name, TINT if (o.name == "Body" and kind == "Albedo") else None)
-            if o.name == "Body" and kind == "Albedo": grow_beard(path)
+            part = "Mundu" if o.name.startswith("Mundu") else o.name          # both ways of wearing the mundu are one cloth, one picture
+            name = f"T_Human_A_{part}_{kind}"; path = export_texture(node.image, name, TINT if (o.name == "Body" and kind == "Albedo") else None)
+            if o.name == "Body" and kind == "Albedo": kerala_skin(path); grow_beard(path)
             if o.name == "Eyes" and kind == "Albedo": darken_irises(path)
+            if o.name == "Eyebrows" and kind == "Albedo" and HEAD: blacken(path)
             node.image = bpy.data.images.load(path)
             if kind == "Normal": node.image.colorspace_settings.name = "Non-Color"
-        materials[mat.name] = {k: f"T_Human_A_{o.name}_{k}.png" for k in images}
+        materials[mat.name] = {k: f"T_Human_A_{part}_{k}.png" for k in images}
+        if o.name == "Body": materials[mat.name]["Normal"] = "T_Human_A_Body_Normal.png"
 json.dump(materials, open(os.path.join(OUT, "materials.json"), "w"), indent=1)
 
 # ---------------------------------------------------------------- report and export

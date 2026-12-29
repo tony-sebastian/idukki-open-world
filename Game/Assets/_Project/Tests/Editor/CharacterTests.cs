@@ -15,7 +15,7 @@ namespace Idukki.Tests
     {
         const string Dir = "Assets/_Project/Art/Characters/Human_A/";
 
-        static (Bounds bounds, float farthest, string farthestPart) SkinUnder(string clipName)
+        static (Bounds bounds, float farthest, string farthestPart) SkinUnder(string clipName, string notWorn = null)
         {
             var model = AssetDatabase.LoadAssetAtPath<GameObject>(Dir + "SM_Character_Human_A.fbx"); Assert.IsNotNull(model, "character model");
             Avatar avatar = AssetDatabase.LoadAllAssetsAtPath(Dir + "SM_Character_Human_A.fbx").OfType<Avatar>().FirstOrDefault(); Assert.IsTrue(avatar && avatar.isValid && avatar.isHuman, "a valid Humanoid avatar");
@@ -29,6 +29,7 @@ namespace Idukki.Tests
                 var all = new Bounds(); bool first = true; float farthest = 0f; string where = "";
                 foreach (SkinnedMeshRenderer part in person.GetComponentsInChildren<SkinnedMeshRenderer>())
                 {
+                    if (part.name == notWorn) continue;
                     var baked = new Mesh(); part.BakeMesh(baked, true); Vector3[] vertices = baked.vertices; Matrix4x4 toWorld = part.transform.localToWorldMatrix;
                     for (int i = 0; i < vertices.Length; i += 9)
                     {
@@ -49,6 +50,23 @@ namespace Idukki.Tests
             (Bounds bounds, float farthest, string part) = SkinUnder("Idle");
             Assert.Less(farthest, 0.22f, $"some of the skin ({part}) is {farthest:0.00} m from the nearest bone: the model's skin is not bound to its skeleton as exported");
             Assert.That(bounds.size.y, Is.InRange(1.5f, 1.85f), "height"); Assert.Less(bounds.size.x, 1.0f, "width with the arms down"); Assert.Less(bounds.size.z, 0.8f, "depth");
+        }
+
+        [Test] public void TheMunduIsFoldedUpOverTheShirtOrLetDownUnderIt()
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Idukki.Editor.World.WorldBuild.Gen + "/Characters/PF_Character_Human_A.prefab"); if (!prefab) Assert.Ignore("the world has not been imported");
+            var person = Object.Instantiate(prefab);
+            try
+            {
+                var mundu = person.GetComponent<Idukki.People.Mundu>(); Assert.IsNotNull(mundu, "the character wears a mundu");
+                SkinnedMeshRenderer Part(string name) => person.GetComponentsInChildren<SkinnedMeshRenderer>(true).First(r => r.name == name);
+                SkinnedMeshRenderer up = Part("Mundu"), down = Part("MunduDown"), shirt = Part("Clothes"); int tucked = shirt.sharedMesh.GetBlendShapeIndex("Tucked"); Assert.GreaterOrEqual(tucked, 0, "the shirt has its tucked shape");
+                Assert.IsTrue(mundu.Folded && up.gameObject.activeSelf && !down.gameObject.activeSelf, "he goes about with it folded up"); Assert.AreEqual(100f, shirt.GetBlendShapeWeight(tucked), "folded up, the mundu is over the shirt");
+                mundu.Wear(false); Assert.IsTrue(!up.gameObject.activeSelf && down.gameObject.activeSelf, "let down"); Assert.IsFalse(Part("Legs").gameObject.activeSelf, "his legs are not drawn under it"); Assert.AreEqual(0f, shirt.GetBlendShapeWeight(tucked), "let down, the shirt's tail is outside");
+                float hem(SkinnedMeshRenderer r) { var m = new Mesh(); r.BakeMesh(m, true); float low = m.vertices.Min(v => r.transform.TransformPoint(v).y); Object.DestroyImmediate(m); return low; }
+                Assert.Less(hem(down), 0.20f, "let down it reaches the ankle"); mundu.Wear(true); Assert.Greater(hem(up), 0.40f, "folded up it ends at the knee");
+            }
+            finally { Object.DestroyImmediate(person); }
         }
 
         [Test] public void StandingStillTheArmsHangAtTheSides()
@@ -169,7 +187,9 @@ namespace Idukki.Tests
         {
             foreach (string clip in new[] { "Walk", "Run", "Drive" })
             {
-                (Bounds bounds, float farthest, string part) = SkinUnder(clip);
+                // Nobody runs in a mundu let down to the ankle: the cloth between two legs a stride apart is far from both. He folds it up
+                // first (People.Mundu), so at a run it is the folded mundu that is measured.
+                (Bounds bounds, float farthest, string part) = SkinUnder(clip, clip == "Run" ? "MunduDown" : null);
                 Assert.Less(farthest, 0.22f, $"{clip}: some of the skin ({part}) is {farthest:0.00} m from the nearest bone"); Assert.Less(bounds.size.y, 1.9f, clip + ": height");
             }
         }

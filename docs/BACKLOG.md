@@ -175,3 +175,16 @@ Make one test view with pictures for him before changing the world.
 - Test view drawn 2026-12-28 (`ArtView`, pictures `Builds/Previews/art_*.png`): waits for the owner's choice. Nothing of it is in the world.
 - Art in the land: Theyyam, Kathakali, kalamezhuthu, mural and pookalam patterns, visible from above in tea rows and hills.
 - A second state of the world (dawn, mist, festivals, missions) where colour deepens and patterns move.
+
+## The people's body (owner, 2026-12-29; decision 0007)
+
+- [ ] B1 The man rebuilt on the same generator: skin with photographed detail and relief, head on its own sheet, real proportions, hands at rest, natural standing pose. Shown only when it beats the Rocketbox man in the same picture.
+- [x] B2 Shirt and mundu made as cloth; the mundu folded up (madakki kuthu) by default, over the shirt; chappals.
+- [x] B3 A key (G) to let the mundu down and fold it up again; let down it is under the shirt.
+- [ ] B6 Clothes that move (owner, 2026-12-29: "not rigid"): shirt tail, sleeve ends and the hanging mundu swing with his movement and are blown by the game's wind; waist, collar and shoulders held; legs push the cloth. NEXT after the push.
+- [ ] B7 The other people's clothes moved onto `garments.py`; some passers-by with the mundu let down.
+- [ ] B8 The folded mundu: the tuck itself at the waist, and the front where the two lifted corners meet.
+- [ ] B10 The 36 action clips (jump, climb, swim, fight, sit, talk ...) made again on the new skeleton with the new hands (`make_action_clips.py`): they still play, but were captured onto the narrower shoulders and the old fingers.
+- [ ] B9 Hands seen close up in the game (the first-person scene shows none), fingers judged in the walk; steps; getting into the jeep and auto; face and hair (MF).
+- [ ] B4 Rocketbox animations (MIT) read in as a motion source: turns, sitting down, standing up, talking with the hands, waiting.
+- [ ] B5 Rocketbox animals (MIT) for item 10d: cow, bull, goat, dog, hen, rooster, duck.
