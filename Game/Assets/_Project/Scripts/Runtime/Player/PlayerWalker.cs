@@ -1,6 +1,7 @@
 using System;
 using Idukki.Controls;
 using Idukki.Core;
+using Idukki.Rules.OnFoot;
 using Idukki.Rules.Water;
 using Idukki.World;
 using UnityEngine;
@@ -22,15 +23,15 @@ namespace Idukki.Player
     {
         public const float EyeHeight = 1.62f;
         /// <summary>What a person gets up on or over without a run-up: from a step too high to walk up, to a wall they can just reach the top of.</summary>
-        public const float LowestClimb = 0.45f, HighestClimb = 2.15f;
+        public const float LowestClimb = ClimbOver.Lowest, HighestClimb = ClimbOver.Highest;
         /// <summary>Deeper than this he floats and swims.</summary>
         public const float SwimDepth = Wading.SwimDepth;
-        const float ThinWall = 0.6f, RollAbove = 6.5f, HeavyLanding = 3.6f;
+        const float ThinWall = 0.6f;
 
         [SerializeField] float _walkSpeed = 1.45f, _runSpeed = 4.0f, _acceleration = 7f, _airControl = 2f;
         [SerializeField] float _jumpHeight = 0.42f, _runningJumpHeight = 0.62f, _gravity = 9.81f, _walkStride = 0.72f, _runStride = 1.15f;
 
-        const float LeapSpeed = 5.6f, FlipLift = 3.7f, FlipFor = 0.62f, SlideFor = 0.85f, SlideSpeed = 6.2f, WallFor = 0.95f, WallReach = 0.62f;
+        const float WallReach = 0.62f;
         bool _flipped, _wallDone; float _wallLeft, _fullHeight; Vector3 _fullCentre, _wallNormal;
         /// <summary>How far round he is in a flip, in degrees: forwards positive, 0 when upright.</summary>
         public float Spin { get; private set; }
@@ -100,9 +101,8 @@ namespace Idukki.Player
             if (Now == Doing.WallRunning) { AlongWall(jump, dt); return; }
             if (jump && _busy <= 0f && StartClimb(way.sqrMagnitude > 0.01f ? way.normalized : transform.forward)) return;
 
-            float pace = Running ? _runSpeed : _walkSpeed; pace *= Wading.Pace(WaterDepth);        // water drags
-            if (Now == Doing.Landing) pace *= 0.35f; else if (_scrambling && WaterDepth < 0.15f) pace = Mathf.Min(pace, 1.1f);
-            Vector3 wanted = Now == Doing.Rolling ? _rollWay * 3.6f : Now == Doing.Sliding ? _rollWay * Mathf.Lerp(1.4f, SlideSpeed, _busy / SlideFor) : way * pace, flat = new Vector3(_velocity.x, 0f, _velocity.z);
+            float pace = Stride.Pace(Running ? _runSpeed : _walkSpeed, WaterDepth, Now == Doing.Landing, _scrambling);
+            Vector3 wanted = Now == Doing.Rolling ? _rollWay * Acrobatics.RollSpeed : Now == Doing.Sliding ? _rollWay * Acrobatics.SlideSpeedWith(_busy) : way * pace, flat = new Vector3(_velocity.x, 0f, _velocity.z);
             flat = Vector3.MoveTowards(flat, wanted, (Now == Doing.Sliding ? 30f : grounded ? _acceleration : _airControl) * dt);
             float vertical = _velocity.y;
             if (grounded)
@@ -110,7 +110,7 @@ namespace Idukki.Player
                 vertical = -2f;                                                           // a little push keeps the feet on slopes and steps
                 if (jump && _busy <= 0f)
                 {
-                    bool leap = flat.magnitude > 2.5f; vertical = Mathf.Sqrt(2f * _gravity * (leap ? _runningJumpHeight : _jumpHeight)); if (leap && WaterDepth < 0.15f) flat = flat.normalized * Mathf.Max(flat.magnitude, LeapSpeed); Now = Doing.Jumping; _inAir = 0f;      // at a run the last step throws him forward
+                    TakeOff off = Stride.TakeOff(flat.ToRule(), WaterDepth, _gravity, _jumpHeight, _runningJumpHeight); vertical = off.Up; flat = off.Along.ToEngine(); Now = Doing.Jumping; _inAir = 0f;      // at a run the last step throws him forward
                 }
             }
             else vertical -= _gravity * dt;
@@ -128,7 +128,7 @@ namespace Idukki.Player
             else
             {
                 _inAir += dt;
-                if (Now is not (Doing.Rolling or Doing.Flipping or Doing.Sliding) && (_inAir > 0.35f || _velocity.y < -3f) && _velocity.y < -0.5f) Now = Doing.Falling;        // walking down a step is not a fall
+                if (Now is not (Doing.Rolling or Doing.Flipping or Doing.Sliding) && Stride.IsFalling(_inAir, _velocity.y)) Now = Doing.Falling;        // walking down a step is not a fall
             }
             _wasGrounded = nowGrounded;
             Steps(nowGrounded, dt);
@@ -139,18 +139,18 @@ namespace Idukki.Player
         void Tricks(Vector3 way, bool jump, bool grounded, float dt)
         {
             if (Now == Doing.Sliding && (_busy <= 0f || !grounded && _inAir > 0.15f)) { if (Physics.CheckSphere(transform.position + Vector3.up * (_fullHeight - 0.3f), 0.2f, ~0, QueryTriggerInteraction.Ignore)) _busy = 0.12f; else { Crouch(false); Now = Doing.Walking; } }       // under something low he goes on until he is through
-            if (Now == Doing.Flipping) { Spin = Mathf.MoveTowards(Spin, 360f * _spinWay, 360f / FlipFor * dt); if (Mathf.Abs(Spin) >= 360f) { Spin = 0f; Now = Doing.Falling; } }
+            if (Now == Doing.Flipping) { Spin = Acrobatics.Spun(Spin, _spinWay, dt); if (Acrobatics.FlipIsDone(Spin)) { Spin = 0f; Now = Doing.Falling; } }
             if (_busy <= 0f && grounded && Now == Doing.Walking && _controls.Dive.WasPressedThisFrame() && WaterDepth < 0.3f)
             {
-                _rollWay = way.sqrMagnitude > 0.01f ? way.normalized : transform.forward; bool fast = new Vector2(_velocity.x, _velocity.z).magnitude > 3f; Now = fast ? Doing.Sliding : Doing.Rolling; _busy = fast ? SlideFor : 0.95f; if (fast) Crouch(true);
+                _rollWay = way.sqrMagnitude > 0.01f ? way.normalized : transform.forward; bool fast = Acrobatics.Slides(new Vector2(_velocity.x, _velocity.z).magnitude); Now = fast ? Doing.Sliding : Doing.Rolling; _busy = fast ? Acrobatics.SlideFor : Landing.RollFor; if (fast) Crouch(true);
             }
             if (grounded || _inAir < 0.08f) return;
-            if (jump && !_flipped && Now is Doing.Jumping or Doing.Falling && _velocity.y > -7f) { _flipped = true; _spinWay = way.sqrMagnitude > 0.01f && Vector3.Dot(way, transform.forward) < -0.3f ? -1f : 1f; Spin = 0.01f * _spinWay; Now = Doing.Flipping; _velocity.y = Mathf.Max(_velocity.y, 0f) * 0.4f + FlipLift; return; }
-            Vector3 flat = new Vector3(_velocity.x, 0f, _velocity.z); if (_wallDone || Now != Doing.Jumping || flat.magnitude < 3.2f || way.sqrMagnitude < 0.01f) return;
+            if (jump && !_flipped && Now is Doing.Jumping or Doing.Falling && Acrobatics.CanFlip(_velocity.y)) { _flipped = true; _spinWay = way.sqrMagnitude > 0.01f && Vector3.Dot(way, transform.forward) < -0.3f ? -1f : 1f; Spin = 0.01f * _spinWay; Now = Doing.Flipping; _velocity.y = Acrobatics.FlipRise(_velocity.y); return; }
+            Vector3 flat = new Vector3(_velocity.x, 0f, _velocity.z); if (_wallDone || Now != Doing.Jumping || flat.magnitude < Acrobatics.WallRunFrom || way.sqrMagnitude < 0.01f) return;
             Vector3 right = Vector3.Cross(Vector3.up, flat.normalized);
             foreach (float side in new[] { 1f, -1f })
                 if (Physics.Raycast(transform.position + Vector3.up * 1.1f, right * side, out RaycastHit wall, _body.radius + WallReach, ~0, QueryTriggerInteraction.Ignore) && Mathf.Abs(wall.normal.y) < 0.2f && !wall.rigidbody && Vector3.Dot(flat.normalized, wall.normal) > -0.6f)
-                { _wallNormal = wall.normal; _wallLeft = WallFor; _wallDone = true; Now = Doing.WallRunning; WallSide = side; _velocity.y = Mathf.Max(_velocity.y, 1.3f); return; }
+                { _wallNormal = wall.normal; _wallLeft = Acrobatics.WallFor; _wallDone = true; Now = Doing.WallRunning; WallSide = side; _velocity.y = Mathf.Max(_velocity.y, Acrobatics.WallRunLift); return; }
         }
         float _spinWay = 1f;
 
@@ -158,21 +158,26 @@ namespace Idukki.Player
         {
             _wallLeft -= dt; Vector3 flat = new Vector3(_velocity.x, 0f, _velocity.z), along = Vector3.ProjectOnPlane(flat, _wallNormal).normalized;
             bool there = Physics.Raycast(transform.position + Vector3.up * 1.1f, -_wallNormal, out RaycastHit wall, _body.radius + WallReach + 0.15f, ~0, QueryTriggerInteraction.Ignore);
-            if (jump) { _velocity = along * 3.6f + _wallNormal * 3.2f + Vector3.up * 3.9f; Now = Doing.Jumping; _flipped = false; _inAir = 0.1f; WallSide = 0f; Footstep?.Invoke(1f); return; }        // kicked off, and a flip is his again
+            if (jump) { _velocity = Acrobatics.KickOff(along.ToRule(), _wallNormal.ToRule()).ToEngine(); Now = Doing.Jumping; _flipped = false; _inAir = 0.1f; WallSide = 0f; Footstep?.Invoke(1f); return; }        // kicked off, and a flip is his again
             if (!there || _wallLeft <= 0f || _body.isGrounded) { Now = Doing.Falling; WallSide = 0f; return; }
-            _wallNormal = wall.normal; float vertical = _velocity.y - _gravity * 0.32f * dt; _velocity = along * Mathf.Max(3.4f, flat.magnitude - 0.8f * dt) - _wallNormal * 0.5f; _velocity.y = vertical; _body.Move(_velocity * dt); _inAir += dt; _wasGrounded = false;
+            _wallNormal = wall.normal; _velocity = Acrobatics.AlongWall(along.ToRule(), _wallNormal.ToRule(), flat.magnitude, _velocity.y, _gravity, dt).ToEngine(); _body.Move(_velocity * dt); _inAir += dt; _wasGrounded = false;
             _sinceStep += flat.magnitude * dt; if (_sinceStep > _runStride) { _sinceStep = 0f; Footstep?.Invoke(0.7f); }
         }
 
         void Crouch(bool low) { _body.height = low ? 0.92f : _fullHeight; _body.center = low ? new Vector3(_fullCentre.x, _fullCentre.y - (_fullHeight - 0.92f) * 0.5f, _fullCentre.z) : _fullCentre; }
 
+        // What a landing comes to is a rule (Landing.After): here it is sounded, shown and felt.
         void Land(float fallSpeed, Vector3 flat)
         {
-            Footstep?.Invoke(Mathf.Clamp01(0.5f + fallSpeed / 8f)); _sinceStep = 0f; if (Now == Doing.Sliding) Crouch(false); Now = Doing.Walking; Spin = 0f;
-            float hurt = PlayerHealth.DamageForFall(fallSpeed);
-            if (fallSpeed > RollAbove && flat.magnitude > 1.2f) { Now = Doing.Rolling; _busy = 0.95f; _rollWay = flat.normalized; hurt *= 0.45f; }        // carrying speed forward, he rolls and takes less
-            else if (fallSpeed > HeavyLanding) { Now = Doing.Landing; _busy = Mathf.Lerp(0.3f, 0.9f, Mathf.InverseLerp(HeavyLanding, 10f, fallSpeed)); }
-            if (_health) _health.Damage(hurt);
+            Landed landed = Landing.After(fallSpeed, flat.magnitude);
+            Footstep?.Invoke(landed.Weight);
+            _sinceStep = 0f;
+            if (Now == Doing.Sliding) Crouch(false);
+            Spin = 0f;
+            Now = landed.How == HowHeLands.Rolling ? Doing.Rolling : landed.How == HowHeLands.Heavily ? Doing.Landing : Doing.Walking;
+            if (landed.How != HowHeLands.Lightly) _busy = landed.BusyFor;
+            if (landed.How == HowHeLands.Rolling) _rollWay = flat.normalized;
+            if (_health) _health.Damage(landed.Hurt);
         }
 
         void Steps(bool grounded, float dt)
@@ -200,7 +205,7 @@ namespace Idukki.Player
             if (wall.rigidbody && wall.rigidbody.linearVelocity.sqrMagnitude > 1f) return false;                        // not onto a moving vehicle
             float above = feet.y + HighestClimb + 0.25f; Vector3 lip = new Vector3(wall.point.x, above, wall.point.z) + way * 0.10f;
             if (!Physics.Raycast(lip, Vector3.down, out RaycastHit edge, HighestClimb + 0.25f, All, NoTriggers) || edge.normal.y < 0.7f) return false;
-            height = edge.point.y - feet.y; if (height < LowestClimb || height > HighestClimb) return false;
+            height = edge.point.y - feet.y; if (!ClimbOver.CanBeClimbed(height)) return false;
             if (Physics.Raycast(feet + Vector3.up * 1f, Vector3.up, height + 0.75f, All, NoTriggers)) return false;     // something overhead
             // Does the top go on, or is there nothing behind it? Over a thin wall he goes on down the other side.
             Vector3 beyond = new Vector3(wall.point.x, edge.point.y, wall.point.z) + way * (ThinWall + _body.radius);
@@ -213,7 +218,7 @@ namespace Idukki.Player
         bool StartClimb(Vector3 way)
         {
             if (!FindClimb(way, out Vector3 top, out Vector3 to, out float height)) return false;
-            _climbFrom = transform.position; _climbTop = top; _climbTo = to; _climbTime = 0f; ClimbHeight = height; _climbFor = 0.42f + 0.34f * height; Now = Doing.Climbing; Climbing = way; _velocity = Vector3.zero; return true;
+            _climbFrom = transform.position; _climbTop = top; _climbTo = to; _climbTime = 0f; ClimbHeight = height; _climbFor = ClimbOver.Seconds(height); Now = Doing.Climbing; Climbing = way; _velocity = Vector3.zero; return true;
         }
 
         /// <summary>The way he is facing while climbing.</summary>
@@ -223,9 +228,9 @@ namespace Idukki.Player
 
         void Climb(float dt)
         {
-            _climbTime += dt; float t = Mathf.Clamp01(_climbTime / _climbFor), up = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0f, 0.72f, t)), over = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.5f, 1f, t));
-            Vector3 low = Vector3.Lerp(_climbFrom, new Vector3(_climbTop.x, _climbFrom.y, _climbTop.z), Mathf.InverseLerp(0f, 0.4f, t)); low.y = Mathf.Lerp(_climbFrom.y, _climbTo.y, up);
-            Place(Vector3.Lerp(low, _climbTo, over));
+            _climbTime += dt;
+            float t = Mathf.Clamp01(_climbTime / _climbFor);
+            Place(ClimbOver.Where(_climbFrom.ToRule(), _climbTop.ToRule(), _climbTo.ToRule(), t).ToEngine());
             if (t < 1f) return;
             Now = Doing.Walking; _velocity = Climbing * 1.2f; _wasGrounded = false; _inAir = 0f; WaterDepth = 0f;
         }

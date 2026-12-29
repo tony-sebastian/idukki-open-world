@@ -16,7 +16,8 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 - Rules moved next: what a man has on (`Rules/Dress`: `Wearing`, `Shown`; the `Mundu` component only draws it) and a person's
   health (`Rules/Body`: `Health`, `HealthSpec`; `PlayerHealth` gives it time and figures), with 16 more code tests. Then the
   vehicles' figures (`Rules/Vehicles`: `VehicleSpec`, `TorquePoint`, unpacked to one statement a line, same numbers) and what work
-  pays (`Rules/Work/Fares`).
+  pays (`Rules/Work/Fares`). Then the figures of moving on foot (`Rules/OnFoot`: pace, the jump and the leap, what counts as a
+  fall, landing lightly, heavily or rolling, what can be climbed and the path over it, flip, slide and wall run).
 - His clothes move: the tail of his shirt, the ends of its sleeves and the hanging part of his mundu are cloth in the game, moved by his own movement and by the same gusts that bend the grass round him; held at collar, shoulders and waist. The jump, climb, swim, fight, sit and talk movements are made again on his new skeleton with the new hands.
 - The mundu can be let down and folded up again (G on foot, D-pad left): let down it reaches the ankle with the kara along the hem and the shirt's tail outside; folded up, its lifted half lies over the shirt. He folds it up by himself before he runs, jumps, climbs or swims. Shirts in the textile shop are the new shirt in other colours.
 - The player wears a half-sleeve checked shirt, a white mundu with a kara folded up (madakki kuthu) and rubber chappals, made as cloth on his body by `Tools/blender/garments.py`; his skin is a real brown with relief; he stands straight with his arms by his body, palms to his thighs and fingers at rest with thumbs.
