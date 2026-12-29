@@ -54,3 +54,10 @@ Name the technique, the thing it is on, and what must be seen when it is right. 
 - "Emissive headlamps with a real light in front: 40 m of lit road, grass at the edge catching it, bloom only round the lamp."
 - "Depth of field in the talk view: both eyes sharp, the shop behind soft; off as soon as he walks."
 Then judge it as these videos do: same place, same camera, one technique switched on at a time, before and after side by side.
+
+## HDRP: does it run here? (tried on 2026-12-29)
+Yes, slowly. HDRP refuses OpenGL, so it needs Vulkan on the processor: `apt-get install mesa-vulkan-drivers`, set the project's Linux graphics API to Vulkan, and start Unity with `-force-vulkan -force-device-index 0` (without the
+index Unity rejects a device that is a processor and drops back to OpenGL). An empty test scene with physical sky, volumetric fog and soft shadows: first picture 110 s, then 4.9 s a picture at 960 x 540. Enough for stills; play tests,
+which need thousands of frames, would have to run without drawing. Ray tracing cannot be tried here. Not tried: the real world in HDRP, and a build on GitHub.
+Unity adds no new features to HDRP and puts its new light (real-time bounced light, reflections, physical sky) into URP: weigh that before moving. The decision (`docs/decisions/0001`) is still URP; the owner is ready to give up weak PCs
+for a better picture. Moving would mean new versions of our 11 shaders and all materials, the ground, the weather and the night.
