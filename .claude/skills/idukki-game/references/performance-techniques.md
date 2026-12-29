@@ -8,7 +8,7 @@ second and from 186 to 1.8 MB while one technique after the other is switched on
 |---|---|---|---|---|
 | 1 | Frustum culling | what is outside the camera's view is not drawn | Unity does it by itself for everything with bounds | Keep pieces small enough to be left out (roads, walls and flags are cut into pieces). `Graphics.RenderMesh` needs true `worldBounds` |
 | 2 | Occlusion culling | what stands behind buildings is not drawn | **none** | The hills here hide a great deal. Unity's baked data does not suit squares that come and go; the GPU kind (GPU Resident Drawer) needs static batching off and shaders made for it. Worth a trial after 3 |
-| 3 | Draw call batching | 1,240 calls become 1 | SRP Batcher on, GPU instancing on; **static batching on, and it is the biggest thing in the game**, see below | Switch static batching off and let the SRP Batcher and instancing do it |
+| 3 | Draw call batching | 1,240 calls become 1 | SRP Batcher on, GPU instancing on; static batching was on and was the biggest thing in the game (off since 2026-12-29), see below | Leave it off; the SRP Batcher and instancing do it |
 | 4 | Level of detail | a taxi of 60,000 triangles becomes 500 | have it: houses, shops, people, vehicles, trees, with fading | Nothing new |
 | 5 | Billboard impostors | far towers are flat pictures | have it for trees (side and top); far towns are one plain shape | Nothing new |
 | 6 | Light baking | 40 live lamps become 0, their glow is painted on | nothing is baked: it does not fit in the workspace's memory, and the light changes with the hour | Half of it: the pool of light under each street lamp as a painted decal or in the tar's own colour, so that every lamp shows its light and only the nearest few are real (`NightLights`) |
@@ -35,7 +35,7 @@ All meshes together are 73%; the glued copies alone are 52%. Unity stores such a
 little back. So the size comes from the world, but more than half of it is the world stored twice.
 
 ## Order for this game
-1. **Static batching off** (Player settings), then compare: build size, memory, seconds until a square is ready, pictures before and after, and frames a second on the owner's laptop. One line, and the largest gain in the list.
+1. **Static batching off** (Player settings): switched off on 2026-12-29, the same 24 day and night pictures compared, only traffic, wind and clouds differ. Never switch it on again. Still to compare: build size, memory, seconds until a square is ready, pictures before and after, and frames a second on the owner's laptop. One line, and the largest gain in the list.
 2. **16-bit positions and triangle lists** in the importer's meshes.
 2a. **The ground:** look at what a square's 13 MB is made of (painted layers are stored uncompressed) before touching any resolution.
 3. **Walkers and patrols used again** instead of made anew; then look for what is still thrown away every frame with the Profiler.
