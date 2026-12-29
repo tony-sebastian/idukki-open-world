@@ -13,7 +13,7 @@ namespace Idukki.Editor.Art
         public const string AmbientCG = "Assets/_Project/Art/ThirdParty/AmbientCG/";
         static string _out;
 
-        public static void Begin(string generatedRoot) { _out = generatedRoot + "/Materials"; AssetDatabase.CreateFolder(generatedRoot, "Materials"); }
+        public static void Begin(string generatedRoot) { _out = generatedRoot + "/Materials"; if (!AssetDatabase.IsValidFolder(_out)) AssetDatabase.CreateFolder(generatedRoot, "Materials"); }
 
         public static T Load<T>(string path) where T : Object
         {

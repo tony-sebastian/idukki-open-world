@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Idukki.Editor.Art;
 using UnityEditor;
 using UnityEngine;
 
@@ -143,7 +144,7 @@ namespace Idukki.Editor.World
 
         public void Add(Mesh mesh, string name)
         {
-            mesh.name = name + "_" + _count++;
+            mesh.name = name + "_" + _count++; MeshPacker.Pack(mesh);
             if (_host == null)
             {
                 AssetDatabase.CreateAsset(mesh, _path);

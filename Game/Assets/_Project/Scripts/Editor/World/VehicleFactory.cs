@@ -55,10 +55,10 @@ namespace Idukki.Editor.World
         /// <summary>The writing on a number plate, on a sheet just in front of the plate itself. The numbers are of a series that is never given out (Tools/assets/make_dial_numbers.py).</summary>
         static void Plate(Transform car, string name, Vector3 at, bool behind, float across, int number)
         {
-            var go = new GameObject(name); go.transform.SetParent(car, false); go.transform.localPosition = at; go.transform.localRotation = Quaternion.LookRotation(behind ? Vector3.forward : Vector3.back); go.transform.localScale = new Vector3(across, across * 0.25f, 1f);
-            go.AddComponent<MeshFilter>().sharedMesh = Resources.GetBuiltinResource<Mesh>("Quad.fbx"); var draw = go.AddComponent<MeshRenderer>(); draw.sharedMaterial = PlateNumber(number); draw.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            var go = new GameObject(name); go.transform.SetParent(car, false); go.transform.localPosition = at; go.transform.localRotation = Quaternion.LookRotation(behind ? Vector3.forward : Vector3.back); go.transform.localScale = new Vector3(across, across * (behind ? 0.625f : 0.25f), 1f);
+            go.AddComponent<MeshFilter>().sharedMesh = Resources.GetBuiltinResource<Mesh>("Quad.fbx"); var draw = go.AddComponent<MeshRenderer>(); draw.sharedMaterial = PlateNumber(number, behind); draw.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
-        internal static Material PlateNumber(int number) => MaterialLibrary.Character("M_Plate_" + number, MaterialLibrary.Load<Texture2D>($"Assets/_Project/Art/Vehicles/T_Plate_{number}.png"), null, 0.3f, true, false);
+        internal static Material PlateNumber(int number, bool behind) => MaterialLibrary.Character((behind ? "M_PlateBack_" : "M_Plate_") + number, MaterialLibrary.Load<Texture2D>($"Assets/_Project/Art/Vehicles/T_Plate{(behind ? "Back" : "")}_{number}.png"), null, 0.3f, true, false);
 
         public static GameObject CreateJeep(string gen)
         {
@@ -125,13 +125,13 @@ namespace Idukki.Editor.World
             // The five holes of the Major's own instrument panel, in the middle of the dashboard: speed large, then temperature and charge above, oil and fuel below.
             void Gauge(float across, float up, float radius, Dial.Reading reads) => AddDial(t, new Vector3(across, up - RideHeight, 0.289f), Vector3.back, radius, true, car.GetComponent<VehicleController>(), reads == Dial.Reading.Speed ? 120f : 1f, mats["Plate"], mats["Dark"], mats["RedLight"], reads);
             Gauge(0f, 1.111f, 0.042f, Dial.Reading.Speed); Gauge(-0.097f, 1.133f, 0.021f, Dial.Reading.Heat); Gauge(0.097f, 1.133f, 0.021f, Dial.Reading.Charge); Gauge(-0.0755f, 1.081f, 0.021f, Dial.Reading.Oil); Gauge(0.0755f, 1.081f, 0.021f, Dial.Reading.Fuel);
-            Plate(t, "PlateFront", new Vector3(0f, 0.565f - RideHeight, 1.6695f), false, 0.56f, 1); Plate(t, "PlateBack", new Vector3(0.670f, 0.520f - RideHeight, -1.8475f), true, 0.30f, 1);
+            Plate(t, "PlateFront", new Vector3(0f, 0.565f - RideHeight, 1.6695f), false, 0.56f, 1); Plate(t, "PlateBack", new Vector3(-0.330f, 0.8045f - RideHeight, -1.8065f), true, 0.27f, 1);
             Vector3 eye = new Vector3(0.367f, 0.90f, -0.20f); AddMirror(t, new Vector3(0f, 1.561f - RideHeight, 0.180f), eye, 0.17f, 0.050f, mats["Dark"]);
             foreach (float side in new[] { 1f, -1f }) AddMirror(t, new Vector3(side * 0.882f, 1.337f - RideHeight, 0.236f), eye, 0.095f, 0.160f, mats["Dark"]);
             // Right-hand drive: seat, eyes and door on the right.
             car.AddComponent<VehicleInWater>();
-            car.AddComponent<VehicleCabin>().Configure(new Vector3(0.367f, 0.22f, -0.18f), new Vector3(0.367f, -0.09f, -0.20f), eye, 1.50f, 7.5f, 1.3f, wheelInHand);
-            car.GetComponent<VehicleCabin>().ConfigureFeet(new Vector3(0.22f, 0.11f, 0.24f), 10f, new Vector3(0.53f, 0.12f, 0.30f), 32f, 0.583f - RideHeight); car.GetComponent<VehicleCabin>().ConfigurePassenger(new Vector3(-0.41f, -0.09f, -0.20f));
+            car.AddComponent<VehicleCabin>().Configure(new Vector3(0.367f, 0.22f, -0.18f), new Vector3(0.367f, -0.09f, -0.10f), eye, 1.50f, 7.5f, 1.3f, wheelInHand);
+            car.GetComponent<VehicleCabin>().ConfigureFeet(new Vector3(0.22f, 0.11f, 0.24f), 10f, new Vector3(0.53f, 0.12f, 0.30f), 32f, 0.583f - RideHeight); car.GetComponent<VehicleCabin>().ConfigurePassenger(new Vector3(-0.41f, -0.09f, -0.10f));
             // One sound source at the engine; recordings mixed by engine speed (Audio/VehicleSoundSampler).
             var voice = new GameObject("Sound"); voice.transform.SetParent(car.transform, false); voice.transform.localPosition = new Vector3(0f, 0.9f, 1.1f);
             var source = voice.AddComponent<AudioSource>(); source.outputAudioMixerGroup = Audio.AudioAssets.Group("SFX"); source.spatialBlend = 0.85f; source.rolloffMode = AudioRolloffMode.Logarithmic; source.minDistance = 7f; source.maxDistance = 260f;

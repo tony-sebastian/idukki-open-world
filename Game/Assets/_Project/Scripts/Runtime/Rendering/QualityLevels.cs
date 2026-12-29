@@ -16,18 +16,19 @@ namespace Idukki.Rendering
         struct Settings
         {
             public float ShadowDistance, DetailDistance, DetailDensity, TreeDistance, LodBias, RenderScale, TerrainPixelError;
-            public int ShadowCascades, Renderer; public AntialiasingMode Antialiasing;
+            public int ShadowCascades, Renderer; public TemporalAAQuality Smoothing; public float Sharpening;
         }
 
         // Shadows are the largest cost: every cascade draws the forest again. Grass is second, then the resolution itself.
+        // Every level smooths over time: leaves and blades are thinner than a point of the picture, and without it they jump there and back as one moves (measured 2026-12-29: 97% less flicker, Tests/Play/FlickerPlayTests).
         // Renderer 1 is the light one (no ambient occlusion); renderer 0 is the full one. Both are listed on the pipeline asset by the world importer.
         static readonly Settings[] Table =
         {
-            new Settings { ShadowDistance = 30f, ShadowCascades = 1, DetailDistance = 0f, DetailDensity = 0f, TreeDistance = 1200f, LodBias = 0.4f, RenderScale = 0.6f, TerrainPixelError = 16f, Renderer = 1, Antialiasing = AntialiasingMode.None },
-            new Settings { ShadowDistance = 60f, ShadowCascades = 2, DetailDistance = 28f, DetailDensity = 0.4f, TreeDistance = 2200f, LodBias = 0.65f, RenderScale = 0.8f, TerrainPixelError = 10f, Renderer = 1, Antialiasing = AntialiasingMode.FastApproximateAntialiasing },
-            new Settings { ShadowDistance = 130f, ShadowCascades = 3, DetailDistance = 50f, DetailDensity = 0.7f, TreeDistance = 3800f, LodBias = 1f, RenderScale = 1f, TerrainPixelError = 6f, Renderer = 0, Antialiasing = AntialiasingMode.FastApproximateAntialiasing },
-            new Settings { ShadowDistance = 220f, ShadowCascades = 4, DetailDistance = 80f, DetailDensity = 1f, TreeDistance = 5000f, LodBias = 1.4f, RenderScale = 1f, TerrainPixelError = 4f, Renderer = 0, Antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing },
-            new Settings { ShadowDistance = 320f, ShadowCascades = 4, DetailDistance = 120f, DetailDensity = 1f, TreeDistance = 7000f, LodBias = 2f, RenderScale = 1f, TerrainPixelError = 3f, Renderer = 0, Antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing },
+            new Settings { ShadowDistance = 30f, ShadowCascades = 1, DetailDistance = 0f, DetailDensity = 0f, TreeDistance = 1200f, LodBias = 0.4f, RenderScale = 0.6f, TerrainPixelError = 16f, Renderer = 1, Smoothing = TemporalAAQuality.Low, Sharpening = 0.25f },
+            new Settings { ShadowDistance = 60f, ShadowCascades = 2, DetailDistance = 28f, DetailDensity = 0.4f, TreeDistance = 2200f, LodBias = 0.65f, RenderScale = 0.8f, TerrainPixelError = 10f, Renderer = 1, Smoothing = TemporalAAQuality.Low, Sharpening = 0.30f },
+            new Settings { ShadowDistance = 130f, ShadowCascades = 3, DetailDistance = 50f, DetailDensity = 0.7f, TreeDistance = 3800f, LodBias = 1f, RenderScale = 1f, TerrainPixelError = 6f, Renderer = 0, Smoothing = TemporalAAQuality.Medium, Sharpening = 0.35f },
+            new Settings { ShadowDistance = 220f, ShadowCascades = 4, DetailDistance = 80f, DetailDensity = 1f, TreeDistance = 5000f, LodBias = 1.4f, RenderScale = 1f, TerrainPixelError = 4f, Renderer = 0, Smoothing = TemporalAAQuality.High, Sharpening = 0.35f },
+            new Settings { ShadowDistance = 320f, ShadowCascades = 4, DetailDistance = 120f, DetailDensity = 1f, TreeDistance = 7000f, LodBias = 2f, RenderScale = 1f, TerrainPixelError = 3f, Renderer = 0, Smoothing = TemporalAAQuality.VeryHigh, Sharpening = 0.35f },
         };
         static readonly string[] Names = { "Extra Low", "Low", "Medium", "High", "Ultra" };
 
@@ -115,7 +116,7 @@ namespace Idukki.Rendering
             QualitySettings.lodBias = s.LodBias; Shader.SetGlobalFloat("_GrassReach", s.DetailDistance); Shader.SetGlobalFloat("_IdukkiFarViews", Current == Level.ExtraLow ? 1f : 3f);          // grass grows smaller towards the end of its range
             ToTerrains();
             Camera cam = Camera.main;
-            if (cam && cam.TryGetComponent(out UniversalAdditionalCameraData data)) { data.antialiasing = s.Antialiasing; data.SetRenderer(s.Renderer); }
+            if (cam && cam.TryGetComponent(out UniversalAdditionalCameraData data)) { data.antialiasing = AntialiasingMode.TemporalAntiAliasing; var smooth = data.taaSettings; smooth.quality = s.Smoothing; smooth.contrastAdaptiveSharpening = s.Sharpening; data.taaSettings = smooth; data.SetRenderer(s.Renderer); }
         }
     }
 }

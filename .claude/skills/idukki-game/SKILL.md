@@ -18,7 +18,7 @@ things stand and what to do next.
 ## Where things are
 | Path | What |
 |---|---|
-| `Game/` | Unity project, editor `6000.3.31f1`, URP, Input System |
+| `Game/` | Unity project, editor `6000.7.1f1` (always the latest stable one: the owner's rule), URP, Input System |
 | `Game/Assets/_Project/Scripts/Runtime` | game code, namespace `Idukki.*`, by feature |
 | `Game/Assets/_Project/Scripts/Editor` | importer, build and preview tools |
 | `Game/Assets/_Project/Generated` | importer output - not in git, never hand-edit; run the importer after cloning |
@@ -27,7 +27,7 @@ things stand and what to do next.
 | `WorldData/idukki` | heights, land cover + `world.json` (engine-neutral) of the whole world, imported in 96 squares |
 | `Tools/geo/fetch_world.sh`, `build_world.py` | fetch the open data and build `WorldData` from Copernicus DEM + OpenStreetMap + ESA WorldCover |
 | `Tools/assets/`, `Tools/blender/` | texture fetch, foliage and sky tools; Blender scripts for trees and the jeep |
-| `.claude/skills/idukki-game/references/` | notes from research: `graphics-techniques.md` (the look), `performance-techniques.md` (speed and size), `studio-voice-music.md` (how a studio works, faces that speak, music) |
+| `.claude/skills/idukki-game/references/` | notes from research: `graphics-techniques.md` (the look), `performance-techniques.md` (speed and size), `owner-videos.md` (every video the owner sent, what it teaches, what is built), `studio-voice-music.md` (how a studio works, faces that speak, music) |
 | `docs/standards/` | CODING, ART, AUDIO, GIT - binding for people and agents |
 
 ## Rules that are never broken
@@ -53,8 +53,8 @@ material: where one disagrees with this file or `docs/standards/`, this project 
 | `ACE-Music_ACE-Step-1.5/` | ACE-Step (MIT) | music made on one's own machine; for modern music only, needs a graphics card |
 | `wrong-nebula_sculta/` | wrong-nebula (MIT) | small solid models from a few lines of text, checked for holes, with a picture, in a second: `Tools/dev/sculta.sh`. For kilometre stones, tanks, gates, benches, signs. Not for people, trees, cloth, ground or anything already built by `Tools/blender`. It does not make the game smaller |
 When Unity behaves in a way the manual does not explain, read Unity's own C# source before guessing:
-`git clone --depth 1 --branch 6000.3.31f1 https://github.com/Unity-Technologies/UnityCsReference /tmp/unity-source` (if that tag
-is missing, the nearest 6000.3 tag). It shows the C# side only, not the C++ core (PhysX, FMOD). Its licence is for reading:
+`git clone --depth 1 --branch 6000.7.1f1 https://github.com/Unity-Technologies/UnityCsReference /tmp/unity-source` (if that tag
+is missing, the nearest 6000.7 tag). It shows the C# side only, not the C++ core (PhysX, FMOD). Its licence is for reading:
 never copy its code into this repository, which is public. Fix our side with a workaround and note the Unity file and
 line that explains it.
 Topic to skill, for work already planned: mouse and follow camera -> `camera-systems`, `tools-unity-cinemachine`; on-foot
@@ -107,7 +107,7 @@ python3 -I .claude/skills/idukki-game/external/gamedev-skills_awesome-gamedev-ag
 python3 Tools/assets/fetch_polyhaven.py --manifest Tools/assets/polyhaven.json
 python3 Tools/assets/make_foliage_textures.py <LeafSet022 dir> <Foliage008 dir> <Foliage001 dir> Game/Assets/_Project/Art/Vegetation/Textures
 /opt/blender-4.1.1-linux-x64/blender -b -P Tools/blender/make_leaf_sheet.py -- <out>     # then make_trees.py; python3 Tools/assets/make_grass_sheet.py, then make_grass.py
-/opt/blender-4.1.1-linux-x64/blender -b -P Tools/blender/make_trees.py     # and make_jeep.py, make_auto.py -- <out> [preview.png]
+/opt/blender-4.1.1-linux-x64/blender -b -P Tools/blender/make_trees.py     # and make_auto.py, convert_major.py (the jeep) -- <out> [preview.png]
 # people need Blender 4.2 LTS with the MPFB2 extension (docs/CHARACTERS.md)
 blender-4.2 -b --python Tools/blender/make_human.py -- <mpfb user dir> <out dir>    # and make_human_anims.py
 ```
@@ -133,12 +133,12 @@ has a Rigidbody (kinematic if a script moves it); a body with interpolation on i
 
 ## Setting up a fresh cloud Linux workspace
 1. Editor: get the release list from `https://services.api.unity.com/unity/editor/release/v1/releases?stream=LTS&platform=LINUX&architecture=X86_64`,
-   download the Linux editor `Unity-6000.3.31f1.tar.xz` (about 4.2 GB) and extract to `/opt/unity`.
-2. Windows build support: download the `windows-mono` module (`UnitySetup-Windows-Mono-Support-for-Editor-6000.3.31f1.pkg`
+   download the Linux editor `Unity-6000.7.1f1.tar.xz` (about 4.2 GB) and extract to `/opt/unity`.
+2. Windows build support: download the `windows-mono` module (`UnitySetup-Windows-Mono-Support-for-Editor-6000.7.1f1.pkg`
    from the same release entry). It is a xar archive holding a gzip cpio `Payload`; extract the payload into
    `/opt/unity/Editor/Data/PlaybackEngines/WindowsStandaloneSupport`.
 3. Unity CLI: `curl -fsSL https://public-cdn.cloud.unity3d.com/hub/prod/cli/install.sh | bash` then
-   `mkdir -p ~/Unity/Hub/Editor && ln -sfn /opt/unity ~/Unity/Hub/Editor/6000.3.31f1`.
+   `mkdir -p ~/Unity/Hub/Editor && ln -sfn /opt/unity ~/Unity/Hub/Editor/6000.7.1f1`.
 4. Sign-in: run `unity auth login --insecure-storage`, send the printed link to the owner at once (it lasts
    about 5 minutes) and wait. The owner signs in in their own browser. Never ask for or type their password.
 5. Licence: after the owner says yes to accepting the Unity Personal terms, run
@@ -203,6 +203,12 @@ Light layers stay on: switching them off changed shadow and foliage edges. Any c
 comparing `Builds/Previews` before and after (they must match) and by a `-idukki-strict` build run with `-idukki-shot`.
 
 ## What makes it look real (keep all of these true)
+- **A video from the owner is work, not something to look at.** Follow `references/owner-videos.md`: `Tools/dev/study_video.sh`, hear it, see three frames a second, read the words on the screen, compare with the game, write it into the register,
+  build what is useful now, put the rest in the backlog. He asks about all of them later.
+- **Nothing may flicker** (owner, 2026-12-29). After a change to plants, materials, shadows, smoothing or lights run `Tools/dev/check.sh noimport play HuntForFlicker`: the camera creeps, and what jumps there and back is counted and mapped
+  (`Game/Builds/Previews/flicker_*.png`). As it stands under half a thousandth of the picture; without smoothing over time 4 to 18. Look at `FilmOfADrive` for trails behind what moves.
+- **After a change to a tree or to `World/FarTreeBaker`** look at `Build/FarTreeView.Capture`: each tree beside its far picture from five sides.
+- **No warnings**: ours stop the compiler (`csc.rsp`), and none is left in the import, the shaders or on GitHub. **Unity is always the latest stable (LTS)**; look for a new one when starting a larger piece of work.
 - Before any work on the look, read `references/graphics-techniques.md`: eighteen techniques by name, which of them the game has, what each is for here, the order to build them in, and how to word a request.
 - The light changes with the hour (`World/Daylight`, `docs/WORLD_LIFE.md`): anything new that glows, mirrors or is drawn unlit must be looked at by day, at dusk and at night. A material that shall glow later needs the flag
   `RealtimeEmissive` when it is made, or Unity takes its `_EMISSION` keyword away.

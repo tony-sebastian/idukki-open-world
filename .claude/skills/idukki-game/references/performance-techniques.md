@@ -10,10 +10,10 @@ second and from 186 to 1.8 MB while one technique after the other is switched on
 | 2 | Occlusion culling | what stands behind buildings is not drawn | **none** | The hills here hide a great deal. Unity's baked data does not suit squares that come and go; the GPU kind (GPU Resident Drawer) needs static batching off and shaders made for it. Worth a trial after 3 |
 | 3 | Draw call batching | 1,240 calls become 1 | SRP Batcher on, GPU instancing on; static batching was on and was the biggest thing in the game (off since 2026-12-29), see below | Leave it off; the SRP Batcher and instancing do it |
 | 4 | Level of detail | a taxi of 60,000 triangles becomes 500 | have it: houses, shops, people, vehicles, trees, with fading | Nothing new |
-| 5 | Billboard impostors | far towers are flat pictures | have it for trees (side and top); far towns are one plain shape | Nothing new |
+| 5 | Billboard impostors | far towers are flat pictures | trees: 256 views with facing and depth on one card (`World/FarTreeBaker`, 2026-12-29); far towns are one plain shape | Nothing new |
 | 6 | Light baking | 40 live lamps become 0, their glow is painted on | nothing is baked: it does not fit in the workspace's memory, and the light changes with the hour | Half of it: the pool of light under each street lamp as a painted decal or in the tar's own colour, so that every lamp shows its light and only the nearest few are real (`NightLights`) |
 | 7 | Object pooling | raindrops are used again, not thrown away | rain, birds, traffic, night lights, clods and dust are used again; walkers are destroyed and made anew | Keep walkers (`Passersby`) and police jeeps and hand them on. No new lists, `RaycastAll` or Linq in anything that runs every frame |
-| 8 | Mesh quantization | points of 32 bits become 8 | half of it (vertex compression for normals and coordinates); model files uncompressed | Positions as 16-bit in the importer's own meshes, 16-bit triangle lists wherever a mesh has fewer than 65,000 points, `meshCompression` Low for models that are not animated |
+| 8 | Mesh quantization | points of 32 bits become 8 | directions, tangents and colours in 8 bits, triangle lists in 16 (`Art/MeshPacker`, 2026-12-29); painted ground in BC7 | Positions stay at 32 bits: a wall of a house may not open a gap |
 | 9 | Trim sheets | one picture dresses every shop | have it: shop boards one sheet, all goods and rooms one picture | Nothing new. New shop things go on the same sheet |
 | 10 | Tree shaking | unused code falls off | engine code stripped, shader variants stripped (`ShaderStripping`) | Managed stripping to Medium is possible; saves little here |
 | 11 | Audio synthesis | the engine sound is made from maths | **not for us**: the owner marked the generated engine 1 out of 100 and the birds 0 | All our sounds together are 6.4 MB. Recordings stay |
@@ -38,8 +38,8 @@ little back. So the size comes from the world, but more than half of it is the w
 
 ## Order for this game
 1. **Static batching off** (Player settings): switched off on 2026-12-29, the same 24 day and night pictures compared, only traffic, wind and clouds differ. Never switch it on again. Still to compare: build size, memory, seconds until a square is ready, pictures before and after, and frames a second on the owner's laptop. One line, and the largest gain in the list.
-2. **16-bit positions and triangle lists** in the importer's meshes.
-2a. **The ground:** look at what a square's 13 MB is made of (painted layers are stored uncompressed) before touching any resolution.
+2. **Packed meshes and ground**: done on 2026-12-29. One square: meshes 24.3 to 18.1 MB, ground 14.0 to 9.8 MB; nothing to be seen. What only has to be drawn is no longer kept a second time in ordinary memory. Weigh with `Build/WorldWeight.Print`.
+   Largest kinds left: houses, guard stones, road markings; of the ground the heights, the grass map and the trees' places.
 3. **Walkers and patrols used again** instead of made anew; then look for what is still thrown away every frame with the Profiler.
 4. **Painted light under street lamps.**
 5. **Occlusion culling** on the graphics card, as a trial.

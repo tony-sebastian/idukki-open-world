@@ -6,7 +6,7 @@ Elevation: produced using Copernicus WorldDEM-30 (c) DLR e.V. 2010-2014 and (c) 
 Map data: (c) OpenStreetMap contributors, available under the Open Database License (ODbL) 1.0. https://www.openstreetmap.org/copyright
 Land cover: (c) ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium, licensed CC BY 4.0. https://esa-worldcover.org
 Lettering on road signs: Noto Sans and Noto Sans Malayalam, (c) The Noto Project Authors, SIL Open Font License 1.1 (used to draw a picture; the fonts are not shipped).
-Unity 6.3 LTS, Universal Render Pipeline, Input System, Cinemachine (Unity Technologies, Unity terms).
+Unity 6.7 LTS, Universal Render Pipeline, Input System (Unity Technologies, Unity terms).
 
 # Models, pictures, movement and sound
 Ground, road, wall, roof, door and bark textures: Poly Haven (CC0)
@@ -22,6 +22,7 @@ What stands in the shops: 55 scanned models (furniture, food, tools, vessels): P
 Skin young_asian_male, eyes low-poly, eyebrow012, hair short04, clothes male_casualsuit03, shoes01: MakeHuman community (system assets pack) (CC0 ("explicitly released as CC0 in september 2020", stated in each asset file))
 Motion capture clips 39_04 (walk), 16_36 (jog), 09_09 (run), 14_30 (seated), 13_24 (sweeping): Carnegie Mellon University Graphics Lab; BVH conversion by B. Hahne ("free for use in research and commercial projects worldwide")
 Standing: 100STYLE dataset, Neutral_ID: Ian Mason, Sebastian Starke, Taku Komura (CC BY 4.0)
+The jeep: "Mahindra Major 3D Model": Aakash Damare (Aakash2--2; Instagram aakash.damare, YouTube "Aakash 3D") (CGTrader Royalty Free License (no AI training); his note in the file: "Copyright Free Model", credit by choice. In a game: yes. The .blend itself is not to be handed on)
 Jeep sounds (all but the tyres), auto rattle and horn: this project, generated with MOSS-SoundEffect v2.0 (OpenMOSS) (model and code Apache 2.0)
 Auto idle, high revs, overrun, start, switch-off, gear lever: "Auto Rickshaw" 261055, 261050, 261061: kalhan (freesound.org) (CC BY 4.0)
 Auto medium revs: 177754: kyles (freesound.org) (CC0 1.0)

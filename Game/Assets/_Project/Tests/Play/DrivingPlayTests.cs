@@ -681,7 +681,10 @@ namespace Idukki.Tests.Play
                     if (part == 1) Hold(Key.W); if (part == 2) Hold(Key.W, Key.A); yield return Seconds(0.8f);
                     foreach ((HumanBodyBones bone, float above) in new[] { (HumanBodyBones.LeftFoot, 0.05f), (HumanBodyBones.RightFoot, 0.05f), (HumanBodyBones.LeftToes, 0.005f), (HumanBodyBones.RightToes, 0.005f), (HumanBodyBones.LeftLowerLeg, 0.2f), (HumanBodyBones.RightLowerLeg, 0.2f) })
                     { Vector3 at = vehicle.transform.InverseTransformPoint(animator.GetBoneTransform(bone).position); if (at.y < cabin.Floor + above || at.y > cabin.Floor + 0.75f) wrong += $"{vehicle.Spec.Name} part {part}: {bone} at {at:0.00}, floor {cabin.Floor:0.00}; "; }
-                    if (part == 0) Picture(vehicle, cabin);
+                    if (part == 0) Picture(vehicle, cabin); if (vehicle != _vehicle) continue;
+                    // The jeep's seat back: its front is 0.31 m behind the middle of the axles; a little of him sinks into the foam, nothing comes out behind.
+                    float back = 0f; foreach (SkinnedMeshRenderer skin in body.GetComponentsInChildren<SkinnedMeshRenderer>()) { if (!skin.enabled) continue; var now = new Mesh(); skin.BakeMesh(now, true); foreach (Vector3 v in now.vertices) { Vector3 at = cabin.BodySeat + body.transform.InverseTransformPoint(skin.transform.TransformPoint(v)); if (at.y > 0.36f && at.y < 0.78f && Mathf.Abs(at.x - 0.367f) < 0.2f) back = Mathf.Min(back, at.z); } Object.Destroy(now); }
+                    Debug.Log($"IDUKKI_SEAT part {part}: his back is at {back:0.000}"); if (back < -0.36f) wrong += $"part {part}: his back at {back:0.000} comes through the seat; ";
                 }
                 Hold(Key.Space); yield return Seconds(3f); Hold();
             }

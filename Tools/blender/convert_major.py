@@ -63,12 +63,13 @@ def written(whole, order, name, sharp=36):
 
 scene = bpy.context.scene
 for n, by in (("Car_Accerator", -.77), ("Car_Clutch", .77)): scene.objects[n].matrix_world = Matrix.Translation((by, 0, 0)) @ scene.objects[n].matrix_world          # the file has them the wrong way round: clutch left, accelerator right
+plate = scene.objects["License PLate Back"]; plate.matrix_world = PLACE.inverted() @ Matrix.Translation((-1.0005, .040, .285)) @ PLACE @ plate.matrix_world          # on the back door beside the spare wheel; in the file it hangs half under the bumper
 for o in scene.objects:
     for m in o.modifiers:
         if m.type == "SUBSURF": m.levels = m.render_levels = min(m.levels, 1) if o.name not in ("Glass_Windshield", "Car_Back Hood", "Steering Wheel") else m.levels
         if m.type == "NODES": m.show_viewport = False
         if m.type == "SCREW" and o.name == "Steering Wheel": m.steps = m.render_steps = 44          # round for the eye that sits behind it
-        if m.type == "MIRROR" and o.name == "License Plate Back": m.show_viewport = False          # one number plate behind, not two
+        if m.type == "MIRROR" and o.name == "License PLate Back": m.show_viewport = False          # one number plate behind, not two
 limit = lambda n: next((v for k, v in MOST.items() if k in n), 400)
 body = [o for o in scene.objects if o.type in ("MESH", "CURVE") and not NEVER.search(o.name)]
 hidden = re.compile(r"engine|Cooling|Clutch|Accer|Brake$|leaf|wishbone|bolt|Joint|Exhaust|Gulfbox|Dashboard_Gauge|Dashb|shifter|Support_bar|Storage|Monitor|Stop Button|Wiper|bonnet-Locker|Hinge|hinge|Lock Handle|indicator_bar|fitting|Plane|Roller")

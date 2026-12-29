@@ -145,7 +145,7 @@ namespace Idukki.Editor.World
             for (int level = 0; level < 2; level++)
             {
                 var rnd = new System.Random(s.Seed); var mb = new MeshBuilder(Parts); bool detail = level == 0; if (s.Shop) Shop(mb, s, Mathf.Max(1, s.Storeys), rnd, detail); else if (s.Storeys > 1) TerraceHouse(mb, s.Width, s.Depth, rnd, detail); else House(mb, s.Width, s.Depth, rnd, detail); mb.Windows(Glass, s.Seed);
-                Mesh mesh = mb.Build($"SM_Building_{go.name}_{s.Seed}_LOD{level}", out int[] used); if (_meshHost == null) { AssetDatabase.CreateAsset(mesh, $"{_gen}/Tiles/{_tile}_Buildings.asset"); _meshHost = mesh; } else AssetDatabase.AddObjectToAsset(mesh, _meshHost);
+                Mesh mesh = mb.Build($"SM_Building_{go.name}_{s.Seed}_LOD{level}", out int[] used); MeshPacker.Pack(mesh); if (_meshHost == null) { AssetDatabase.CreateAsset(mesh, $"{_gen}/Tiles/{_tile}_Buildings.asset"); _meshHost = mesh; } else AssetDatabase.AddObjectToAsset(mesh, _meshHost);
                 Material[] all = { _plaster[paint], _tiles, _wood, _glass, _concrete, _iron, _trim[paint], _boards, _goods }; GameObject part = level == 0 ? go : new GameObject("Far") { isStatic = true }; if (level > 0) part.transform.SetParent(go.transform, false);
                 part.AddComponent<MeshFilter>().sharedMesh = mesh; var draw = part.AddComponent<MeshRenderer>(); draw.sharedMaterials = System.Array.ConvertAll(used, u => all[u]); if (level == 0) go.AddComponent<MeshCollider>().sharedMesh = mesh; var shown = new List<Renderer> { draw };
                 if (level == 0 && s.Shop) for (int u = 0; u < s.Trades.Length; u++) if ((s.Open >> u & 1) != 0) shown.Add(Bazaar.Fit(go.transform, s.Trades[u], ShopFront(s, u)));

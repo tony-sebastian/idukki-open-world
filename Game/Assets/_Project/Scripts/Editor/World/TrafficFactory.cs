@@ -28,7 +28,7 @@ namespace Idukki.Editor.World
             })
             {
                 var car = (GameObject)PrefabUtility.InstantiatePrefab(vehicle); car.name = "PF_Traffic_" + name; bool isJeep = vehicle == jeep, isBus = name.StartsWith("Bus");
-                if (isJeep) { plate++; foreach (MeshRenderer part in car.GetComponentsInChildren<MeshRenderer>()) if (part.name.StartsWith("Plate")) part.sharedMaterial = VehicleFactory.PlateNumber(plate); }          // 1 is the player's own
+                if (isJeep) { plate++; foreach (MeshRenderer part in car.GetComponentsInChildren<MeshRenderer>()) if (part.name.StartsWith("Plate")) part.sharedMaterial = VehicleFactory.PlateNumber(plate, part.name == "PlateBack"); }          // 1 is the player's own
                 if (paint.HasValue)
                     foreach (MeshRenderer part in car.GetComponentsInChildren<MeshRenderer>())
                     {

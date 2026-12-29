@@ -6,6 +6,11 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 ## [Unreleased]
 
 ### Added
+- The jeep is a Mahindra Major, from the model by Aakash Damare (credited in the game): its own dashboard with five gauges that work, seats, mirrors, spare wheel, number plates of a series that is never given out, and a plainer body for far off.
+- Wind that comes in gusts: three patterns at once, fast, over grass and trees; still in mist, strong in a downpour.
+- Far trees with depth: each kind is photographed from 256 sides with the direction and depth of its leaves, so the light on a far hill follows the sun and nothing jumps as one goes round it.
+- Every video the owner sends is studied in one way, written down and built from: `.claude/skills/idukki-game/references/owner-videos.md`, `Tools/dev/study_video.sh`.
+- Checks for the eye that can be asked for by name: a hunt for flicker, a film of the wind, a film of a drive (`Tests/Play`); every tree beside its far picture (`Build/FarTreeView`); what the world weighs (`Build/WorldWeight`).
 - For the people who build it: four more sources linked and brought up to date daily (a studio's way of working, NVIDIA's Audio2Face, the ACE-Step music model, the Sculta modeller), and `Tools/audio/face_from_voice.py`, which turns a spoken line into the
   movement of a mouth without a graphics card. Nothing of it is in the game yet.
 - Time of day: the sun rises, crosses the sky and sets where it does over Idukki; gold mornings and evenings with long shadows, dusk, and a night with moon and stars. A day lasts an hour of play, forty minutes of it light. The time
@@ -252,6 +257,8 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 - Owner's direction recorded in `docs/decisions/0002-direction-from-owner.md`.
 
 ### Changed
+- Unity 6.7 LTS (6000.7.1f1), and from now on always the latest stable one. A warning in our own code stops the build; six packages nothing used are gone; GitHub's steps run on their current versions.
+- The game is smaller: 4.1 GB became 2.5 GB when the world was no longer stored a second time in glued copies; on top of it directions and colours of all roads, walls and houses take 8 bits instead of 32, and the painted ground is packed.
 - The game is stored once, not twice: static batching, which kept a second, glued copy of every road, house and shop (4.07 of 7.8 GB before packing), is off. The picture is the same.
 - Up steep roads every vehicle, the other traffic too, pulls 30% harder and goes 20% faster or more. At full throttle the jeep is never slower than 40 km/h and the auto never slower than 35, however steep. It comes in between a 5% and a 9% grade; the level, gentle slopes and downhill are as before.
 - The urumi is made anew: one blade of real spring steel instead of four short whips, moved only by the hand and physics; proper circular strokes, a leaping turn, and a figure-eight whirl while the
@@ -286,6 +293,7 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
   Unity Personal with the account's sign-in (secrets `UNITY_EMAIL`, `UNITY_PASSWORD`); no licence file is needed.
 
 ### Fixed
+- Flicker: blades of grass, leaves and the ribs of shutters are thinner than a point of the picture and jumped there and back as one moved, on every graphics level. The picture is now smoothed over time; measured, 97% less (`Tests/Play/FlickerPlayTests`).
 - Streams come out of the ground at their springs; before, 493 of them began as a white sheet cut off square.
 - Somebody standing at the door no longer keeps the driver in his seat: he gets out beside him.
 - The gorge under the Idukki arch was filled by the coarse sheet of the far hills (the smooth green lawn there). That sheet now lies under the lowest ground near each of its points.

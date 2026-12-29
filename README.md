@@ -10,7 +10,7 @@ shops. The surrounding 11 km of hills is drawn as backdrop. Driving physics foll
 
 | | |
 |---|---|
-| Engine | Unity 6.3 LTS (`6000.3.31f1`), Universal Render Pipeline |
+| Engine | Unity 6.7 LTS (`6000.7.1f1`), Universal Render Pipeline |
 | Language | C# |
 | Platforms | Windows first; Linux, macOS and Android planned |
 | World data | Copernicus DEM GLO-30, OpenStreetMap, ESA WorldCover (open data only) |
@@ -45,7 +45,7 @@ docs/                 vision, architecture, standards, decisions, roadmap
 
 ## Get started (developers)
 
-1. Install Unity Hub and editor **6000.3.31f1** with Windows build support. A free Unity Personal licence is enough.
+1. Install Unity Hub and editor **6000.7.1f1** with Windows build support. A free Unity Personal licence is enough.
 2. Clone this repository and open the `Game` folder in Unity Hub.
 3. Build the world from data: menu **Idukki > World > Import round the Start Only** (4 minutes), or **Import the Whole World** (about 25 minutes; the generated
    terrain, meshes and scene are not stored in git).

@@ -51,6 +51,22 @@ V1. [x] Grass (owner's video "6 simple tips to improve grass billboards", youtu.
 V2. [x] Level of detail (owner's videos youtu.be/h_WVyT0SYN4 and youtube.com/shorts/_7XgnvcIXnY; after V1, before N4): the swap faded and with a margin, levels for people, vehicles and shop
     things (Unity's Mesh LOD), houses of far squares as one shape, people far off lighter and thinking less often, textures streamed, the outline the same at every level.
 N9. [x] Up steep roads: 30% more pull, 20% more speed, never slower than 40 km/h (jeep) and 35 km/h (auto).
+V3. [x] Far trees (owner's video of 2026-12-29, "a million trees"): 256 views of each tree on one card, with facing and depth, so the light on them follows the sun (`World/FarTreeBaker`).
+V4. [x] Wind (owner's video of 2026-12-29, "Grassworks 2.0"): three layers of gusts for grass and trees, stronger with the weather (`IdukkiWind.hlsl`).
+J1. [x] The jeep is the Mahindra Major by Aakash Damare (owner, 2026-12-29), credited in the game.
+J1a. [x] The driver's back no longer comes through his seat; the number plate sits on the back door in two lines.
+F1. [x] Flicker (owner, 2026-12-29: somebody else saw it too, on every level): smoothed over time, 97% less, measured (`HuntForFlicker`).
+Put by on 2026-12-29 because the owner has other work first; go on here in this order:
+L1. [ ] Far street lamps that light the road (painted light, real light only for the nearest), and people on the road who are used again instead of made anew. Written, not yet checked.
+L2. [ ] The mirrors of the new jeep: look at them in the running game and send the owner a picture (he asked; they work only from the driver's seat, on Medium and higher).
+L3. [ ] The look, one after the other, each compared before and after: mist in the valleys; clear coat on paint and wet edges; light through leaves and cloth; rock with real shape; weak motion blur; a soft background in talk.
+L4. [ ] Trial of Unity 6.7's bounced light and reflections, for High and Ultra, with leaves and terrain.
+L5. [ ] Things hidden behind hills not drawn: a trial on a PC with a real graphics card.
+Later, not to be started before the owner says so (his words of 2026-12-29, about the jeep):
+J2. [ ] Wipers that run while it rains (the Major has two; `Weather.Wet` and rain are there).
+J3. [ ] More people in the jeep: two more in front beside the driver, three on each side bench in the back.
+J4. [ ] People who stand on the outside, as in Idukki: on the step at the back, and at the left and right openings with the feet on the side step and the hands on the rod above the door. First study photos and films of how
+    they stand, hold on and lean in bends; children never on the outside.
 Not now: missions (the owner decides the story first), the rest of Idukki district.
 
 ## Day of 2026-12-28 (the owner's words, in his order; a line is ticked only when tested and looked at)

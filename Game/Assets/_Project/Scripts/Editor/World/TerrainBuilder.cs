@@ -155,6 +155,7 @@ namespace Idukki.Editor.World
                 }
             });
             build.Terrain.SetAlphamaps(0, 0, weights);
+            foreach (Texture2D painted in build.Terrain.alphamapTextures) { EditorUtility.CompressTexture(painted, TextureFormat.BC7, TextureCompressionQuality.Normal); EditorUtility.SetDirty(painted); }          // a quarter of the size; World/Ground and Audio/NatureSound still read it
             EditorUtility.SetDirty(build.Terrain);
         }
 

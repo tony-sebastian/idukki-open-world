@@ -8,6 +8,7 @@ is tuned "by feel" except where a figure could not be found, and those are marke
 
 | Figure | Value | Source |
 |---|---|---|
+| Model | "Mahindra Major" by Aakash Damare (CGTrader), brought to its real size and thinned by `Tools/blender/convert_major.py`; 35,000 triangles, 6,700 beyond some 40 m; wheelbase 2.311 m, track 1.474 m, tyre 0.36 m | the model, checked against its blueprint |
 | Engine | MDI 3200 TC, 2523 cc turbo diesel, 4 cylinders | Wikipedia "Mahindra Major"; owner's data sheet on 4-the-love-of-jeeps.com |
 | Power | 63 hp at 3200 rpm | same |
 | Torque | 176.5 Nm (18 kgm) at 1500 rpm | same |
