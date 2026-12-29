@@ -1,3 +1,4 @@
+using Idukki.Rules.Vehicles;
 using System;
 using System.Collections.Generic;
 using Idukki.Audio;
@@ -15,8 +16,8 @@ namespace Idukki.Vehicles
     [RequireComponent(typeof(VehicleController), typeof(Rigidbody))]
     public sealed class VehicleDamage : MonoBehaviour
     {
-        public const float Full = 100f, Smokes = 55f, Fails = 25f, FreeSpeed = 2.2f;
-        const float FireMin = 7f, FireMax = 11f, BlastReach = 9f, ClearAfter = 45f, ClearBeyond = 70f, DentReach = 0.62f, DeepestDent = 0.32f;
+        public const float Full = Condition.Full, Smokes = Condition.Smokes, Fails = Condition.Fails, FreeSpeed = Condition.FreeSpeed;
+        const float BlastReach = Condition.BlastReach, ClearBeyond = 70f, DentReach = 0.62f, DeepestDent = 0.32f;
 
         [SerializeField] MeshFilter _bodywork;                  // the part that dents
         [SerializeField] float _engineAt = 1f;                  // +1: engine in front, -1: at the back
@@ -24,17 +25,17 @@ namespace Idukki.Vehicles
         [SerializeField] Material _burnt;
 
         VehicleController _vehicle; Rigidbody _body; Transform _fx; ParticleSystem _smoke, _flames, _blast, _shards; Light _glow; AudioSource _fireSound;
-        Mesh _mine, _original; Vector3[] _shape, _bent; Material[] _materials; float _burning, _wreckedFor, _quiet; bool _glassGone;
+        Mesh _mine, _original; Vector3[] _shape, _bent; Material[] _materials; float _quiet; bool _glassGone; readonly Condition _state = new Condition();
 
         /// <summary>100 as new; at 0 it burns.</summary>
-        public float Health { get; private set; } = Full;
-        public bool OnFire => _burning > 0f;
-        public bool Wrecked { get; private set; }
+        public float Health => _state.Health;
+        public bool OnFire => _state.OnFire;
+        public bool Wrecked => _state.Wrecked;
         public bool GlassBroken => _glassGone;
         /// <summary>The deepest dent so far, in metres.</summary>
         public float DeepestSoFar { get; private set; }
         /// <summary>The share of its power the engine still has.</summary>
-        public float Power => Wrecked || OnFire ? 0f : Health < Fails ? 0.45f : Health < Smokes ? 0.8f : 1f;
+        public float Power => _state.Power;
         public static event Action<VehicleDamage> Exploded;
         /// <summary>Everybody aboard felt a knock: by how many metres a second it changed the speed. Raised whether or not damage is switched on.</summary>
         public event Action<float> Knocked;
@@ -46,7 +47,7 @@ namespace Idukki.Vehicles
         void Calm() => _quiet = 0.6f;                           // being put down is not a crash
 
         /// <summary>How much health a sudden change of speed costs, in points: nothing below a parking knock, everything at about 75 km/h into a wall.</summary>
-        public static float Cost(float changeOfSpeed) => changeOfSpeed <= FreeSpeed ? 0f : Mathf.Pow(changeOfSpeed - FreeSpeed, 1.45f) * 1.55f;
+        public static float Cost(float changeOfSpeed) => Condition.Cost(changeOfSpeed);
 
         void OnCollisionEnter(Collision hit) { if (Somebody(hit)) return; Struck(hit); }
 
@@ -70,19 +71,22 @@ namespace Idukki.Vehicles
         {
             EffectSounds.Play(change > 7f ? "Crash_Hard" : change > 3f ? "Crash" : "Knock", at, Mathf.Clamp01(0.25f + change / 10f), Mathf.Lerp(4f, 14f, change / 12f)); if (!GameSettings.VehicleDamage) return;
             Effects(); if (change > FreeSpeed) { Dent(at, push, change); if (_shards) { _shards.transform.position = at; _shards.Emit(Mathf.Clamp((int)(change * 3f), 4, 40)); } }
-            if (change > 5.5f && !_glassGone) BreakGlass();
-            bool byEngine = transform.InverseTransformPoint(at).z * _engineAt > 0.3f; Lose(Cost(change) * (byEngine ? 1.25f : 0.8f));
+            if (change > Condition.BreaksGlassAbove && !_glassGone) BreakGlass();
+            bool byEngine = transform.InverseTransformPoint(at).z * _engineAt > 0.3f; Lose(Condition.Harm(change, byEngine));
         }
 
         void Lose(float points)
         {
-            if (Wrecked || points <= 0f) return; Health = Mathf.Max(0f, Health - points); _vehicle.PowerLeft = Power; Show();
-            if (Health <= 0f && !OnFire) CatchFire();
+            if (Wrecked || points <= 0f) return;
+            bool caughtFire = _state.Lose(points, UnityEngine.Random.value);
+            _vehicle.PowerLeft = Power;
+            Show();
+            if (caughtFire) CatchFire();
         }
 
         void CatchFire()
         {
-            _burning = UnityEngine.Random.Range(FireMin, FireMax); _vehicle.PowerLeft = 0f; Effects(); Show();
+            _vehicle.PowerLeft = 0f; Effects(); Show();
             if (_fireSound) { _fireSound.clip = SoundSet.Instance ? SoundSet.Instance.Pick("Fire") : null; if (_fireSound.clip) _fireSound.Play(); }
             if (TryGetComponent(out TrafficDriver driver) && driver.enabled) driver.GiveUp();        // whoever was in it gets out and away
         }
@@ -92,7 +96,7 @@ namespace Idukki.Vehicles
         {
             if (!_smoke) return; ParticleSystem.EmissionModule smoke = _smoke.emission; ParticleSystem.MainModule look = _smoke.main; float bad = Wrecked ? 0.7f : Mathf.InverseLerp(Smokes, 0f, Health);
             smoke.rateOverTime = Health < Smokes ? Mathf.Lerp(5f, 20f, bad) : 0f; float grey = Mathf.Lerp(0.72f, 0.07f, bad); look.startColor = new Color(grey, grey, grey, Mathf.Lerp(0.28f, 0.75f, bad)); if (Health < Smokes && !_smoke.isPlaying) _smoke.Play();
-            ParticleSystem.EmissionModule flames = _flames.emission; flames.rateOverTime = OnFire ? 16f : Wrecked && _wreckedFor < 18f ? 9f : 0f; if ((OnFire || Wrecked) && !_flames.isPlaying) _flames.Play();
+            ParticleSystem.EmissionModule flames = _flames.emission; flames.rateOverTime = OnFire ? 16f : _state.StillBurning ? 9f : 0f; if ((OnFire || Wrecked) && !_flames.isPlaying) _flames.Play();
         }
 
         void Effects()
@@ -104,11 +108,11 @@ namespace Idukki.Vehicles
         void Update()
         {
             float dt = Time.deltaTime; if (_quiet > 0f) _quiet -= dt;
-            if (_glow) { _glow.enabled = OnFire || (Wrecked && _wreckedFor < 18f); _glow.intensity = 5f * Mathf.Lerp(0.6f, 1.25f, Mathf.PerlinNoise(Time.time * 9f, 0.5f)); }
-            if (OnFire) { _burning -= dt; if (_burning <= 0f) Explode(); return; }
-            if (!Wrecked) return;
-            bool burnt = _wreckedFor < 18f; _wreckedFor += dt; if (burnt && _wreckedFor >= 18f) { Show(); if (_fireSound) _fireSound.Stop(); }
-            Camera eye = Camera.main; if (_wreckedFor > ClearAfter && eye && (eye.transform.position - transform.position).sqrMagnitude > ClearBeyond * ClearBeyond) Clear();
+            if (_glow) { _glow.enabled = OnFire || _state.StillBurning; _glow.intensity = 5f * Mathf.Lerp(0.6f, 1.25f, Mathf.PerlinNoise(Time.time * 9f, 0.5f)); }
+            WhatBecameOfIt became = _state.Step(dt);
+            if (became == WhatBecameOfIt.Explodes) { Explode(); return; }
+            if (became == WhatBecameOfIt.BurntOut) { Show(); if (_fireSound) _fireSound.Stop(); }
+            Camera eye = Camera.main; if (_state.MayBeCleared && eye && (eye.transform.position - transform.position).sqrMagnitude > ClearBeyond * ClearBeyond) Clear();
         }
 
         void Clear() { if (KeepWhenCleared) gameObject.SetActive(false); else Destroy(gameObject); }
@@ -118,20 +122,20 @@ namespace Idukki.Vehicles
         /// <summary>The tank goes up: whatever is near is thrown and hurt, and the vehicle is a wreck.</summary>
         public void Explode()
         {
-            if (Wrecked) return; Effects(); Wrecked = true; Health = 0f; _burning = 0f; _wreckedFor = 0f; _vehicle.PowerLeft = 0f; Vector3 middle = _body.worldCenterOfMass; if (!_glassGone) BreakGlass(); Char(); Show();
+            if (!_state.Explode()) return; Effects(); _vehicle.PowerLeft = 0f; Vector3 middle = _body.worldCenterOfMass; if (!_glassGone) BreakGlass(); Char(); Show();
             if (_blast) _blast.Play(true); EffectSounds.Play("Explosion", middle, 1f, 28f, 0.04f);
             for (int i = 0; i < 7; i++) { Vector3 way = UnityEngine.Random.onUnitSphere; way.y = Mathf.Abs(way.y) * 0.6f - 0.1f; Dent(middle + way * 1.1f, way * -0.7f, 9f); }
             _body.AddForceAtPosition(Vector3.up * (_body.mass * 4.6f) + UnityEngine.Random.insideUnitSphere * _body.mass, middle + transform.forward * (_engineAt * -0.35f), ForceMode.Impulse);
             foreach (VehicleController other in new List<VehicleController>(VehicleController.All))
             {
                 float away = Vector3.Distance(other.transform.position, middle); if (other == _vehicle || away > BlastReach) continue; float force = 1f - away / BlastReach; Vector3 push = (other.transform.position - middle).normalized;
-                other.GetComponent<Rigidbody>().AddForce((push + Vector3.up * 0.5f) * (other.Spec.MassKg * 5f * force), ForceMode.Impulse); if (other.TryGetComponent(out VehicleDamage damage)) damage.Hit(other.transform.position - push, push, 9f * force);
+                other.GetComponent<Rigidbody>().AddForce((push + Vector3.up * 0.5f) * (other.Spec.MassKg * 5f * force), ForceMode.Impulse); if (other.TryGetComponent(out VehicleDamage damage)) damage.Hit(other.transform.position - push, push, Condition.BlastBlow * force);
             }
             PlayerSession player = PlayerSession.Instance;
             if (player)
             {
                 float away = Vector3.Distance(player.transform.position, middle); bool inside = player.Vehicle == _vehicle;
-                if (inside || away < BlastReach) player.GetComponent<PlayerHealth>().Damage(inside ? 200f : 95f * Mathf.Pow(1f - away / BlastReach, 0.8f));
+                if (inside || away < BlastReach) player.GetComponent<PlayerHealth>().Damage(Condition.BlastHarm(away, inside));
             }
             Exploded?.Invoke(this);
         }
@@ -139,7 +143,7 @@ namespace Idukki.Vehicles
         /// <summary>As new: for the vehicle that waits in his yard.</summary>
         public void Repair()
         {
-            Health = Full; Wrecked = false; _burning = _wreckedFor = 0f; _glassGone = false; DeepestSoFar = 0f; _vehicle.PowerLeft = 1f; if (_original) { _bodywork.sharedMesh = _original; Destroy(_mine); _mine = null; _shape = null; _original = null; }
+            _state.Repair(); _glassGone = false; DeepestSoFar = 0f; _vehicle.PowerLeft = 1f; if (_original) { _bodywork.sharedMesh = _original; Destroy(_mine); _mine = null; _shape = null; _original = null; }
             if (_materials != null) foreach (Renderer r in GetComponentsInChildren<MeshRenderer>(true)) if (_were.TryGetValue(r, out Material[] was)) r.sharedMaterials = was; if (_fx) { Destroy(_fx.gameObject); _fx = null; _smoke = null; _glow = null; }
         }
 

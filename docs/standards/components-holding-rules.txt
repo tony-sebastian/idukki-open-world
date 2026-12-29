@@ -31,7 +31,7 @@ UI/WorldMap.cs 220
 Vehicles/Headlamps.cs 67
 Vehicles/TrafficDriver.cs 245
 Vehicles/VehicleController.cs 210
-Vehicles/VehicleDamage.cs 228
+Vehicles/VehicleDamage.cs 216
 Vehicles/VehicleInWater.cs 75
 World/Daylight.cs 126
 World/Law.cs 177
