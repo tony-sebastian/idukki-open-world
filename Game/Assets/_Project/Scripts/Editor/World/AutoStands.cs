@@ -56,10 +56,12 @@ namespace Idukki.Editor.World
         {
             var chosen = new List<Vector2>();
             var order = new List<Junction>(_build.Junctions);
-            order.Sort((a, b) => b.Width.CompareTo(a.Width));
+            // First the junction in the middle of every named village of the square, then the widest ones.
+            var middles = new List<Junction>(); foreach (var village in _build.Plan.Villages) { Junction? best = null; float near = 220f; foreach (Junction j in _build.Junctions) if (j.Width >= 4.5f && Vector2.Distance(j.P, _build.Local(village.at)) is var d && d < near) { near = d; best = j; } if (best.HasValue && !middles.Contains(best.Value)) middles.Add(best.Value); }
+            order.Sort((a, b) => middles.Contains(a) != middles.Contains(b) ? (middles.Contains(a) ? -1 : 1) : b.Width.CompareTo(a.Width));
             foreach (Junction junction in order)
             {
-                if (chosen.Count >= Stands) break;
+                if (chosen.Count >= Stands + Mathf.Max(0, middles.Count - 1)) break;
                 if (Vector2.Distance(junction.P, start) < FarFromStart || !_build.Core.Overlaps(new Rect(junction.P - Vector2.one * 30f, Vector2.one * 60f)) || !_build.Owns(junction.P - Vector2.one * 30f) || !_build.Owns(junction.P + Vector2.one * 30f)) continue;
                 if (junction.Width < 4.5f) continue;
                 if (chosen.Exists(other => Vector2.Distance(other, junction.P) < FarApart)) continue;

@@ -57,7 +57,7 @@ namespace Idukki.Editor.Art
         void OnPreprocessModel()
         {
             if (!assetPath.StartsWith(Root)) return;
-            var mi = (ModelImporter)assetImporter; mi.importCameras = false; mi.importLights = false; mi.importBlendShapes = false;
+            var mi = (ModelImporter)assetImporter; mi.importCameras = false; mi.importLights = false; mi.importBlendShapes = assetPath.Contains("/Characters/") && !assetPath.Contains("/Animations/");        // faces that blink and speak (People/Face)
             mi.importNormals = ModelImporterNormals.Import; mi.isReadable = assetPath.Contains("/Vehicles/") || (assetPath.Contains("/Characters/") && !assetPath.Contains("/Animations/"));        // vehicles are dented at run time (VehicleDamage)
             if (assetPath.Contains("/Animals/Mugger/")) { mi.animationType = ModelImporterAnimationType.Generic; mi.avatarSetup = ModelImporterAvatarSetup.NoAvatar; mi.optimizeGameObjects = false; return; }          // moved bone by bone in code (Animals/Crocodile)
             if (!assetPath.Contains("/Characters/")) { mi.animationType = ModelImporterAnimationType.None; return; }
@@ -93,7 +93,7 @@ namespace Idukki.Editor.Art
             string name = Path.GetFileNameWithoutExtension(assetPath); name = name.Substring(name.LastIndexOf('_') + 1);
             ModelImporterClipAnimation clip = clips[0]; clip.name = name;
             // Things done once play through and stop. A climb's rise belongs to the game, which knows how high the wall is.
-            bool once = name is "JumpStart" or "Land" or "Roll" or "Climb" or "FlipStart" or "FlipLand" or "SlashA" or "SlashB" or "SlashC" or "Death" or "Struck" or "Punch" or "Jab" or "Reel" or "Drink" or "Hand" or "Pick"; clip.loopTime = !once; clip.loopPose = !once;
+            bool once = name is "JumpStart" or "Land" or "Roll" or "Climb" or "FlipStart" or "FlipLand" or "SlashA" or "SlashB" or "SlashC" or "Death" or "Struck" or "Punch" or "Jab" or "Reel" or "Drink" or "Hand" or "Pick" or "Rise"; clip.loopTime = !once; clip.loopPose = !once;
             clip.lockRootRotation = true; clip.keepOriginalOrientation = false; clip.lockRootHeightY = name != "Climb"; clip.keepOriginalPositionY = true; clip.heightFromFeet = false;
             clip.lockRootPositionXZ = false; clip.keepOriginalPositionXZ = false;
             mi.clipAnimations = new[] { clip };

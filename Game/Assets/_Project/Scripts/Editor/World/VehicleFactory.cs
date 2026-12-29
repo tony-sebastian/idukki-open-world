@@ -63,10 +63,10 @@ namespace Idukki.Editor.World
         /// A round instrument facing the driver: a face with tick marks (left out where the model already has a face) and a red needle
         /// that reads the vehicle. <paramref name="towardsDriver"/> is the way the face looks, in the parent's space.
         /// </summary>
-        static Dial AddDial(Transform parent, Vector3 at, Vector3 towardsDriver, float radius, bool face, VehicleController vehicle, float fullScale, Material faceMaterial, Material markMaterial, Material needleMaterial)
+        internal static Dial AddDial(Transform parent, Vector3 at, Vector3 towardsDriver, float radius, bool face, VehicleController vehicle, float fullScale, Material faceMaterial, Material markMaterial, Material needleMaterial, Dial.Reading reads = Dial.Reading.Speed)
         {
             Mesh cube = Resources.GetBuiltinResource<Mesh>("Cube.fbx"), disc = Resources.GetBuiltinResource<Mesh>("Cylinder.fbx");
-            var dial = new GameObject("Speedometer"); dial.transform.SetParent(parent, false); dial.transform.localPosition = at; dial.transform.localRotation = Quaternion.LookRotation(-towardsDriver.normalized, Vector3.up);
+            bool speed = reads == Dial.Reading.Speed; float sweep = speed ? 270f : 100f; string figures = speed ? fullScale.ToString() : reads.ToString(); var dial = new GameObject(speed ? "Speedometer" : reads + " Gauge"); dial.transform.SetParent(parent, false); dial.transform.localPosition = at; dial.transform.localRotation = Quaternion.LookRotation(-towardsDriver.normalized, Vector3.up);
             GameObject Piece(string name, Mesh mesh, Material material, Vector3 position, Quaternion rotation, Vector3 scale, Transform under)
             {
                 var go = new GameObject(name); go.transform.SetParent(under, false); go.transform.localPosition = position; go.transform.localRotation = rotation; go.transform.localScale = scale;
@@ -77,17 +77,26 @@ namespace Idukki.Editor.World
                 Piece("Bezel", disc, markMaterial, new Vector3(0f, 0f, 0.004f), Quaternion.Euler(90f, 0f, 0f), new Vector3(radius * 2.2f, 0.006f, radius * 2.2f), dial.transform);        // the built-in cylinder is 1 across and 2 tall
                 Piece("Face", disc, faceMaterial, Vector3.zero, Quaternion.Euler(90f, 0f, 0f), new Vector3(radius * 2f, 0.005f, radius * 2f), dial.transform);
             }
-            for (int i = 0; i <= 8; i++)        // nine marks round the scale
+            for (int i = 0; i <= 8; i += speed ? 1 : 2)        // nine marks round the scale of a speedometer, five on a gauge
             {
-                float a = Dial.AngleFor(i, 8f, 270f) * Mathf.Deg2Rad; Vector3 dir = new Vector3(Mathf.Sin(a), Mathf.Cos(a), 0f);
+                float a = Dial.AngleFor(i, 8f, sweep) * Mathf.Deg2Rad; Vector3 dir = new Vector3(Mathf.Sin(a), Mathf.Cos(a), 0f);
                 Piece("Mark", cube, markMaterial, dir * radius * 0.84f + Vector3.back * 0.006f, Quaternion.LookRotation(Vector3.forward, dir), new Vector3(radius * (i % 2 == 0 ? 0.07f : 0.04f), radius * 0.18f, 0.001f), dial.transform);
             }
             // The numbers, as many as there are long marks: every quarter of the scale, drawn by Tools/assets/make_dial_numbers.py.
-            Piece("Numbers", Resources.GetBuiltinResource<Mesh>("Quad.fbx"), MaterialLibrary.Character("M_Dial_" + fullScale, MaterialLibrary.Load<Texture2D>($"Assets/_Project/Art/Vehicles/T_Dial_{fullScale}.png"), null, 0.3f, true, false), Vector3.back * 0.0065f, Quaternion.identity, new Vector3(radius * 2f, radius * 2f, 1f), dial.transform);
+            Piece("Numbers", Resources.GetBuiltinResource<Mesh>("Quad.fbx"), MaterialLibrary.Character("M_Dial_" + figures, MaterialLibrary.Load<Texture2D>($"Assets/_Project/Art/Vehicles/T_Dial_{figures}.png"), null, 0.3f, true, false), Vector3.back * 0.0065f, Quaternion.identity, new Vector3(radius * 2f, radius * 2f, 1f), dial.transform);
             var needle = new GameObject("Needle").transform; needle.SetParent(dial.transform, false); needle.localPosition = Vector3.back * 0.008f;
             Piece("Pointer", cube, needleMaterial, new Vector3(0f, radius * 0.36f, 0f), Quaternion.identity, new Vector3(radius * 0.06f, radius * 0.92f, 0.0015f), needle);
             Piece("Hub", disc, markMaterial, Vector3.zero, Quaternion.Euler(90f, 0f, 0f), new Vector3(radius * 0.26f, 0.003f, radius * 0.26f), needle);
-            var component = dial.AddComponent<Dial>(); component.Configure(vehicle, needle, Dial.Reading.Speed, fullScale); return component;
+            var component = dial.AddComponent<Dial>(); component.Configure(vehicle, needle, reads, fullScale, sweep); return component;
+        }
+
+        /// <summary>A mirror in its frame, set for the driver's eye: it looks half way between him and straight back.</summary>
+        internal static void AddMirror(Transform car, Vector3 at, Vector3 eye, float across, float high, Material frame)
+        {
+            var root = new GameObject("Mirror"); root.transform.SetParent(car, false); root.transform.localPosition = at; Vector3 back = new Vector3(0f, -0.03f, -1f).normalized, toEye = (eye - at).normalized; root.transform.localRotation = Quaternion.LookRotation(-(back + toEye).normalized, Vector3.up);          // its face looks along -Z, like every quad
+            var shell = new GameObject("Frame"); shell.transform.SetParent(root.transform, false); shell.transform.localPosition = new Vector3(0f, 0f, 0.012f); shell.transform.localScale = new Vector3(across + 0.014f, high + 0.014f, 0.022f); shell.AddComponent<MeshFilter>().sharedMesh = Resources.GetBuiltinResource<Mesh>("Cube.fbx"); shell.AddComponent<MeshRenderer>().sharedMaterial = frame;
+            var glass = new GameObject("Glass"); glass.transform.SetParent(root.transform, false); glass.transform.localScale = new Vector3(across, high, 1f); glass.AddComponent<MeshFilter>().sharedMesh = Resources.GetBuiltinResource<Mesh>("Quad.fbx"); var draw = glass.AddComponent<MeshRenderer>(); draw.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; var m = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { name = "M_Mirror_Glass" }; m.SetColor("_BaseColor", new Color(0.45f, 0.52f, 0.58f)); draw.sharedMaterial = MaterialLibrary.Save(m, "M_Mirror_Glass");
+            root.AddComponent<Mirror>().Configure(draw, across, high);
         }
 
         public static GameObject CreateJeep(string gen)
@@ -154,6 +163,9 @@ namespace Idukki.Editor.World
             var wheelInHand = steering.AddComponent<SteeringWheel>(); wheelInHand.Configure(car.GetComponent<VehicleController>());
             // A speedometer on the face of the dashboard above the column, seen through the top half of the steering wheel.
             AddDial(t, new Vector3(0.36f, 0.615f, 0.455f), new Vector3(0f, 0.28f, -1f), 0.044f, true, car.GetComponent<VehicleController>(), 120f, mats["Plate"], mats["Dark"], mats["RedLight"]);
+            foreach ((float side, Dial.Reading reads) in new[] { (-1f, Dial.Reading.Fuel), (1f, Dial.Reading.Heat) }) AddDial(t, new Vector3(0.36f + side * 0.080f, 0.600f, 0.455f), new Vector3(0f, 0.28f, -1f), 0.026f, true, car.GetComponent<VehicleController>(), 1f, mats["Plate"], mats["Dark"], mats["RedLight"], reads);
+            AddMirror(t, new Vector3(0.02f, 1.03f, 0.34f), new Vector3(0.36f, 0.88f, -0.22f), 0.20f, 0.060f, mats["Dark"]);
+            AddMirror(t, new Vector3(0.93f, 0.80f, 0.42f), new Vector3(0.36f, 0.88f, -0.22f), 0.13f, 0.085f, mats["Dark"]); AddMirror(t, new Vector3(-0.93f, 0.80f, 0.42f), new Vector3(0.36f, 0.88f, -0.22f), 0.13f, 0.085f, mats["Dark"]);
             // Right-hand drive: seat, eyes and door on the right.
             car.AddComponent<VehicleInWater>();
             car.AddComponent<VehicleCabin>().Configure(new Vector3(0.36f, 0.2f, -0.2f), new Vector3(0.36f, -0.11f, -0.22f), new Vector3(0.36f, 0.88f, -0.22f), 1.45f, 7.5f, 1.3f, wheelInHand);
@@ -239,6 +251,7 @@ namespace Idukki.Editor.World
             // The driver sits in the middle and can step out either side.
             // The speedometer's needle, on the face modelled into the handlebar's pod.
             AddDial(barPivot.transform, new Vector3(0f, 0.058f, -0.040f), new Vector3(0f, 0.45f, -0.89f), 0.036f, false, controller, 80f, mats["Dial"], mats["Dark"], mats["RedLight"]);
+            AddMirror(t, new Vector3(0.56f, 0.74f, 0.74f), new Vector3(0f, 0.83f, 0.12f), 0.12f, 0.085f, mats["Dark"]); AddMirror(t, new Vector3(-0.56f, 0.74f, 0.74f), new Vector3(0f, 0.83f, 0.12f), 0.12f, 0.085f, mats["Dark"]);
             // The driver sits well forward on the bench, close to the bars, as auto drivers do: arms bent, not stretched.
             car.AddComponent<VehicleInWater>().Configure(new Vector3(1.2f, 0.6f, 2.3f), new Vector3(0f, -0.1f, -0.1f), new Vector3(0f, -0.05f, -0.95f), 7f);
             car.AddComponent<VehicleCabin>().Configure(new Vector3(0f, 0.30f, 0.08f), new Vector3(0f, -0.16f, 0.08f), new Vector3(0f, 0.83f, 0.12f), 1.0f, 5.6f, 1.15f, bar);

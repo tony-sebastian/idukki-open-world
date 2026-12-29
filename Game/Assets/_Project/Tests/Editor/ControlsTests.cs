@@ -75,6 +75,19 @@ namespace Idukki.Tests
             Assert.AreEqual("<Keyboard>/h", GameControls.Path(Entry("Horn"), false)); Assert.AreEqual("<Keyboard>/w", GameControls.Path(Entry("Accelerate"), false));
         }
 
+        [Test] public void AGamepadButtonCanBeChangedSwapsAndIsSaved()
+        {
+            Assert.AreEqual("A", GameControls.PadName(Entry("Handbrake"))); Assert.AreEqual("", GameControls.PadName(Entry("Accelerate")), "a trigger does it");
+            _controls.SetPad(Entry("Horn"), "<Gamepad>/buttonSouth"); Assert.AreEqual("A", GameControls.PadName(Entry("Horn"))); Assert.AreEqual("<Gamepad>/leftStickPress", GameControls.PadPath(Entry("Handbrake")), "the two swapped"); Assert.AreEqual("A", GameControls.PadName(Entry("Jump")), "on foot it still jumps");
+            var other = new GameControls(false); other.Deserialize(_controls.Serialize()); Assert.AreEqual("<Gamepad>/buttonSouth", GameControls.PadPath(other.Rebindable.First(e => e.Label == "Horn"))); other.Asset.Disable(); UnityEngine.Object.DestroyImmediate(other.Asset);
+        }
+
+        [Test] public void EveryLineSpokenHasItsMalayalamLetters()
+        {
+            foreach (Idukki.People.Person.Role role in System.Enum.GetValues(typeof(Idukki.People.Person.Role))) foreach ((string said, string _) in Idukki.People.Lines.For(role)) Assert.IsNotNull(Idukki.Core.Malayalam.Of(said), said);
+            Assert.AreEqual("നെടുങ്കണ്ടം വരെ പോകണം.", Idukki.Core.Malayalam.Of("Nedumkandam vare pokanam."));
+        }
+
         [Test] public void DamagedSavedKeysAreIgnored()
         {
             _controls.Deserialize("nonsense\nDriving/Throttle|99|<Keyboard>/x\nDriving/NoSuchAction|0|<Keyboard>/x\nDriving/Horn|0|<Keyboard>/j\n");

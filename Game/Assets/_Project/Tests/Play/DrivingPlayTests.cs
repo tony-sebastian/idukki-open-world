@@ -47,6 +47,8 @@ namespace Idukki.Tests.Play
                 Idukki.Rendering.QualityLevels.Instance.Choose((int)Idukki.Rendering.QualityLevels.Level.Medium);        // one level, whatever the machine: Auto steps down on a slow one, and the lowest level has fewer vehicles on the road
             }
             Time.captureFramerate = FramesPerSecond;
+            // Without a graphics card the pictures lie in the main memory, twice; half their size leaves room on an 8 GB machine.
+            if (SystemInfo.graphicsDeviceName.Contains("llvmpipe") && SystemInfo.systemMemorySize < 9000) QualitySettings.globalTextureMipmapLimit = 1;
             _keys = Keyboard.current ?? InputSystem.AddDevice<Keyboard>();
             _health = Object.FindFirstObjectByType<PlayerHealth>(); _player = Object.FindFirstObjectByType<PlayerSession>(); if (!_loaded)
             {
@@ -54,6 +56,7 @@ namespace Idukki.Tests.Play
                 var world = Idukki.World.WorldStreamer.Instance; world.ReachOverride = 300f; while (!world.Ready) yield return null; yield return HeComesOutOfHisHouse(); _player.GetInto(_jeep); _jeep.Teleport(road.position, road.rotation);
             }
             Idukki.World.Traffic.Instance.On = false;                // only its own test has other people on the road
+            Idukki.World.Passersby.Instance.On = false; Idukki.World.Weather.Instance.Set(Idukki.World.Weather.Kind.Clear, true, true);          // and the same fine day for all
             _vehicle = _jeep; _menu = Object.FindFirstObjectByType<PauseMenu>();
             Assert.IsNotNull(_vehicle, "vehicle"); Assert.IsNotNull(_health, "player health"); Assert.IsNotNull(_menu, "pause menu"); Assert.IsNotNull(_player, "player");
             Camera view = Camera.main; if (view) { view.cullingMask = 0; view.clearFlags = CameraClearFlags.SolidColor; }
@@ -278,7 +281,7 @@ namespace Idukki.Tests.Play
             Vector3 toPlayer = (_player.transform.position - driver.transform.position); toPlayer.y = 0f; Assert.Greater(Vector3.Dot(driver.transform.forward, toPlayer.normalized), 0.8f, "and turns to face him");
             Assert.AreSame(driver, talk.Near, "the player can speak to him"); var hud = Object.FindFirstObjectByType<Hud>(); StringAssert.Contains("Talk", hud.Root.Q<UnityEngine.UIElements.Label>("prompt").text);
             yield return Tap(Key.E); Assert.IsTrue(talk.Speaking, "he answers"); Assert.IsNotEmpty(talk.Said); Assert.IsNotEmpty(talk.Means); string first = talk.Said;
-            yield return Frame(); Assert.AreEqual(first, hud.Root.Q<UnityEngine.UIElements.Label>("said").text, "his words are on the screen");
+            yield return Frame(); Assert.AreEqual(Idukki.Core.Malayalam.Of(first), hud.Root.Q<UnityEngine.UIElements.Label>("said").text, "his words are on the screen");
             talk.Speak(driver); Assert.AreNotEqual(first, talk.Said, "he does not say the same thing twice running");
             yield return Seconds(5f); Assert.IsFalse(talk.Speaking, "the subtitle goes after a few seconds");
         }

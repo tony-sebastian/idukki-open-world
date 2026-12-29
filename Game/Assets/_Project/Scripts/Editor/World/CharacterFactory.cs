@@ -24,7 +24,7 @@ namespace Idukki.Editor.World
         public const float Reach = 1.3f;
 
         /// <summary>The clips that are things people do, besides getting about.</summary>
-        public static readonly string[] Actions = { "JumpStart", "Fall", "Land", "Roll", "Climb", "Swim", "Tread", "Push", "FlipStart", "FlipLoop", "FlipLand", "Slide", "SlashA", "SlashB", "SlashC", "Guard", "Death", "Struck", "Punch", "Jab", "Reel", "Drink", "Sit", "SitTalk", "FoldArms", "Chat", "Phone", "Pick", "Hand", "Chop" };
+        public static readonly string[] Actions = { "JumpStart", "Fall", "Land", "Roll", "Climb", "Swim", "Tread", "Push", "FlipStart", "FlipLoop", "FlipLand", "Slide", "SlashA", "SlashB", "SlashC", "Guard", "Death", "Struck", "Punch", "Jab", "Reel", "Drink", "Sit", "SitTalk", "FoldArms", "Chat", "Phone", "Pick", "Hand", "Chop", "Rise" };
 
         public static GameObject CreateHuman(string gen, out Gait gait)
         {

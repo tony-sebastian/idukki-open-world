@@ -24,6 +24,10 @@
 
         <!-- Bottom right: the vehicle -->
         <ui:VisualElement name="dash" class="hud__right" picking-mode="Ignore">
+            <ui:VisualElement name="engine" class="engine" picking-mode="Ignore">
+                <ui:Label name="engine-text" text="" class="engine__text" picking-mode="Ignore" />
+                <ui:VisualElement class="engine__bar" picking-mode="Ignore"><ui:VisualElement name="engine-fill" class="engine__fill" picking-mode="Ignore" /></ui:VisualElement>
+            </ui:VisualElement>
             <ui:VisualElement class="speed" picking-mode="Ignore">
                 <ui:Label name="speed" text="0" class="speed__value" picking-mode="Ignore" />
                 <ui:Label text="km/h" class="speed__unit" picking-mode="Ignore" />
@@ -32,6 +36,12 @@
                 <ui:Label name="gear" text="1" class="gearline__gear" picking-mode="Ignore" />
                 <ui:VisualElement class="revs" picking-mode="Ignore"><ui:VisualElement name="revs-fill" class="revs__fill" picking-mode="Ignore" /></ui:VisualElement>
             </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- Top right: the police -->
+        <ui:VisualElement name="police" class="police" picking-mode="Ignore">
+            <ui:VisualElement class="police__row" picking-mode="Ignore"><ui:VisualElement name="lamp-0" class="lamp" /><ui:VisualElement name="lamp-1" class="lamp" /><ui:VisualElement name="lamp-2" class="lamp" /><ui:Label name="police-text" text="" class="police__text" picking-mode="Ignore" /></ui:VisualElement>
+            <ui:VisualElement class="police__bar" picking-mode="Ignore"><ui:VisualElement name="police-fill" class="police__fill" picking-mode="Ignore" /></ui:VisualElement>
         </ui:VisualElement>
 
         <!-- What the player can do here, with its key -->

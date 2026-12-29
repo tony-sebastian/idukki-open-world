@@ -14,5 +14,5 @@ for s in 9.68 9.75 9.82 9.89 9.96 10.03; do n=$(python3 -c "print(f'{min(10.10, 
 done; done
 python3 "$ROOT/Tools/geo/build_world.py" --osm-dir osm --dem Copernicus_*.tif --landcover ESA_WorldCover_N09E075_Map.tif --out "$ROOT/WorldData/idukki" \
   --south 9.73 --west 76.93063917420898 --middle 9.841138 --tiles-x 13 --tiles-z 16 \
-  --squares "5-12,0-11 1-4,6 2-4,5 3-4,11 3-7,12 2-5,13 1-3,14 0-2,15"      # the first country, then the Idukki dams, then Ponmudi, Kallarkutty and Adimali
+  --squares "5-12,0-11 1-4,6 2-4,5 3-4,11 3-7,12 2-5,13 1-3,14 0-2,15 1-2,12 1,13 4-5,14 4-5,15"      # the first country, the Idukki dams, Ponmudi, Kallarkutty and Adimali, then the Lower Periyar and Sengulam dams
 python3 "$ROOT/Tools/assets/make_sign_atlas.py"

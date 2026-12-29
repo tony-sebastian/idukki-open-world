@@ -54,8 +54,19 @@ namespace Idukki.Vehicles
             TyreRadius = 0.205f, DragArea = 1.05f, RollingResistance = 0.020f, ShiftUpRpm = 4300f, ShiftDownRpm = 2000f, EngineBrakingNm = 6f, LowRange = 1.8f, CrawlKmh = 14f,
         };
 
+        /// <summary>
+        /// A full-sized private bus on a 12-tonne chassis, half full: typical figures of the class (about 5.7 litres, 97 kW at 2400 rpm, 420 Nm at 1500 rpm, five gears), not of one maker's model.
+        /// </summary>
+        public static VehicleSpec Bus() => new VehicleSpec
+        {
+            Name = "Private bus", KerbWeightKg = 8200f, IdleRpm = 600f, GovernedRpm = 2650f, LaunchRpm = 1200f, LeastClimbKmh = 24f,
+            TorqueCurve = new[] { new Vector2(600f, 300f), new Vector2(1000f, 385f), new Vector2(1500f, 420f), new Vector2(2000f, 400f), new Vector2(2400f, 372f), new Vector2(2650f, 300f) },
+            GearRatios = new[] { 7.10f, 4.20f, 2.55f, 1.56f, 1.00f }, ReverseRatio = 6.60f, FinalDrive = 5.83f, DrivelineEfficiency = 0.86f,
+            TyreRadius = 0.47f, DragArea = 5.0f, RollingResistance = 0.011f, ShiftUpRpm = 2150f, ShiftDownRpm = 1000f, EngineBrakingNm = 170f, LowRange = 1.5f, CrawlKmh = 9f,
+        };
+
         /// <summary>The figures for a vehicle by the short name its prefab carries.</summary>
-        public static VehicleSpec ByModel(string model) => model == "BajajRE" ? BajajRE() : MahindraMajor();
+        public static VehicleSpec ByModel(string model) => model == "BajajRE" ? BajajRE() : model == "Bus" ? Bus() : MahindraMajor();
 
         /// <summary>Full-throttle engine torque in Nm at an engine speed; zero above the governor.</summary>
         public float TorqueAt(float rpm)

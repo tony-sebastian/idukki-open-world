@@ -256,11 +256,16 @@ comparing `Builds/Previews` before and after (they must match) and by a `-idukki
 - Arithmetic in the importer goes over all cores with `Strips`; compare the import log's IDUKKI_FINGERPRINT lines before and after any change that should alter nothing. IDUKKI_CLOCK says what is slow.
 - A picture of a moving person in a play test: use `ShowMe` (it waits for a finished frame). `Look` draws at once and shows the skin of an older pose, open hands and all.
 - In play tests nothing is drawn by the game's camera, so people are not posed unless their Animator is set to AlwaysAnimate.
+- `ShowMe` takes its picture at the very end of `LateUpdate` and animates whoever is near for it. Things drawn with `Graphics.RenderMesh` (rain, grass, fish) exist only from their `LateUpdate` to the end of
+  that frame: a picture taken at another moment lacks them.
+- A setting of the Unity Editor may live in the user's own settings, not in the repository (`UserSettings/`): a fresh machine does not have it. Set it from code when the Editor opens (see `UiAssets.SwitchOnShaping`).
+- A test that hits, cuts or holds a button and fails leaves the button down for the next one: `LetGo` releases keyboard and mouse. If one test fails, look first whether the one before it failed.
+- Whoever is set down inside a vehicle is pushed out of it with great force, and the vehicle is damaged: set people down beside things.
 - One heavy process at a time: Unity beside the running player runs out of memory (8 GB) and one of them is killed.
 - New recordings: `docs/ATTRIBUTION.md` first, then `python3 Tools/dev/make_credits.py`.
 
 ## People and violence
-Children can never be hit, cut or killed by anything (`Person.IsChild`); a test holds it. Gore is for adults and can be switched off. See `docs/COMBAT.md` and `docs/CHARACTERS.md`.
+Children can never be hit, cut or killed by anything (`Person.IsChild`); tests hold it for the blade, for fists and for vehicles. The police (`World/Law`) are shown fairly. Any group of people shown is half women. Gore is for adults and can be switched off. See `docs/COMBAT.md` and `docs/CHARACTERS.md`.
 
 ## The world must obey physics (check every import)
 - Scale is 1:1. One unit is one metre; terrain size, heights, road widths and vehicle size are real values.
@@ -339,7 +344,7 @@ Look at junctions after any change to roads: `Idukki > Build > Capture Junctions
   game may assume which vehicle the player is in (ask `PlayerSession.Vehicle`). Never look a vehicle up with
   `FindFirstObjectByType<VehicleController>()`: there are many. Small wheels need `_wheelSubsteps`; a three-wheeler needs
   `_steerWithinG` or keyboard steering tips it over. An empty vehicle sleeps: wake its body when the driver pulls away.
-- Houses the player owns, traffic and saved games: `docs/WORLD_LIFE.md`.
+- Houses the player owns, traffic, buses, walkers, police, weather and saved games: `docs/WORLD_LIFE.md`.
 - People: read `docs/CHARACTERS.md` before touching a character. MakeHuman base through MPFB2 in Blender 4.2 (not 4.1),
   CMU motion capture, Unity Humanoid. A rigged figure can look perfect at rest and be torn apart when animated, so the
   build script asserts the bones are inside the body and `CharacterTests` measures the animated skin against the

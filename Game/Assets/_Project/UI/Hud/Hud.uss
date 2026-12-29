@@ -30,6 +30,14 @@
 .gearline { flex-direction: row; align-items: center; margin-top: 2px; }
 .gearline__gear { width: 40px; height: 40px; margin: 0 12px 0 0; padding: 0; border-radius: 8px; background-color: rgba(10, 16, 12, 0.8); border-width: 1px; border-color: rgba(255, 255, 255, 0.35);
     font-size: var(--size-label); -unity-font-style: bold; -unity-text-align: middle-center; color: var(--text); }
+/* What crashes have done to the vehicle: above the speed, only once it is damaged */
+.engine { display: none; align-items: flex-end; margin-bottom: 4px; }
+.engine__text { padding: 0; margin: 0 0 6px 0; font-size: var(--size-caption); color: var(--text); text-shadow: 0 1px 4px var(--shadow); }
+.engine__bar { width: 220px; height: 8px; border-radius: 4px; background-color: rgba(10, 16, 12, 0.75); border-width: 1px; border-color: rgba(255, 255, 255, 0.35); overflow: hidden; }
+.engine__fill { height: 100%; width: 100%; background-color: var(--text); }
+.engine--worn .engine__fill { background-color: rgb(226, 170, 80); }
+.engine--bad .engine__fill { background-color: var(--danger); }
+.engine--bad .engine__text { color: rgb(255, 176, 158); }
 .revs { width: 220px; height: 10px; border-radius: 5px; background-color: rgba(10, 16, 12, 0.75); border-width: 1px; border-color: rgba(255, 255, 255, 0.35); overflow: hidden; }
 .revs__fill { height: 100%; width: 0; background-color: var(--text); }
 .revs--high .revs__fill { background-color: var(--danger); }
@@ -47,6 +55,8 @@
 /* Subtitles: what was said (bold) and what it means, low in the middle, on a dark band so they read over any ground */
 .hud__subtitle { position: absolute; bottom: 176px; left: 50%; translate: -50% 0; display: none; align-items: center; padding: 10px 26px; border-radius: 10px; background-color: rgba(10, 16, 12, 0.78); max-width: 70%; }
 .hud__said { font-size: var(--size-label); color: var(--text); -unity-font-style: bold; -unity-text-align: middle-center; white-space: normal; }
+/* Malayalam letters: joined and stacked by Unity's advanced text generator, which the plain one cannot do. The font is Noto Sans Malayalam (OFL). */
+.hud__said--malayalam { -unity-font-definition: url("../Fonts/NotoSansMalayalam-SemiBold.ttf"); -unity-font-style: normal; -unity-text-generator: advanced; font-size: 28px; }
 .hud__means { font-size: var(--size-body); color: rgba(255, 255, 255, 0.78); -unity-text-align: middle-center; white-space: normal; margin-top: 2px; }
 
 /* What has just happened, top centre; and the dark while he sleeps */
@@ -57,3 +67,13 @@
 /* Air, shown only under water */
 .breath { display: none; margin-top: 6px; height: 8px; border-radius: 4px; }
 .breath .health__fill { background-color: rgb(120, 200, 236); }
+
+/* The police: three lamps for how badly they want him, a bar that runs out as they give up */
+.police { position: absolute; top: 40px; right: 40px; display: none; padding: 10px 18px 12px 18px; border-radius: 14px; background-color: rgba(10, 16, 28, 0.85); border-width: 2px; border-color: rgb(70, 110, 220); }
+.police--seen { border-color: var(--danger); }
+.police__row { flex-direction: row; align-items: center; }
+.police__text { font-size: var(--size-label); color: var(--text); -unity-font-style: bold; margin: 0 0 0 10px; padding: 0; }
+.lamp { width: 20px; height: 20px; border-radius: 10px; margin-right: 6px; background-color: rgba(255, 255, 255, 0.15); }
+.lamp--on { background-color: rgb(236, 74, 60); }
+.police__bar { margin-top: 9px; height: 6px; border-radius: 3px; background-color: rgba(255, 255, 255, 0.18); overflow: hidden; }
+.police__fill { height: 100%; width: 100%; background-color: rgb(110, 150, 246); }

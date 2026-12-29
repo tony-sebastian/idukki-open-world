@@ -14,6 +14,9 @@ namespace Idukki.Audio
 
         public struct Call { public int Species, Clip; public bool SamePlace; }     // SamePlace: the same bird again, from where it was
 
+        /// <summary>What is about: trees, houses, water, each 0 to 1. Decides which birds are heard.</summary>
+        public float Forest = 0.6f, Village = 0.6f, Water = 0.3f;
+
         readonly WildlifeSpecies[] _species; readonly float[][] _clipReady; readonly float[] _speciesReady; uint _random;
         float _now, _next, _moodEnds; bool _lively; int _bird = -1, _again;
 
@@ -55,12 +58,12 @@ namespace Idukki.Audio
 
         int Pick()
         {
-            float total = 0f; for (int i = 0; i < _species.Length; i++) if (_now >= _speciesReady[i] && FreshClip(i) >= 0) total += _species[i].Commonness;
+            float total = 0f; for (int i = 0; i < _species.Length; i++) if (_now >= _speciesReady[i] && FreshClip(i) >= 0) total += _species[i].Commonness * _species[i].Likes(Forest, Village, Water);
             float roll = Random01() * total; int last = -1;
             for (int i = 0; i < _species.Length; i++)
             {
                 if (_now < _speciesReady[i] || FreshClip(i) < 0) continue;
-                last = i; roll -= _species[i].Commonness; if (roll <= 0f) return i;
+                last = i; roll -= _species[i].Commonness * _species[i].Likes(Forest, Village, Water); if (roll <= 0f) return i;
             }
             return last;
         }

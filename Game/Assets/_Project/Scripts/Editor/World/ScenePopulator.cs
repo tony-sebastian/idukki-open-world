@@ -148,7 +148,7 @@ namespace Idukki.Editor.World
             player.AddComponent<AudioSource>().outputAudioMixerGroup = AudioAssets.Group("SFX");
             player.AddComponent<FootstepAudio>().Configure(walker);
             var session = player.AddComponent<PlayerSession>();
-            session.Configure(jeep, follow, onFoot);
+            session.Configure(jeep, follow, onFoot); player.AddComponent<Idukki.Combat.Fists>();
             return session;
         }
 
@@ -161,6 +161,7 @@ namespace Idukki.Editor.World
             person.transform.SetPositionAndRotation(seat, jeep.transform.rotation);
             CharacterFactory.Pose(person, "Drive");
             var body = person.AddComponent<PlayerBody>(); body.Configure(session, session.GetComponent<PlayerWalker>(), camera.GetComponent<FollowCamera>(), camera.GetComponent<OnFootCamera>(), gait.Walk, gait.Run);
+            person.AddComponent<Idukki.People.Face>(); session.gameObject.AddComponent<Wardrobe>().Configure(PeopleFactory.Outfits(Gen, person), person.GetComponentsInChildren<SkinnedMeshRenderer>().Where(r => r.name.StartsWith("Clothes")).ToArray());
             Material steel = MaterialLibrary.Plain("M_Urumi_Steel", new Color(0.72f, 0.74f, 0.76f), 0.86f, 1f), grip = MaterialLibrary.Plain("M_Urumi_Grip", new Color(0.30f, 0.11f, 0.05f), 0.35f), flesh = MaterialLibrary.Plain("M_Gore_Flesh", new Color(0.30f, 0.015f, 0.015f), 0.80f); steel.SetFloat("_Cull", 0f);
             Material stain = MaterialLibrary.Character("M_Gore_Stain", MaterialLibrary.Load<Texture2D>("Assets/_Project/Art/Effects/T_FX_BloodStain.png"), null, 0.85f, true);
             session.gameObject.AddComponent<Idukki.Combat.Urumi>().Configure(session, session.GetComponent<PlayerWalker>(), body, steel, grip, MaterialLibrary.Save(VehicleEffects.Sheen(), "M_Urumi_Sheen"), VehicleEffects.Blood(Gen), stain, flesh);
@@ -172,6 +173,7 @@ namespace Idukki.Editor.World
             UiAssets.AddScreen<Hud>("HUD", "Assets/_Project/UI/Hud/Hud.uxml", 0).Configure(session, session.GetComponent<PlayerHealth>(), map, mapSize, plan.Region.minHeight);
             UiAssets.AddScreen<WorldMap>("Map", "Assets/_Project/UI/Map/WorldMap.uxml", 5).Configure(map, mapSize);
             new GameObject("Map Names").AddComponent<MapNames>().Configure(MapBaker.Names(plan)); GameObject.Find("Map").AddComponent<CheckTeleport>();          // for checking the world only, see there
+            UiAssets.AddScreen<DressShop>("Dress Shop", "Assets/_Project/UI/Shop/DressShop.uxml", 6);
             UiAssets.AddScreen<PauseMenu>("Menu", "Assets/_Project/UI/Menu/PauseMenu.uxml", 10).Configure(MaterialLibrary.Load<TextAsset>("Assets/_Project/UI/Menu/Credits.txt"));
         }
 
@@ -181,6 +183,8 @@ namespace Idukki.Editor.World
             new GameObject("Effect Sounds").AddComponent<EffectSounds>().Configure(AudioAssets.Effects(), AudioAssets.Group("SFX"));
             AudioClip Water(string kind) => MaterialLibrary.Load<AudioClip>($"Assets/_Project/Audio/Nature/AMB_Water_{kind}.ogg"); new GameObject("Water Sound").AddComponent<WaterSound>().Configure(AudioAssets.Group("Ambience"), Water("Brook"), Water("River"), Water("Falls"));
             new GameObject("Nature Sound").AddComponent<NatureSound>().Configure(AudioAssets.Group("Ambience"), NatureAssets.Bank());
+            AudioClip Rain(string kind) => MaterialLibrary.Load<AudioClip>($"Assets/_Project/Audio/Nature/AMB_Rain_{kind}.ogg");
+            new GameObject("Weather").AddComponent<Weather>().Configure(MaterialLibrary.Save(new Material(Shader.Find("Idukki/Rain")) { name = "M_FX_Rain" }, "M_FX_Rain"), new[] { MaterialLibrary.Pbr("M_Road_Asphalt", "Tar", 4f, new Color(0.33f, 0.33f, 0.34f), 1f, MaterialLibrary.AmbientCG) }, AudioAssets.Group("Ambience"), Rain("Light"), Rain("Heavy"), Rain("Roof"));
             AnimalFactory.Create(Gen);
             new GameObject("Bird Life").AddComponent<BirdLife>().Configure(BirdFactory.CreateAll(Gen));
         }

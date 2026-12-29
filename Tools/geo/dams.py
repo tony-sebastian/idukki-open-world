@@ -16,6 +16,8 @@ DAMS = [
     {"name": "Cheruthoni Dam", "ml": "ചെറുതോണി അണക്കെട്ട്", "kind": "gravity", "full": 732.62, "crest": 736.1, "gates": 5, "gateWidth": 12.19, "gateHeight": 10.36, "toe": 130, "local": [(3965, 12770), (4058, 12842), (4240, 13000)]},
     {"name": "Erattayar Dam", "ml": "ഇരട്ടയാർ അണക്കെട്ട്", "kind": "gravity", "full": 747.6, "crest": 750.4, "lake": 746.2, "gorge": 738, "gates": 4, "gateWidth": 7.62, "gateHeight": 5.5, "toe": 45, "local": [(19151, 8867), (19282, 8886)]},
     {"name": "Kallar Dam", "ml": "കല്ലാർ അണക്കെട്ട്", "kind": "gravity", "full": 824.48, "crest": 826.6, "lake": 823.0, "gorge": 814.5, "gates": 4, "gateWidth": 7.62, "gateHeight": 6.1, "toe": 35, "way": 617137996},
+    {"name": "Lower Periyar Dam", "ml": "ലോവർ പെരിയാർ അണക്കെട്ട്", "kind": "gravity", "full": 253.0, "crest": 257.5, "gates": 5, "gateWidth": 13.5, "gateHeight": 15.65, "toe": 90, "way": 285660506},
+    {"name": "Sengulam Dam", "ml": "ചെങ്കുളം അണക്കെട്ട്", "kind": "gravity", "full": 847.65, "crest": 850.6, "gates": 3, "gateWidth": 4.8, "gateHeight": 1.8, "toe": 45, "way": 959178844},
 ]
 LOCAL_WEST = 76.93063917420898; LOCAL_SOUTH = 9.73; METRES_LAT = 110574.0            # what "local" counts from, whatever the world's own corner is
 

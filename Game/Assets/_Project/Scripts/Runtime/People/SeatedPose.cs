@@ -11,10 +11,17 @@ namespace Idukki.People
     {
         float _pedal, _glance;
 
-        public void Apply(Animator animator, Transform body, VehicleController vehicle, VehicleCabin cabin)
+        /// <summary>After the animation has run: the hands lie along the rim and close round it.</summary>
+        public static void Hold(HandGrip left, HandGrip right, VehicleCabin cabin, float amount)
+        {
+            SteeringWheel steering = cabin ? cabin.Steering : null; if (!steering) return; for (int side = 0; side < 2; side++) { steering.GripLie(side == 0, out Vector3 fingers, out Vector3 thumb); HandGrip hand = side == 0 ? left : right; hand.Turn(fingers, thumb, amount, steering.GripsTurn ? 75f : 14f); hand.Close(amount); }
+        }
+
+        /// <param name="look">Where he looks, in degrees to the right of straight ahead, or null for into the bend.</param>
+        public void Apply(Animator animator, Transform body, VehicleController vehicle, VehicleCabin cabin, float? look = null)
         {
             Transform car = vehicle.transform; float dt = Time.deltaTime; SteeringWheel steering = cabin.Steering;
-            _pedal = Mathf.MoveTowards(_pedal, vehicle.Throttle01, dt * 5f); _glance = Mathf.Lerp(_glance, vehicle.SteerAngle, 1f - Mathf.Exp(-5f * dt));
+            _pedal = Mathf.MoveTowards(_pedal, vehicle.Throttle01, dt * 5f); _glance = Mathf.Lerp(_glance, look ?? vehicle.SteerAngle * 0.8f, 1f - Mathf.Exp(-5f * dt));
             for (int side = 0; side < 2; side++)
             {
                 // The right foot goes down with the accelerator.
@@ -26,7 +33,7 @@ namespace Idukki.People
                 // Elbows out and down, as they hang when holding a wheel, not tucked into the ribs.
                 animator.SetIKPositionWeight(hand, 1f); animator.SetIKPosition(hand, steering.GripWorld(left)); animator.SetIKHintPositionWeight(elbow, 0.6f); animator.SetIKHintPosition(elbow, body.TransformPoint(new Vector3(left ? -0.42f : 0.42f, 0.72f, -0.03f)));
             }
-            animator.SetLookAtWeight(1f, 0f, 0.85f, 0f, 0.55f); animator.SetLookAtPosition(car.TransformPoint(cabin.DriverEye + Quaternion.Euler(3f, _glance * 0.8f, 0f) * Vector3.forward * 20f));
+            animator.SetLookAtWeight(1f, 0.12f, 0.9f, 0f, 0.35f); animator.SetLookAtPosition(car.TransformPoint(cabin.DriverEye + Quaternion.Euler(3f, _glance, 0f) * Vector3.forward * 20f));
         }
 
         public static void Release(Animator animator)

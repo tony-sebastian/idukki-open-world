@@ -99,7 +99,7 @@ water deeper than 1.3 m he swims; wet banks up to 66 degrees can be scrambled up
 
 ## Other people
 
-`Tools/blender/make_people.py` makes ten people, each a body of its own (age, build, height, skin, hair) with the player's skeleton, so every clip plays on all of them:
+`Tools/blender/make_people.py` makes sixteen people, each a body of its own (age, build, height, skin, hair) with the player's skeleton, so every clip plays on all of them:
 men in mundu and shirt, in lungi and T-shirt, at home in a lungi without a shirt, an old man with a thorthu on his shoulder; women in saree, set-mundu, churidar and nightie; a boy and
 a girl in school uniform. What MakeHuman does not have is made from the body itself: `wrap` (a cloth that hangs from the widest line above it and falls in folds: mundu, lungi, saree,
 skirt, nightie), `sew` (the body's own surface moved outwards: blouse, shirt, trousers), `drape` (a long cloth over the shoulder: pallu, shawl, towel), `slippers`. Skin under cloth is
@@ -145,6 +145,9 @@ Each of these produced a figure that looked right in one check and wrong in the 
 
 ## Not done yet
 
-The wrists keep the animation's angle when the hands hold something (only the fingers close), the thumbs do not move, there are no facial expressions, lip movement or blinking, doors do not open and
-there is no getting-in or getting-out movement (the player is simply in the seat or beside the door), the body is not
-drawn in first person on foot (shadow only), and nobody but the player's character has finger movement.
+The thumbs do not move; doors do not open; lips move while somebody speaks but do not follow the words; getting in and out is a short glide between the seat and the ground, not a captured movement.
+
+## Faces
+
+`Tools/blender/face_keys.py` puts four shapes on every head (Blink, Speak, Smile, Frown), combined from MakeHuman's expression units. `People/Face` plays them: a blink every few seconds, speech while a line is
+said, a frown when he fights or is afraid. Blend shapes must be switched on in the importer (`AssetImportRules`).

@@ -26,6 +26,7 @@ MonoBehaviour:
     Note: 49.5
   Tyres: {fileID: 8300000, guid: e0ef525edd56500858031efe0c232e06, type: 3}
   Gravel: {fileID: 8300000, guid: 07404b5f3edbd132596d358794e3d00a, type: 3}
+  Mud: {fileID: 8300000, guid: 366ad88e9df0dfa0d93e9109d7aabcfe, type: 3}
   Rattle: {fileID: 8300000, guid: 1c8d3001fbb0c1078b36107ad742919e, type: 3}
   Horn: {fileID: 8300000, guid: 981f5682ce66dbe02bb4df1f95df1052, type: 3}
   Start: {fileID: 8300000, guid: f4c22d7e9f28307728333bbd5ced9abf, type: 3}

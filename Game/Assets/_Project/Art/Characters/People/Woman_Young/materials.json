@@ -1,0 +1,43 @@
+{
+ "parts": [
+  {
+   "part": "Body",
+   "textures": [
+    "T_Woman_Young_Body.png"
+   ]
+  },
+  {
+   "part": "Eyes",
+   "textures": [
+    "T_Woman_Young_Eyes.png"
+   ]
+  },
+  {
+   "part": "Eyebrows",
+   "textures": [
+    "T_Woman_Young_Eyebrows.png"
+   ]
+  },
+  {
+   "part": "Hair",
+   "textures": [
+    "T_Woman_Young_Hair.png"
+   ]
+  },
+  {
+   "part": "Clothes",
+   "textures": [
+    "T_Woman_Young_Clothes.png",
+    "T_Woman_Young_Clothes1.png",
+    "T_Woman_Young_Clothes2.png"
+   ]
+  },
+  {
+   "part": "Shoes",
+   "textures": [
+    "T_Woman_Young_Shoes.png",
+    "T_Woman_Young_Shoes1.png"
+   ]
+  }
+ ]
+}

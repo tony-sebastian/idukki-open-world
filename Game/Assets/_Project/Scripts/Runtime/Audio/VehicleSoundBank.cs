@@ -8,7 +8,7 @@ namespace Idukki.Audio
         [System.Serializable] public struct EngineLoop { public AudioClip Clip; public float Note; }
 
         public EngineLoop[] Pulling, Coasting;
-        public AudioClip Tyres, Gravel, Rattle, Horn, Start, Stop, Lever;
+        public AudioClip Tyres, Gravel, Mud, Rattle, Horn, Start, Stop, Lever;
         public float StartFiresAt, IdleRpm = 850f, IdleNote = 45f, NoteRise = 0.75f, RevRange = 2000f;
 
         VehicleSoundSampler.Bank _loaded;
@@ -19,7 +19,7 @@ namespace Idukki.Audio
             if (_loaded != null) return _loaded;
             return _loaded = new VehicleSoundSampler.Bank
             {
-                SampleRate = Tyres.frequency, Pulling = Loops(Pulling), Coasting = Loops(Coasting), Tyres = Samples(Tyres), Gravel = Gravel ? Samples(Gravel) : null, Rattle = Samples(Rattle), Horn = Samples(Horn),
+                SampleRate = Tyres.frequency, Pulling = Loops(Pulling), Coasting = Loops(Coasting), Tyres = Samples(Tyres), Gravel = Gravel ? Samples(Gravel) : null, Mud = Mud ? Samples(Mud) : null, Rattle = Samples(Rattle), Horn = Samples(Horn),
                 Start = Samples(Start), Stop = Samples(Stop), Lever = Samples(Lever), StartFiresAt = StartFiresAt,
                 IdleRpm = IdleRpm, IdleNote = IdleNote, NoteRise = NoteRise, RevRange = RevRange,
             };

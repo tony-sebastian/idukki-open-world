@@ -52,17 +52,18 @@ namespace Idukki.World
             for (int tries = 0; tries < 60; tries++)
             {
                 int at = _near[_chance.Next(_near.Count)]; Vector3 p = road.Point(at); float away = Vector3.Distance(p, player);
-                if (away < Nearest || away > Furthest || (WorldStreamer.Instance && !WorldStreamer.Instance.IsLoaded(p)) || road.HalfWidth(at) < 2.2f || (away < 150f && Seen(p))) continue;
+                if (away < Nearest || away > Furthest || (WorldStreamer.Instance && !WorldStreamer.Instance.IsLoaded(p)) || road.HalfWidth(at) < driver.NeedsHalfWidth || (away < 150f && Seen(p))) continue;
                 road.Next(at, _next); if (_next.Count < 2) continue; int towards = _next[_chance.Next(2)];
                 if ((road.Point(towards) - p).sqrMagnitude < 0.5f || Physics.CheckSphere(p + Vector3.up * 2.2f, 1.8f, ~0, QueryTriggerInteraction.Ignore)) continue;
-                bool taken = false; foreach (VehicleController v in VehicleController.All) if (v.gameObject != driver.gameObject && (v.transform.position - p).sqrMagnitude < 18f * 18f) { taken = true; break; }
+                bool taken = false; foreach (VehicleController v in VehicleController.All) if (v.gameObject != driver.gameObject && (v.transform.position - p).sqrMagnitude < 20f * 20f) { taken = true; break; }
                 if (taken) continue;
                 driver.SetOff(at, towards, _chance.Next()); return true;
             }
             return false;
         }
 
-        static bool Seen(Vector3 at)
+        /// <summary>Whether the player can see a place.</summary>
+        public static bool Seen(Vector3 at)
         {
             Camera eye = Camera.main; if (!eye) return false; Vector3 v = eye.WorldToViewportPoint(at + Vector3.up); if (v.z <= 0f || v.x < -0.1f || v.x > 1.1f || v.y < -0.1f || v.y > 1.1f) return false;
             return !Physics.Linecast(eye.transform.position, at + Vector3.up * 1.6f, out RaycastHit hit, ~0, QueryTriggerInteraction.Ignore) || (hit.point - at).sqrMagnitude < 9f;

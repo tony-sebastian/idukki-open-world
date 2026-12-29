@@ -70,9 +70,22 @@ namespace Idukki.Audio
             {
                 _insectVisit = _crickets.Visits; AudioClip clip = _bank.Insects[(int)(_schedule.Random01() * _bank.Insects.Length)]; _insects.clip = clip; _insects.time = _schedule.Random01() * clip.length * 0.9f; _insects.Play();
             }
-            Camera ears = Camera.main; if (!ears || !_schedule.Tick(dt, out WildlifeSchedule.Call call)) return;
+            Camera ears = Camera.main; if (ears && (_lookRound -= dt) <= 0f) { _lookRound = 4f; LookRound(ears.transform.position); } if (!ears || !_schedule.Tick(dt, out WildlifeSchedule.Call call)) return;
             int free = System.Array.FindIndex(_birds, s => !s.isPlaying); if (free < 0) return;
+            if (World.Weather.Instance && World.Weather.Instance.Raining > 0.25f) return;          // birds sit rain out in silence
             Sing(free, ears.transform.position, call);
+        }
+
+        // What is round the listener: leaf litter on the ground means trees, a shop or a house means people.
+        float _lookRound;
+        void LookRound(Vector3 at)
+        {
+            float litter = 0f; int n = 0, wet = 0; for (int k = 0; k < 9; k++)
+            {
+                Vector3 p = k == 0 ? at : at + Quaternion.Euler(0f, k * 45f, 0f) * Vector3.forward * (k % 2 == 0 ? 90f : 45f); if (World.WaterMap.Find(p, out float _)) wet++;
+                foreach (Terrain t in Terrain.activeTerrains) { TerrainData d = t.terrainData; Vector3 local = p - t.transform.position; if (d.alphamapLayers < 1 || t.name != "Terrain" || local.x < 0f || local.z < 0f || local.x >= d.size.x || local.z >= d.size.z) continue; litter += d.GetAlphamaps((int)(local.x / d.size.x * d.alphamapWidth), (int)(local.z / d.size.z * d.alphamapHeight), 1, 1)[0, 0, 0]; n++; break; }
+            }
+            float shops = 0f; foreach (World.Shop s in World.Shop.All) if ((s.transform.position - at).sqrMagnitude < 160f * 160f) shops += 0.25f; _schedule.Forest = n > 0 ? Mathf.Clamp01(litter / n * 1.4f) : 0.5f; _schedule.Village = Mathf.Clamp01(shops + (1f - _schedule.Forest) * 0.35f); _schedule.Water = Mathf.Clamp01(wet / 3f);
         }
 
         void Sing(int voice, Vector3 listener, WildlifeSchedule.Call call)

@@ -9,8 +9,8 @@ namespace Idukki.Controls
     public enum ControlContext { Driving, OnFoot, Always }
 
     /// <summary>
-    /// Every input the game reads, defined once. Keyboard keys can be changed by the player (two keys per action) and are saved;
-    /// gamepad buttons are fixed for now. Gameplay code reads the actions; only the settings menu calls the rebinding methods.
+    /// Every input the game reads, defined once. Keyboard keys (two per action) and gamepad buttons can be changed by the player and are saved;
+    /// only the sticks and the triggers are fixed. Gameplay code reads the actions; only the settings menu calls the rebinding methods.
     /// </summary>
     public sealed class GameControls
     {
@@ -18,6 +18,8 @@ namespace Idukki.Controls
         public sealed class Entry
         {
             public string Label; public ControlContext Context; public InputAction Action; public int Primary, Alternate;
+            /// <summary>The binding that holds the gamepad button; -1 where a stick or a trigger does it.</summary>
+            public int Pad => Action.type == InputActionType.Button && Action.bindings.Count > 2 ? 2 : -1;
             public int Slot(bool alternate) => alternate ? Alternate : Primary;
         }
 
@@ -83,7 +85,7 @@ namespace Idukki.Controls
             Add("Accelerate", D, Throttle, 2, 5); Add("Brake and reverse", D, Throttle, 1, 4); Add("Steer left", D, Steer, 1, 4); Add("Steer right", D, Steer, 2, 5);
             Add("Handbrake", D, Handbrake, 0, 1); Add("Horn", D, Horn, 0, 1); Add("Change view", D, ChangeView, 0, 1); Add("Put the vehicle back on its wheels", D, Recover, 0, 1); Add("Take passengers, or stop taking them", D, Work, 0, 1);
             Add("Walk forward", F, Walk, 1, 6); Add("Walk back", F, Walk, 2, 7); Add("Step left", F, Walk, 3, 8); Add("Step right", F, Walk, 4, 9);
-            Add("Run", F, Run, 0, 1); Add("Jump", F, Jump, 0, 1); Add("Roll, slide when running, dive when swimming", F, Dive, 0, 1); Add("Draw or put away the urumi (left mouse button: strike; held: whirl)", F, Weapon, 0, 1); Add("Change view on foot", F, WalkView, 0, 1); Add("Talk to someone", F, Talk, 0, 1);
+            Add("Run", F, Run, 0, 1); Add("Jump", F, Jump, 0, 1); Add("Roll, slide when running, dive when swimming", F, Dive, 0, 1); Add("Draw or put away the urumi (left mouse button: strike, held: whirl; without it, fists)", F, Weapon, 0, 1); Add("Change view on foot", F, WalkView, 0, 1); Add("Talk to someone", F, Talk, 0, 1);
             Add("Get in or out of a vehicle", ControlContext.Always, EnterExit, 0, 1); Add("Map", ControlContext.Always, Map, 0, 1);
 
             if (_persist) Deserialize(PlayerPrefs.GetString(PrefKey, ""));
@@ -114,6 +116,18 @@ namespace Idukki.Controls
         public static string KeyName(Entry entry, bool alternate)
         {
             string path = Path(entry, alternate);
+            return NameOf(path);
+        }
+
+        /// <summary>The gamepad button's name; empty for actions a stick or a trigger does.</summary>
+        public static string PadName(Entry entry) => entry.Pad < 0 ? "" : NameOf(entry.Action.bindings[entry.Pad].effectivePath ?? "");
+        public static string PadPath(Entry entry) => entry.Pad < 0 ? "" : entry.Action.bindings[entry.Pad].effectivePath ?? "";
+
+        static readonly Dictionary<string, string> PadNames = new Dictionary<string, string> { { "buttonSouth", "A" }, { "buttonEast", "B" }, { "buttonWest", "X" }, { "buttonNorth", "Y" }, { "leftShoulder", "LB" }, { "rightShoulder", "RB" }, { "leftTrigger", "LT" }, { "rightTrigger", "RT" }, { "leftStickPress", "Left stick click" }, { "rightStickPress", "Right stick click" }, { "select", "View" }, { "start", "Menu" }, { "dpad/up", "D-pad up" }, { "dpad/down", "D-pad down" }, { "dpad/left", "D-pad left" }, { "dpad/right", "D-pad right" } };
+
+        static string NameOf(string path)
+        {
+            int slash = path.IndexOf('/'); if (path.StartsWith("<Gamepad>") && slash > 0 && PadNames.TryGetValue(path.Substring(slash + 1), out string pad)) return pad;
             return path.Length == 0 ? "Not set" : InputControlPath.ToHumanReadableString(path, InputControlPath.HumanReadableStringOptions.OmitDevice);
         }
 
@@ -140,6 +154,23 @@ namespace Idukki.Controls
                 .OnComplete(op => { op.Dispose(); ResolveClash(entry, alternate, previous); Save(); finished?.Invoke(); })
                 .OnCancel(op => { op.Dispose(); finished?.Invoke(); })
                 .Start();
+        }
+
+        /// <summary>Gives an action another gamepad button; one that had it before takes the old one.</summary>
+        public void SetPad(Entry entry, string path) { if (entry.Pad < 0) return; string previous = PadPath(entry); entry.Action.ApplyBindingOverride(entry.Pad, path ?? ""); ResolvePad(entry, previous); Save(); }
+
+        /// <summary>Waits for a gamepad button and gives it to the action (Escape on the keyboard cancels). Sticks and triggers steer, walk, look and drive, so they are not offered.</summary>
+        public InputActionRebindingExtensions.RebindingOperation ListenForPad(Entry entry, Action finished)
+        {
+            string previous = PadPath(entry); var op = entry.Action.PerformInteractiveRebinding(entry.Pad).WithControlsHavingToMatchPath("<Gamepad>").WithCancelingThrough("<Keyboard>/escape").WithExpectedControlType("Button").OnMatchWaitForAnother(0.1f);
+            foreach (string taken in new[] { "leftTrigger", "rightTrigger", "leftStick", "rightStick", "leftStick/up", "leftStick/down", "leftStick/left", "leftStick/right", "rightStick/up", "rightStick/down", "rightStick/left", "rightStick/right", "start" }) op.WithControlsExcluding("<Gamepad>/" + taken);
+            return op.OnComplete(o => { o.Dispose(); string now = PadPath(entry); int slash = now.IndexOf('/', 1); if (slash > 0 && !now.StartsWith("<")) entry.Action.ApplyBindingOverride(entry.Pad, "<Gamepad>" + now.Substring(slash)); ResolvePad(entry, previous); Save(); finished?.Invoke(); }).OnCancel(o => { o.Dispose(); finished?.Invoke(); }).Start();
+        }
+
+        void ResolvePad(Entry changed, string previous)
+        {
+            string now = PadPath(changed); if (now.Length == 0) return;
+            foreach (Entry e in _entries) { if (e == changed || e.Pad < 0 || (e.Context != changed.Context && e.Context != ControlContext.Always && changed.Context != ControlContext.Always)) continue; if (string.Equals(PadPath(e), now, StringComparison.OrdinalIgnoreCase)) e.Action.ApplyBindingOverride(e.Pad, previous); }
         }
 
         void ResolveClash(Entry changed, bool changedAlternate, string previous)
@@ -172,6 +203,7 @@ namespace Idukki.Controls
                     InputBinding b = e.Action.bindings[e.Slot(s == 1)];
                     if (b.overridePath != null) text.Append(e.Action.actionMap.name).Append('/').Append(e.Action.name).Append('|').Append(e.Slot(s == 1)).Append('|').Append(b.overridePath).Append('\n');
                 }
+            foreach (Entry e in _entries) if (e.Pad >= 0 && e.Action.bindings[e.Pad].overridePath is { } pad) text.Append(e.Action.actionMap.name).Append('/').Append(e.Action.name).Append('|').Append(e.Pad).Append('|').Append(pad).Append('\n');
             return text.ToString();
         }
 

@@ -42,3 +42,6 @@
 .check__go:disabled { background-color: rgba(255, 255, 255, 0.05); color: var(--text-dim); opacity: 1; }
 .check__row:hover { background-color: rgba(255, 196, 46, 0.22); }
 .check__list { flex-grow: 1; }
+.check__skies { flex-direction: row; flex-wrap: wrap; margin-bottom: 8px; }
+.check__sky { margin: 0 6px 6px 0; padding: 6px 10px; border-width: 1px; border-radius: 6px; border-color: var(--panel-line); background-color: rgba(255, 255, 255, 0.06); color: var(--text); font-size: 17px; }
+.check__sky:hover { background-color: rgba(255, 196, 46, 0.22); }

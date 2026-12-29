@@ -39,11 +39,18 @@ namespace Idukki.Vehicles
         Rigidbody _body; VehicleInput _input; float _shiftTimer, _runningFor, _rise, _hill;
 
         public VehicleSpec Spec { get; private set; } = VehicleSpec.MahindraMajor();
+        public Vector3 Velocity => _body ? _body.linearVelocity : Vector3.zero;
         public float SpeedKmh => _body ? _body.linearVelocity.magnitude * 3.6f : 0f;
         public float EngineRpm { get; private set; }
         /// <summary>1 = first gear; -1 = reverse.</summary>
         public int Gear { get; private set; } = 1;
         public float Throttle01 { get; private set; }
+        /// <summary>How full the tank is, 0 to 1: a full one lasts about 300 km on these hills. It is filled at home over night; the last twentieth is a reserve that does not run out.</summary>
+        public float Fuel { get; private set; } = 0.8f;
+        public void Refuel() => Fuel = 1f;
+        /// <summary>The engine's warmth, 0 cold to 1 boiling: about half when warm, more on a long climb in a low gear.</summary>
+        public float Heat { get; private set; }
+        void Consume(float dt) { float load = Throttle01 * Mathf.InverseLerp(0f, Spec.GovernedRpm, EngineRpm), warm = EngineRunning ? 0.48f + 0.30f * load * Mathf.InverseLerp(45f, 8f, SpeedKmh) + 0.10f * load : 0f; Heat = Mathf.MoveTowards(Heat, warm, dt * (EngineRunning ? 0.012f : 0.002f)); if (EngineRunning) Fuel = Mathf.Max(0.05f, Fuel - dt * (0.06f + load) * 7.5e-5f); }
         public float Steer { get; private set; }
         /// <summary>Angle of the front wheels in degrees; positive steers right.</summary>
         public float SteerAngle { get; private set; }
@@ -58,6 +65,8 @@ namespace Idukki.Vehicles
         public float Slip { get; private set; }
         /// <summary>The share of its wheels that run on bare ground, 0 to 1.</summary>
         public float OffTheTarmac { get; private set; }
+        /// <summary>How soft and wet the earth under the wheels is, 0 (stones, tar) to 1 (mud).</summary>
+        public float SoftGround { get; private set; }
 
         /// <summary>The grip under the wheels now, as a share of dry tarmac.</summary>
         public float Grip { get; private set; } = 1f;
@@ -73,6 +82,8 @@ namespace Idukki.Vehicles
         public float PowerLeft { get; set; } = 1f;
 
         /// <summary>True while somebody is at the controls. An empty vehicle stands with its engine off and its brakes on.</summary>
+        /// <summary>A gear is being changed this moment, up (1) or down (-1); 0 otherwise.</summary>
+        public int Changing => _shiftTimer > 0f ? _changeWay : 0; int _changeWay;
         public bool Occupied => _input && _input.enabled;
 
         public void Configure(WheelCollider[] wheels, Transform[] visuals) { _wheels = wheels; _wheelVisuals = visuals; }
@@ -122,7 +133,7 @@ namespace Idukki.Vehicles
                 if (Gear < 1) { Gear = 1; index = 0; }
                 if (IsGrounded()) _hill = Mathf.Lerp(_hill, transform.forward.y * Spec.MassKg * 9.81f, 1f - Mathf.Exp(-3f * dt));        // the slope he feels, not every bump
                 int next = Spec.NextGear(Mathf.Max(0f, forward), index, _hill);
-                if (next != index) { index = next; Gear = index + 1; _shiftTimer = VehicleSpec.ShiftSeconds; }
+                if (next != index) { _changeWay = next > index ? 1 : -1; index = next; Gear = index + 1; _shiftTimer = VehicleSpec.ShiftSeconds; }
             }
             // More pull and more speed up a steep road, for every vehicle: VehicleSpec.ClimbTorque.
             float pull = transform.forward.y * (Gear == -1 ? -1f : 1f) * Spec.MassKg * 9.81f; ClimbHelp = Spec.Steep(Gear == -1 ? pull : _hill); float longer = Mathf.Lerp(1f, VehicleSpec.ClimbSpeed, ClimbHelp), stronger = Mathf.Lerp(1f, VehicleSpec.ClimbTorque, ClimbHelp);
@@ -130,7 +141,7 @@ namespace Idukki.Vehicles
             if (Gear == -1 || index == 0) ratio *= Spec.Crawl(forward / longer, pull);        // the last, steepest metres
 
             // Engine: full-throttle torque from the curve, scaled by the pedal, through the gears to four wheels.
-            _shiftTimer -= dt; float pedal = againstMotion || _shiftTimer > 0f || !EngineRunning ? 0f : Mathf.Abs(throttle); Throttle01 = pedal;
+            _shiftTimer -= dt; float pedal = againstMotion || _shiftTimer > 0f || !EngineRunning ? 0f : Mathf.Abs(throttle); Throttle01 = pedal; Consume(dt);
             // In first and reverse the clutch slips on the way off the line, so the revs rise with the pedal before the wheels catch up.
             float slipping = Gear == -1 || index == 0 ? Mathf.Lerp(Spec.IdleRpm, Spec.LaunchRpm, pedal) : Spec.IdleRpm;
             EngineRpm = Mathf.Lerp(EngineRpm, Mathf.Max(slipping, Mathf.Abs(forward) / longer / Spec.TyreRadius * ratio * 60f / (2f * Mathf.PI)), 1f - Mathf.Exp(-12f * dt));
@@ -144,14 +155,15 @@ namespace Idukki.Vehicles
 
             // The ground under each wheel: how well it holds, and how hard it holds back.
             if (_grip.Length != _wheels.Length) { _grip = new float[_wheels.Length]; _along = System.Array.ConvertAll(_wheels, w => w.forwardFriction.stiffness); _across = System.Array.ConvertAll(_wheels, w => w.sidewaysFriction.stiffness); System.Array.Fill(_grip, 1f); }
-            float slide = 0f, held = 0f, holds = 0f; int bare = 0, down = 0;
+            float softest = 0f, slide = 0f, held = 0f, holds = 0f; int bare = 0, down = 0;
             for (int i = 0; i < _wheels.Length; i++)
             {
                 WheelCollider w = _wheels[i]; if (!w.GetGroundHit(out WheelHit hit)) continue; down++; float grip = 1f, soft = 0f;
-                if (hit.collider is TerrainCollider) { bare++; grip = EarthGrip; soft = EarthSoft; } else if (hit.collider.TryGetComponent(out World.TrailSurface trail)) { bare++; trail.At(hit.point, out grip, out soft, out _); }
-                float was = _grip[i]; _grip[i] = Mathf.MoveTowards(was, grip, 4f * dt); if (_grip[i] != was) { WheelFrictionCurve f = w.forwardFriction, s = w.sidewaysFriction; f.stiffness = _along[i] * _grip[i]; s.stiffness = _across[i] * _grip[i]; w.forwardFriction = f; w.sidewaysFriction = s; } holds += _grip[i]; held += soft * hit.force;
+                if (hit.collider is TerrainCollider) { bare++; grip = EarthGrip; soft = EarthSoft; } else if (hit.collider.TryGetComponent(out World.TrailSurface trail)) { bare++; trail.At(hit.point, out grip, out soft, out _); } softest = Mathf.Max(softest, soft);
+                grip *= World.Weather.Hold; float was = _grip[i]; _grip[i] = Mathf.MoveTowards(was, grip, 4f * dt); if (_grip[i] != was) { WheelFrictionCurve f = w.forwardFriction, s = w.sidewaysFriction; f.stiffness = _along[i] * _grip[i]; s.stiffness = _across[i] * _grip[i]; w.forwardFriction = f; w.sidewaysFriction = s; } holds += _grip[i]; held += soft * hit.force;
                 slide = Mathf.Max(slide, Mathf.Max(Mathf.Abs(hit.sidewaysSlip), Mathf.Abs(hit.forwardSlip)));
             }
+            float wetEarth = World.Weather.Instance ? World.Weather.Instance.Wet : 0f; SoftGround = bare == 0 || down == 0 ? 0f : Mathf.Clamp01(Mathf.InverseLerp(0.03f, 0.10f, softest) + wetEarth * 0.7f);
             if (down > 0) { OffTheTarmac = bare / (float)down; Grip = holds / down; }
             Slip = Mathf.InverseLerp(0.3f, 0.95f, slide);
 

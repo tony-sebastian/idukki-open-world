@@ -13,7 +13,8 @@
     {"id": "concrete_floor_worn_001", "name": "WornConcrete"},
     {"id": "rough_pine_door", "name": "WoodDoor"},
     {"id": "bark_brown_02", "name": "BarkBrown"},
-    {"id": "palm_tree_bark", "name": "BarkPalm"}
+    {"id": "palm_tree_bark", "name": "BarkPalm"},
+    {"id": "rock_wall_13", "name": "RubbleMasonry"}
   ],
   "hdris": [
     {"id": "kloofendal_48d_partly_cloudy_puresky", "name": "PartlyCloudy", "res": "4k"}

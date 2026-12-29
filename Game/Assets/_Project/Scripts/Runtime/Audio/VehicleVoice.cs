@@ -16,6 +16,8 @@ namespace Idukki.Audio
         public volatile float Slip;                // 0..1 tyre slide
         public volatile float Shake;               // 0..1 how hard the body is being thrown about
         public volatile float Rough;               // 0 = tarmac, 1 = earth and gravel under every wheel
+        public volatile float Mud;                 // 0..1 soft wet earth instead of stones
+        public volatile float Wet;                 // 0..1 water on the road, thrown up by the tyres
         public volatile int Gear = 1;              // a change is heard as the lever going home
         public volatile bool Horn;
         public volatile bool EngineOn = true;      // false: switched off. Turning it on cranks and starts the engine

@@ -1,0 +1,18 @@
+/* The dress shop: a panel on the right, the player seen on the left. Tokens: ../Tokens.uss. */
+.dress { flex-grow: 1; display: none; color: var(--text); font-size: var(--size-body); }
+.dress__panel { position: absolute; right: 60px; top: 90px; bottom: 90px; width: 560px; padding: 36px 32px 28px 32px; background-color: var(--panel); border-width: 1px; border-color: var(--panel-line); border-radius: 14px; }
+.dress__title { font-size: var(--size-heading); -unity-font-style: bold; margin: 0; padding: 0; }
+.dress__money { margin: 4px 0 18px 0; padding: 0; color: var(--text-dim); }
+.dress__list { flex-grow: 1; }
+.dress__row { flex-direction: row; align-items: center; height: 74px; margin: 0 0 8px 0; padding: 0 18px; border-width: 1px; border-color: var(--panel-line); border-radius: var(--radius); background-color: rgba(255, 255, 255, 0.04); color: var(--text); font-size: var(--size-body); }
+.dress__row:hover { background-color: var(--control-hover); }
+.dress__row--on { background-color: rgba(166, 208, 98, 0.20); border-color: var(--accent); }
+.dress__name { flex-grow: 1; -unity-text-align: middle-left; margin: 0; padding: 0; }
+.dress__price { -unity-text-align: middle-right; color: var(--text-dim); margin: 0; padding: 0; }
+.dress__note { margin: 14px 0; padding: 0; font-size: var(--size-caption); color: var(--text-dim); white-space: normal; }
+.dress__foot { flex-direction: row; }
+.dress__buy, .dress__close { height: 54px; margin: 0 10px 0 0; border-width: 1px; border-color: var(--panel-line); border-radius: var(--radius); background-color: var(--control); color: var(--text); font-size: var(--size-body); }
+.dress__buy { flex-grow: 1; -unity-font-style: bold; background-color: var(--accent); color: var(--accent-ink); }
+.dress__buy:disabled { background-color: var(--control); color: var(--text-off); opacity: 1; }
+.dress__close { width: 130px; margin-right: 0; }
+.dress__close:hover, .dress__buy:hover { border-color: var(--accent); }

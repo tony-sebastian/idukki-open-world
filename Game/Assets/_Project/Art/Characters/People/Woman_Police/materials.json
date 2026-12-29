@@ -1,0 +1,41 @@
+{
+ "parts": [
+  {
+   "part": "Body",
+   "textures": [
+    "T_Woman_Police_Body.png"
+   ]
+  },
+  {
+   "part": "Eyes",
+   "textures": [
+    "T_Woman_Police_Eyes.png"
+   ]
+  },
+  {
+   "part": "Eyebrows",
+   "textures": [
+    "T_Woman_Police_Eyebrows.png"
+   ]
+  },
+  {
+   "part": "Hair",
+   "textures": [
+    "T_Woman_Police_Hair.png"
+   ]
+  },
+  {
+   "part": "Shoes",
+   "textures": [
+    "T_Woman_Police_Shoes.png"
+   ]
+  },
+  {
+   "part": "Clothes",
+   "textures": [
+    "T_Woman_Police_Clothes.png",
+    "T_Woman_Police_Clothes1.png"
+   ]
+  }
+ ]
+}

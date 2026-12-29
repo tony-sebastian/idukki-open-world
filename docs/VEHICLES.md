@@ -82,6 +82,10 @@ meter, the horn's own sound (it uses the jeep's), and the lean of the body on it
 of the floor; the test `NothingOfTheDriverGoesThroughTheFloorOfTheJeepOrTheAuto` checks it and writes `Builds/Previews/seated_*.png`. Look at them
 after any change to a vehicle, a seat or the Drive clip. A vehicle's body model holds nothing that moves: steering wheel, handlebar, dials are parts of their own.
 
+Mirrors (`Vehicles/Mirror`) are cameras of their own: only in the driver's view, only from Medium up. `Dial.Reading` says what a dial shows: speed, fuel or heat. A tank lasts for
+hours; an engine that works hard gets hot, and cools when it idles. `HandGrip` turns the hand to the rim and closes the fingers after the animation has run; `SteeringWheel.GripLie` says how the rim lies.
+A picture of this must be taken at the end of a frame with the animator set to always animate: who is seen by no camera is not posed (`ShowMe` in the play tests does it).
+
 ## Damage
 
 `VehicleDamage` follows the pattern of the big open-world games: health 100; below 55 the engine smokes and is weaker, below 25 it has less than half its power, at 0 it

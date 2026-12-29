@@ -39,6 +39,15 @@ namespace Idukki.Player
             _health.Set(SaveGame.Current.Health); ComeOutOf(home);
         }
 
+        /// <summary>Tells the player something at the top of the screen for a few seconds.</summary>
+        public void Tell(string words) => Say(words);
+
+        /// <summary>The screen goes dark, something is done, and it is light again.</summary>
+        public IEnumerator Blackout(System.Action meanwhile, string words)
+        {
+            for (Dark = 0.01f; Dark < 1f; Dark = Mathf.Min(1f, Dark + Time.deltaTime * 1.4f)) yield return null; meanwhile(); yield return null; while (WorldStreamer.Instance && !WorldStreamer.Instance.Ready) yield return null; yield return new WaitForSeconds(0.9f); Say(words); for (; Dark > 0f; Dark = Mathf.Max(0f, Dark - Time.deltaTime * 1.1f)) yield return null;
+        }
+
         /// <summary>The house he last slept in, or his first.</summary>
         public static House Home() => House.All.FirstOrDefault(h => h.Owned && h.Name == SaveGame.Current.Home) ?? House.All.FirstOrDefault(h => h.Price == 0);
 
@@ -58,7 +67,8 @@ namespace Idukki.Player
                     if (h.Owned && (h.Bed.position - transform.position).sqrMagnitude < AtBed * AtBed) { house = h; bed = true; Offer = "Sleep and save"; }
                     else if (!h.Owned && (h.Outside.position - transform.position).sqrMagnitude < AtDoor * AtDoor) { house = h; Offer = $"Buy {h.Name} for {SaveGame.Rupees(h.Price)}"; }
                 }
-            At = _player.Current == PlayerSession.Mode.OnFoot && Dark <= 0f && !house ? Shop.At(transform.position) : null; if (At) Offer = $"{At.Sells}, {SaveGame.Rupees(At.Price)}";
+            At = _player.Current == PlayerSession.Mode.OnFoot && Dark <= 0f && !house ? Shop.At(transform.position) : null; if (At) Offer = At.Price > 0 ? $"{At.Sells}, {SaveGame.Rupees(At.Price)}" : At.Sells;
+            if (At && At.Price == 0) { if (!GameState.MenuOpen && _controls.Talk.WasPressedThisFrame() && UI.DressShop.Instance) UI.DressShop.Instance.Show(At); return; }
             if (At && !GameState.MenuOpen && _controls.Talk.WasPressedThisFrame()) { if (At.Buy(_health)) { var (said, means) = At.Thanks; GetComponent<People.Talk>().Say(said, means); Say($"You have {SaveGame.Rupees(SaveGame.Current.Money)} left"); } else Say($"You have {SaveGame.Rupees(SaveGame.Current.Money)}, not enough"); return; }
             if (!house || GameState.MenuOpen || !_controls.Talk.WasPressedThisFrame()) return;
             if (bed) StartCoroutine(Sleep(house));
@@ -70,7 +80,7 @@ namespace Idukki.Player
         public void BringVehicleHome()
         {
             House home = Home(); if (!_own || !home) return; bool hurt = _own.TryGetComponent(out VehicleDamage damage) && damage.Health < VehicleDamage.Full; bool there = _own.gameObject.activeSelf && (_own.transform.position - home.Parking.position).sqrMagnitude < 30f * 30f && _own.transform.up.y > 0.8f; if (there && !hurt) return;
-            _own.gameObject.SetActive(true); if (damage) damage.Repair(); _own.Teleport(home.Parking.position, home.Parking.rotation);
+            _own.gameObject.SetActive(true); if (damage) damage.Repair(); _own.Refuel(); _own.Teleport(home.Parking.position, home.Parking.rotation);
         }
 
         IEnumerator Sleep(House house)

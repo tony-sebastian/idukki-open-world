@@ -13,6 +13,7 @@ namespace Idukki.World
         public static int Alive => _one ? _one._spray.particleCount + _one._foam.particleCount : 0;
 
         /// <summary>Something hits the water. Strength 0 (a step) to 1 (a jeep at speed).</summary>
+        public static void Drop(Vector3 at) { if (!_one) return; var p = new ParticleSystem.EmitParams(); for (int i = 0; i < 3; i++) { p.position = at + Vector3.up * 0.01f; p.velocity = new Vector3(Random.Range(-0.5f, 0.5f), Random.Range(0.7f, 1.4f), Random.Range(-0.5f, 0.5f)); p.startSize = Random.Range(0.012f, 0.03f); p.startLifetime = 0.22f; _one._spray.Emit(p, 1); } }
         public static void Splash(Vector3 at, float strength)
         {
             if (!_one) return; var p = new ParticleSystem.EmitParams(); int drops = Mathf.RoundToInt(Mathf.Lerp(8f, 90f, strength));

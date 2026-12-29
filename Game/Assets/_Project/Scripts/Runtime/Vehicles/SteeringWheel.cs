@@ -17,11 +17,12 @@ namespace Idukki.Vehicles
         [Header("Where the hands go")]
         [SerializeField] bool _gripsTurnWithIt;       // handlebar grips; false for a rim that slides through the hands
         [SerializeField] Vector3 _rightGrip = new Vector3(0.2f, 0f, -0.045f);      // handlebar: the right wrist, in this object's space
-        [SerializeField] float _gripRadius = 0.2f, _gripTowardsDriver = 0.045f, _handsFollow = 55f;      // rim: see RimGrip
+        [SerializeField] float _gripRadius = 0.2f, _gripTowardsDriver = 0.075f, _handsFollow = 55f;      // rim: see RimGrip
 
         Quaternion _rest;
 
         public void Configure(VehicleController vehicle) => _vehicle = vehicle;
+        public void ConfigureRim(float radius) => _gripRadius = radius;
 
         /// <summary>Sets this up as a handlebar (or anything else that turns one for one about the upright axis).</summary>
         public void ConfigureHandlebar(VehicleController vehicle, Vector3 rightGrip)
@@ -49,6 +50,19 @@ namespace Idukki.Vehicles
             Transform column = transform.parent ? transform.parent : transform;
             return column.TransformPoint(RimGrip(left, _vehicle ? WheelAngle(_vehicle.SteerAngle, _ratio) : 0f, _handsFollow, _gripRadius, _gripTowardsDriver));
         }
+
+        /// <summary>How the hand lies there: which way the fingers reach over the rim or the grip, and which way the thumb's side looks (along the rim, upwards; on a handlebar inwards).</summary>
+        /// <summary>Bars that are held like a bicycle's, not a rim.</summary>
+        public bool GripsTurn => _gripsTurnWithIt;
+
+        public void GripLie(bool left, out Vector3 fingers, out Vector3 thumb)
+        {
+            if (_gripsTurnWithIt) { // On an auto the left grip is the gear change: the hand twists it, up to its stop and back.
+                float change = left && _vehicle ? _vehicle.Changing * 32f : 0f; _twist = Mathf.MoveTowards(_twist, change, 260f * Time.deltaTime); fingers = transform.TransformDirection(Quaternion.Euler(left ? _twist : 0f, 0f, 0f) * new Vector3(0f, 0.15f, 1f)); thumb = transform.TransformDirection(left ? Vector3.right : Vector3.left); return; }
+            Transform column = transform.parent ? transform.parent : transform; float turn = Mathf.Clamp(-(_vehicle ? WheelAngle(_vehicle.SteerAngle, _ratio) : 0f), -_handsFollow, _handsFollow); Quaternion on = column.rotation * Quaternion.Euler(0f, 0f, turn); fingers = on * new Vector3(left ? 0.25f : -0.25f, 0.1f, 1f); thumb = on * Vector3.up;
+        }
+
+        float _twist;
 
         void Awake() => _rest = transform.localRotation;
 

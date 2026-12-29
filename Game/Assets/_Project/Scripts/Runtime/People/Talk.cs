@@ -25,13 +25,14 @@ namespace Idukki.People
 
         /// <summary>He stands at the counter of a shop that sells him something: there the key buys.</summary>
         public bool AtCounter => _home && _home.At;
-        HomeLife _home;
+        HomeLife _home; Face _mouth;          // whose mouth moves
+        void Hush() { if (!_mouth) return; _mouth.Speaks = false; _mouth.Mood = 0f; _mouth = null; }
 
         void Awake() { _home = GetComponent<HomeLife>(); _player = GetComponent<PlayerSession>(); _controls = GameControls.Instance; }
 
         void Update()
         {
-            if (!Speaking && Said.Length > 0) { Said = ""; Means = ""; }
+            if (_mouth && Time.time > _until - ShownFor + 0.6f + Said.Length * 0.065f) _mouth.Speaks = false; if (!Speaking && Said.Length > 0) { Said = ""; Means = ""; Hush(); }
             Near = null; if (_player.Current != PlayerSession.Mode.OnFoot) return;
             Camera eye = Camera.main; Vector3 looking = eye ? eye.transform.forward : transform.forward; looking.y = 0f; looking.Normalize(); float best = Within * Within;
             foreach (Person p in Person.All)
@@ -43,9 +44,9 @@ namespace Idukki.People
         }
 
         /// <summary>Somebody says something in particular to the player.</summary>
-        public void Say(string said, string means) { Said = said; Means = means; _until = Time.time + ShownFor; }
+        public void Say(string said, string means) { Hush(); Said = said; Means = means; _until = Time.time + ShownFor; }
 
         /// <summary>Has someone say their next line to the player.</summary>
-        public void Speak(Person person) { (Said, Means) = person.Speak(); _until = Time.time + ShownFor; }
+        public void Speak(Person person) { Hush(); if (person.TryGetComponent(out Face face)) { _mouth = face; face.Speaks = true; face.Mood = 0.7f; } (Said, Means) = person.Speak(); _until = Time.time + ShownFor; }
     }
 }

@@ -33,6 +33,8 @@ namespace Idukki.Cameras
 
         readonly RaycastHit[] _hits = new RaycastHit[16];
         Camera _camera; VehicleInput _input; Rigidbody _body; Vector3 _heading = Vector3.forward;
+        /// <summary>How far the view is turned to the right of the way the vehicle points, in degrees: the driver's head turns with it.</summary>
+        public float LookYaw { get; private set; }
         float _orbitYaw, _orbitPitch, _headYaw, _headPitch, _lastLookTime = -100f;
         public View CurrentView { get; private set; } = View.Chase;
 
@@ -57,7 +59,7 @@ namespace Idukki.Cameras
 
             if (_input && _input.ToggleViewPressedThisFrame) CurrentView = CurrentView == View.Chase ? View.Driver : View.Chase;
             float kmh = _body ? _body.linearVelocity.magnitude * 3.6f : 0f, dt = Time.deltaTime;
-            float speed01 = Mathf.Clamp01(kmh / _speedForFullGainKmh);
+            float speed01 = Mathf.Clamp01(kmh / _speedForFullGainKmh); LookYaw = Mathf.DeltaAngle(_target.eulerAngles.y, transform.eulerAngles.y);
 
             // Mouse movement is already "this frame"; the stick is a rate. Both end up as degrees.
             Vector2 look = Vector2.zero;

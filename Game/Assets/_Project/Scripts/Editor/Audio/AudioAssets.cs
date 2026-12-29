@@ -36,6 +36,13 @@ namespace Idukki.Editor.Audio
         public static VehicleSoundBank JeepSounds() => VehicleSounds("Jeep");
         public static VehicleSoundBank AutoSounds() => VehicleSounds("Auto");
 
+        /// <summary>The bus: the jeep's diesel recordings, played deeper and over a bus's range of revs, until there are recordings of a bus.</summary>
+        public static VehicleSoundBank BusSounds()
+        {
+            const string path = "Assets/_Project/Audio/Vehicles/SB_Bus.asset"; VehicleSoundBank jeep = JeepSounds(); var bank = AssetDatabase.LoadAssetAtPath<VehicleSoundBank>(path); if (!bank) { bank = ScriptableObject.CreateInstance<VehicleSoundBank>(); AssetDatabase.CreateAsset(bank, path); }
+            EditorUtility.CopySerialized(jeep, bank); bank.name = "SB_Bus"; bank.IdleRpm = 600f; bank.IdleNote = jeep.IdleNote * 0.72f; bank.RevRange = 1700f; EditorUtility.SetDirty(bank); AssetDatabase.SaveAssetIfDirty(bank); return bank;
+        }
+
         /// <summary>A vehicle's recordings as one asset, rebuilt from the files and the sheet that Tools/audio/make_vehicle_sounds.py writes beside them.</summary>
         static VehicleSoundBank VehicleSounds(string vehicle)
         {
@@ -48,7 +55,7 @@ namespace Idukki.Editor.Audio
             var sheet = JsonUtility.FromJson<SoundSheet>(File.ReadAllText(folder + vehicle.ToLowerInvariant() + "_sounds.json"));
             bank.Pulling = Loops(sheet.pulling); bank.Coasting = Loops(sheet.coasting); bank.StartFiresAt = sheet.startFiresAt;
             bank.IdleRpm = sheet.idleRpm; bank.IdleNote = sheet.idleNote; bank.NoteRise = sheet.noteRise; bank.RevRange = sheet.revRange;
-            bank.Tyres = Part("Tyres"); bank.Gravel = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Project/Audio/Vehicles/SFX_Tyres_Gravel.wav"); bank.Rattle = Part("Rattle"); bank.Horn = Part("Horn"); bank.Start = Part("Start"); bank.Stop = Part("Stop"); bank.Lever = Part("Lever");
+            bank.Tyres = Part("Tyres"); bank.Gravel = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Project/Audio/Vehicles/SFX_Tyres_Gravel.wav"); bank.Mud = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Project/Audio/Vehicles/SFX_Tyres_Mud.wav"); bank.Rattle = Part("Rattle"); bank.Horn = Part("Horn"); bank.Start = Part("Start"); bank.Stop = Part("Stop"); bank.Lever = Part("Lever");
             EditorUtility.SetDirty(bank); AssetDatabase.SaveAssetIfDirty(bank); return bank;
         }
 

@@ -22,7 +22,7 @@ namespace Idukki.Editor.World
         static readonly Trade[] Trades =
         {
             T("Tea shop", "Tea", "Tea and parippuvada", 22, 25f, "Ithaa, nalla choodu chaya.", "Here, good hot tea."), T("Bakery", "Bakery", "Egg puffs", 25, 20f, "Ippo chuttathe ullu.", "Just out of the oven."), T("Provision store", "Provision"), T("Stationery", "Stationery"),
-            T("Barber shop", "Barber", "Haircut and shave", 120, 10f, "Kazhinju. Kannadi nokku.", "Done. Look in the mirror."), T("Textiles", "Textiles"), T("Hotel and meals", "Meals", "Meals", 90, 60f, "Choru iniyum veno?", "Some more rice?"), T("Medicals", "Medicals", "First aid", 150, 100f, "Murivu nanayathe nokkanam.", "Keep the wound dry."),
+            T("Barber shop", "Barber", "Haircut and shave", 120, 10f, "Kazhinju. Kannadi nokku.", "Done. Look in the mirror."), T("Textiles", "Textiles", "New clothes", 0, 0f, "Ithu nannayi cherum.", "This will suit you well."), T("Hotel and meals", "Meals", "Meals", 90, 60f, "Choru iniyum veno?", "Some more rice?"), T("Medicals", "Medicals", "First aid", 150, 100f, "Murivu nanayathe nokkanam.", "Keep the wound dry."),
             T("Cardamom traders", "Sacks"), T("Pepper and coffee", "Sacks"), T("Hardware", "Hardware"), T("Photo studio", "Counter"), T("Vegetables and fruits", "Vegetables", "Small bananas", 40, 20f, "Nadan pazhama.", "They are from here."), T("Fish stall", "Fish"), T("Tailors", "Textiles"), T("Footwear", "Footwear"),
             T("Reading room", "Reading"), T("Cycle works", "Workshop"), T("Seeds and manure", "Sacks"), T("Jewellery", "Counter"), T("Cool bar", "CoolBar", "Lime juice", 25, 20f, "Uppo madhuramo?", "Salt or sweet?"), T("Auto works", "Workshop"), T("Vessels", "Vessels"), T("Fancy store", "Counter"),
             T("Thattukada", "Tea2", "Porotta and curry", 80, 55f, "Choodode kazhikku.", "Eat it while it is hot."), T("Rice and flour mill", "Sacks"), T("Books", "Stationery"), T("Electricals", "Counter"), T("Furniture", "Furniture"), T("Ayurveda", "Medicals"), T("Sweets and snacks", "Bakery", "Banana chips", 60, 15f, "Ippo varuthatha.", "Fried just now."), T("Mobile service", "Counter"),
@@ -82,9 +82,22 @@ namespace Idukki.Editor.World
         public static GameObject Stand(BuildingFactory.Site s, Transform parent)
         {
             var go = new GameObject("Landmark (" + s.Landmark + ")") { isStatic = true }; go.transform.SetParent(parent, false); go.transform.SetPositionAndRotation(new Vector3(s.P.x, s.PadHeight, s.P.y), Quaternion.Euler(0f, s.Yaw, 0f));
-            Renderer draw = Model(go.transform, s.Landmark); draw.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On; var group = go.AddComponent<LODGroup>(); group.SetLODs(new[] { new LOD(s.Landmark == "Lamp" ? 0.03f : 0.02f, new[] { draw }) }); group.RecalculateBounds();
+            if (s.Landmark == "Shed") go.AddComponent<BusStop>(); Benches(go.transform, s.Landmark); Renderer draw = Model(go.transform, s.Landmark); draw.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On; var group = go.AddComponent<LODGroup>(); group.SetLODs(new[] { new LOD(s.Landmark == "Lamp" ? 0.03f : 0.02f, new[] { draw }) }); group.RecalculateBounds();
             if (s.Landmark == "TreeSeat") { var tree = (GameObject)PrefabUtility.InstantiatePrefab(MaterialLibrary.Load<GameObject>($"{WorldBuild.Gen}/Vegetation/PF_Tree_{(s.Seed % 3 == 0 ? "Gulmohar_A" : "Mango_A")}_Solid.prefab")); tree.transform.SetParent(go.transform, false); tree.transform.localPosition = new Vector3(0f, 0.3f, 0f); tree.transform.localRotation = Quaternion.Euler(0f, s.Seed % 360, 0f); }
             return go;
+        }
+
+        // The places to sit in each room and on each landmark: x, how far out from the front, how high, and the way one looks. The measures are those of make_shops.py.
+        static readonly Dictionary<string, (float x, float z, float high, float yaw)[]> Sits = new Dictionary<string, (float, float, float, float)[]>
+        {
+            ["Tea"] = new[] { (-0.45f, 0.62f, 0.455f, 0f), (-1.10f, 0.62f, 0.455f, 0f), (-0.40f, -2.25f, 0.455f, 270f), (-1.27f, -1.70f, 0.455f, 90f) }, ["Tea2"] = new[] { (0.45f, 0.62f, 0.455f, 0f), (1.10f, 0.62f, 0.455f, 0f), (0.40f, -2.25f, 0.455f, 90f), (1.27f, -1.70f, 0.455f, 270f) },
+            ["Reading"] = new[] { (0.40f, 0.60f, 0.455f, 0f), (-0.75f, -1.40f, 0.455f, 90f), (0.75f, -2.10f, 0.455f, 270f) }, ["Barber"] = new[] { (-1.18f, -1.20f, 0.46f, 90f) },
+            ["Shed"] = new[] { (-1.45f, -0.62f, 0.62f, 0f), (-0.10f, -0.62f, 0.62f, 0f), (1.30f, -0.62f, 0.62f, 0f) }, ["TreeSeat"] = new[] { (0.55f, 1.68f, 0.52f, 18f), (-0.75f, 1.60f, 0.52f, -25f), (1.75f, 0.35f, 0.52f, 78f) }, ["PettyShop"] = new[] { (-1.75f, 0.20f, 0.455f, 270f) },
+        };
+
+        static void Benches(Transform parent, string name)
+        {
+            if (!Sits.TryGetValue(name, out var places)) return; foreach (var (x, z, high, yaw) in places) { var seat = new GameObject("Seat").AddComponent<Seat>(); seat.transform.SetParent(parent, false); seat.transform.localPosition = new Vector3(x, high, z); seat.transform.localRotation = Quaternion.Euler(0f, yaw, 0f); }
         }
 
         // A model of make_shops.py as it stands in the scene, with the boxes one bumps into.
@@ -114,7 +127,13 @@ namespace Idukki.Editor.World
         {
             Trade t = Trades[trade]; var room = new GameObject("Shop (" + t.Name + ")").transform; room.SetParent(shop, false); room.localPosition = front; MeshRenderer draw = Model(room, t.Room); draw.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             Transform Point(string name, Vector2 at, float yaw) { var p = new GameObject(name).transform; p.SetParent(room, false); p.localPosition = new Vector3(at.x, 0f, at.y); p.localRotation = Quaternion.Euler(0f, yaw, 0f); return p; }
-            var (keeper, stand) = Spots[t.Room]; room.gameObject.AddComponent<Shop>().Configure(t.Name, t.Sells, t.Price, t.Heals, t.Said, t.Means, Point("Stand", stand, 180f), Point("Keeper", keeper, 0f)); return draw;
+            var (keeper, stand) = Spots[t.Room]; room.gameObject.AddComponent<Shop>().Configure(t.Name, t.Sells, t.Price, t.Heals, t.Said, t.Means, Point("Stand", stand, 180f), Point("Keeper", keeper, 0f)); Benches(room, t.Room);
+            if (t.Room is not ("Vegetables" or "Fish" or "Workshop"))
+            {
+                Mesh blades = MaterialLibrary.Load<GameObject>(Dir + "SM_Shop_Fan.fbx").GetComponentsInChildren<MeshFilter>().First(f => f.sharedMesh.name == "SM_Shop_Fan").sharedMesh; var fan = new GameObject("Fan"); fan.transform.SetParent(room, false); fan.transform.localPosition = new Vector3(0f, 2.6f, -1.8f); fan.transform.localRotation = Quaternion.Euler(0f, trade * 37f, 0f);
+                fan.AddComponent<MeshFilter>().sharedMesh = blades; var turning = fan.AddComponent<MeshRenderer>(); turning.sharedMaterial = _things; turning.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; fan.AddComponent<Spin>().Configure(1.7f + trade % 5 * 0.25f); var group = fan.AddComponent<LODGroup>(); group.SetLODs(new[] { new LOD(0.035f, new Renderer[] { turning }) }); group.RecalculateBounds();
+            }
+            return draw;
         }
     }
 }

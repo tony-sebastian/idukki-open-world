@@ -18,4 +18,7 @@ him (the owner did not like it round the waist) (Kerala swordsmen use a single l
 - `Combat/Gore`: blood in the air, stains where it lands (at most 40), and `Behead`, which copies the triangles that follow the head bone into a thing that falls and rolls, shrinks the head on
   the body to nothing and closes both cuts. For that the character models are kept readable. Settings > Graphics > Game > "Blood and severed heads (18+)" switches it off.
 
-Still to come: people who fight back, police, health for others, thumb and wrist following the grip, missions.
+**Fists** (`Combat/Fists`, left mouse button with the blade away): jab, punch, and a block for who has the wits. `People/Fighter` is anybody who fights: the brave (two grown men in five) hit back, the
+others run. Bare fists knock people down; they get up again. `Person.IsChild` is asked before anything else.
+
+Still to come: health for others shown, missions.

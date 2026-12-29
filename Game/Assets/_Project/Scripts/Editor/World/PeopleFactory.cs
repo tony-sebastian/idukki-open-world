@@ -2,6 +2,7 @@ using System.Linq;
 using System.Collections.Generic;
 using System.IO;
 using Idukki.People;
+using Idukki.Player;
 using Idukki.Vehicles;
 using UnityEditor;
 using UnityEngine;
@@ -15,15 +16,51 @@ namespace Idukki.Editor.World
     /// </summary>
     public static class PeopleFactory
     {
-        static int prefabsSeed;
+        static int prefabsSeed; const float SitsAt = 0.39f, SitsForward = 0f;         // how high the clip Sit has the seat over the feet, and how far in front of the root
 
         static GameObject Finish(GameObject person, string gen)
         {
             // Solid enough that nobody walks or drives through him; never simulated. He turns and walks, and a collider that moves
             // needs a Rigidbody (kinematic: moved by his own script) or physics treats every step as rebuilding static scenery.
             float tall = person.GetComponentsInChildren<Transform>().Max(b => b.position.y) / 1.72f; var body = person.AddComponent<CapsuleCollider>(); body.center = new Vector3(0f, 0.86f * tall, 0f); body.radius = 0.24f; body.height = 1.72f * tall;
-            var mover = person.AddComponent<Rigidbody>(); mover.isKinematic = true; mover.useGravity = false; person.GetComponent<Animator>().cullingMode = AnimatorCullingMode.CullCompletely; var who = person.AddComponent<Person>(); if (person.name.Contains("Boy_") || person.name.Contains("Girl_")) who.SetChild(); if (person.name.Contains("Woman")) who.SetWoman();
+            var mover = person.AddComponent<Rigidbody>(); mover.isKinematic = true; mover.useGravity = false; person.GetComponent<Animator>().cullingMode = AnimatorCullingMode.CullCompletely; var who = person.AddComponent<Person>(); person.AddComponent<Face>(); if (person.name.Contains("Boy_") || person.name.Contains("Girl_")) who.SetChild(); if (person.name.Contains("Woman")) who.SetWoman();
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(person, $"{gen}/Characters/{person.name}.prefab"); Object.DestroyImmediate(person); return prefab;
+        }
+
+        /// <summary>The character's clothes in other colours: trousers keep the cloth's own light and shade, the shirt its stripes.</summary>
+        static Texture2D Dye(string gen, Color32[] cloth, int size, string name, Color? shirt, Color stripe, Color? trousers)
+        {
+            int half = size / 2; var dyed = new Color32[half * half];
+            for (int y = 0; y < half; y++)
+                for (int x = 0; x < half; x++)
+                {
+                    float r = 0f, g = 0f, b = 0f;
+                    for (int k = 0; k < 4; k++) { Color32 c = cloth[(y * 2 + (k >> 1)) * size + x * 2 + (k & 1)]; r += c.r; g += c.g; b += c.b; }
+                    r /= 1020f; g /= 1020f; b /= 1020f; float light = 0.3f * r + 0.59f * g + 0.11f * b; Color result = new Color(r, g, b);
+                    if (r + g + b > 0.03f)
+                    {
+                        bool jeans = b > r + 0.02f && b > g * 0.95f;
+                        if (jeans) { if (trousers.HasValue) result = trousers.Value * Mathf.Clamp(light / 0.37f, 0.45f, 1.5f); }
+                        else if (shirt.HasValue) result = Color.Lerp(shirt.Value, stripe, Mathf.InverseLerp(0.13f, 0.40f, light)) * Mathf.Lerp(0.82f, 1f, Mathf.InverseLerp(0.05f, 0.11f, light));
+                    }
+                    dyed[y * half + x] = new Color32((byte)(Mathf.Clamp01(result.r) * 255f), (byte)(Mathf.Clamp01(result.g) * 255f), (byte)(Mathf.Clamp01(result.b) * 255f), 255);
+                }
+            var texture = new Texture2D(half, half, TextureFormat.RGBA32, false); texture.SetPixels32(dyed); string path = $"{gen}/Characters/T_Person_{name}_Clothes.png";
+            File.WriteAllBytes(path, texture.EncodeToPNG()); Object.DestroyImmediate(texture); AssetDatabase.ImportAsset(path); return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
+        /// <summary>What the player can buy at a textile shop: his own clothes dyed, so they sit on him as they should.</summary>
+        public static Wardrobe.Outfit[] Outfits(string gen, GameObject player)
+        {
+            var source = new Texture2D(2, 2, TextureFormat.RGBA32, false); source.LoadImage(File.ReadAllBytes("Assets/_Project/Art/Characters/Human_A/T_Human_A_Clothes_Albedo.png")); Color32[] cloth = source.GetPixels32(); int size = source.width; Object.DestroyImmediate(source); Material own = player.GetComponentsInChildren<SkinnedMeshRenderer>().First(r => r.name.StartsWith("Clothes")).sharedMaterial;
+            Wardrobe.Outfit Make(string name, string key, int price, Color? shirt, Color stripe, Color? trousers) { var m = new Material(own) { name = "M_Outfit_" + key }; m.SetTexture("_BaseMap", Dye(gen, cloth, size, "Outfit_" + key, shirt, stripe, trousers)); AssetDatabase.CreateAsset(m, $"{gen}/Characters/{m.name}.mat"); return new Wardrobe.Outfit { Name = name, Price = price, Cloth = m }; }
+            Color C(float r, float g, float b) => new Color(r, g, b);
+            return new[]
+            {
+                new Wardrobe.Outfit { Name = "What he came in", Price = 0, Cloth = own }, Make("White striped shirt, dark trousers", "White", 1250, C(0.90f, 0.90f, 0.87f), C(0.62f, 0.70f, 0.85f), C(0.14f, 0.14f, 0.17f)), Make("Bottle green shirt, khaki trousers", "Green", 1350, C(0.07f, 0.22f, 0.14f), C(0.12f, 0.32f, 0.20f), C(0.60f, 0.52f, 0.38f)),
+                Make("Sky blue shirt, blue jeans", "Sky", 1150, C(0.45f, 0.62f, 0.80f), C(0.75f, 0.84f, 0.94f), null), Make("Maroon shirt, black trousers", "Maroon", 1450, C(0.30f, 0.05f, 0.07f), C(0.42f, 0.10f, 0.11f), C(0.06f, 0.06f, 0.07f)), Make("Cream shirt, brown trousers", "Cream", 1650, C(0.86f, 0.78f, 0.62f), C(0.78f, 0.68f, 0.50f), C(0.24f, 0.15f, 0.09f)),
+                Make("Black shirt, grey trousers", "Black", 1550, C(0.05f, 0.05f, 0.06f), C(0.13f, 0.13f, 0.15f), C(0.34f, 0.35f, 0.37f)),
+            };
         }
 
         public static int Populate(string gen, GameObject human, float walkClipSpeed, List<BuildingFactory.Site> sites)
@@ -41,26 +78,7 @@ namespace Idukki.Editor.World
             // dyed, keeping the cloth's own light and shade (trousers) or its stripes (shirt), at half size: nobody inspects a passer-by's seams.
             var source = new Texture2D(2, 2, TextureFormat.RGBA32, false); source.LoadImage(File.ReadAllBytes("Assets/_Project/Art/Characters/Human_A/T_Human_A_Clothes_Albedo.png"));
             Color32[] cloth = source.GetPixels32(); int size = source.width, half = size / 2; Object.DestroyImmediate(source);
-            Texture2D Dyed(string name, Color? shirt, Color stripe, Color? trousers)
-            {
-                var dyed = new Color32[half * half];
-                for (int y = 0; y < half; y++)
-                    for (int x = 0; x < half; x++)
-                    {
-                        float r = 0f, g = 0f, b = 0f;
-                        for (int k = 0; k < 4; k++) { Color32 c = cloth[(y * 2 + (k >> 1)) * size + x * 2 + (k & 1)]; r += c.r; g += c.g; b += c.b; }
-                        r /= 1020f; g /= 1020f; b /= 1020f; float light = 0.3f * r + 0.59f * g + 0.11f * b; Color result = new Color(r, g, b);
-                        if (r + g + b > 0.03f)
-                        {
-                            bool jeans = b > r + 0.02f && b > g * 0.95f;
-                            if (jeans) { if (trousers.HasValue) result = trousers.Value * Mathf.Clamp(light / 0.37f, 0.45f, 1.5f); }
-                            else if (shirt.HasValue) result = Color.Lerp(shirt.Value, stripe, Mathf.InverseLerp(0.13f, 0.40f, light)) * Mathf.Lerp(0.82f, 1f, Mathf.InverseLerp(0.05f, 0.11f, light));
-                        }
-                        dyed[y * half + x] = new Color32((byte)(Mathf.Clamp01(result.r) * 255f), (byte)(Mathf.Clamp01(result.g) * 255f), (byte)(Mathf.Clamp01(result.b) * 255f), 255);
-                    }
-                var texture = new Texture2D(half, half, TextureFormat.RGBA32, false); texture.SetPixels32(dyed); string path = $"{gen}/Characters/T_Person_{name}_Clothes.png";
-                File.WriteAllBytes(path, texture.EncodeToPNG()); Object.DestroyImmediate(texture); AssetDatabase.ImportAsset(path); return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
-            }
+            Texture2D Dyed(string name, Color? shirt, Color stripe, Color? trousers) => Dye(gen, cloth, size, name, shirt, stripe, trousers);
             var prefabs = new List<GameObject>();
             foreach (var look in looks)
             {
@@ -82,10 +100,11 @@ namespace Idukki.Editor.World
                 var made = new List<GameObject>(); for (int i = 0; i < list.Length; i++) { string look = list[i].dye == Color.white ? list[i].who : list[i].who + "_" + ColorUtility.ToHtmlStringRGB(list[i].dye); var had = AssetDatabase.LoadAssetAtPath<GameObject>($"{gen}/Characters/PF_Person_{look}.prefab"); made.Add(had ? had : Finish(CharacterFactory.CreatePerson(gen, list[i].who, look, list[i].dye), gen)); } return made;
             }
             Color w = Color.white; Color D(float r, float g, float b) => new Color(r, g, b);
-            List<GameObject> abroad = Folk(("Man_Mundu", w), ("Woman_Saree", w), ("Man_Young", w), ("Woman_Churidar", w), ("Man_Old", w), ("Woman_Saree", D(0.55f, 0.75f, 1f)), ("Man_Mundu", D(0.72f, 0.95f, 0.85f)), ("Woman_SetMundu", w), ("Boy_School", w), ("Woman_Churidar", D(0.62f, 0.95f, 0.80f)), ("Girl_School", w), ("Man_Young", D(0.60f, 0.80f, 1f)));
-            List<GameObject> keepersOf = Folk(("Man_Mundu", w), ("Woman_Churidar", w), ("Man_Young", D(0.60f, 0.80f, 1f)), ("Woman_Saree", D(0.55f, 0.75f, 1f)), ("Man_Mundu", D(0.72f, 0.95f, 0.85f)));
+            List<GameObject> abroad = Folk(("Man_Mundu", w), ("Woman_Saree", w), ("Man_Young", w), ("Woman_Churidar", w), ("Man_Old", w), ("Woman_Stout", w), ("Man_Thin", w), ("Woman_Young", w), ("Man_Stout", w), ("Woman_Saree", D(0.55f, 0.75f, 1f)), ("Man_Mundu", D(0.72f, 0.95f, 0.85f)), ("Woman_SetMundu", w), ("Boy_School", w), ("Woman_Churidar", D(0.62f, 0.95f, 0.80f)), ("Girl_School", w), ("Man_Young", D(0.60f, 0.80f, 1f)));
+            List<GameObject> keepersOf = Folk(("Man_Mundu", w), ("Woman_Churidar", w), ("Man_Stout", w), ("Woman_Stout", w), ("Man_Young", D(0.60f, 0.80f, 1f)), ("Woman_Saree", D(0.55f, 0.75f, 1f)), ("Man_Mundu", D(0.72f, 0.95f, 0.85f)));
             List<GameObject> atHome = Folk(("Woman_Nightie", w), ("Man_Lungi_Home", w), ("Man_Old", w), ("Woman_Nightie", D(1f, 0.70f, 0.60f)), ("Woman_SetMundu", w), ("Man_Lungi_Home", D(1f, 0.75f, 0.60f)));
 
+            Folk(("Man_Police", w), ("Woman_Police", w));          // nobody of them stands about: the law sends them (World/Law)
             Transform root = new GameObject("People").transform; int count = 0, seed = prefabsSeed++; Physics.SyncTransforms();
             // Feet on whatever is really there: the road climbs away from the spot a position was worked out from.
             Vector3 Grounded(Vector3 at)
@@ -99,7 +118,7 @@ namespace Idukki.Editor.World
             void Place(string name, Person.Role role, List<GameObject> from, Vector3 at, float yaw, bool walks, Vector3 beatEnd, float seenWithin = 150f)
             {
                 var go = (GameObject)PrefabUtility.InstantiatePrefab(from[(count + seed * 3) % from.Count]); go.name = name; go.transform.SetParent(root, true);
-                go.transform.SetPositionAndRotation(Grounded(at), Quaternion.Euler(0f, yaw, 0f)); go.GetComponent<Person>().Configure(role, count, walks, beatEnd, walkClipSpeed); go.GetComponent<Person>().SetSeenWithin(seenWithin); CharacterFactory.Pose(go, "Locomotion"); count++;
+                go.transform.SetPositionAndRotation(Grounded(at), Quaternion.Euler(0f, yaw, 0f)); if (!walks) go.GetComponent<Person>().SetHabit(role == Person.Role.Shopkeeper ? Person.Habit.None : (Person.Habit)(((count * 7 + seed * 5) % 9) switch { 0 or 5 => (int)Person.Habit.FoldArms, 2 => (int)Person.Habit.Phone, _ => 0 })); go.GetComponent<Person>().Configure(role, count, walks, beatEnd, walkClipSpeed); go.GetComponent<Person>().SetSeenWithin(seenWithin); CharacterFactory.Pose(go, "Locomotion"); count++;
             }
             GameObject stands = GameObject.Find("Auto Stands");
             if (stands)
@@ -109,6 +128,12 @@ namespace Idukki.Editor.World
                     Transform t = auto.transform; string where = start ? "start" : auto.transform.parent.name;
                     // The driver stands in front of his auto, off the carriageway, looking across the road for a fare.
                     Place($"Auto driver ({where})", Person.Role.AutoDriver, prefabs.GetRange(1, 2), t.TransformPoint(new Vector3(-0.1f, -0.4f, 2.0f)), t.eulerAngles.y + 90f, false, Vector3.zero);
+                    // Another driver has come over for a talk while they wait.
+                    if (first)
+                    {
+                        Place($"Auto driver 2 ({where})", Person.Role.AutoDriver, prefabs.GetRange(1, 2), t.TransformPoint(new Vector3(-1.15f, -0.4f, 2.1f)), t.eulerAngles.y + 90f, false, Vector3.zero); Transform a = root.GetChild(root.childCount - 2), b = root.GetChild(root.childCount - 1);
+                        foreach (var (one, other) in new[] { (a, b), (b, a) }) { Vector3 to = other.position - one.position; to.y = 0f; one.rotation = Quaternion.LookRotation(to); one.GetComponent<Person>().SetHabit(Person.Habit.Chat); }
+                    }
                     // Someone walking the edge of the road past the stand and back.
                     if (first) Place($"Walker ({where})", Person.Role.Bystander, abroad, t.TransformPoint(new Vector3(1.7f, -0.4f, 6f)), t.eulerAngles.y + 180f, true, t.TransformPoint(new Vector3(1.7f, -0.4f, -15f)));
                 }
@@ -116,6 +141,14 @@ namespace Idukki.Editor.World
             // Somebody in every open shop, behind the counter or beside the barber's chair.
             int keepers = 0; foreach (Idukki.World.Shop shop in Object.FindObjectsByType<Idukki.World.Shop>(FindObjectsSortMode.None).OrderBy(x => x.transform.position.x).ThenBy(x => x.transform.position.z))
             { if (shop.gameObject.scene != root.gameObject.scene) continue; Place($"Shopkeeper {++keepers} ({shop.Trade})", Person.Role.Shopkeeper, shop.Trade is "Barber shop" or "Fish stall" or "Auto works" or "Cycle works" ? menOf : keepersOf, shop.Keeper.position, shop.Keeper.eulerAngles.y, false, Vector3.zero, 38f); }
+            // Some of the benches are taken: tea shops and the reading room by men mostly, the bus shelter by anybody. Who sits talks, if there is somebody beside him.
+            int sitting = 0; Idukki.World.Seat before = null; Person beforeHim = null; List<GameObject> old = abroad.Concat(atHome).Where(p => p.name.Contains("Man_") && !p.name.Contains("Woman_")).ToList(), any = abroad.Where(p => !p.name.Contains("Boy_") && !p.name.Contains("Girl_")).ToList();
+            foreach (Idukki.World.Seat seat in Object.FindObjectsByType<Idukki.World.Seat>(FindObjectsSortMode.None).OrderBy(x => x.transform.position.x).ThenBy(x => x.transform.position.z))
+            {
+                if (seat.gameObject.scene != root.gameObject.scene || sitting >= 16) continue; int dice = Mathf.Abs(Mathf.RoundToInt(seat.transform.position.x * 13f) * 31 + Mathf.RoundToInt(seat.transform.position.z * 13f) * 17); if (dice % 100 >= 48) continue;
+                Transform s = seat.transform; string by = s.parent.name; Place($"Sitting {++sitting}", Person.Role.Bystander, by.Contains("Shed") ? any : old, s.position, s.eulerAngles.y, false, Vector3.zero, 70f); Transform him = root.GetChild(root.childCount - 1); him.position = s.position + Vector3.down * (SitsAt * him.localScale.y) + s.forward * SitsForward; Person who = him.GetComponent<Person>();
+                bool pair = before && (before.transform.position - s.position).sqrMagnitude < 1.8f * 1.8f; who.SetHabit(pair ? Person.Habit.SitTalk : Person.Habit.Sit); if (pair && dice % 2 == 0) beforeHim.SetHabit(Person.Habit.SitTalk); CharacterFactory.Pose(him.gameObject, "Sit"); before = seat; beforeHim = who;
+            }
             // People at home, in front of their houses; and in a bazaar people in the road before the shops.
             int home = 0, street = 0;
             foreach (BuildingFactory.Site site in sites)

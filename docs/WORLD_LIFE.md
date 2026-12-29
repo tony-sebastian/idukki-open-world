@@ -17,6 +17,32 @@
 - The direction at a junction is taken from the last few metres driven, never from the last step: the points of two roads at a junction lie on one another.
 - Play tests switch traffic off; `OtherVehiclesDriveAboutKeepLeftAndDoNotCrash` watches it for a minute.
 
+A driver goes on from the nearest of the next few points of his way, is slow until his nose points down the new road, swings to the far side before a left turn sharper than the wheel can take, and
+backs a little if it still does not come round. `APatrolComesRoundTheSharpTurnOntoTheBridge` holds it at the worst corner near the start.
+
+## Buses
+
+`Editor/World/BusFactory` (model `Tools/blender/make_bus.py`, boards `Tools/assets/make_bus_boards.py`): the same vehicle code as the jeep with a bus's weight, engine and gears. `TrafficDriver.MakeBus`
+makes it stop at every `BusStop` (the shelters of `Bazaar`) on its way. `SeatedPassenger` poses whoever sits in it. No real operator's name or livery is used.
+
+## People about their day
+
+`Person.Habit` is what somebody does where he stands: chat, telephone, fold arms, drink, sit, sit and talk. A `Seat` marks each place to sit; `PeopleFactory` fills some of them. The clip Sit was made on a low
+chair: on a bench the knees are opened until the feet reach the floor. `World/Passersby` keeps a few people walking the roads round the player (9 in a village, 3 outside, fewer on weak machines), who
+appear and vanish unseen like the traffic. Any group shown is half women.
+
+## The police
+
+`World/Law`: hurting people is reported if somebody sees it or the victim lives. Level 1 a fight, 2 a wound or somebody run over, 3 a death. A patrol (`TrafficDriver.Hunting`) takes the shortest way; constables
+(`People/Fighter`) get down near him. Until they have seen him once, the time after which they give up runs four times slower. Taken in, he pays 2,000, 10,000 or 40,000 rupees and stands beside the road of the
+nearest town. The police are shown fairly: they do their work and nobody is mocked.
+
+## Weather
+
+`World/Weather` owns everything the weather changes: sun, sky light, haze, `_SkyWeather` in the sky shader, falling rain (`Idukki/Rain`, one mesh round the camera), the gloss and colour of the tar, `Weather.Hold`
+(the grip wheels keep) and the sounds. It only takes away from the scene's own light, so a scene without it looks as on a clear day. `DamGate` opens in rain, `Umbrella` opens, birds are silent.
+For checking: the buttons on the teleport panel.
+
 ## Saving
 
 `Core/SaveGame.cs`: one JSON file, written to a second file and swapped in. Raise `CurrentVersion` when a field changes meaning, and read the old one.

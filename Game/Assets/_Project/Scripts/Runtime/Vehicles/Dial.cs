@@ -9,7 +9,7 @@ namespace Idukki.Vehicles
     /// </summary>
     public sealed class Dial : MonoBehaviour
     {
-        public enum Reading { Speed, Revs }
+        public enum Reading { Speed, Revs, Fuel, Heat }
 
         [SerializeField] VehicleController _vehicle;
         [SerializeField] Transform _needle;
@@ -20,7 +20,8 @@ namespace Idukki.Vehicles
 
         float _shown;
 
-        public void Configure(VehicleController vehicle, Transform needle, Reading reading, float fullScale) { _vehicle = vehicle; _needle = needle; _reading = reading; _fullScale = fullScale; }
+        public void Configure(VehicleController vehicle, Transform needle, Reading reading, float fullScale, float sweep = 270f) { _vehicle = vehicle; _needle = needle; _reading = reading; _fullScale = fullScale; _sweep = sweep; if (reading is Reading.Fuel or Reading.Heat) _settle = 2f; }
+        public Reading Shows => _reading;
 
         /// <summary>Needle angle in degrees clockwise from straight up, as the driver sees it, for a value on a scale.</summary>
         public static float AngleFor(float value, float fullScale, float sweep) => Mathf.Lerp(-sweep * 0.5f, sweep * 0.5f, Mathf.Clamp01(value / Mathf.Max(1e-3f, fullScale)));
@@ -31,7 +32,7 @@ namespace Idukki.Vehicles
         void LateUpdate()
         {
             if (!_vehicle || !_needle) return;
-            float value = _reading == Reading.Speed ? _vehicle.SpeedKmh : _vehicle.Occupied ? _vehicle.EngineRpm : 0f;
+            float value = _reading switch { Reading.Speed => _vehicle.SpeedKmh, Reading.Fuel => _vehicle.Occupied ? _vehicle.Fuel : 0f, Reading.Heat => _vehicle.Occupied ? _vehicle.Heat : 0f, _ => _vehicle.Occupied ? _vehicle.EngineRpm : 0f };
             _shown = Mathf.Lerp(_shown, value, 1f - Mathf.Exp(-_settle * Time.deltaTime));
             float a = AngleFor(_shown, _fullScale, _sweep) * Mathf.Deg2Rad;
             _needle.localRotation = Quaternion.LookRotation(Vector3.forward, new Vector3(Mathf.Sin(a), Mathf.Cos(a), 0f));

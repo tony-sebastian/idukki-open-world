@@ -245,7 +245,7 @@ def Barber(r):
         r.put("BarberShopChair_01", .3, y, 0, -90, .92, 2600, solid=True); r.wood(1.4, 1.44, y - .5, y + .5, .98, 2.02); r.sheet((1.395, y - .46, 1.02), (1.395, y + .46, 1.02), (1.395, y + .46, 1.98), (1.395, y - .46, 1.98), SHINE); r.box(1.1, 1.44, y - .55, y + .55, .84, .875, WHITE); r.wood(1.14, 1.44, y - .53, y + .53, .55, .84); bottles(r, 0, 0, 0, 0)
         for k in range(7): z = R.uniform(.12, .22); c = R.choice(PAINTS); r.lathe(1.36, y - .48 + k * .07, .875, [(.022, 0), (.024, z * .7), (.01, z * .8), (.01, z), (0, z)], [c, c, WHITE, WHITE], 8)
         r.box(1.18, 1.3, y + .22, y + .4, .875, .905, cell("cloth", 8, 4 + int(-y * 3))); r.lathe(1.25, y + .08, .875, [(0, 0), (.05, 0), (.06, .05), (.055, .05), (.04, .012)], STEEL, 12); r.box(1.385, 1.44, y - .4, y + .4, 2.08, 2.12, plain(0, 6))
-    r.hit(1.1, 1.45, -3.0, -.6, 0, .9); r.put("painted_wooden_bench", -1.18, -1.4, 0, 90, 1, 600, solid=True); r.put("painted_wooden_bench", -1.18, -2.65, 0, 90, 1, 600, solid=True); news(r, -1.12, -1.6, .47, 70, 2); [news(r, -1.1, -2.6 - .02 * k, .47 + .004 * k, 80 + 9 * k, 5 + k) for k in range(3)]
+    r.hit(1.1, 1.45, -3.0, -.6, 0, .9); r.put("painted_wooden_bench", -1.18, -1.4, 0, 90, .72, 600, solid=True); r.put("painted_wooden_bench", -1.18, -2.65, 0, 90, .72, 600, solid=True); news(r, -1.12, -1.6, .475, 70, 2); [news(r, -1.1, -2.6 - .02 * k, .475 + .004 * k, 80 + 9 * k, 5 + k) for k in range(3)]
     r.rod((-1.3, BACK + .12, 1.9), (-.1, BACK + .12, 1.9), .01, STEEL); [r.sheet((x + .17, BACK + .125, 1.35), (x - .17, BACK + .13, 1.35), (x - .16, BACK + .12, 1.905), (x + .16, BACK + .12, 1.905), c) for x, c in ((-1.1, WHITE), (-.7, plain(10, 1)), (-.3, WHITE))]; r.put("wall_clock", .5, BACK + .05, 1.95, 180, 1, 500); calendar(r, .5, 1.45)
     [r.box(-1.44, -1.425, -.95 - k * .6, -.55 - k * .6, 1.5, 2.05, cell("papers", 4, 8 + k)) for k in range(4)]; r.wood(-1.45, -.35, -.06, -.03, .75, 1.7, look="blue"); fan(r); return dict(keeper=(-.6, -1.8), stand=(-.1, .35))
 def Stationery(r):
@@ -383,10 +383,11 @@ def Camp(r):            # a shelter in the forest: a tarpaulin on poles, and wha
 
 
 def Fan(r): r.put("ceiling_fan", 0, 0, 0, 0, .82, 900); return {}
+def Load(r): [full_sack(r, x + R.uniform(-.02, .02), R.uniform(-.03, .03), .19 * k, 90 + R.uniform(-5, 5)) for k in range(3) for x in (-.27, .27)]; full_sack(r, 0, .03, .57, 86); return {}          # what a trader gives to carry
 
 
 ROOMS = dict(Tea=Tea, Tea2=Tea2, Bakery=Bakery, Barber=Barber, Stationery=Stationery, Provision=Provision, Vegetables=Vegetables, Meals=Meals, Medicals=Medicals, Textiles=Textiles, Sacks=Sacks, Hardware=Hardware, Fish=Fish, Footwear=Footwear, Reading=Reading, Workshop=Workshop, CoolBar=CoolBar, Vessels=Vessels, Counter=Counter, Furniture=Furniture,
-             Shed=Shed, Well=Well, Lamp=Lamp, TreeSeat=TreeSeat, PettyShop=PettyShop, Camp=Camp, Fan=Fan)
+             Shed=Shed, Well=Well, Lamp=Lamp, TreeSeat=TreeSeat, PettyShop=PettyShop, Camp=Camp, Fan=Fan, Load=Load)
 if __name__ == "__main__":
     spots = {}; made = {}
     for k, (name, build) in enumerate(ROOMS.items()):

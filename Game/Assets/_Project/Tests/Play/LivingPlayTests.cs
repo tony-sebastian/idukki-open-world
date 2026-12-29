@@ -1,0 +1,96 @@
+using System.Collections;
+using System.Linq;
+using Idukki.Core;
+using Idukki.People;
+using Idukki.Player;
+using Idukki.Rendering;
+using Idukki.UI;
+using Idukki.Vehicles;
+using Idukki.World;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.TestTools;
+using UnityEngine.UIElements;
+
+namespace Idukki.Tests.Play
+{
+    /// <summary>What makes the place alive: weather, people about their day, birds on the ground, clothes to buy, the driver's seat.</summary>
+    public sealed partial class DrivingPlayTests
+    {
+        [UnityTest, Timeout(900000)] public IEnumerator RainWetsTheRoadIsHeardAndBringsOutUmbrellas()
+        {
+            Weather weather = Weather.Instance; Assert.IsNotNull(weather); yield return Seconds(0.5f); float haze = RenderSettings.fogDensity, sun = RenderSettings.sun.intensity; Assert.AreEqual(1f, Weather.Hold, 0.001f); Vector3 road = _startPosition; Vector3 on = _startRotation * Vector3.forward, eye = road - on * 9f + Vector3.up * 2.2f, at = road + on * 25f + Vector3.up * 1.2f;
+            yield return ShowMe("weather_clear", eye, at); weather.Set(Weather.Kind.Mist, true, true); yield return Seconds(0.4f); yield return ShowMe("weather_mist", eye, at); weather.Set(Weather.Kind.Rain, true, true); yield return Seconds(0.6f); yield return ShowMe("weather_rain", eye, at);
+            weather.Set(Weather.Kind.Downpour, true, true); yield return Seconds(1.5f); Assert.AreEqual(1f, weather.Wet, 0.01f); Assert.Less(Weather.Hold, 0.85f, "a wet road holds less"); Assert.Greater(RenderSettings.fogDensity, haze * 3f); Assert.Less(RenderSettings.sun.intensity, sun * 0.5f);
+            Assert.IsTrue(weather.GetComponentsInChildren<AudioSource>().Any(s => s.isPlaying && s.volume > 0.1f), "rain is heard"); yield return ShowMe("weather_downpour", eye, at);
+            yield return OnFoot(); road += on * 22f; if (Physics.Raycast(road + Vector3.up * 8f, Vector3.down, out RaycastHit tar, 20f, ~0, QueryTriggerInteraction.Ignore)) road = tar.point; _player.GetComponent<PlayerWalker>().Teleport(road + Vector3.up * 0.3f, _startRotation.eulerAngles.y); yield return Seconds(1f); Person one = Somebody("Woman_Saree", road + on * 6f, -on, voice: 0), two = Somebody("Man_Mundu", road + on * 7f + Vector3.Cross(Vector3.up, on), -on, voice: 1); yield return Seconds(2f);
+            foreach (Person p in new[] { one, two }) { var umbrella = p.GetComponent<Umbrella>(); Assert.IsNotNull(umbrella, p.name + " has an umbrella"); Assert.Greater(umbrella.Open, 0.95f); } yield return ShowMe("umbrellas", one.transform.position - on * 3.4f + Vector3.up * 1.6f, one.transform.position + Vector3.up * 1.2f);
+            weather.Set(Weather.Kind.Clear, true, true); yield return Seconds(1.2f); Assert.Less(one.GetComponent<Umbrella>().Open, 0.05f, "down again"); Assert.AreEqual(haze, RenderSettings.fogDensity, haze * 0.01f); Assert.AreEqual(sun, RenderSettings.sun.intensity, 0.01f); Object.Destroy(one.gameObject); Object.Destroy(two.gameObject);
+        }
+
+        [UnityTest, Timeout(600000)] public IEnumerator PeopleWalkTheRoadsTalkAndSitOnTheBenches()
+        {
+            yield return OnFoot(); _player.GetComponent<PlayerWalker>().Teleport(_startPosition + Vector3.up * 0.3f, _startRotation.eulerAngles.y); yield return Settled(); Passersby.Instance.On = true; for (int i = 0; i < 25 * FramesPerSecond && Passersby.Instance.Count < 5; i++) yield return Frame();
+            Person[] walking = Passersby.Instance.People.ToArray(); Assert.GreaterOrEqual(walking.Length, 5, "people on the road"); Vector3[] from = walking.Select(p => p.transform.position).ToArray(); yield return Seconds(8f); int moved = Enumerable.Range(0, walking.Length).Count(i => walking[i] && (walking[i].transform.position - from[i]).magnitude > 4f); Assert.GreaterOrEqual(moved, walking.Length - 1, "they go somewhere");
+            int women = walking.Count(p => p.name != null && p.GetComponentsInChildren<SkinnedMeshRenderer>().Any(r => r.sharedMaterials.Any(m => m && (m.name.Contains("Woman") || m.name.Contains("Girl"))))); Debug.Log($"IDUKKI_PASSERSBY {walking.Length}, {women} of them women and girls");
+            Person sits = Person.All.Where(p => p.Does is Person.Habit.Sit or Person.Habit.SitTalk).OrderBy(p => (p.transform.position - _startPosition).sqrMagnitude).FirstOrDefault(); Assert.IsNotNull(sits, "somebody sits on a bench"); sits.GetComponent<Animator>().cullingMode = AnimatorCullingMode.AlwaysAnimate; _player.GetComponent<PlayerWalker>().Teleport(sits.transform.position + sits.transform.forward * 7f + Vector3.up * 1.5f, 0f); yield return Settled(); yield return Seconds(2f);
+            Assert.IsTrue(sits.OnABench); Seat seat = Object.FindObjectsByType<Seat>(FindObjectsSortMode.None).OrderBy(s => (s.transform.position - sits.transform.position).sqrMagnitude).First(); float hips = sits.GetComponent<Animator>().GetBoneTransform(HumanBodyBones.Hips).position.y - seat.transform.position.y; Debug.Log($"IDUKKI_SEAT hips {hips:0.000} m over the seat");
+            yield return ShowMe("on_the_bench", sits.transform.position + sits.transform.TransformDirection(new Vector3(1.1f, 1.3f, 2.2f)), sits.transform.position + Vector3.up * 0.7f); yield return ShowMe("on_the_bench_side", sits.transform.position + sits.transform.TransformDirection(new Vector3(2.4f, 0.8f, 0.2f)), sits.transform.position + Vector3.up * 0.6f); Assert.That(hips, Is.InRange(0.03f, 0.20f), "he sits on it");
+            Person chats = Person.All.FirstOrDefault(p => p.Does == Person.Habit.Chat && (p.transform.position - _player.transform.position).sqrMagnitude < 700f * 700f); if (chats) { _player.GetComponent<PlayerWalker>().Teleport(chats.transform.position - chats.transform.right * 7f + Vector3.up * 0.5f, 0f); yield return Settled(); yield return Seconds(2f); yield return ShowMe("auto_drivers_talk", chats.transform.position + chats.transform.right * 3.5f + Vector3.up * 1.6f, chats.transform.position + chats.transform.forward * 0.5f + Vector3.up * 1.1f); }
+            Passersby.Instance.On = false;
+        }
+
+        [UnityTest, Timeout(600000)] public IEnumerator BirdsSettleAndTakeOffWhenHeComesNear()
+        {
+            yield return OnFoot(); var walker = _player.GetComponent<PlayerWalker>(); walker.Teleport(_startPosition + Vector3.up * 0.3f, 0f); yield return Settled(); var birds = Idukki.Nature.BirdLife.Instance; Transform down = null; for (int i = 0; i < 90 * FramesPerSecond && !down; i++) { yield return Frame(); if (birds.OnTheGround > 0) down = birds.GetComponentsInChildren<Transform>().FirstOrDefault(t => t.name == "Legs"); }
+            Assert.IsNotNull(down, "birds on the ground"); Transform bird = down.parent; yield return ShowMe("birds_settled", bird.position + new Vector3(2.2f, 0.9f, 1.4f), bird.position); int before = birds.TakenOff; Vector3 at = bird.position; walker.Teleport(at + new Vector3(4f, 1.5f, 0f), 0f); yield return Seconds(2f); Assert.Greater(birds.TakenOff, before, "they fly off"); if (bird) Assert.Greater(bird.position.y, at.y + 1f, "and up"); 
+        }
+
+        [UnityTest, Timeout(600000)] public IEnumerator HeBuysClothesAndWearsThem()
+        {
+            yield return OnFoot(); yield return Settled(); Shop shop = Shop.All.Where(s => s.Trade == "Textiles").OrderBy(s => (s.transform.position - _startPosition).sqrMagnitude).FirstOrDefault(); if (!shop) Assert.Ignore("no textile shop in the squares round the start"); var walker = _player.GetComponent<PlayerWalker>(); var life = _player.GetComponent<HomeLife>(); var clothes = _player.GetComponent<Wardrobe>(); int had = SaveGame.Current.Money;
+            walker.Teleport(shop.Stand.position + Vector3.up * 0.1f, shop.Stand.eulerAngles.y); yield return Seconds(1f); Assert.AreEqual("New clothes", life.Offer); yield return Tap(Key.E); Assert.IsTrue(DressShop.Instance.Open); Assert.IsTrue(GameState.MenuOpen); clothes.Show(2); yield return Seconds(0.3f); yield return ScreenLook(DressShop.Instance.GetComponent<UIDocument>(), "dress_shop");
+            Material tried = clothes.All[2].Cloth; Assert.IsTrue(Object.FindFirstObjectByType<PlayerBody>().GetComponentsInChildren<SkinnedMeshRenderer>().Any(r => r.sharedMaterial == tried), "seen on him"); yield return Tap(Key.Escape); Assert.IsFalse(DressShop.Instance.Open); Assert.IsFalse(GameState.MenuOpen, "and the pause menu does not open"); Assert.AreEqual(0, clothes.On, "not bought, not worn");
+            Assert.IsTrue(clothes.Wear(3)); Assert.AreEqual(had - clothes.All[3].Price, SaveGame.Current.Money); Assert.AreEqual(3, clothes.Mine()); Assert.IsTrue(clothes.Wear(0)); Assert.IsTrue(clothes.Owns(3), "his for good");
+        }
+
+        [UnityTest, Timeout(600000)] public IEnumerator FromTheDriversSeatTheMirrorsShowTheRoadBehindAndTheGaugesRead()
+        {
+            var follow = Camera.main.GetComponent<Idukki.Cameras.FollowCamera>(); follow.SetView(Idukki.Cameras.FollowCamera.View.Driver); yield return Seconds(1.5f); Mirror[] mirrors = _vehicle.GetComponentsInChildren<Mirror>(); Assert.AreEqual(3, mirrors.Length); Assert.IsTrue(mirrors.All(m => m.Shows), "they show what is behind");
+            Dial[] dials = _vehicle.GetComponentsInChildren<Dial>(); Assert.IsTrue(dials.Any(d => d.Shows == Dial.Reading.Fuel) && dials.Any(d => d.Shows == Dial.Reading.Heat)); Vector3 eye = _vehicle.transform.TransformPoint(_vehicle.GetComponent<VehicleCabin>().DriverEye); yield return ShowMe("drivers_seat", eye, eye + _vehicle.transform.TransformDirection(new Vector3(0f, -0.28f, 1f)) * 3f);
+            float fuel = _vehicle.Fuel; Hold(Key.W); yield return Seconds(6f); Hold(); Assert.Less(_vehicle.Fuel, fuel); Assert.Greater(_vehicle.Heat, 0.02f); Assert.Greater(_vehicle.Fuel, fuel - 0.01f, "a tank lasts");
+            follow.SetView(Idukki.Cameras.FollowCamera.View.Chase); yield return Seconds(0.3f); Assert.IsFalse(mirrors.Any(m => m.Shows), "nobody looks into them: they cost nothing"); Hold(Key.Space); yield return Seconds(3f); Hold(); yield return ShowMe("hands_on_the_wheel", _vehicle.transform.TransformPoint(new Vector3(1.5f, 1.15f, 1.1f)), _vehicle.transform.TransformPoint(new Vector3(0.36f, 0.6f, 0.15f)));
+        }
+
+        [UnityTest, Timeout(600000)] public IEnumerator HeClimbsInAndOutAndSeesHisOwnBody()
+        {
+            Assert.IsTrue(_player.GetOut()); yield return Frame(); var body = Object.FindFirstObjectByType<PlayerBody>(); Assert.IsTrue(body.Climbing, "he takes a moment to get out"); yield return Seconds(0.25f); yield return ShowMe("getting_out", _vehicle.transform.TransformPoint(new Vector3(4.2f, 1.6f, 1.4f)), _vehicle.transform.TransformPoint(new Vector3(0.8f, 0.8f, -0.2f))); yield return Seconds(1f); Assert.IsFalse(body.Climbing); Vector3 off = body.transform.position - _player.transform.position; off.y = 0f; Assert.Less(off.magnitude, 0.05f);
+            var view = Camera.main.GetComponent<Idukki.Cameras.OnFootCamera>(); view.ThirdPerson = false; yield return Seconds(0.6f); Assert.IsTrue(body.SeenFromInside); Vector3 eye = Camera.main.transform.position; yield return ShowMe("own_body", eye, eye + _player.transform.forward * 0.55f + Vector3.down * 1f); yield return ShowMe("own_view_ahead", eye, eye + _player.transform.forward); view.ThirdPerson = true; yield return Seconds(0.3f); Assert.IsTrue(_player.GetIn()); yield return Seconds(1.2f); Assert.IsFalse(body.Climbing); Assert.Greater(body.Holding, 0.9f, "hands on the wheel");
+        }
+
+        [UnityTest, Timeout(600000)] public IEnumerator TheScreenShowsTheVehiclesDamageAndMalayalamLetters()
+        {
+            var hud = Object.FindFirstObjectByType<Hud>(); yield return Seconds(0.3f); VisualElement engine = hud.Root.Q("engine"); Assert.AreEqual(DisplayStyle.None, engine.resolvedStyle.display, "whole: nothing to show"); var damage = _vehicle.GetComponent<VehicleDamage>(); damage.Hit(_vehicle.transform.TransformPoint(new Vector3(0f, 0.3f, 1.6f)), -_vehicle.transform.forward, 12f); yield return Seconds(0.3f); Assert.AreEqual(DisplayStyle.Flex, engine.resolvedStyle.display); Debug.Log($"IDUKKI_ENGINE_HUD {hud.Root.Q<Label>("engine-text").text} at {damage.Health:0}");
+            _player.GetComponent<Talk>().Say("Sookshichu ponam, valavu kooduthala.", "Go carefully, there are many bends."); yield return Seconds(0.3f); StringAssert.Contains("സൂക്ഷിച്ച്", hud.Root.Q<Label>("said").text); yield return ScreenLook(hud.GetComponent<UIDocument>(), "hud_malayalam"); damage.Repair();
+        }
+    
+        [UnityTest, Timeout(900000)] public IEnumerator ABusDrivesTheRoadStopsAtTheShelterAndCanBeDriven()
+        {
+            GameObject kind = Resources.FindObjectsOfTypeAll<TrafficDriver>().First(t => t.name.Contains("Bus_Red") && !t.gameObject.scene.IsValid()).gameObject; RoadGraph road = RoadGraph.Instance; yield return OnFoot();
+            // The nearest village with a shelter: not every one has one.
+            BusStop stop = null; var go = Object.FindFirstObjectByType<Idukki.DevTools.CheckTeleport>(); foreach (var village in Object.FindFirstObjectByType<MapNames>().Entries.Where(e => e.What is MapNames.Kind.Place or MapNames.Kind.Important).Select(e => new Vector3(e.At.x, _startPosition.y, e.At.y)).Where(WorldStreamer.Instance.Exists).OrderBy(p => (p - _startPosition).sqrMagnitude).Take(24))
+            {
+                stop = BusStop.All.OrderBy(b => (b.transform.position - _player.transform.position).sqrMagnitude).FirstOrDefault(); if (stop) break; go.Go(village); yield return null; for (int i = 0; i < 4000 && go.Going; i++) yield return null; yield return Settled();
+            }
+            Assert.IsNotNull(stop, "a shelter in one of the nearest villages"); _player.GetComponent<PlayerWalker>().Teleport(stop.transform.position + stop.transform.forward * 9f + Vector3.up * 1.5f, 0f); yield return Settled();
+            // It comes along the road that passes the shelter, from seventy metres before it.
+            var near = new System.Collections.Generic.List<int>(); var next = new System.Collections.Generic.List<int>(); road.Around(stop.transform.position, 14f, near); near = near.Where(i => road.HalfWidth(i) >= 2.2f).ToList(); Assert.IsNotEmpty(near, "a road beside the shelter"); int at = near.OrderBy(i => (road.Point(i) - stop.transform.position).sqrMagnitude).First(), towards = at, dir = 1; int k = at; while (k > 0 && road.SameRoad(k, k - 1) && (road.Point(k) - road.Point(at)).magnitude < 60f) k--; if ((road.Point(k) - road.Point(at)).magnitude < 25f) { k = at; dir = -1; while (k + 1 < road.Count && road.SameRoad(k, k + 1) && (road.Point(k) - road.Point(at)).magnitude < 60f) k++; } towards = k + dir;
+            var bus = Object.Instantiate(kind, new Vector3(0f, -500f, 0f), Quaternion.identity).GetComponent<TrafficDriver>(); yield return null; bus.SetOff(k, towards, 5); var vehicle = bus.GetComponent<VehicleController>(); float fastest = 0f, tilt = 1f; bool stood = false; Vector3 from = road.Point(k); yield return Seconds(1.5f);
+            for (int i = 0; i < 70 * FramesPerSecond && !stood; i++) { yield return Frame(); fastest = Mathf.Max(fastest, vehicle.SpeedKmh); tilt = Mathf.Min(tilt, vehicle.transform.up.y); stood |= bus.AtStop; if (i == 60) { Transform b = vehicle.transform; yield return ShowMe("bus_on_the_road", b.TransformPoint(new Vector3(-6.5f, 1.4f, 8.5f)), b.TransformPoint(new Vector3(0f, 0.6f, 0.4f))); yield return ShowMe("bus_inside", b.TransformPoint(new Vector3(0.05f, 1.35f, 2.4f)), b.TransformPoint(new Vector3(0f, 0.7f, -3f))); } }
+            Debug.Log($"IDUKKI_BUS fastest {fastest:0} km/h, least upright {tilt:0.00}, stopped {stood}, went {(vehicle.transform.position - from).magnitude:0} m"); Assert.Greater(fastest, 8f, "it drives"); Assert.Greater(tilt, 0.8f, "and stays on its wheels"); Assert.IsTrue(stood, "it stops at the shelter"); yield return ShowMe("bus_at_the_stop", vehicle.transform.TransformPoint(new Vector3(-7f, 2f, 7f)), vehicle.transform.TransformPoint(new Vector3(0f, 0.6f, 0f)));
+            // The player takes it.
+            Assert.IsTrue(_player.GetInto(vehicle)); yield return Seconds(1f); float was = vehicle.SpeedKmh; Hold(Key.W); yield return Seconds(5f); Hold(); Assert.Greater(vehicle.SpeedKmh, was + 4f, "he drives it"); yield return ShowMe("bus_driver", vehicle.transform.TransformPoint(new Vector3(2.6f, 1.5f, 4.4f)), vehicle.transform.TransformPoint(new Vector3(0.7f, 1.05f, 2.8f))); _player.GetInto(_jeep); yield return Seconds(0.3f); Object.Destroy(bus.gameObject);
+        }
+}
+}

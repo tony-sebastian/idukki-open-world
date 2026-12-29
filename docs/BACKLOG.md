@@ -75,8 +75,8 @@ What the owner has asked for and is not built yet, in the order it will be done.
 
 N1. [x] Standing still, he does not turn with the camera: the view goes all the way round him and shows his face.
 N2. [x] Speed: the owner is content with Extra Low on his laptop and will test other levels himself; not a task now. (Fixed on the way: the chosen level reached only the squares loaded at the time.)
-N3. [x] Town junctions that differ from place to place: 32 trades in 20 rooms, five kinds of landmark, shopkeepers, things to buy (item 9). Still open: real shop fronts from the owner's photos; people sitting on the benches; fans that turn.
-N4. [ ] People who fight back, and police.
+N3. [x] Town junctions that differ from place to place: 32 trades in 20 rooms, five kinds of landmark, shopkeepers, things to buy (item 9). Still open: real shop fronts from the owner's photos.
+N4. [x] People who fight back, and police (`docs/COMBAT.md`, `docs/WORLD_LIFE.md`).
 N5. [x] Trees as other games make them (sprays and fronds as pictures on bent cards, crown lighting, far pictures from the side and from above), and only trees that grow in Idukki, each where it grows.
 N6. [x] A marijuana plantation hidden in the forest. Scenery; not shown to the player on the map.
 N7. [x] Important places highlighted on the map.

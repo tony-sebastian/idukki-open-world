@@ -26,6 +26,8 @@ namespace Idukki.UI
         public VisualElement Root { get; private set; }
         public Texture2D Map => _map;
 
+        VehicleController _damageOf; VehicleDamage _damage; VisualElement _engine, _engineFill; Label _engineText;
+        VisualElement _police; int _policeShown;
         VisualElement _hud, _rotor, _zoom, _image, _arrow, _healthBar, _healthFill, _revs, _revsFill, _hurt, _down, _dash; Label _north, _place, _speed, _gear, _prompt, _said, _means; VisualElement _subtitle; People.Talk _talk; int _offered; string _saidShown = ""; bool _promptShown;
         readonly System.Collections.Generic.List<VisualElement> _pieces = new System.Collections.Generic.List<VisualElement>(); int _tilesShown = -1; RouteLine _way; VisualElement _goal; int _wayShown = -1; PlayerWalker _walker; VisualElement _breath, _breathFill; HomeLife _home; FareWork _work; string _homeOffer; Label _notice; VisualElement _sleep; WorldPlace[] _places; Texture2D _vignette; float _metres = NearMetres, _flash, _nextPlace; int _shownSpeed = -1, _shownGear = int.MinValue; string _nearest = "";
 
@@ -90,7 +92,7 @@ namespace Idukki.UI
             }
             // What somebody has just said: their words, and what they mean.
             string said = _talk && _talk.Speaking ? _talk.Said : "";
-            if (said != _saidShown) { _saidShown = said; _subtitle.style.display = said.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None; _said.text = said; _means.text = _talk ? _talk.Means : ""; }
+            if (said != _saidShown) { _saidShown = said; _subtitle.style.display = said.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None; string script = GameSettings.MalayalamLetters ? Malayalam.Of(said) : null; _said.EnableInClassList("hud__said--malayalam", script != null); _said.text = script ?? said; _means.text = _talk ? _talk.Means : ""; }
 
             // Each square that is loaded lays its own, finer piece of map over the sheet.
             if (_tilesShown != WorldTile.Version)
@@ -126,6 +128,10 @@ namespace Idukki.UI
                 _down.style.display = _health.IsDown ? DisplayStyle.Flex : DisplayStyle.None;
             }
 
+            // The police: how badly they want him, and how near they are to giving up.
+            var law = Law.Instance; int level = law ? law.Level : 0; _police ??= Root.Q("police"); if (level != _policeShown) { _policeShown = level; _police.style.display = level > 0 ? DisplayStyle.Flex : DisplayStyle.None; for (int i = 0; i < 3; i++) _police.Q("lamp-" + i).EnableInClassList("lamp--on", i < level); }
+            if (level > 0) { _police.Q<Label>("police-text").text = law.InSight ? "Police: they see you" : "Police: looking for you"; _police.Q("police-fill").style.width = Length.Percent((1f - law.Forgotten) * 100f); _police.EnableInClassList("police--seen", law.InSight && Time.unscaledTime % 0.8f < 0.4f); }
+
             // Vehicle
             _dash.style.display = _vehicle ? DisplayStyle.Flex : DisplayStyle.None;
             if (_vehicle)
@@ -133,6 +139,14 @@ namespace Idukki.UI
                 int speed = Mathf.RoundToInt(kmh); if (speed != _shownSpeed) { _shownSpeed = speed; _speed.text = speed.ToString(); }
                 if (_vehicle.Gear != _shownGear) { _shownGear = _vehicle.Gear; _gear.text = _shownGear < 0 ? "R" : _shownGear.ToString(); }
                 float revs = Mathf.InverseLerp(0f, _vehicle.Spec.GovernedRpm, _vehicle.EngineRpm); _revsFill.style.width = Length.Percent(revs * 100f);
+                // What crashes have done to it: shown once there is something to show.
+                if (_damageOf != _vehicle) { _damageOf = _vehicle; _damage = _vehicle.GetComponent<VehicleDamage>(); _engine ??= Root.Q("engine"); _engineFill ??= Root.Q("engine-fill"); _engineText ??= Root.Q<Label>("engine-text"); }
+                float whole = _damage && GameSettings.VehicleDamage ? _damage.Health : VehicleDamage.Full; bool hurt = whole < VehicleDamage.Full - 0.5f; _engine.style.display = hurt ? DisplayStyle.Flex : DisplayStyle.None;
+                if (hurt)
+                {
+                    bool burns = _damage.OnFire || _damage.Wrecked, fails = whole < VehicleDamage.Fails; _engineFill.style.width = Length.Percent(whole); _engine.EnableInClassList("engine--bad", fails || burns); _engine.EnableInClassList("engine--worn", !fails && whole < VehicleDamage.Smokes);
+                    string state = _damage.Wrecked ? "Wrecked" : burns ? "On fire: get out" : fails ? "Engine failing" : whole < VehicleDamage.Smokes ? "Engine smoking" : "Damaged"; if (_engineText.text != state) _engineText.text = state;
+                }
                 _revs.EnableInClassList("revs--high", _vehicle.EngineRpm > _vehicle.Spec.ShiftUpRpm + 300f);
             }
 

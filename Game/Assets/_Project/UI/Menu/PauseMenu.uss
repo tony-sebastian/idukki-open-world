@@ -97,6 +97,9 @@
 .key-row__label { flex-grow: 1; font-size: var(--size-body); }
 .menu .key { border-radius: 6px; width: 200px; height: 36px; margin-left: 10px; padding: 0 8px; border-left-width: 0; border-width: 1px; border-color: var(--panel-line); font-size: var(--size-body); -unity-text-align: middle-center; }
 .menu .key:focus { border-color: var(--accent); }
+.menu .key--pad:disabled { opacity: 0.6; }
+.menu .step { width: 110px; height: 36px; margin: 0; -unity-text-align: middle-center; }
+.step__value { width: 300px; -unity-text-align: middle-center; font-size: var(--size-body); }
 .menu .key--empty { color: var(--text-off); }
 .menu .key--listening { background-color: var(--accent); color: var(--accent-ink); }
 

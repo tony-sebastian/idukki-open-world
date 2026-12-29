@@ -1,0 +1,42 @@
+{
+ "parts": [
+  {
+   "part": "Body",
+   "textures": [
+    "T_Woman_Stout_Body.png"
+   ]
+  },
+  {
+   "part": "Eyes",
+   "textures": [
+    "T_Woman_Stout_Eyes.png"
+   ]
+  },
+  {
+   "part": "Eyebrows",
+   "textures": [
+    "T_Woman_Stout_Eyebrows.png"
+   ]
+  },
+  {
+   "part": "Hair",
+   "textures": [
+    "T_Woman_Stout_Hair.png"
+   ]
+  },
+  {
+   "part": "Clothes",
+   "textures": [
+    "T_Woman_Stout_Clothes.png",
+    "T_Woman_Stout_Clothes1.png"
+   ]
+  },
+  {
+   "part": "Shoes",
+   "textures": [
+    "T_Woman_Stout_Shoes.png",
+    "T_Woman_Stout_Shoes1.png"
+   ]
+  }
+ ]
+}

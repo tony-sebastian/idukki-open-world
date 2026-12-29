@@ -155,13 +155,14 @@ namespace Idukki.Tests
             GameObject root = GameObject.Find("People"); Assert.IsNotNull(root, "people"); var people = root.GetComponentsInChildren<Idukki.People.Person>(true); Physics.SyncTransforms();
             Assert.GreaterOrEqual(people.Length, 4, "drivers, walkers and shopkeepers");
             Assert.GreaterOrEqual(people.Select(p => p.GetComponentsInChildren<SkinnedMeshRenderer>().First(r => r.name.StartsWith("Clothes")).sharedMaterial).Distinct().Count(), 3, "they are not all dressed alike");
-            foreach (Idukki.People.Person.Role role in System.Enum.GetValues(typeof(Idukki.People.Person.Role))) Assert.IsTrue(people.Any(p => p.Is == role), "somebody is a " + role);
+            foreach (Idukki.People.Person.Role role in System.Enum.GetValues(typeof(Idukki.People.Person.Role))) if (role != Idukki.People.Person.Role.Police) Assert.IsTrue(people.Any(p => p.Is == role), "somebody is a " + role);          // the police come only when they are called
             Assert.IsTrue(people.Any(p => p.Walks), "somebody is walking");
             foreach (var person in people)
             {
                 Vector3 at = person.transform.position; Collider own = person.GetComponent<Collider>(); Assert.IsNotNull(own, person.name + ": solid");
                 RaycastHit[] under = Physics.RaycastAll(at + Vector3.up * 1.6f, Vector3.down, 6f).Where(h => h.collider != own && !h.collider.attachedRigidbody).ToArray();
                 Assert.IsNotEmpty(under, $"{person.name} at {at} has no ground under him"); Assert.Less(Mathf.Abs(under.Max(h => h.point.y) - at.y), 0.9f, $"{person.name} at {at} is far above or below the ground");
+                if (person.Does is Idukki.People.Person.Habit.Sit or Idukki.People.Person.Habit.SitTalk) continue;          // he touches the bench he sits on
                 Collider[] touching = Physics.OverlapCapsule(at + Vector3.up * 0.6f, at + Vector3.up * 1.5f, 0.2f).Where(c => c != own && !(c is TerrainCollider)).ToArray();
                 Assert.IsEmpty(touching, $"{person.name} at {at} is standing inside {(touching.Length > 0 ? touching[0].name : "")}");
                 Assert.That(Idukki.People.Lines.For(person.Is).Length, Is.GreaterThanOrEqualTo(3), person.name + " has things to say");

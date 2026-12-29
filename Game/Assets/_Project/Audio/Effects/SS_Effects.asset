@@ -189,6 +189,14 @@ MonoBehaviour:
     - {fileID: 8300000, guid: efeae7e2298946630b2bff3e203a9134, type: 3}
     - {fileID: 8300000, guid: 1ccfbc89247497a8f880b049f78a48a1, type: 3}
     - {fileID: 8300000, guid: a127e6dd2ad7d6d90b758e1522ac01e6, type: 3}
+  - Name: Thunder
+    Clips:
+    - {fileID: 8300000, guid: 614d6548967cdefb5910fc279081a6d1, type: 3}
+    - {fileID: 8300000, guid: 6d98eaf25c5d9aefca0a064f9f44789b, type: 3}
+    - {fileID: 8300000, guid: 62a8c32e95c6b8254a7cb13a2fff8302, type: 3}
+    - {fileID: 8300000, guid: 96c23562e5563bf2ba3aae25b610ac5b, type: 3}
+    - {fileID: 8300000, guid: fd3454a0c5e486eb1855899b0cadcbc5, type: 3}
+    - {fileID: 8300000, guid: 33137cc795a81208181fc6bf6be5cb14, type: 3}
   - Name: Whoosh
     Clips:
     - {fileID: 8300000, guid: d4360915fa4c9cac585c96eb3cac7528, type: 3}

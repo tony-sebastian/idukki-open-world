@@ -14,13 +14,16 @@ namespace Idukki.World
         }
 
         /// <summary>Fills <paramref name="into"/> with the points of the way, from here to there. False if the two are not joined by road.</summary>
-        public static bool Find(RoadGraph road, Vector3 from, Vector3 to, List<Vector3> into)
+        public static bool Find(RoadGraph road, Vector3 from, Vector3 to, List<Vector3> into) { into.Clear(); var way = new List<int>(); if (!Find(road, from, to, way)) return false; foreach (int i in way) into.Add(road.Point(i)); return true; }
+
+        /// <summary>The same as numbers of points of the graph, for somebody who drives it.</summary>
+        public static bool Find(RoadGraph road, Vector3 from, Vector3 to, List<int> into)
         {
             into.Clear(); int start = Nearest(road, from), end = Nearest(road, to); if (start < 0 || end < 0) return false;
             var cost = new Dictionary<int, float> { [start] = 0f }; var came = new Dictionary<int, int>(); var done = new HashSet<int>(); var open = new Heap(); var next = new List<int>(); Vector3 goal = road.Point(end); open.Push(start, 0f);
             while (open.Count > 0)
             {
-                int at = open.Pop(); if (at == end) { for (int i = end; ; i = came[i]) { into.Add(road.Point(i)); if (i == start) break; } into.Reverse(); return true; }
+                int at = open.Pop(); if (at == end) { for (int i = end; ; i = came[i]) { into.Add(i); if (i == start) break; } into.Reverse(); return true; }
                 if (!done.Add(at)) continue; road.Next(at, next);
                 foreach (int n in next)
                 {

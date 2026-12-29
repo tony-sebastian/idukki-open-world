@@ -31,6 +31,7 @@ namespace Idukki.UI
         readonly Dictionary<Page, (Button tab, VisualElement page)> _tabs = new Dictionary<Page, (Button, VisualElement)>();
         readonly List<(Button button, int choice)> _quality = new List<(Button, int)>();
         readonly List<(GameControls.Entry entry, bool alternate, Button button)> _keys = new List<(GameControls.Entry, bool, Button)>();
+        readonly List<(GameControls.Entry entry, Button button)> _pads = new List<(GameControls.Entry, Button)>();
         InputActionRebindingExtensions.RebindingOperation _listening; int _listenEndedFrame = -1; float _nextStatus; Page _settingsTab = Page.Graphics;
 
         void OnEnable()
@@ -47,9 +48,11 @@ namespace Idukki.UI
             // Graphics
             _quality.Clear(); _quality.Add((Root.Q<Button>("q-auto"), -1)); for (int i = 0; i < 5; i++) _quality.Add((Root.Q<Button>("q-" + i), i));
             foreach ((Button button, int choice) in _quality) { int c = choice; button.clicked += () => { Clicked?.Invoke(); if (QualityLevels.Instance) QualityLevels.Instance.Choose(c); RefreshGraphics(); }; }
-            Switch("fullscreen", !DisplayMode.Windowed, on => DisplayMode.SetWindowed(!on));
+            Switch("fullscreen", !DisplayMode.Windowed, on => { DisplayMode.SetWindowed(!on); ShowSize(); });
+            Click("size-less", () => { DisplayMode.Step(-1); ShowSize(); }); Click("size-more", () => { DisplayMode.Step(1); ShowSize(); }); ShowSize();
             Switch("show-fps", GameSettings.ShowFps, on => GameSettings.ShowFps = on);
 
+            Switch("malayalam", GameSettings.MalayalamLetters, on => GameSettings.MalayalamLetters = on);
             Switch("gore", GameSettings.Gore, on => GameSettings.Gore = on);
             Switch("vehicle-damage", GameSettings.VehicleDamage, on => GameSettings.VehicleDamage = on);
 
@@ -68,6 +71,8 @@ namespace Idukki.UI
         }
 
         void OnDisable() { StopListening(); if (Current != Page.Closed) { Current = Page.Closed; ApplyPause(false); } }
+
+        void ShowSize() { Root.Q<Label>("size").text = DisplayMode.Name; Root.Q<Button>("size-less").SetEnabled(DisplayMode.CanStep(-1)); Root.Q<Button>("size-more").SetEnabled(DisplayMode.CanStep(1)); }
 
         static string Whole(float v) => Mathf.RoundToInt(v).ToString();
 
@@ -91,7 +96,7 @@ namespace Idukki.UI
 
         void BuildKeyList()
         {
-            ScrollView list = Root.Q<ScrollView>("keys"); list.Clear(); _keys.Clear(); ControlContext? group = null;
+            ScrollView list = Root.Q<ScrollView>("keys"); list.Clear(); _keys.Clear(); _pads.Clear(); ControlContext? group = null;
             foreach (GameControls.Entry entry in _controls.Rebindable)
             {
                 if (group != entry.Context)
@@ -107,6 +112,7 @@ namespace Idukki.UI
                     var key = new Button(); key.AddToClassList("btn"); key.AddToClassList("key"); key.clicked += () => Listen(e, alternate, key);
                     row.Add(key); _keys.Add((entry, alternate, key));
                 }
+                var pad = new Button(); pad.AddToClassList("btn"); pad.AddToClassList("key"); pad.AddToClassList("key--pad"); GameControls.Entry mine = entry; pad.clicked += () => ListenPad(mine, pad); row.Add(pad); _pads.Add((entry, pad));
                 list.Add(row);
             }
             RefreshKeys();
@@ -126,6 +132,7 @@ namespace Idukki.UI
                 button.text = GameControls.KeyName(entry, alternate); button.RemoveFromClassList("key--listening");
                 button.EnableInClassList("key--empty", GameControls.Path(entry, alternate).Length == 0);
             }
+            foreach ((GameControls.Entry entry, Button button) in _pads) { bool fixedOne = entry.Pad < 0; button.text = fixedOne ? "Stick or trigger" : GameControls.PadName(entry); button.SetEnabled(!fixedOne); button.RemoveFromClassList("key--listening"); }
         }
 
         void Listen(GameControls.Entry entry, bool alternate, Button button)
@@ -135,6 +142,12 @@ namespace Idukki.UI
             _listening = _controls.ListenForKey(entry, alternate, () => { _listening = null; _listenEndedFrame = Time.frameCount; RefreshKeys(); });
         }
 
+        void ListenPad(GameControls.Entry entry, Button button)
+        {
+            if (_listening != null || entry.Pad < 0) return; Clicked?.Invoke(); if (Gamepad.current == null) { button.text = "No gamepad"; return; } button.text = "Press a button"; button.AddToClassList("key--listening");
+            _listening = _controls.ListenForPad(entry, () => { _listening = null; _listenEndedFrame = Time.frameCount; RefreshKeys(); });
+        }
+
         void StopListening() { if (_listening != null) { var op = _listening; _listening = null; op.Cancel(); } }
 
         void Update()
@@ -142,6 +155,7 @@ namespace Idukki.UI
             if (Root == null) return;
             if (_corner != null && Current == Page.Closed) _corner.style.display = WorldMap.Instance && WorldMap.Instance.Open ? DisplayStyle.None : DisplayStyle.Flex;
             if (WorldMap.Instance && (WorldMap.Instance.Open || Time.frameCount == WorldMap.ClosedOnFrame)) return;        // the map has the Esc key while it is open
+            if (DressShop.Instance && (DressShop.Instance.Open || Time.frameCount == DressShop.ClosedOnFrame)) return;
             // Esc while a key is being chosen cancels that, and must not also close the page.
             if (_listening == null && Time.frameCount != _listenEndedFrame && _controls.Pause.WasPressedThisFrame()) Back();
             if (Time.unscaledTime < _nextStatus) return;
@@ -195,7 +209,7 @@ namespace Idukki.UI
             switch (Current)
             {
                 case Page.Pause: _place.text = InTheDistrict(NearestPlace()); Root.Q<Button>("resume").Focus(); break;
-                case Page.Graphics: Root.Q<Toggle>("fullscreen").SetValueWithoutNotify(!DisplayMode.Windowed); RefreshGraphics(); break;
+                case Page.Graphics: ShowSize(); Root.Q<Toggle>("fullscreen").SetValueWithoutNotify(!DisplayMode.Windowed); RefreshGraphics(); break;
                 case Page.Controls: RefreshKeys(); break;
                 case Page.ConfirmQuit: Root.Q<Button>("quit-no").Focus(); break;
             }

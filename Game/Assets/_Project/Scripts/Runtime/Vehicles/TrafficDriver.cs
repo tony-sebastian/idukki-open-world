@@ -20,12 +20,55 @@ namespace Idukki.Vehicles
         VehicleController _vehicle; VehicleInput _input; Rigidbody _body; readonly List<int> _way = new List<int>(); readonly List<int> _scratch = new List<int>(); readonly RaycastHit[] _seen = new RaycastHit[12];
         System.Random _chance = new System.Random(1); float _look, _clear = 99f, _blockedFor, _stuckFor; bool _bySomebody; Vector3 _toEnd; int _from; float _passing, _over, _backing;
 
+        [SerializeField] bool _bus; BusStop _served; float _waits, _stops; const float StopsFor = 8f;
+        /// <summary>A bus: keeps to roads wide enough for it and stops at the shelters.</summary>
+        public void MakeBus() => _bus = true;
+        public float NeedsHalfWidth => _bus ? 2.7f : 2.2f;
+        /// <summary>Standing at a bus stop.</summary>
+        public bool AtStop => _waits > 0f;
+
+        // How far to the next shelter that lies ahead beside the road, if there is one; it stands there a while, once.
+        float ToStop(float dt)
+        {
+            if (!_bus) return 999f; if (_waits > 0f) { _waits -= dt; return 0f; } float best = 999f; foreach (BusStop stop in BusStop.All)
+            {
+                Vector3 to = stop.transform.position - transform.position; if (stop == _served) { if (to.sqrMagnitude > 90f * 90f) _served = null; continue; } if (Mathf.Abs(to.y) > 6f) continue; to.y = 0f; float ahead = Vector3.Dot(to, transform.forward), side = Mathf.Abs(Vector3.Dot(to, transform.right)); if (side > 13f || ahead < -4f || ahead > 60f) continue;
+                if (ahead < 1.5f && _vehicle.SpeedKmh < 4f) { _served = stop; _waits = StopsFor; return 0f; } if (ahead < -1f) { _served = stop; continue; } best = Mathf.Min(best, Mathf.Max(0.2f, ahead));
+            }
+            return best;
+        }
+
         public bool Driving => _driver && _driver.activeSelf;
         /// <summary>Seconds it has been trying to go and not moving.</summary>
         public float StuckFor => _stuckFor;
         /// <summary>How far to the left of the middle of the road it is, in metres, and how far off its line. For tests.</summary>
         public float OffLine { get; private set; }
         public bool Lost => _way.Count < 4;
+        /// <summary>What he is about, in a line. For tests.</summary>
+        public string State => $"at {transform.position:0}, {_vehicle.SpeedKmh:0} km/h, {_way.Count} points ahead, off his line by {OffLine:0.0} m, clear for {_clear:0.0} m, blocked {_blockedFor:0.0} s, stuck {_stuckFor:0.0} s, backing {_backing:0.0}, passing {_passing:0.0}, heading {transform.eulerAngles.y:0}, spot {_spot:0} at {_turned:0} degrees";
+        Vector3 _spot; float _turned;
+
+        /// <summary>Whom he is after, if anybody: he then takes the shortest way there, and faster than others drive.</summary>
+        public Vector3? Hunting { get; set; }
+        const float HuntKmh = 58f, RouteEvery = 2.5f; float _route;
+
+        /// <summary>Stops where he is, and nobody sits in it any more.</summary>
+        public void Park() { _driver.SetActive(false); _input.Drive(0f, 0f, true, false); _parked = true; }
+        bool _parked;
+
+        // The shortest way to him from the point just ahead. Where the road already lies behind the jeep it goes round, as a driver would.
+        void Follow(Vector3 to)
+        {
+            if ((_route -= Time.fixedDeltaTime) > 0f || _way.Count < 2) return; _route = RouteEvery; RoadGraph road = RoadGraph.Instance; var way = new List<int>(); bool astray = (road.Point(_way[0]) - transform.position).sqrMagnitude > 12f * 12f; int ahead = astray ? 0 : Mathf.Min(2, _way.Count - 1); if (!Route.Find(road, astray ? transform.position + transform.forward * 5f : road.Point(_way[ahead]), to, way) || way.Count < 2) return;          // off the road he makes for the nearest one
+            Vector3 on = road.Point(way[1]) - road.Point(way[0]), nose = transform.forward; on.y = nose.y = 0f; if (!astray && Vector3.Angle(on, nose) > 110f && _vehicle.SpeedKmh > 8f) return; _way.RemoveRange(ahead, _way.Count - ahead); foreach (int i in way)
+            {
+                // Two roads meet in points that lie on one another; between those there is no direction to steer by.
+                if (_way.Count > 0) { Vector3 step = road.Point(i) - road.Point(_way[^1]); step.y = 0f; if (step.sqrMagnitude < 0.6f) { _way[^1] = i; continue; } }
+                _way.Add(i);
+            }
+            if (_way.Count < 2) { _way.Clear(); _way.AddRange(way); }
+            if (_way.Count > 140) _way.RemoveRange(140, _way.Count - 140); _toEnd = road.Point(_way[^1]) - road.Point(_way[^2]); _from = _way[^2];
+        }
 
         public void Configure(GameObject driver, GameObject onFoot, float cruiseKmh, float halfLength, float halfWidth) { _driver = driver; _onFoot = onFoot; _cruiseKmh = cruiseKmh; _halfLength = halfLength; _halfWidth = halfWidth; }
 
@@ -67,37 +110,46 @@ namespace Idukki.Vehicles
         Vector3 Lane(int i)
         {
             RoadGraph road = RoadGraph.Instance; int a = Mathf.Max(0, i - 2), b = Mathf.Min(_way.Count - 1, i + 2); Vector3 along = road.Point(_way[b]) - road.Point(_way[a]); along.y = 0f; along.Normalize();
-            float half = road.HalfWidth(_way[i]); return road.Point(_way[i]) + new Vector3(-along.z, 0f, along.x) * (Mathf.Min(half * 0.5f, half - _halfWidth - 0.25f) * (1f - 2f * _over));
+            float half = road.HalfWidth(_way[i]), side = 1f - 2f * _over;
+            // Into a sharp left turn he swings out to the far side first: no vehicle turns as short as the inner lane does.
+            Vector3 mid = road.Point(_way[i]), into = mid - road.Point(_way[Mathf.Max(0, i - 6)]), after = road.Point(_way[Mathf.Min(_way.Count - 1, i + 6)]) - mid; into.y = after.y = 0f; if (into.sqrMagnitude > 1f && after.sqrMagnitude > 1f) side = Mathf.Lerp(side, -1f, Mathf.InverseLerp(35f, 80f, -Vector3.SignedAngle(into, after, Vector3.up)));
+            return mid + new Vector3(-along.z, 0f, along.x) * (Mathf.Min(half * 0.5f, half - _halfWidth - 0.25f) * side);
         }
 
         void FixedUpdate()
         {
-            if (!_input.Autopilot || _way.Count < 2) return;
+            if (_parked) { _input.Drive(0f, 0f, true, false); return; } if (!_input.Autopilot || _way.Count < 2) return; if (Hunting is { } him) Follow(him);
             float dt = Time.fixedDeltaTime, speed = Vector3.Dot(_body.linearVelocity, transform.forward); Vector3 me = transform.position, nose = transform.forward; nose.y = 0f; nose.Normalize();
             while (_way.Count > 2) { Vector3 on = Lane(1) - me; on.y = 0f; Vector3 along = Lane(1) - Lane(0); along.y = 0f; if (on.sqrMagnitude > 0.3f && Vector3.Dot(on, along) > 0f && on.sqrMagnitude < 900f) break; _way.RemoveAt(0); }
-            LookAhead();
+            // In a sharp turn he may already be nearer to where the road goes on than to the corner he has swung round.
+            { int nearest = 0; float least = float.MaxValue; for (int k = 0; k < Mathf.Min(9, _way.Count - 2); k++) { Vector3 d = RoadGraph.Instance.Point(_way[k]) - me; d.y = 0f; if (d.sqrMagnitude < least) { least = d.sqrMagnitude; nearest = k; } } if (nearest > 1) _way.RemoveRange(0, nearest); }
+            if (Hunting == null || _way.Count < 6) LookAhead();
 
             // Steer for a spot on the lane, further off the faster he goes.
             float reach = Mathf.Clamp(3.5f + speed * 0.75f, 4f, 13f), gone = 0f; Vector3 last = me, aim = Lane(_way.Count - 1); int i = 1;
             for (; i < _way.Count; i++) { Vector3 p = Lane(i); gone += Vector3.Distance(last, p); last = p; if (gone >= reach) { aim = p; break; } }
-            Vector3 to = aim - me; to.y = 0f; float angle = Vector3.SignedAngle(nose, to, Vector3.up), lockNow = Mathf.Max(6f, _vehicle.LockNow);
+            Vector3 to = aim - me; to.y = 0f; _spot = aim; _turned = Vector3.SignedAngle(nose, to, Vector3.up); float angle = _turned, lockNow = Mathf.Max(6f, _vehicle.LockNow);
             float wheel = Mathf.Atan(2f * _vehicle.Wheelbase * Mathf.Sin(angle * Mathf.Deg2Rad) / Mathf.Max(2f, to.magnitude)) * Mathf.Rad2Deg; float steer = Mathf.Clamp(wheel / lockNow, -1f, 1f);
             Vector3 line = Lane(1) - Lane(0), off = me - Lane(0); line.y = 0f; off.y = 0f; line.Normalize(); OffLine = Mathf.Abs(line.x * off.z - line.z * off.x);
 
             // How fast: the sharpest bend within braking distance, the end of the road, and whatever stands in the way.
-            float wanted = _cruiseKmh / 3.6f * Mathf.Lerp(1f, VehicleSpec.ClimbSpeed, _vehicle.ClimbHelp), on2 = 0f; RoadGraph road = RoadGraph.Instance;
+            float wanted = (Hunting != null ? HuntKmh : _cruiseKmh) / 3.6f * Mathf.Lerp(1f, VehicleSpec.ClimbSpeed, _vehicle.ClimbHelp), on2 = 0f; RoadGraph road = RoadGraph.Instance;
             for (int k = 1; k + 4 < _way.Count; k++)
             {
                 Vector3 a = road.Point(_way[Mathf.Max(0, k - 3)]), b = road.Point(_way[k]), c = road.Point(_way[k + 3]); on2 += Vector3.Distance(road.Point(_way[k - 1]), b); Vector3 ab = b - a, bc = c - b; ab.y = bc.y = 0f; float turn = Vector3.Angle(ab, bc) * Mathf.Deg2Rad; if (turn < 0.03f) continue;
                 float radius = (ab.magnitude + bc.magnitude) * 0.5f / turn, bend = Mathf.Sqrt(SidewaysG * 9.81f * Mathf.Max(3f, radius)); wanted = Mathf.Min(wanted, Mathf.Sqrt(bend * bend + 2f * Braking * 0.6f * on2));
             }
-            if (_way.Count < Ahead) wanted = Mathf.Min(wanted, Mathf.Sqrt(2f * Braking * Mathf.Max(0f, Vector3.Distance(me, road.Point(_way[^1])) - 4f)));
+            if (Hunting is { } prey) { Vector3 gap = prey - me; gap.y = 0f; wanted = Mathf.Min(wanted, 1.5f + Mathf.Sqrt(2f * Braking * Mathf.Max(0f, gap.magnitude - 9f))); }          // he does not drive past the man he is after
+            float round = Mathf.InverseLerp(18f, 55f, Mathf.Abs(angle)); if (round > 0f) wanted = Mathf.Min(wanted, Mathf.Lerp(9f, 2.1f, round));          // slow until the nose points down the new road
+            if (_way.Count < Ahead && Hunting == null || _way.Count < 6) wanted = Mathf.Min(wanted, Mathf.Sqrt(2f * Braking * Mathf.Max(0f, Vector3.Distance(me, road.Point(_way[^1])) - 4f)));
+            if (_bus) { float halt = ToStop(dt); if (halt < 60f) wanted = Mathf.Min(wanted, Mathf.Sqrt(2f * 1.1f * Mathf.Max(0f, halt - 1f))); if (_waits > 0f) { _stuckFor = _blockedFor = 0f; _input.Drive(0f, steer, true, false); return; } }
             if ((_look -= dt) <= 0f) { _look = SeesEvery; See(aim, speed); }
             wanted = Mathf.Min(wanted, Mathf.Sqrt(2f * Braking * Mathf.Max(0f, _clear - Gap)));
 
             // Something standing in the lane is driven round, on the other side if that is free; wedged against something, he backs off and tries again.
             if (_blockedFor > 3f && _passing <= 0f) _passing = 7f; _passing -= dt; _over = Mathf.MoveTowards(_over, _passing > 0f ? 1f : 0f, dt * 0.8f);
             if (_stuckFor > 4f && (_blockedFor <= 0f || _stuckFor > 9f) && _backing <= 0f) { _backing = 1.8f; _stuckFor = 0.6f; }
+            if (_backing <= 0f && Mathf.Abs(angle) > 65f && to.magnitude < 10f && speed < 2.5f && speed > -0.5f) _backing = 1.5f;          // it does not come round in one go: back a little, and on
             if (_backing > 0f) { _backing -= dt; _input.Drive(-0.6f, -steer, false, false); return; }
 
             float gas = Mathf.Clamp((wanted - speed) * 0.45f, -1f, 1f); bool stop = wanted < 0.4f && speed < 1.4f; if (speed < 1.4f && gas < 0f) gas = 0f;

@@ -153,7 +153,7 @@ const float Knee = 21f; float drop = 0.052f * Mathf.Pow(Knee, 1.85f), steep = 0.
                     foreach (float side in new[] { -0.8f, 0.8f }) { Vector3 rope = On(lowest + 0.25f, radius + 0.06f) + x * (w * side); g.Block(rope + up * ((high - axis) * 0.5f), x * 0.03f, up * ((high - axis) * 0.5f), z * 0.03f); }
                     GameObject gate = part($"Gate {k + 1}", g, steel, true, false); gate.transform.position = pin; gate.isStatic = false;
                     trim.Block(At(s, -Half - 2f, high + 1.4f), x * 1.1f, up * 0.65f, z * 0.8f);                                   // its winch
-                    bool open = k == bays / 2; if (!open) continue; const float Raised = 7f; gate.transform.rotation = Quaternion.AngleAxis(-Raised, x);          // one gate always lets some water through
+                    int turn = Mathf.Abs(k - bays / 2) * 2 - (k > bays / 2 ? 1 : 0);          // the middle one first, then outwards (DamGate)
                     var run = new Shape(); var course = new List<float>(); for (float d = plate + 0.3f; d < last; d += 1.2f) course.Add(d); course.Add(last); float fall = 0f; Vector3 before = Vector3.zero; const int Across = 7;
                     // Past the lip it flies on and falls into the river.
                     float vy = 3f, vx = 9f, lipY = Bucket(last); for (float t = 0.12f; t < 3f; t += 0.14f) { float y = lipY + vy * t - 4.9f * t * t; course.Add(last + vx * t); if (y < Ground(s, last + vx * t) - 0.5f) break; }
@@ -162,7 +162,7 @@ const float Knee = 21f; float drop = 0.052f * Mathf.Pow(Knee, 1.85f), steep = 0.
                         float d = course[i], t = Mathf.Max(0f, (d - last) / vx), y = d <= last ? Bucket(d) + Mathf.Lerp(0.75f, 0.32f, Mathf.InverseLerp(plate, 20f, d)) : lipY + 0.32f + vy * t - 4.9f * t * t, spread = 1f + t * 0.16f; Vector3 c = At(s, d, y); if (i > 0) fall += Vector3.Distance(c, before); before = c; float speed = Mathf.Min(14f, 4f + fall * 0.35f);
                         for (int j = 0; j < Across; j++) { float o = (j / (Across - 1f) - 0.5f) * width * spread; run.V.Add(c + x * o); run.UV.Add(new Vector2(o, fall)); run.C.Add(new Color(0.12f, Mathf.Clamp01(0.6f + fall * 0.04f), 0f, 1f)); run.Flow.Add(new Vector2(z.x, z.z) * speed); if (i + 1 < course.Count && j + 1 < Across) { int v = i * Across + j; run.T.AddRange(new[] { v, v + 1, v + Across, v + 1, v + Across + 1, v + Across }); } }
                     }
-                    GameObject sheet = part("Spill", run, water, false, false); sheet.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+                    GameObject sheet = part(turn == 0 ? "Spill" : $"Spill {k + 1}", run, water, false, false); sheet.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off; sheet.isStatic = false; gate.AddComponent<DamGate>().Configure(turn, x, sheet);
                 }
             }
         }

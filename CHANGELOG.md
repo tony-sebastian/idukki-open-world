@@ -6,6 +6,21 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 ## [Unreleased]
 
 ### Added
+- People who fight back: hit somebody with bare fists (left mouse button, blade away) and most run, a few hit back, with stagger, blocks and falls; who is knocked down gets up again. A child cannot be hit.
+- The police: what somebody sees is reported, a patrol comes by jeep with its lamp turning and its siren on, constables get down and go for him. Out of sight long enough, they give up; caught, he pays a fine
+  and is let go in the nearest town. Three levels, shown on the screen.
+- Weather: clear, cloudy, mist, rain and downpours with thunder, one going over into the next. Rain is seen and heard, on leaves and on a roof; roads get wet, dark and slippery; nobody is rained on under a roof;
+  people put up umbrellas; the dams open their gates.
+- Private buses with painted bodies, a board in Malayalam and English that says where they go, and passengers; they stop at the shelters. They can be taken and driven.
+- People about their day: walkers on the roads, as many women as men, alone or in twos; people who chat, telephone, stand with folded arms, drink tea, sit on benches and in bus shelters. They step out of the way
+  of a vehicle. Four more kinds of people, of other builds and ages.
+- Faces that live: they blink, speak when they speak, smile, frown.
+- Getting in and out of a vehicle takes a moment and is seen; on foot in first person his own body is there when he looks down.
+- The driver's seat: mirrors that show the road behind, gauges for fuel and heat, hands on the rim, a head that follows the look, the auto's gear change in the left grip.
+- Clothes to buy and wear: six outfits at a dress shop, tried on before paying.
+- Birds that settle, peck, and fly up when somebody comes near; bee-eaters, a kingfisher and swiftlets; calls that belong to the place they are heard in; none sing in the rain.
+- Malayalam subtitles in Malayalam letters. The gamepad's buttons can be changed, and the size of the picture chosen from a list.
+- The state of the vehicle beside its speed when it is damaged; tyres that sound of mud, gravel or wet tar; an auto stand in every named village; fans that turn.
 - The trees of Idukki, and only those: jackfruit, mango, silver oak, dadap, teak, rubber, areca, coconut, wild jack, white cedar, fig, bamboo, gulmohar and more, with coffee, cocoa, cardamom and tea where they
   are grown. Leaves are pictures of whole sprays on bent cards, lit through and moved by the wind; far off a tree is its own picture from the side and from above.
 - Grass in clumps of many leaning cards, eight kinds of it (short, wiry, broad, weeds, guinea grass, lemongrass, in seed, fern), whose feet fade into the ground.
@@ -256,6 +271,8 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
   Unity Personal with the account's sign-in (secrets `UNITY_EMAIL`, `UNITY_PASSWORD`); no licence file is needed.
 
 ### Fixed
+- Drivers get round turns of more than a right angle: they swing out first and, if that is not enough, go back a little and on. Before, they ended off the road.
+- The bench at the barber's is as high as a bench.
 - The off-road track no longer crosses itself: the way down keeps clear of the way up, and where it leaves a road no earth lies on the tar.
 - The urumi's whirl opens and stays open from every start, whatever stroke came before it.
 - The urumi's whirl opens from every start; from some it used to wind itself round him and stay there.

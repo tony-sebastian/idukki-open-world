@@ -1,0 +1,40 @@
+using UnityEngine;
+
+namespace Idukki.People
+{
+    /// <summary>Closes the fingers of one hand round something held. The clips carry no finger movement, so every joint is turned towards the palm after the animation has run.</summary>
+    public sealed class HandGrip
+    {
+        static readonly Vector3 Curl = new Vector3(58f, 72f, 38f);          // degrees for the knuckle, the middle joint and the tip
+        readonly Transform _wrist; readonly Transform[] _joints = new Transform[12]; readonly bool _right, _whole = true;
+
+        public HandGrip(Animator animator, bool right)
+        {
+            _right = right; if (!animator.isHuman) { _whole = false; return; } _wrist = animator.GetBoneTransform(right ? HumanBodyBones.RightHand : HumanBodyBones.LeftHand); HumanBodyBones first = right ? HumanBodyBones.RightIndexProximal : HumanBodyBones.LeftIndexProximal;
+            for (int i = 0; i < 12; i++) if (!(_joints[i] = animator.GetBoneTransform(first + i))) _whole = false; if (!_wrist) _whole = false;
+        }
+
+        public Transform Wrist => _wrist;
+        /// <summary>The middle of the closed fist, and which way a stick held in it points: out on the thumb's side.</summary>
+        public Vector3 Fist => _whole ? (_joints[0].position + _joints[9].position) * 0.5f : _wrist ? _wrist.position : Vector3.zero;
+        public Vector3 ThumbSide => _whole ? (_joints[0].position - _joints[9].position).normalized : Vector3.up;
+
+        /// <summary>Turns the hand about its wrist so that its fingers point one way and its thumb's side another, as far as a wrist goes.</summary>
+        public void Turn(Vector3 fingers, Vector3 thumb, float amount, float limit = 75f)
+        {
+            if (!_whole || amount <= 0f) return; Vector3 f0 = _joints[3].position - _wrist.position, t0 = ThumbSide; if (f0.sqrMagnitude < 1e-6f) return; Quaternion turn = Quaternion.LookRotation(fingers, thumb) * Quaternion.Inverse(Quaternion.LookRotation(f0, t0)); turn.ToAngleAxis(out float angle, out Vector3 axis); if (angle > 180f) { angle = 360f - angle; axis = -axis; }
+            _wrist.rotation = Quaternion.AngleAxis(Mathf.Min(angle, limit) * amount, axis) * _wrist.rotation;
+        }
+
+        public void Close(float amount)
+        {
+            if (!_whole || amount <= 0f) return; Vector3 back = Vector3.Cross(_joints[0].position - _joints[9].position, _joints[3].position - _wrist.position).normalized * (_right ? 1f : -1f);
+            for (int finger = 0; finger < 4; finger++)
+                for (int joint = 0; joint < 3; joint++)
+                {
+                    Transform bone = _joints[finger * 3 + joint], next = joint < 2 ? _joints[finger * 3 + joint + 1] : bone.childCount > 0 ? bone.GetChild(0) : null; Vector3 along = next ? (next.position - bone.position).normalized : (bone.position - bone.parent.position).normalized;
+                    Vector3 axis = Vector3.Cross(along, -back); if (axis.sqrMagnitude > 1e-6f) bone.rotation = Quaternion.AngleAxis(Curl[joint] * amount, axis.normalized) * bone.rotation;
+                }
+        }
+    }
+}

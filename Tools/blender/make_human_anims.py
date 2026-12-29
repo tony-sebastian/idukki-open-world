@@ -24,6 +24,7 @@ CLIPS = {
     # Straight, even strides whose last pose is within a centimetre of their first, found by Tools/blender/find_gaits.py.
     "Walk": ("39_04.bvh", ("frames", 23, 278)), "Jog": ("16_36.bvh", ("frames", 80, 175)), "Run": ("09_09.bvh", ("frames", 36, 128)),
     "Idle": ("Neutral_ID.bvh", ("still", 10.0)), "Drive": ("14_30.bvh", ("seated", 1.5)),        # sitting on a low stool: the pose of a driver; the hands are placed by the game
+    "Sweep": ("13_24.bvh", ("still", 4.6)),        # sweeping a floor with a long broom; the broom is put into the hands by the game (People/Broom)
 }
 TRIM = {"Neutral_FW.bvh": (327, 7445), "Neutral_FR.bvh": (357, 4227), "Neutral_ID.bvh": (655, 1555)}        # 100STYLE's own Frame_Cuts.csv: without the T-pose at each end
 # 100STYLE joint -> the CMU name used below. In this order: a name is free before it is given again.

@@ -1,0 +1,17 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="../Tokens.uss" />
+    <ui:Style src="DressShop.uss" />
+    <!-- He stands to the left, seen from in front; the clothes are on the right. -->
+    <ui:VisualElement name="dress" class="dress" picking-mode="Ignore">
+        <ui:VisualElement class="dress__panel">
+            <ui:Label text="New clothes" class="dress__title" />
+            <ui:Label name="dress-money" text="" class="dress__money" />
+            <ui:ScrollView name="dress-list" class="dress__list" />
+            <ui:Label name="dress-note" text="Click to try it on. Drag beside him to turn him." class="dress__note" />
+            <ui:VisualElement class="dress__foot">
+                <ui:Button name="dress-buy" text="Buy and wear" class="dress__buy" />
+                <ui:Button name="dress-close" text="Leave" class="dress__close" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

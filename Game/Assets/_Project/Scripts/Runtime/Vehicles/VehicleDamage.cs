@@ -48,8 +48,16 @@ namespace Idukki.Vehicles
         /// <summary>How much health a sudden change of speed costs, in points: nothing below a parking knock, everything at about 75 km/h into a wall.</summary>
         public static float Cost(float changeOfSpeed) => changeOfSpeed <= FreeSpeed ? 0f : Mathf.Pow(changeOfSpeed - FreeSpeed, 1.45f) * 1.55f;
 
-        void OnCollisionEnter(Collision hit) => Struck(hit);
-        void OnCollisionStay(Collision hit) { if (hit.impulse.sqrMagnitude > 9f * _body.mass * _body.mass) Struck(hit); }
+        void OnCollisionEnter(Collision hit) { if (Somebody(hit)) return; Struck(hit); }
+
+        // People are not walls: what happens to them is theirs to say, and the vehicle takes no harm.
+        Vector3 _going; void FixedUpdate() => _going = _body.linearVelocity;
+        bool Somebody(Collision hit)
+        {
+            var person = hit.collider.GetComponentInParent<People.Person>(); if (!person) return false; Vector3 going = _going; bool was = person.Dead || person.Down; person.RunInto(going); if (!was && (person.Dead || person.Down) && World.Law.Instance && Player.PlayerSession.Instance && Player.PlayerSession.Instance.Vehicle == _vehicle) World.Law.Instance.RunOver(person);
+            if (person.Dead || person.Down) _body.linearVelocity = going * 0.88f; return true;
+        }
+        void OnCollisionStay(Collision hit) { if (hit.impulse.sqrMagnitude > 9f * _body.mass * _body.mass) if (!hit.collider.GetComponentInParent<People.Person>()) Struck(hit); }
 
         void Struck(Collision hit)
         {
