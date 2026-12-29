@@ -28,6 +28,13 @@ namespace Idukki.Rules
             return to * eased + from * (1f - eased);
         }
 
+        /// <summary>A value wrapped round into the stretch from 0 up to a length, as the hours of a clock are.</summary>
+        public static float Repeat(float value, float length)
+        {
+            float wrapped = value - MathF.Floor(value / length) * length;
+            return Clamp(wrapped, 0f, length);
+        }
+
         /// <summary>A value brought closer to its goal by no more than a step, never past it.</summary>
         public static float Towards(float value, float goal, float step)
         {

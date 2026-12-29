@@ -80,7 +80,7 @@ playing: 78 play tests in 32 minutes against 122 code tests in 2 minutes. Much o
 | 5 | Vehicles' figures (`VehicleController`: engine, gears, torque; wheels stay the engine's) | `VehicleSpec` **moved 2026-12-30** (`Rules/Vehicles`); what `VehicleController` decides to come |
 | 6 | Money and work (`FareWork`, `GoodsWork`, `HomeLife`) and saved state | what work pays **done 2026-12-30** (`Rules/Work/Fares`); the course of a ride and of a delivery to come |
 | 7 | People (`Person`, `Passersby`, `Fighter`), traffic decisions, law | |
-| 8 | Weather, daylight, festival calendar | |
+| 8 | Weather, daylight, festival calendar | the clock of the day, sun and moon, the festival calendar and the drummers' beats **done 2026-12-30** (`Rules/World`); the light of each hour and the weather to come |
 | 9 | Birds, fish, crocodile: what they decide | |
 
 The list of components holding rules gets shorter at every step; its length is the measure of how far this has come.

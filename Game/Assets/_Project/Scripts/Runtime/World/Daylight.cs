@@ -1,5 +1,6 @@
 using System;
 using Idukki.Core;
+using Idukki.Rules.World;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -12,7 +13,7 @@ namespace Idukki.World
     [DefaultExecutionOrder(-60)]
     public sealed class Daylight : MonoBehaviour
     {
-        public const float Latitude = 9.85f, SunSouth = -12f, SolarNoon = 12.35f, DayMinutes = 40f, NightMinutes = 20f, Dawn = 6f, Dusk = 18.5f, MorningHour = 6.6f;
+        public const float Latitude = SunAndMoon.Latitude, SunSouth = SunAndMoon.SunSouth, SolarNoon = SunAndMoon.SolarNoon, DayMinutes = DayClock.DayMinutes, NightMinutes = DayClock.NightMinutes, Dawn = DayClock.Dawn, Dusk = DayClock.Dusk, MorningHour = DayClock.MorningHour;
 
         /// <summary>The light of a moment, before any cloud.</summary>
         public struct Look { public Color Sun, Sky, Horizon, Ground, Haze; public float Strength, Shadow, Thick, Level; }
@@ -22,31 +23,28 @@ namespace Idukki.World
         public static float Dark { get; private set; }
 
         [SerializeField] ReflectionProbe _probe;
-        float _hour = 9.6f, _ridge = -90f, _ridgeSeen = -90f, _look, _probeWait; double _gone; bool _asked; Texture _photo; Light _light; static readonly RaycastHit[] None = new RaycastHit[1];
+        DayClock _clock = new DayClock(9.6f); float _ridge = -90f, _ridgeSeen = -90f, _look, _probeWait; bool _asked; Texture _photo; Light _light; static readonly RaycastHit[] None = new RaycastHit[1];
 
         /// <summary>Hours since midnight, 0 to 24.</summary>
-        public float Hour { get => _hour; set { _gone += Mathf.Repeat(value - _hour, 24f); _hour = Mathf.Repeat(value, 24f); _probeWait = 0f; } }
+        public float Hour { get => _clock.Hour; set { _clock.Set(value); _probeWait = 0f; } }
         /// <summary>Stands still when true: for tests, pictures and the story.</summary>
-        public bool Held { get; private set; }
-        public bool IsNight => Elevation(_hour) < -3f;
+        public bool Held => _clock.Held;
+        public bool IsNight => _clock.IsNight;
         /// <summary>People have gone to bed: 0 in the evening, 1 from about eleven until five.</summary>
-        public float Late => _hour > 12f ? Mathf.InverseLerp(20.5f, 23.3f, _hour) : 1f - Mathf.InverseLerp(4.6f, 5.8f, _hour);
-        public string Clock { get { int m = (int)(_hour * 60f) / 5 * 5, h = m / 60; return $"{(h + 11) % 12 + 1}:{m % 60:00} {(h < 12 ? "am" : "pm")}"; } }
+        public float Late => _clock.Late;
+        public string Clock => _clock.Text;
 
         public void Configure(ReflectionProbe probe) => _probe = probe;
-        public void Hold(float hour) { Hour = hour; Held = true; }
-        public void Release() => Held = false;
+        public void Hold(float hour) { Hour = hour; _clock.Hold(hour); }
+        public void Release() => _clock.Release();
         /// <summary>Sleeps until the morning.</summary>
         public void ToMorning() { if (!Held) Hour = MorningHour; }
 
         /// <summary>The way to the sun at an hour: up is +Y, north +Z, east +X.</summary>
-        public static Vector3 SunAt(float hour)
-        {
-            float turn = (hour - SolarNoon) * 15f * Mathf.Deg2Rad, lat = Latitude * Mathf.Deg2Rad, dec = SunSouth * Mathf.Deg2Rad; return new Vector3(-Mathf.Cos(dec) * Mathf.Sin(turn), Mathf.Sin(lat) * Mathf.Sin(dec) + Mathf.Cos(lat) * Mathf.Cos(dec) * Mathf.Cos(turn), Mathf.Cos(lat) * Mathf.Sin(dec) - Mathf.Sin(lat) * Mathf.Cos(dec) * Mathf.Cos(turn)).normalized;
-        }
+        public static Vector3 SunAt(float hour) => SunAndMoon.SunAt(hour).ToEngine();
         /// <summary>The moon is nearly full and stands where the sun is not: a night one can see in.</summary>
-        public static Vector3 MoonAt(float hour) { Vector3 s = SunAt(Mathf.Repeat(hour + 11.4f, 24f)); return new Vector3(s.x, s.y * 0.96f, s.z + 0.34f).normalized; }
-        public static float Elevation(float hour) => Mathf.Asin(SunAt(hour).y) * Mathf.Rad2Deg;
+        public static Vector3 MoonAt(float hour) => SunAndMoon.MoonAt(hour).ToEngine();
+        public static float Elevation(float hour) => SunAndMoon.Elevation(hour);
 
         // By the height of the sun in degrees. The last row is the scene's own light, whatever that is.
         static readonly float[] At = { -18f, -9f, -4f, 0f, 4f, 10f, 20f, 35f };
@@ -77,24 +75,24 @@ namespace Idukki.World
         static readonly int SunId = Shader.PropertyToID("_SkySun"), MoonId = Shader.PropertyToID("_SkyMoon"), DayId = Shader.PropertyToID("_SkyDay"), ZenithId = Shader.PropertyToID("_SkyZenith"), LowId = Shader.PropertyToID("_SkyLow"), GlowId = Shader.PropertyToID("_SkyGlow"), LightId = Shader.PropertyToID("_SkyLight"), NightId = Shader.PropertyToID("_IdukkiNight");
 
         void Awake() { Instance = this; QualitySettings.realtimeReflectionProbes = true;          // off in the project's quality settings, and then a probe never draws
-            _photo = RenderSettings.customReflectionTexture; _hour = Mathf.Repeat(SaveGame.Current.Hour, 24f); _gone = _hour; }
+            _photo = RenderSettings.customReflectionTexture; _clock = new DayClock(SaveGame.Current.Hour); }
         void OnDestroy() { if (Instance == this) Instance = null; Dark = 0f; Shader.SetGlobalVector(SunId, Vector4.zero); Shader.SetGlobalVector(NightId, Vector4.zero); if (_photo) RenderSettings.customReflectionTexture = _photo; }
 
         void Update()
         {
-            float dt = Time.deltaTime; if (!Held && dt > 0f) { bool light = _hour > Dawn && _hour < Dusk; float step = dt / 60f * (light ? (Dusk - Dawn) / DayMinutes : (24f - Dusk + Dawn) / NightMinutes); _hour = Mathf.Repeat(_hour + step, 24f); _gone += step; SaveGame.Current.Hour = _hour; }
-            float e = Elevation(_hour); Vector3 sun = SunAt(_hour), moon = MoonAt(_hour); if (!_light) _light = RenderSettings.sun; bool byMoon = e < -2.5f; if (_light) _light.transform.rotation = Quaternion.LookRotation(-(byMoon ? moon : sun), Vector3.up);
+            float dt = Time.deltaTime; if (!Held && dt > 0f) { _clock.Step(dt); SaveGame.Current.Hour = _clock.Hour; }
+            float e = Elevation(_clock.Hour); Vector3 sun = SunAt(_clock.Hour), moon = MoonAt(_clock.Hour); if (!_light) _light = RenderSettings.sun; bool byMoon = e < -2.5f; if (_light) _light.transform.rotation = Quaternion.LookRotation(-(byMoon ? moon : sun), Vector3.up);
             Weather weather = Weather.Instance; Dark = Mathf.Max(Mathf.InverseLerp(3f, -4f, e), weather ? Mathf.InverseLerp(0.5f, 0.9f, weather.Darkness) * 0.55f : 0f);
             if (_ridgeSeen != _ridge) _ridgeSeen = Mathf.MoveTowards(_ridgeSeen, _ridge, dt * 3f); if ((_look -= dt) <= 0f && !byMoon) { _look = 1f; Ridge(sun, e); }
             // The sky: the photograph alone while the sun is high, painted from its clouds when it is low.
             float photo = Mathf.InverseLerp(26f, 36f, e), stars = Mathf.InverseLerp(-7f, -15f, e); Shader.SetGlobalVector(SunId, new Vector4(sun.x, sun.y, sun.z, 1f)); Shader.SetGlobalVector(MoonId, new Vector4(moon.x, moon.y, moon.z, Mathf.InverseLerp(1f, -7f, e)));
-            Shader.SetGlobalVector(DayId, new Vector4(photo, Mathf.Clamp01(Lum(Of(Sky, e, C(.9f, .92f, .95f))) / 0.92f), stars, (float)((_gone - 9.6) * 3.5 % 360.0) * Mathf.Deg2Rad)); Shader.SetGlobalVector(ZenithId, Of(Zenith, e)); Shader.SetGlobalVector(LowId, Of(Low, e)); Shader.SetGlobalVector(GlowId, Of(Glow, e));
+            Shader.SetGlobalVector(DayId, new Vector4(photo, Mathf.Clamp01(Lum(Of(Sky, e, C(.9f, .92f, .95f))) / 0.92f), stars, (float)((_clock.Gone - 9.6) * 3.5 % 360.0) * Mathf.Deg2Rad)); Shader.SetGlobalVector(ZenithId, Of(Zenith, e)); Shader.SetGlobalVector(LowId, Of(Low, e)); Shader.SetGlobalVector(GlowId, Of(Glow, e));
             Color lit = Of(SunTint, e, C(1f, .97f, .90f)) * Mathf.InverseLerp(-7f, 4f, e); if (e < -5f) lit += new Color(0.60f, 0.72f, 1f) * (0.035f * Mathf.InverseLerp(-5f, -10f, e)); Shader.SetGlobalVector(LightId, lit);
             Shader.SetGlobalVector(NightId, new Vector4(Mathf.SmoothStep(0f, 1f, Dark), Late, 0f, 0f)); Reflect(photo, dt);
         }
 
         /// <summary>The sun goes behind the hills before it sets. How much of it reaches the place where the player is; a little always stays, because farther slopes still have it.</summary>
-        public float Reaches { get { float e = Elevation(_hour); return e < -2.5f ? 1f : Mathf.Lerp(0.38f, 1f, Mathf.InverseLerp(-1.2f, 1.2f, e - _ridgeSeen)); } }
+        public float Reaches { get { float e = Elevation(_clock.Hour); return e < -2.5f ? 1f : Mathf.Lerp(0.38f, 1f, Mathf.InverseLerp(-1.2f, 1.2f, e - _ridgeSeen)); } }
 
         void Ridge(Vector3 sun, float e)
         {

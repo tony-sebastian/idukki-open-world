@@ -41,7 +41,11 @@ namespace Idukki.Editor.World
                 driver.transform.SetParent(car.transform, false); driver.AddComponent<SeatedDriver>(); driver.GetComponent<Animator>().cullingMode = AnimatorCullingMode.CullCompletely;
                 car.GetComponent<VehicleInput>().enabled = false; car.AddComponent<TrafficDriver>().Configure(driver, person, kmh, isBus ? 4.35f : isJeep ? 1.95f : 1.35f, isBus ? 1.22f : isJeep ? 0.86f : 0.65f); if (isBus) { car.GetComponent<TrafficDriver>().MakeBus(); BusFactory.Fill(car.transform, gen, 6, name.Length); }
                 if (name == "Police") Beacon(car.transform, gen); GameObject saved = PrefabUtility.SaveAsPrefabAsset(car, $"{gen}/Traffic/{car.name}.prefab"); Object.DestroyImmediate(car);
-                if (name != "Police") made.Add(saved); else new GameObject("Law").AddComponent<Law>().Configure(saved, new[] { "Man_Police", "Woman_Police" }.Select(k => AssetDatabase.LoadAssetAtPath<GameObject>($"{gen}/Characters/PF_Person_{k}.prefab")).ToArray());
+                if (name != "Police") { made.Add(saved); continue; }
+                // The police are built and tested, and switched on only where Features.Police says so.
+                Law law = new GameObject("Law").AddComponent<Law>();
+                law.Configure(saved, new[] { "Man_Police", "Woman_Police" }.Select(k => AssetDatabase.LoadAssetAtPath<GameObject>($"{gen}/Characters/PF_Person_{k}.prefab")).ToArray());
+                law.enabled = Idukki.Rules.Features.Police;
             }
             new GameObject("Traffic").AddComponent<Traffic>().Configure(made.ToArray());
             // Those who walk the roads: as many women as men, a schoolchild now and then.

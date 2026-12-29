@@ -18,6 +18,8 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
   vehicles' figures (`Rules/Vehicles`: `VehicleSpec`, `TorquePoint`, unpacked to one statement a line, same numbers) and what work
   pays (`Rules/Work/Fares`). Then the figures of moving on foot (`Rules/OnFoot`: pace, the jump and the leap, what counts as a
   fall, landing lightly, heavily or rolling, what can be climbed and the path over it, flip, slide and wall run).
+  Then the clock of the day and where sun and moon stand (`Rules/World`: `DayClock`, `SunAndMoon`), which town has its festival
+  and the drummers' beats (`FestivalCalendar`, `DrumBeats`).
 - His clothes move: the tail of his shirt, the ends of its sleeves and the hanging part of his mundu are cloth in the game, moved by his own movement and by the same gusts that bend the grass round him; held at collar, shoulders and waist. The jump, climb, swim, fight, sit and talk movements are made again on his new skeleton with the new hands.
 - The mundu can be let down and folded up again (G on foot, D-pad left): let down it reaches the ankle with the kara along the hem and the shirt's tail outside; folded up, its lifted half lies over the shirt. He folds it up by himself before he runs, jumps, climbs or swims. Shirts in the textile shop are the new shirt in other colours.
 - The player wears a half-sleeve checked shirt, a white mundu with a kara folded up (madakki kuthu) and rubber chappals, made as cloth on his body by `Tools/blender/garments.py`; his skin is a real brown with relief; he stands straight with his arms by his body, palms to his thighs and fingers at rest with thumbs.
@@ -273,6 +275,9 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 - Owner's direction recorded in `docs/decisions/0002-direction-from-owner.md`.
 
 ### Changed
+- **The police and their levels are switched off** (the owner, 2026-12-29: "star levels and all not required... police also not
+  required right now"). They stay built and tested: `Rules/Features.Police` is the one switch, the world is built with the law
+  asleep, and the play tests wake it for themselves.
 - **In water he is no longer held where he is** (the owner: "when I enter the water I'm stuck, very hard to move"). Measured in the
   river by his house: a side stream runs there at 1.2 to 1.7 m/s and he swam at 0.9, so he made no way against it. He now swims as a
   strong swimmer does (1.3 m/s easy, 2.0 all out; was 0.9 and 1.6), and against a current he swims harder without being told, so

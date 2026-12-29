@@ -64,6 +64,9 @@ namespace Idukki.Tests.Play
             Hold(); _menu.Show(PauseMenu.Page.Closed);
             if (!_loaded)
             {
+                Idukki.World.Law law = Idukki.World.Law.Instance;
+                _policeAsBuilt = law && law.enabled;
+                if (law) law.enabled = true;
                 _loaded = true; yield return Seconds(2f); _startPosition = _vehicle.transform.position; _startRotation = _vehicle.transform.rotation;
                 foreach (VehicleController v in VehicleController.All) if (v != _jeep && v.name.Contains("start")) { _auto = v; _autoPosition = v.transform.position; _autoRotation = v.transform.rotation; }
             }

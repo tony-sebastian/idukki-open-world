@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Idukki.Player;
+using Idukki.Rules.World;
 using UnityEngine;
 
 namespace Idukki.World
@@ -10,7 +11,7 @@ namespace Idukki.World
     /// </summary>
     public sealed class Festival : MonoBehaviour
     {
-        const float Lasts = 1500f, NotNearerThan = 240f, ToldWithin = 95f;
+        const float NotNearerThan = 240f, ToldWithin = 95f;
         public static readonly List<Festival> All = new List<Festival>();
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Reset() => All.Clear();
 
@@ -27,7 +28,7 @@ namespace Idukki.World
         void OnDisable() => All.Remove(this);
         void Start() { if (!_held) Switch(Due); }
 
-        bool Due { get { int when = Mathf.FloorToInt(Time.timeSinceLevelLoad / Lasts); if (_first && when == 0) return true; int sum = when * 7; foreach (char c in _town) sum = unchecked(sum * 31 + c); return Mathf.Abs(sum % 3) == 0; } }
+        bool Due => FestivalCalendar.IsOn(_town, _first, Time.timeSinceLevelLoad);
 
         void Switch(bool on) { if (!_all || _all.activeSelf == on) return; _all.SetActive(on); _told = false; }
 
@@ -42,9 +43,14 @@ namespace Idukki.World
         /// <summary>For a hand that takes every n-th beat, from the given one: seconds since its last stroke, seconds to its next, and how hard that one is (0 to 1). False when nobody plays.</summary>
         public bool Beat(int every, int from, float least, out float since, out float until, out float force)
         {
-            since = until = force = 0f; if (!On || !_sound || !_sound.isPlaying || !_sound.clip || _beats.Length < 8) return false; float t = _sound.timeSamples / (float)_sound.clip.frequency, length = _sound.clip.length; int n = _beats.Length, at = System.Array.BinarySearch(_beats, t); if (at < 0) at = ~at;          // the first beat at or after now
-            bool Mine(int i) { int k = (i % n + n) % n; return (k % every) == from && _strength[k] >= least; } float When(int i) => _beats[(i % n + n) % n] + length * Mathf.Floor(i / (float)n);
-            int next = at, last = at - 1; for (int guard = 0; guard < 24 && !Mine(next); guard++) next++; for (int guard = 0; guard < 24 && !Mine(last); guard++) last--; since = t - When(last); until = When(next) - t; force = _strength[(next % n + n) % n]; return true;
+            since = until = force = 0f;
+            if (!On || !_sound || !_sound.isPlaying || !_sound.clip || _beats.Length < DrumBeats.Fewest) return false;
+            float now = _sound.timeSamples / (float)_sound.clip.frequency;
+            Stroke hand = DrumBeats.Around(_beats, _strength, _sound.clip.length, now, every, from, least);
+            since = hand.Since;
+            until = hand.Until;
+            force = hand.Force;
+            return true;
         }
     }
 }

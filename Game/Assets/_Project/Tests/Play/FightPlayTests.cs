@@ -15,6 +15,18 @@ namespace Idukki.Tests.Play
     /// <summary>Fists, people who hit back, vehicles and people, and the police.</summary>
     public sealed partial class DrivingPlayTests
     {
+        // The police are switched off in the game for now (Features.Police). The tests were written with them about, and still run so:
+        // the session switches them on at its start and remembers how the world was built.
+        static bool _policeAsBuilt;
+
+        [UnityTest]
+        public IEnumerator InTheWorldAsBuiltThePoliceAreSwitchedOffAndStillThere()
+        {
+            yield return Frame();
+            Assert.IsNotNull(Law.Instance, "they are still built");
+            Assert.AreEqual(Idukki.Rules.Features.Police, _policeAsBuilt, "whether the police are on when the game starts");
+        }
+
         static Person Somebody(string kind, Vector3 at, Vector3 facing, Person.Role role = Person.Role.Bystander, int voice = 0)
         {
             GameObject of = Person.All.Select(p => p.gameObject).FirstOrDefault(g => g.name.Contains(kind)) ?? Resources.FindObjectsOfTypeAll<Person>().First(p => p.name.Contains(kind)).gameObject;
