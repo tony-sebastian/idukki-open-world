@@ -95,9 +95,17 @@ slippers = garments.chappals(man); garments.bare(man, hidden)
 # His legs, from the shin up, are a part of their own: under a mundu let down to the ankle they are not drawn, or a knee comes through
 # the cloth at every step.
 legs = garments.part(man, "Legs", lambda p, m: ("UpLeg" in m or m.endswith("Leg")) and p[2] > man.floor + 0.17); garments.rest(rig)
-for o in (body, mundu, down, shirt):
+for o in (body, mundu, down, shirt):          # (the tucked shirt is copied from the shirt after this)
     for m in [m for m in o.modifiers if m.type == "COLLISION"]: o.modifiers.remove(m)
-parts += [legs, mundu, down, shirt, slippers]
+# The shirt as two parts, one for each way of wearing the mundu: cloth that moves in the game (Unity's Cloth) starts from one shape, so
+# the tucked shirt is a part of its own and not a shape key. Its tail, which nobody can see under the mundu, is left out.
+import numpy as np, bmesh
+tucked = shirt.copy(); tucked.data = shirt.data.copy(); tucked.name = "ClothesTucked"; bpy.context.scene.collection.objects.link(tucked)
+lie = np.array([tuple(k.co) for k in tucked.data.shape_keys.key_blocks["Tucked"].data]); tucked.shape_key_clear(); shirt.shape_key_clear()
+for v, q in zip(tucked.data.vertices, lie): v.co = q
+bm = bmesh.new(); bm.from_mesh(tucked.data); waist = man.hips + 0.110 - 0.030; under = [f for f in bm.faces if all((tucked.matrix_world @ v.co).z < waist for v in f.verts)]
+bmesh.ops.delete(bm, geom=under, context="FACES"); bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS"); bm.to_mesh(tucked.data); bm.free(); tucked.data.update()
+parts += [legs, mundu, down, shirt, tucked, slippers]
 
 # ---------------------------------------------------------------- every vertex must follow the skeleton
 bones = {b.name for b in rig.data.bones}
@@ -199,7 +207,7 @@ for o in parts:
                 kind = "Normal" if any(l.to_node.type in ("NORMAL_MAP", "BUMP") for out in node.outputs for l in out.links) else "Albedo"
                 if kind == "Albedo" or "Normal" not in images: images.setdefault(kind, node)
         for kind, node in images.items():
-            part = "Mundu" if o.name.startswith("Mundu") else o.name          # both ways of wearing the mundu are one cloth, one picture
+            part = "Mundu" if o.name.startswith("Mundu") else "Clothes" if o.name.startswith("Clothes") else o.name          # both ways of wearing the mundu are one cloth, one picture; so are the two shirts
             name = f"T_Human_A_{part}_{kind}"; path = export_texture(node.image, name, TINT if (o.name == "Body" and kind == "Albedo") else None)
             if o.name == "Body" and kind == "Albedo": kerala_skin(path); grow_beard(path)
             if o.name == "Eyes" and kind == "Albedo": darken_irises(path)

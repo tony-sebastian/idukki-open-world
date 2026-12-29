@@ -34,6 +34,10 @@ for side in ("Left", "Right"):
 # Degrees each joint is bent in a hand that is doing nothing: knuckle, middle, tip. The little finger curls most, the index least, and
 # the thumb comes in toward the index. Four fingers bent alike with a straight thumb is a claw.
 RELAXED = {"Index": (12.0, 20.0, 12.0), "Middle": (18.0, 26.0, 14.0), "Ring": (24.0, 30.0, 16.0), "Pinky": (28.0, 34.0, 18.0), "Thumb": (8.0, 10.0, 14.0)}
+# The base mesh rests with its fingers spread; a hand at rest holds them together: degrees each finger is brought toward the middle one.
+TOGETHER = {"Index": 5.0, "Ring": 4.0, "Pinky": 9.0}
+# Running, the hands are loose fists, not open hands: how much more the fingers curl in those clips.
+GRIP = {"Run": 2.3, "Jog": 1.9}
 
 def find(folder, name):
     for root, _, files in os.walk(folder):
@@ -132,10 +136,13 @@ def carry_over(source, name, start, end, STEP, feet="lowest", ease=False):
         align[side + "Hand"] = Matrix.Rotation(roll, 3, along) @ align[side + "Hand"]; align[side + "ForeArm"] = Matrix.Rotation(roll * 0.5, 3, src_rest[side + "ForeArm"].col[1].normalized()) @ align[side + "ForeArm"]
     curl = {}         # finger bone -> (axis at rest, degrees): towards the palm; the thumb a little less
     for side in ("Left", "Right") if name != "Drive" else ():            # at the wheel the game closes the hands itself (PlayerBody.CloseHands)
+        middle = (person.data.bones[P + side + "HandMiddle1"].tail_local - person.data.bones[P + side + "HandMiddle1"].head_local).normalized()
         for finger in ("Index", "Middle", "Ring", "Pinky", "Thumb"):
             for j in (1, 2, 3):
                 bone = person.data.bones[P + side + "Hand" + finger + str(j)]; along = (bone.tail_local - bone.head_local).normalized()
-                curl[bone.name] = (along.cross(-back[side]).normalized(), RELAXED[finger][j - 1])
+                turns = [(along.cross(-back[side]).normalized(), RELAXED[finger][j - 1] * (GRIP.get(name, 1.0) if finger != "Thumb" else min(1.5, GRIP.get(name, 1.0))))]
+                if j == 1 and finger in TOGETHER: turns.append((back[side], TOGETHER[finger] * (1.0 if along.cross(middle).dot(back[side]) > 0 else -1.0)))
+                curl[bone.name] = turns
     assert (source.matrix_world @ source.data.bones["LeftArm"].head_local).x * person.data.bones[P + "LeftArm"].head_local.x > 0, "the capture and the character face opposite ways"
     # Leg length decides how far the hips travel and how high they ride: a shorter-legged figure takes shorter steps.
     def leg(bones, up, low, foot, world=Matrix.Identity(4)):
@@ -184,8 +191,7 @@ def carry_over(source, name, start, end, STEP, feet="lowest", ease=False):
             rest = pb.bone.matrix_local.to_3x3(); parent = pb.parent
             if pb.name in paired: w = want[pb.name[len(P):]]
             else: w = world[parent.name] @ parent.bone.matrix_local.to_3x3().inverted() @ rest if parent else rest          # rides on its parent
-            if pb.name in curl:
-                axis, degrees = curl[pb.name]; w = Matrix.Rotation(math.radians(degrees), 3, world[parent.name] @ parent.bone.matrix_local.to_3x3().inverted() @ axis) @ w
+            for axis, degrees in curl.get(pb.name, ()): w = Matrix.Rotation(math.radians(degrees), 3, world[parent.name] @ parent.bone.matrix_local.to_3x3().inverted() @ axis) @ w
             world[pb.name] = w
         return world, pose
     fix = None

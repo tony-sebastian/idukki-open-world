@@ -60,9 +60,9 @@ namespace Idukki.Tests
             {
                 var mundu = person.GetComponent<Idukki.People.Mundu>(); Assert.IsNotNull(mundu, "the character wears a mundu");
                 SkinnedMeshRenderer Part(string name) => person.GetComponentsInChildren<SkinnedMeshRenderer>(true).First(r => r.name == name);
-                SkinnedMeshRenderer up = Part("Mundu"), down = Part("MunduDown"), shirt = Part("Clothes"); int tucked = shirt.sharedMesh.GetBlendShapeIndex("Tucked"); Assert.GreaterOrEqual(tucked, 0, "the shirt has its tucked shape");
-                Assert.IsTrue(mundu.Folded && up.gameObject.activeSelf && !down.gameObject.activeSelf, "he goes about with it folded up"); Assert.AreEqual(100f, shirt.GetBlendShapeWeight(tucked), "folded up, the mundu is over the shirt");
-                mundu.Wear(false); Assert.IsTrue(!up.gameObject.activeSelf && down.gameObject.activeSelf, "let down"); Assert.IsFalse(Part("Legs").gameObject.activeSelf, "his legs are not drawn under it"); Assert.AreEqual(0f, shirt.GetBlendShapeWeight(tucked), "let down, the shirt's tail is outside");
+                SkinnedMeshRenderer up = Part("Mundu"), down = Part("MunduDown"), shirt = Part("Clothes"), tucked = Part("ClothesTucked");
+                Assert.IsTrue(mundu.Folded && up.gameObject.activeSelf && !down.gameObject.activeSelf, "he goes about with it folded up"); Assert.IsTrue(tucked.gameObject.activeSelf && !shirt.gameObject.activeSelf, "folded up, the mundu is over the shirt");
+                mundu.Wear(false); Assert.IsTrue(!up.gameObject.activeSelf && down.gameObject.activeSelf, "let down"); Assert.IsFalse(Part("Legs").gameObject.activeSelf, "his legs are not drawn under it"); Assert.IsTrue(shirt.gameObject.activeSelf && !tucked.gameObject.activeSelf, "let down, the shirt's tail is outside");
                 float hem(SkinnedMeshRenderer r) { var m = new Mesh(); r.BakeMesh(m, true); float low = m.vertices.Min(v => r.transform.TransformPoint(v).y); Object.DestroyImmediate(m); return low; }
                 Assert.Less(hem(down), 0.20f, "let down it reaches the ankle"); mundu.Wear(true); Assert.Greater(hem(up), 0.40f, "folded up it ends at the knee");
             }

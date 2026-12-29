@@ -82,12 +82,14 @@ namespace Idukki.Editor.World
             {
                 var made = AssetDatabase.LoadAssetAtPath<GameObject>($"{gen}/Characters/PF_Person_{look.name}.prefab"); if (made) { prefabs.Add(made); continue; }        // made for an earlier square
                 var person = (GameObject)Object.Instantiate(human); person.name = "PF_Person_" + look.name; person.transform.localScale = Vector3.one * look.height;
-                foreach (SkinnedMeshRenderer part in person.GetComponentsInChildren<SkinnedMeshRenderer>())
+                var dyedCloth = (Material)null;
+                foreach (SkinnedMeshRenderer part in person.GetComponentsInChildren<SkinnedMeshRenderer>(true))          // also the parts not worn just now: the shirt is there twice
                 {
                     bool skin = part.name.StartsWith("Body") || part.name.StartsWith("Legs"), clothes = part.name.StartsWith("Clothes"); if (!skin && !clothes) continue;
+                    if (clothes && dyedCloth) { part.sharedMaterial = dyedCloth; continue; }
                     var material = new Material(part.sharedMaterial) { name = $"M_Person_{look.name}_{(skin ? part.name.StartsWith("Legs") ? "Legs" : "Skin" : "Clothes")}" };
                     if (skin) material.SetColor("_BaseColor", look.skin); else material.SetTexture("_BaseMap", Dyed(look.name, look.shirt, look.stripe, look.trousers));
-                    AssetDatabase.CreateAsset(material, $"{gen}/Characters/{material.name}.mat"); part.sharedMaterial = material;
+                    AssetDatabase.CreateAsset(material, $"{gen}/Characters/{material.name}.mat"); part.sharedMaterial = material; if (clothes) dyedCloth = material;
                 }
                 prefabs.Add(Finish(person, gen));
             }

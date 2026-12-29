@@ -92,7 +92,7 @@ namespace Idukki.Editor.World
             if (!hips) throw new System.InvalidOperationException("The character has no hips bone to hang its culling box on.");
             foreach (SkinnedMeshRenderer part in person.GetComponentsInChildren<SkinnedMeshRenderer>()) { part.rootBone = hips; part.localBounds = new Bounds(Vector3.zero, Vector3.one * (2f * Reach)); }
             SkinnedMeshRenderer Worn(string part) => person.GetComponentsInChildren<SkinnedMeshRenderer>(true).FirstOrDefault(r => r.name == part);
-            if (Worn("Mundu") && Worn("MunduDown")) person.AddComponent<Idukki.People.Mundu>().Configure(Worn("Mundu"), Worn("MunduDown"), Worn("Clothes"), Worn("Legs"));          // folded up unless he lets it down
+            if (Worn("Mundu") && Worn("MunduDown")) person.AddComponent<Idukki.People.Mundu>().Configure(Worn("Mundu"), Worn("MunduDown"), Worn("Clothes"), Worn("ClothesTucked"), Worn("Legs"));          // folded up unless he lets it down
             var animator = person.GetComponent<Animator>(); if (!animator) animator = person.AddComponent<Animator>();
             animator.avatar = avatar; animator.runtimeAnimatorController = controller; animator.applyRootMotion = false; animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
             person.AddComponent<Idukki.People.FootPlacement>();

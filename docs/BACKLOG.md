@@ -181,10 +181,11 @@ Make one test view with pictures for him before changing the world.
 - [ ] B1 The man rebuilt on the same generator: skin with photographed detail and relief, head on its own sheet, real proportions, hands at rest, natural standing pose. Shown only when it beats the Rocketbox man in the same picture.
 - [x] B2 Shirt and mundu made as cloth; the mundu folded up (madakki kuthu) by default, over the shirt; chappals.
 - [x] B3 A key (G) to let the mundu down and fold it up again; let down it is under the shirt.
-- [ ] B6 Clothes that move (owner, 2026-12-29: "not rigid"): shirt tail, sleeve ends and the hanging mundu swing with his movement and are blown by the game's wind; waist, collar and shoulders held; legs push the cloth. NEXT after the push.
+- [x] B6 Clothes that move (owner, 2026-12-29: "not rigid"): shirt tail, sleeve ends and the hanging mundu are Unity Cloth on the player, pushed by the game's wind; waist, collar and shoulders held.
+- [ ] B6a Cloth, further: seen on a real PC by the owner (how free it should be); the other people (cost first); the mundu on steps and in a long stride, where skinned cloth stretches like a tent.
 - [ ] B7 The other people's clothes moved onto `garments.py`; some passers-by with the mundu let down.
 - [ ] B8 The folded mundu: the tuck itself at the waist, and the front where the two lifted corners meet.
-- [ ] B10 The 36 action clips (jump, climb, swim, fight, sit, talk ...) made again on the new skeleton with the new hands (`make_action_clips.py`): they still play, but were captured onto the narrower shoulders and the old fingers.
+- [x] B10 The 31 action clips (jump, climb, swim, fight, sit, talk ...) made again on the new skeleton with the new hands (`make_action_clips.py`). Sweep is still the old capture (its file is not in the workspace).
 - [ ] B9 Hands seen close up in the game (the first-person scene shows none), fingers judged in the walk; steps; getting into the jeep and auto; face and hair (MF).
 - [ ] B4 Rocketbox animations (MIT) read in as a motion source: turns, sitting down, standing up, talking with the hands, waiting.
 - [ ] B5 Rocketbox animals (MIT) for item 10d: cow, bull, goat, dog, hen, rooster, duck.

@@ -23,6 +23,10 @@
   "Albedo": "T_Human_A_Clothes_Albedo.png",
   "Normal": "T_Human_A_Clothes_Normal.png"
  },
+ "Human_ClothesTucked": {
+  "Albedo": "T_Human_A_Clothes_Albedo.png",
+  "Normal": "T_Human_A_Clothes_Normal.png"
+ },
  "Human_Shoes": {
   "Albedo": "T_Human_A_Shoes_Albedo.png"
  }

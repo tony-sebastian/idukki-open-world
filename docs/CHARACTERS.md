@@ -41,9 +41,10 @@ Decision 0007 says why the body stays and the clothes are made here. How they ar
 - **Folded up (`mundu_folded`, the part `Mundu`)** is drawn, not simulated: what hangs from the waist to the knee is the upper
   half of the cloth, and the lower half is turned up over it, its hem with the kara tucked at the waist in front and sagging to
   the seat behind, with ridges that fan out from the tuck. It lies over the shirt.
-- **The shirt has two shapes.** As made, its tail hangs outside the let-down mundu (after the solver it is pushed back out to
-  where it was cut to hang: the solver knows only the body). Its shape key `Tucked` draws it in to the body from a hand above
-  the waist down, for when the mundu is folded over it. `Idukki.People.Mundu` shows one mundu and sets the key.
+- **The shirt is there twice.** `Clothes` is the shirt as made: its tail hangs outside the let-down mundu (after the solver it
+  is pushed back out to where it was cut to hang: the solver knows only the body). `ClothesTucked` is the same shirt drawn in
+  to the body from a hand above the waist down, its tail left out, for when the mundu is folded over it. Two parts and not a
+  shape key, because cloth that moves in the game starts from one shape. `Idukki.People.Mundu` shows one mundu and one shirt.
 - **His legs from the shin up are a part of their own (`Legs`)**, not drawn while the mundu is let down: skinned cloth cannot
   keep a bending knee inside it, and the knee came through at every step. Nobody runs, jumps, climbs or swims in a mundu at
   the ankle either: `Idukki.People.Mundu` folds it up first, and the key (G) only lets it down while he walks or stands.
@@ -63,6 +64,21 @@ Decision 0007 says why the body stays and the clothes are made here. How they ar
 
 Judge them with the man posed as he stands (`CharacterPreview.Round`), never in the rest pose, and beside the Rocketbox man of
 decision 0007.
+
+### Cloth that moves (owner, 2026-12-29: "not rigid")
+
+In the game the player's shirts and mundus carry Unity's Cloth (`Editor/World/ClothFactory`, added when the scene is made).
+For every point of the cloth it says how far the point may leave the place the skeleton puts it: nothing at the collar, the
+shoulders and the waist, where cloth is held; up to 1 cm at a sleeve's end, 1.6 cm in the fullness of the tucked shirt, 3.5 cm
+at the tail of the shirt worn out, 5.5 cm at the fold of the mundu folded up, 7.5 cm at the hem of the mundu let down. No point
+may sink more than 1.2 cm into the body under it, which is what keeps the cloth off his legs without colliders on them.
+`People/ClothInWind` pushes the cloth with the wind where he stands: `World/WindField` is the same three patterns, to the
+number, as the shader that bends the grass (`IdukkiWind.hlsl`), so the gust in the grass round him is the gust in his shirt;
+none under a roof or in a vehicle; and it lets go of the cloth's speed when he is put somewhere else. Only the player has it:
+cloth costs processor time for every wearer. Checked by `HisClothesMoveInTheWindAndStayOnHim` (free points move more than
+held ones, nothing flies off) and by `MovementFilmTests` with `IDUKKI_WEATHER=Downpour`. Measured on the standing man, as
+change between pictures of the mundu: 0.9 without cloth, 2.5 in a breeze, 3.0 in a downpour (the head, which has none: 0.5
+in all three).
 
 ## Tools (workspace setup, once)
 

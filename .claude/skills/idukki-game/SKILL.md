@@ -217,6 +217,9 @@ comparing `Builds/Previews` before and after (they must match) and by a `-idukki
   "His clothes" in `docs/CHARACTERS.md` before touching it. A mundu is one rectangle worn the way the owner described: let down it is
   under the shirt; only folded up (madakki kuthu) does its lifted half lie over the shirt. Judge clothes on the man as he stands and
   moves in the game (`CharacterPreview.Round`, `MovementFilmTests` with `IDUKKI_MUNDU=down` for the other state), never in the rest pose.
+- **Clothes move** (owner, 2026-12-29: "not rigid"). The player's are Unity Cloth, limits per point from `Editor/World/ClothFactory`, wind
+  from `World/WindField` (kept equal to `IdukkiWind.hlsl`: change both or neither). A new garment gets its limits there, and
+  `HisClothesMoveInTheWindAndStayOnHim` must still pass.
 - **Nothing of a person goes to the owner before it has been scored by us against the Rocketbox man** (decision 0007), and he is told
   each step before it is taken. Pictures made on the way are ours, not a review.
 - **No warnings**: ours stop the compiler (`csc.rsp`), and none is left in the import, the shaders or on GitHub. **Unity is always the latest stable (LTS)**; look for a new one when starting a larger piece of work.

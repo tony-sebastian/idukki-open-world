@@ -52,3 +52,9 @@ Name the technique, the thing, and the number that must change. Never "fix the l
 - "Level of detail for the bus: 60,000 triangles near, 2,000 beyond 60 metres, the outline within a pixel."
 - "Bake the light of the street lamps into the road as a decal; two real lights on Extra Low, the same look from 50 metres."
 Measure first, change one thing, measure again, and keep the pictures the same.
+
+**Build of commit 6256b05 (2026-12-29, first on Unity 6000.7.1, measured on GitHub):** the Windows artifact is 1,443 MB. The run took 70 minutes
+against 56 for the build before: every asset imported afresh for the new Unity (351 s against 34 s in each job, one time), the world built
+anew because the character is art (1231 s against 952 s for the same 127 squares), play tests 32 minutes against 25 (the sunset, lamps and
+morning test 374 s against 155 s). Whether the slower world and tests are the new Unity on machines with no graphics card or the machine
+GitHub gave is not known; compare the next run's `import.log` and `test-results-play.xml`, and look into that one test if it is still slow.
