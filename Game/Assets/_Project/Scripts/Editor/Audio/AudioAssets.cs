@@ -1,3 +1,4 @@
+using Idukki.Rules.Vehicles;
 using System;
 using System.Collections.Generic;
 using System.IO;

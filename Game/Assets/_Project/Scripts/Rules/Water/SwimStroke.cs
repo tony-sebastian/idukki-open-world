@@ -29,12 +29,6 @@ namespace Idukki.Rules.Water
         /// <summary>How the water itself moves here.</summary>
         public Vector3 Current;
 
-        /// <summary>His speed at the surface with an easy stroke, in metres a second.</summary>
-        public float Speed;
-
-        /// <summary>His speed at the surface swimming hard.</summary>
-        public float FastSpeed;
-
         /// <summary>How fast things fall, for the moments a leap or a wave has him in the air.</summary>
         public float Gravity;
     }

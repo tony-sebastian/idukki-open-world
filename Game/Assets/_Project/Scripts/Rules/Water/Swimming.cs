@@ -11,6 +11,16 @@ namespace Idukki.Rules.Water
     /// </summary>
     public static class Swimming
     {
+        /// <summary>
+        /// His speed at the surface with an easy stroke, in metres a second. A strong swimmer's, not an ordinary one's: at an ordinary
+        /// swimmer's 0.9 a river of the hills, which runs at 1 to 1.5, held him where he was (the owner, 2026-12-29: "when I enter the
+        /// water I'm stuck, very hard to move").
+        /// </summary>
+        public const float EasySpeed = 1.3f;
+
+        /// <summary>His speed at the surface swimming hard: about the fastest a man swims, and faster than the rivers here run.</summary>
+        public const float HardSpeed = 2.0f;
+
         /// <summary>How fast his body turns to lie along the way he swims under water, in degrees a second.</summary>
         public const float LeanPerSecond = 120f;
 
@@ -31,8 +41,7 @@ namespace Idukki.Rules.Water
         /// <summary>The speed he is trying to reach: along the water at the surface; where he looks, once he is under or going under.</summary>
         public static Vector3 Pull(in SwimStroke stroke)
         {
-            float surfaceSpeed = stroke.Fast ? stroke.FastSpeed : stroke.Speed;
-            Vector3 pull = stroke.Way * surfaceSpeed;
+            Vector3 pull = stroke.Way * SurfaceSpeed(stroke);
             bool under = Wading.HeadIsUnder(stroke.Depth);
             bool below = under || stroke.Dive;
             if (!below) return pull;
@@ -50,6 +59,20 @@ namespace Idukki.Rules.Water
             if (stroke.Dive) pull.Y = -speed;
             else if (stroke.Rise) pull.Y = speed;
             return pull;
+        }
+
+        /// <summary>
+        /// How fast he swims at the surface. Against a current nobody keeps to an easy stroke: he swims as much harder as the water runs
+        /// against him, up to all he has, so a stream does not hold him where he is.
+        /// </summary>
+        public static float SurfaceSpeed(in SwimStroke stroke)
+        {
+            if (stroke.Fast) return HardSpeed;
+            float asks = stroke.Way.Length();
+            if (asks < 0.1f) return EasySpeed;
+            float runsAgainstHim = -Vector3.Dot(stroke.Current, stroke.Way) / asks;
+            float harder = MathF.Max(0f, runsAgainstHim);
+            return MathF.Min(HardSpeed, EasySpeed + harder);
         }
 
         /// <summary>One step of time: from the speed he has to the speed he has after it.</summary>

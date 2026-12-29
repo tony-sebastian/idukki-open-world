@@ -3,6 +3,7 @@ using System.Linq;
 using Idukki.Controls;
 using Idukki.Core;
 using Idukki.People;
+using Idukki.Rules.Work;
 using Idukki.UI;
 using Idukki.Vehicles;
 using Idukki.World;
@@ -20,7 +21,6 @@ namespace Idukki.Player
     {
         public enum Stage { Off, Looking, ToPassenger, Boarding, Carrying }
 
-        const float LeastFare = 30f, LeastFor = 1500f, PerKilometre = 15f, JeepTimes = 1.6f;
         const float StopWithin = 11f, StopWithinThere = 28f, StandingKmh = 2f, NearestCall = 40f, FurthestCall = 900f, ShortestRide = 700f, LongestRide = 7000f, NoticeFor = 5f;
 
         public Stage Now { get; private set; }
@@ -44,10 +44,10 @@ namespace Idukki.Player
         void OnDisable() => Follow(null);
 
         /// <summary>The fare for a distance by road, in whole rupees.</summary>
-        public static int FareFor(float metres, bool jeep) => Mathf.RoundToInt((LeastFare + Mathf.Max(0f, metres - LeastFor) * 0.001f * PerKilometre) * (jeep ? JeepTimes : 1f));
+        public static int FareFor(float metres, bool jeep) => Fares.ForARide(metres, jeep);
 
         /// <summary>What is really handed over: a tip of a tenth for a smooth ride, a tenth less for every bump, never under half.</summary>
-        public static int Paid(int fare, int bumps) => Mathf.RoundToInt(fare * (bumps == 0 ? 1.1f : Mathf.Max(0.5f, 1f - 0.1f * bumps)));
+        public static int Paid(int fare, int bumps) => Fares.PaidForARide(fare, bumps);
 
         void Update()
         {

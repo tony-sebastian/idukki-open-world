@@ -10,11 +10,13 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
   the game decides; components pass numbers in and apply what comes back. First system moved: a person in water
   (`Rules/Water`: `Wading`, `Lungs`, `Swimming`), with 15 code tests that need no engine; `PlayerWalker`'s water part is glue now and
   behaves as before. `ArchitectureTests` keep the rule: the rules cannot name the engine, are written one statement to a line, and
-  no new component may hold rules (the 44 old ones are listed in `docs/standards/components-holding-rules.txt` and may only shrink).
+  no new component may hold rules (the 39 old ones are listed in `docs/standards/components-holding-rules.txt` and may only shrink).
   The rule is written into `CLAUDE.md`, `AGENTS.md`, `docs/standards/CODING.md`, `CONTRIBUTING.md`, `docs/ARCHITECTURE.md` and the
   project skill.
 - Rules moved next: what a man has on (`Rules/Dress`: `Wearing`, `Shown`; the `Mundu` component only draws it) and a person's
-  health (`Rules/Body`: `Health`, `HealthSpec`; `PlayerHealth` gives it time and figures), with 16 more code tests.
+  health (`Rules/Body`: `Health`, `HealthSpec`; `PlayerHealth` gives it time and figures), with 16 more code tests. Then the
+  vehicles' figures (`Rules/Vehicles`: `VehicleSpec`, `TorquePoint`, unpacked to one statement a line, same numbers) and what work
+  pays (`Rules/Work/Fares`).
 - His clothes move: the tail of his shirt, the ends of its sleeves and the hanging part of his mundu are cloth in the game, moved by his own movement and by the same gusts that bend the grass round him; held at collar, shoulders and waist. The jump, climb, swim, fight, sit and talk movements are made again on his new skeleton with the new hands.
 - The mundu can be let down and folded up again (G on foot, D-pad left): let down it reaches the ankle with the kara along the hem and the shirt's tail outside; folded up, its lifted half lies over the shirt. He folds it up by himself before he runs, jumps, climbs or swims. Shirts in the textile shop are the new shirt in other colours.
 - The player wears a half-sleeve checked shirt, a white mundu with a kara folded up (madakki kuthu) and rubber chappals, made as cloth on his body by `Tools/blender/garments.py`; his skin is a real brown with relief; he stands straight with his arms by his body, palms to his thighs and fingers at rest with thumbs.
@@ -270,6 +272,10 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 - Owner's direction recorded in `docs/decisions/0002-direction-from-owner.md`.
 
 ### Changed
+- **In water he is no longer held where he is** (the owner: "when I enter the water I'm stuck, very hard to move"). Measured in the
+  river by his house: a side stream runs there at 1.2 to 1.7 m/s and he swam at 0.9, so he made no way against it. He now swims as a
+  strong swimmer does (1.3 m/s easy, 2.0 all out; was 0.9 and 1.6), and against a current he swims harder without being told, so
+  the same place is passed at 0.6 m/s on an easy stroke. Diving (hold the dive key) and coming up were measured there and work.
 - The player is a new man (decision 0008): the body in a boxer of the Microsoft Rocketbox library (MIT), with Kerala brown skin, black hair and dark eyes; the library's own half-sleeve shirt, fitted to him, light blue; our mundu and chappals. He is whole under his clothes, so shirt and mundu can come off. He walks, runs and stands with the library's own movements, made for his skeleton.
 - He starts with the mundu let down, the shirt hanging over it; it is folded up when he runs, jumps, climbs or swims, and never let down by itself. The other shirts in the shop are the same cloth in other colours.
 - A bird that has just taken wing is asked for the height it has climbed so far, not for the full 5 m (a test that failed by chance).

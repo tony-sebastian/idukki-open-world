@@ -28,7 +28,7 @@ namespace Idukki.Player
         const float ThinWall = 0.6f, RollAbove = 6.5f, HeavyLanding = 3.6f;
 
         [SerializeField] float _walkSpeed = 1.45f, _runSpeed = 4.0f, _acceleration = 7f, _airControl = 2f;
-        [SerializeField] float _jumpHeight = 0.42f, _runningJumpHeight = 0.62f, _gravity = 9.81f, _walkStride = 0.72f, _runStride = 1.15f, _swimSpeed = 0.9f, _fastSwimSpeed = 1.6f;
+        [SerializeField] float _jumpHeight = 0.42f, _runningJumpHeight = 0.62f, _gravity = 9.81f, _walkStride = 0.72f, _runStride = 1.15f;
 
         const float LeapSpeed = 5.6f, FlipLift = 3.7f, FlipFor = 0.62f, SlideFor = 0.85f, SlideSpeed = 6.2f, WallFor = 0.95f, WallReach = 0.62f;
         bool _flipped, _wallDone; float _wallLeft, _fullHeight; Vector3 _fullCentre, _wallNormal;
@@ -306,8 +306,6 @@ namespace Idukki.Player
                 Rise = rise,
                 Depth = WaterDepth,
                 Current = _current.ToRule(),
-                Speed = _swimSpeed,
-                FastSpeed = _fastSwimSpeed,
                 Gravity = _gravity,
             };
             SwimStep step = Swimming.Step(_velocity.ToRule(), stroke, dt);

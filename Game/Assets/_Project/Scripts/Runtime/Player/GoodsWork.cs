@@ -1,3 +1,4 @@
+using Idukki.Rules.Work;
 using System.Collections.Generic;
 using System.Linq;
 using Idukki.Audio;
@@ -19,7 +20,7 @@ namespace Idukki.Player
     {
         public enum Stage { None, Loading, Carrying }
 
-        const float NearShop = 15f, StandingKmh = 2f, LoadsFor = 5f, StopWithin = 30f, Nearest = 1500f, Furthest = 14000f, BasePay = 90f, PerKilometre = 26f, AutoShare = 0.6f;
+        const float NearShop = 15f, StandingKmh = 2f, LoadsFor = 5f, StopWithin = 30f, Nearest = 1500f, Furthest = 14000f;
         // What a trader's board says, what he gives him to carry, and in Malayalam as it is said.
         static readonly (string trade, string load, string said)[] Loads =
         {
@@ -62,7 +63,7 @@ namespace Idukki.Player
             }
             Vector3 way = Destination - _vehicle.transform.position; way.y = 0f; if (_vehicle.SpeedKmh < StandingKmh && way.magnitude < StopWithin)
             {
-                int paid = Mathf.RoundToInt(Pay * Whole); SaveGame.Current.Money += paid; SaveGame.Write(); float whole = Whole; Drop(); EffectSounds.Play("Body_Fall", _vehicle.transform.position, 0.5f, 4f); GetComponent<Talk>().Say(whole > 0.95f ? "Ellam bhadram. Nandi." : "Kurachu poyallo. Saramilla.", whole > 0.95f ? "All of it safe. Thank you." : "Some of it is spoilt. Never mind."); _fares.Say($"{SaveGame.Rupees(paid)} earned");
+                int paid = Fares.PaidForALoad(Pay, Whole); SaveGame.Current.Money += paid; SaveGame.Write(); float whole = Whole; Drop(); EffectSounds.Play("Body_Fall", _vehicle.transform.position, 0.5f, 4f); GetComponent<Talk>().Say(whole > 0.95f ? "Ellam bhadram. Nandi." : "Kurachu poyallo. Saramilla.", whole > 0.95f ? "All of it safe. Thank you." : "Some of it is spoilt. Never mind."); _fares.Say($"{SaveGame.Rupees(paid)} earned");
             }
             else if (WorldMap.Goal == null && way.magnitude > 90f) Mark(Destination);
         }
@@ -89,7 +90,7 @@ namespace Idukki.Player
         }
 
         /// <summary>What a load earns over a distance by road, in whole rupees.</summary>
-        public static int PayFor(float metres, bool auto) => Mathf.RoundToInt((BasePay + metres * 0.001f * PerKilometre) * (auto ? AutoShare : 1f));
+        public static int PayFor(float metres, bool auto) => Fares.ForALoad(metres, auto);
 
         static void Mark(Vector3 at) { if (!WorldMap.Instance) return; WorldMap.Instance.Clear(); WorldMap.Instance.Mark(at); }
     }

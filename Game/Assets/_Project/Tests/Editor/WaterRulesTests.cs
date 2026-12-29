@@ -11,8 +11,6 @@ namespace Idukki.Tests
     public sealed class WaterRulesTests
     {
         const float Dt = 0.02f;
-        const float EasySpeed = 0.9f;
-        const float HardSpeed = 1.6f;
 
         static readonly Vector3 North = new Vector3(0f, 0f, 1f);
 
@@ -105,14 +103,62 @@ namespace Idukki.Tests
         {
             var easy = new Swimmer(Swimming.FloatFlat);
             easy.Swim(Stroke(North), 8f);
-            Assert.AreEqual(EasySpeed, easy.Velocity.Z, 0.05f, "an easy stroke");
+            Assert.AreEqual(Swimming.EasySpeed, easy.Velocity.Z, 0.05f, "an easy stroke");
             Assert.AreEqual(Swimming.FloatFlat, easy.Depth, 0.05f, "stretched out he rides higher");
 
             var hard = new Swimmer(Swimming.FloatFlat);
             SwimStroke stroke = Stroke(North);
             stroke.Fast = true;
             hard.Swim(stroke, 8f);
-            Assert.AreEqual(HardSpeed, hard.Velocity.Z, 0.08f, "swimming hard");
+            Assert.AreEqual(Swimming.HardSpeed, hard.Velocity.Z, 0.08f, "swimming hard");
+        }
+
+        [Test]
+        public void HeMakesHeadwayAgainstTheRiversOfTheHills()
+        {
+            var easy = new Swimmer(Swimming.FloatFlat);
+            SwimStroke upstream = Stroke(North);
+            upstream.Current = new Vector3(0f, 0f, -1f);
+            easy.Swim(upstream, 8f);
+            Assert.Greater(easy.Velocity.Z, 0.2f, "an easy stroke gains ground against a river running at a metre a second");
+
+            var hard = new Swimmer(Swimming.FloatFlat);
+            upstream.Current = new Vector3(0f, 0f, -1.5f);
+            upstream.Fast = true;
+            hard.Swim(upstream, 8f);
+            Assert.Greater(hard.Velocity.Z, 0.4f, "swimming hard he gains ground against a river in spate");
+        }
+
+        [Test]
+        public void AgainstACurrentHeSwimsHarderWithoutBeingTold()
+        {
+            var swimmer = new Swimmer(Swimming.FloatFlat);
+            SwimStroke upstream = Stroke(North);
+            upstream.Current = new Vector3(0f, 0f, -0.5f);
+            swimmer.Swim(upstream, 8f);
+            Assert.AreEqual(Swimming.EasySpeed, swimmer.Velocity.Z, 0.1f, "against a gentle current he still gets on at his easy pace");
+
+            var inAStream = new Swimmer(Swimming.FloatFlat);
+            upstream.Current = new Vector3(0f, 0f, -1.4f);
+            inAStream.Swim(upstream, 8f);
+            Assert.Greater(inAStream.Velocity.Z, 0.5f, "the stream by his house, which held him, no longer does");
+
+            var downstream = new Swimmer(Swimming.FloatFlat);
+            SwimStroke withIt = Stroke(North);
+            withIt.Current = new Vector3(0f, 0f, 1f);
+            downstream.Swim(withIt, 8f);
+            Assert.AreEqual(Swimming.EasySpeed + 1f, downstream.Velocity.Z, 0.1f, "with the current he is carried, and swims no harder");
+        }
+
+        [Test]
+        public void SwimmingHardHeCrossesTheRiverByHisHouseInHalfAMinute()
+        {
+            const float riverWidth = 44f;
+            var swimmer = new Swimmer(Swimming.FloatFlat);
+            SwimStroke across = Stroke(North);
+            across.Fast = true;
+            swimmer.Swim(across, 30f);
+            Assert.Greater(swimmer.Gone, riverWidth, "metres swum in thirty seconds");
         }
 
         [Test]
@@ -208,7 +254,7 @@ namespace Idukki.Tests
 
         static SwimStroke Stroke(Vector3 way)
         {
-            return new SwimStroke { Way = way, Facing = North, Speed = EasySpeed, FastSpeed = HardSpeed, Gravity = 9.81f };
+            return new SwimStroke { Way = way, Facing = North, Gravity = 9.81f };
         }
 
         static float Hold(Lungs lungs, float seconds, bool hard)
@@ -223,6 +269,7 @@ namespace Idukki.Tests
         {
             public float Depth { get; private set; }
             public Vector3 Velocity { get; private set; }
+            public float Gone { get; private set; }
 
             public Swimmer(float depth)
             {
@@ -238,6 +285,7 @@ namespace Idukki.Tests
                     step = Swimming.Step(Velocity, stroke, Dt);
                     Velocity = step.Velocity;
                     Depth -= Velocity.Y * Dt;
+                    Gone += Velocity.Z * Dt;
                 }
 
                 return step;

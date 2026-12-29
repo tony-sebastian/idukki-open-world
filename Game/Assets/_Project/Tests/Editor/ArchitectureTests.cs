@@ -17,6 +17,7 @@ namespace Idukki.Tests
         const int LongestLine = 160;
 
         static readonly Regex IsComponent = new Regex(@"class\s+\w+\s*:\s*[^{]*\bMonoBehaviour\b");
+        static readonly Regex UsingDirective = new Regex(@"^\s*using\s+[\w.=\s]+;\s*$", RegexOptions.Multiline);
 
         static string Project => Path.Combine(Application.dataPath, "_Project");
         static string Rules => Path.Combine(Project, "Scripts", "Rules");
@@ -70,7 +71,7 @@ namespace Idukki.Tests
                 string code = File.ReadAllText(file);
                 if (!IsComponent.IsMatch(code)) continue;
                 string name = file.Substring(Runtime.Length + 1).Replace('\\', '/');
-                int statements = code.Count(letter => letter == ';');
+                int statements = StatementsIn(code);
                 found.Add(name);
 
                 bool isListed = listed.TryGetValue(name, out int allowed);
@@ -90,6 +91,13 @@ namespace Idukki.Tests
             }
 
             Assert.IsEmpty(faults, string.Join("\n", faults) + "\n(list: docs/standards/components-holding-rules.txt)");
+        }
+
+        // The size of a component: its semicolons, not counting the "using" lines at its head, which decide nothing.
+        static int StatementsIn(string code)
+        {
+            string body = UsingDirective.Replace(code, "");
+            return body.Count(letter => letter == ';');
         }
 
         static string[] RuleFiles()

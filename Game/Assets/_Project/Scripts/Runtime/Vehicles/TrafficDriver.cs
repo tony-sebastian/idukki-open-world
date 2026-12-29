@@ -1,3 +1,4 @@
+using Idukki.Rules.Vehicles;
 using System.Collections.Generic;
 using Idukki.World;
 using UnityEngine;

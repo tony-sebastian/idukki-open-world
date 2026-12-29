@@ -8,7 +8,7 @@ later." And: "make sure you are enforcing this kind of development going forward
 
 ## Where the code stood
 
-82 components in `Idukki.Runtime`, 44 of them holding more than 60 statements each; the largest (`Person`, `PlayerWalker`, `Weather`,
+82 components in `Idukki.Runtime`, 39 of them holding more than 60 statements each (semicolons, `using` lines not counted); the largest (`Person`, `PlayerWalker`, `Weather`,
 `TrafficDriver`, `VehicleDamage`, `BirdLife`, `VehicleController`) are the rules themselves. So most behaviour could only be tested by
 playing: 78 play tests in 32 minutes against 122 code tests in 2 minutes. Much of it is written many statements to a line, against
 `docs/standards/CODING.md`.
@@ -62,7 +62,8 @@ playing: 78 play tests in 32 minutes against 122 code tests in 2 minutes. Much o
   - the rules assembly has `noEngineReferences` and refers to no other assembly, and no file of it names the engine;
   - the rules are written one statement to a line, no line longer than 160 characters;
   - **no new component may hold rules**: a component with more than 60 statements must be on the list
-    `docs/standards/components-holding-rules.txt`, which holds the 44 that do today, each with the number it has. A listed
+    `docs/standards/components-holding-rules.txt`, which holds the 39 that do today, each with the number it has (a statement is
+    a semicolon; the `using` lines at the head of a file are not counted, because they decide nothing). A listed
     component may not grow beyond its number, and a component that has been cut down must be taken off the list. The list only
     gets shorter.
 - `docs/standards/CODING.md` (the rule for people and agents), `CLAUDE.md` and `AGENTS.md` (read by every agent first), the project
@@ -72,12 +73,12 @@ playing: 78 play tests in 32 minutes against 122 code tests in 2 minutes. Much o
 
 | Step | System | Done when |
 |---|---|---|
-| 1 | Water on foot: wading, swimming, breath (`PlayerWalker`'s water part) | rules in `Idukki.Rules.Water` with code tests; `WaterPlayTests` green; then the owner's water fault (backlog N6) fixed in the rule with a test |
-| 2 | What he wears (`Mundu`, dress shop state; backlog N4a) | wearing is a rule with tests; components only show and hide |
+| 1 | Water on foot: wading, swimming, breath (`PlayerWalker`'s water part) | **done 2026-12-30**: rules in `Idukki.Rules.Water` with code tests; water play tests green; the owner's water fault (backlog N6) fixed in the rule with tests |
+| 2 | What he wears (`Mundu`, dress shop state; backlog N4a) | **done 2026-12-30** (`Rules/Dress`); the keys for taking clothes off (N4a) are still to come |
 | 3 | The rest of `PlayerWalker` (pace, jumping, falling, landing, tricks, climbing decisions) | component is glue; movement play tests green |
-| 4 | Health and damage (`PlayerHealth`, `VehicleDamage`) | |
-| 5 | Vehicles' figures (`VehicleController`: engine, gears, torque; wheels stay the engine's) | |
-| 6 | Money and work (`FareWork`, `GoodsWork`, `HomeLife`) and saved state | |
+| 4 | Health and damage (`PlayerHealth`, `VehicleDamage`) | the player's health **done 2026-12-30** (`Rules/Body`); `VehicleDamage` to come |
+| 5 | Vehicles' figures (`VehicleController`: engine, gears, torque; wheels stay the engine's) | `VehicleSpec` **moved 2026-12-30** (`Rules/Vehicles`); what `VehicleController` decides to come |
+| 6 | Money and work (`FareWork`, `GoodsWork`, `HomeLife`) and saved state | what work pays **done 2026-12-30** (`Rules/Work/Fares`); the course of a ride and of a delivery to come |
 | 7 | People (`Person`, `Passersby`, `Fighter`), traffic decisions, law | |
 | 8 | Weather, daylight, festival calendar | |
 | 9 | Birds, fish, crocodile: what they decide | |

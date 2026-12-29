@@ -20,6 +20,14 @@ namespace Idukki.Rules
             return Clamp(share, 0f, 1f);
         }
 
+        /// <summary>The value between two ends, by a share that eases in and out and is held between 0 and 1.</summary>
+        public static float SmoothStep(float from, float to, float share)
+        {
+            float held = Clamp(share, 0f, 1f);
+            float eased = -2f * held * held * held + 3f * held * held;
+            return to * eased + from * (1f - eased);
+        }
+
         /// <summary>A value brought closer to its goal by no more than a step, never past it.</summary>
         public static float Towards(float value, float goal, float step)
         {
