@@ -196,6 +196,20 @@ namespace Idukki.Tests
         }
 
         [Test]
+        public void AtTheSurfaceHeDivesByLookingSteeplyDownAsHeSwimsForward()
+        {
+            // The owner, 2026-12-30: "if I point my mouse downwards and try to swim, it should dive".
+            SwimStroke stroke = Stroke(North); stroke.Depth = 1.1f;
+            stroke.LookUp = -0.2f;
+            Assert.AreEqual(0f, Swimming.Pull(stroke).Y, 1e-4f, "looking at the water ahead, as the camera behind him does, he stays up");
+            stroke.LookUp = -(Swimming.LooksDownPast + 0.2f);
+            Assert.Less(Swimming.Pull(stroke).Y, -0.4f, "looking steeply down he goes under");
+            Assert.Greater(Swimming.Pull(stroke).Z * North.Z + Swimming.Pull(stroke).X * North.X, 0.3f, "and still forward");
+            stroke.Way = System.Numerics.Vector3.Zero;
+            Assert.AreEqual(0f, Swimming.Pull(stroke).Y, 1e-4f, "not swimming, a look down takes him nowhere");
+        }
+
+        [Test]
         public void UnderWaterHeSwimsWhereHeLooksAndHisBodyLiesThatWay()
         {
             var swimmer = new Swimmer(3f);

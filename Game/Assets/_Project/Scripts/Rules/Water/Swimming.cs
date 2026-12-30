@@ -30,6 +30,13 @@ namespace Idukki.Rules.Water
         /// <summary>The depth at which he rides the surface stretched out and moving.</summary>
         public const float FloatFlat = 1.02f;
 
+        /// <summary>
+        /// Swimming forward at the surface he goes under when he looks down more steeply than this: the downward part of where he
+        /// looks, 0.42 being about 25 degrees below level. Less than that is how anyone looks at the water ahead, and how the
+        /// camera behind him looks at him. (The owner, 2026-12-30: "if I point my mouse downwards and try to swim, it should dive".)
+        /// </summary>
+        public const float LooksDownPast = 0.42f;
+
         const float Drag = 1.15f;
         const float PlungeDrag = 0.75f;
         const float UnderSpeed = 1.15f;
@@ -38,18 +45,22 @@ namespace Idukki.Rules.Water
         const float LungsLiftBelow = 2.1f;
         const float SteepestLean = 75f;
 
-        /// <summary>The speed he is trying to reach: along the water at the surface; where he looks, once he is under or going under.</summary>
+        /// <summary>
+        /// The speed he is trying to reach: along the water at the surface; where he looks, once he is under, or looks steeply
+        /// down as he swims forward.
+        /// </summary>
         public static Vector3 Pull(in SwimStroke stroke)
         {
             Vector3 pull = stroke.Way * SurfaceSpeed(stroke);
             bool under = Wading.HeadIsUnder(stroke.Depth);
-            bool below = under || stroke.Dive;
+            bool asks = stroke.Way.LengthSquared() > 0.01f;
+            bool forward = asks && Vector3.Dot(stroke.Way, stroke.Facing) > 0.3f;
+            bool looksUnder = forward && stroke.LookUp < -LooksDownPast;
+            bool below = under || stroke.Dive || looksUnder;
             if (!below) return pull;
 
             float speed = stroke.Fast ? UnderSpeed * UnderFaster : UnderSpeed;
-            bool asks = stroke.Way.LengthSquared() > 0.01f;
-            bool forward = asks && Vector3.Dot(stroke.Way, stroke.Facing) > 0.3f;
-            if (forward && under)
+            if (forward && (under || looksUnder))
             {
                 float level = MathF.Sqrt(MathF.Max(0f, 1f - stroke.LookUp * stroke.LookUp));
                 Vector3 whereHeLooks = stroke.Way * level + Vector3.UnitY * (stroke.LookUp * stroke.Way.Length());

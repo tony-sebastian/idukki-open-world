@@ -6,6 +6,9 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 ## [Unreleased]
 
 ### Fixed
+- **Swimming forward, he dives when he looks steeply down** (the owner, 2026-12-30: "if I point my mouse downwards and try to
+  swim, it should dive"). More than about 25 degrees below level takes him under and on where he looks; the dive key still works.
+  In the rule `Rules/Water/Swimming` (`LooksDownPast`), one code test.
 - **He can get out of a vehicle that is in the river** (the owner, playing, 2026-12-30: locked in until it lay on the bed). In
   water deep enough to swim in he gets out at once, at any speed, and swims beside the door. On land nothing changes. Rule first:
   `Rules/Vehicles/Alighting` with four code tests; `PlayerSession` asks it and has one decision fewer (100).
