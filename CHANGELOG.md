@@ -5,6 +5,11 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 
 ## [Unreleased]
 
+### Fixed
+- **He can get out of a vehicle that is in the river** (the owner, playing, 2026-12-30: locked in until it lay on the bed). In
+  water deep enough to swim in he gets out at once, at any speed, and swims beside the door. On land nothing changes. Rule first:
+  `Rules/Vehicles/Alighting` with four code tests; `PlayerSession` asks it and has one decision fewer (100).
+
 ### Changed
 - `Tools/blender/skin_tone.py` can make fair hair black (`"fair": 1` in the tone file): the library's woman is blonde, and fair
   hair is not darker than skin, so it is found by its colour. First step of the women's move to the library's body (N9).

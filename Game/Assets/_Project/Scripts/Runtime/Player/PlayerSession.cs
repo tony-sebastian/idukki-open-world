@@ -16,7 +16,7 @@ namespace Idukki.Player
     {
         public enum Mode { Driving, OnFoot }
 
-        const float GetOutBelowKmh = 5f, ReachMetres = 2.6f;
+        const float ReachMetres = 2.6f;
 
         [SerializeField] VehicleController _vehicle;
         [SerializeField] FollowCamera _followCamera;
@@ -36,7 +36,7 @@ namespace Idukki.Player
         static bool Usable(VehicleController v) => !v.TryGetComponent(out VehicleDamage damage) || (!damage.Wrecked && !damage.OnFire);
         /// <summary>True while the player is pushing a vehicle over.</summary>
         public bool Righting => _righting;
-        public bool CanGetOut => Current == Mode.Driving && _vehicle && _vehicle.SpeedKmh < GetOutBelowKmh;
+        public bool CanGetOut => Current == Mode.Driving && _vehicle && Rules.Vehicles.Alighting.Can(_vehicle.SpeedKmh, WaterAround.Depth(_vehicle.transform.TransformPoint(new Vector3(DoorSide, 1.2f, Seat.z))));
 
         PlayerWalker _walker; PlayerHealth _health; CharacterController _body; GameControls _controls; Rigidbody _vehicleBody; VehicleInput _vehicleInput; VehicleCabin _cabin;
         bool _suspended, _righting; float _safeTimer; Vector3 _safePosition; float _safeHeading; bool _hasSafe;
@@ -147,8 +147,11 @@ namespace Idukki.Player
             else { Vector3 roof = VehicleRighting.PushFrom(_vehicle); for (int i = 0; i < 8; i++) ways.Add(_vehicle.transform.position + Quaternion.Euler(0f, i * 45f, 0f) * roof * 2.5f + Vector3.up * 1.6f); }
             foreach (Vector3 beside in ways)
             {
-                if (!Physics.Raycast(beside, Vector3.down, out RaycastHit ground, 4f, ~0, QueryTriggerInteraction.Ignore)) continue;
-                Vector3 feet = ground.point + Vector3.up * 0.05f; if (ground.collider.attachedRigidbody || upright && ground.point.y < _vehicle.transform.position.y - 1.6f) continue;
+                // Onto the ground beside it, or into the water it is in: which, and whether at all, is a rule (Rules/Vehicles/Alighting).
+                bool solid = Physics.Raycast(beside, Vector3.down, out RaycastHit ground, 4f, ~0, QueryTriggerInteraction.Ignore) && !ground.collider.attachedRigidbody;
+                Rules.Vehicles.WayOut way = Rules.Vehicles.Alighting.At(solid, _vehicle.transform.position.y - ground.point.y, upright, WaterAround.Depth(beside));
+                if (way == Rules.Vehicles.WayOut.None) continue;
+                Vector3 feet = way == Rules.Vehicles.WayOut.Swimming ? WaterAround.Afloat(beside) : ground.point + Vector3.up * 0.05f;
                 if (Physics.CheckCapsule(feet + Vector3.up * (_body.radius + 0.1f), feet + Vector3.up * (_body.height - _body.radius), _body.radius * 0.9f, ~0, QueryTriggerInteraction.Ignore)) continue;
                 Current = Mode.OnFoot; _walker.Teleport(feet, _vehicle.transform.eulerAngles.y); Remember(feet, _vehicle.transform.eulerAngles.y); Apply(); return true;
             }

@@ -190,12 +190,16 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 - **Guard:** written in "Know before you start". Any new film scene with water seen from above does the same.
 - **Where:** `Tests/Play/MovementFilmTests.cs`, scene `dive`.
 
-### P-0019 In a vehicle in the river he cannot get out until it lies on the bed (**open**, backlog N23)
-- **Seen:** the owner, played 2026-12-30.
-- **Cause (read in the code, not yet reproduced):** `PlayerSession.CanGetOut` allows it only under 5 km/h, and `GetOut` needs ground
-  within 1.6 m under the vehicle; a vehicle carried by the river has neither.
-- **Fix:** not made yet. To be a rule: in water he can always get out, and comes out swimming.
-- **Guard:** none yet; a code test with the rule.
+### P-0019 In a vehicle in the river he could not get out until it lay on the bed (found 2026-12-30, fixed the same day)
+- **Seen:** the owner, playing: he drove into the river and sat locked in; only when the vehicle reached the bottom could he get out.
+- **Cause:** two conditions written for land. `PlayerSession.CanGetOut` let him out only under 5 km/h, and a vehicle the river
+  carries or that sinks is faster. And `GetOut` looked for ground within 1.6 m under the vehicle to put his feet on; over deep
+  water there is none until it lies on the bed.
+- **Fix:** a rule, `Rules/Vehicles/Alighting`: in water he can swim in he gets out at once, whatever the vehicle does, and comes
+  out afloat beside the door (`WaterAround.Afloat`); on land the 5 km/h and the 1.6 m stay. The session only asks the rule.
+- **Guard:** four code tests (`AlightingRulesTests`) and a play test for GitHub, `OutOfAJeepTheRiverCarriesHeGetsAndSwims`.
+  Not yet played by the owner in the real river.
+- **Where:** `Rules/Vehicles/Alighting.cs`, `Runtime/Player/PlayerSession.cs` (101 decisions down to 100), `WaterAround.cs`.
 
 ## Gameplay code
 

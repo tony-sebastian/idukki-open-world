@@ -47,6 +47,17 @@ namespace Idukki.Tests.Play
             Tank(6f, 0.003f); him.Teleport(_tankTop + new Vector3(0f, 0.2f, -30f), 0f); yield return Seconds(4f); Assert.IsTrue(WaterMap.Find(him.transform.position, out Water water)); Assert.Greater(water.Flow.z, 0.8f, "it runs downhill"); Assert.That(him.Velocity.z, Is.InRange(water.Flow.z * 0.8f, water.Flow.z * 1.2f), "he drifts as fast as the river"); Assert.That(him.WaterDepth, Is.InRange(1.3f, 1.6f)); yield return Drained();
         }
 
+        [UnityTest, Timeout(600000)] public IEnumerator OutOfAJeepTheRiverCarriesHeGetsAndSwims()
+        {
+            // The owner's find of 2026-12-30: he drove into the river and sat locked in until the jeep lay on the bed (rule: Rules/Vehicles/Alighting).
+            if (_player.Current != PlayerSession.Mode.Driving) _player.GetInto(_jeep); _vehicle = _jeep; var him = _player.GetComponent<PlayerWalker>(); var body = _jeep.GetComponent<Rigidbody>();
+            Tank(6f, 0.0015f); _jeep.Teleport(_tankTop + new Vector3(0f, 0.8f, -45f), Quaternion.identity); yield return Seconds(2.5f);
+            body.linearVelocity = new Vector3(0f, body.linearVelocity.y, 3f); yield return Frame();          // carried along at 11 km/h: faster than he may get out on land
+            Assert.IsTrue(_player.CanGetOut, "in water he can swim in he may get out of a vehicle that moves"); Assert.IsTrue(_player.GetOut(), "and he does");
+            yield return Seconds(3f); Assert.AreEqual(PlayerSession.Mode.OnFoot, _player.Current); Assert.AreEqual(Doing.Swimming, him.Now, "he swims beside it"); Assert.Greater(_tankTop.y - him.transform.position.y, 0.8f, "in the water, not standing on it");
+            Object.Destroy(_tank); Object.Destroy(_tankFloor); _jeep.Teleport(_startPosition, _startRotation); _player.GetInto(_jeep); _health.Restore(); yield return Seconds(9f); Assert.IsFalse(_jeep.Drowned, "dry again");
+        }
+
         [UnityTest, Timeout(600000)] public IEnumerator TheJeepFordsShallowWaterButDrownsAndSinksInDeep()
         {
             if (_player.Current != PlayerSession.Mode.Driving) _player.GetInto(_jeep); _vehicle = _jeep; var wet = _jeep.GetComponent<VehicleInWater>(); Assert.IsNotNull(wet); var body = _jeep.GetComponent<Rigidbody>();

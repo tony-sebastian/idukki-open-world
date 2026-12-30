@@ -104,7 +104,7 @@ the people who walk the roads (`Rules/People/RoadWalkers`, five tests; `Passersb
 nine rule folders, 305 code tests. The game's log (the owner's request of 2026-12-30) was written this way from the start: a tenth
 folder, `Rules/Diagnostics` (how much is written, how a line reads, what the frames came to, a wait in frames, which old files go;
 12 code tests), and a new component, `Diagnostics/Diary`, that decides 21 things, all of them "has it changed" and "is Unity ready".
-319 code tests run here. With Mixamo's swims came `Rules/Water/Strokes` (which movement he makes in the water; `PlayerBody` 133 down to 132): 320 code tests. With the dive and the rising in the shallows came `Rules/Water/HeadFirst` and `Rules/Water/Landfall` (`PlayerBody` 132 down to 131, though it does more): 325 code tests.
+319 code tests run here. With Mixamo's swims came `Rules/Water/Strokes` (which movement he makes in the water; `PlayerBody` 133 down to 132): 320 code tests. With the dive and the rising in the shallows came `Rules/Water/HeadFirst` and `Rules/Water/Landfall` (`PlayerBody` 132 down to 131, though it does more): 325 code tests. With getting out of a vehicle in water came `Rules/Vehicles/Alighting` (`PlayerSession` 101 down to 100): 329 code tests.
 
 ## What this does and does not buy (said to the owner, and accepted)
 
