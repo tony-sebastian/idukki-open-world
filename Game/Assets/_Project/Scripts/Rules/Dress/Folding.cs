@@ -1,0 +1,49 @@
+namespace Idukki.Rules.Dress
+{
+    /// <summary>
+    /// The movement of folding the mundu up or letting it down: which of the two is going on and how far it has come. He does it standing or at a
+    /// walk; if he has to run, or do anything else with his hands, it is over at once and the mundu is as it was going to be.
+    /// </summary>
+    public sealed class Folding
+    {
+        /// <summary>How long the kick, the hands and the tuck take, in seconds.</summary>
+        public const float UpSeconds = 3.2f;
+
+        /// <summary>How long it takes to pull it loose and for it to fall and hang still.</summary>
+        public const float DownSeconds = 2.2f;
+
+        /// <summary>His hands are at it.</summary>
+        public bool Going { get; private set; }
+
+        /// <summary>It is being folded up; otherwise it is being let down.</summary>
+        public bool Up { get; private set; }
+
+        float _seconds;
+
+        /// <summary>How far the movement has come: 0 as it begins, 1 as it ends.</summary>
+        public float Part
+        {
+            get
+            {
+                if (!Going) return 1f;
+                return Maths.Clamp(_seconds / (Up ? UpSeconds : DownSeconds), 0f, 1f);
+            }
+        }
+
+        /// <summary>He begins. What he was doing with it before is forgotten.</summary>
+        public void Begin(bool up)
+        {
+            Going = true;
+            Up = up;
+            _seconds = 0f;
+        }
+
+        /// <summary>One moment of it. <paramref name="handsFree"/>: he stands or walks and has nothing else to do with his hands.</summary>
+        public void Step(float dt, bool handsFree)
+        {
+            if (!Going) return;
+            _seconds += dt;
+            if (!handsFree || Part >= 1f) Going = false;
+        }
+    }
+}

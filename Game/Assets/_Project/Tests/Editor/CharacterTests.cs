@@ -30,6 +30,8 @@ namespace Idukki.Tests
                 foreach (SkinnedMeshRenderer part in person.GetComponentsInChildren<SkinnedMeshRenderer>())
                 {
                     if (part.name == notWorn) continue;
+                    // What is shaped for his lap is worn, and measured, only while he sits; standing in it, it would stick out before him.
+                    if (part.name.EndsWith("Sits") && clipName != "Drive") continue;
                     var baked = new Mesh(); part.BakeMesh(baked, true); Vector3[] vertices = baked.vertices; Matrix4x4 toWorld = part.transform.localToWorldMatrix;
                     for (int i = 0; i < vertices.Length; i += 9)
                     {
@@ -61,28 +63,34 @@ namespace Idukki.Tests
                 var mundu = person.GetComponent<Idukki.People.Mundu>(); Assert.IsNotNull(mundu, "the character wears a mundu");
                 SkinnedMeshRenderer Part(string name) => person.GetComponentsInChildren<SkinnedMeshRenderer>(true).First(r => r.name == name);
                 SkinnedMeshRenderer up = Part("Mundu"), down = Part("MunduDown"), shirt = Part("Clothes"), tucked = Part("ClothesTucked");
-                bool On(string start) => person.GetComponentsInChildren<SkinnedMeshRenderer>(true).Where(r => r.name.StartsWith(start)).All(r => r.gameObject.activeSelf);
-                bool Off(string start) => person.GetComponentsInChildren<SkinnedMeshRenderer>(true).Where(r => r.name.StartsWith(start)).All(r => !r.gameObject.activeSelf);
-                Assert.IsTrue(!mundu.Folded && !up.gameObject.activeSelf && down.gameObject.activeSelf, "he goes about with it let down"); Assert.IsFalse(Part("Legs").gameObject.activeSelf, "his legs are not drawn under it"); Assert.IsTrue(shirt.gameObject.activeSelf && !tucked.gameObject.activeSelf, "let down, the shirt's tail is outside");
-                Assert.IsTrue(Off("Boxer") && Off("Chest"), "skin that cloth covers is not drawn");
-                mundu.Wear(true); Assert.IsTrue(up.gameObject.activeSelf && !down.gameObject.activeSelf, "folded up"); Assert.IsTrue(tucked.gameObject.activeSelf && !shirt.gameObject.activeSelf, "folded up, the mundu is over the shirt"); Assert.IsTrue(Part("Legs").gameObject.activeSelf && Off("Boxer"), "knees and shins show, the rest does not");
-                // Taken off, each shows what was under it: a chest, a boxer and whole legs.
-                mundu.Have(true, false); Assert.IsTrue(On("Chest") && !shirt.gameObject.activeSelf && !tucked.gameObject.activeSelf, "shirt off: his chest");
-                Assert.IsTrue(up.gameObject.activeSelf && !Part("MunduBare").gameObject.activeSelf, "shirt off, the mundu still folded up");
-                mundu.Wear(false); Assert.IsTrue(Part("MunduBare").gameObject.activeSelf && !down.gameObject.activeSelf && !up.gameObject.activeSelf, "shirt off, let down: the mundu whole, tied at his waist");
-                mundu.Have(false, true); Assert.IsTrue(Part("Boxer").gameObject.activeSelf && Part("Legs").gameObject.activeSelf && !up.gameObject.activeSelf && !down.gameObject.activeSelf && shirt.gameObject.activeSelf, "mundu off: boxer and legs, the shirt hanging out");
-                Assert.IsFalse(Part("BoxerTop").gameObject.activeSelf, "the top of the boxer stays under the shirt's tail");
-                mundu.Have(false, false); Assert.IsTrue(On("Boxer") && On("Chest") && Off("Mundu") && Off("Clothes"), "in his boxer alone");
+                bool Drawn(string name) => Part(name).gameObject.activeSelf;
+                // His body is whole and always drawn, in its boxer (the owner, 2026-12-30); under clothes it takes the shape pressed in by them.
+                void WholeAndPressedBy(string way)
                 {
-                    // Nothing of him is missing between the chest and the cloth at his waist (seen through in the first film of 2026-12-30).
-                    mundu.Have(true, false); mundu.Wear(false);
-                    float Top(SkinnedMeshRenderer r) { var m = new Mesh(); r.BakeMesh(m, true); float high = m.vertices.Max(v => r.transform.TransformPoint(v).y); Object.DestroyImmediate(m); return high; }
-                    float Bottom(SkinnedMeshRenderer r) { var m = new Mesh(); r.BakeMesh(m, true); float low = m.vertices.Min(v => r.transform.TransformPoint(v).y); Object.DestroyImmediate(m); return low; }
-                    Assert.Greater(Top(Part("MunduBare")), Bottom(Part("Chest")) + 0.01f, "the mundu reaches up over the lower edge of his bare chest");
+                    foreach (string name in new[] { "Body", "Head", "Boxer" })
+                    {
+                        SkinnedMeshRenderer part = Part(name); Mesh mesh = part.sharedMesh; Assert.IsTrue(part.gameObject.activeSelf, name + " is always drawn"); int shapes = 0;
+                        for (int i = 0; i < mesh.blendShapeCount; i++)
+                        {
+                            string shape = mesh.GetBlendShapeName(i); if (!shape.Contains("Worn_")) continue; shapes++;
+                            Assert.AreEqual(way != null && shape.EndsWith("Worn_" + way) ? 100f : 0f, part.GetBlendShapeWeight(i), 0.01f, $"{name}, dressed in {way ?? "his boxer"}: {shape}");
+                        }
+                        Assert.AreEqual(5, shapes, name + " has a shape for each of the five ways he can be dressed");
+                    }
                 }
+                Assert.IsTrue(!mundu.Folded && !Drawn("Mundu") && Drawn("MunduDown"), "he goes about with it let down"); Assert.IsTrue(Drawn("Clothes") && !Drawn("ClothesTucked"), "let down, the shirt's tail is outside"); WholeAndPressedBy("MunduAndShirt");
+                mundu.Sit(true); Assert.IsTrue(Drawn("ClothesSits") && !Drawn("Clothes") && Drawn("MunduDown"), "sitting, the shirt's tail lies on his lap");
+                mundu.Wear(true); Assert.IsTrue(Drawn("MunduSits") && !Drawn("Mundu") && Drawn("ClothesTucked"), "sitting with it folded, its front lies on his lap");
+                mundu.Sit(false); Assert.IsTrue(Drawn("MunduOverShirt") && !Drawn("Mundu") && !Drawn("MunduSits") && !Drawn("MunduDown"), "folded up"); Assert.IsTrue(Drawn("ClothesTucked") && !Drawn("Clothes"), "folded up, the mundu is over the shirt"); WholeAndPressedBy("ShirtAndMunduUp");
+                mundu.Have(true, false); Assert.IsTrue(Drawn("Mundu") && !Drawn("MunduOverShirt") && !Drawn("MunduBare") && !Drawn("Clothes") && !Drawn("ClothesTucked"), "shirt off, the mundu still folded up"); WholeAndPressedBy("MunduUp");
+                mundu.Wear(false); Assert.IsTrue(Drawn("MunduBare") && !Drawn("MunduDown") && !Drawn("Mundu"), "shirt off, let down: the mundu whole, tied at his waist"); WholeAndPressedBy("Mundu");
+                mundu.Have(false, true); Assert.IsTrue(!Drawn("Mundu") && !Drawn("MunduDown") && !Drawn("MunduBare") && Drawn("Clothes"), "mundu off: the shirt hanging out over his boxer"); WholeAndPressedBy("Shirt");
+                mundu.Have(false, false); Assert.IsFalse(person.GetComponentsInChildren<SkinnedMeshRenderer>(true).Any(r => (r.name.StartsWith("Mundu") || r.name.StartsWith("Clothes")) && r.gameObject.activeSelf), "in his boxer alone"); WholeAndPressedBy(null);
+                Assert.Less(High(Part("Boxer")), High(up) - 0.01f, "the boxer lies below the mundu's waist and is not seen over it");
                 mundu.Have(true, true); mundu.Wear(false);
+                float High(SkinnedMeshRenderer r) { var m = new Mesh(); r.BakeMesh(m, true); float high = m.vertices.Max(v => r.transform.TransformPoint(v).y); Object.DestroyImmediate(m); return high; }
                 float hem(SkinnedMeshRenderer r) { var m = new Mesh(); r.BakeMesh(m, true); float low = m.vertices.Min(v => r.transform.TransformPoint(v).y); Object.DestroyImmediate(m); return low; }
-                Assert.Less(hem(down), 0.20f, "let down it reaches the ankle"); mundu.Wear(true); Assert.Greater(hem(up), 0.40f, "folded up it ends at the knee"); mundu.Wear(false);
+                Assert.Less(hem(down), 0.20f, "let down it reaches the ankle"); mundu.Wear(true); Assert.Greater(hem(Part("MunduOverShirt")), 0.40f, "folded up it ends at the knee"); mundu.Wear(false);
             }
             finally { Object.DestroyImmediate(person); }
         }

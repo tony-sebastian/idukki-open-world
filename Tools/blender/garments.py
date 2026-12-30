@@ -783,6 +783,32 @@ def mundu_folded(man, image, name="Mundu", around=84):
     follow(ob, man, mundu_weights(man, np.array(verts), top)); print(f"GARMENT mundu (folded up): {len(verts)} points, top {top - man.floor:.3f} low {low - man.floor:.3f} above the floor"); return ob
 
 
+def mundu_tied(man, image, cloth, name="Mundu", keep=0.34, borne_as=None):
+    """The mundu folded up exactly as the folding movement leaves it (docs/ANIMATION.md): `cloth` is its last picture, columns round him by rows from
+    waist to hem, as he stands. So nothing jumps when the movement is over. Fewer points where it lies flat, all of them where it is
+    folded; then the same again turned inside out, because a sheet is lit on one side only. `borne_as`: the same cloth as he stands in it, whose bones it goes by:
+    for the cloth worked out on him sitting and carried back to standing (sit_cloth.py)."""
+    n, m = cloth.shape[:2]; pts = cloth.reshape(-1, 3); quads = [(i * m + j, i * m + j + 1, (i + 1) * m + j + 1, (i + 1) * m + j) for i in range(n - 1) for j in range(m - 1)]
+    ob = new_object(name + "_", pts, quads, [(k // m / (n - 1), 1 - (k % m) / (m - 1)) for k in range(n * m)]); bpy.ops.object.select_all(action="DESELECT"); ob.select_set(True); bpy.context.view_layer.objects.active = ob
+    d = ob.modifiers.new("fewer", "DECIMATE"); d.ratio = keep; d.use_collapse_triangulate = True; bpy.ops.object.modifier_apply(modifier="fewer")
+    me = ob.data; one = [tuple(v.co) for v in me.vertices]; tris = [tuple(p.vertices) for p in me.polygons]; uv = [None] * len(one)
+    for l in me.loops: uv[l.vertex_index] = tuple(me.uv_layers.active.data[l.index].uv)
+    c = len(one); bpy.data.objects.remove(ob, do_unlink=True)
+    # which way is out: at the back, where nothing is folded, away from him
+    A = np.array(one); back = [t for t in tris if A[list(t), 1].min() > 0.06]; turn = sum(float(np.cross(A[t[1]] - A[t[0]], A[t[2]] - A[t[0]])[1]) for t in back) < 0
+    if turn: tris = [t[::-1] for t in tris]
+    made = new_object(name, one + one, tris + [tuple(c + i for i in t[::-1]) for t in tris], uv + uv); mark = made.data.attributes.new("lining", "INT", "FACE"); mark.data.foreach_set("value", [0] * len(tris) + [1] * len(tris))
+    mat = bpy.data.materials.new("Human_" + name); mat.use_nodes = True; nd = mat.node_tree.nodes; t = nd.new("ShaderNodeTexImage"); t.image = image
+    mat.node_tree.links.new(t.outputs[0], nd["Principled BSDF"].inputs["Base Color"]); nd["Principled BSDF"].inputs["Roughness"].default_value = 0.85; made.data.materials.append(mat)
+    follow(made, man, mundu_weights(man, np.array(one + one) if borne_as is None else on_cloth(borne_as, np.array(uv + uv)), man.hips + WAIST)); print("GARMENT %s: %d points a side, as the folding leaves it" % (name, c)); return made
+
+
+def on_cloth(cloth, uv):
+    """Where the points of the cloth's picture lie on `cloth` (columns by rows)."""
+    n, m = cloth.shape[:2]; c = np.clip(uv[:, 0], 0, 1) * (n - 1); q = np.clip(1 - uv[:, 1], 0, 1) * (m - 1); i = np.minimum(c.astype(int), n - 2); j = np.minimum(q.astype(int), m - 2); s = (c - i)[:, None]; t = (q - j)[:, None]
+    return (cloth[i, j] * (1 - s) + cloth[i + 1, j] * s) * (1 - t) + (cloth[i, j + 1] * (1 - s) + cloth[i + 1, j + 1] * s) * t
+
+
 def mundu_weights(man, V, top):
     """The waist and what is tucked at it stay with the hips down to where the thigh bends (its joint lies 16 cm below the cloth's top;
     begun at 4 cm, the lap came up over the tuck and its kara as he sat, 2026-12-30); below the seat the cloth goes with the thighs, below the knee with the shins; each leg by the side it hangs on."""

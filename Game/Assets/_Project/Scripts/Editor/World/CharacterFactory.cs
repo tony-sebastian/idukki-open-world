@@ -81,24 +81,26 @@ namespace Idukki.Editor.World
             Texture2D Tex(string part, string kind) => AssetDatabase.LoadAssetAtPath<Texture2D>(Dir + "T_Human_A_" + part + "_" + kind + ".png");
             var look = new Dictionary<string, (float smoothness, bool cutout)>
             {
-                ["Body"] = (0.22f, false), ["Head"] = (0.22f, false), ["Legs"] = (0.22f, false), ["Boxer"] = (0.22f, false), ["Chest"] = (0.22f, false), ["Clothes"] = (0.08f, false), ["Mundu"] = (0.10f, false), ["Shoes"] = (0.35f, false), ["Hair"] = (0.08f, true),
+                ["Body"] = (0.22f, false), ["Head"] = (0.22f, false), ["Boxer"] = (0.06f, false), ["Clothes"] = (0.08f, false), ["Mundu"] = (0.10f, false), ["Shoes"] = (0.35f, false), ["Hair"] = (0.08f, true),
                 ["Eyes"] = (0.85f, false), ["Teeth"] = (0.6f, false), ["Eyebrows"] = (0.1f, true), ["Eyelashes"] = (0.1f, true),
             };
             foreach (SkinnedMeshRenderer part in person.GetComponentsInChildren<SkinnedMeshRenderer>())
             {
                 string key = look.Keys.FirstOrDefault(k => part.name.StartsWith(k)); if (key == null) { Debug.LogWarning("IDUKKI_WARN character part with no material rule: " + part.name); continue; }
-                // Skin that clothes cover is kept in parts of its own, hidden while they are worn (People/Mundu): legs and hips under the mundu,
-                // the chest under the shirt. They are his skin, on the body's picture, or the head's where the chest reaches the neck.
-                string picture = part.name == "ChestTop" ? "Head" : key is "Legs" or "Boxer" or "Chest" ? "Body" : key == "Clothes" && Tex("Shirt", "Albedo") ? "Shirt" : key;
+                string picture = key == "Clothes" && Tex("Shirt", "Albedo") ? "Shirt" : key;
                 Texture2D albedo = Tex(picture, "Albedo"); if (!albedo) throw new FileNotFoundException("Missing texture for " + picture);
-                part.sharedMaterial = MaterialLibrary.Character("M_Human_A_" + picture, albedo, key is "Eyebrows" ? null : Tex(picture, "Normal"), look[key].smoothness, look[key].cutout, highlights: key is not ("Hair" or "Eyebrows" or "Eyelashes"));
+                // The mundu as his hands leave it has two sides in one place, each lit for itself: seen from its own side only, or both are drawn over each other.
+                bool twoSided = part.name is "Mundu" or "MunduOverShirt";
+                part.sharedMaterial = MaterialLibrary.Character("M_Human_A_" + picture + (twoSided ? "Tied" : ""), albedo, key is "Eyebrows" or "Boxer" ? null : Tex(picture, "Normal"), look[key].smoothness, look[key].cutout, highlights: key is not ("Hair" or "Eyebrows" or "Eyelashes"));
                 if (picture == "Shirt") part.sharedMaterial.SetColor("_BaseColor", ShirtAsHeComes);          // the shirt's picture is white cotton; its colour is the material's
-                if (key is "Clothes" or "Mundu")
+                if (key is "Clothes" or "Mundu" or "Boxer")
                 {
                     // Cloth is one layer, seen from both sides at every hem and sleeve. The mundu's picture covers the whole cloth,
                     // so its weave is laid over it as a detail that repeats: faintly, a weave to be felt, not squared paper seen from across the road.
-                    Material cloth = part.sharedMaterial; cloth.SetFloat("_Cull", (float)UnityEngine.Rendering.CullMode.Off); cloth.doubleSidedGI = true;
+                    Material cloth = part.sharedMaterial; cloth.SetFloat("_Cull", (float)(twoSided ? UnityEngine.Rendering.CullMode.Back : UnityEngine.Rendering.CullMode.Off)); cloth.doubleSidedGI = true;
                     if (key == "Mundu" && Tex("Clothes", "Normal")) { cloth.SetTexture("_DetailNormalMap", Tex("Clothes", "Normal")); cloth.SetTextureScale("_DetailAlbedoMap", new Vector2(5.2f, 2.3f)); cloth.SetFloat("_DetailNormalMapScale", 0.28f); cloth.EnableKeyword("_DETAIL_MULX2"); }
+                    // The boxer's knit repeats every 16 mm; its picture goes once round him and from hem to waist.
+                    if (key == "Boxer" && Tex("Boxer", "Normal")) { cloth.SetTexture("_DetailNormalMap", Tex("Boxer", "Normal")); cloth.SetTextureScale("_DetailAlbedoMap", new Vector2(62f, 15f)); cloth.SetFloat("_DetailNormalMapScale", 0.5f); cloth.EnableKeyword("_DETAIL_MULX2"); }
                     EditorUtility.SetDirty(cloth);
                 }
                 part.updateWhenOffscreen = false; part.skinnedMotionVectors = false;
@@ -119,8 +121,18 @@ namespace Idukki.Editor.World
             if (!hips) throw new System.InvalidOperationException("The character has no hips bone to hang its culling box on.");
             foreach (SkinnedMeshRenderer part in person.GetComponentsInChildren<SkinnedMeshRenderer>()) { part.rootBone = hips; part.localBounds = new Bounds(Vector3.zero, Vector3.one * (2f * Reach)); }
             SkinnedMeshRenderer Worn(string part) => person.GetComponentsInChildren<SkinnedMeshRenderer>(true).FirstOrDefault(r => r.name == part);
-            SkinnedMeshRenderer[] Skin(string start) => person.GetComponentsInChildren<SkinnedMeshRenderer>(true).Where(r => r.name.StartsWith(start)).ToArray();
-            if (Worn("Mundu") && Worn("MunduDown")) person.AddComponent<Idukki.People.Mundu>().Configure(Worn("Mundu"), Worn("MunduDown"), Worn("MunduBare"), Worn("Clothes"), Worn("ClothesTucked"), Worn("Legs"), new[] { Worn("Boxer") }, Worn("BoxerTop"), Skin("Chest"));          // let down unless he folds it up
+            if (Worn("Mundu") && Worn("MunduDown"))
+            {
+                var clothes = new Idukki.People.Mundu.Clothes
+                {
+                    MunduUp = Worn("Mundu"), MunduUpOverShirt = Worn("MunduOverShirt"), MunduUpSitting = Worn("MunduSits"), MunduDown = Worn("MunduDown"), MunduDownBare = Worn("MunduBare"),
+                    Shirt = Worn("Clothes"), ShirtSitting = Worn("ClothesSits"), ShirtTucked = Worn("ClothesTucked"),
+                };
+                person.AddComponent<Idukki.People.Mundu>().Configure(clothes, new[] { Worn("Body"), Worn("Head"), Worn("Boxer") });          // let down unless he folds it up
+                // The folding by hand is one of our own movements and kept locked (decision 0010): without the key he folds it at once.
+                var moves = AssetDatabase.LoadAssetAtPath<TextAsset>(MunduMoves);
+                if (moves) person.AddComponent<Idukki.People.MunduMovement>().Configure(moves, Worn("Mundu"), Worn("Body"));
+            }
             var animator = person.GetComponent<Animator>(); if (!animator) animator = person.AddComponent<Animator>();
             animator.avatar = avatar; animator.runtimeAnimatorController = controller; animator.applyRootMotion = false; animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
             person.AddComponent<Idukki.People.FootPlacement>();
@@ -129,6 +141,7 @@ namespace Idukki.Editor.World
             return prefab;
         }
 
+        const string MunduMoves = "Assets/_Project/Art/Characters/Licensed/Animations/MunduMoves.bytes";
         const string PeopleDir = "Assets/_Project/Art/Characters/People/";
         [System.Serializable] sealed class PartList { public Part[] parts; } [System.Serializable] sealed class Part { public string part; public string[] textures; }
 

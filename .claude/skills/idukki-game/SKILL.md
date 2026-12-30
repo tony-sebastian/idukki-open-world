@@ -29,7 +29,7 @@ things stand and what to do next.
 | `Tools/assets/`, `Tools/blender/` | texture fetch, foliage and sky tools; Blender scripts for trees and the jeep |
 | `.claude/skills/idukki-game/references/` | notes from research: `graphics-techniques.md` (the look), `performance-techniques.md` (speed and size), `owner-videos.md` (every video the owner sent, what it teaches, what is built), `studio-voice-music.md` (how a studio works, faces that speak, music) |
 | `docs/standards/` | CODING, ART, AUDIO, GIT - binding for people and agents |
-| `docs/ANIMATION.md` | **before any movement of a person**: how a hard one is made, the list it must pass before the owner sees it, the tools, and the book of every hard movement made so far; add to it with each new one (`CLAUDE.md` rule 12) |
+| `docs/ANIMATION.md` | **before any movement of a person, and for the layers test (step 6b) before any garment is shown**: how a hard one is made, the list it must pass before the owner sees it, the tools, and the book of every hard movement made so far; add to it with each new one (`CLAUDE.md` rule 12) |
 | `docs/PROBLEMS.md` | every fault met: what was seen, root cause, fix, guard. Read "Know before you start" first; search it when something breaks; add to it with every fix |
 
 ## Rules that are never broken
@@ -456,6 +456,14 @@ Look at junctions after any change to roads: `Idukki > Build > Capture Junctions
   the HUD), `People/Lines` (what each kind of person says: Malayalam in Latin letters plus English, to be corrected by the
   owner, never machine-translated silently). `PeopleFactory` places them and dyes their clothes. Place people with their
   feet found by a raycast, never at a height worked out from something nearby.
+- **Mundu and shirt lie in three layers, always (the owner, 2026-12-31): from the skin out the mundu's first part, then the shirt, then only what is folded up.** The
+  shirt is never tucked in; folded, it shows between his waist and the fold's edge (`docs/briefs/mundu-folding.md`).
+- **The layers test is mandatory** for every garment and every movement with one layer over another (the owner, 2026-12-31): each layer a flat test colour,
+  both sides of a cloth in two, everything worn, eight sides, all moments, in Unity: `ANIMATION.md` step 6b, `LayersPreview.Run`, `Tools/dev/layers_check.py`.
+- **He marks nothing twice** (03:11): every colour out of its place is found, listed and mended by us before he sees a picture. When he marks something the test did
+  not count, the test is mended first, then the cloth. What he asks for once is a rule from then on; look for the same fault everywhere else unasked.
+- **Nothing he approved is broken by the next mend** (the same day): each movement has one check with every wish of his in it; it runs after every change and
+  stops the export (`ANIMATION.md` step 6a, P-0037). A number two steps need stands in one place.
 - **Movements: `docs/ANIMATION.md` first** (the owner, 2026-12-31). See it really done and read that film picture by picture before building; say back what was
   understood; look close at every place a hand meets something; pass its list; write its entry.
 - People: read "What makes a captured walk look robotic" in `docs/CHARACTERS.md` before touching a clip or the character's import. Look at

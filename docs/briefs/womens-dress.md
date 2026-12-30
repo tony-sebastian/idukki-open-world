@@ -8,6 +8,9 @@ and shirt we kept real, so similar way you need to keep this also real."
 He also agreed that faces may be changed a little from one character to the next ("Changing the face little bit, for different
 characters, we can do that"), which opens backlog N9 (a).
 
+
+**The layers test is run on every piece (the owner, 2026-12-31 02:56):** skin, inners, pavada (outside and inside), blouse, and the saree's two sides each in a flat
+test colour; inners never seen, no lower layer over a higher one. `docs/ANIMATION.md` step 6b. The pavada is never folded up.
 ## The saree
 
 What a woman has on, from the skin out: underwear; a **blouse** on the upper body; a **pavada** (the underskirt, tied at the waist,

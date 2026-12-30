@@ -22,6 +22,7 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 
 **Any movement (clip) for a person**
 - **Read `docs/ANIMATION.md` first.** See it really done, read that film picture by picture, say back what was understood, then build (P-0034).
+- Cloth in it, or anything lying over anything: the layers test before he sees it (P-0038). His hips must stand where the cloth was made.
 - Look at the clip alone first: the quick preview, 40 s (P-0007). Never judge a clip first inside the running game.
 - If the game turns or lifts his body by a rule (dive, swim, flip), the clip must not do the same: take only frames that do not
   turn, and tell the rule how the pose lies (P-0001).
@@ -45,6 +46,7 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 - A bone's own scale does not last: the Animator puts it back. A change of build goes into the mesh (its bind poses), as
   `PeopleFactory.Widen` does (P-0022).
 - The quick look at the men is `CharacterPreview.Men`, at the women `CharacterPreview.Women` (40 s each, `Builds/Previews/people_*.png`).
+- **The layers test, always** (P-0038, rule 13): every layer in its own test colour, all that is worn, eight sides, in Unity.
 - **Before any garment: P-0031, the five steps against skin showing through.** Never let cloth out to hide a hole; never even the
   cloth's weights without the body's.
 - Cloth sewn from a body's own surface sinks under whatever stands out of that body. Let it out over the skin and over the garment
@@ -138,6 +140,55 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
   `look_front.png` and `look_back.png` beside each. **No test yet** counts skin seen through cloth. **Open:** a small patch at the
   back of the short sleeves' ends with the arm hanging.
 - **Where:** `Tools/blender/make_people.py` (`top`), `Tools/blender/make_man.py` (`person`).
+
+### P-0040 The test counted three colours, he marked the others (2026-12-31)
+- **Seen:** 03:10, twelve marks: orange patches in the fold, a yellow one in the red, besides the red ones already known. "Only if I ask you do it; you do not find it yourself."
+- **Cause:** `layers_check.py` looked only for the faults thought of beforehand. A wrong patch of another colour was not counted, so it was not seen.
+- **Fix:** any patch of any layer inside another is a fault; the shirt's inside got a colour of its own, which at once showed why there were dark triangles on the shirt: its
+  hem is two layers thick, and letting it out had pushed both to the same place.
+- **Guard:** step 6b of `ANIMATION.md` and rule 13: the test is mended first, then the cloth; nothing goes to him while the list is not empty or not named.
+
+### P-0039 His fingers were counted as his hips (2026-12-31)
+- **Seen:** the layers test: the mundu's first part over the shirt at the left hip, and a bump in the cloth at both hips.
+- **Cause:** the band the layers are measured from took all points of his body within 20 cm of the middle. Hanging at his sides, his fingers are nearer than that. Before,
+  a hand passing in front of him had pushed the cloth out in the same way.
+- **Fix:** `hull.trunk`: only hips and thighs, and between 0.70 and 0.93 m the boxer alone says how wide he is.
+- **Guard:** used by the solver, the recording and the man's script alike; the layers test.
+
+### P-0038 His boxer came through at the left hip, in the game only (2026-12-31)
+- **Seen:** by the test the owner thought of (02:38): every layer in its own colour, his shirt among them. 69 of 224 pictures showed the boxer.
+- **Cause:** his idle clip shifts the hips 7.5 mm; the cloth was calculated round hips in the middle. All earlier checks were made on the calculation, where the two
+  agree, and without the shirt.
+- **Fix:** `MunduMovement.Pose` puts the hips where the recording has them, blended in and out with it.
+- **Guard:** `LayersPreview.Run` with `Tools/dev/layers_check.py`, step 6b of `ANIMATION.md`: run before he sees any movement with clothes. Mandatory for all layered
+  clothes since 02:56 (rule 13 of `CLAUDE.md`).
+
+### P-0037 One fault mended, others made: eleven places at once (2026-12-31)
+- **Seen:** the owner, 02:15 and 02:17: after the front was closed, white cloth stood out through the shirt, the inner kara through the fold, the left thigh
+  was bare, a dark patch lay behind. "You are breaking things when fixing something else."
+- **Cause:** (1) the distances between the layers stood in three places (the solver, the recording, the man's script), so one moved without the
+  others; (2) after a mend only the mended place was looked at; what he had approved before was not checked again; (3) layers were set in order
+  only afterwards: in the calculation the fold passed through the first part; (4) the tuck drew the whole hanging corner up, and the thigh bare with it.
+- **Fix:** one table of distances (`Tools/blender/hull.py`), measured from the tightest band round him, for cloth spans a hollow; the first part is a wall
+  for the fold inside the solver; only a hand's breadth of the corner goes into the tuck.
+- **Guard:** `fold_check.py`: every wish of his, with its time, is one line that measures the whole movement; `record.py` writes nothing while one is
+  broken. A new wish is a new line **before** it is built. First run: 13 broken; the version he saw next: none of 34.
+
+### P-0036 The kick opened the mundu in front up to his boxer (2026-12-31)
+- **Seen:** the owner, 02:07, on a close picture: as the heel kicks the edge up, the front near the top swings open too and the boxer shows.
+- **Cause:** in the cloth's calculation only the two top rows were held to him; all below hung free, so a pull at the hem opened it to the
+  hip. A real mundu is wrapped tight, two layers deep in front, with the shirt over it: up there it does not move.
+- **Fix:** what lies round him stays with him (`stay` in the solver and in the letting down): the front firm for 30 cm below the waist, free
+  from 42 cm, the back for 6 to 16 cm. The shirt stands 14 mm off his skin from the waist down (`roomy` in `make_man.py`).
+- **Guard:** the code test `TheFrontStaysClosedAsHeKicksItUp` reads every picture of the recording; the fault was only to be seen from close,
+  so `CharacterPreview.Folding` takes `IDUKKI_CLOSE=1`, and that view is looked at before he sees anything.
+
+### P-0035 Folded, the shirt had vanished into the mundu (2026-12-31)
+- **Seen:** as he folded, white cloth lay over the shirt from the waist down; the owner marked it in six pictures. Let down again, the mundu's top came through the shirt.
+- **Cause:** two layers were thought of (shirt over mundu, or mundu over shirt) and one swapped for the other. There are three, and their order never changes.
+- **Fix:** in the recording and in the resting shape every point knows by its row whether it is the mundu's first part (kept within 5 mm of the skin where the shirt
+  covers it) or what is lifted (kept outside the shirt's tail, 14 mm off the skin: his boxer lies between).
+- **Guard:** the rule stands in the brief, the project skill and `Rules/Dress/Shown`; `ClothRecordingTests` measures that no point of the first part is outside a lifted one at the back.
 
 ### P-0034 A movement that took a whole evening and dozens of corrections from the owner (2026-12-31)
 - **Seen:** the folding of the mundu was shown, corrected and shown again from 22:46 to 01:24. The owner: "I had to prompt so much to get my idea across; find the

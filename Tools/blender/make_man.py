@@ -391,6 +391,43 @@ def as_his_skin(cloth, fine, rig, share):
     return done
 
 
+def roomy(shirt, body, boxer, rig, waist, held=False):
+    """From his waist down the shirt keeps its distance from the band round him (hull.py): his boxer and the first part of his mundu lie between, always under it (the
+    owner, 2026-12-31 01:51). Measured on him standing, for that is how he is seen; let out softly over its neighbours, not in dents."""
+    import garments, numpy as np, hull
+    n = len(shirt.data.vertices); near = [[] for _ in range(n)]
+    for e in shirt.data.edges: a, b = e.vertices; near[a].append(b); near[b].append(a)
+    def points(o):
+        e = o.evaluated_get(bpy.context.evaluated_depsgraph_get()).data; c = np.empty(len(e.vertices) * 3); e.vertices.foreach_get("co", c); return c.reshape(-1, 3)
+    garments.stand(rig); bpy.context.view_layer.update(); skin = hull.trunk(points(body))
+    band = hull.Bands(np.concatenate([skin, points(boxer)]), 0.45, 1.04); moved = 0
+    def shift(step):
+        for i in np.nonzero(np.linalg.norm(step, axis=1) > 1e-5)[0]:
+            for block in ([shirt.data.vertices] + ([key.data for key in shirt.data.shape_keys.key_blocks] if shirt.data.shape_keys else [])): block[int(i)].co += Vector(step[i])
+        shirt.data.update()
+    if held:          # the fold holds the tail to him: drawn in, each layer of its hem keeping its order, never all to one thickness (P-0040)
+        for _ in range(2):
+            bpy.context.view_layer.update(); at = points(shirt); d, way = band.off(at); k = np.clip((waist + 0.05 - at[:, 2]) / 0.06, 0, 1) * (np.abs(at[:, 0]) < 0.24); base = hull.LAYERS["shirt"]
+            pull = np.where(d > base, (base + (d - base) * 0.35) - d, 0) * k; shift(np.concatenate([way * pull[:, None], np.zeros((n, 1))], 1))
+    for _ in range(3):
+        bpy.context.view_layer.update(); at = points(shirt); d, way = band.off(at); k = np.clip((waist + 0.06 - at[:, 2]) / 0.06, 0, 1); push = np.maximum(0, hull.LAYERS["shirt"] - d) * k * (np.abs(at[:, 0]) < 0.24); soft = push.copy()
+        for _ in range(6): soft = np.maximum(push, np.array([np.mean([soft[j] for j in near[i]] or [0.0]) for i in range(n)]))
+        # The hem is two layers thick: what lies together goes out together, or the inside comes through the outside.
+        for i in np.nonzero(push > 1e-4)[0]: soft = np.where(np.linalg.norm(at - at[i], axis=1) < 0.022, np.maximum(soft, push[i]), soft)
+        moved = max(moved, int((push > 1e-4).sum()))
+        for i in np.nonzero(soft > 1e-4)[0]:
+            step = Vector((way[i][0] * soft[i], way[i][1] * soft[i], 0))
+            for block in ([shirt.data.vertices] + ([key.data for key in shirt.data.shape_keys.key_blocks] if shirt.data.shape_keys else [])): block[int(i)].co += step
+        shirt.data.update()
+    # The turned-in layer of the hem stays inside the outer one: at the sides, where the tail curves up, it had come through (the layers test, P-0040).
+    bpy.context.view_layer.update(); at = points(shirt); d, way = band.off(at); faces = shirt.evaluated_get(bpy.context.evaluated_depsgraph_get()).data; out = np.empty(n * 3); faces.vertices.foreach_get("normal", out); out = out.reshape(-1, 3)
+    low = at[:, 2] < at[:, 2].min() + 0.12; turned = low & ((out[:, :2] * way).sum(1) < -0.2); outer = np.nonzero(low & ((out[:, :2] * way).sum(1) > 0.2))[0]; step = np.zeros((n, 3)); tucked_in = 0
+    for i in np.nonzero(turned)[0]:
+        near_ = outer[np.linalg.norm(at[outer] - at[i], axis=1) < 0.03]
+        if len(near_) and d[i] > d[near_].min() - 0.0014: step[i, :2] = way[i] * (d[near_].min() - 0.0014 - d[i]); tucked_in += 1
+    shift(step); print("MAN %s: %d points of the hem's inner layer put back inside" % (shirt.name, tucked_in))
+    garments.rest(rig); return moved
+
 def plain_copy(ob):
     """The object as it is now, without its shapes, to be tried on and changed."""
     c = ob.copy(); c.data = ob.data.copy(); bpy.context.scene.collection.objects.link(c)
@@ -447,14 +484,18 @@ def dress(rig, body):
     # shirt is a second part, drawn in to his body from the waist down, where the mundu holds it.
     tucked = shirt.copy(); tucked.data = shirt.data.copy(); tucked.name = "ClothesTucked"; bpy.context.scene.collection.objects.link(tucked)
     from mathutils.bvhtree import BVHTree
+    # Three layers, always (the owner, 2026-12-31 01:51): the mundu's first part, from the waist down, under the shirt; the shirt outside it, whole, never tucked
+    # in; and only what is folded up over the shirt. So folded up, too, the shirt shows between his waist and the fold's edge. (While his skin is
+    # pressed in the tail lies closer, at 3 mm: what has to be cleared is the mundu under it.)
+    over = {}
     tree = tree_of(fine)
     for v in tucked.data.vertices:
         k = min(1.0, max(0.0, (waist + 0.05 - v.co.z) / 0.06))
         if k > 0:
             loc, normal, _, _ = tree.find_nearest(v.co)
-            if loc is not None: v.co = v.co.lerp(loc + normal * 0.003, k * k * (3 - 2 * k))
-    bm = bmesh.new(); bm.from_mesh(tucked.data); under = [f for f in bm.faces if all(v.co.z < waist - 0.03 for v in f.verts)]
-    bmesh.ops.delete(bm, geom=under, context="FACES"); bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS"); bm.to_mesh(tucked.data); bm.free(); tucked.data.update()
+            if loc is None: continue
+            over[v.index] = v.co.copy(); v.co = v.co.lerp(loc + normal * 0.003, k * k * (3 - 2 * k))
+    tucked.data.update()
     # Under the shirt the mundu's top is not seen. The bundle of its pleats, tucked in at the waist on his right, lies in under the
     # shirt and the shirt hangs as if nothing were there (owner: no bulge): the mundu is cut away a little above the shirt's hem and
     # what is left of it there is drawn in under the shirt. The shirt itself is not let out over it.
@@ -497,6 +538,9 @@ def dress(rig, body):
             base = ob.data.shape_keys.key_blocks[0]; key = ob.shape_key_add(name="Worn_" + way, from_mix=False)
             for v in pressed_.data.vertices: key.data[v.index].co = v.co
             key.value = 0.0; bpy.data.objects.remove(pressed_)
+    for i, q in over.items(): tucked.data.vertices[i].co = q
+    tucked.data.update()
+    for s_ in (shirt, tucked): print("MAN %s let out over the first part of the mundu at %d points" % (s_.name, roomy(s_, body, boxer, rig, waist, held=s_ is tucked)))
     # What rises over the lap as he sits is a part of its own, worn while he sits (Unity's Cloth starts from one shape).
     worn = [mundu, down, bare, shirt, tucked, slippers, boxer]; garments.rest(rig)
     for ob in (mundu, shirt):
@@ -504,6 +548,34 @@ def dress(rig, body):
         at_ = [k.co.copy() for k in ob.data.shape_keys.key_blocks["Sits"].data]; sat = ob.copy(); sat.data = ob.data.copy(); sat.name = sat.data.name = ob.name.split(".")[0] + "Sits"; bpy.context.scene.collection.objects.link(sat); sat.shape_key_clear()
         for v, q in zip(sat.data.vertices, at_): v.co = q
         sat.data.update(); ob.shape_key_clear(); worn.append(sat)
+    # Standing, the folded mundu is the one his own hands leave (docs/ANIMATION.md), over his skin or over his shirt; the one above served to press him in
+    # under it and to lie on his lap. The cloth's last pictures are kept locked with the movement; without them the one above stays.
+    left = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../Game/Assets/_Project/Art/Characters/Licensed/Making~/mundu/tied.npz")
+    if os.path.exists(left):
+        kept = np.load(left); worn.remove(mundu); bpy.data.objects.remove(mundu, do_unlink=True)
+        for name, key_ in (("Mundu", "bare"), ("MunduOverShirt", "shirt")):
+            if key_ in kept: worn.append(garments.mundu_tied(man, cloth, kept[key_], name=name))
+        # Sitting, too, it is the same cloth, let down on his lap by the same solver (sit_pose.py, sit_cloth.py): the lap made by a formula stood out before him like a board.
+        sits = os.path.join(os.path.dirname(left), "sits.npz")
+        if os.path.exists(sits):
+            for o in [o for o in worn if o.name.startswith("MunduSits")]: worn.remove(o); bpy.data.objects.remove(o, do_unlink=True)
+            worn.append(garments.mundu_tied(man, cloth, np.load(sits)["sits"], name="MunduSits", borne_as=kept["shirt"]))
+        for way, clothes in (("MunduUp", ("Mundu",)), ("ShirtAndMunduUp", ("ClothesTucked", "MunduOverShirt"))):
+            clothes = [o for o in worn if o.name in clothes]; tried = []
+            if (chosen and way not in chosen.split(",")) or len(clothes) < (2 if "Shirt" in way else 1): continue
+            for ob in (body, boxer):
+                c = plain_copy(ob); tried.append(c)
+                for v, k in zip(c.data.vertices, ob.data.shape_keys.key_blocks["Worn_" + way].data): v.co = k.co
+            moving = [m for m in garments.MOVES if m != "sitting"]          # (sitting, the one made for his lap is worn)
+            if way == "MunduUp":          # (over the shirt he is pressed in enough already: pressed again, his boxer buckled and came through; by the numbers, 2026-12-31)
+                for c in tried[::-1]: garments.press_until_clear(c, clothes[-1], rig, moves=moving)
+                garments.press_until_clear(tried[0], tried[1], rig, moves=moving)
+            garments.rest(rig)
+            for ob, c in zip((body, boxer), tried):
+                for v, k in zip(c.data.vertices, ob.data.shape_keys.key_blocks["Worn_" + way].data): k.co = v.co
+            print("== he wears", way, "as his hands left it"); garments.through(rig, tried[0], [("boxer", [tried[1]])] + [(o.name, [o]) for o in clothes])
+            for c in tried: bpy.data.objects.remove(c)
+        garments.rest(rig)
     bpy.data.objects.remove(fine, do_unlink=True); skin = []
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(WORK, "dressed.blend"), copy=True)
     # Their pictures, as the game names them: both ways of wearing the mundu are one cloth and one picture; so are the two shirts.

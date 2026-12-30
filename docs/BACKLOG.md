@@ -180,7 +180,10 @@ Make one test view with pictures for him before changing the world.
 
 In his order of importance: every movement of the character and his dress come first.
 
-**Order set by the owner, 2026-12-30 21:56 IST (it replaces every earlier order): 1. the characters, whole (men, then women piece by piece); 2. N30, the map made small; 3. N13, the complete refactor.** "The refactor comes only after the map has been made smaller." Not to be begun out of order.
+**Order set by the owner, 2026-12-31 03:41 IST (it replaces every earlier order): 1. finish the folding and letting down of the mundu, and push it; 2. the women's work is kept as it
+is, locally; 3. N30, the new small map: "the map is the priority" (`docs/briefs/small-map.md`), and push; 4. N33, builds for Windows, Linux, macOS and Android side by side (`docs/briefs/four-platforms.md`, 03:55); 5. then the saree and the other women's clothes; 6. N13, the refactor.** He sleeps from 03:50: everything until then is decided by us.
+
+(Replaced:) **Order of 2026-12-30 21:56 IST: 1. the characters, whole (men, then women piece by piece); 2. N30, the map made small; 3. N13, the complete refactor.** "The refactor comes only after the map has been made smaller." Not to be begun out of order.
 
 - [ ] **N31 Folding the mundu and letting it down, as he does it (owner, 2026-12-30, 22:46 to 23:51; `docs/briefs/mundu-folding.md`).** Folding: one kick only, with the left
   heel; the right hand takes the right side as the edge comes up behind him. Letting down: no kick; the tuck is pulled out, both sides opened, and the cloth
@@ -193,6 +196,8 @@ In his order of importance: every movement of the character and his dress come f
     down when the player comes past, out of respect. Rule: `Rules/Dress/MunduHabit`.
   - **Later:** a cloth shop where kailis and mundus are bought and the player's own is changed.
   - Done when: seen in the village on at least six men in different cloths, one folding on the road, one letting down as the player passes; cost of the moving cloth measured.
+- [ ] **N33 Four platforms side by side (owner, 2026-12-31 03:55):** `docs/briefs/four-platforms.md`. Done when all four jobs start together, build, and their tests pass.
+- [ ] **N30, newest wishes: `docs/briefs/small-map.md` (2026-12-31 03:41): under 3 km radius, one small town, invented names, spring, waterfall, river with planar reflections, no teleport. Where it differs from the lines below, the brief wins.**
 - [ ] **N30 A smaller map of our own (owner, 2026-12-30 21:56, in Malayalam; after the characters, before the refactor).** "The map is already too much right now." Missions will widen it again, little by little.
   - **Size and shape:** everything within about 10 km of the middle, 25 to 30 km round about at most (less is fine). Not a circle: seen on the map it has a shape of its own, unlike any other. It need not follow the real map of Idukki or of Kerala.
   - **Roads:** good roads and a highway stay. Most by-lanes (idavazhi) go; there are far too many now. A few may come back with the missions.

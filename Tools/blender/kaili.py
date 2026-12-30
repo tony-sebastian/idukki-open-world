@@ -3,7 +3,7 @@
 A check is not painted but woven: a row of coloured threads one way (warp), a row the other way (weft), and what is seen is one over the other.
 The picture is the whole cloth spread out: 1.9 m round him across, 1.0 m from the waist (top) to the hem (bottom).
 
-    python3 Tools/blender/kaili.py OUTFOLDER        writes T_Kaili_<name>.png
+    python3 Tools/blender/kaili.py OUTFOLDER        writes T_Kaili_<name>.jpg
 """
 import os, sys
 import numpy as np
@@ -51,5 +51,5 @@ def cloth(name):
 if __name__ == "__main__":
     from PIL import Image
     folder = sys.argv[1]; os.makedirs(folder, exist_ok=True)
-    for name in CLOTHS: Image.fromarray((cloth(name) * 255 + 0.5).astype(np.uint8)).save(os.path.join(folder, f"T_Kaili_{name}.png"))
+    for name in CLOTHS: Image.fromarray((cloth(name) * 255 + 0.5).astype(np.uint8)).save(os.path.join(folder, f"T_Kaili_{name}.jpg"), quality=88)
     print("KAILI", len(CLOTHS), "cloths")

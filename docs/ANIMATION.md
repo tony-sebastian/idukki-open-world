@@ -20,6 +20,9 @@ What made it worse:
 4. One fault was repaired and sent at a time. Every step should have been laid beside the real one first, all of them, and then sent.
 5. Old pictures were looked at as if they were new, and films were made before single pictures were right. Both cost time he waited through.
 
+6. **One thing was mended and another broken by it** (the owner, 02:17: "you are breaking things when fixing something else"). The same distances stood in
+   three files, and only the mended place was looked at. See step 6a; the whole story is P-0037.
+
 ## How to do it (binding)
 
 **1. See it really done.** A film of a real person doing exactly this, whole body, hands visible. If there is none good enough, ask the owner to film
@@ -48,10 +51,43 @@ hour. He does not have to answer for the work to continue.
 - [ ] What goes *inside* something is seen to: it covers the edge it goes over and is gone behind it. An unbroken edge above it reads as "stuck on outside".
 - [ ] It ends at rest: nothing trembles (under 0.2 mm a picture), nothing hangs in the air before it falls.
 - [ ] The see-through test, if clothes are in it, in every way he can be dressed.
+- [ ] **The layers test (6b), wherever one thing lies over another: every layer its colour, eight sides, all moments, no fault left.**
 - [ ] The time stamp of every picture looked at is newer than the calculation it shows.
 
 **6. When he marks a fault,** find what it has in common with the other steps and look for the same fault everywhere before sending again. Say back in
 one sentence what he means before building it (above or below, inside or outside, level or upright, his left or the picture's left).
+
+**6a. Nothing approved is ever broken again.** Every movement has one check that holds **everything he has asked of it**, a line each, with the time he
+said it, measured over all pictures (`fold_check.py` is the pattern: 34 lines). A new wish becomes a new line first, is seen to fail, and is then built.
+The check runs by itself at the end of every calculation, and **nothing is written for the game while one line is broken**. A line is never loosened to get
+through; if its measure is wrong (compare with the version he approved), say so in it. After the numbers, the quick view (`fold_quick.py`, 2 seconds,
+first part tan and folded part white) and the close view in Unity (`IDUKKI_CLOSE=1`) are both looked at, all pictures, not only the mended one.
+**6b. The layers test. Mandatory for every movement and every garment where one layer lies over another** (the owner, 2026-12-31 02:38 and 02:56: "this kind of test is
+mandatory going forward"). On the real person in Unity, wearing **everything** that belongs to that way of dressing, each layer gets a flat colour of its own, and cloth
+that can be seen from both sides gets one for each side. The colours are for the test only; the real textures do not change.
+
+| Layer | Colour | Where it may be seen |
+|---|---|---|
+| Skin | brown | where no cloth lies |
+| Innerwear: boxer, brief, brassiere | black | **never** |
+| Shirt, outside / inside | blue / cyan | outside always; inside only up the open tail or sleeve |
+| Mundu or kaili, first part, outside / inside | red / pink | below the shirt; **never over the shirt, never through the fold** |
+| Mundu or kaili, lower half, outside / inside | orange / yellow | orange let down; yellow when folded up, over the shirt |
+| Pavada, outside / inside (never folded up) | green / light green | under the saree only: a rim at the hem at most |
+| Blouse, outside / inside | violet / lilac | above the saree; inside never |
+| Saree, one side / the other | white / grey | grey only where a fold really turns |
+
+How: photograph eight sides and at least fourteen moments, and all once more without the outer garment, so that it is known what should be covered. For the mundu:
+`IDUKKI_MOMENTS=14`, `LayersPreview.Run`, then `Tools/dev/layers_check.py <pictures> <results> 14`. It counts the wrong places, makes a heat map and enlarges the worst.
+**Every colour out of its place is a fault, not only the worst one** (the owner, 03:10 and 03:11: "I don't want to repeat myself and mark the images again"). A patch
+of any colour inside another one counts, however small: red or black in blue, cyan anywhere, orange in yellow once he folds, yellow in red. The test must know every kind of
+patch; when he marks one it did not count, **the test is mended first, then the cloth**. All of them are found, listed and mended by us, round after round, until the list is
+empty; he is never asked to mark a picture and never sent one with faults in it that are not named.
+**Old pictures are deleted before a test,** so that a test that did not run cannot look like one that did.
+**Look at the enlarged places, not only at the count.** Find and mend every one without waiting to be told; then run the whole test again. He sees the movement only when
+it finds nothing, or when what is left is named to him. A new garment gets its row here and its colours in the test **before** it is made.
+A test without everything he or she wears proves nothing: the first one had no shirt and missed the worst fault (P-0038).
+**A number that two steps need stands in one place** (`Tools/blender/hull.py` for the layers of clothes).
 
 **7. Into the game as one recording** when hands hold something: body, fingers and thing together, played by one clock. A clip put on a body by Unity's
 Humanoid shifts the hands by centimetres, and the fingers miss. When it begins, how long it takes and what ends it is a rule with tests.
@@ -90,6 +126,15 @@ One entry for every movement that was hard. Newest first.
   is held where the pinch really is, also when the arm does not reach as far as planned. The sliding hand holds only the 15 degrees of edge it is
   passing. The lifted edge is laid on the mundu's own waist line from wherever it is by then, 6 cm lower in front. The end is rolled
   about an upright axis, 14 cm of it, moving to the centre by as much as it winds up; the hanging corner is folded into the same bunch.
+- **What does not move:** the front, 30 cm down from the waist, stays wrapped round him through the kick, the spreading and the letting down
+  (`stay` in the solver); only what hangs below moves (the owner, 02:07). Left free it opened to the hip and showed his boxer.
+- **Layers:** measured from the tightest band round him and his boxer, not from his skin, for cloth spans a hollow: first part to 3.5 mm, shirt from 8, folded
+  part from 12.5, 18 while the tail hangs free (`hull.py`). In the solver the first part is a wall the fold cannot go through.
+- **The tuck takes only a hand's breadth of the corner** (25 rows of 101). The whole corner drawn in pulled the fold up and bared his left thigh.
+- **His hips stand where the cloth was made.** His idle clip carries them 7.5 mm to his left; the cloth was made round the middle, and his left hip came through all
+  he wears. `MunduMovement` puts the hips where the recording has them, and gives them back afterwards.
+- **Cloth hangs straight downwards too:** past the boxer's leg to the thigh, no bump where the leg ends (`hull.py`, the upper envelope).
+- **Air beside him must not count as inside him:** the distance field had its side wrong round his hands and pushed cloth out of the fingers (`sane`).
 - **Numbers:** layers 7 mm apart; middle stretch 1.00 to 1.01; at rest under 0.2 mm a picture; fingertips 4 to 10 mm from the cloth.
 - **What failed:** shaping the fold by formula; Blender's cloth; ends of the cloth in the wrong hands ("like pulling up pants"); lifting the back edge with
   no hand on it; tucking only the narrow end (the kara hung out like a strip); stopping the bunch below the edge (looked stuck on outside).

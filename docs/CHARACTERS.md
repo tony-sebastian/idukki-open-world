@@ -32,6 +32,7 @@ hem), `MunduBare` (the same mundu whole, tied at the waist: what is seen when he
 **Under clothes his body is pressed in a little**, so that no skin comes through (P-0031): body, head and boxer have a shape for each way he
 can be dressed, `Worn_MunduAndShirt`, `Worn_ShirtAndMunduUp`, `Worn_Mundu`, `Worn_MunduUp`, `Worn_Shirt`; in his boxer alone none is on.
 They are worked out by `garments.press_layers` when he is exported, and the see-through test is run on every one of the five.
+Then the layers test in Unity (`docs/ANIMATION.md` step 6b).
 
 **How the folded mundu sits** (owner, 2026-12-30): behind, the lifted half comes up to the waist, level with the cloth it lies on; in
 front it is tucked a little lower; the hem's kara shows in front only, not as a line across his back (`plain` in `mundu_folded`). The

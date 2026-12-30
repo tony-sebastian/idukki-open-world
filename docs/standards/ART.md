@@ -52,6 +52,7 @@ respect and accuracy; when unsure, ask someone who practises.
 Every garment, on anybody, is made and checked by the seven steps in the project skill, "Characters: no compromise" (root cause:
 `docs/PROBLEMS.md`, P-0031). A garment is not finished, and is not shown or put into the game, until:
 
+- **the layers test** (`docs/ANIMATION.md` step 6b) finds nothing: every layer in its own test colour, all that is worn, eight sides, in Unity;
 - **the see-through test** (`garments.through`) reports nothing: skin under it, every garment under it and its own folds, in all eight moves, in every way it is worn;
 - it has been looked at close, sitting, in a high step, in a stride and from below;
 - the body under it is whole, and the cloth has an inside at every edge.

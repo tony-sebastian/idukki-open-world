@@ -6,6 +6,9 @@ namespace Idukki.Rules.Dress
     /// </summary>
     public sealed class Wearing
     {
+        /// <summary>Slower than this he stands, in metres a second.</summary>
+        public const float StandingBelow = 0.3f;
+
         /// <summary>He has a mundu on.</summary>
         public bool HasMundu { get; private set; }
 
@@ -14,6 +17,12 @@ namespace Idukki.Rules.Dress
 
         /// <summary>His mundu is folded up.</summary>
         public bool Folded { get; private set; }
+
+        /// <summary>He sits (at a wheel): what lies on top of his lap lies otherwise than when he stands.</summary>
+        public bool Sitting { get; private set; }
+
+        /// <summary>The movement of folding it up or letting it down, while it goes on.</summary>
+        public Folding Movement { get; } = new Folding();
 
         public Wearing(bool mundu, bool shirt, bool folded)
         {
@@ -27,7 +36,7 @@ namespace Idukki.Rules.Dress
         {
             get
             {
-                return new Shown(HasMundu, Folded, HasShirt);
+                return new Shown(HasMundu, Folded, HasShirt, Sitting, Movement);
             }
         }
 
@@ -35,6 +44,26 @@ namespace Idukki.Rules.Dress
         public void Fold(bool up)
         {
             Folded = up;
+        }
+
+        /// <summary>He does it with his hands: from this moment the mundu is on its way there.</summary>
+        public void BeginToFold(bool up)
+        {
+            Folded = up;
+            Movement.Begin(up);
+        }
+
+        /// <summary>Time passes for what his hands are doing. He does it standing: a step, or a seat, and it is over and done.</summary>
+        /// <param name="dt">Seconds since the last moment.</param><param name="speed">How fast he goes, in metres a second.</param>
+        public void Pass(float dt, float speed)
+        {
+            Movement.Step(dt, speed < StandingBelow && HasMundu && !Sitting);
+        }
+
+        /// <summary>He sits down or gets up.</summary>
+        public void Sit(bool sitting)
+        {
+            Sitting = sitting;
         }
 
         /// <summary>Takes the mundu or the shirt off, or puts it on again.</summary>
@@ -69,7 +98,7 @@ namespace Idukki.Rules.Dress
                 return;
             }
 
-            if (keys.Fold && !keys.Mundu) Folded = !Folded;
+            if (keys.Fold && !keys.Mundu) BeginToFold(!Folded);
         }
 
         void PutOnOrTakeOffTheMundu()

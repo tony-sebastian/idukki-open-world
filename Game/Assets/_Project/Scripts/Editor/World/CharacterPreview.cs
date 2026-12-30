@@ -67,6 +67,9 @@ namespace Idukki.Editor.World
             string only = System.Environment.GetEnvironmentVariable("IDUKKI_CLIPS"); if (Directory.Exists(licensed)) files = files.Concat(Directory.GetFiles(licensed, "*.fbx")).OrderBy(f => Path.GetFileName(f) + (f.Contains("/Licensed/") ? "~" : "")).ToArray();
             if (!string.IsNullOrEmpty(only)) files = files.Where(f => File.Exists(f)).Where(f => only.Split(',').Contains(Path.GetFileNameWithoutExtension(f).Substring("ANIM_Human_".Length))).ToArray();
             const int w = 200, h = 200; var target = new RenderTexture(w, h, 24) { antiAliasing = 4 }; eye.targetTexture = target; eye.aspect = 1f; eye.fieldOfView = 28f; var sheet = new Texture2D(w * Moments, h * files.Length, TextureFormat.RGB24, false); string order = "", trace = "";
+            // IDUKKI_FOLDED=1: with the mundu folded up, as he always has it when he does more than walk.
+            if (System.Environment.GetEnvironmentVariable("IDUKKI_FOLDED") == "1") person.GetComponent<Idukki.People.Mundu>().Wear(true);
+            eye.Render();
             var animator = person.GetComponent<Animator>(); animator.cullingMode = AnimatorCullingMode.AlwaysAnimate; animator.applyRootMotion = false;
             for (int f = 0; f < files.Length; f++)
             {
@@ -129,6 +132,32 @@ namespace Idukki.Editor.World
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat; RenderSettings.ambientLight = new Color(0.55f, 0.58f, 0.62f);
             var floor = GameObject.CreatePrimitive(PrimitiveType.Plane); floor.transform.localScale = Vector3.one * 20f;
             eye = new GameObject("Eye").AddComponent<Camera>(); eye.clearFlags = CameraClearFlags.SolidColor; eye.backgroundColor = new Color(0.62f, 0.68f, 0.74f); eye.fieldOfView = 24f;
+        }
+
+        /// <summary>Writes Builds/Previews/person_folding.png and person_letdown.png: the mundu folded up and let down by hand, from the front and from behind.</summary>
+        public static void Folding()
+        {
+            bool close = System.Environment.GetEnvironmentVariable("IDUKKI_CLOSE") == "1";          // his waist and hands only: that is where the faults are
+            bool shirt = System.Environment.GetEnvironmentVariable("IDUKKI_SHIRT") == "1";          // over his shirt, or over his skin
+            foreach (bool up in new[] { true, false })
+            {
+                Stage(out GameObject person, out Camera eye); var animator = person.GetComponent<Animator>(); animator.cullingMode = AnimatorCullingMode.AlwaysAnimate; animator.Rebind(); animator.Update(0f); animator.Update(1f);
+                person.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity); var worn = person.GetComponent<Idukki.People.Mundu>(); worn.Have(true, shirt); worn.Wear(!up); worn.BeginToFold(up);
+                var movement = person.GetComponent<Idukki.People.MunduMovement>(); var target = new RenderTexture(W, H, 24) { antiAliasing = 4 }; eye.targetTexture = target; eye.aspect = W / (float)H;
+                var sheet = new Texture2D(W * Moments, H * 2, TextureFormat.RGB24, false);
+                eye.Render();          // (the first picture of a new scene comes out without its light)
+                for (int i = 0; i < Moments; i++)
+                {
+                    float part = 0.999f * i / (Moments - 1f); if (i > 0) worn.Pass(0.999f / (Moments - 1f) * (up ? Idukki.Rules.Dress.Folding.UpSeconds : Idukki.Rules.Dress.Folding.DownSeconds), 0f); movement.ShowAt(up, shirt, part); GameObject frozen = Freeze(person); Transform cloth = person.transform.Find("MunduMoving");
+                    foreach (int view in new[] { 0, 1 })
+                    {
+                        eye.transform.position = Quaternion.Euler(0f, view * 180f, 0f) * (close ? new Vector3(0.25f, 1.05f, 2.3f) : new Vector3(0.6f, 1.1f, 5f)); eye.transform.LookAt(new Vector3(0f, close ? 0.90f : 0.86f, 0f)); eye.Render(); RenderTexture.active = target; sheet.ReadPixels(new Rect(0, 0, W, H), i * W, (1 - view) * H);
+                    }
+                    if (!cloth) throw new System.InvalidOperationException("No moving cloth on him."); Object.DestroyImmediate(frozen);
+                }
+                RenderTexture.active = null; sheet.Apply(); Directory.CreateDirectory("Builds/Previews"); File.WriteAllBytes($"Builds/Previews/person_{(up ? "folding" : "letdown")}.png", sheet.EncodeToPNG());
+            }
+            Debug.Log("IDUKKI_PERSON folding");
         }
 
         /// <summary>Writes Builds/Previews/film/0000.jpg...: standing, walking, jogging and running past the camera at the speed the feet move, 30 frames a second.</summary>

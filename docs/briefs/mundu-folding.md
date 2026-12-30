@@ -58,6 +58,20 @@ folding movement. Trying to shape the folded cloth by formula cost an evening (P
 No kick. He pulls the tuck out, opens the two sides with both hands and lets go; the cloth falls by its own weight (simulated forwards, not the
 folding played backwards).
 
+## The kick moves only what hangs below (the owner, 2026-12-31 02:07)
+As the heel kicks, the front near the top does not move and never opens: his boxer is not seen. The movement begins lower down. The same as he
+lets it down.
+
+## With a shirt: three layers, always (the owner, 2026-12-31 01:51; the most important rule)
+
+From the skin outwards, let down, folded, and at every moment between:
+
+1. the mundu's **first part**, what hangs from the waist: always **under** the shirt;
+2. the **shirt**, whole and outside it, never tucked in;
+3. only the part that is **folded up**: over the shirt.
+
+So when it is folded, the shirt is seen in front between his waist and the level kara of the fold, not white cloth.
+
 ## The order that holds (learned from the owner showing it himself, 2026-12-31)
 
 Studied picture by picture; his recording is not kept in the project. Where anything above differs, this wins.

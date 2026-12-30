@@ -30,6 +30,11 @@ namespace Idukki.Tests.Play
             Assert.GreaterOrEqual(at, line.Count - 16, "to the end of it"); Assert.Less(slowest, 0.75f, "slippery in places"); Assert.Greater(lean, 14f, "it tips him about"); Assert.Greater(rough, frames / 40, "and shakes him"); Assert.IsFalse(_health.IsDown);
         }
 
+        /// <summary>What the jeep says of itself where it stands, so that a hold is understood from the report alone.</summary>
+        string Standing() => $"{_jeep.SpeedKmh:0.0} km/h, gear {_jeep.Gear}, {_jeep.EngineRpm:0} rpm, engine {(_jeep.EngineRunning ? "running" : "not running")}, power left {_jeep.PowerLeft:0.00}, " +
+            $"wheels spin {_jeep.Slip:0.00}, grip {_jeep.Grip:0.00}, low range {_jeep.LowRangeTaken:0.00}, climb help {_jeep.ClimbHelp:0.00}, all wheels on the ground {_jeep.AllWheelsGrounded}, " +
+            $"nose up {Mathf.Asin(Mathf.Clamp(_jeep.transform.forward.y, -1f, 1f)) * Mathf.Rad2Deg:0} degrees, leaning {Vector3.Angle(_jeep.transform.up, Vector3.up):0} degrees, vehicle's health {(_jeep.TryGetComponent(out VehicleDamage hurt) ? hurt.Health : -1f):0.00}";
+
         /// <summary>
         /// Nobody drives exactly on the line. Every part of the track is driven from beside it too, now left, now right: no hole or lip may hold the jeep for good.
         /// (A mud hole at 935 m once let it through from the middle and held it from half a metre beside.)
@@ -46,7 +51,7 @@ namespace Idukki.Tests.Play
                     Vector3 p = _jeep.transform.position; for (int i = at; i < Mathf.Min(line.Count, at + 14); i++) if ((line[i] - p).sqrMagnitude < (line[at] - p).sqrMagnitude) at = i; Vector3 to = _jeep.transform.InverseTransformPoint(line[Mathf.Min(line.Count - 1, at + 11)]); float turn = Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg, forward = Vector3.Dot(body.linearVelocity, _jeep.transform.forward) * 3.6f; var keys = new List<Key>();
                     if (forward < 9f) keys.Add(Key.W); else if (forward > 15f) keys.Add(Key.S); if (turn > 3f && _jeep.SteerAngle < turn) keys.Add(Key.D); else if (turn < -3f && _jeep.SteerAngle > turn) keys.Add(Key.A); Hold(keys.ToArray()); yield return Frame(); if (at > best) { best = at; still = 0; } else still++;
                 }
-                if (at < end) { Vector3 p = _jeep.transform.position; held += $" {at * 0.5f:0} m at {p}, started {off:0.0} m beside the line at {begin * 0.5f:0} m;"; yield return ShowMe($"track_held_{at / 2}", p + _jeep.transform.right * 5f + Vector3.up * 2.5f, p); }
+                if (at < end) { Vector3 p = _jeep.transform.position; held += $" {at * 0.5f:0} m at {p}, started {off:0.0} m beside the line at {begin * 0.5f:0} m ({Standing()});"; yield return ShowMe($"track_held_{at / 2}", p + _jeep.transform.right * 5f + Vector3.up * 2.5f, p); }
             }
             Hold(Key.Space); yield return Seconds(1f); Hold(); Assert.IsEmpty(held, "the jeep was held:" + held);
         }

@@ -7,20 +7,27 @@ namespace Idukki.People
 {
     /// <summary>
     /// Shows what a man has on. What he wears and how is a rule (<see cref="Wearing"/>); this draws it: the mundu let down or folded up,
-    /// the shirt as it hangs out or as it lies under the fold (the same cloth, there twice, because cloth that moves starts from one
-    /// shape), and the parts of his body that are hidden while cloth covers them.
+    /// the shirt as it hangs out or as it lies under the fold, and both as they lie on his lap while he sits (each its own mesh, because
+    /// cloth that moves starts from one shape). His body is whole under them; the shape that belongs to these clothes is put on it.
     /// </summary>
     public sealed class Mundu : MonoBehaviour
     {
-        [SerializeField] SkinnedMeshRenderer _up;
-        [SerializeField] SkinnedMeshRenderer _down;
-        [SerializeField] SkinnedMeshRenderer _downBare;
-        [SerializeField] SkinnedMeshRenderer _shirt;
-        [SerializeField] SkinnedMeshRenderer _tucked;
-        [SerializeField] SkinnedMeshRenderer _legs;
-        [SerializeField] SkinnedMeshRenderer[] _hips = new SkinnedMeshRenderer[0];
-        [SerializeField] SkinnedMeshRenderer _hipsUnderShirt;
-        [SerializeField] SkinnedMeshRenderer[] _chest = new SkinnedMeshRenderer[0];
+        /// <summary>The clothes of a man, each as its own part of the figure. A part the figure does not have is left out.</summary>
+        [System.Serializable]
+        public struct Clothes
+        {
+            public SkinnedMeshRenderer MunduUp;
+            public SkinnedMeshRenderer MunduUpOverShirt;
+            public SkinnedMeshRenderer MunduUpSitting;
+            public SkinnedMeshRenderer MunduDown;
+            public SkinnedMeshRenderer MunduDownBare;
+            public SkinnedMeshRenderer Shirt;
+            public SkinnedMeshRenderer ShirtSitting;
+            public SkinnedMeshRenderer ShirtTucked;
+        }
+
+        [SerializeField] Clothes _clothes;
+        [SerializeField] SkinnedMeshRenderer[] _body = new SkinnedMeshRenderer[0];
 
         // How he was dressed when he was last shown: what the scene keeps, and what the rule starts from.
         [SerializeField] bool _folded;
@@ -29,37 +36,26 @@ namespace Idukki.People
         [SerializeField] PlayerWalker _walker;
 
         Wearing _wearing;
+        PlayerBody _wearer;
+        Shown _drawn;
 
         public bool Folded => Dressed.Folded;
         public bool HasMundu => Dressed.HasMundu;
         public bool HasShirt => Dressed.HasShirt;
 
+        void Awake()
+        {
+            _wearer = GetComponent<PlayerBody>();
+            if (TryGetComponent(out MunduMovement movement)) movement.Follow(Dressed);
+        }
+
         Wearing Dressed => _wearing ??= new Wearing(_mundu, _shirtOn, _folded);
 
-        /// <param name="down">The mundu let down as it lies under a shirt.</param><param name="downBare">The same, whole, tied at the waist.</param>
-        /// <param name="shirt">The shirt as it hangs outside a mundu let down.</param><param name="tucked">The same shirt as it lies under a mundu folded up.</param>
-        /// <param name="legs">Knee and shin.</param><param name="hips">Boxer and thighs.</param><param name="hipsUnderShirt">The top of the boxer, under a shirt's tail.</param>
-        /// <param name="chest">What the shirt covers.</param>
-        public void Configure(
-            SkinnedMeshRenderer up,
-            SkinnedMeshRenderer down,
-            SkinnedMeshRenderer downBare,
-            SkinnedMeshRenderer shirt,
-            SkinnedMeshRenderer tucked,
-            SkinnedMeshRenderer legs,
-            SkinnedMeshRenderer[] hips,
-            SkinnedMeshRenderer hipsUnderShirt,
-            SkinnedMeshRenderer[] chest)
+        /// <param name="clothes">His clothes.</param><param name="body">What lies under them: his skin and his boxer.</param>
+        public void Configure(Clothes clothes, SkinnedMeshRenderer[] body)
         {
-            _up = up;
-            _down = down;
-            _downBare = downBare;
-            _hipsUnderShirt = hipsUnderShirt;
-            _shirt = shirt;
-            _tucked = tucked;
-            _legs = legs;
-            _hips = hips;
-            _chest = chest;
+            _clothes = clothes;
+            _body = body;
             Wear(false);
         }
 
@@ -79,6 +75,13 @@ namespace Idukki.People
             Show();
         }
 
+        /// <summary>He sits down or gets up.</summary>
+        public void Sit(bool sitting)
+        {
+            Dressed.Sit(sitting);
+            Show();
+        }
+
         static DressKeys Keys(GameControls controls)
         {
             return new DressKeys(controls.Mundu.WasPressedThisFrame(), controls.Shirt.WasPressedThisFrame(), controls.MunduOff.WasPressedThisFrame());
@@ -87,18 +90,29 @@ namespace Idukki.People
         void Show()
         {
             Shown shown = Dressed.Shown;
+            _drawn = shown;
             _folded = Dressed.Folded;
             _mundu = Dressed.HasMundu;
             _shirtOn = Dressed.HasShirt;
-            Draw(_up, shown.MunduUp);
-            Draw(_down, shown.MunduDown || (shown.MunduDownBare && !_downBare));          // a body made without the whole mundu wears the one it has
-            Draw(_downBare, shown.MunduDownBare);
-            Draw(_hipsUnderShirt, shown.HipsUnderShirt);
-            Draw(_legs, shown.Legs);
-            Draw(_shirt, shown.ShirtOut);
-            Draw(_tucked, shown.ShirtTucked);
-            foreach (SkinnedMeshRenderer part in _hips) Draw(part, shown.Hips);
-            foreach (SkinnedMeshRenderer part in _chest) Draw(part, shown.Chest);
+            Draw(_clothes.MunduUp, shown.MunduUp);
+            Draw(_clothes.MunduUpOverShirt, shown.MunduUpOverShirt);
+            Draw(_clothes.MunduUpSitting, shown.MunduUpSitting);
+            Draw(_clothes.MunduDown, shown.MunduDown);
+            Draw(_clothes.MunduDownBare, shown.MunduDownBare);
+            Draw(_clothes.Shirt, shown.ShirtOut);
+            Draw(_clothes.ShirtSitting, shown.ShirtOutSitting);
+            Draw(_clothes.ShirtTucked, shown.ShirtTucked);
+            foreach (SkinnedMeshRenderer part in _body) PressIn(part, "Worn_" + shown.Under);
+        }
+
+        static void PressIn(SkinnedMeshRenderer part, string shape)
+        {
+            Mesh mesh = part.sharedMesh;
+            for (int i = 0; i < mesh.blendShapeCount; i++)
+            {
+                string name = mesh.GetBlendShapeName(i);          // (an importer may put the mesh's own name in front)
+                if (name.Contains("Worn_")) part.SetBlendShapeWeight(i, name.EndsWith(shape) ? 100f : 0f);
+            }
         }
 
         static void Draw(SkinnedMeshRenderer part, bool drawn)
@@ -106,19 +120,29 @@ namespace Idukki.People
             if (part) part.gameObject.SetActive(drawn);
         }
 
-        // The movement of the hands that does the folding (left leg lifted back, cloth to the hand, tucked at the front, a small hop into
-        // the run) is backlog N4; until it exists the mundu is simply folded at that moment.
         void Update()
         {
             if (!_walker) return;
             GameControls controls = GameControls.Instance;
             DressKeys keys = controls == null ? default : Keys(controls);
             Wearing dressed = Dressed;
-            bool folded = dressed.Folded;
-            bool mundu = dressed.HasMundu;
-            bool shirt = dressed.HasShirt;
             dressed.Step(_walker.Now == Doing.Walking, _walker.Running, keys);
-            if (dressed.Folded != folded || dressed.HasMundu != mundu || dressed.HasShirt != shirt) Show();
+            dressed.Sit(_wearer && _wearer.SeatedAtTheWheel);
+            Pass(Time.deltaTime, _walker.Velocity.magnitude);
+        }
+
+        /// <summary>He folds it up or lets it down with his hands, where he stands.</summary>
+        public void BeginToFold(bool up)
+        {
+            Dressed.BeginToFold(up);
+            Show();
+        }
+
+        /// <summary>Time passes for what his hands are doing with it.</summary>
+        public void Pass(float seconds, float speed)
+        {
+            Dressed.Pass(seconds, speed);
+            if (!Dressed.Shown.Equals(_drawn)) Show();
         }
     }
 }

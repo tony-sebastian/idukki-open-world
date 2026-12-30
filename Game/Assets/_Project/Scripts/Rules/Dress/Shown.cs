@@ -1,13 +1,43 @@
 namespace Idukki.Rules.Dress
 {
     /// <summary>
-    /// Which pieces of a man and his clothes are drawn. His body is whole under the clothes, in parts that are hidden while cloth
-    /// covers them.
+    /// How his body lies under what he wears: cloth presses in what is under it, a little, so that no skin comes through when he
+    /// moves (docs/PROBLEMS.md, P-0031). One shape of his body for each way he can be dressed; in his boxer alone it is as it is.
+    /// </summary>
+    public enum UnderCloth
+    {
+        /// <summary>His boxer alone.</summary>
+        Nothing,
+
+        /// <summary>The mundu let down, the shirt's tail over it.</summary>
+        MunduAndShirt,
+
+        /// <summary>The shirt tucked in under the mundu folded up.</summary>
+        ShirtAndMunduUp,
+
+        /// <summary>The mundu let down, no shirt.</summary>
+        Mundu,
+
+        /// <summary>The mundu folded up, no shirt.</summary>
+        MunduUp,
+
+        /// <summary>The shirt over his boxer.</summary>
+        Shirt,
+    }
+
+    /// <summary>
+    /// Which clothes of a man are drawn, and how his body lies under them. His body is whole and always drawn, in its boxer.
     /// </summary>
     public readonly struct Shown
     {
-        /// <summary>The mundu folded up.</summary>
+        /// <summary>The mundu folded up over his skin.</summary>
         public readonly bool MunduUp;
+
+        /// <summary>The mundu folded up over his shirt's tail.</summary>
+        public readonly bool MunduUpOverShirt;
+
+        /// <summary>The mundu folded up as it lies while he sits: its lifted front on top of his lap.</summary>
+        public readonly bool MunduUpSitting;
 
         /// <summary>The mundu let down to the ankle, as it lies under a shirt: its top is not seen and is not there.</summary>
         public readonly bool MunduDown;
@@ -15,36 +45,61 @@ namespace Idukki.Rules.Dress
         /// <summary>The mundu let down to the ankle, whole, tied at the waist: as it is seen when he wears no shirt.</summary>
         public readonly bool MunduDownBare;
 
+        /// <summary>The mundu on its way up or down in his hands: the cloth that moves is drawn, and no other mundu.</summary>
+        public readonly bool MunduMoving;
+
         /// <summary>The shirt as it hangs outside.</summary>
         public readonly bool ShirtOut;
 
-        /// <summary>The shirt as it lies under a mundu folded up.</summary>
+        /// <summary>The shirt outside as it lies while he sits: its tail on top of the mundu on his lap. Over his boxer alone it hangs as it is.</summary>
+        public readonly bool ShirtOutSitting;
+
+        /// <summary>The shirt with its tail held to him by the fold. It is never tucked in: from the skin outwards lie the mundu's first part, the shirt, and
+        /// over the shirt only what is folded up (the owner's rule, 2026-12-31).</summary>
         public readonly bool ShirtTucked;
 
-        /// <summary>Knee and shin. Not drawn under a mundu at the ankle: a knee would come through the cloth at every step.</summary>
-        public readonly bool Legs;
+        /// <summary>The shape of his body and his boxer under these clothes.</summary>
+        public readonly UnderCloth Under;
 
-        /// <summary>Boxer and thighs, but for the top of the boxer where a shirt's tail hangs over it.</summary>
-        public readonly bool Hips;
+        /// <summary>
+        /// The lifted edge comes to lie over the shirt's tail when so much of the folding is done. What hangs from his waist stays under the shirt.
+        /// </summary>
+        const float TailGoesUnder = 0.50f;
 
-        /// <summary>The top of the boxer, where a shirt's tail hangs over it.</summary>
-        public readonly bool HipsUnderShirt;
+        /// <summary>The tail comes out again when so much of the letting down is done.</summary>
+        const float TailComesOut = 0.45f;
 
-        /// <summary>What the shirt covers.</summary>
-        public readonly bool Chest;
-
-        public Shown(bool mundu, bool folded, bool shirt)
+        public Shown(bool mundu, bool folded, bool shirt, bool sitting, Folding movement = null)
         {
+            MunduMoving = mundu && !sitting && movement != null && movement.Going;
+            if (MunduMoving)
+            {
+                bool under = movement.Up ? movement.Part >= TailGoesUnder : movement.Part < TailComesOut;
+                MunduUp = MunduUpOverShirt = MunduUpSitting = MunduDown = MunduDownBare = ShirtOutSitting = false;
+                ShirtOut = shirt && !under;
+                ShirtTucked = shirt && under;
+                Under = Beneath(under, !under, shirt);          // pressed in as for the mundu it is becoming: his boxer must not show through the moving cloth
+                return;
+            }
+
+            bool up = mundu && folded;
             bool down = mundu && !folded;
-            MunduUp = mundu && folded;
+            MunduUp = up && !shirt && !sitting;
+            MunduUpOverShirt = up && shirt && !sitting;
+            MunduUpSitting = up && sitting;
             MunduDown = down && shirt;
             MunduDownBare = down && !shirt;
-            ShirtOut = shirt && !MunduUp;
-            ShirtTucked = shirt && MunduUp;
-            Legs = !down;
-            Hips = !mundu;
-            HipsUnderShirt = !mundu && !shirt;
-            Chest = !shirt;
+            ShirtOut = shirt && !up && !(down && sitting);
+            ShirtOutSitting = shirt && down && sitting;
+            ShirtTucked = shirt && up;
+            Under = Beneath(up, down, shirt);
+        }
+
+        static UnderCloth Beneath(bool up, bool down, bool shirt)
+        {
+            if (up) return shirt ? UnderCloth.ShirtAndMunduUp : UnderCloth.MunduUp;
+            if (down) return shirt ? UnderCloth.MunduAndShirt : UnderCloth.Mundu;
+            return shirt ? UnderCloth.Shirt : UnderCloth.Nothing;
         }
     }
 }

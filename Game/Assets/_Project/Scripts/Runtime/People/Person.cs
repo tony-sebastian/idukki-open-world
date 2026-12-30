@@ -168,6 +168,10 @@ namespace Idukki.People
         }
 
         public Role Is => _role;
+        /// <summary>He rides in a vehicle.</summary>
+        public bool Seated => _seated;
+        /// <summary>He stops on his way for so long, and then goes on.</summary>
+        public void StandStill(float seconds) => _rest = Mathf.Max(_rest, seconds);
         /// <summary>Near enough to be drawn.</summary>
         public bool Shown => _shown;
         /// <summary>His hands are full (a drummer at the festival): he neither turns to who comes up nor puts up an umbrella.</summary>

@@ -26,6 +26,7 @@ namespace Idukki.Editor.World
             {
                 // folded up: held from the waist to the seat, freer down to the fold at the knee
                 ["Mundu"] = p => 0.055f * Ramp(waist - 0.12f, knee, p.y),
+                ["MunduOverShirt"] = p => 0.055f * Ramp(waist - 0.12f, knee, p.y),
                 // let down: held at the waist, freest at the hem
                 ["MunduDown"] = p => 0.075f * Ramp(waist - 0.12f, ankle + 0.05f, p.y),
                 // the same, whole, as he wears it without a shirt

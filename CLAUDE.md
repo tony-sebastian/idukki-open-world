@@ -33,4 +33,9 @@ This file is for any AI coding agent (Claude Code, Codex, Cursor, Copilot and ot
     worn, by numbers and by pictures. When the owner asks for "the see-through test", that is what is run.
 12. **Animations (owner's rule, 2026-12-31).** Before any movement of a person is made or changed: read [docs/ANIMATION.md](docs/ANIMATION.md). First see it
     really done and read that film picture by picture (which hand has which part, at every moment), say back to the owner what was understood, and only
-    then build. Pass its list before he sees anything. Every hard movement gets its entry in that file in the same change.
+    then build. Pass its list before he sees anything. Every hard movement gets its entry in that file in the same change. **A mend never breaks what he approved:** every wish of his is a line
+    in that movement's check, which runs after every change (step 6a).
+13. **The layers test (owner's rule, 2026-12-31).** Wherever layers lie over one another (skin, innerwear, shirt, mundu, kaili, pavada, blouse, saree), in a movement or
+    at rest: every layer in a flat test colour of its own, both sides of a cloth in two, everything worn, eight sides, all moments, in Unity. Innerwear seen anywhere, or
+    a lower layer over a higher one, is a fault; and so is a patch of **any** colour inside another. Find and mend them **all** yourself, round after round, until none is left:
+    the owner never marks a picture twice, and is never sent one with a fault that is not named. How, and the table of colours: `docs/ANIMATION.md` step 6b.
