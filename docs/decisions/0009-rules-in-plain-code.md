@@ -95,7 +95,10 @@ offer, what the key does there, what is said, the notice that goes away, the dar
 `HomeLife` went from 51 decisions to 35. Then the weather (`Rules/World`: `WeatherCourse`, which weather follows which, how long each lasts, the air between two weathers,
 the wet ground and what a wheel holds on it, the wind; `Lightning`; `RainFall`; `Overcast`; eight code tests): `Weather` went from
 89 decisions to 71 and shows and sounds what the rules say, with chance handed in as numbers so the same numbers give the same
-weather. That makes 40 components, 3,045 decisions, eight rule folders and 285 code tests.
+weather. And the light of each hour (`Rules/World/HourLight`: the colours of sky, horizon, ground, haze and sun by the sun's height, the
+moon's light, lamps, stars, the morning's mist, the sun behind the ridge; six code tests; the colour tables carried over number for
+number, and the approved pictures still match): `Daylight` went from 38 decisions to 28. That makes 40 components, 3,035 decisions,
+eight rule folders and 291 code tests. Item 5 of the order (weather and the light of each hour) is done.
 
 ## What this does and does not buy (said to the owner, and accepted)
 

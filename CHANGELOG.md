@@ -17,6 +17,10 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
   things each decides, and may only shrink).
   The rule is written into `CLAUDE.md`, `AGENTS.md`, `docs/standards/CODING.md`, `CONTRIBUTING.md`, `docs/ARCHITECTURE.md` and the
   project skill.
+- Rules moved, the same morning: the light of each hour (`Rules/World/HourLight`), with six code tests: the colours of sky, horizon,
+  ground, haze and sun by the height of the sun, moonlight, when lamps and stars come, the morning's mist, the sun going behind the
+  ridge. `Daylight` asks it (38 decisions down to 28). The colour tables are carried over number for number; the approved pictures
+  still match.
 - Rules moved, the same morning: the weather (`Rules/World`: `WeatherCourse`, `Lightning`, `RainFall`, `Overcast`), with eight code
   tests: which weather follows which and for how long, the air between two weathers, how wet the ground is and what a wheel holds on
   it, the wind, when lightning strikes and thunder follows, how loud rain is in the open and under a roof, what cloud takes from the

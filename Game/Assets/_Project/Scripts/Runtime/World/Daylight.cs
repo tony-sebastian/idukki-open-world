@@ -46,30 +46,13 @@ namespace Idukki.World
         public static Vector3 MoonAt(float hour) => SunAndMoon.MoonAt(hour).ToEngine();
         public static float Elevation(float hour) => SunAndMoon.Elevation(hour);
 
-        // By the height of the sun in degrees. The last row is the scene's own light, whatever that is.
-        static readonly float[] At = { -18f, -9f, -4f, 0f, 4f, 10f, 20f, 35f };
-        static Color C(float r, float g, float b) => new Color(r, g, b, 1f);
-        static readonly Color[] Sky = { C(.060f, .084f, .150f), C(.095f, .125f, .215f), C(.165f, .19f, .30f), C(.32f, .32f, .43f), C(.48f, .46f, .52f), C(.60f, .59f, .62f), C(.80f, .80f, .82f) };
-        static readonly Color[] Horizon = { C(.042f, .057f, .100f), C(.072f, .086f, .140f), C(.19f, .16f, .185f), C(.42f, .31f, .27f), C(.48f, .37f, .28f), C(.58f, .50f, .42f), C(.66f, .62f, .58f) };
-        static readonly Color[] Bounce = { C(.018f, .023f, .030f), C(.022f, .027f, .034f), C(.030f, .030f, .030f), C(.08f, .07f, .05f), C(.17f, .14f, .09f), C(.27f, .24f, .16f), C(.36f, .34f, .23f) };
-        static readonly Color[] Haze = { C(.010f, .014f, .026f), C(.018f, .022f, .040f), C(.10f, .09f, .12f), C(.38f, .27f, .24f), C(.58f, .42f, .31f), C(.58f, .50f, .44f), C(.50f, .50f, .55f) };
-        static readonly Color[] SunTint = { C(1f, .30f, .10f), C(1f, .30f, .10f), C(1f, .34f, .12f), C(1f, .42f, .16f), C(1f, .55f, .27f), C(1f, .70f, .43f), C(1f, .86f, .66f) };
-        static readonly float[] SunShare = { 0f, 0f, 0f, .14f, .68f, .92f, 1f, 1f };
-        // What the sky itself shows: overhead, low down, and round the sun when it is low.
-        static readonly Color[] Zenith = { C(.0026f, .0042f, .011f), C(.0045f, .0075f, .020f), C(.021f, .036f, .095f), C(.060f, .10f, .25f), C(.085f, .145f, .35f), C(.095f, .17f, .42f), C(.10f, .19f, .47f), C(.10f, .19f, .48f) };
-        static readonly Color[] Low = { C(.0075f, .010f, .020f), C(.020f, .024f, .040f), C(.15f, .12f, .16f), C(.46f, .33f, .31f), C(.58f, .47f, .40f), C(.56f, .53f, .52f), C(.50f, .55f, .64f), C(.45f, .52f, .66f) };
-        static readonly Color[] Glow = { C(0f, 0f, 0f), C(.05f, .02f, .012f), C(.50f, .18f, .07f), C(1.25f, .48f, .15f), C(1.05f, .48f, .17f), C(.60f, .34f, .15f), C(.20f, .14f, .08f), C(0f, 0f, 0f) };
-
-        static Color Of(Color[] table, float e, Color? noon = null) { Color Row(int i) => i < table.Length ? table[i] : noon ?? table[^1]; if (e <= At[0]) return Row(0); for (int i = 1; i < At.Length; i++) if (e < At[i]) return Color.Lerp(Row(i - 1), Row(i), Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(At[i - 1], At[i], e))); return Row(At.Length - 1); }
-        static float Of(float[] table, float e) { if (e <= At[0]) return table[0]; for (int i = 1; i < At.Length; i++) if (e < At[i]) return Mathf.Lerp(table[i - 1], table[i], Mathf.InverseLerp(At[i - 1], At[i], e)); return table[^1]; }
-        static float Lum(Color c) => c.r * 0.2126f + c.g * 0.7152f + c.b * 0.0722f;
-
-        /// <summary>The light at an hour, given the scene's own (that of the forenoon).</summary>
+        /// <summary>The light at an hour, given the scene's own (that of the forenoon). The colours and strengths are the rule's: <c>Rules/World/HourLight</c>.</summary>
         public static Look LookAt(float hour, Look noon)
         {
-            float e = Elevation(hour); bool moon = e < -2.5f; Look l; l.Sky = Of(Sky, e, noon.Sky); l.Horizon = Of(Horizon, e, noon.Horizon); l.Ground = Of(Bounce, e, noon.Ground); l.Haze = Of(Haze, e, noon.Haze); l.Level = Lum(l.Sky) / Mathf.Max(0.01f, Lum(noon.Sky));
-            l.Sun = moon ? new Color(0.60f, 0.72f, 1f) : Of(SunTint, e, noon.Sun); l.Strength = moon ? 0.20f * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-2.5f, -9f, e)) * Mathf.Clamp01(MoonAt(hour).y * 9f) : Mathf.Clamp01(Of(SunShare, e)) * Mathf.InverseLerp(-1.2f, 0.6f, e);
-            l.Shadow = noon.Shadow; float morning = Mathf.InverseLerp(4.5f, 6.2f, hour) * (1f - Mathf.InverseLerp(7.2f, 9.2f, hour)); l.Thick = 1f + 1.5f * morning; return l;          // the hills breathe out in the morning
+            float e = Elevation(hour); bool moon = HourLight.ByMoon(e); Look l; System.Numerics.Vector3 sky = HourLight.Sky(e, noon.Sky.ToRule());
+            l.Sky = sky.ToColour(); l.Horizon = HourLight.Horizon(e, noon.Horizon.ToRule()).ToColour(); l.Ground = HourLight.Ground(e, noon.Ground.ToRule()).ToColour(); l.Haze = HourLight.Haze(e, noon.Haze.ToRule()).ToColour(); l.Level = HourLight.Level(sky, noon.Sky.ToRule());
+            l.Sun = moon ? HourLight.Moonlight.ToColour() : HourLight.SunColour(e, noon.Sun.ToRule()).ToColour(); l.Strength = moon ? HourLight.MoonStrength(e, MoonAt(hour).y) : HourLight.SunStrength(e);
+            l.Shadow = noon.Shadow; l.Thick = HourLight.MorningMist(hour); return l;
         }
 
         static readonly int SunId = Shader.PropertyToID("_SkySun"), MoonId = Shader.PropertyToID("_SkyMoon"), DayId = Shader.PropertyToID("_SkyDay"), ZenithId = Shader.PropertyToID("_SkyZenith"), LowId = Shader.PropertyToID("_SkyLow"), GlowId = Shader.PropertyToID("_SkyGlow"), LightId = Shader.PropertyToID("_SkyLight"), NightId = Shader.PropertyToID("_IdukkiNight");
@@ -81,18 +64,18 @@ namespace Idukki.World
         void Update()
         {
             float dt = Time.deltaTime; if (!Held && dt > 0f) { _clock.Step(dt); SaveGame.Current.Hour = _clock.Hour; }
-            float e = Elevation(_clock.Hour); Vector3 sun = SunAt(_clock.Hour), moon = MoonAt(_clock.Hour); if (!_light) _light = RenderSettings.sun; bool byMoon = e < -2.5f; if (_light) _light.transform.rotation = Quaternion.LookRotation(-(byMoon ? moon : sun), Vector3.up);
-            Weather weather = Weather.Instance; Dark = Mathf.Max(Mathf.InverseLerp(3f, -4f, e), weather ? Mathf.InverseLerp(0.5f, 0.9f, weather.Darkness) * 0.55f : 0f);
+            float e = Elevation(_clock.Hour); Vector3 sun = SunAt(_clock.Hour), moon = MoonAt(_clock.Hour); if (!_light) _light = RenderSettings.sun; bool byMoon = HourLight.ByMoon(e); if (_light) _light.transform.rotation = Quaternion.LookRotation(-(byMoon ? moon : sun), Vector3.up);
+            Weather weather = Weather.Instance; Dark = HourLight.Dark(e, weather ? weather.Darkness : 0f);
             if (_ridgeSeen != _ridge) _ridgeSeen = Mathf.MoveTowards(_ridgeSeen, _ridge, dt * 3f); if ((_look -= dt) <= 0f && !byMoon) { _look = 1f; Ridge(sun, e); }
             // The sky: the photograph alone while the sun is high, painted from its clouds when it is low.
-            float photo = Mathf.InverseLerp(26f, 36f, e), stars = Mathf.InverseLerp(-7f, -15f, e); Shader.SetGlobalVector(SunId, new Vector4(sun.x, sun.y, sun.z, 1f)); Shader.SetGlobalVector(MoonId, new Vector4(moon.x, moon.y, moon.z, Mathf.InverseLerp(1f, -7f, e)));
-            Shader.SetGlobalVector(DayId, new Vector4(photo, Mathf.Clamp01(Lum(Of(Sky, e, C(.9f, .92f, .95f))) / 0.92f), stars, (float)((_clock.Gone - 9.6) * 3.5 % 360.0) * Mathf.Deg2Rad)); Shader.SetGlobalVector(ZenithId, Of(Zenith, e)); Shader.SetGlobalVector(LowId, Of(Low, e)); Shader.SetGlobalVector(GlowId, Of(Glow, e));
-            Color lit = Of(SunTint, e, C(1f, .97f, .90f)) * Mathf.InverseLerp(-7f, 4f, e); if (e < -5f) lit += new Color(0.60f, 0.72f, 1f) * (0.035f * Mathf.InverseLerp(-5f, -10f, e)); Shader.SetGlobalVector(LightId, lit);
+            float photo = HourLight.Photograph(e), stars = HourLight.Stars(e); Shader.SetGlobalVector(SunId, new Vector4(sun.x, sun.y, sun.z, 1f)); Shader.SetGlobalVector(MoonId, new Vector4(moon.x, moon.y, moon.z, HourLight.MoonShows(e)));
+            Shader.SetGlobalVector(DayId, new Vector4(photo, HourLight.SkyBrightness(e), stars, HourLight.StarsTurned(_clock.Gone) * Mathf.Deg2Rad)); Shader.SetGlobalVector(ZenithId, HourLight.Zenith(e).ToColour()); Shader.SetGlobalVector(LowId, HourLight.Low(e).ToColour()); Shader.SetGlobalVector(GlowId, HourLight.Glow(e).ToColour());
+            Shader.SetGlobalVector(LightId, HourLight.Lit(e).ToEngine());
             Shader.SetGlobalVector(NightId, new Vector4(Mathf.SmoothStep(0f, 1f, Dark), Late, 0f, 0f)); Reflect(photo, dt);
         }
 
         /// <summary>The sun goes behind the hills before it sets. How much of it reaches the place where the player is; a little always stays, because farther slopes still have it.</summary>
-        public float Reaches { get { float e = Elevation(_clock.Hour); return e < -2.5f ? 1f : Mathf.Lerp(0.38f, 1f, Mathf.InverseLerp(-1.2f, 1.2f, e - _ridgeSeen)); } }
+        public float Reaches => HourLight.Reaches(Elevation(_clock.Hour), _ridgeSeen);
 
         void Ridge(Vector3 sun, float e)
         {

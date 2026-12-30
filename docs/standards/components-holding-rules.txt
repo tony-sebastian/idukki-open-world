@@ -35,7 +35,7 @@ Vehicles/Headlamps.cs 39
 Vehicles/TrafficDriver.cs 101
 Vehicles/VehicleController.cs 74
 Vehicles/VehicleDamage.cs 93
-World/Daylight.cs 38
+World/Daylight.cs 28
 World/Law.cs 111
 World/NightLights.cs 47
 World/Passersby.cs 57
