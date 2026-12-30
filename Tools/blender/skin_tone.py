@@ -69,7 +69,13 @@ wide = gaussian_filter(np.where(plain, value, 0), 70) / np.maximum(gaussian_filt
 shade = np.clip(fold / np.maximum(wide, 1e-3), 0.55, 1.7)[..., None] ** 0.9
 edge = gaussian_filter(cloth.astype(np.float32), 1.2)[..., None]
 out = out * (1 - edge) + lin(np.array(TONE["boxer"], np.float32) / 255) * shade * edge
-if TONE.get("fair"): out = unstrapped(body, out, inside)
+if TONE.get("fair"):
+    out = unstrapped(body, out, inside)
+    # Her swimsuit top has a patch of its own at the foot of the picture: the cups, which lie under her clothes, and the strings,
+    # which are part of her surface and run up her neck (taken out of the mesh they left holes). All of it becomes plain skin.
+    top = (body[..., 0] - body[..., 1] > 0.10) & (body[..., 2] - body[..., 1] > 0.03) & (np.arange(size) > 0.75 * size)[:, None]
+    top = gaussian_filter(top.astype(np.float32), 2.0)[..., None]; plain = out[is_skin(body, 0.45) & ~(top[..., 0] > 0.05)].mean(0)
+    out = out * (1 - np.clip(top * 2.5, 0, 1)) + plain * np.clip(top * 2.5, 0, 1)
 save(srgb(out), "body.png")
 
 # ---------------------------------------------------------------- head

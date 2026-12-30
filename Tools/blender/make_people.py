@@ -10,13 +10,18 @@ import bpy, bmesh, addon_utils, json, math, os, random, sys
 import numpy as np
 from mathutils import Vector
 
-args = sys.argv[sys.argv.index("--") + 1:]; USER, OUT = os.path.abspath(args[0]), os.path.abspath(args[1]); ONLY = args[2].split(",") if len(args) > 2 and args[2] else None; PREVIEW = os.path.abspath(args[3]) if len(args) > 3 else None
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import face_keys
-DATA = os.path.join(USER, "data"); addon_utils.enable("bl_ext.user_default.mpfb", default_set=True)
-import bl_ext.user_default.mpfb as package
-from bl_ext.user_default.mpfb.services.humanservice import HumanService
-from bl_ext.user_default.mpfb.services.targetservice import TargetService
-TARGETS = os.path.join(os.path.dirname(package.__file__), "data", "targets")
+# The tailoring below (cloth, Body, wrap, sew, drape, slippers, hide, dress, deliver, PEOPLE) is also used by make_man.py for people who
+# stand on the library's body: it imports this file, and then nothing of MakeHuman is touched.
+MAIN = __name__ == "__main__"
+USER = OUT = ONLY = PREVIEW = DATA = TARGETS = None
+if MAIN:
+    args = sys.argv[sys.argv.index("--") + 1:]; USER, OUT = os.path.abspath(args[0]), os.path.abspath(args[1]); ONLY = args[2].split(",") if len(args) > 2 and args[2] else None; PREVIEW = os.path.abspath(args[3]) if len(args) > 3 else None
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import face_keys
+    DATA = os.path.join(USER, "data"); addon_utils.enable("bl_ext.user_default.mpfb", default_set=True)
+    import bl_ext.user_default.mpfb as package
+    from bl_ext.user_default.mpfb.services.humanservice import HumanService
+    from bl_ext.user_default.mpfb.services.targetservice import TargetService
+    TARGETS = os.path.join(os.path.dirname(package.__file__), "data", "targets")
 
 # ------------------------------------------------------------------ cloth: pictures that repeat sideways every half metre and run once from hem (bottom) to top
 def cloth(name, ground, border=None, pattern=None, seed=1, w=512, h=1024):
@@ -232,7 +237,8 @@ def dress(b, p):
         for (pt, no), s in zip(arms, (1, -1)):
             def on_arm(c, s=s): return c.z > elbow.z - 0.05 and c.x * s > shoulder.x + (shoulder.z - c.z) * (elbow.x - shoulder.x) / (shoulder.z - elbow.z) - 0.036 * T
             geom = [f for f in bm.faces if on_arm(ob.matrix_world @ f.calc_center_median())]; geom += list({v for f in geom for v in f.verts}) + list({e for f in geom for e in f.edges}); bmesh.ops.bisect_plane(bm, geom=geom, plane_co=inv @ pt, plane_no=(inv.to_3x3() @ no).normalized(), clear_outer=True)
-        bm.to_mesh(ob.data); bm.free(); hidden.append(lambda c, m: torso(m) and low + 0.05 < c.z < b.neck - neck - 0.05 and not arm(m) and abs(c.x) < shoulder.x * 0.95); return ob
+        bm.to_mesh(ob.data); bm.free(); behind = b.at("Spine2").y + 0.02          # behind this she is seen from the back, where a top reaches up to the neck
+        hidden.append(lambda c, m: (torso(m) or m in ("LeftArm", "RightArm")) and low + 0.05 < c.z < (b.neck - 0.015 if c.y > behind else b.neck - neck - 0.05) and abs(c.x) < shoulder.x * 0.95); return ob          # also what the upper arm's bone holds of the back (the library's body: its shoulder blades came through the cloth)
     if p.get("tee"): made.append(top("Clothes", cloth("T_tee", p["tee"], [(0.0, 0.012, tuple(c * 0.7 for c in p["tee"]))]), b.waist - 0.11, 0.66, 0.03, 0.016, 0.004))
     for what in p["wear"]:
         if what in ("mundu", "lungi"):
@@ -292,35 +298,9 @@ def fit_bones(body, rig):
     for b in rig.data.edit_bones: b.head, b.tail = inv @ new[b.name][0], inv @ new[b.name][1]; b.roll = rolls[b.name]
     bpy.ops.object.mode_set(mode="OBJECT"); bpy.context.view_layer.update()
 
-def make(name, p):
-    for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)
-    for store in (bpy.data.meshes, bpy.data.materials, bpy.data.images, bpy.data.armatures):
-        for x in list(store): store.remove(x)
-    if not REFERENCE:
-        body, rig = shape(dict(gender=1.0, age=0.56, muscle=0.60, weight=0.54, height=0.44)); names = {g.index for g in body.vertex_groups if g.name.startswith("mixamorig:")}; REFERENCE.update(body=points(body), skin=np.array([i for i, v in enumerate(body.data.vertices) if any(g.group in names and g.weight > 0.05 for g in v.groups) and i < 13380]))       # the first 13,380 points are the body; the rest are MakeHuman's helpers
-        for o in (body, rig): bpy.data.objects.remove(o, do_unlink=True)
-    body, rig = shape(p); rig.name = name; fit_bones(body, rig); face_keys.remember(body)
-    skin = SKIN[p["skin"]]; HumanService.set_character_skin(os.path.join(DATA, f"skins/{skin}/{skin}.mhmat"), body, skin_type="MAKESKIN", material_instances=False)
-    def wear(kind, relative, title):
-        before = set(bpy.data.objects); HumanService.add_mhclo_asset(os.path.join(DATA, relative), body, asset_type=kind, subdiv_levels=0, material_type="MAKESKIN", set_up_rigging=True, interpolate_weights=True, import_subrig=False, import_weights=False); new = [o for o in bpy.data.objects if o not in before and o.type == "MESH"]; new[0].name = title; return new[0]
-    parts = [body, wear("Eyes", "eyes/low-poly/low-poly.mhclo", "Eyes"), wear("Eyebrows", "eyebrows/eyebrow012/eyebrow012.mhclo" if p["gender"] > 0.5 else "eyebrows/eyebrow001/eyebrow001.mhclo", "Eyebrows"), wear("Hair", f"hair/{p['hair']}/{p['hair']}.mhclo", "Hair")]
-    if p.get("shoes"): parts.append(wear("Clothes", f"clothes/{p['shoes']}/{p['shoes']}.mhclo", "Shoes"))
-    suit = wear("Clothes", f"clothes/{p['suit']}/{p['suit']}.mhclo", "Suit") if p.get("suit") else None; bpy.context.view_layer.objects.active = body
-    for o in parts + ([suit] if suit else []):
-        bpy.context.view_layer.objects.active = o
-        for m in list(o.modifiers):
-            if m.type == "SUBSURF": o.modifiers.remove(m)
-            elif m.type == "MASK":
-                if suit and not p.get("whole") and o == body and "suit" in m.name.lower(): o.modifiers.remove(m); continue            # the suit's trousers go: the legs under them stay
-                try: bpy.ops.object.modifier_apply(modifier=m.name)
-                except Exception as e: print("PEOPLE note:", m.name, str(e)[:60])
-    bpy.context.view_layer.update(); floor = min((o.matrix_world @ v.co).z for o in parts if o.name.startswith(("Body", "Shoes")) for v in o.data.vertices); rig.location.z -= floor; bpy.context.view_layer.update()
-    b = Body(body, rig); print(f"PEOPLE {name} body: feet {b.co[:, 2].min():.3f}, top {b.top:.3f}, ankle {b.at('LeftFoot').z:.3f}, knee {b.knee:.2f}, hip {b.hip:.2f}, waist {b.waist:.2f}, neck {b.neck:.2f}"); made, hidden = dress(b, p); clothes = made + (([suit] if p.get("whole") else [island(suit, True)]) if suit else [])
-    if suit and p.get("whole"): suit.name = "Clothes"
-    elif suit: suit.name = "Clothes"; low = min((suit.matrix_world @ v.co).z for v in suit.data.vertices); hidden.append(lambda c, m: m.startswith("Spine") and low + 0.05 < c.z < b.neck - 0.12)
-    if p.get("feet", 1): made_feet = slippers(b, (0.14, 0.30, 0.62) if p["gender"] > 0.5 else (0.55, 0.12, 0.20), (0.94, 0.94, 0.90)); clothes += made_feet; rig.location.z += 0.016; bpy.context.view_layer.update()
-    for rule in hidden: b.__init__(body, rig); hide(b, (lambda r: lambda c, m: r(c - Vector((0, 0, rig.location.z + floor)), m))(rule))
-    parts += clothes; folder = os.path.join(OUT, name); os.makedirs(folder, exist_ok=True); seen, table = {}, {}
+def deliver(name, p, parts, folder, suit=None, tint=None):
+    """A person's pictures written out (skin tinted, hair greyed), clothes and slippers joined to one part each, and materials.json: what the game reads."""
+    os.makedirs(folder, exist_ok=True); seen, table = {}, {}
     def save(image, title, cap, change=None):
         px = np.empty(image.size[0] * image.size[1] * 4, np.float32); image.pixels.foreach_get(px); own = bpy.data.images.new("save", image.size[0], image.size[1], alpha=True); own.pixels.foreach_set(px); image = own        # Image.copy() forgets pictures made in memory
         image.scale(min(image.size[0], cap), min(image.size[1], cap)); px = np.empty(image.size[0] * image.size[1] * 4, np.float32); image.pixels.foreach_get(px); px = px.reshape(-1, 4)
@@ -335,7 +315,7 @@ def make(name, p):
             key = tex[0].image.name.split(".")[0]
             if key not in seen:
                 kind = o.name.split(".")[0]; n = sum(1 for k in table if k.startswith(f"{name}_{kind}")); title = f"{name}_{kind}" + (str(n) if n else ""); change = None
-                if o.name == "Body": t = np.array(p["tint"]); change = lambda c: c * t
+                if o.name == "Body": t = np.array(tint if tint is not None else p["tint"]); change = lambda c: c * t
                 if o.name == "Eyes": change = lambda c: np.where(((c[:, 0] - c[:, 2]) > 0.12)[:, None], c.mean(1, keepdims=True) * np.array([0.62, 0.40, 0.27]), c)
                 if o.name.startswith("Hair"): g = p.get("grey", 0.0); change = lambda c: (c.mean(1, keepdims=True) * np.array([0.42, 0.38, 0.36])) * (1 - g) + g * (0.42 + c.mean(1, keepdims=True) * 1.2) * np.array([1.0, 0.99, 0.97])
                 if o.name.startswith("Clothes") and suit and o == suit and p.get("whole"): change = lambda c, k=np.array(p["whole"]): (lambda l: np.where(((l < 0.16) | (np.ptp(c, 1)[:, None] < 0.02) & (l < 0.24)), l * np.array([1.5, 0.95, 0.6]), k * np.clip(l / 0.33, 0.62, 1.16)))(c.mean(1, keepdims=True))          # the suit's blue dyed, its dark belt made brown
@@ -364,6 +344,37 @@ def make(name, p):
         order = []; [order.append(x.material) for x in o.material_slots if x.material not in order]; index = [order.index(x.material) for x in o.material_slots]; faces = [index[f.material_index] for f in o.data.polygons]; o.data.materials.clear(); [o.data.materials.append(m) for m in order]
         for f, i in zip(o.data.polygons, faces): f.material_index = i
     json.dump({"parts": [{"part": o.name, "textures": ["T_" + m.name + ".png" for m in o.data.materials]} for o in parts]}, open(os.path.join(folder, "materials.json"), "w"), indent=1)          # in the order of the mesh's parts: Unity is not given the names
+    return parts
+
+def make(name, p):
+    for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)
+    for store in (bpy.data.meshes, bpy.data.materials, bpy.data.images, bpy.data.armatures):
+        for x in list(store): store.remove(x)
+    if not REFERENCE:
+        body, rig = shape(dict(gender=1.0, age=0.56, muscle=0.60, weight=0.54, height=0.44)); names = {g.index for g in body.vertex_groups if g.name.startswith("mixamorig:")}; REFERENCE.update(body=points(body), skin=np.array([i for i, v in enumerate(body.data.vertices) if any(g.group in names and g.weight > 0.05 for g in v.groups) and i < 13380]))       # the first 13,380 points are the body; the rest are MakeHuman's helpers
+        for o in (body, rig): bpy.data.objects.remove(o, do_unlink=True)
+    body, rig = shape(p); rig.name = name; fit_bones(body, rig); face_keys.remember(body)
+    skin = SKIN[p["skin"]]; HumanService.set_character_skin(os.path.join(DATA, f"skins/{skin}/{skin}.mhmat"), body, skin_type="MAKESKIN", material_instances=False)
+    def wear(kind, relative, title):
+        before = set(bpy.data.objects); HumanService.add_mhclo_asset(os.path.join(DATA, relative), body, asset_type=kind, subdiv_levels=0, material_type="MAKESKIN", set_up_rigging=True, interpolate_weights=True, import_subrig=False, import_weights=False); new = [o for o in bpy.data.objects if o not in before and o.type == "MESH"]; new[0].name = title; return new[0]
+    parts = [body, wear("Eyes", "eyes/low-poly/low-poly.mhclo", "Eyes"), wear("Eyebrows", "eyebrows/eyebrow012/eyebrow012.mhclo" if p["gender"] > 0.5 else "eyebrows/eyebrow001/eyebrow001.mhclo", "Eyebrows"), wear("Hair", f"hair/{p['hair']}/{p['hair']}.mhclo", "Hair")]
+    if p.get("shoes"): parts.append(wear("Clothes", f"clothes/{p['shoes']}/{p['shoes']}.mhclo", "Shoes"))
+    suit = wear("Clothes", f"clothes/{p['suit']}/{p['suit']}.mhclo", "Suit") if p.get("suit") else None; bpy.context.view_layer.objects.active = body
+    for o in parts + ([suit] if suit else []):
+        bpy.context.view_layer.objects.active = o
+        for m in list(o.modifiers):
+            if m.type == "SUBSURF": o.modifiers.remove(m)
+            elif m.type == "MASK":
+                if suit and not p.get("whole") and o == body and "suit" in m.name.lower(): o.modifiers.remove(m); continue            # the suit's trousers go: the legs under them stay
+                try: bpy.ops.object.modifier_apply(modifier=m.name)
+                except Exception as e: print("PEOPLE note:", m.name, str(e)[:60])
+    bpy.context.view_layer.update(); floor = min((o.matrix_world @ v.co).z for o in parts if o.name.startswith(("Body", "Shoes")) for v in o.data.vertices); rig.location.z -= floor; bpy.context.view_layer.update()
+    b = Body(body, rig); print(f"PEOPLE {name} body: feet {b.co[:, 2].min():.3f}, top {b.top:.3f}, ankle {b.at('LeftFoot').z:.3f}, knee {b.knee:.2f}, hip {b.hip:.2f}, waist {b.waist:.2f}, neck {b.neck:.2f}"); made, hidden = dress(b, p); clothes = made + (([suit] if p.get("whole") else [island(suit, True)]) if suit else [])
+    if suit and p.get("whole"): suit.name = "Clothes"
+    elif suit: suit.name = "Clothes"; low = min((suit.matrix_world @ v.co).z for v in suit.data.vertices); hidden.append(lambda c, m: m.startswith("Spine") and low + 0.05 < c.z < b.neck - 0.12)
+    if p.get("feet", 1): made_feet = slippers(b, (0.14, 0.30, 0.62) if p["gender"] > 0.5 else (0.55, 0.12, 0.20), (0.94, 0.94, 0.90)); clothes += made_feet; rig.location.z += 0.016; bpy.context.view_layer.update()
+    for rule in hidden: b.__init__(body, rig); hide(b, (lambda r: lambda c, m: r(c - Vector((0, 0, rig.location.z + floor)), m))(rule))
+    parts += clothes; folder = os.path.join(OUT, name); parts = deliver(name, p, parts, folder, suit)
     # Passers-by, not portraits: half the skin's triangles go, none of them from the face.
     face = body.vertex_groups.get("mixamorig:Head"); thin = body.modifiers.new("Thin", "DECIMATE"); thin.ratio = 0.45; thin.vertex_group = face.name; thin.invert_vertex_group = True; body.modifiers.move(len(body.modifiers) - 1, 0); bpy.ops.object.select_all(action="DESELECT"); bpy.context.view_layer.objects.active = body; body.select_set(True); bpy.ops.object.modifier_apply(modifier=thin.name)
     face_keys.keys(body)
@@ -385,7 +396,8 @@ def make(name, p):
         for bone, turn in (("LeftUpLeg", -0.42), ("RightUpLeg", 0.38), ("RightLeg", 0.45)): pb = rig.pose.bones["mixamorig:" + bone]; pb.rotation_mode = "XYZ"; pb.rotation_euler.x = turn       # a stride: cloth must move with the legs
         for side, turn, x in (("front", 0.5, 0), ("back", 3.5, 0)): cam.location = (math.sin(turn) * 6, -math.cos(turn) * 6, 0.92); cam.rotation_euler = (math.radians(90), 0, turn); scene.render.filepath = os.path.join(PREVIEW, f"{name}_{side}.png"); scene.render.resolution_x = 460; cam.data.ortho_scale = 1.95; bpy.ops.render.render(write_still=True)
 
-for person, spec in PEOPLE.items():
-    if ONLY and person not in ONLY: continue
-    make(person, spec)
-print("PEOPLE_OK")
+if MAIN:
+    for person, spec in PEOPLE.items():
+        if ONLY and person not in ONLY: continue
+        make(person, spec)
+    print("PEOPLE_OK")

@@ -8,6 +8,7 @@ Stages, in this order (skin_tone.py runs between "body" and "export"):
           skin_tone.py, and the skeleton as numbers (human_a_rig.json) for the scripts that make his movements.
   export  his parts, face shapes and pictures as the game takes them: SM_Character_Human_A.fbx and T_Human_A_*.png in <work>/out.
   anims   the library's own movements (made for this very skeleton) put on him: ANIM_Human_*.fbx in <work>/out/Animations.
+  person <name>   one of the village's people on this body, dressed by make_people.py's tailoring: <work>/people/<name> (see person()).
 Decision 0008 says why this body.
 
 What is changed from the library's file, and why:
@@ -612,10 +613,73 @@ def carry(rigfile, name, folder, file, first=None, last=None):
     bpy.ops.export_scene.fbx(filepath=os.path.join(OUT, "Animations", f"ANIM_Human_{name}.fbx"), use_selection=True, object_types={"ARMATURE"}, bake_anim=True, bake_anim_use_all_bones=True,
                              bake_anim_use_nla_strips=False, bake_anim_use_all_actions=False, bake_anim_force_startend_keying=True, bake_anim_step=1, bake_anim_simplify_factor=0.0, **EXPORT)
 
+def pose_becomes_rest(rig, body):
+    """Makes the pose the skeleton is in its rest, and the body's shape in that pose its own shape, face shapes included. The
+    tailoring of make_people.py cuts cloth on the body as it rests, and was made for arms that hang half way down."""
+    import numpy as np
+    keys = body.data.shape_keys.key_blocks; n = len(body.data.vertices)
+    def shown():
+        bpy.context.view_layer.update(); a = np.empty(n * 3, np.float32); body.evaluated_get(bpy.context.evaluated_depsgraph_get()).data.vertices.foreach_get("co", a); return a
+    for k in keys: k.value = 0.0
+    got = [shown()]
+    for k in keys[1:]: k.value = 1.0; got.append(shown()); k.value = 0.0
+    for k, a in zip(keys, got): k.data.foreach_set("co", a)
+    body.data.vertices.foreach_set("co", got[0]); body.data.update()
+    bpy.ops.object.select_all(action="DESELECT"); rig.select_set(True); bpy.context.view_layer.objects.active = rig
+    bpy.ops.object.mode_set(mode="POSE"); bpy.ops.pose.armature_apply(selected=False); bpy.ops.object.mode_set(mode="OBJECT"); bpy.context.view_layer.update()
+
+
+def person(who):
+    """One of the village's people on the library's body, in the clothes make_people.py tailors (saree, set-mundu, churidar, nightie,
+    uniforms): written as the game reads the people of make_people.py, into <work>/people/<who>. The body stage and skin_tone.py
+    are run first, as for the man (the woman: IDUKKI_BODY=Professions/Sports_Female_01, a tone file with "fair": 1)."""
+    import glob, numpy as np; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import make_people as tailor
+    bpy.ops.wm.open_mainfile(filepath=os.path.join(WORK, "body.blend")); rig = bpy.data.objects["Human_A"]; body = bpy.data.objects["Body"]; p = tailor.PEOPLE[who]
+    import garments
+    face_shapes(body); bpy.context.view_layer.objects.active = rig; garments.stand(rig, arms=44); pose_becomes_rest(rig, body)
+    taken = 0
+    for slot in body.material_slots:
+        kind = "Head" if "head" in slot.material.name.lower() else "Body"
+        slot.material = skin_material("M_" + kind, picture(os.path.join(WORK, "skin", kind.lower() + ".png"), kind), picture(os.path.join(WORK, "skin", kind.lower() + "_normal.png"), kind + "N", True))
+    b = tailor.Body(body, rig); made, hidden = tailor.dress(b, p)
+    if p.get("feet", 1): made += tailor.slippers(b, (0.14, 0.30, 0.62) if p["gender"] > 0.5 else (0.55, 0.12, 0.20), (0.94, 0.94, 0.90))
+    for rule in hidden: b.__init__(body, rig); tailor.hide(b, rule)          # skin under cloth is taken away: nobody but the player changes clothes
+    for g in [g for g in body.vertex_groups if g.name not in rig.data.bones]: body.vertex_groups.remove(g)
+    folder = os.path.join(WORK, "people", who); parts = tailor.deliver(who, p, [body] + made, folder, None, tint=(1.0, 1.0, 1.0))
+    bones = {x.name for x in rig.data.bones}
+    for o in parts:
+        index = {g.index: g.name for g in o.vertex_groups}; held = lambda v: sum(g.weight for g in v.groups if index.get(g.group) in bones) >= 0.01
+        stray = [v for v in o.data.vertices if not held(v)]; firm = [v for v in o.data.vertices if held(v)]
+        for v in stray:
+            near = min(firm, key=lambda f: (f.co - v.co).length_squared)
+            for g in near.groups:
+                if index.get(g.group) in bones: o.vertex_groups[g.group].add([v.index], g.weight, "REPLACE")
+        world = o.matrix_world.copy(); o.parent = None; o.matrix_world = world
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in parts + [rig]: o.select_set(True)
+    bpy.context.view_layer.objects.active = rig; bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    for o in parts:
+        o.parent = rig; o.matrix_parent_inverse.identity(); held_by = [m for m in o.modifiers if m.type == "ARMATURE"] or [o.modifiers.new("Armature", "ARMATURE")]
+        for m in held_by: m.object = rig
+    bpy.context.view_layer.update(); top = max((o.matrix_world @ v.co).z for o in parts for v in o.data.vertices)
+    print("MAN person %s: %.2f m, %d triangles in %s, (%d)" % (who, top, sum(len(f.vertices) - 2 for o in parts for f in o.data.polygons), [o.name for o in parts], taken))
+    bpy.ops.export_scene.fbx(filepath=os.path.join(folder, f"SM_Character_{who}.fbx"), use_selection=True, object_types={"ARMATURE", "MESH"}, apply_scale_options="FBX_SCALE_UNITS", bake_space_transform=False, axis_forward="-Z", axis_up="Y",
+                             mesh_smooth_type="FACE", add_leaf_bones=False, use_armature_deform_only=True, bake_anim=False, use_mesh_modifiers=True, path_mode="STRIP")
+    # A look at her before she goes into the game: front and back, in a stride, because cloth must move with the legs.
+    scene = bpy.context.scene; scene.render.engine = "CYCLES"; scene.cycles.samples = 16; scene.cycles.use_denoising = False; scene.view_settings.view_transform = "Standard"; scene.render.resolution_x, scene.render.resolution_y = 460, 640
+    world = bpy.data.worlds.new("w"); scene.world = world; world.use_nodes = True; world.node_tree.nodes["Background"].inputs[0].default_value = (0.70, 0.78, 0.90, 1); world.node_tree.nodes["Background"].inputs[1].default_value = 0.9
+    sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN")); sun.data.energy = 3; sun.rotation_euler = (math.radians(50), 0, math.radians(35)); scene.collection.objects.link(sun)
+    cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); scene.collection.objects.link(cam); scene.camera = cam; cam.data.type = "ORTHO"; cam.data.ortho_scale = 1.95
+    for bone, turn in (("LeftUpLeg", -0.42), ("RightUpLeg", 0.38), ("RightLeg", 0.45)): pb = rig.pose.bones[P + bone]; pb.rotation_mode = "XYZ"; pb.rotation_euler.x = turn
+    for side, turn in (("front", 0.5), ("back", 3.5)):
+        cam.location = (math.sin(turn) * 6, -math.cos(turn) * 6, 0.86); cam.rotation_euler = (math.radians(90), 0, turn); scene.render.filepath = os.path.join(folder, f"look_{side}.png"); bpy.ops.render.render(write_still=True)
+
+
 if STAGE == "body":
     rig, body = bring_in(); check(rig, body); regions(rig, body)
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(WORK, "body.blend")); print("MAN_BODY_OK")
 elif STAGE == "export": export()
+elif STAGE == "person": person(argv[3])
 elif STAGE == "anims":
     rigfile = json.load(open(os.path.join(WORK, "human_a_rig.json"))); only = os.environ.get("IDUKKI_CLIPS", "").split(",") if os.environ.get("IDUKKI_CLIPS") else None
     for name, clip in CLIPS.items():
