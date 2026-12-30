@@ -17,7 +17,7 @@ namespace Idukki.Editor.World
     /// </summary>
     public static class PeopleFactory
     {
-        static int prefabsSeed; const float SitsAt = 0.39f, SitsForward = 0f;         // how high the clip Sit has the seat over the feet, and how far in front of the root
+        static int prefabsSeed; const float SitsForward = 0f;         // how far in front of the root the clip Sit has the seat; how far under it his feet belong goes by his size: Rules/People/Sitting
 
         static GameObject Finish(GameObject person, string gen)
         {
@@ -147,7 +147,8 @@ namespace Idukki.Editor.World
             foreach (Idukki.World.Seat seat in Object.FindObjectsByType<Idukki.World.Seat>().OrderBy(x => x.transform.position.x).ThenBy(x => x.transform.position.z))
             {
                 if (seat.gameObject.scene != root.gameObject.scene || sitting >= 16) continue; int dice = Mathf.Abs(Mathf.RoundToInt(seat.transform.position.x * 13f) * 31 + Mathf.RoundToInt(seat.transform.position.z * 13f) * 17); if (dice % 100 >= 48) continue;
-                Transform s = seat.transform; string by = s.parent.name; Place($"Sitting {++sitting}", Person.Role.Bystander, by.Contains("Shed") ? any : old, s.position, s.eulerAngles.y, false, Vector3.zero, 70f); Transform him = root.GetChild(root.childCount - 1); him.position = s.position + Vector3.down * (SitsAt * him.localScale.y) + s.forward * SitsForward; Person who = him.GetComponent<Person>();
+                Transform s = seat.transform; string by = s.parent.name; Place($"Sitting {++sitting}", Person.Role.Bystander, by.Contains("Shed") ? any : old, s.position, s.eulerAngles.y, false, Vector3.zero, 70f); Transform him = root.GetChild(root.childCount - 1); float hisSize = him.GetComponent<Animator>().humanScale; him.position = s.position + Vector3.down * (Idukki.Rules.People.Sitting.FeetUnderSeat(hisSize) * him.localScale.y) + s.forward * SitsForward; Person who = him.GetComponent<Person>();
+                if (him.TryGetComponent(out FootPlacement feet)) feet.StayOnTheSeat(); Debug.Log($"IDUKKI_SIT {him.name}: size {hisSize:0.000}, feet {Idukki.Rules.People.Sitting.FeetUnderSeat(hisSize):0.000} m under the seat");
                 bool pair = before && (before.transform.position - s.position).sqrMagnitude < 1.8f * 1.8f; who.SetHabit(pair ? Person.Habit.SitTalk : Person.Habit.Sit); if (pair && dice % 2 == 0) beforeHim.SetHabit(Person.Habit.SitTalk); CharacterFactory.Pose(him.gameObject, "Sit"); before = seat; beforeHim = who;
             }
             // People at home, in front of their houses; and in a bazaar people in the road before the shops.

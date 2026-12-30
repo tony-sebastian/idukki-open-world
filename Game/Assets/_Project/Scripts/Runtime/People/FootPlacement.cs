@@ -17,6 +17,10 @@ namespace Idukki.People
         /// <summary>How far the hips have been lowered, in metres.</summary>
         public float Sink => -_hips;
 
+        [SerializeField] bool _onASeat;
+        /// <summary>For somebody sat on a bench: his feet still go to the floor, but his hips stay where the seat has them.</summary>
+        public void StayOnTheSeat() => _onASeat = true;
+
         static readonly RaycastHit[] Hits = new RaycastHit[8];
         Animator _animator; float _weight, _hips; readonly float[] _offset = new float[2]; readonly Vector3[] _normal = { Vector3.up, Vector3.up };
 
@@ -35,7 +39,7 @@ namespace Idukki.People
                 _animator.SetIKPositionWeight(goal, _weight); _animator.SetIKPosition(goal, foot);
                 _animator.SetIKRotationWeight(goal, _weight); _animator.SetIKRotation(goal, Quaternion.FromToRotation(Vector3.up, _normal[i]) * _animator.GetIKRotation(goal));
             }
-            _hips = Mathf.Lerp(_hips, lowest, ease); _animator.bodyPosition += Vector3.up * (_hips * _weight);
+            _hips = Mathf.Lerp(_hips, _onASeat ? 0f : lowest, ease); _animator.bodyPosition += Vector3.up * (_hips * _weight);
         }
 
         // The highest solid ground near foot level under a point; vehicles and people are not ground.

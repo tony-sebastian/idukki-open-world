@@ -349,6 +349,10 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
   Unity Personal with the account's sign-in (secrets `UNITY_EMAIL`, `UNITY_PASSWORD`); no licence file is needed.
 
 ### Fixed
+- **People on benches sit on them at any size.** Everybody was sat with his feet on the floor whatever his size, so the tall floated
+  3 cm over the bench and the short sank up to 5 cm into it (the nearest sitter stood at the very edge of what the test allows and
+  went over it). Each is now sat by the underside of his pelvis, by his own size (rule `Rules/People/Sitting`), and his feet go to
+  the floor without pulling his hips down.
 - **The jeep was held for good below a ledge of rock on the off-road track** (355 m along: a standing start on a 31% climb with the
   front wheels at the foot of a 27 cm ledge; GitHub's play tests were red for it once, green the time before). First gear's low range
   came in only by the slope the whole vehicle stands on, and a ledge under one axle is steeper than that: full pedal, wheels gripping,
