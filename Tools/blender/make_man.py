@@ -295,7 +295,7 @@ def library_shirt(rig, tailor, who="Adults/Male_Adult_11"):
     bpy.data.objects.remove(donor, do_unlink=True); bpy.data.objects.remove(donor_rig, do_unlink=True)
     import subprocess
     tex = lambda w_: os.path.join(ROCKETBOX, "Assets", "Avatars", w_, "Textures")
-    done = subprocess.run(["python3", os.path.join(os.path.dirname(os.path.abspath(__file__)), "skin_tone.py"), tex(WHO), os.path.join(WORK, "regions.json"), os.path.join(WORK, "skin"), "--shirt", tex(who), "--atlas", os.path.join(WORK, "shirt_atlas.json")], capture_output=True, text=True)
+    done = subprocess.run(["python3", os.path.join(os.path.dirname(os.path.abspath(__file__)), "skin_tone.py"), tex(WHO), os.path.join(WORK, "regions.json"), os.path.join(WORK, "skin"), "--bare", "--shirt", tex(who), "--atlas", os.path.join(WORK, "shirt_atlas.json")], capture_output=True, text=True)
     assert done.returncode == 0, done.stderr[-600:]
     shirt.data.materials.append(skin_material("M_Shirt", picture(os.path.join(WORK, "skin", "shirt.png"), "T_shirt"), picture(os.path.join(WORK, "skin", "shirt_normal.png"), "T_shirt_n", True)))
     return shirt
@@ -405,7 +405,7 @@ def boxer_of(rig, body, colour=(0.080, 0.110, 0.200)):
     import garments, womens_wear as wear, make_people as tailor, numpy as np
     b = tailor.Body(body, rig); hip = b.at("LeftUpLeg"); uv = body.data.uv_layers.active.data; own = [i for i, s in enumerate(body.material_slots) if "head" not in s.material.name.lower()]
     painted = [(body.matrix_world @ body.data.vertices[body.data.loops[l].vertex_index].co).z for p in body.data.polygons if p.material_index in own for l in p.loop_indices if uv[l].uv.y > 1 - 0.17]
-    top, hem, mid = at_waist(rig) - 0.016, min(painted) - 0.012, float(hip.y)          # its waist lies under the mundu's
+    top, hem, mid = at_waist(rig) - 0.026, min(painted) - 0.012, float(hip.y)          # its waist lies under the mundu's
     print("MAN painted trunks from %.2f to %.2f m" % (min(painted), max(painted)))
     def level(c, m): return -0.02 if not m.startswith(("Hips", "Spine", "LeftUpLeg", "RightUpLeg", "LeftLeg", "RightLeg")) else min(top - c.z, c.z - hem)
     def sewn(P, rim):
@@ -415,7 +415,11 @@ def boxer_of(rig, body, colour=(0.080, 0.110, 0.200)):
         t = t * np.where(~band, wear.line(y - (mid + 0.005), dark=0.35) * wear.stitches(y - (mid + 0.009), z, dark=1.7), 1.0)
         return t * np.where(front & ~band & (z > hip.z - 0.12), wear.line(x - 0.020 - 0.22 * np.clip(hip.z + 0.02 - z, 0, 0.2), dark=0.35), 1.0)
     form, _ = wear.cloth_form(b, hem - 0.02, top + 0.03, cell=0.010, pulls=18); boxer = wear.close_piece(tailor, b, form, "Boxer", "Boxer", colour, level, sewn, band=0.004); bpy.data.objects.remove(form); boxer.name = boxer.data.name = "Boxer"
-    garments.press_under(body, boxer); garments.press_until_clear(body, boxer, rig, most=0.014); wear.lined(boxer)
+    skin = tree_of(body)          # its elastic holds: the band lies close on him all round
+    for v in boxer.data.vertices:
+        k = float(garments.smooth(top - 0.055, top - 0.030, v.co.z)); loc, no, _, _ = skin.find_nearest(v.co)
+        if k > 0 and loc is not None: v.co = v.co.lerp(loc + no * 0.0022, k)
+    boxer.data.update(); garments.press_under(body, boxer); garments.press_until_clear(body, boxer, rig, most=0.014); wear.lined(boxer)
     print("MAN boxer from %.2f to %.2f m, %d triangles" % (hem, top, sum(len(p.vertices) - 2 for p in boxer.data.polygons))); garments.through(rig, body, [("boxer", [boxer])]); return boxer
 
 
@@ -456,7 +460,7 @@ def dress(rig, body):
     # what is left of it there is drawn in under the shirt. The shirt itself is not let out over it.
     # Without a shirt the whole of it is seen, tied at his waist: that is a part of its own, the mundu as the tailor made it.
     bare = down.copy(); bare.data = down.data.copy(); bare.name = "MunduBare"; bare.data.name = "MunduBare"; bpy.context.scene.collection.objects.link(bare)
-    hem = min(v.co.z for v in shirt.data.vertices); bm = bmesh.new(); bm.from_mesh(down.data); up = [f for f in bm.faces if all(v.co.z > hem + 0.08 for v in f.verts)]          # (3 cm left his hip bare in the gap when the tail lifted as he sat)
+    hem = min(v.co.z for v in shirt.data.vertices); bm = bmesh.new(); bm.from_mesh(down.data); up = [f for f in bm.faces if all(v.co.z > hem + 0.10 for v in f.verts)]          # (3 cm left his hip bare in the gap when the tail lifted as he sat, 8 cm showed the boxer there)
     bmesh.ops.delete(bm, geom=up, context="FACES"); bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS"); bm.to_mesh(down.data); bm.free(); down.data.update()
     body_tree = tree_of(fine); drawn = 0
     for v in down.data.vertices:
@@ -484,7 +488,10 @@ def dress(rig, body):
     for way, clothes in ways:
         if chosen and way not in chosen.split(","): continue
         skin_, inner = plain_copy(body), plain_copy(boxer); garments.press_layers(rig, [skin_, inner, *clothes], deep=(inner,))
+        lone = way == "Shirt"          # with nothing over his lap the tail hangs as it is: lifted for a mundu that is not there, it showed his belly
+        if lone and shirt.data.shape_keys: shirt.data.shape_keys.key_blocks["Sits"].name = "Rises"
         print("== he wears", way); garments.through(rig, skin_, [("boxer", [inner])] + [(c.name, [c]) for c in clothes])
+        if lone and shirt.data.shape_keys: shirt.data.shape_keys.key_blocks["Rises"].name = "Sits"
         for ob, pressed_ in ((body, skin_), (boxer, inner)):
             if not ob.data.shape_keys: ob.shape_key_add(name="Basis", from_mix=False)
             base = ob.data.shape_keys.key_blocks[0]; key = ob.shape_key_add(name="Worn_" + way, from_mix=False)

@@ -21,7 +21,7 @@ TONE = {"skin": [150, 103, 74],          # the body's average colour afterwards,
         "grey": 0.0,                     # how grey the hair has gone, 0 to 1 (fair hair only so far: the woman)
         "fair": 0}                       # 1 where the library's hair is fair (the woman): found by colour and made black
 SHIRT = sys.argv[sys.argv.index("--shirt") + 1] if "--shirt" in sys.argv else None
-if len(sys.argv) > 4 and sys.argv[4] != "--shirt": TONE.update(json.load(open(sys.argv[4])))
+if len(sys.argv) > 4 and not sys.argv[4].startswith("--"): TONE.update(json.load(open(sys.argv[4])))
 os.makedirs(OUT, exist_ok=True)
 
 def lin(c): return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
@@ -81,7 +81,10 @@ def unsuited(before, after, where):
 
 shade = np.clip(fold / np.maximum(wide, 1e-3), 0.55, 1.7)[..., None] ** 0.9
 edge = gaussian_filter(cloth.astype(np.float32), 1.2)[..., None]
-out = out * (1 - edge) + lin(np.array(TONE["boxer"], np.float32) / 255) * shade * edge
+if "--bare" in sys.argv:          # his boxer is a garment of its own: the painted trunks become the skin beside them (a line of their blue stood over the boxer's waist)
+    grown = gaussian_filter(cloth.astype(np.float32), 5) > 0.04; clear = (inside & ~grown).astype(np.float32); near = gaussian_filter(clear, 30)[..., None]
+    beside = np.where(near > 0.02, gaussian_filter(out * clear[..., None], (30, 30, 0)) / np.maximum(near, 1e-3), out[clear > 0.5].mean(0)); soft = np.clip(gaussian_filter(grown.astype(np.float32), 3.0) * 1.4, 0, 1)[..., None]; out = out * (1 - soft) + beside * soft
+else: out = out * (1 - edge) + lin(np.array(TONE["boxer"], np.float32) / 255) * shade * edge
 if TONE.get("fair"):
     out = unstrapped(body, out, inside)
     # Her swimsuit top has a patch of its own at the foot of the picture: the cups, which lie under her clothes, and the strings,

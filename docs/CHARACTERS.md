@@ -22,17 +22,20 @@ blender-4.2 -b --python Tools/blender/make_action_clips.py -- <quaternius> <work
 # copy <work>/out/* and <work>/cap/* into Art/Characters/Human_A (the library's four clips last), then import
 ```
 
-**Parts** (all on one skeleton, one picture each): `Head`, `Body` (what is always seen: face, neck, forearms, hands, feet), and the skin
-that clothes cover, kept so that clothes can come off: `Chest` and `ChestTop` (under the shirt), `Boxer` (boxer and thighs) and
-`BoxerTop` (the part of it wholly behind the shirt's tail), `Legs` (knee and shin). Worn: `Clothes` and `ClothesTucked` (the shirt,
-hanging out or drawn in under a folded mundu), `MunduDown` (let down, as it lies under a shirt: cut away just above the shirt's hem),
-`MunduBare` (the same mundu whole, tied at the waist: what is seen when he wears no shirt), `Mundu` (folded up), `Shoes`.
-What is drawn for what he has on is a rule, `Rules/Dress/Shown`; `People/Mundu` only switches the parts. He starts with the mundu let
-down and the shirt out.
+**Parts** (all on one skeleton, one picture each). His body is whole and always drawn: `Head`, `Body`, and `Boxer`, a garment of its own
+(owner, 2026-12-30: nothing hollow, boxer only, on the hip below the navel and below the mundu's waist). Worn: `Clothes` and `ClothesTucked`
+(the shirt, hanging out or drawn in under a folded mundu), `MunduDown` (let down, as it lies under a shirt: cut away above the shirt's
+hem), `MunduBare` (the same mundu whole, tied at the waist: what is seen when he wears no shirt), `Mundu` (folded up), `Shoes`; and
+`ClothesSits` and `MunduSits`, the same pieces as they lie on his lap while he sits. What is drawn for what he has on is a rule,
+`Rules/Dress/Shown`; `People/Mundu` only does it. He starts with the mundu let down and the shirt out.
+
+**Under clothes his body is pressed in a little**, so that no skin comes through (P-0031): body, head and boxer have a shape for each way he
+can be dressed, `Worn_MunduAndShirt`, `Worn_ShirtAndMunduUp`, `Worn_Mundu`, `Worn_MunduUp`, `Worn_Shirt`; in his boxer alone none is on.
+They are worked out by `garments.press_layers` when he is exported, and the see-through test is run on every one of the five.
 
 **How the folded mundu sits** (owner, 2026-12-30): behind, the lifted half comes up to the waist, level with the cloth it lies on; in
 front it is tucked a little lower; the hem's kara shows in front only, not as a line across his back (`plain` in `mundu_folded`). The
-mundu is tied at `garments.WAIST` over the hip joints (0.140 m: lower, the boxer's band showed over it from behind). Look at it from
+mundu is tied at `garments.WAIST` over the hip joints (0.140 m; the boxer's waist lies 2.6 cm lower). Look at it from
 behind and from the side as well as from the front: film scenes `mundu_behind`, `mundu_beside`.
 
 **Where cloth lies on cloth or on skin, both follow the same bones** (`as_his_skin` in `make_man.py`). The shirt came with the weights of
@@ -51,11 +54,7 @@ moving the body's own faces outward, which is what `garments.shirt` does and wha
 
 **Rules found on the way**
 - A garment made on a raised arm stands off the shoulder like a box when the arm hangs. Take garments made in the body's own rest pose.
-- The library's body is coarse (a point every few centimetres). Cloth is cut on a copy subdivided twice (`Tailor`); skin under cloth is
-  judged face by face, never by stepping back rings of points, which on a coarse mesh leaves half a chest in place.
-- Skin within 2.5 cm of a garment's open edge stays visible, so one looks into a sleeve at an arm. The buttoned front of a shirt is an
-  open edge of its mesh but not an opening: it is left out of that rule, or skin shows between the buttons.
-- Where he is broader than the garment's first owner his skin stands out between the garment's few points: that skin is hidden too.
+- The library's body is coarse (a point every few centimetres). Cloth is cut on a copy subdivided twice (`Tailor`).
 - The mundu's top lies tight on his hips and under the shirt; the shirt's tail is let out evenly over it. Letting the shirt out over the
   bundle of pleats makes a bulge the owner refused; so does a mundu that stands off the hips more than the shirt does.
 - Two layers of one garment that are not joined (a placket) must be moved together, or the under one comes through the upper.
@@ -110,9 +109,8 @@ Decision 0007 says why the body stays and the clothes are made here. How they ar
   is pushed back out to where it was cut to hang: the solver knows only the body). `ClothesTucked` is the same shirt drawn in
   to the body from a hand above the waist down, its tail left out, for when the mundu is folded over it. Two parts and not a
   shape key, because cloth that moves in the game starts from one shape. `Idukki.People.Mundu` shows one mundu and one shirt.
-- **His legs from the shin up are a part of their own (`Legs`)**, not drawn while the mundu is let down: skinned cloth cannot
-  keep a bending knee inside it, and the knee came through at every step. Nobody runs, jumps, climbs or swims in a mundu at
-  the ankle either: `Idukki.People.Mundu` folds it up first, and the key (G) only lets it down while he walks or stands.
+- **Nobody runs, jumps, climbs or swims in a mundu at the ankle**: `Idukki.People.Mundu` folds it up first, and the key (G) only lets it
+  down while he walks or stands. (Until 2026-12-30 his legs were not drawn under it; the owner ruled that out, and they are pressed in instead.)
 - **The solver works on twice the points the eye needs.** The let-down mundu keeps every second point; the shirt is not
   subdivided unless `fine=True`. He is about 45,000 triangles with both mundus in the file, some 30,000 on screen.
 - **The shirt is the skin of the trunk and upper arms moved out to where a shirt hangs**: the outline of the chest and of what is

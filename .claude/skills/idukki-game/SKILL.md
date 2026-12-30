@@ -258,8 +258,8 @@ comparing `Builds/Previews` before and after (they must match) and by a `-idukki
   moves in the game (`CharacterPreview.Round`, `MovementFilmTests` with `IDUKKI_MUNDU=down` for the other state), never in the rest pose.
   Look from near as well: the film scenes `clothes`, `clothes_bare`, `clothes_near` and `clothes_near_right` take every state of dress
   (H, J and G) from five metres and from under two; a hip through a shirt's tail and a hole in the boxer were only seen from near.
-  Cloth that lies on cloth or on skin takes the skin's own weights there (`as_his_skin`), and a part that is hidden under cloth is only
-  what is wholly behind it.
+  Cloth that lies on cloth or on skin takes the skin's own weights there (`as_his_skin`), and his body under it is whole,
+  pressed in by the shape that belongs to those clothes (`Worn_...`).
 - **Clothes move** (owner, 2026-12-29: "not rigid"). The player's are Unity Cloth, limits per point from `Editor/World/ClothFactory`, wind
   from `World/WindField` (kept equal to `IdukkiWind.hlsl`: change both or neither). A new garment gets its limits there, and
   `HisClothesMoveInTheWindAndStayOnHim` must still pass.
@@ -405,7 +405,8 @@ Look at junctions after any change to roads: `Idukki > Build > Capture Junctions
 - **Mixamo files are never committed plainly** (public repository; Adobe allows them in a game and forbids handing out the files; the
   owner's "I'll take the risk" does not change whose rule it is). They are fetched with `Tools/dev/mixamo_fetch.py`, live in
   `Art/Characters/Licensed/` (ignored by git), are committed only locked (`Tools/dev/licensed.sh lock` -> `LicensedAssets/`), and the
-  GitHub build unlocks them with the secret `LICENSED_ASSETS_KEY`. Every licensed movement keeps our own of the same name behind it.
+  GitHub build unlocks them with the secret `LICENSED_ASSETS_KEY`. **Our own good movements and the
+  scripts that make them go the same way (the owner, 2026-12-31): `Licensed/Animations` and `Licensed/Making~`, locked before any commit.** Every licensed movement keeps our own of the same name behind it.
   Decision 0010; `docs/CHARACTERS.md`, "Licensed movements". **Where a rule turns his body (dive, swim), the clip must not turn him
   too:** take only the frames that do not turn, tell the rule how the pose lies and add the difference (same section). The key of this workspace is `~/.idukki/licensed.key`; if it is lost,
   make a new one, lock everything again and give the owner the new key for the secret.

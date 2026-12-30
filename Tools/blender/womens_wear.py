@@ -514,8 +514,10 @@ def lined(ob, thick=0.0014, seen=0.030):
     owner, 2026-12-30: both sides). Further in nobody can look, and nothing is built there. Done last, after the fitting."""
     import bmesh
     from mathutils import kdtree
-    bm = bmesh.new(); bm.from_mesh(ob.data); bm.normal_update(); rim = [e.verts[0].co.lerp(e.verts[1].co, k / 4) for e in bm.edges if e.is_boundary for k in range(4)]
+    bm = bmesh.new(); bm.from_mesh(ob.data); mark = bm.faces.layers.int.new("lining"); bm.normal_update(); rim = [e.verts[0].co.lerp(e.verts[1].co, k / 4) for e in bm.edges if e.is_boundary for k in range(4)]
     tree = kdtree.KDTree(len(rim)); [tree.insert(c, i) for i, c in enumerate(rim)]; tree.balance(); near = [f for f in bm.faces if min(tree.find(v.co)[2] for v in f.verts) < seen]; outer = [e for e in bm.edges if e.is_boundary]
+    # which faces are not the cloth's outer side, written on the faces: their order changes when they are cut into triangles
+    ours = set(bm.faces)
     made = bmesh.ops.duplicate(bm, geom=near + list({v for f in near for v in f.verts}) + list({e for f in near for e in f.edges})); twin = made["vert_map"]
     for v in list({v for f in near for v in f.verts}): twin[v].co = v.co - v.normal * thick
     inner = [g for g in made["geom"] if isinstance(g, bmesh.types.BMFace)]; bmesh.ops.reverse_faces(bm, faces=inner); uv = bm.loops.layers.uv.active
@@ -527,6 +529,7 @@ def lined(ob, thick=0.0014, seen=0.030):
         for x in q.edges:
             if x.verts[0] in (twin[a], twin[c]) and x.verts[1] in (twin[a], twin[c]): x.smooth = False
     for f in inner: f.smooth = True
+    for f in bm.faces: f[mark] = int(f not in ours)
     bm.to_mesh(ob.data); bm.free(); return ob
 
 

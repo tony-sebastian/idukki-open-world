@@ -182,6 +182,9 @@ In his order of importance: every movement of the character and his dress come f
 
 **Order set by the owner, 2026-12-30 21:56 IST (it replaces every earlier order): 1. the characters, whole (men, then women piece by piece); 2. N30, the map made small; 3. N13, the complete refactor.** "The refactor comes only after the map has been made smaller." Not to be begun out of order.
 
+- [ ] **N31 Folding the mundu and letting it down, as he does it (owner, 2026-12-30, 22:46 to 23:51; `docs/briefs/mundu-folding.md`).** Folding: one kick only, with the left
+  heel; the right hand takes the right side as the edge comes up behind him. Letting down: no kick; the tuck is pulled out, both sides opened, and the cloth
+  falls by its own weight. Part of the characters, before N30. If his rating of the folding stays under 95, that one clip goes to an animator.
 - [ ] **N30 A smaller map of our own (owner, 2026-12-30 21:56, in Malayalam; after the characters, before the refactor).** "The map is already too much right now." Missions will widen it again, little by little.
   - **Size and shape:** everything within about 10 km of the middle, 25 to 30 km round about at most (less is fine). Not a circle: seen on the map it has a shape of its own, unlike any other. It need not follow the real map of Idukki or of Kerala.
   - **Roads:** good roads and a highway stay. Most by-lanes (idavazhi) go; there are far too many now. A few may come back with the missions.
