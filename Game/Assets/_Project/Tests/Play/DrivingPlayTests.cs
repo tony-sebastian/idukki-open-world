@@ -215,6 +215,19 @@ namespace Idukki.Tests.Play
             Assert.AreEqual(PauseMenu.Page.Closed, _menu.Current); Assert.AreEqual(1f, Time.timeScale); Assert.IsFalse(GameState.MenuOpen);
         }
 
+        // The owner's rule of 2026-12-30: a log sent in must say what the game ran on, what was on the screen and what happened.
+        [UnityTest] public IEnumerator TheLogSaysWhatTheGameRunsOnWhatIsOnTheScreenAndWhatHappened()
+        {
+            string path = Idukki.Diagnostics.GameLog.FilePath; Assert.IsNotNull(path, "a log file for this run"); Assert.IsNotNull(Idukki.Diagnostics.Diary.Instance, "and its keeper");
+            yield return Tap(Key.Escape); yield return Seconds(0.3f); Idukki.Diagnostics.Diary.Instance.Everything(); yield return Tap(Key.Escape); yield return Seconds(0.3f);
+            string log; using (var file = new System.IO.FileStream(path, System.IO.FileMode.Open, System.IO.FileAccess.Read, System.IO.FileShare.ReadWrite)) using (var reader = new System.IO.StreamReader(file)) log = reader.ReadToEnd();
+            foreach (string said in new[] { " start: game ", " start: pc ", " start: graphics ", " screen: ", " graphics: unity quality ", " saved: graphics level ", " pulse: ", " menu: page Pause (was Closed)", " menu: opened", " menu: page Closed (was Pause)", " menu: closed",
+                " ui: report (a menu opened)", " ui: report (F8)", " ui: document ", "Label#speed", "#page-pause", "  hidden: ", "  style sheets: " })
+                StringAssert.Contains(said, log, "the log says '" + said.Trim() + "'");
+            StringAssert.DoesNotContain("style sheets: NONE", log, "every screen has its styles"); StringAssert.DoesNotContain("WITH ERRORS", log, "and they were read without errors");
+            StringAssert.DoesNotContain("NO PANEL SETTINGS", log); StringAssert.DoesNotContain("theme NONE", log, "the panel has its theme");
+        }
+
         [UnityTest] public IEnumerator AHardLandingHurts()
         {
             _vehicle.Teleport(_startPosition + Vector3.up * 9f, _startRotation); yield return Seconds(4f);
@@ -297,9 +310,10 @@ namespace Idukki.Tests.Play
             Transform flapper = null; Vector3 was = Vector3.zero; bool soaring = false;
             foreach ((string kind, Transform body, Transform left, Transform right) in sky.Birds())
             {
-                // A party that has just taken wing is still climbing: it is asked for as much of the 5 m as it has climbed (a kingfisher 0.69 of
-                // the way up was once found at 4.14 m and failed a build that was sound).
-                Assert.Greater(body.position.y - Idukki.Nature.BirdLife.Ground(body.position), 5f * sky.Climbed(body), kind + " is clear of the ground");
+                // Clear of the ground by 5 m, or by the least its own kind flies at: the kingfisher follows the water at 2.5 to 6 m (BirdFactory), and
+                // one cruising at 4.14 m twice failed a build that was sound. A party that has just taken wing is asked for as much as it has climbed.
+                float least = Mathf.Min(5f, sky.Kinds.First(k => k.Name == kind).HeightMin) * sky.Climbed(body) - 0.05f;
+                Assert.Greater(body.position.y - Idukki.Nature.BirdLife.Ground(body.position), least, kind + " is clear of the ground");
                 Assert.Less(Vector3.Distance(body.position, _vehicle.transform.position), 450f, kind + " is within sight");
                 Assert.AreEqual(Quaternion.Angle(Quaternion.identity, left.localRotation), Quaternion.Angle(Quaternion.identity, right.localRotation), 0.5f, kind + ": both wings do the same");
                 if (kind.Contains("kite") || kind.Contains("eagle")) soaring = true; else if (!flapper) { flapper = right; was = body.position; }

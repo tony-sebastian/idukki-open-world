@@ -52,12 +52,13 @@ namespace Idukki.Rendering
         static int At(System.Collections.Generic.List<Vector2Int> sizes) { int best = 0; Vector2Int now = Size; for (int i = 0; i < sizes.Count; i++) if (Mathf.Abs(sizes[i].x * sizes[i].y - now.x * now.y) < Mathf.Abs(sizes[best].x * sizes[best].y - now.x * now.y)) best = i; return best; }
         public static bool CanStep(int by) { if (Windowed) return false; var s = Sizes(); int i = At(s) + by; return i >= 0 && i < s.Count; }
         /// <summary>To the next larger or smaller size the display offers, at once, and remembered.</summary>
-        public static void Step(int by) { if (!CanStep(by)) return; var s = Sizes(); Vector2Int to = s[At(s) + by]; PlayerPrefs.SetString(SizeKey, to == Own ? "" : to.x + "x" + to.y); PlayerPrefs.Save(); Screen.SetResolution(to.x, to.y, FullScreenMode.FullScreenWindow); }
+        public static void Step(int by) { if (!CanStep(by)) return; var s = Sizes(); Vector2Int to = s[At(s) + by]; PlayerPrefs.SetString(SizeKey, to == Own ? "" : to.x + "x" + to.y); PlayerPrefs.Save(); Screen.SetResolution(to.x, to.y, FullScreenMode.FullScreenWindow); Diagnostics.GameLog.Note("screen", "the player chose the size " + to.x + "x" + to.y); }
 
         static void Apply(bool windowed)
         {
-            if (windowed) { Screen.SetResolution(WindowWidth, WindowHeight, FullScreenMode.Windowed); return; }
+            if (windowed) { Diagnostics.GameLog.Note("screen", "asking for a window of " + WindowWidth + "x" + WindowHeight); Screen.SetResolution(WindowWidth, WindowHeight, FullScreenMode.Windowed); return; }
             string[] p = PlayerPrefs.GetString(SizeKey, "").Split('x'); Vector2Int to = p.Length == 2 && int.TryParse(p[0], out int w) && int.TryParse(p[1], out int h) ? new Vector2Int(w, h) : Own; Screen.SetResolution(to.x, to.y, FullScreenMode.FullScreenWindow);
+            Diagnostics.GameLog.Note("screen", "asking for full screen at " + to.x + "x" + to.y + " (saved size '" + PlayerPrefs.GetString(SizeKey, "") + "', the display's own " + Own.x + "x" + Own.y + ")");
         }
     }
 }

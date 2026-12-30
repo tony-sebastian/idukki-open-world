@@ -27,6 +27,7 @@ World data is engine-neutral on purpose: another engine can read the same height
   - `Rendering/` `DisplayMode` (full screen, `F11`), `QualityLevels` (five levels, Auto mode driven by measured frame rate; chosen in Settings)
   - `UI/` `PauseMenu` (pause and settings, UI Toolkit: `Assets/_Project/UI/Menu/PauseMenu.uxml` + `.uss`), `Hud` (minimap, health, place, speed, gear, revs: `UI/Hud/Hud.uxml`), `MapProjection` (world to map), `GearIcon`, `MapArrow`; shared look in `UI/Tokens.uss`
   - `DevTools/` `GodMode`, `AutoScreenshot` (`-idukki-shot`)
+  - `Diagnostics/` the game's own log: `GameLog` (the file beside the game), `Diary` (keeps it through a run, F8), `StartReport`, `Pulse`, `UiReport` (what is on the screen); see `docs/BUILD.md`, "The game's log"
 - `Assets/_Project/Scripts/Editor` (assembly `Idukki.Editor`): tools that never ship
   - `World/WorldImporter` builds the world from `WorldData` (`docs/WORLD_DATA.md`). It is only the order of the steps: `WorldRegion` (the data), `WorldPlan` (all roads and rivers,
     planned together), then for each square the steps that share one `WorldBuild`: `RoadPlanner` (course and height of roads and water), `GroundShaper` (relief, channels, road beds,

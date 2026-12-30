@@ -189,7 +189,7 @@ namespace Idukki.Controls
         /// <summary>Back to the keys the game ships with.</summary>
         public void ResetToDefaults() { Asset.RemoveAllBindingOverrides(); Save(); }
 
-        void Save() { if (_persist) { PlayerPrefs.SetString(PrefKey, Serialize()); PlayerPrefs.Save(); } }
+        void Save() { if (_persist) { PlayerPrefs.SetString(PrefKey, Serialize()); PlayerPrefs.Save(); Diagnostics.GameLog.Note("keys", "the player's keys were saved"); } }
 
         /// <summary>
         /// The player's changed keys as text, one "map/action|binding|path" per line. Not the Input System's own JSON: that identifies

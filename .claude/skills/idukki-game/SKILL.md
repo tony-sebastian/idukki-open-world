@@ -365,6 +365,14 @@ Look at junctions after any change to roads: `Idukki > Build > Capture Junctions
 `-executeMethod Idukki.Editor.Build.PreviewCapture.CaptureJunctions`) writes `Builds/Previews/junction_NN.png`.
 
 ## Code, art and audio
+- **The game keeps a log and everything new writes into it** (owner, 2026-12-30: "heavy logging ... all the details"; reduced only
+  at release, backlog N20). Runtime code says what it does through `Diagnostics.GameLog.Say/Note/Always("area", "text")`, one line
+  per event and never per frame; rules for it are in `docs/standards/CODING.md`, "Logging", and what the file holds in
+  `docs/BUILD.md`, "The game's log". The file is `Logs/idukki-<date>-<time>.log` beside the game; F8 writes the whole report. When
+  the owner reports a fault, ask for that file before guessing, and compare it with `Builds/Linux/Logs` from `Tools/dev/shots.sh`.
+- **Nothing that must outlive a reply runs in the background of this workspace**: it restarted when a reply ended (2026-12-30
+  13:30) and a detached test chain died with it. Keep the turn open while Unity runs, or start the chain again on the next turn.
+- **Mixamo files are never committed** (public repository; Adobe forbids handing out the raw files). State and plan: backlog N21.
 - Code: `docs/standards/CODING.md`. Devices are named only in `Controls/GameControls`; gameplay reads its actions
   (through `*Input` classes); physics in `FixedUpdate`; no magic numbers.
 - Never read an input action inside `FixedUpdate`. Sample it in `Update` and hold the value (as `VehicleInput` does):

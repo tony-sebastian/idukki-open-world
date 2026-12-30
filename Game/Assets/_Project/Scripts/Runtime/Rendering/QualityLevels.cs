@@ -75,6 +75,7 @@ namespace Idukki.Rendering
         {
             string gpu = SystemInfo.graphicsDeviceName ?? "";
             bool integrated = gpu.Contains("Intel") || gpu.Contains("UHD") || gpu.Contains("Iris") || gpu.Contains("Vega") || SystemInfo.graphicsMemorySize < 1500;
+            Diagnostics.GameLog.Note("graphics", "automatic level: '" + gpu + "' with " + SystemInfo.graphicsMemorySize + " MB, taken as a built-in chip: " + integrated + " (true starts at Low, false at Medium)");
             _automatic = true; _steppedDown = false; Apply(integrated ? Level.Low : Level.Medium);
         }
 
@@ -93,6 +94,7 @@ namespace Idukki.Rendering
         /// <summary>The player's choice from the settings panel: -1 for Auto, otherwise a level. Saved for next time.</summary>
         public void Choose(int choice)
         {
+            Diagnostics.GameLog.Note("graphics", "the player chose level " + choice + " (-1 is automatic)");
             PlayerPrefs.SetInt(PrefKey, choice); PlayerPrefs.Save();
             if (choice < 0) StartAutomatic(); else { _automatic = false; Apply((Level)choice); }
         }

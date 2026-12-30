@@ -23,6 +23,17 @@ This comes before everything else in this file. It is checked by the compiler an
   the same change. Decisions are counted and not statements on purpose: giving a long condition a name adds a statement and decides
   nothing more. Old code is moved a whole system at a time (order in decision 0009).
 
+## Logging
+- Runtime code says what it does through `Diagnostics.GameLog` (`Say` for an event, `Note` for what changes seldom, `Always` for what
+  every log needs), with a short area name: `GameLog.Say("menu", "page " + page)`. Never a bare `Debug.Log` in `Scripts/Runtime` (the one exception is `WorldStreamer`'s `IDUKKI_STREAM` lines, which the build checks read);
+  `Debug.LogWarning` and `Debug.LogError` stay for what is wrong, and reach the same file with where they happened.
+- One line per event, never one per frame. What must be watched every frame is compared as numbers and written only when it changes
+  (`Diagnostics/Diary.Watch`); a line builds its text only when it is written.
+- Every new screen, setting, vehicle action or save path gets its line in the same change. A fault that a log sent in could not
+  explain is fixed twice: the fault, and the line that was missing.
+- A log line adds no decision to a component. What a line looks like, how much is written and which files are kept are rules
+  (`Rules/Diagnostics`), with code tests.
+
 ## Layout
 - One public type per file; file name = type name. Folder = feature (`Vehicles`, `World`, `Missions`), not type kind.
 - Namespaces mirror folders under `Idukki` (`Idukki.Vehicles`). Editor code lives under `Idukki.Editor` and in

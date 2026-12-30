@@ -39,6 +39,7 @@ namespace Idukki.Core
         {
             try
             {
+                Diagnostics.GameLog.Note("save", File.Exists(FilePath) ? "reading the saved game " + FilePath : "no saved game yet at " + FilePath + ": a new one");
                 if (!File.Exists(FilePath)) return new SaveGame();
                 var read = JsonUtility.FromJson<SaveGame>(File.ReadAllText(FilePath));
                 if (read != null && read.Version is > 0 and <= CurrentVersion) { read.Money = Mathf.Max(0, read.Money); read.Health = Mathf.Clamp(read.Health, 1f, 100f); read.Houses ??= new List<string>(); read.Clothes ??= new List<string>(); read.Wearing ??= ""; read.Hour = read.Hour is >= 0f and < 24f ? read.Hour : 7.4f; return read; }

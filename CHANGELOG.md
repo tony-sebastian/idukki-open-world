@@ -6,6 +6,18 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 ## [Unreleased]
 
 ### Added
+- **The game keeps a log of every run, beside itself** (the owner, 2026-12-30: "heavy logging ... so that when I get the log and
+  share it, it has all the details"). A new file for each run in a `Logs` folder next to the `.exe` (the newest ten are kept; if the
+  folder cannot be written, the game's own data folder). It holds: which build (the commit, stamped in at build time), the PC, the
+  graphics chip and its driver, the screen, the graphics settings in force and every choice saved on that PC; a line every five
+  seconds with frames a second, the worst frame, memory, where he is, the weather and the hour; a line for every event (menu pages,
+  settings, graphics level, window size, getting in and out, hurt, saved, teleport, parts of the world arriving); every warning and
+  error with where it happened; and **what is on the screen** (every UI document with its panel, scale and style sheets, every text
+  and named panel drawn with its place and size, and what is hidden) in the first frames, once the ground is there, at every menu
+  and whenever the window changes. **F8** writes the whole report at once. Full detail is the rule until release;
+  `-idukki-log quiet|normal|full` chooses. Rules first (`Rules/Diagnostics`: `Detail`, `LogLine`, `FrameTally`, `Countdown`,
+  `LogFiles`, 12 code tests), glue in `Runtime/Diagnostics` (`GameLog`, `Diary`, `StartReport`, `Pulse`, `UiReport`), and a play
+  test that opens the menu and reads the file. See `docs/BUILD.md`, "The game's log".
 - **Shirt and mundu come off and go on by key** (backlog N4a, the owner: "shirt removable, body seen; mundu removable, boxer and
   full legs seen"): on foot H is the shirt, J the mundu, G still folds it. Written as a rule first (`Rules/Dress`), so the keys only
   work standing or at a walk and a mundu put on again is let down. Both keys are in the settings and can be changed.
@@ -349,6 +361,9 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
   Unity Personal with the account's sign-in (secrets `UNITY_EMAIL`, `UNITY_PASSWORD`); no licence file is needed.
 
 ### Fixed
+- **The birds test failed on a sound build whenever a kingfisher was in the air** (backlog N17, GitHub run 52679023789): it asked every
+  bird for 5 m over the ground, and the kingfisher is made to follow the water at 2.5 to 6 m. The test now asks each bird for 5 m or
+  the least its own kind flies at, whichever is lower. The bird was right; nothing in the game changed.
 - **The folded mundu, as the owner described it (2026-12-30).** Behind, the lifted half now comes up to the waist, level with the cloth
   it lies on, and in front it sits a little lower where it is tucked (it was the other way round: tucked high in front and sagging to
   the seat behind, lumpy from behind). The hem's kara is no longer a line across his back: it shows in front, with the kara going

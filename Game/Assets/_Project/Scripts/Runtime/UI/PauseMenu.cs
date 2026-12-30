@@ -179,6 +179,7 @@ namespace Idukki.UI
         public void Show(Page page)
         {
             if (Root == null || page == Current) return;
+            Diagnostics.GameLog.Say("menu", "page " + page + " (was " + Current + ")");
             StopListening(); bool wasOpen = Current != Page.Closed; Current = page; bool open = page != Page.Closed;
             if (page == Page.Graphics || page == Page.Controls || page == Page.Sound) _settingsTab = page;
             if (open != wasOpen) ApplyPause(open);

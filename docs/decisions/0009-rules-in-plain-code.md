@@ -101,7 +101,10 @@ number, and the approved pictures still match): `Daylight` went from 38 decision
 eight rule folders and 291 code tests. Item 5 of the order (weather and the light of each hour) is done. A vehicle's lamps followed (`Rules/Vehicles/Lamps`, five code
 tests; `Headlamps` 39 down to 26), the lamps of the evening (`Rules/World/EveningLamps`, four tests; `NightLights` 47 down to 44) and
 the people who walk the roads (`Rules/People/RoadWalkers`, five tests; `Passersby` 57 down to 46): 40 components, 3,008 decisions,
-nine rule folders, 305 code tests.
+nine rule folders, 305 code tests. The game's log (the owner's request of 2026-12-30) was written this way from the start: a tenth
+folder, `Rules/Diagnostics` (how much is written, how a line reads, what the frames came to, a wait in frames, which old files go;
+12 code tests), and a new component, `Diagnostics/Diary`, that decides 21 things, all of them "has it changed" and "is Unity ready".
+319 code tests run here.
 
 ## What this does and does not buy (said to the owner, and accepted)
 

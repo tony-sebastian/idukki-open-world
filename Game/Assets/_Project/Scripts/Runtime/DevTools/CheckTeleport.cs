@@ -43,11 +43,12 @@ namespace Idukki.DevTools
         IEnumerator Travel(Vector3 at)
         {
             PlayerSession player = PlayerSession.Instance; WorldStreamer world = WorldStreamer.Instance; if (!player || !world || !world.Exists(at)) yield break;
+            Diagnostics.GameLog.Say("teleport", "to " + at.ToString("0") + " | " + Diagnostics.Pulse.Player());
             Going = true; WorldMap.Instance.Clear(); WorldMap.Instance.Show(false); VehicleController with = player.Current == PlayerSession.Mode.Driving ? player.Vehicle : null; float heading = player.transform.eulerAngles.y;
             player.StandAt(new Vector3(at.x, High, at.z), heading); yield return null; while (!world.IsLoaded(at)) { if (!player) yield break; yield return null; }
             Physics.SyncTransforms(); Vector3 feet = Ground(at, with ? 2.2f : Free); player.StandAt(feet, heading);
             if (with) { with.Teleport(feet + Vector3.up * 1.0f, Quaternion.Euler(0f, heading, 0f)); player.GetInto(with); }
-            Going = false;
+            Going = false; Diagnostics.GameLog.Say("teleport", "set down at " + feet.ToString("0.0"));
         }
 
         // The ground there: not a roof and not the inside of a house, but the nearest free spot; on the water, if there is water.

@@ -71,7 +71,7 @@ namespace Idukki.DevTools
 
         void SetActive(bool on)
         {
-            Active = on;
+            Active = on; Diagnostics.GameLog.Say("god", "flying freely: " + on);
             var player = Player.PlayerSession.Instance;
             if (player) player.Suspend(on); else { if (_followCamera) _followCamera.enabled = !on; if (_vehicle) _vehicle.GetComponent<VehicleInput>().enabled = !on; }
             if (!on) { Cursor.lockState = CursorLockMode.None; Cursor.visible = true; }

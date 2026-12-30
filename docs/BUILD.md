@@ -47,6 +47,26 @@ LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" Builds/Linux/Iduk
 Add `-idukki-quality <1-5>` to force a graphics level for that run (1 Extra Low ... 5 Ultra); use `4` when comparing
 with the editor previews, which are drawn at full quality. They must match in brightness and content.
 
+## The game's log
+Every run writes `Logs/idukki-<date>-<time>.log` beside the game (`Runtime/Diagnostics/GameLog`; the newest ten are kept; if that
+folder cannot be written, `Logs` under the game's own data folder). Unity's `Player.log` holds the same lines and stays where it is
+(`%USERPROFILE%\AppData\LocalLow\Tony Sebastian\Idukki Open World\Player.log`). **When somebody reports a fault, ask for the
+newest file in `Logs`, and ask them to press F8 while the fault is on screen**: F8 writes the whole report at once.
+
+| Lines beginning `IDUKKI <seconds> ...` | What they say |
+|---|---|
+| `start:` | the build (commit and time, stamped by `BuildScript.Stamp` from `GITHUB_SHA` or git), Unity, the start options, the PC, the graphics chip and driver |
+| `screen:` `graphics:` `saved:` | the window and display, the settings in force, every choice saved on that PC; written again when they change |
+| `pulse:` | every 5 s: frames a second, average and worst frame, slow frames, memory, on foot or in which vehicle, camera position, graphics level, weather, hour, squares loaded, errors so far |
+| `menu:` `setting:` `keys:` `player:` `health:` `save:` `scene:` `weather:` `teleport:` `god:` `window:` `memory:` | one line per event |
+| `ui:` | what is on the screen: each UI document with its panel settings, scale, theme and style sheets (name, "ok", and a number that is the same wherever the sheet was imported the same), then every named panel and every text that is drawn, with `[left,top width x height]` in panel units, and the names of the hidden panels. Written in the first frames, once the ground is there, three frames after a menu opens or closes, and when the window changes |
+| `warning:` `error:` `exception:` `assert:` | what Unity reported, followed by where it happened |
+| `quit:` | how long the run was and how many errors and warnings it had |
+
+`-idukki-log quiet|normal|full` chooses how much is written (`Rules/Diagnostics/LogDetail`; full until release, backlog N20). The
+log names no person and no PC; a Windows user name can appear only inside a path. Compare a bad log with a good one of the same
+build: `Tools/dev/shots.sh` leaves one in `Builds/Linux/Logs`.
+
 ## Continuous integration
 `.github/workflows/build.yml` builds Windows on GitHub on every push to `main` and on demand (Actions tab,
 "Build Windows", "Run workflow"). Two jobs run one after the other (owner, 2026-12-29):
