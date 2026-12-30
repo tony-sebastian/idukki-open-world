@@ -29,6 +29,7 @@ things stand and what to do next.
 | `Tools/assets/`, `Tools/blender/` | texture fetch, foliage and sky tools; Blender scripts for trees and the jeep |
 | `.claude/skills/idukki-game/references/` | notes from research: `graphics-techniques.md` (the look), `performance-techniques.md` (speed and size), `owner-videos.md` (every video the owner sent, what it teaches, what is built), `studio-voice-music.md` (how a studio works, faces that speak, music) |
 | `docs/standards/` | CODING, ART, AUDIO, GIT - binding for people and agents |
+| `docs/PROBLEMS.md` | every fault met: what was seen, root cause, fix, guard. Read "Know before you start" first; search it when something breaks; add to it with every fix |
 
 ## Rules that are never broken
 1. Open data only. No Google Maps, Google Earth or Street View data, tiles, elevation or traced geometry.
@@ -41,6 +42,9 @@ things stand and what to do next.
    cannot see `UnityEngine`) with code tests written with it. A `MonoBehaviour` passes numbers in and applies what comes back; it
    decides nothing. Never add a component to `docs/standards/components-holding-rules.txt`, never raise a number in it to make room
    for new rules, never loosen `ArchitectureTests`.
+8. **Every fault fixed is written into `docs/PROBLEMS.md`** in the same change (the owner's rule, 2026-12-30): what was seen, the
+   root cause, the fix, and a guard that stops it coming back. Read its "Know before you start" for your area before starting, and
+   search it before hunting a cause yourself.
 
 ## External skills and tools (pulled fresh every working day)
 Nine public repositories live under `external/` as git submodules. Run `Tools/skills/update_skills.sh` first thing
@@ -69,6 +73,8 @@ frame rate -> `performance-optimization`, `tools-unity-profiling`, `analyze-prof
 terrain -> `edit-terrain`; traffic and pedestrians -> `initialize-ai-navigation`, `tools-unity-navmesh`, `game-ai`.
 
 ## Standard loop for any change
+0. Read "Know before you start" in `docs/PROBLEMS.md` for the area. If a fault shows at any step below, search that file before
+   anything else; when it is fixed, its entry and its guard go into the same commit.
 1. Read the relevant standard and the files you will touch. For gameplay code that is "Rules and glue" in
    `docs/standards/CODING.md`: write the rule and its code tests first, then the glue, then a play test only if the engine must be
    running to show it, then measure its cost (a step's time, and that a step allocates nothing) and write the number into
@@ -380,7 +386,8 @@ Look at junctions after any change to roads: `Idukki > Build > Capture Junctions
   owner's "I'll take the risk" does not change whose rule it is). They are fetched with `Tools/dev/mixamo_fetch.py`, live in
   `Art/Characters/Licensed/` (ignored by git), are committed only locked (`Tools/dev/licensed.sh lock` -> `LicensedAssets/`), and the
   GitHub build unlocks them with the secret `LICENSED_ASSETS_KEY`. Every licensed movement keeps our own of the same name behind it.
-  Decision 0010; `docs/CHARACTERS.md`, "Licensed movements". The key of this workspace is `~/.idukki/licensed.key`; if it is lost,
+  Decision 0010; `docs/CHARACTERS.md`, "Licensed movements". **Where a rule turns his body (dive, swim), the clip must not turn him
+  too:** take only the frames that do not turn, tell the rule how the pose lies and add the difference (same section). The key of this workspace is `~/.idukki/licensed.key`; if it is lost,
   make a new one, lock everything again and give the owner the new key for the secret.
 - Code: `docs/standards/CODING.md`. Devices are named only in `Controls/GameControls`; gameplay reads its actions
   (through `*Input` classes); physics in `FixedUpdate`; no magic numbers.

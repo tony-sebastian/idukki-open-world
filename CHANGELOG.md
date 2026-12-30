@@ -6,6 +6,20 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 ## [Unreleased]
 
 ### Added
+- **A record of every problem met** (the owner, 2026-12-30: "what was the issue, what was the root cause, how it was fixed ... so
+  that next time in the beginning itself we will know"): `docs/PROBLEMS.md`, with a short "Know before you start" list by area and
+  an entry for each fault (seen, root cause, fix, guard). Reading it before starting, searching it when something breaks and adding
+  to it with every fix is rule 9 of `CLAUDE.md` and `AGENTS.md`, and part of the project skill, the coding standard and the
+  hand-over. Begun with the twenty faults of 2026-12-30; older ones are to be carried in from this changelog and the skill
+  (backlog N26).
+- **He dives, and he gets to his feet where the river is shallow** (the owner, 2026-12-30: "diving into the water when we reach the
+  river and try to jump", "reaching the bank of the river and getting up"). Running and jumping where the water ahead is at least
+  1.8 m deep, the jump becomes a dive: stretched out with his arms before him, leaning forward as he leaves the bank, level at the
+  top, head down as he drops, and still turned so as he goes under. Over a jetty or a bridge, over shallow water, from a stand or out
+  of a flip, a jump stays a jump. Swimming into water where he can stand, he brings his feet under him and rises. Both are rules
+  first (`Rules/Water/HeadFirst`, `Rules/Water/Landfall`; five code tests), the depth is read by `WaterAround`, and the body
+  component only passes the numbers (one decision fewer than before). Mixamo's "Run To Dive" and the second half of "Swimming To
+  Edge", locked like the swims (decision 0010). A film scene `dive` in `FilmOfHowHeMoves`.
 - **He swims with Mixamo's movements** (the owner, 2026-12-30): a breast stroke along the surface, a swim with the whole body under once
   his head is under, and treading water where he stays; before, a stiff plank with paddling arms and a man standing. Which of the three
   he makes is a rule (`Rules/Water/Strokes`, one code test). Each was set to our water line by measuring his head against it.

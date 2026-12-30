@@ -28,9 +28,9 @@ namespace Idukki.Editor.World
         public static readonly Color ShirtAsHeComes = new Color(0.72f, 0.82f, 0.93f);
 
         /// <summary>The clips that are things people do, besides getting about.</summary>
-        public static readonly string[] Actions = { "JumpStart", "Fall", "Land", "Roll", "Climb", "Swim", "SwimUnder", "Tread", "Push", "FlipStart", "FlipLoop", "FlipLand", "Slide", "SlashA", "SlashB", "SlashC", "Guard", "Death", "Struck", "Punch", "Jab", "Reel", "Drink", "Sit", "SitTalk", "FoldArms", "Chat", "Phone", "Pick", "Hand", "Chop", "Rise", "Sweep" };
+        public static readonly string[] Actions = { "JumpStart", "Fall", "Land", "Roll", "Climb", "Swim", "SwimUnder", "SwimOut", "Dive", "Tread", "Push", "FlipStart", "FlipLoop", "FlipLand", "Slide", "SlashA", "SlashB", "SlashC", "Guard", "Death", "Struck", "Punch", "Jab", "Reel", "Drink", "Sit", "SitTalk", "FoldArms", "Chat", "Phone", "Pick", "Hand", "Chop", "Rise", "Sweep" };
 
-        static string StandIn(string movement) => movement == "SwimUnder" ? "Swim" : movement;
+        static string StandIn(string movement) => movement switch { "SwimUnder" => "Swim", "SwimOut" => "Tread", "Dive" => "Fall", _ => movement };
 
         public static GameObject CreateHuman(string gen, out Gait gait)
         {

@@ -22,3 +22,8 @@
 
 Open an issue with: build version, what you did, what you expected, what happened, and `Player.log`
 (`%USERPROFILE%\AppData\LocalLow\Tony Sebastian\Idukki Open World\Player.log` on Windows).
+
+## When something goes wrong
+
+Search `docs/PROBLEMS.md` first. When you have fixed a fault, add its entry there in the same change: what was seen, the root
+cause, the fix, and the guard (a test, a script check or a written rule) that stops it coming back.

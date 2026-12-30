@@ -73,3 +73,9 @@ Units go in the name when not metres, seconds or degrees: `SpeedKmh`, `_topSpeed
 - `ArchitectureTests` pass: the rules cannot see the engine, are written one statement to a line, and no new component holds rules.
 - Performance budget on the Low tier: 60 fps on the minimum PC in the test region; no per-frame GC allocations
   in gameplay code. Cost is measured, not assumed: optimise what measures slow, after it is correct and tested.
+
+## Faults
+
+A fault is fixed at its root, and the fix comes with a guard: a code test where a rule was wrong, a play test or a script check
+where the engine or a tool was. Its entry goes into `docs/PROBLEMS.md` in the same change (seen, cause, fix, guard). Search that
+file before hunting a cause; read its "Know before you start" before beginning on an area.

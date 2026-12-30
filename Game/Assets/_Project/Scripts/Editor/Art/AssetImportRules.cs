@@ -94,8 +94,8 @@ namespace Idukki.Editor.Art
             string name = Path.GetFileNameWithoutExtension(assetPath); name = name.Substring(name.LastIndexOf('_') + 1);
             ModelImporterClipAnimation clip = clips[0]; clip.name = name;
             // Things done once play through and stop. A climb's rise belongs to the game, which knows how high the wall is.
-            bool once = name is "JumpStart" or "Land" or "Roll" or "Climb" or "FlipStart" or "FlipLand" or "SlashA" or "SlashB" or "SlashC" or "Death" or "Struck" or "Punch" or "Jab" or "Reel" or "Drink" or "Hand" or "Pick" or "Rise"; clip.loopTime = !once; clip.loopPose = !once;
-            clip.lockRootRotation = true; clip.keepOriginalOrientation = false; clip.lockRootHeightY = name != "Climb"; clip.keepOriginalPositionY = true; clip.heightFromFeet = false;
+            bool once = name is "JumpStart" or "Land" or "Roll" or "Climb" or "FlipStart" or "FlipLand" or "SlashA" or "SlashB" or "SlashC" or "Death" or "Struck" or "Punch" or "Jab" or "Reel" or "Drink" or "Hand" or "Pick" or "Rise" or "SwimOut" or "Dive"; clip.loopTime = !once; clip.loopPose = !once;
+            clip.lockRootRotation = true; clip.keepOriginalOrientation = false; clip.lockRootHeightY = name != "Climb" && name != "Dive";          // a dive's rise and fall are the game's too: he is thrown by the jump, not by the clip clip.keepOriginalPositionY = true; clip.heightFromFeet = false;
             bool steps = name == "Sweep"; clip.lockRootPositionXZ = steps; clip.keepOriginalPositionXZ = steps;          // who sweeps steps about on his place
             // A licensed movement (docs/CHARACTERS.md) was made for another game's water line: lifted until his head lies where ours does
             // (measured with CharacterPreview.Clips, which prints the head's height beside the water's). Mixamo's swim is a swim under water,
@@ -104,6 +104,11 @@ namespace Idukki.Editor.Art
             if (assetPath.Contains("/Licensed/")) clip.heightOffset = name == "SwimUnder" ? -0.22f : name == "Tread" ? -0.08f : name == "Swim" ? 0.33f : 0f;
             // Mixamo's "Swimming To Edge" is one breast stroke and then a man arriving at a pool's edge: the stroke alone is kept, 1.4 s of it.
             if (assetPath.Contains("/Licensed/") && name == "Swim") { clip.firstFrame = 0f; clip.lastFrame = 42f; }
+            // The rest of that clip: he comes upright at the edge. And of "Run To Dive" the leap alone: the run before it is the game's own.
+            if (assetPath.Contains("/Licensed/") && name == "SwimOut") { clip.firstFrame = 42f; clip.lastFrame = 96f; clip.heightOffset = 0.33f; }
+            // Only the moment he is stretched out level: the game turns him as he flies (Rules.Water.HeadFirst), so the clip must not.
+            // With its rise left to the game the pose lies about his middle; lifted so that middle is where the game turns him (0.95 m over his feet).
+            if (assetPath.Contains("/Licensed/") && name == "Dive") { clip.firstFrame = 17f; clip.lastFrame = 20f; clip.heightOffset = -0.95f; }
             mi.clipAnimations = new[] { clip };
         }
 

@@ -98,7 +98,7 @@ namespace Idukki.Player
             if (vehicle) transform.SetPositionAndRotation(vehicle.transform.TransformPoint(_cabin ? _cabin.BodySeat : Vector3.zero), vehicle.transform.rotation);
             else
             {
-                Quaternion facing = Quaternion.Euler(0f, Heading(), 0f); _leaning = Mathf.MoveTowards(_leaning, _walker ? _walker.WallSide * 20f : 0f, 140f * Time.deltaTime); float spin = _walker ? _walker.Now == Doing.Swimming ? _walker.SwimPitch : _walker.Spin : 0f; Vector3 feet = _player.transform.position; Combat.Urumi urumi = Combat.Urumi.Instance; if (urumi && urumi.Aiming) { facing *= Quaternion.Euler(0f, urumi.Turn, 0f); feet += Vector3.up * urumi.Lift; }
+                Quaternion facing = Quaternion.Euler(0f, Heading(), 0f); _leaning = Mathf.MoveTowards(_leaning, _walker ? _walker.WallSide * 20f : 0f, 140f * Time.deltaTime); float spin = _walker ? Turned() : 0f; Vector3 feet = _player.transform.position; Combat.Urumi urumi = Combat.Urumi.Instance; if (urumi && urumi.Aiming) { facing *= Quaternion.Euler(0f, urumi.Turn, 0f); feet += Vector3.up * urumi.Lift; }
                 if (spin != 0f || _leaning != 0f) { Quaternion turned = facing * Quaternion.Euler(spin, 0f, _leaning); Vector3 middle = feet + Vector3.up * (spin != 0f ? 0.95f : 0f); transform.SetPositionAndRotation(middle - turned * Vector3.up * (spin != 0f ? 0.95f : 0f), turned); }        // round his own middle in a flip, tilted off the wall in a wall run
                 else transform.SetPositionAndRotation(feet, facing);
                 // Through his own eyes: the body stands a little behind the eye, so that looking down he sees his chest, arms and feet and never the inside of a face.
@@ -137,21 +137,36 @@ namespace Idukki.Player
             Vector3 at = u * u * _climbFrom + 2f * u * t * sill + t * t * to; Quaternion turn = Quaternion.Slerp(_climbTurn, Quaternion.Inverse(_climbAbout.rotation) * transform.rotation, t); transform.SetPositionAndRotation(_climbAbout.TransformPoint(at), _climbAbout.rotation * turn);
         }
 
+        readonly Rules.Water.Landfall _landfall = new Rules.Water.Landfall(); readonly Rules.Water.HeadFirst _dive = new Rules.Water.HeadFirst();
+
+        // A dive in place of a jump, and getting his feet under him in place of a walk, where the rules of the water say so (Rules/Water).
+        string InTheWater(string wanted) => _landfall.Step(Time.deltaTime, _walker.Now == Doing.Swimming, _walker.WaterDepth, _dive.Now(wanted));
+
+        static readonly int DiveState = Animator.StringToHash(Rules.Water.HeadFirst.Movement);
+
+        // How far his body is turned forward: a flip's turn, or a dive's, which follows his flight.
+        float Turned()
+        {
+            Vector3 going = _walker.Velocity;
+            float flight = _dive.Step(Time.deltaTime, _walker.Now is Doing.Jumping or Doing.Falling, new Vector2(going.x, going.z).magnitude, going.y, WaterAround.DepthAhead(_walker.transform.position, going), _walker.Spin, MovementShown.Share(_animator, DiveState));
+            return _dive.Turn(Time.deltaTime, _walker.Now == Doing.Swimming, _walker.SwimPitch, flight);
+        }
+
         // Which movement the body makes. Walking, jogging, running and standing are one blend by speed; everything else is a clip of its own.
         void Act(VehicleController vehicle)
         {
-            string wanted = vehicle || !_walker ? null : _walker.Now switch
+            string wanted = vehicle || !_walker ? null : InTheWater(_walker.Now switch
             {
                 Doing.Jumping => "JumpStart", Doing.Falling => "Fall", Doing.Landing => "Land", Doing.Rolling => "Roll", Doing.Climbing => "Climb", Doing.Pushing => "Push", Doing.Flipping => "FlipLoop", Doing.Sliding => "Slide",
                 Doing.Swimming => Rules.Water.Strokes.Now(new Vector2(_walker.Velocity.x, _walker.Velocity.z).magnitude, _walker.Under), _ => null,
-            };
+            });
             if (wanted == null && !vehicle && Combat.Urumi.Instance && Combat.Urumi.Instance.Clip != null) wanted = Combat.Urumi.Instance.Clip;
             if (wanted == null && !vehicle && Combat.Fists.Instance) wanted = Combat.Fists.Instance.Clip;
             if (vehicle && _act != null) { _animator.CrossFadeInFixedTime("Drive", 0.15f, 0); _act = null; }        // into a seat straight from a fall or a climb
             if (wanted != _act)
             {
                 // A jump's wind-up is skipped: the feet have already left the ground.
-                if (wanted != null) _animator.CrossFadeInFixedTime(wanted, wanted is "Climb" or "JumpStart" or "Land" or "FlipLoop" or "Slide" or "Guard" or "Punch" or "Jab" ? 0.08f : 0.18f, 0, wanted == "JumpStart" ? 0.22f : 0f);
+                if (wanted != null) _animator.CrossFadeInFixedTime(wanted, wanted is "Climb" or "JumpStart" or "Land" or "FlipLoop" or "Slide" or "Guard" or "Punch" or "Jab" or "Dive" ? 0.08f : 0.18f, 0, wanted == "JumpStart" ? 0.22f : 0f);
                 else if (!vehicle) _animator.CrossFadeInFixedTime("Locomotion", _act is "Roll" or "Land" ? 0.25f : 0.18f, 0);
                 _act = wanted;
             }

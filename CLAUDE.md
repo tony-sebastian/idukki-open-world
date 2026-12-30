@@ -19,3 +19,7 @@ This file is for any AI coding agent (Claude Code, Codex, Cursor, Copilot and ot
    what comes back. Clear code first, tested, cost measured, optimised only where it measures slow. Read "Rules and glue" in
    `docs/standards/CODING.md` before writing any gameplay code. `ArchitectureTests` fail the run when this is broken; never
    loosen them, and never add a component to `docs/standards/components-holding-rules.txt`.
+9. **The record of problems (owner's rule, 2026-12-30).** Read "Know before you start" in `docs/PROBLEMS.md` for the area you are
+   about to touch, before you touch it. When something goes wrong, search that file before looking for the cause yourself. When
+   a fault is fixed, write its entry (seen, root cause, fix, guard) in the same change, with a guard that stops it coming back:
+   a test, a check in a script, or a rule in a standard or the skill. A fix without an entry is not finished.

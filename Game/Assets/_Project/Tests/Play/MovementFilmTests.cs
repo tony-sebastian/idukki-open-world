@@ -95,6 +95,20 @@ namespace Idukki.Tests.Play
                 yield return Do((2.5f, none), (4f, w), (2.5f, run), (1.5f, none), (2f, new[] { Key.W, Key.LeftCtrl }), (2f, w), (3f, new[] { Key.Space }), (1f, none));
                 Hold(); notes.End(); notes.Every = 2; eye.farClipPlane = 90f; Debug.Log("IDUKKI_FILM swim"); yield return Drained();
             }
+            // From a jetty a metre over deep water he runs and jumps: a dive. Then he swims on to a shelf a metre under the surface and gets his feet under him.
+            if (Wanted("dive"))
+            {
+                void Diver(Camera c) { Vector3 at = body.transform.position; seen = Vector3.Lerp(seen, at, seen == Vector3.zero || (seen - at).sqrMagnitude > 25f ? 1f : 0.35f); c.transform.position = seen + new Vector3(7.5f, 1.2f, 1.5f); c.transform.LookAt(seen + Vector3.up * 0.6f); }
+                Tank(9f); GameObject jetty = Platform(_tankTop + new Vector3(0f, 1f, -5f), new Vector3(3f, 0.4f, 10f)), shelf = Platform(_tankTop + new Vector3(0f, -1f, 22f), new Vector3(12f, 1f, 16f));
+                // The tank is water to swim in, with no surface to see: a sheet over it for the film, or from above he would seem to swim in the air.
+                GameObject sheet = GameObject.CreatePrimitive(PrimitiveType.Plane); Object.Destroy(sheet.GetComponent<Collider>()); sheet.transform.position = _tankTop + new Vector3(0f, 0f, 10f); sheet.transform.localScale = new Vector3(6f, 1f, 12f);
+                var wet = new Material(Shader.Find("Universal Render Pipeline/Unlit")); wet.SetFloat("_Surface", 1f); wet.SetOverrideTag("RenderType", "Transparent"); wet.SetFloat("_SrcBlend", 5f); wet.SetFloat("_DstBlend", 10f); wet.SetFloat("_ZWrite", 0f);
+                wet.EnableKeyword("_SURFACE_TYPE_TRANSPARENT"); wet.renderQueue = 3000; wet.SetColor("_BaseColor", new Color(0.10f, 0.32f, 0.30f, 0.6f)); sheet.GetComponent<Renderer>().sharedMaterial = wet;
+                Hold(); walker.Teleport(_tankTop + new Vector3(0f, 1.06f, -8f), 0f); yield return Seconds(1.2f); seen = Vector3.zero; notes.Aim = Diver; notes.Floor = _tankTop.y; notes.Every = 4; eye.farClipPlane = 30f; notes.Begin(folder + "dive");
+                Hold(run); while (walker.transform.position.z < _tankTop.z - 1.1f) yield return null;          // to the end of the jetty at a run, and off it
+                yield return Do((0.1f, new[] { Key.W, Key.LeftShift, Key.Space }), (2.6f, w), (8f, w), (2f, none));
+                Hold(); notes.End(); notes.Every = 2; eye.farClipPlane = 90f; Debug.Log("IDUKKI_FILM dive"); Object.Destroy(jetty); Object.Destroy(shelf); Object.Destroy(sheet); Object.Destroy(wet); yield return Drained();
+            }
             if (Wanted("hands")) { view.ThirdPerson = false; yield return Place(new Vector3(0f, 0f, -10f), 0f); notes.Aim = c => { Camera main = Camera.main; c.transform.SetPositionAndRotation(main.transform.position, main.transform.rotation * Quaternion.Euler(38f, 0f, 0f)); c.fieldOfView = 62f; c.nearClipPlane = 0.05f; }; notes.Floor = o.y; notes.Begin(folder + "hands"); yield return Do((2f, none), (3f, w), (2f, run), (1.5f, none)); notes.End(); view.ThirdPerson = true; eye.fieldOfView = 26f; eye.nearClipPlane = 0.1f; }
             if (Wanted("vehicle")) { Quaternion facing = Quaternion.Euler(0f, 0f, 0f); _vehicle.Teleport(o + new Vector3(0f, 0.7f, 20f), facing); yield return Place(new Vector3(2.6f, 0f, 19.5f), -90f); notes.Aim = c => { c.transform.position = o + new Vector3(6.2f, 2.0f, 23.4f); c.transform.LookAt(o + new Vector3(0.6f, 0.95f, 19.9f)); }; notes.Floor = o.y; notes.Begin(folder + "vehicle"); yield return Do((0.5f, none), (0.1f, new[] { Key.F }), (2.6f, none), (0.1f, new[] { Key.F }), (2.2f, none)); notes.End(); }
             Object.Destroy(stage); yield return null;

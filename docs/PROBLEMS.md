@@ -1,0 +1,224 @@
+# Problems met, their causes and their fixes
+
+The project's memory of what went wrong. The owner's rule (2026-12-30): every fault that is found and fixed is written down here,
+with what was seen, the root cause, the fix and what now stops it coming back, so that the next person or agent knows at the start
+what may happen and does not lose the same hours again.
+
+## How this record is used (binding, `CLAUDE.md` rule 9)
+
+1. **At the start of work**, read "Know before you start" below for the area you are about to touch. It is short on purpose.
+2. **When something goes wrong**, search this file first (`grep -n -i "<a word of what you see>" docs/PROBLEMS.md`) before looking
+   for the cause yourself. If it is here, apply the fix that is written.
+3. **When a fault is fixed**, its entry is written in the same change as the fix. A fix without an entry is not finished.
+4. **Every entry ends in a guard**: a test, a check in a script, or a rule in a standard or in the project skill that stops the fault
+   before it happens. "Be careful" is not a guard. If no guard can be built yet, the entry says so and stays marked **open**.
+5. **If a fault comes back**, the guard was wrong: fix the guard, and add to the old entry what was learned (do not write a second one).
+6. A line is added to "Know before you start" whenever an entry would change how work on that area should begin.
+
+An entry has: **Seen** (what showed, in the words someone would search for), **Cause** (the root, not the symptom), **Fix**,
+**Guard**, and **Where** (files, commit or decision). Newest entries are at the top of their area.
+
+## Know before you start
+
+**Any movement (clip) for a person**
+- Look at the clip alone first: the quick preview, 40 s (P-0007). Never judge a clip first inside the running game.
+- If the game turns or lifts his body by a rule (dive, swim, flip), the clip must not do the same: take only frames that do not
+  turn, and tell the rule how the pose lies (P-0001).
+- A turn that belongs to a pose is added only as far as that pose is shown (P-0003).
+- Whatever starts a movement must also be stepped when it ends: a rule that is only called "while X" never hears that X is over (P-0002).
+- Unity's clip `heightOffset` counts downward: a negative number lifts him (P-0008).
+- A licensed (Mixamo) file is never committed plainly; lock it (`Tools/dev/licensed.sh lock`) before the commit (P-0010).
+
+**Water**
+- "Is there water under him" is not enough: something solid may lie between him and the water (jetty, bridge) (P-0004).
+- The test tank has water to swim in and no surface to see; a film from above needs a sheet (P-0005).
+
+**Gameplay code (rules and glue)**
+- A new `if` in a listed component fails `ArchitectureTests`. Put the decision in the rule and make one call (P-0009).
+- An allocation test must call the code once before it measures (P-0011).
+
+**This workspace (cloud Linux, no graphics card)**
+- Everything started in the background dies when the reply ends. Keep the turn open while Unity runs (P-0012).
+- One Unity at a time. `/tmp/u.sh` answers `UNITY WAS RUNNING` and does nothing if the last one has not ended: wait for it (P-0013).
+- The built game draws at about 0.4 frames a second here: its self-photographs may never finish. Use editor previews and the film (P-0014).
+- Never change C#, shaders or assets under `Game/` while an editor run is going.
+
+**GitHub build**
+- A push cancels the build that is running. A secret added after a build started needs a new push or a new run (P-0015).
+- A Linux build here changes `Game/ProjectSettings`: restore it before the commit (P-0016).
+
+**Tests**
+- A test's number must come from the thing's own design figure, not from a guess (P-0017).
+
+**Getting files from a site that needs the owner's login**
+- A download made in the cloud browser stays on that server. What works: the owner exports his own cookie file, and only that
+  site's lines are used by a script here (P-0018).
+
+## Movements and characters
+
+### P-0003 He leaned back for one frame as the dive began (2026-12-30)
+- **Seen:** in the dive film, the first frame after take-off shows him tipped backwards, knees bent, as if falling on his back.
+- **Cause:** the rule subtracted the dive pose's own 90 degrees at once (later: over a fixed 0.08 s), while the animator was still
+  cross-fading from the run. He was turned for a pose he had not reached. At 15 frames a second one frame is longer than the whole
+  cross-fade, so on a slow PC it would show every time.
+- **Fix:** the body component hands the rule how much of the movement the animator is showing (`MovementShown.Share`, 0 to 1), and
+  the rule subtracts only that share (`HeadFirst.Step(..., shown)`).
+- **Guard:** code test `ARunningJumpOverDeepWaterIsADive...` in `WaterRulesTests` (not shown: nothing subtracted; half shown: half).
+  Rule written into `docs/CHARACTERS.md`, "A clip that turns him and a game that turns him turn him twice".
+- **Where:** `Rules/Water/HeadFirst.cs`, `Runtime/Player/MovementShown.cs`, `PlayerBody.Turned()`.
+
+### P-0002 He kept the dive pose all the way through the swim (2026-12-30)
+- **Seen:** after diving he swam on with his arms stretched before him, upright or head down, never making a stroke.
+- **Cause:** the dive rule was stepped only while he was not swimming (`swimming ? swimPitch : Turned()`), so it never heard that
+  the flight was over and went on answering "Dive".
+- **Fix:** the rule is stepped every frame; which turn is used (swim's or flight's) is decided inside the rule (`HeadFirst.Turn`),
+  which also lets what was left of the dive's turn die away under the water instead of snapping level at the splash.
+- **Guard:** code test (in the water the dive is over; going in, the turn carries on, then he is turned as he swims). The film scene
+  `dive` in `FilmOfHowHeMoves` runs through dive, swim and arrival: look at the frames after the splash.
+- **Where:** `Rules/Water/HeadFirst.cs`, `PlayerBody.Turned()`.
+
+### P-0001 The dive turned him twice: he went in on his back (2026-12-30)
+- **Seen:** he left the jetty, was upside down at the top of the jump, lay flat with his head pointing back as he fell.
+- **Cause:** Mixamo's "Run To Dive" itself tips him from level to head down, and the game's rule turned his body to follow his
+  flight as well. Two turns added up to about 270 degrees. A first guess from traced heights (that the clip leans him 60 degrees
+  over 0.6 s) was wrong; the picture of the clip alone showed it at once.
+- **Fix:** only frames 17 to 20 of the clip are used, the moment he is stretched out level; the rule knows that pose lies at 90
+  degrees (`HeadFirst.MovementLies`) and adds only the difference. The clip's rise and fall are left to the game too
+  (`lockRootHeightY` off for `Dive`, lifted 0.95 m so that he turns about his middle).
+- **Guard:** code test (leaving 30 to 60 degrees in all, level at the top, 150 to 165 going in; what is added is the whole less the
+  pose). `docs/CHARACTERS.md` says to look at `person_clips.png` before choosing frames.
+- **Where:** `Rules/Water/HeadFirst.cs`, `Editor/Art/AssetImportRules.cs` (licensed `Dive`).
+
+### P-0007 Looking at one new movement took 55 minutes (2026-12-30)
+- **Seen:** the owner: "55 minutes is just not acceptable at all. Maximum I can give you 5 minutes to 10 minutes."
+- **Cause:** three things. It was filmed twice inside the whole running game, which has no graphics card here. A changed clip made
+  `CharacterFactory` delete and recreate the animator, which gave it a new GUID, so every prefab had to be imported again (5 min).
+  And the quick preview that existed was not used.
+- **Fix:** the animator is rebuilt in place (same GUID; a changed clip needs only `CharacterPreview.Remake`, 33 s). The quick preview
+  plays any clip on him as the game does and prints head heights (`IDUKKI_CLIPS=... CharacterPreview.Clips`, 40 s). Film scenes draw
+  only him and every fourth frame.
+- **Guard:** `docs/CHARACTERS.md`, "Looking at a clip: ten minutes at most" (the order of the three looks and their times).
+- **Where:** commit `4d89c57`; `Editor/World/CharacterFactory.cs`, `CharacterPreview.cs`.
+
+### P-0008 A clip's height correction went the wrong way, and the preview did not show it (2026-12-30)
+- **Seen:** he sank deeper after a "lift" of the swim clip; the preview showed no change at all.
+- **Cause:** Unity's `heightOffset` (clip "level") counts downward. And the preview sampled the clip with root motion, which the
+  game does not use, so it did not show what the game shows.
+- **Fix:** negative offsets lift; the preview plays clips through a PlayableGraph on his animator with root motion off.
+- **Guard:** the preview prints his head height against the water line (`IDUKKI_PERSON clips ... head a-b m water w`): read the
+  numbers, do not trust the sign.
+- **Where:** `Editor/Art/AssetImportRules.cs`, `Editor/World/CharacterPreview.cs`.
+
+### P-0010 A licensed movement nearly went into the public repository as a plain file (2026-12-30)
+- **Seen:** the wish to commit Mixamo's FBX files so that the GitHub build has them.
+- **Cause:** Adobe allows Mixamo movements in a game and forbids handing out the files; the repository is public.
+- **Fix:** decision 0010: plain files only in `Art/Characters/Licensed/` (ignored by git); `LicensedAssets/` holds AES-256 copies;
+  the build unlocks them with the secret `LICENSED_ASSETS_KEY`; without the key our own movement of the same name is used.
+- **Guard:** `.gitignore` for the Licensed folder; `Tools/dev/licensed.sh lock` writes a manifest of hashes; the build prints
+  `Licensed movements: unlocked N files` or `NO KEY`. New files: lock before the commit, and count the files in that line.
+- **Where:** `docs/decisions/0010-licensed-movements-are-locked.md`.
+
+## Water
+
+### P-0004 He dived head first onto the jetty (2026-12-30)
+- **Seen:** jumping while still on the jetty, he went head down and hit it.
+- **Cause:** the depth check asked only "how deep is the water at this place" and the water lies under the jetty too.
+- **Fix:** `WaterAround.Depth` gives 0 where something solid lies between him and the surface, and the dive looks only at the place
+  he will be over in 0.7 s, not at where he stands.
+- **Guard:** the film scene `dive` starts on a jetty over the water; the code test `NobodyGoesHeadFirstIntoShallowWater...` covers
+  shallow, standing, flipping and dry ground. **Not guarded by a test yet: the solid-over-water case itself** (it needs the engine's
+  ray; a play test is to be written with the water system's move in N13).
+- **Where:** `Runtime/Player/WaterAround.cs`.
+
+### P-0005 In the film he seemed to swim in the air (2026-12-30)
+- **Seen:** from above the water line the film showed him making strokes over nothing.
+- **Cause:** the test tank (`Tank()` in `WaterPlayTests`) is water to swim in with no surface drawn.
+- **Fix:** the film scene lays a see-through sheet at the water line for its own length.
+- **Guard:** written in "Know before you start". Any new film scene with water seen from above does the same.
+- **Where:** `Tests/Play/MovementFilmTests.cs`, scene `dive`.
+
+### P-0019 In a vehicle in the river he cannot get out until it lies on the bed (**open**, backlog N23)
+- **Seen:** the owner, played 2026-12-30.
+- **Cause (read in the code, not yet reproduced):** `PlayerSession.CanGetOut` allows it only under 5 km/h, and `GetOut` needs ground
+  within 1.6 m under the vehicle; a vehicle carried by the river has neither.
+- **Fix:** not made yet. To be a rule: in water he can always get out, and comes out swimming.
+- **Guard:** none yet; a code test with the rule.
+
+## Gameplay code
+
+### P-0009 Two lines of glue made the architecture test fail (2026-12-30)
+- **Seen:** `ArchitectureTests`: `PlayerBody` grew from 132 decisions to 134.
+- **Cause:** a guard `if (seated || !_walker)` was written in the component around a call into a rule.
+- **Fix:** the call was folded into a branch that already existed; later the choice itself moved into the rule and the component
+  came down to 131.
+- **Guard:** `ArchitectureTests` (never loosened). The way that always works: the component makes one call, the rule decides.
+  When the count falls, lower the number in `docs/standards/components-holding-rules.txt` to exactly what the test reports.
+
+### P-0011 An allocation test failed on code that allocates nothing (2026-12-30)
+- **Seen:** `Is.Not.AllocatingGCMemory()` failed for a rule's step; and before that the constraint was "missing".
+- **Cause:** the first call of anything is prepared by the runtime, which allocates. The constraint lives in
+  `UnityEngine.TestTools.Constraints`.
+- **Fix:** call once, then measure; `using UnityEngine.TestTools.Constraints; using Is = UnityEngine.TestTools.Constraints.Is;`.
+- **Guard:** the pattern is in `WaterRulesTests.TheWaterRulesOfTheBodyAllocateNothing`: copy it.
+
+## Tests
+
+### P-0017 The birds test failed for a bird that flies low by design (2026-12-30)
+- **Seen:** "birds fly above 5 m" failed for the kingfisher.
+- **Cause:** the test used one height for every kind; the kingfisher's own figures are 2.5 to 6 m.
+- **Fix:** the test takes the least height from the kind's own `HeightMin`.
+- **Guard:** the test itself. A test's number comes from the design figure of the thing tested.
+- **Where:** commit `ad7daed`, `DrivingPlayTests` (birds).
+
+## This workspace
+
+### P-0012 A test chain died without a word (2026-12-30)
+- **Seen:** a detached Unity run was gone; no result file.
+- **Cause:** this cloud workspace restarts when a reply ends; every background process dies. Files stay.
+- **Fix:** the turn is kept open while Unity runs (poll the result file inside the same turn).
+- **Guard:** project skill, "Setting up a fresh cloud Linux workspace" and this page's "Know before you start".
+
+### P-0013 `UNITY WAS RUNNING` and nothing happened (2026-12-30)
+- **Seen:** `/tmp/u.sh` ended with exit code 1 and that line; the step after it used old results.
+- **Cause:** the Unity of the step before had not ended yet (it writes its files for a few seconds after its "done" line).
+- **Fix:** wait until no Unity process is left before the next one:
+  `while pgrep -x "Unity|Unity Main Thre" >/dev/null; do sleep 3; done`.
+- **Guard:** the wait is part of every chain script; a chain is one script with `&&`, never a second chain waiting for the first.
+
+### P-0014 The built game's self-photographs never finished (2026-12-30)
+- **Seen:** `Tools/dev/shots.sh` ran on and on.
+- **Cause:** without a graphics card the Linux player draws at about 0.4 frames a second here.
+- **Fix:** stopped after reading its log; the pictures it had made were right. Editor previews and the film are used instead.
+- **Guard:** none possible here; on a machine with a graphics card the script is the right check. **Open** in that sense.
+
+## GitHub build
+
+### P-0015 The build ran without the new secret (2026-12-30)
+- **Seen:** the owner added `LICENSED_ASSETS_KEY` while a build was running; that build had no key.
+- **Cause:** a run reads its secrets when it starts. And `concurrency: cancel-in-progress` means a push cancels the run in progress.
+- **Fix:** a new push (or `gh workflow run build.yml --ref main`) after the secret was saved.
+- **Guard:** the build prints `Licensed movements: unlocked N files` or `NO KEY`: read that line on the run's page before telling
+  anyone the build has the movements.
+
+### P-0016 A local Linux build changes project settings (earlier, kept true)
+- **Seen:** `git status` shows `Game/ProjectSettings` (and `Game/Assets/Settings`) changed after a build here.
+- **Cause:** the editor rewrites them for the Linux target.
+- **Fix and guard:** before every commit: `git checkout -- Game/ProjectSettings` (and `Game/Assets/Settings` after a Linux build;
+  delete `Game/ProjectSettings/Packages` if it appears). Written in the project skill's commit steps.
+
+## Other
+
+### P-0018 "The Mixamo files cannot be fetched" was wrong (2026-12-30)
+- **Seen:** signed in to Mixamo in the cloud browser, a download stayed on the browser's server and never reached this workspace.
+- **Cause:** the cloud browser's downloads are not this workspace's files. The agent does not take logins out of a browser itself.
+- **Fix:** the owner exported his own cookie file; only the Adobe and Mixamo lines are copied (outside the repository) and
+  `Tools/dev/mixamo_fetch.py` uses them in an ordinary headless Chrome: `probe`, `search "<words>"`, `get "<Name>|<description>"`.
+- **Guard:** `docs/CHARACTERS.md`, "Licensed movements"; the cookie file never goes into the repository and its values are never
+  printed.
+
+### P-0020 The HUD is broken on the owner's PC (**open**, backlog N19)
+- **Seen:** the owner, 2026-12-30: text over the screen at the start, worse after Esc.
+- **Cause:** not known. Not reproduced here (the Linux game's log shows four UI documents with their style sheets loaded). Our own
+  checks start with `-screen-fullscreen 0`, so full screen and choices saved by older builds are untested here.
+- **Next:** the newest file from the `Logs` folder beside the `.exe`, with F8 pressed while the screen is wrong.
+- **Guard:** none yet.

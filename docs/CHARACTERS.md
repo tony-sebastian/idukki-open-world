@@ -246,8 +246,19 @@ Some movements come from Adobe's Mixamo: allowed in the game, not to be handed o
 | `Swim` (along the surface) | Swimming To Edge | its one breast stroke, the first 1.4 s; lowered 0.33 m to our water line. The rest of the clip, a man arriving at the edge, is not used yet (backlog N25) | 2026-12-30 |
 | `SwimUnder` (head under) | Swimming ("Swimming Underwater") | whole; lifted 0.22 m | 2026-12-30 |
 | `Tread` (staying where he is) | Treading Water | whole; lifted 0.08 m | 2026-12-30 |
+| `SwimOut` (his feet find the ground) | Swimming To Edge | its second half, frames 42 to 96: from the stroke he brings his feet under him and rises; lowered 0.33 m like `Swim` | 2026-12-30 |
+| `Dive` (running, he jumps over deep water) | Run To Dive | frames 17 to 20 only: the moment he is stretched out level, arms before him. The clip's own leap, tip and fall are **not** used; lifted 0.95 m so that he turns about his middle | 2026-12-30 |
 
-Which of the three he makes is a rule (`Rules/Water/Strokes`). Without the key `SwimUnder` is played with our own `Swim`.
+Which of the three swims he makes is a rule (`Rules/Water/Strokes`). When he rises is a rule (`Rules/Water/Landfall`: for 1.2 s after
+his swim ends in water at least 0.6 m deep). When a jump is a dive, and how he is turned in it, is a rule (`Rules/Water/HeadFirst`).
+Without the key `SwimUnder` is played with our own `Swim`, `SwimOut` with `Tread` and `Dive` with `Fall`.
+
+**A clip that turns him and a game that turns him turn him twice** (learned with the dive, 2026-12-30: he went in on his back). Where
+the game turns his body by a rule (a dive follows his flight; a swim follows his lean), take from the clip only a pose or a stroke that
+does not turn, write in the rule how the pose lies (`HeadFirst.MovementLies`: 90 degrees, level) and add only the difference, and
+only as far as the pose is shown: the body component hands the rule the share the cross-fade has reached (`MovementShown.Share`),
+so that he is not turned for a pose he has not reached yet (at 15 frames a second that was a man thrown onto his back for a frame). Look at the clip
+alone first (`person_clips.png`): what it shows at each moment decides which frames can be used.
 
 ### Looking at a clip: ten minutes at most (owner's rule, 2026-12-30)
 The first swim took 55 minutes to look at, because it was filmed twice inside the whole running game on a machine with no graphics
