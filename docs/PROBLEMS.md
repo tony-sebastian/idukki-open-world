@@ -138,19 +138,21 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
   back of the short sleeves' ends with the arm hanging.
 - **Where:** `Tools/blender/make_people.py` (`top`), `Tools/blender/make_man.py` (`person`).
 
-### P-0033 The folded mundu: crumpled, too short, riding up, its border seen behind (2026-12-30; the cloth put right, the hands are still to come)
+### P-0033 The folded mundu: crumpled, too short, riding up, its border seen behind (2026-12-30, fixed 2026-12-31)
 - **Seen:** shaped by formula, the folded mundu was an even tube with a curved kara; in Blender's own cloth it rode up his hips, sank into
   him behind and twisted like a wrung towel. The owner gave it 60 where 88 had been claimed.
 - **Cause:** (1) Blender's cloth, measured: edges stretched to 1.7 to 2 times their length, 5 to 7 mm of trembling a frame at rest. Cotton does not
   stretch. (2) Lying on two surfaces at once (his body, and the boxer with its lining) it was pushed both ways. (3) The cloth was wrapped the
   wrong way round, so half a metre of loose hem was left over in front. (4) Hems were gripped at places from which the way to the tuck was too
-  long or too short: what is too long crumples, what is too short flares.
+  long or too short: what is too long crumples, what is too short flares. (5) Each hand had the wrong end of the cloth, and only the corner of
+  the edge was tucked in, not the whole of it: that was the "pulling up pants" the owner saw in every version.
 - **Fix:** our own solver (`Making~/mundu/fold_solver.py` in the locked folder): small steps, no give along the threads, his body and boxer as one distance field.
   One and a half turns round him, the outer end coming from behind round his right hip. The lifted edge is laid, from wherever it is by then,
   on the mundu's own waist edge with its border turned in. The order and the hands are the owner's (`docs/briefs/mundu-folding.md`).
 - **Guard:** the solver prints stretch, trembling at rest and how low the fold hangs after every run: the median stretch is 1.00 to 1.02, it is at
   rest under 0.1 mm a frame, and the fold hangs half way between waist and hem. Before a garment is rated it is laid beside real pictures of
-  the finished thing, not judged by its movement alone.
+  the finished thing, not judged by its movement alone. For a movement of the hands, a film of somebody really doing it is read picture by
+  picture **first**, noting which hand has which part of the cloth at each step; only then is anything built.
 
 ### P-0032 The library woman has no body under her swimsuit (2026-12-30; OPEN, being fixed)
 - **Seen:** the owner: "the strap is tightening the body and the body shape is changing. Why?" Lumps and ridges under the

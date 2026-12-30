@@ -8,7 +8,7 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 ### Fixed
 - The man's clothes over a whole body (being fitted, not in the game yet): his boxer is a garment of its own, on the hip; nothing of his body is
   hidden any more under shirt or mundu, it is pressed in by the shape that belongs to each of the five ways he can be dressed.
-- The folding of the mundu by cloth physics , by the owner's description and five films; not in the game yet.
+- The folding of the mundu, and letting it down again, by cloth physics, as the owner showed it; not in the game yet.
 - Women's inners (brassiere, brief) cut from an even stretch form, knitted cotton, lined at every edge; nothing of her comes through in eight test moves. The rule against skin showing through clothes, for every garment, with its proved check (P-0031). Not in the game yet.
 - **A failed test no longer hides the others** (the owner, 2026-12-30). GitHub ran the code tests, then the play tests, and
   stopped at the first kind with a failure. Both kinds are now always run to the end and every failure is listed together.

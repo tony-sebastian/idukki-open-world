@@ -57,3 +57,19 @@ folding movement. Trying to shape the folded cloth by formula cost an evening (P
 
 No kick. He pulls the tuck out, opens the two sides with both hands and lets go; the cloth falls by its own weight (simulated forwards, not the
 folding played backwards).
+
+## The order that holds (learned from the owner showing it himself, 2026-12-31)
+
+Studied picture by picture; his recording is not kept in the project. Where anything above differs, this wins.
+
+1. One kick with the left heel; the left hand takes the edge there.
+2. Both hands go **behind his back**, and the right hand takes the other end there.
+3. Both arms open wide, a little below the hip, **one end of the cloth in each hand**: the end with the kara in the left, the inner end in the
+   right. The cloth hangs behind him like a sail.
+4. The right hand comes round first and lays its end **past the navel**, on his left side, and holds it.
+5. The left hand sweeps its end over that, right across to his right side.
+6. The hands change. The **whole hanging edge** of that end is rolled up at his right, brought to the centre and pushed in; the left hand pulls
+   the first piece tight. The folds spread from the knot because the whole edge is in it.
+7. Letting down: tuck out, the left end opened to his left, the right hand takes the inner end, both wide, let go.
+
+Holding the ends in the wrong hands looked "like pulling up pants" however the hands moved (PROBLEMS P-0033).
