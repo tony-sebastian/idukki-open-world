@@ -198,6 +198,11 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
   `IDUKKI_BREAK=press,weights` must report points in every move (it does). Look as well as count: `IDUKKI_MOVE="sitting"`
   photographs any move. **A piece is not done until both are clean.** To come: the same check in the game's tests.
 - **Measured (bra and brief):** before 35 standing, 60 sitting; now nothing in seven moves, sitting 6 points nearer than 0.5 mm, none through.
+- **Measured (the man, his body whole, tried in a scratch copy, NOT in the game yet):** shirt 84 points through standing (12 mm) and
+  up to 104, now none; mundu let down 119 sitting, now none; folded 157, now none. How: `go_with_skin` (shirt), `press_under`,
+  then `press_until_clear` (skin pressed in only where a pose still lets it out). Until now his chest, hips and legs were switched
+  off under cloth to hide it. Still open: the mundu comes through the shirt's tail as he sits (58 points, 13 mm) and in a high step
+  (10); a toe through the hem as he sits; his boxer is only painted on his skin.
 - **Sources read:** MeshTailor (MIT; `rig_core.js` covered / inpaintWeights, `drape_core.js` tipsOut); UMA mesh hiding; avatar makers'
   "shrink" shapes. Ideas used, no code copied.
 - **Where:** `Tools/blender/garments.py`, `Tools/blender/womens_wear.py`, `Tools/blender/make_man.py` (`person`).

@@ -60,7 +60,41 @@ MOVES = {
 }
 
 
-def press_under(under, cloth, deep=0.006, begins=0.002, full=0.018, reach=0.020, key=None):
+def go_with_skin(cloth, body, rig, reach=0.045, angle=35.0, keep=None):
+    """Weights for loose cloth (a shirt, a blouse): copied from her or his skin, point for point, only where the cloth lies on it
+    (within `reach`, facing the same way within `angle` degrees); every other point (under an arm, a sleeve's hanging side, a loose
+    front) is filled so that it is the mean of its neighbours over the cloth. The nearest skin of a sleeve's underside is the trunk:
+    copied there too, the sleeve tore and the arm came out of it. (Abdrashitov and others, 2023, "Robust skin weights transfer via
+    weight inpainting"; seen at work in MeshTailor.) keep(point): points whose own weights stay as they are."""
+    from mathutils.interpolate import poly_3d_calc
+    W, B = cloth.matrix_world, body.matrix_world; bv = [B @ v.co for v in body.data.vertices]; bf = [tuple(p.vertices) for p in body.data.polygons]; tree = BVHTree.FromPolygons(bv, bf); me = cloth.data; n = len(me.vertices)
+    bones = [b.name for b in rig.data.bones]; col = {b: i for i, b in enumerate(bones)}; hers = {g.index: col[g.name] for g in body.vertex_groups if g.name in col}; own = {g.index: col[g.name] for g in cloth.vertex_groups if g.name in col}
+    M = np.zeros((n, len(bones))); known = np.zeros(n, bool); near = math.cos(math.radians(angle)); me.update()
+    for v in me.vertices:
+        q = W @ v.co; loc, no, f, d = tree.find_nearest(q)
+        for i, x in zip(bf[f], poly_3d_calc([bv[i] for i in bf[f]], loc)):
+            for g in body.data.vertices[i].groups:
+                if g.group in hers: M[v.index, hers[g.group]] += g.weight * x
+        known[v.index] = d < reach and (W.to_3x3() @ v.normal).normalized().dot(no) > near
+        if keep and keep(q):
+            M[v.index] = 0; known[v.index] = True
+            for g in v.groups:
+                if g.group in own: M[v.index, own[g.group]] = g.weight
+    where = {}; home = np.array([where.setdefault(tuple(round(c, 5) for c in v.co), v.index) for v in me.vertices])          # points at one place (a seam in the picture) are one point of the cloth
+    L = np.zeros((n, n), np.float32)
+    for e in me.edges: a, b = home[e.vertices[0]], home[e.vertices[1]]; L[a, b] = L[b, a] = 1.0 if a != b else 0.0
+    reps = np.unique(home); free = reps[~known[reps]]; held = reps[known[reps]]
+    if len(free) and len(held):
+        A = np.diag(np.maximum(L[free].sum(1), 1e-6)) - L[np.ix_(free, free)] + 1e-6 * np.eye(len(free)); M[free] = np.clip(np.linalg.solve(A, L[np.ix_(free, held)] @ M[held]), 0, None)
+    M = M[home]; cloth.vertex_groups.clear(); groups = {}
+    for i in range(n):
+        best = np.argsort(-M[i])[:4]; whole = M[i, best].sum()
+        for j in best:
+            if whole > 0 and M[i, j] > 0.004 * whole: groups.setdefault(j, cloth.vertex_groups.get(bones[j]) or cloth.vertex_groups.new(name=bones[j])).add([i], float(M[i, j] / whole), "REPLACE")
+    print("GARMENT %s goes with the skin: %d of %d points copied, %d filled between them" % (cloth.name, len(held), len(reps), len(free))); return len(free)
+
+
+def press_under(under, cloth, deep=0.006, begins=0.002, full=0.018, reach=0.020, through=0.004, key=None):
     """What lies under cloth is pressed in by it: every point of `under` (her skin, or a garment nearer to her) that `cloth`
     covers goes in by up to `deep`, nothing at the cloth's edge (where it would show as a dent) and all of it from `full`
     inwards. This is the rule that ends skin seen through clothes (PROBLEMS P-0031; the owner, 2026-12-30: "this should not
@@ -80,7 +114,8 @@ def press_under(under, cloth, deep=0.006, begins=0.002, full=0.018, reach=0.020,
     go = np.zeros(len(me.vertices)); way = {}; at = [B @ v.co for v in seen.vertices]; no = [(R @ v.normal).normalized() for v in seen.vertices]
     for i, (q, n) in enumerate(zip(at, no)):
         hit, cn, _, _ = tree.find_nearest(q, reach)
-        if hit is None or (q - hit).dot(cn) > 0.004 or (abs(n.dot(cn)) < 0.3 and (q - hit).length > 0.006): continue          # (by the nearest cloth and the way the cloth faces, not her own point's way: a point in a fold faces anywhere)
+        if hit is not None and cn.dot(n) < -0.3 and (q - hit).length < reach: cn = -cn          # (loose cloth may face either way)
+        if hit is None or (q - hit).dot(cn) > through or (abs(n.dot(cn)) < 0.3 and (q - hit).length > 0.006): continue          # (by the nearest cloth and the way the cloth faces, not her own point's way: a point in a fold faces anywhere)
         go[i] = deep * float(smooth(begins, full, edge.find(hit)[2] if rim else 1.0)); way[i] = cn
     if key and not me.shape_keys: under.shape_key_add(name="Basis")
     layer = under.shape_key_add(name=key) if key else None; blocks = me.shape_keys.key_blocks if me.shape_keys else []
@@ -93,6 +128,48 @@ def press_under(under, cloth, deep=0.006, begins=0.002, full=0.018, reach=0.020,
             me.vertices[i].co += d
     if layer: layer.value = 1.0
     me.update(); say = "%d points of %s pressed in under %s, up to %.0f mm" % (int((go > 0).sum()), under.name, cloth.name, 1000 * go.max()); print("GARMENT " + say); return int((go > 0).sum())
+
+
+def press_until_clear(under, cloth, rig, rounds=8, most=0.028, spare=0.002, edge_free=0.004):
+    """After press_under: the cloth is tried on in every one of MOVES, and wherever skin still comes through, that skin is pressed in
+    by what was missing (and the skin round it a little less, so no dent), until none does or `most` is reached. The cloth is never moved: moved
+    cloth stands off as a frill (P-0031)."""
+    from mathutils import kdtree
+    if "press" in os.environ.get("IDUKKI_BREAK", ""): return
+    me = under.data; B = under.matrix_world; Bi = B.inverted().to_3x3(); near = [[] for _ in me.vertices]
+    for e in me.edges: a, c = e.vertices; near[a].append(c); near[c].append(a)
+    rest(rig); dg = bpy.context.evaluated_depsgraph_get(); dg.update(); f0 = [tuple(p.vertices) for p in me.polygons]; total = np.zeros(len(me.vertices)); used = {}
+    for p in cloth.data.polygons:
+        for k in p.edge_keys: used[k] = used.get(k, 0) + 1
+    ends = [cloth.matrix_world @ cloth.data.vertices[i].co for k, n in used.items() if n == 1 for i in k]; edge = kdtree.KDTree(max(1, len(ends))); [edge.insert(q, i) for i, q in enumerate(ends)]; edge.balance()
+    for r in range(rounds):
+        need = np.zeros(len(me.vertices)); rest(rig); dg.update(); v0 = [B @ v.co for v in under.evaluated_get(dg).data.vertices]; t0 = BVHTree.FromPolygons(v0, f0); homes = [own_place(t0, f0, v0, cloth.matrix_world @ v.co) for v in cloth.evaluated_get(dg).data.vertices]
+        for move, aims in MOVES.items():
+            rest(rig)
+            for bone, child, to in aims: aim(rig, P + bone, P + child, to)
+            dg = bpy.context.evaluated_depsgraph_get(); dg.update(); ev = under.evaluated_get(dg).data; now = [B @ v.co for v in ev.vertices]; tree = BVHTree.FromPolygons(now, f0); ce = cloth.evaluated_get(dg).data; cv = [cloth.matrix_world @ v.co for v in ce.vertices]; ct = BVHTree.FromPolygons(cv, [tuple(p.vertices) for p in ce.polygons]); R = B.to_3x3().normalized()
+            for i, q in enumerate(cv):
+                loc, no, f, dist = tree.find_nearest(q, 0.05)
+                if loc is None or (q - loc).dot(no) >= 0.0008: continue
+                d = dist if inside(tree, q) else (-dist if dist < 0.0008 else None)
+                if d is None or tree.ray_cast(loc + no * 0.0008, no, 0.03)[0] is not None or (d > 0 and pressed(tree, now, homes[i], q, f0, v0)): continue
+                for j in f0[f]: need[j] = max(need[j], d + spare)
+            for j, v in enumerate(ev.vertices):
+                q, no = now[j], (R @ v.normal).normalized(); hit, cn, _, far = ct.ray_cast(q - no * 0.0002, -no, 0.016)
+                if hit is None or abs(cn.dot(no)) < 0.4 or tree.ray_cast(q + no * 0.0008, no, 0.03)[0] is not None or not inside(tree, (q + hit) / 2): continue
+                need[j] = max(need[j], far + spare)
+        rest(rig)
+        for j in np.nonzero(need)[0]:
+            if ends and edge.find(v0[j])[2] < edge_free: need[j] = 0          # at the very edge it would be seen as a dent
+        if not need.any(): break
+        soft = need.copy()
+        for _ in range(2): soft = np.maximum(soft, [0.55 * max([soft[k] for k in nb], default=0) for nb in near])
+        give = np.minimum(soft, most - total); total += give; me.update(); ns = [v.normal.copy() for v in me.vertices]; keys = me.shape_keys.key_blocks if me.shape_keys else []
+        for j in np.nonzero(give > 0)[0]:
+            d = Bi @ ((B.to_3x3() @ ns[j]).normalized() * -float(give[j])); me.vertices[j].co += d
+            for k in keys: k.data[int(j)].co += d
+        me.update()
+    print("GARMENT %s pressed until clear of %s: %d rounds, at most %.0f mm" % (under.name, cloth.name, r + 1, 1000 * total.max()))
 
 
 def inside(tree, q):
