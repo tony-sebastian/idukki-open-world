@@ -65,7 +65,7 @@ namespace Idukki.Editor.World
             Stage(out GameObject person, out Camera eye); const string folder = "Assets/_Project/Art/Characters/Human_A/Animations", licensed = "Assets/_Project/Art/Characters/Licensed/Animations"; string[] files = Directory.GetFiles(folder, "*.fbx"); System.Array.Sort(files);
             // IDUKKI_CLIPS=Swim,Tread shows only those; a licensed clip (docs/CHARACTERS.md) is shown in the row under our own of the same name.
             string only = System.Environment.GetEnvironmentVariable("IDUKKI_CLIPS"); if (Directory.Exists(licensed)) files = files.Concat(Directory.GetFiles(licensed, "*.fbx")).OrderBy(f => Path.GetFileName(f) + (f.Contains("/Licensed/") ? "~" : "")).ToArray();
-            if (!string.IsNullOrEmpty(only)) files = files.Where(f => only.Split(',').Contains(Path.GetFileNameWithoutExtension(f).Substring("ANIM_Human_".Length))).ToArray();
+            if (!string.IsNullOrEmpty(only)) files = files.Where(f => File.Exists(f)).Where(f => only.Split(',').Contains(Path.GetFileNameWithoutExtension(f).Substring("ANIM_Human_".Length))).ToArray();
             const int w = 200, h = 200; var target = new RenderTexture(w, h, 24) { antiAliasing = 4 }; eye.targetTexture = target; eye.aspect = 1f; eye.fieldOfView = 28f; var sheet = new Texture2D(w * Moments, h * files.Length, TextureFormat.RGB24, false); string order = "", trace = "";
             var animator = person.GetComponent<Animator>(); animator.cullingMode = AnimatorCullingMode.AlwaysAnimate; animator.applyRootMotion = false;
             for (int f = 0; f < files.Length; f++)

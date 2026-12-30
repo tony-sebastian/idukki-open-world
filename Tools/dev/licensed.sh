@@ -30,13 +30,14 @@ case "${1:-}" in
     ;;
   unlock)
     [ -f "$LIST" ] || { echo "no licensed movements in this repository"; exit 0; }
-    [ -n "$LICENSED_ASSETS_KEY" ] || { echo "no key (LICENSED_ASSETS_KEY): the game is built with our own movements"; exit 0; }
+    # On GitHub the two lines marked ::notice:: show on the run's page, so it can be seen at once which game is being built.
+    [ -n "$LICENSED_ASSETS_KEY" ] || { echo "::notice::Licensed movements: NO KEY (secret LICENSED_ASSETS_KEY is not set), the game is built with our own movements"; exit 0; }
     bad=0
     while read -r want rel; do
       [ -n "$rel" ] || continue; mkdir -p "$(dirname "$PLAIN/$rel")"
       crypt -d "$LOCKED/$rel.enc" "$PLAIN/$rel" 2>/dev/null && [ "$(sum "$PLAIN/$rel")" = "$want" ] || { echo "could not unlock $rel (wrong key?)"; rm -f "$PLAIN/$rel"; bad=$((bad + 1)); }
     done < "$LIST"
-    [ $bad -eq 0 ] && echo "unlocked: $(wc -l < "$LIST") files into $PLAIN" || { echo "::error::$bad licensed files could not be unlocked: is the secret LICENSED_ASSETS_KEY the key they were locked with?"; exit 1; }
+    [ $bad -eq 0 ] && echo "::notice::Licensed movements: unlocked $(wc -l < "$LIST") files, the game is built with them" || { echo "::error::$bad licensed files could not be unlocked: is the secret LICENSED_ASSETS_KEY the key they were locked with?"; exit 1; }
     ;;
   *) echo "usage: Tools/dev/licensed.sh lock|unlock"; exit 2 ;;
 esac

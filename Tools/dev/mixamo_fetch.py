@@ -5,6 +5,7 @@ The owner exports his browser's cookies himself and attaches the file; only its 
 Nobody's password is typed anywhere, and no login is taken out of a browser by us.
 
     python3 Tools/dev/mixamo_fetch.py probe
+    python3 Tools/dev/mixamo_fetch.py search "climb" "pool"                                    # names and descriptions, as text
     python3 Tools/dev/mixamo_fetch.py get "Treading Water" "Swimming|Swimming Underwater"      # name, or name|its description
 
 Files go to /tmp/mixamo/dl as "FBX for Unity", with skin, 30 frames a second, no keyframe reduction. From there a file is copied to
@@ -69,6 +70,11 @@ with sync_playwright() as p:
     try:
         print(json.dumps(state(page)))
         page.screenshot(path='/tmp/mixamo/state.png')
+        if sys.argv[1] == 'search' and signed_in(page):          # names and descriptions for each word, to choose from without a picture
+            for word in sys.argv[2:]:
+                page.goto('https://www.mixamo.com/#/?page=1&query=' + word.replace(' ', '+') + '&type=Motion%2CMotionPack'); page.wait_for_timeout(6000)
+                found = page.locator('div.product').all_inner_texts()
+                print(word + ': ' + ' ; '.join(' '.join(t.split()).replace('Description: ', '= ') for t in found[:40]))
         if sys.argv[1] == 'get' and signed_in(page):
             for wanted in sys.argv[2:]:
                 try: print(get(page, wanted))
