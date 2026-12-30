@@ -17,6 +17,9 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
   things each decides, and may only shrink).
   The rule is written into `CLAUDE.md`, `AGENTS.md`, `docs/standards/CODING.md`, `CONTRIBUTING.md`, `docs/ARCHITECTURE.md` and the
   project skill.
+- Rules moved, the same morning: a vehicle's lamps (`Rules/Vehicles/Lamps`), with five code tests: on at dusk with somebody in it,
+  off in the morning, the driver's switch holding until dusk or dawn comes round, tail and brake lamps, how many beams are lit at
+  once. `Headlamps` lights the glass and makes the beam (39 decisions down to 26). Nothing changes in the game.
 - Rules moved, the same morning: the light of each hour (`Rules/World/HourLight`), with six code tests: the colours of sky, horizon,
   ground, haze and sun by the height of the sun, moonlight, when lamps and stars come, the morning's mist, the sun going behind the
   ridge. `Daylight` asks it (38 decisions down to 28). The colour tables are carried over number for number; the approved pictures

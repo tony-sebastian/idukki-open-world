@@ -98,7 +98,8 @@ the wet ground and what a wheel holds on it, the wind; `Lightning`; `RainFall`; 
 weather. And the light of each hour (`Rules/World/HourLight`: the colours of sky, horizon, ground, haze and sun by the sun's height, the
 moon's light, lamps, stars, the morning's mist, the sun behind the ridge; six code tests; the colour tables carried over number for
 number, and the approved pictures still match): `Daylight` went from 38 decisions to 28. That makes 40 components, 3,035 decisions,
-eight rule folders and 291 code tests. Item 5 of the order (weather and the light of each hour) is done.
+eight rule folders and 291 code tests. Item 5 of the order (weather and the light of each hour) is done. A vehicle's lamps followed (`Rules/Vehicles/Lamps`, five code
+tests; `Headlamps` 39 down to 26): 40 components, 3,022 decisions, 296 code tests.
 
 ## What this does and does not buy (said to the owner, and accepted)
 
