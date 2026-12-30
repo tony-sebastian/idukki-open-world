@@ -483,7 +483,8 @@ Look at junctions after any change to roads: `Idukki > Build > Capture Junctions
   2. *Weights:* tight cloth takes those of the skin under it, point for point; loose cloth only where it lies on the skin, the rest
      filled between (`garments.go_with_skin`). Uneven weights are evened on the BODY, never on the cloth alone.
   3. *What is under is pressed in, from the outside inwards:* mundu presses shirt, shirt presses skin (`garments.press_under`,
-     then `press_until_clear`). The cloth is never let out by more than 1 mm to hide a hole. The body stays whole.
+     then `press_until_clear`; all of it: `press_layers`). Skin may be pressed deep; a garment only where it is wholly covered and
+     at most 8 mm, or it tears where it is seen. What lies on top rises over the lap as he sits (shape "Sits"). The cloth is never let out by more than 1 mm to hide a hole. The body stays whole.
   4. *An inside* near every edge, lit as cloth (`womens_wear.lined`): this is the other fault, looking into cloth from below or up a sleeve.
      It does not cure skin coming out, and pressing does not cure this. Every garment needs both.
   5. *The check, against everything:* skin, each garment under it, and **the garment's own folds** (a folded mundu's lifted half

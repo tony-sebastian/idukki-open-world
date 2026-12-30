@@ -428,7 +428,7 @@ def dress(rig, body):
     # what is left of it there is drawn in under the shirt. The shirt itself is not let out over it.
     # Without a shirt the whole of it is seen, tied at his waist: that is a part of its own, the mundu as the tailor made it.
     bare = down.copy(); bare.data = down.data.copy(); bare.name = "MunduBare"; bare.data.name = "MunduBare"; bpy.context.scene.collection.objects.link(bare)
-    hem = min(v.co.z for v in shirt.data.vertices); bm = bmesh.new(); bm.from_mesh(down.data); up = [f for f in bm.faces if all(v.co.z > hem + 0.03 for v in f.verts)]
+    hem = min(v.co.z for v in shirt.data.vertices); bm = bmesh.new(); bm.from_mesh(down.data); up = [f for f in bm.faces if all(v.co.z > hem + 0.08 for v in f.verts)]          # (3 cm left his hip bare in the gap when the tail lifted as he sat)
     bmesh.ops.delete(bm, geom=up, context="FACES"); bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS"); bm.to_mesh(down.data); bm.free(); down.data.update()
     body_tree = tree_of(fine); drawn = 0
     for v in down.data.vertices:

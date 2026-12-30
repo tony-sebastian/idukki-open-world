@@ -201,10 +201,15 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 - **Measured (the man, his body whole, tried in a scratch copy, NOT in the game yet):** shirt 84 points through standing (12 mm) and
   up to 104, now none; mundu let down 119 sitting, now none; folded 157, now none. How: `go_with_skin` (shirt), `press_under`,
   then `press_until_clear` (skin pressed in only where a pose still lets it out). Until now his chest, hips and legs were switched
-  off under cloth to hide it. The folded mundu with the shirt tucked in, looked at when the owner asked (21:24): no skin through, but
-  as he sits its lifted front sinks into its own lower half (the count had not compared a garment with itself; near the tuck the two
-  lie only 1 mm apart) and it goes through the tucked shirt (83 points, 26 mm). Still open besides: the mundu comes through the shirt's tail as he sits (58 points, 13 mm) and in a high step
-  (10); a toe through the hem as he sits; his boxer is only painted on his skin.
+  off under cloth to hide it. The folded mundu with the shirt tucked in was looked at only when the
+  owner asked (21:24): as he sat its lifted front sank into its own lower half. Three things were wrong: a garment was not compared with
+  itself (now it is: `halves`); near the tuck the two halves lay 1 mm apart (now 4); the cloth began to bend with the thigh 4 cm below the
+  waist, at the tuck, and not at the hip's joint (`mundu_weights`).
+- **Between two garments** (tried and measured the same evening): pressing the lower one until the numbers were good, 22 mm, tore the
+  shirt's button line and the mundu's pleats: only a picture showed it. A garment is pressed only where it is wholly covered and by no
+  more than 8 mm (`hidden_under`); where one lies on another both take the same weights (`weigh`); and as he sits what lies on top rises
+  over the lap by a shape of its own, "Sits", which the game must bring in as his hips bend (`rises_as_he_sits`, `press_layers`).
+  Still open: the kara is a little crumpled as he sits; 12 points of the shirt; his boxer is only painted; nothing of this is in the game.
 - **Sources read:** MeshTailor (MIT; `rig_core.js` covered / inpaintWeights, `drape_core.js` tipsOut); UMA mesh hiding; avatar makers'
   "shrink" shapes. Ideas used, no code copied.
 - **Where:** `Tools/blender/garments.py`, `Tools/blender/womens_wear.py`, `Tools/blender/make_man.py` (`person`).

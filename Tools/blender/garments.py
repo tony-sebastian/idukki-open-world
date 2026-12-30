@@ -60,6 +60,99 @@ MOVES = {
 }
 
 
+def weigh(ob, weights, share):
+    """Gives points of `ob` other weights by share(point), 0 to 1. weights(points) -> one dict of bone -> weight each. Where one garment
+    lies on another they are given the same: then they cannot part in any movement."""
+    W = ob.matrix_world; pts = np.array([W @ v.co for v in ob.data.vertices]); new = weights(pts)
+    for v, q, w in zip(ob.data.vertices, pts, new):
+        k = float(share(q))
+        if k <= 0: continue
+        total = sum(w.values()) or 1.0; mix = {ob.vertex_groups[g.group].name: g.weight * (1 - k) for g in v.groups}
+        for b, x in w.items(): mix[P + b] = mix.get(P + b, 0.0) + x / total * k
+        best = sorted(mix.items(), key=lambda kv: -kv[1])[:4]; whole = sum(x for _, x in best)
+        for g in list(v.groups): ob.vertex_groups[g.group].remove([v.index])
+        for b, x in best:
+            if x > 0.002 * whole: (ob.vertex_groups.get(b) or ob.vertex_groups.new(name=b)).add([v.index], x / whole, "REPLACE")
+
+
+def halves(ob):
+    """A cloth folded over itself (a mundu folded up) as two: the half that hangs, and the half lifted over it. Each knows its points' numbers in the whole."""
+    base = int(ob["lifted_from"]); two = []
+    for name, wanted in (("hanging half", lambda i: i < base), ("lifted half", lambda i: i >= base)):
+        part = ob.copy(); part.data = ob.data.copy(); part.name = ob.name + " " + name; bpy.context.scene.collection.objects.link(part); del part["lifted_from"]
+        bm = bmesh.new(); bm.from_mesh(part.data); tag = bm.verts.layers.int.new("whole"); bm.verts.ensure_lookup_table()
+        for v in bm.verts: v[tag] = v.index
+        bmesh.ops.delete(bm, geom=[v for v in bm.verts if not wanted(v.index)], context="VERTS"); bm.verts.ensure_lookup_table(); part_of = [v[tag] for v in bm.verts]; bm.to_mesh(part.data); bm.free(); two.append((part, part_of))
+    return two
+
+
+def hidden_under(ob, cloth, rig, margin=0.015):
+    """Which points of a garment are wholly covered by the one over it as he stands, `margin` and more in from that one's edges. Only these
+    may be pressed: a garment pressed where it is seen is torn (the shirt's button line and the mundu's pleats, 2026-12-30)."""
+    from mathutils import kdtree
+    rest(rig); dg = bpy.context.evaluated_depsgraph_get(); dg.update(); a, b = ob.evaluated_get(dg).data, cloth.evaluated_get(dg).data; A, B = ob.matrix_world, cloth.matrix_world; cv = [B @ v.co for v in b.vertices]; tree = BVHTree.FromPolygons(cv, [tuple(p.vertices) for p in b.polygons]); used = {}
+    for p in b.polygons:
+        for k in p.edge_keys: used[k] = used.get(k, 0) + 1
+    ends = [cv[i] for k, n in used.items() if n == 1 for i in k]; edge = kdtree.KDTree(max(1, len(ends))); [edge.insert(q, i) for i, q in enumerate(ends)]; edge.balance(); out = np.zeros(len(a.vertices), bool)
+    for v in a.vertices:
+        q, n = A @ v.co, (A.to_3x3() @ v.normal).normalized(); hit = tree.ray_cast(q - n * 0.006, n, 0.05)[0]; out[v.index] = hit is not None and (not ends or edge.find(hit)[2] > margin)
+    return out
+
+
+def rises_as_he_sits(ob, unders, rig, points=None, gap=0.004, most=0.06, name="Sits"):
+    """As he sits the lap comes up, and whatever lies over it (a shirt's tail, the lifted half of a folded mundu) lies on top of it and does
+    not sink in. That is a shape of the garment, worked out in the sitting pose and carried back through the bones; the game brings it in
+    as his hips bend (0 standing, 1 with the thighs level). `points`: only these numbers may move."""
+    rest(rig); me = ob.data; n = len(me.vertices); may = np.zeros(n, bool); may[list(points) if points is not None else slice(None)] = True
+    # Only in front, where the lap meets the belly: beside and behind him the lap does not rise, and there is always something "over" a point.
+    rest0 = np.array([ob.matrix_world @ v.co for v in me.vertices]); joint = np.array(rig.matrix_world @ rig.data.bones[P + "LeftUpLeg"].head_local); near_lap = np.array([float(smooth(joint[1] - 0.005, joint[1] - 0.045, q[1]) * smooth(joint[2] - 0.05, joint[2] + 0.02, q[2]) * smooth(joint[2] + 0.24, joint[2] + 0.16, q[2])) for q in rest0]); may &= near_lap > 0.02
+    for bone, child, to in MOVES["sitting"]: aim(rig, P + bone, P + child, to)
+    dg = bpy.context.evaluated_depsgraph_get(); dg.update(); W = ob.matrix_world; now = np.array([W @ v.co for v in ob.evaluated_get(dg).data.vertices]); trees = []
+    for u in unders: ev = u.evaluated_get(dg).data; trees.append(BVHTree.FromPolygons([u.matrix_world @ v.co for v in ev.vertices], [tuple(p.vertices) for p in ev.polygons]))
+    G = rig.matrix_world; turn = {b.name: np.array(G @ rig.pose.bones[b.name].matrix @ b.matrix_local.inverted() @ G.inverted())[:3, :3] for b in rig.data.bones}; names = {g.index: g.name for g in ob.vertex_groups}
+    ends = np.array([e.vertices[:] for e in me.edges]); count = np.maximum(np.bincount(ends.ravel(), minlength=n), 1)[:, None]; at = now.copy(); up = Vector((0, -0.35, 1)).normalized()
+    for r in range(30):
+        moved = 0; want = np.zeros((n, 3))
+        for i in np.nonzero(may)[0]:
+            q = Vector(at[i])
+            for t in trees:          # what is over him there: the highest thing found looking down on the point from in front and above
+                hit, no, _, far = t.ray_cast(q + up * most, -up, most + gap)
+                if hit is not None and no.dot(up) > -0.2 and (hit + up * gap - q).dot(up) > 1e-4: want[i] += np.array(hit + up * gap - q); q = hit + up * gap; moved += 1
+        at += want; shift = at - now
+        if r < 26: A = np.zeros_like(shift); np.add.at(A, ends[:, 0], shift[ends[:, 1]]); np.add.at(A, ends[:, 1], shift[ends[:, 0]]); shift = np.where(may[:, None], 0.6 * shift + 0.4 * A / count, 0) * np.minimum(1, near_lap * 2.5)[:, None]; at = now + shift
+        if not moved: break
+    if not me.shape_keys: ob.shape_key_add(name="Basis")
+    key = ob.shape_key_add(name=name, from_mix=False); Wi = np.array(W.inverted())[:3, :3]
+    for v in me.vertices:
+        d = at[v.index] - now[v.index]
+        if np.linalg.norm(d) < 1e-5: continue
+        total = sum(g.weight for g in v.groups if names[g.group] in turn) or 1.0; M = sum(turn[names[g.group]] * (g.weight / total) for g in v.groups if names[g.group] in turn); key.data[v.index].co = v.co + Vector(Wi @ np.linalg.solve(M + 1e-3 * np.eye(3), d))
+    key.value = 0.0; rest(rig); print("GARMENT %s rises over the lap as he sits: up to %.0f mm" % (ob.name, 1000 * np.linalg.norm(at - now, axis=1).max())); return key
+
+
+def press_layers(rig, layers):
+    """Everything that is worn, given from the skin outwards. Between garments: what lies over rises as he sits (`rises_as_he_sits`), and
+    in the other moves the one under it is pressed in, a few millimetres and only where it is wholly covered. Then the skin is pressed
+    in by all of them, until nothing comes through."""
+    still = [m for m in MOVES if m != "sitting"]
+    for ob in layers[1:]:
+        if "lifted_from" in ob:
+            (low, ids), (up, _) = halves(ob); press_until_clear(low, up, rig, most=0.004, moves=still, only=hidden_under(low, up, rig))
+            for i, j in enumerate(ids): ob.data.vertices[j].co = low.data.vertices[i].co
+            ob.data.update(); base = int(ob["lifted_from"]); rises_as_he_sits(ob, [low], rig, points=range(base, len(ob.data.vertices))); bpy.data.objects.remove(low); bpy.data.objects.remove(up)
+    for k in range(len(layers) - 2, 0, -1):
+        for over in layers[k + 1:]:
+            press_until_clear(layers[k], over, rig, most=0.008, moves=still, only=hidden_under(layers[k], over, rig))
+            if "lifted_from" not in over: rises_as_he_sits(over, [layers[k]], rig)
+    for over in layers[1:]: press_under(layers[0], over, deep=0.010, through=0.016, reach=0.03); press_until_clear(layers[0], over, rig, most=0.028)
+
+
+def sit(rig, on=1.0):
+    """The shapes that belong to sitting, on or off, on everything he wears."""
+    for o in bpy.data.objects:
+        if o.type == "MESH" and o.data.shape_keys and "Sits" in o.data.shape_keys.key_blocks: o.data.shape_keys.key_blocks["Sits"].value = on
+
+
 def go_with_skin(cloth, body, rig, reach=0.045, angle=35.0, keep=None):
     """Weights for loose cloth (a shirt, a blouse): copied from her or his skin, point for point, only where the cloth lies on it
     (within `reach`, facing the same way within `angle` degrees); every other point (under an arm, a sleeve's hanging side, a loose
@@ -130,13 +223,16 @@ def press_under(under, cloth, deep=0.006, begins=0.002, full=0.018, reach=0.020,
     me.update(); say = "%d points of %s pressed in under %s, up to %.0f mm" % (int((go > 0).sum()), under.name, cloth.name, 1000 * go.max()); print("GARMENT " + say); return int((go > 0).sum())
 
 
-def press_until_clear(under, cloth, rig, rounds=8, most=0.028, spare=0.002, edge_free=0.004):
+def press_until_clear(under, cloth, rig, rounds=8, most=0.028, spare=0.002, edge_free=0.004, moves=None, only=None):
     """After press_under: the cloth is tried on in every one of MOVES, and wherever skin still comes through, that skin is pressed in
     by what was missing (and the skin round it a little less, so no dent), until none does or `most` is reached. The cloth is never moved: moved
     cloth stands off as a frill (P-0031)."""
     from mathutils import kdtree
     if "press" in os.environ.get("IDUKKI_BREAK", ""): return
-    me = under.data; B = under.matrix_world; Bi = B.inverted().to_3x3(); near = [[] for _ in me.vertices]
+    me = under.data; B = under.matrix_world; Bi = B.inverted().to_3x3(); near = [[] for _ in me.vertices]; sides = {}
+    for p in me.polygons:
+        for k in p.edge_keys: sides[k] = sides.get(k, 0) + 1
+    closed = sum(n == 1 for n in sides.values()) < 60          # a body (her eyes and mouth have small openings); a garment is open, and has no inside to be in: there the side it faces decides
     for e in me.edges: a, c = e.vertices; near[a].append(c); near[c].append(a)
     rest(rig); dg = bpy.context.evaluated_depsgraph_get(); dg.update(); f0 = [tuple(p.vertices) for p in me.polygons]; total = np.zeros(len(me.vertices)); used = {}
     for p in cloth.data.polygons:
@@ -145,25 +241,32 @@ def press_until_clear(under, cloth, rig, rounds=8, most=0.028, spare=0.002, edge
     for r in range(rounds):
         need = np.zeros(len(me.vertices)); rest(rig); dg.update(); v0 = [B @ v.co for v in under.evaluated_get(dg).data.vertices]; t0 = BVHTree.FromPolygons(v0, f0); homes = [own_place(t0, f0, v0, cloth.matrix_world @ v.co) for v in cloth.evaluated_get(dg).data.vertices]
         for move, aims in MOVES.items():
+            if moves and move not in moves: continue
             rest(rig)
             for bone, child, to in aims: aim(rig, P + bone, P + child, to)
-            dg = bpy.context.evaluated_depsgraph_get(); dg.update(); ev = under.evaluated_get(dg).data; now = [B @ v.co for v in ev.vertices]; tree = BVHTree.FromPolygons(now, f0); ce = cloth.evaluated_get(dg).data; cv = [cloth.matrix_world @ v.co for v in ce.vertices]; ct = BVHTree.FromPolygons(cv, [tuple(p.vertices) for p in ce.polygons]); R = B.to_3x3().normalized()
+            sit(rig, float(move == "sitting")); dg = bpy.context.evaluated_depsgraph_get(); dg.update(); ev = under.evaluated_get(dg).data; now = [B @ v.co for v in ev.vertices]; tree = BVHTree.FromPolygons(now, f0); ce = cloth.evaluated_get(dg).data; cv = [cloth.matrix_world @ v.co for v in ce.vertices]; ct = BVHTree.FromPolygons(cv, [tuple(p.vertices) for p in ce.polygons]); R = B.to_3x3().normalized()
             for i, q in enumerate(cv):
                 loc, no, f, dist = tree.find_nearest(q, 0.05)
                 if loc is None or (q - loc).dot(no) >= 0.0008: continue
+                if not closed:
+                    if dist < 0.03 and abs((q - loc).normalized().dot(no)) > 0.5 or dist < 0.0008:
+                        for j in f0[f]: need[j] = max(need[j], -(q - loc).dot(no) + spare)
+                    continue
                 d = dist if inside(tree, q) else (-dist if dist < 0.0008 else None)
                 if d is None or tree.ray_cast(loc + no * 0.0008, no, 0.03)[0] is not None or (d > 0 and pressed(tree, now, homes[i], q, f0, v0)): continue
                 for j in f0[f]: need[j] = max(need[j], d + spare)
             for j, v in enumerate(ev.vertices):
                 q, no = now[j], (R @ v.normal).normalized(); hit, cn, _, far = ct.ray_cast(q - no * 0.0002, -no, 0.016)
-                if hit is None or abs(cn.dot(no)) < 0.4 or tree.ray_cast(q + no * 0.0008, no, 0.03)[0] is not None or not inside(tree, (q + hit) / 2): continue
+                if hit is None or abs(cn.dot(no)) < 0.4 or tree.ray_cast(q + no * 0.0008, no, 0.03)[0] is not None or closed and not inside(tree, (q + hit) / 2): continue
                 need[j] = max(need[j], far + spare)
         rest(rig)
         for j in np.nonzero(need)[0]:
             if ends and edge.find(v0[j])[2] < edge_free: need[j] = 0          # at the very edge it would be seen as a dent
+        if only is not None: need[~only] = 0
         if not need.any(): break
         soft = need.copy()
         for _ in range(2): soft = np.maximum(soft, [0.55 * max([soft[k] for k in nb], default=0) for nb in near])
+        if only is not None: soft[~only] = 0
         give = np.minimum(soft, most - total); total += give; me.update(); ns = [v.normal.copy() for v in me.vertices]; keys = me.shape_keys.key_blocks if me.shape_keys else []
         for j in np.nonzero(give > 0)[0]:
             d = Bi @ ((B.to_3x3() @ ns[j]).normalized() * -float(give[j])); me.vertices[j].co += d
@@ -209,12 +312,17 @@ def through(rig, body, layers, least=0.0005, say=print):
     under the surface they should cover (or nearer than `least` over it), and points of that surface that stand out through the
     cloth between the cloth's own points. Returns {(layer, move): (points through, deepest)}."""
     from mathutils.bvhtree import BVHTree
-    found = {}; rest(rig); dg = bpy.context.evaluated_depsgraph_get(); dg.update(); ev = body.evaluated_get(dg).data; v0 = [body.matrix_world @ v.co for v in ev.vertices]; f0 = [tuple(p.vertices) for p in ev.polygons]; t0 = BVHTree.FromPolygons(v0, f0)
+    made = []; split = []          # a garment folded over itself is two layers: its own fold must not sink into it
+    for name, obs in layers:
+        folded = [o for o in obs if "lifted_from" in o]
+        if not folded: split.append((name, obs)); continue
+        low, up = zip(*[[h[0] for h in halves(o)] for o in folded]); made += low + up; split += [(name, [o for o in obs if o not in folded] + list(low)), (name + "'s lifted half", list(up))]
+    layers = split; found = {}; rest(rig); dg = bpy.context.evaluated_depsgraph_get(); dg.update(); ev = body.evaluated_get(dg).data; v0 = [body.matrix_world @ v.co for v in ev.vertices]; f0 = [tuple(p.vertices) for p in ev.polygons]; t0 = BVHTree.FromPolygons(v0, f0)
     places = {name: [[own_place(t0, f0, v0, o.matrix_world @ v.co) for v in o.evaluated_get(dg).data.vertices] for o in obs] for name, obs in layers}
     for move, aims in MOVES.items():
         rest(rig)
         for bone, child, to in aims: aim(rig, P + bone, P + child, to)
-        dg = bpy.context.evaluated_depsgraph_get(); dg.update()
+        sit(rig, float(move == "sitting")); dg = bpy.context.evaluated_depsgraph_get(); dg.update()
         def shape(ob): ev = ob.evaluated_get(dg); W = ob.matrix_world; R = W.to_3x3().normalized(); v = [W @ v.co for v in ev.data.vertices]; f = [tuple(p.vertices) for p in ev.data.polygons]; return v, BVHTree.FromPolygons(v, f), [R @ v.normal for v in ev.data.vertices]
         under = [("her body", [shape(body)])]
         for name, obs in layers:
@@ -232,6 +340,7 @@ def through(rig, body, layers, least=0.0005, say=print):
                             if loc is None: continue
                             if way.dot(no) < -0.2: continue          # the cloth's own inner side, which faces her: what is seen is its outer side
                             d = (q - loc).dot(no)
+                            if not hers and d < 0 and dist > 0.0008 and abs((q - loc).normalized().dot(no)) < 0.5: continue          # past the edge of an open piece: beside it, not under it
                             if hers:
                                 if d < least and dist >= least: d = -dist if inside(tree, q) else dist
                             if d >= least or tree.ray_cast(loc + no * 0.0008, no, 0.03)[0] is not None: continue          # (under a fold of what is below, the crease of her hip as she sits: nobody can see in there, and no cloth could lie anywhere else)
@@ -243,7 +352,7 @@ def through(rig, body, layers, least=0.0005, say=print):
                             if hers and not inside(tree, (q + hit) / 2): continue          # (between a point that stands out and the cloth under it there is flesh; if there is none, the point only faces the wrong way, in a fold)
                             bad(q, far, below + " standing out through it")
             found[(name, move)] = (n, deep); under.append((name, mine))
-    rest(rig); worst = {}
+    rest(rig); sit(rig, 0.0); worst = {}; [bpy.data.objects.remove(o) for o in made]
     for (name, move), (n, deep) in found.items():
         if n: worst.setdefault(name, []).append("%s %d (%.0f mm)" % (move, n, 1000 * deep))
     for name, _ in layers: say("GARMENT through: %s: %s" % (name, "; ".join(worst[name]) if name in worst else "nothing comes through it, in any of %d moves" % len(MOVES)))
@@ -537,7 +646,7 @@ def finish_mundu(ob, man, n, rows, image, folded):
     mat.node_tree.links.new(t.outputs[0], nd["Principled BSDF"].inputs["Base Color"]); nd["Principled BSDF"].inputs["Roughness"].default_value = 0.85; me.materials.append(mat)
     V = np.array(verts); weights = []; knee = man.knee
     for p in V:          # the waist follows the hips; below the seat the cloth goes with the thighs, below the knee with the shins; each leg by the side it hangs on
-        left = float(smooth(-0.075, 0.075, p[0])); hips = 1.0 - 0.92 * float(smooth(0.04, 0.24, top - p[2])); shin = float(smooth(knee + 0.04, knee - 0.12, p[2])); leg = 1 - hips
+        left = float(smooth(-0.075, 0.075, p[0])); hips = 1.0 - 0.96 * float(smooth(0.095, 0.215, top - p[2])); shin = float(smooth(knee + 0.04, knee - 0.12, p[2])); leg = 1 - hips
         weights.append({"Hips": hips, "LeftUpLeg": leg * left * (1 - shin), "RightUpLeg": leg * (1 - left) * (1 - shin), "LeftLeg": leg * left * shin, "RightLeg": leg * (1 - left) * shin})
     follow(ob, man, weights); return ob
 
@@ -582,20 +691,21 @@ def mundu_folded(man, image, name="Mundu", around=84):
             hem = top - 0.006 - 0.045 * (1.0 - float(smooth(0.45, 1.6, abs(front[i])))); z = low + t * (hem - low); k = (top - z) / (top - low) * rows; k0 = int(np.clip(math.floor(k), 0, rows - 1)); f = k - k0; p = P_[k0, i] * (1 - f) + P_[k0 + 1, i] * f
             # drawn toward the tuck: ridges that fan out from it, strongest near it
             along_, down_ = front[i] / math.pi * girth * 0.5, top - z; reach = math.hypot(along_, down_); pulled = 0.0045 * math.sin(9.0 * math.atan2(down_, along_ + 1e-6)) * float(smooth(0.03, 0.10, reach)) * float(smooth(0.42, 0.14, reach))
-            verts.append(tuple(p + outward(k0, i) * (0.0015 + 0.0040 * float(smooth(0.0, 0.25, t)) + pulled * t))); uvs.append((i / around, max(0.45 * (1 - t), plain(i))))
+            verts.append(tuple(p + outward(k0, i) * (0.0015 + 0.0050 * float(smooth(0.0, 0.25, t)) + max(-0.002, pulled) * t))); uvs.append((i / around, max(0.45 * (1 - t), plain(i))))          # (never nearer than 4 mm where it is tucked: at 1 mm it sank into the half under it as he sat)
     faces += [(base + j * n + i, base + (j + 1) * n + i, base + (j + 1) * n + i + 1, base + j * n + i + 1) for j in range(R) for i in range(around)]
     fb = len(verts); verts.extend([tuple(P_[rows, i] + outward(rows, i) * 0.0008 - np.array([0, 0, 0.004])) for i in range(n)]); uvs.extend([(i / around, 0.45) for i in range(n)])          # the round of the fold
     for i in range(around): faces.append((rows * n + i, fb + i, fb + i + 1, rows * n + i + 1)); faces.append((fb + i, base + i, base + i + 1, fb + i + 1))
     eb = len(verts); verts.extend([tuple(np.array(verts[base + R * n + i]) - outward(0, i) * 0.0035 - np.array([0, 0, 0.004])) for i in range(n)]); uvs.extend([(i / around, plain(i)) for i in range(n)])      # the hem has a thickness
     for i in range(around): faces.append((base + R * n + i, eb + i, eb + i + 1, base + R * n + i + 1))
-    ob = new_object(name, verts, faces, uvs); me = ob.data; face_out(me, float(centre[:, 0].mean()), float(centre[:, 1].mean()))
+    ob = new_object(name, verts, faces, uvs); ob["lifted_from"] = base; me = ob.data; face_out(me, float(centre[:, 0].mean()), float(centre[:, 1].mean()))
     mat = bpy.data.materials.new("Human_" + name); mat.use_nodes = True; nd = mat.node_tree.nodes; t_ = nd.new("ShaderNodeTexImage"); t_.image = image
     mat.node_tree.links.new(t_.outputs[0], nd["Principled BSDF"].inputs["Base Color"]); nd["Principled BSDF"].inputs["Roughness"].default_value = 0.85; me.materials.append(mat)
     follow(ob, man, mundu_weights(man, np.array(verts), top)); print(f"GARMENT mundu (folded up): {len(verts)} points, top {top - man.floor:.3f} low {low - man.floor:.3f} above the floor"); return ob
 
 
 def mundu_weights(man, V, top):
-    """The waist follows the hips; below the seat the cloth goes with the thighs, below the knee with the shins; each leg by the side it hangs on."""
+    """The waist and what is tucked at it stay with the hips down to where the thigh bends (its joint lies 16 cm below the cloth's top;
+    begun at 4 cm, the lap came up over the tuck and its kara as he sat, 2026-12-30); below the seat the cloth goes with the thighs, below the knee with the shins; each leg by the side it hangs on."""
     weights = []
     for p in V:
         left = float(smooth(-0.075, 0.075, p[0])); hips = 1.0 - 0.92 * float(smooth(0.04, 0.24, top - p[2])); shin = float(smooth(man.knee + 0.04, man.knee - 0.12, p[2])); leg = 1 - hips
