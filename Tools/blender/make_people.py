@@ -129,8 +129,20 @@ def sew(b, name, image, inside, off=0.010, smooth=6, cuts=(), low=None, high=Non
     for _ in range(2): bmesh.ops.smooth_vert(bm, verts=[v for v in bm.verts if v not in rim and any(e.other_vert(v) in rim for e in v.link_edges)], factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
     bm.to_mesh(ob.data); bm.free(); me = ob.data; pts = [mw @ v.co for v in me.vertices]; low = min(p.z for p in pts) if low is None else low; high = max(p.z for p in pts) if high is None else high; layer = me.uv_layers.active or me.uv_layers.new(name="UVMap")
     for other in [l for l in me.uv_layers if l != layer]: me.uv_layers.remove(other)
+    # The picture goes round her and up her. A sleeve is cut from the same cloth and sewn on: its picture goes round the arm and along
+    # it, at the same size. (Laid round the body's upright line, as the rest is, a print smeared into stripes along the sleeve.)
+    S, E = b.at("LeftArm"), b.at("LeftForeArm"); arm_len = (E - S).length
+    def on_sleeve(c): return abs(c.x) > S.x - 0.005 and c.z > E.z - 0.10
+    def round_arm(p):
+        s_ = 1 if p.x > 0 else -1; s0 = Vector((s_ * S.x, S.y, S.z)); d = Vector((s_ * (E.x - S.x), E.y - S.y, E.z - S.z)).normalized(); q = p - s0; t = q.dot(d); r = q - d * t
+        side = d.cross(Vector((0, 1, 0))).normalized(); return math.atan2(r.dot(side), r.y), t
     for poly in me.polygons:
-        poly.use_smooth = True; a = [math.atan2(pts[i].y, pts[i].x) for i in poly.vertices]; a = [x + 2 * math.pi if x < 0 and max(a) - min(a) > math.pi else x for x in a]
+        poly.use_smooth = True; centre = sum((pts[i] for i in poly.vertices), Vector()) / len(poly.vertices)
+        if on_sleeve(centre):
+            a = [round_arm(pts[i]) for i in poly.vertices]; angs = [x[0] for x in a]; angs = [x + 2 * math.pi if x < 0 and max(angs) - min(angs) > math.pi else x for x in angs]
+            for li, ang, (_, t) in zip(poly.loop_indices, angs, a): layer.data[li].uv = (ang / (2 * math.pi) * 0.67, (S.z - low - t) / (high - low))
+            continue
+        a = [math.atan2(pts[i].y, pts[i].x) for i in poly.vertices]; a = [x + 2 * math.pi if x < 0 and max(a) - min(a) > math.pi else x for x in a]
         for li, i, ang in zip(poly.loop_indices, poly.vertices, a): layer.data[li].uv = (ang / (2 * math.pi) * 2, (pts[i].z - low) / (high - low))
     me.materials.clear(); me.materials.append(material(name, image)); 
     for poly in me.polygons: poly.material_index = 0

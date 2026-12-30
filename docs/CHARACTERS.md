@@ -313,8 +313,8 @@ for such arms), cloth is let out over skin and over the garment under it, and sk
 gives each her height (`LibraryWomen`). Each has skin pictures of her own (`skin_tone.py` with a tone file giving `skin` and `grey`,
 written to `<work>/skin_<name>`; the stage reads the folder named in `IDUKKI_SKIN`): six tones of brown, grey in the hair of two.
 Look at them with `CharacterPreview.Women`. **Not right yet:** one face and one build for all six, and the old woman in
-set-mundu has grey hair on a young face; the print is stretched across the yoke and sleeves of the
-nightie and the churidar; a small patch of skin at the back of the short sleeves' ends; they walk with the man's movements.
+set-mundu has grey hair on a young face; the print is still a little stretched across the yoke of the
+nightie and the churidar (their sleeves carry it properly since the evening of 2026-12-30: round the arm and along it); a small patch of skin at the back of the short sleeves' ends; they walk with the man's movements.
 **What is not right yet, said plainly:** all eight have the same face (the face waits for the owner's choice, decision 0008); the
 body under a bare chest is an athlete's on every one of them, the old drummer too; the old man has no thorthu on his shoulder;
 nobody has a moustache or another haircut. The police, the women and the children are still MakeHuman bodies: the police need

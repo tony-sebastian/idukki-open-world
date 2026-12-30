@@ -51,6 +51,9 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 - An allocation test must call the code once before it measures (P-0011).
 
 **This workspace (cloud Linux, no graphics card)**
+- `gh api` answers in one line of many thousand characters. Never print it or `grep` it: ask for the fields with `--jq`, or use
+  `gh run view --json`. And this workspace's clock runs behind: for the real time read the `Date:` line GitHub sends
+  (`gh api -i <path> --jq .id | grep -i ^date`), not `date`.
 - Everything started in the background dies when the reply ends. Keep the turn open while Unity runs (P-0012).
 - One Unity at a time. `/tmp/u.sh` answers `UNITY WAS RUNNING` and does nothing if the last one has not ended: wait for it (P-0013).
 - The built game draws at about 0.4 frames a second here: its self-photographs may never finish. Use editor previews and the film (P-0014).
