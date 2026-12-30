@@ -6,6 +6,7 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 ## [Unreleased]
 
 ### Fixed
+- Women's inners (brassiere, brief) cut from an even stretch form, knitted cotton, lined at every edge; nothing of her comes through in eight test moves. The rule against skin showing through clothes, for every garment, with its proved check (P-0031). Not in the game yet.
 - **A failed test no longer hides the others** (the owner, 2026-12-30). GitHub ran the code tests, then the play tests, and
   stopped at the first kind with a failure. Both kinds are now always run to the end and every failure is listed together.
 - **Swimming forward, he dives when he looks steeply down** (the owner, 2026-12-30: "if I point my mouse downwards and try to

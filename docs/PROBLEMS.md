@@ -44,6 +44,8 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 - A bone's own scale does not last: the Animator puts it back. A change of build goes into the mesh (its bind poses), as
   `PeopleFactory.Widen` does (P-0022).
 - The quick look at the men is `CharacterPreview.Men`, at the women `CharacterPreview.Women` (40 s each, `Builds/Previews/people_*.png`).
+- **Before any garment: P-0031, the five steps against skin showing through.** Never let cloth out to hide a hole; never even the
+  cloth's weights without the body's.
 - Cloth sewn from a body's own surface sinks under whatever stands out of that body. Let it out over the skin and over the garment
   under it, and take the skin under it away generously (P-0024).
 - A garment that lies under another (a pavada under a saree) is laid inside it and marked `laid`, so that the letting-out leaves
@@ -61,8 +63,7 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 
 **This workspace (cloud Linux, no graphics card)**
 - `gh api` answers in one line of many thousand characters. Never print it or `grep` it: ask for the fields with `--jq`, or use
-  `gh run view --json`. And this workspace's clock runs behind: for the real time read the `Date:` line GitHub sends
-  (`gh api -i <path> --jq .id | grep -i ^date`), not `date`.
+  `gh run view --json`.
 - Everything started in the background dies when the reply ends. Keep the turn open while Unity runs (P-0012).
 - One Unity at a time. `/tmp/u.sh` answers `UNITY WAS RUNNING` and does nothing if the last one has not ended: wait for it (P-0013).
 - The built game draws at about 0.4 frames a second here: its self-photographs may never finish. Use editor previews and the film (P-0014).
@@ -166,24 +167,40 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 - **Guard:** "Know before you start", people: every library body is looked at alone and close before anything is put on it; a
   body is not called whole until its mesh has no open edge and no garment's shape in it.
 - **Where:** `Tools/blender/womens_wear.py` (`unstring`), `Tools/blender/skin_tone.py` (`unsuited`).
+- **Outcome (2026-12-30, 20:31, the owner: "this is not reaching anywhere, skip it with the inners attached to the body you already
+  designed"):** her naked chest is not remade; the repair is parked (`IDUKKI_UNSTRING=1` runs it). She keeps the library's body and
+  always wears her inners. Two more tries before that: a chest from MakeHuman set in, and its relief carried over on a grid; both
+  left pinched forms. What did solve what was seen: only the swimsuit's strings and knot are laid even with her skin and take the
+  picture of the skin beside them, and the hard-edge marks along its outline are cleared (`flush_strings`). The pale bands at her
+  shoulders had been those marks, not paint and not shape.
 
-### P-0031 Skin and inners seen through clothes (2026-12-30; OPEN, measured, being fixed)
-- **Seen:** the owner: "through the skirt I can see the inner; sometimes the skin. I thought you were designing actual cloth."
-- **Cause:** cloth in the game is a thin surface that follows the skeleton. What shows is the layer underneath lying outside
-  it. Four ways it gets there: (1) too little room when standing: the pavada was built 4 to 9 mm off her skin, the brief
-  stands 4.5 mm off it; (2) the two layers follow the bones differently: a tight piece goes as the skin goes, a skirt "as a
-  skirt", and a swinging thigh moves them by different amounts (the main cause, worst in a stride or sitting); (3) smoothing
-  a sewn garment draws it under the skin where the body bulges (P-0024); (4) cloth is drawn on one side only, so from inside
-  or below one looks through it (N28b). Draw order is not a cause: cloth is solid (checked in `MaterialLibrary.Character`).
-  Until now all of it was hidden by taking the body away under clothes, which the owner has forbidden: "it should not be
-  something hollow".
-- **Fix:** every layer is built with room for the whole thickness of what is under it; where a garment is tight it takes the
-  weights of the skin under it point for point (`close_piece` does this for inners: arms up went from 24 points through to 3);
-  where it hangs free it gets room for the widest movement; cloth drawn on both sides.
-- **Guard:** `garments.through(rig, body, layers)`: eight ways of standing and moving (`garments.MOVES`), every layer against
-  her body and every layer under it, points through and depth reported; points hidden inside a fold of the body are not
-  counted. **A piece is not done until it reports nothing in any move.** To come: the same check in the game's tests.
-- **Where:** `Tools/blender/garments.py` (`MOVES`, `through`), `Tools/blender/womens_wear.py`, `Tools/blender/make_man.py` (`person`).
+### P-0031 Skin and inners seen through clothes (2026-12-30; ended on the women's inners; the men's clothes and the other pieces follow)
+- **Seen:** the owner: "through the skirt I can see the inner; sometimes the skin"; again the same evening on the sitting brief,
+  five brown patches marked in red: "this is not only for this one, all the dresses so far has this issue."
+- **Cause:** cloth and skin are two thin surfaces 2 to 4 mm apart, each bent by the skeleton. Wherever the two bend differently by
+  more than that gap, the skin lies in front of the cloth and is seen. The cloth is not transparent and draw order is not a cause.
+  They bend differently when (1) their bone weights differ (the main cause; the marked patches came from evening the cloth's weights
+  and not hers: 226 points through), (2) her own weights go in steps between large faces, (3) the cloth was cut from her raw surface,
+  with its ridges and folds, (4) skin stands up between two points of the cloth. A cloth without an inside is a different fault:
+  one looks into it from below or up an opening. Both have to be right.
+- **Tried, not enough:** letting the cloth out pose by pose. It stands off as a frill (the brief's front, 24 mm) and the next pose
+  opens another hole. Never more than 1 mm of it now.
+- **Fix, for every garment, in this order:** (1) cut or lay it from an even form (`womens_wear.cloth_form`), never from the raw skin;
+  (2) tight cloth takes the weights of the skin under it, point for point; if they are uneven, even the BODY's weights, never the
+  cloth's alone (`even_hips`); loose cloth copies them only where it lies on the skin (within 3% of the body's size, facing within 35
+  degrees) and fills the rest smoothly over the cloth (weight inpainting, Abdrashitov et al. 2023); (3) what lies under cloth is
+  pressed in by up to 6 mm, nothing at the cloth's edge (`garments.press_under`); the body stays whole, and with a name the press is a
+  shape that goes when the garment is taken off; (4) an inside within 3 cm of every edge (`womens_wear.lined`); (5) only if something
+  is still through: the skin covered in EVERY pose goes into a part of its own that is not drawn while the garment is worn, a ring
+  kept at each opening. Never for a mundu, pavada or saree: from below her legs would be missing.
+- **Guard:** `garments.through`: eight moves (`garments.MOVES`), both ways (cloth under skin; skin standing out between the cloth's
+  points), inside and outside by counting crossings. The sides that face her are not counted. Proved by breaking:
+  `IDUKKI_BREAK=press,weights` must report points in every move (it does). Look as well as count: `IDUKKI_MOVE="sitting"`
+  photographs any move. **A piece is not done until both are clean.** To come: the same check in the game's tests.
+- **Measured (bra and brief):** before 35 standing, 60 sitting; now nothing in seven moves, sitting 6 points nearer than 0.5 mm, none through.
+- **Sources read:** MeshTailor (MIT; `rig_core.js` covered / inpaintWeights, `drape_core.js` tipsOut); UMA mesh hiding; avatar makers'
+  "shrink" shapes. Ideas used, no code copied.
+- **Where:** `Tools/blender/garments.py`, `Tools/blender/womens_wear.py`, `Tools/blender/make_man.py` (`person`).
 
 ### P-0030 One failed code test hid every play test (2026-12-30)
 - **Seen:** the owner: "if one test case fails it should not stop. The entire test case should be run first, then you know all

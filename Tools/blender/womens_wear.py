@@ -269,7 +269,168 @@ def throw(ob, man, kinds, along, across, V, t):
     return out
 
 
-def close_piece(tailor, b, name, title, colour, level, sewn, off=0.0022, band=0.010, thick=0.0014, size=(2048, 768)):
+def flush_strings(body):
+    """The library woman's swimsuit top is part of her own surface, and its strings (up from the cups round her neck, and the
+    band across her back) stand up from it as ridges. They showed at her neck beside her clothes, and every piece cut from her
+    surface took the ridge with it: a creased band, ragged straps, skin coming through (PROBLEMS P-0032). Only the strings are
+    touched: their points are laid even with the skin on either side of them and take that skin's place in her picture. Her
+    shape and the cups, which her inners cover, stay as they are."""
+    import bmesh
+    me = body.data; own = [i for i, m in enumerate(body.material_slots) if "ody" in m.material.name][0]; W = body.matrix_world
+    bm = bmesh.new(); bm.from_mesh(me); bm.verts.ensure_lookup_table(); uv = bm.loops.layers.uv.active; at = [W @ v.co for v in bm.verts]
+    sheet = {f for f in bm.faces if f.material_index == own and all(0.25 < l[uv].uv.x < 0.75 and l[uv].uv.y < 0.25 for l in f.loops)}
+    on = {v for f in sheet for v in f.verts}; ys = [at[v.index].y for v in on]; front = min(ys); cups = [at[v.index] for v in on if at[v.index].y < front + 0.05]; high = max(q.z for q in cups)
+    # a string is narrow: every point of it is near skin on both sides. Going over the sheet from the cups' tips, all that is above them or behind them.
+    tip = [min((q for q in cups if q.x * side > 0), key=lambda q: q.y) for side in (1, -1)]; top = tip[0].z + 0.058
+    string = {v for v in on if at[v.index].z > top or at[v.index].y > tip[0].y + 0.115}
+    free = [v for v in string]; n = {v: i for i, v in enumerate(free)}
+    # even: the bend of the surface made as small as it can be over the strings, the skin round them held where it is
+    rows = set(free) | {e.other_vert(v) for v in free for e in v.link_edges}; everyone = {}; [everyone.setdefault(u, len(everyone)) for v in rows for u in [v] + [e.other_vert(v) for e in v.link_edges]]
+    A = np.zeros((len(rows), len(everyone))); X = np.zeros((len(everyone), 3))
+    for u, k in everyone.items(): X[k] = u.co
+    for r, v in enumerate(rows):
+        nb = [(e.other_vert(v), 1.0 / max(e.calc_length(), 0.002)) for e in v.link_edges]; whole = sum(w for _, w in nb); A[r, everyone[v]] += 1.0
+        for u, w in nb: A[r, everyone[u]] -= w / whole          # (a near neighbour counts more: else the points slide along her towards where the faces are small)
+    fi = [everyone[v] for v in free]; held = [k for k in range(len(everyone)) if k not in set(fi)]
+    Y = np.linalg.lstsq(np.vstack([A[:, fi], 0.02 * np.eye(len(fi))]), np.vstack([-A[:, held] @ X[held], 0.02 * X[fi]]), rcond=None)[0]; move = {v.index: Vector(Y[i] - X[fi[i]]) for i, v in enumerate(free)}
+    for v in on:          # the knot between the cups is pressed back a little: it stood out through whatever is worn over it
+        q = at[v.index]
+        if abs(q.x) < 0.022 and q.y < tip[0].y + 0.09 and v.index not in move: move[v.index] = Vector((0, 0.009 * (1 - abs(q.x) / 0.022) ** 0.5, 0))
+    if os.environ.get("IDUKKI_THROUGH"): print("  strings:", [(round(at[i].x, 2), round(at[i].y, 2), round(at[i].z, 2), round(1000 * d.length)) for i, d in move.items() if d.length > 0.008])
+    # the picture: each string face takes the place in her picture of the skin beside it
+    strips = [f for f in sheet if sum(v in string for v in f.verts) >= 2]; strips_ = set(strips); side_uv = {}
+    for v in string:
+        got = [l[uv].uv.copy() for l in v.link_loops if l.face not in sheet and l.face.material_index == own]
+        if got: side_uv[v] = got[0]
+    far = 0
+    for f in strips:
+        c = f.calc_center_median(); near = sorted(side_uv, key=lambda v: (v.co - c).length_squared)[:1]
+        if not near: continue
+        base = near[0]; skin = min((g for g in base.link_faces if g not in sheet and g.material_index == own), key=lambda g: (g.calc_center_median() - c).length_squared); L = list(skin.loops)
+        # the skin face's own way of lying in the picture, carried on over the string beside it and folded back, so that it stays on skin
+        o, a, d = L[0].vert.co, L[1].vert.co, L[2].vert.co; ua, ud, uo = L[1][uv].uv - L[0][uv].uv, L[2][uv].uv - L[0][uv].uv, L[0][uv].uv; e1, e2 = a - o, d - o; g11, g12, g22 = e1.dot(e1), e1.dot(e2), e2.dot(e2); det = g11 * g22 - g12 * g12
+        centre = sum((l[uv].uv for l in L), Vector((0, 0))) / len(L)
+        for l in f.loops:
+            q = l.vert.co + move.get(l.vert.index, Vector()) - o; b1, b2 = q.dot(e1), q.dot(e2); s1, s2 = (g22 * b1 - g12 * b2) / det, (g11 * b2 - g12 * b1) / det; to = uo + ua * s1 + ud * s2
+            if l.vert in side_uv and (side_uv[l.vert] - to).length < 0.03: to = side_uv[l.vert]
+            else: to = centre + (to - centre) * 0.6
+            l[uv].uv = to
+    for f in sheet:
+        f.smooth = True
+        for e in f.edges: e.smooth = True          # (the swimsuit's outline is marked as a hard edge: it broke the light in a line on her skin)
+    bm.to_mesh(me); bm.free()
+    for k in (me.shape_keys.key_blocks if me.shape_keys else []):
+        for i, d in move.items(): k.data[i].co += d
+    for i, d in move.items(): me.vertices[i].co += d
+    if me.has_custom_normals: bpy.context.view_layer.objects.active = body; bpy.ops.mesh.customdata_custom_splitnormals_clear()
+    me.update(); print("WOMEN strings laid even with her skin: %d points, moved %.1f mm on the whole, %.1f at most" % (len(move), 1000 * np.mean([d.length for d in move.values()]), 1000 * max(d.length for d in move.values())))
+
+
+def even_hips(body, rig, times=10):
+    """How much of her hip goes with her thigh changes in steps on the library's body, from one of its large faces to the next:
+    as she sat, her hip and the elastic lying on it went in stairs. It is evened in her own weights, round her hips only, and
+    the cloth takes hers as before. (Evening the cloth alone was tried: cloth and skin parted and she came through it in five
+    places as she sat, 2026-12-30. Cloth and skin must have one and the same weights.)"""
+    import bmesh
+    if "weights" in os.environ.get("IDUKKI_BREAK", ""): return
+    W = body.matrix_world; hip = rig.matrix_world @ rig.data.bones[P + "LeftUpLeg"].head_local; bones = {g.index for g in body.vertex_groups if g.name in rig.data.bones}
+    bm = bmesh.new(); bm.from_mesh(body.data); bm.verts.ensure_lookup_table(); deform = bm.verts.layers.deform.verify(); z = np.array([(W @ v.co).z for v in bm.verts]); x = np.array([abs((W @ v.co).x) for v in bm.verts])
+    share = np.array([float(smooth(hip.z - 0.10, hip.z - 0.02, a) * smooth(hip.z + 0.24, hip.z + 0.14, a)) if b_ < 0.21 else 0.0 for a, b_ in zip(z, x)])[:, None]
+    hands = np.array([any("Arm" in body.vertex_groups[g].name or "Hand" in body.vertex_groups[g].name for g, w in v[deform].items() if g in bones and w > 0.05) for v in bm.verts]); share[hands] = 0
+    kinds = sorted({g for v in bm.verts for g in v[deform].keys() if g in bones}); col = {g: i for i, g in enumerate(kinds)}; M = np.zeros((len(bm.verts), len(kinds)))
+    for v in bm.verts:
+        for g, w in v[deform].items():
+            if g in col: M[v.index, col[g]] = w
+    ends = np.array([(e.verts[0].index, e.verts[1].index) for e in bm.edges]); count = np.maximum(np.bincount(ends.ravel(), minlength=len(M)), 1)[:, None]
+    for _ in range(times): A = np.zeros_like(M); np.add.at(A, ends[:, 0], M[ends[:, 1]]); np.add.at(A, ends[:, 1], M[ends[:, 0]]); M = M + share * 0.6 * (A / count - M)
+    for v in bm.verts:
+        if share[v.index, 0] <= 0: continue
+        row = M[v.index]; best = np.argsort(-row)[:4]; whole = row[best].sum()          # (four bones to a point, as the game reads them)
+        for g in [g for g in v[deform].keys() if g in col]: del v[deform][g]
+        for i in best:
+            if row[i] > 0.004 * whole: v[deform][kinds[i]] = float(row[i] / whole)
+    bm.to_mesh(body.data); bm.free(); body.data.update(); print("WOMEN hips evened: %d points" % int((share > 0).sum()))
+
+
+def cloth_form(b, low, high, cell=0.0065, off=0.0032, pulls=40):
+    """What stretch cloth makes of her: an even skin of small squares over her trunk between two heights, drawn tight again and
+    again and each time kept `off` clear of her. So it runs straight across a hollow (between the breasts, down the spine) and
+    has no trace of the large flat faces she is made of. Every tight piece is cut from this, never from her own surface."""
+    import bmesh
+    from mathutils.bvhtree import BVHTree
+    me = b.ob.data.copy(); ob = bpy.data.objects.new("Form", me); ob.matrix_world = b.ob.matrix_world; bpy.context.collection.objects.link(ob)
+    if me.shape_keys: ob.shape_key_clear()
+    bm = bmesh.new(); bm.from_mesh(me); todo = set(bm.verts); biggest = []
+    while todo:          # her eyes are pieces of their own: only her one closed surface is wanted
+        piece = [todo.pop()]
+        for v in piece:
+            for e in v.link_edges:
+                u = e.other_vert(v)
+                if u in todo: todo.discard(u); piece.append(u)
+        biggest = max(biggest, piece, key=len)
+    bmesh.ops.delete(bm, geom=list(set(bm.verts) - set(biggest)), context="VERTS"); bm.transform(ob.matrix_world); bm.normal_update(); skin = BVHTree.FromBMesh(bm); bm.to_mesh(me); bm.free(); ob.matrix_world.identity()
+    m = ob.modifiers.new("Even", "REMESH"); m.mode = "VOXEL"; m.voxel_size = cell; bpy.context.view_layer.objects.active = ob; bpy.ops.object.modifier_apply(modifier=m.name)
+    bm = bmesh.new(); bm.from_mesh(ob.data); bmesh.ops.delete(bm, geom=[v for v in bm.verts if not low - 0.03 < v.co.z < high + 0.03 or abs(v.co.x) > 0.26], context="VERTS"); bm.verts.ensure_lookup_table(); bm.verts.index_update()
+    X = np.array([v.co for v in bm.verts]); E = np.array([(e.verts[0].index, e.verts[1].index) for e in bm.edges]); deg = np.bincount(E.ravel(), minlength=len(X)).astype(float); rim = np.array([v.is_boundary for v in bm.verts])
+    F = [[v.index for v in f.verts] for f in bm.faces]; Q = np.array([f if len(f) == 4 else f + f[-1:] for f in F])
+    def even(Y, w): A = np.zeros_like(Y); np.add.at(A, E[:, 0], Y[E[:, 1]]); np.add.at(A, E[:, 1], Y[E[:, 0]]); return Y + w * (A / np.maximum(deg, 1).reshape((-1,) + (1,) * (Y.ndim - 1)) - Y)
+    def outward(Y):
+        c = np.cross(Y[Q[:, 2]] - Y[Q[:, 0]], Y[Q[:, 3]] - Y[Q[:, 1]]); n = np.zeros_like(Y); [np.add.at(n, Q[:, k], c) for k in range(4)]
+        for _ in range(4): n = even(n, 0.6)
+        return n / np.maximum(np.linalg.norm(n, axis=1), 1e-12)[:, None]
+    def clear(Y):
+        """Clear of the outermost of her along the cloth's own outward direction. (Clear of the nearest of her was tried: in a fold of her surface the nearest side changes from point to point, and the cloth puckered there.)"""
+        n = outward(Y); need = np.zeros(len(Y))
+        for i, (q, d) in enumerate(zip(Y, n)):
+            hit, no, _, far = skin.ray_cast(Vector(q + d * 0.022), Vector(-d), 0.034)
+            if hit is not None and no.dot(Vector(d)) > 0.15: need[i] = off - (far - 0.022)
+        return Y + n * np.maximum(need, 0)[:, None]
+    X = clear(X); held = X.copy()
+    for k in range(pulls): X = even(X, 0.6); X[rim] = held[rim]; X = clear(X)
+    for _ in range(3): X = even(X, 0.5); X[rim] = held[rim]
+    X = clear(X)
+    for v, q in zip(bm.verts, X): v.co = q
+    bm.to_mesh(ob.data); bm.free(); ob.hide_render = True; print("WOMEN form: %d points" % len(X)); return ob, skin
+
+
+def fits_in_every_move(body, rig, ob, least=0.0009, rounds=3, most=0.0008, say="piece"):
+    """Tight cloth is tried on her in every one of garments.MOVES, and wherever she would come through it the cloth is let out
+    there by what was missing, until she does not. (Cloth and skin with the same weights still part by a millimetre or two in a
+    bent joint: the cloth has points where her skin has none.)"""
+    import garments
+    from mathutils.bvhtree import BVHTree
+    garments.rest(rig); dg = bpy.context.evaluated_depsgraph_get(); dg.update(); d0 = body.evaluated_get(dg).data; v0 = [body.matrix_world @ v.co for v in d0.vertices]; f0 = [tuple(p_.vertices) for p_ in d0.polygons]; t0 = BVHTree.FromPolygons(v0, f0); homes = [garments.own_place(t0, f0, v0, ob.matrix_world @ v.co) for v in ob.data.vertices]
+    given = np.zeros(len(ob.data.vertices))          # never more than `most` in all: cloth let out further stands off her as a frill (the brief's front, 2026-12-30)
+    for r in range(rounds):
+        need = np.zeros(len(ob.data.vertices))
+        for move, aims in garments.MOVES.items():
+            garments.rest(rig)
+            for bone, child, to in aims: garments.aim(rig, P + bone, P + child, to)
+            dg = bpy.context.evaluated_depsgraph_get(); dg.update(); ev = body.evaluated_get(dg); W = body.matrix_world; now = [W @ v.co for v in ev.data.vertices]; tree = BVHTree.FromPolygons(now, [tuple(p_.vertices) for p_ in ev.data.polygons])
+            eo = ob.evaluated_get(dg)
+            for i, v in enumerate(eo.data.vertices):
+                q = ob.matrix_world @ v.co; loc, no, _, dist = tree.find_nearest(q, 0.05)
+                if loc is None: continue
+                d = (q - loc).dot(no)
+                if d < least and dist >= least: d = -dist if garments.inside(tree, q) else dist
+                if d < least and tree.ray_cast(loc + no * 0.0008, no, 0.03)[0] is None and not (d < 0 and garments.pressed(tree, now, homes[i], q, f0, v0)): need[i] = max(need[i], min(least + 0.0004 - d, 0.004))          # (in a crease of her, nothing)
+            cloth = BVHTree.FromPolygons([ob.matrix_world @ v.co for v in eo.data.vertices], [tuple(p_.vertices) for p_ in eo.data.polygons]); R = W.to_3x3().normalized()
+            for v in ev.data.vertices:          # and her points that stand out between the cloth's
+                q, no = W @ v.co, R @ v.normal; hit, cn, fi, far = cloth.ray_cast(q + no * least, -no, 0.012)
+                if hit is None or abs(cn.dot(no)) < 0.4 or tree.ray_cast(q + no * 0.0008, no, 0.03)[0] is not None or not garments.inside(tree, (q + hit) / 2): continue
+                for i in ob.data.polygons[fi].vertices: need[i] = max(need[i], min(far + 0.0004, 0.004))
+        garments.rest(rig)
+        if not need.any(): break
+        me = ob.data; near = [[] for _ in me.vertices]
+        for e in me.edges: a, c = e.vertices; near[a].append(c); near[c].append(a)
+        give = need.copy()
+        for _ in range(5): give = np.maximum(give, [0.80 * max([give[j] for j in nb], default=0) for nb in near])          # let out softly round about, not in a point
+        give = np.minimum(give, most - given); given += give; no = [v.normal.copy() for v in me.vertices]
+        for v, g, n_ in zip(me.vertices, give, no): v.co += n_ * float(g)
+        me.update(); print("WOMEN %s let out for her moves, round %d: %d points, up to %.1f mm" % (say, r + 1, int((need > 0).sum()), 1000 * need.max()))
+
+
+def close_piece(tailor, b, form, name, title, colour, level, sewn, band=0.010, size=(2048, 768)):
     """A piece worn tight on the skin (an inner): the part of her surface where level(point, bone) is above zero, made finer,
     cut along the line where it is zero (points are moved onto that line, so the edge is a clean curve and not the zigzag of
     her skin's faces), moved off her skin and never nearer to it than that, with an elastic's width along every edge standing a
@@ -284,40 +445,33 @@ def close_piece(tailor, b, name, title, colour, level, sewn, off=0.0022, band=0.
     if ob.data.shape_keys: ob.shape_key_clear()          # (the copy of her skin brought her face's shapes with it)
     for m in list(ob.modifiers):
         if m.type != "ARMATURE": ob.modifiers.remove(m)
-    names = {g.index: g.name.replace("mixamorig:", "") for g in ob.vertex_groups}; mw = ob.matrix_world; bm = bmesh.new(); bm.from_mesh(ob.data); deform = bm.verts.layers.deform.verify()
-    her = bm.copy(); her.faces.ensure_lookup_table(); her_deform = her.verts.layers.deform.verify(); skin = BVHTree.FromBMesh(her)
-    bone = lambda v: names.get(max(v[deform].items(), key=lambda kv: kv[1])[0], "") if len(v[deform]) else ""
-    value = lambda v: level(mw @ v.co, bone(v))
-    bmesh.ops.delete(bm, geom=[f for f in bm.faces if all(value(v) < -0.05 for v in f.verts)], context="FACES")
-    bmesh.ops.subdivide_edges(bm, edges=[e for e in bm.edges if any(value(v) > -0.03 for v in e.verts)], cuts=1, use_grid_fill=True)          # finer than her skin, for a clean edge and an elastic's width
-    bmesh.ops.triangulate(bm, faces=bm.faces[:]); vals = {v: value(v) for v in bm.verts}
-    bmesh.ops.delete(bm, geom=[f for f in bm.faces if not any(vals[v] > 0 for v in f.verts)], context="FACES"); bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
-    moved = {}
+    names = {g.index: g.name.replace("mixamorig:", "") for g in ob.vertex_groups}; mw = ob.matrix_world; inv = mw.inverted(); her = bmesh.new(); her.from_mesh(ob.data); her.faces.ensure_lookup_table(); her_deform = her.verts.layers.deform.verify(); skin = BVHTree.FromBMesh(her)
+    main = {f.index: names.get(max(((g, x) for v in f.verts for g, x in v[her_deform].items()), key=lambda kv: kv[1], default=(None, 0))[0], "") for f in her.faces}
+    bm = bmesh.new(); bm.from_mesh(form.data); bm.transform(inv); deform = bm.verts.layers.deform.verify(); value = lambda v: level(mw @ v.co, main[skin.find_nearest(v.co)[2]])
+    vals = {v: value(v) for v in bm.verts}; bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if any(vals[v] > 0 for v in f.verts) and any(vals[v] <= 0 for v in f.verts)])
+    # Cut along the line where the level is nought, exactly: a point is set on every side the line crosses, and what lies beyond is taken off.
     for v in bm.verts:
-        if vals[v] > 0: continue
-        on = [u.co + (v.co - u.co) * (vals[u] / (vals[u] - vals[v])) for u in (e.other_vert(v) for e in v.link_edges) if vals[u] > 0]
-        if on: moved[v] = sum(on, Vector()) / len(on)
-    for v, c in moved.items(): v.co = c
-    # The edge is evened along itself (what is left of her skin's zigzag goes) without drawing the opening together, and laid back on her skin.
+        if abs(vals[v]) < 0.0006: vals[v] = 0.0
+    for e in [e for e in bm.edges if vals[e.verts[0]] * vals[e.verts[1]] < 0]: a, c = e.verts; t = vals[a] / (vals[a] - vals[c]); _, n = bmesh.utils.edge_split(e, a, t); vals[n] = 0.0
+    for f in [f for f in bm.faces if min(vals[v] for v in f.verts) < 0 < max(vals[v] for v in f.verts)]:
+        on = [v for v in f.verts if vals[v] == 0.0]
+        if len(on) == 2 and not any(e.other_vert(on[0]) is on[1] for e in on[0].link_edges): bmesh.utils.face_split(f, *on)
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if min(vals[v] for v in f.verts) < 0 or max(vals[v] for v in f.verts) == 0.0], context="FACES"); bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
     beside = {v: [e.other_vert(v) for e in v.link_edges if e.is_boundary] for v in bm.verts if v.is_boundary}; beside = {v: n for v, n in beside.items() if len(n) == 2}
-    for step_ in [0.5, -0.52] * 14: to = {v: v.co + ((n[0].co + n[1].co) * 0.5 - v.co) * step_ for v, n in beside.items()}; [setattr(v, "co", c) for v, c in to.items()]
-    for v in beside: v.co = skin.find_nearest(v.co)[0]
-    for _ in range(2): bmesh.ops.smooth_vert(bm, verts=[v for v in bm.verts if not v.is_boundary and any(e.other_vert(v).is_boundary for e in v.link_edges)], factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
-    for v in bm.verts:
-        if not v.is_boundary: v.co = skin.find_nearest(v.co)[0]
-    bm.normal_update(); scale = 1 / mw.to_scale().x; rim = [v.co.copy() for v in bm.verts if v.is_boundary]
-    tree = kdtree.KDTree(len(rim)); [tree.insert(c, i) for i, c in enumerate(rim)]; tree.balance(); edge = {}
-    for v in bm.verts: edge[v] = tree.find(v.co)[2] / scale; v.co += v.normal * (off + 0.0009 * float(smooth(band, band * 0.55, edge[v]))) * scale          # off her skin, the elastic along the edge a little more
-    for v in bm.verts:          # and nowhere nearer to her skin than most of that: nothing of her comes through it
-        loc, no, _, _ = skin.find_nearest(v.co); d = (v.co - loc).dot(no) / scale
-        if d < 0.8 * off: v.co += no * (0.8 * off - d) * scale
-    if bridge := getattr(level, "bridge", None):          # where the piece spans a hollow of her body (between her breasts) it lies straight across it, as cloth does
-        inv = mw.inverted()
-        for v in bm.verts:
-            to = bridge(mw @ v.co, lambda a, d: (lambda h: None if h[0] is None else mw @ h[0])(skin.ray_cast(inv @ Vector(a), inv.to_3x3() @ Vector(d))))
-            if to is not None: v.co = inv @ Vector(to); v.tag = True
-        spans = [v for v in bm.verts if not v.is_boundary and bridge(mw @ v.co, lambda a, d: (lambda h: None if h[0] is None else mw @ h[0])(skin.ray_cast(inv @ Vector(a), inv.to_3x3() @ Vector(d)))) is not None or getattr(v, "tag", False)]
-        for _ in range(3): bmesh.ops.smooth_vert(bm, verts=[v for v in spans if not v.is_boundary], factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+    for step_ in [0.5, -0.52] * 10: to = {v: v.co + ((n[0].co + n[1].co) * 0.5 - v.co) * step_ for v, n in beside.items()}; [setattr(v, "co", c) for v, c in to.items()]
+    bmesh.ops.remove_doubles(bm, verts=[v for v in bm.verts if v.is_boundary], dist=0.0012); bmesh.ops.dissolve_degenerate(bm, dist=0.0003, edges=bm.edges[:])
+    bmesh.ops.triangulate(bm, faces=bm.faces[:]); todo = set(bm.verts); pieces = []          # a crumb cut off by the line is no part of it
+    while todo:
+        piece = [todo.pop()]
+        for v in piece:
+            for e in v.link_edges:
+                u = e.other_vert(v)
+                if u in todo: todo.discard(u); piece.append(u)
+        pieces.append(piece)
+    bmesh.ops.delete(bm, geom=[v for q in pieces if len(q) < 0.1 * max(map(len, pieces)) for v in q], context="VERTS")
+    bm.normal_update(); scale = 1 / mw.to_scale().x; rim = [e.verts[0].co.lerp(e.verts[1].co, k / 4) for e in bm.edges if e.is_boundary for k in range(4)]
+    tree = kdtree.KDTree(len(rim)); [tree.insert(c, i) for i, c in enumerate(rim)]; tree.balance(); edge = {v: tree.find(v.co)[2] / scale for v in bm.verts}
+    for v, n in [(v, v.normal.copy()) for v in bm.verts]: v.co += n * 0.0007 * float(smooth(band, band * 0.55, edge[v])) * scale          # the elastic along every edge stands a little prouder
     # It goes exactly as the skin under it goes: every point takes the weights of the skin nearest to where it has come to lie.
     from mathutils.interpolate import poly_3d_calc
     for v in bm.verts:
@@ -348,11 +502,46 @@ def close_piece(tailor, b, name, title, colour, level, sewn, off=0.0022, band=0.
     bare = np.isnan(P[..., 0]); P = np.nan_to_num(P); grain = (np.sin(P[..., 0] * 9123.0 + P[..., 1] * 7411.0 + P[..., 2] * 8377.0) * 43758.5453) % 1.0          # the grain of knitted cotton, the same size everywhere on her
     tone = np.where(bare, 1.0, sewn(P, R) * (0.985 + 0.03 * grain))
     img = bpy.data.images.new("T_" + title, W, H); px = np.ones((H, W, 4), np.float32); px[..., :3] = np.clip(np.array(colour, np.float32) * tone[..., None], 0, 1)[::-1]; img.pixels.foreach_set(px.ravel())
-    ob.data.materials.clear(); ob.data.materials.append(tailor.material("M_" + title, img))
+    ob.data.materials.clear(); ob.data.materials.append(tailor.material("M_" + title, img)); cotton_look(ob.data.materials[0], 2 * math.pi * float(np.mean([math.hypot(q.x, q.y - cy) for q in pts.values()])), z1 - z0)
     for poly in ob.data.polygons: poly.use_smooth = True; poly.material_index = 0
-    m = ob.modifiers.new("Thick", "SOLIDIFY"); m.thickness = thick; m.offset = 1.0; bpy.context.view_layer.objects.active = ob; bpy.ops.object.modifier_move_to_index(modifier=m.name, index=0); bpy.ops.object.modifier_apply(modifier=m.name)
     ob["laid"] = 1          # it lies on her skin and is not let out; what is worn over it clears her skin by more than it stands off it
     return ob
+
+
+def lined(ob, thick=0.0014, seen=0.030):
+    """Gives cloth its thickness, and an inside: the cut edge as wide as the cloth is thick, and within `seen` of every edge a
+    face on the inner side too, turned inwards, so whoever looks up a leg opening or down a neck sees cloth lit as cloth (the
+    owner, 2026-12-30: both sides). Further in nobody can look, and nothing is built there. Done last, after the fitting."""
+    import bmesh
+    from mathutils import kdtree
+    bm = bmesh.new(); bm.from_mesh(ob.data); bm.normal_update(); rim = [e.verts[0].co.lerp(e.verts[1].co, k / 4) for e in bm.edges if e.is_boundary for k in range(4)]
+    tree = kdtree.KDTree(len(rim)); [tree.insert(c, i) for i, c in enumerate(rim)]; tree.balance(); near = [f for f in bm.faces if min(tree.find(v.co)[2] for v in f.verts) < seen]; outer = [e for e in bm.edges if e.is_boundary]
+    made = bmesh.ops.duplicate(bm, geom=near + list({v for f in near for v in f.verts}) + list({e for f in near for e in f.edges})); twin = made["vert_map"]
+    for v in list({v for f in near for v in f.verts}): twin[v].co = v.co - v.normal * thick
+    inner = [g for g in made["geom"] if isinstance(g, bmesh.types.BMFace)]; bmesh.ops.reverse_faces(bm, faces=inner); uv = bm.loops.layers.uv.active
+    for e in outer:
+        a, c = e.verts; f = e.link_faces[0]; first = next(l for l in f.loops if l.edge == e); a, c = first.vert, first.link_loop_next.vert; ua, uc = first[uv].uv.copy(), first.link_loop_next[uv].uv.copy()
+        q = bm.faces.new((c, a, twin[a], twin[c])); q.smooth = True; q.material_index = f.material_index
+        for l, u in zip(q.loops, (uc, ua, ua, uc)): l[uv].uv = u
+        e.smooth = False
+        for x in q.edges:
+            if x.verts[0] in (twin[a], twin[c]) and x.verts[1] in (twin[a], twin[c]): x.smooth = False
+    for f in inner: f.smooth = True
+    bm.to_mesh(ob.data); bm.free(); return ob
+
+
+def knit(name="T_knit", size=256, wales=16, courses=22):
+    """The relief of knitted cotton (what innerwear is made of: cotton jersey with a little elastic yarn), as a normal map that repeats: upright rows of stitches, each a small V. One repeat is 16 mm of cloth."""
+    y, x = np.mgrid[0:size, 0:size].astype(np.float32) / size; u = (x * wales) % 1.0; arm = np.abs(u - 0.5) * 2; h = 0.75 * np.abs(np.sin(math.pi * u)) ** 0.7 + 0.45 * (0.5 + 0.5 * np.cos(2 * math.pi * (y * courses - 0.55 * arm)))
+    dx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * 0.8; dy = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * 0.8; n = np.stack([-dx, dy, np.ones_like(dx)], 2); n /= np.linalg.norm(n, axis=2, keepdims=True)
+    px = np.ones((size, size, 4), np.float32); px[..., :3] = n * 0.5 + 0.5; img = bpy.data.images.new(name, size, size); img.colorspace_settings.name = "Non-Color"; img.pixels.foreach_set(px[::-1].ravel()); return img
+
+
+def cotton_look(mat, round_her, high, relief=0.55):
+    """Cotton jersey: its knit felt as relief, no gloss, and the soft light along its edges that fine fibres give (sheen)."""
+    t = mat.node_tree; n = t.nodes; p = n["Principled BSDF"]; p.inputs["Roughness"].default_value = 0.88; p.inputs["Sheen Weight"].default_value = 0.25; p.inputs["Sheen Roughness"].default_value = 0.5
+    c, m, i, b = n.new("ShaderNodeTexCoord"), n.new("ShaderNodeMapping"), n.new("ShaderNodeTexImage"), n.new("ShaderNodeNormalMap"); i.image = bpy.data.images.get("T_knit") or knit(); m.inputs["Scale"].default_value = (round(round_her / 0.016), high / 0.016, 1); b.inputs[0].default_value = relief
+    t.links.new(c.outputs["UV"], m.inputs["Vector"]); t.links.new(m.outputs["Vector"], i.inputs["Vector"]); t.links.new(i.outputs[0], b.inputs["Color"]); t.links.new(b.outputs[0], p.inputs["Normal"]); mat["fine"] = 1; mat["knit"] = [round(round_her / 0.016), high / 0.016]
 
 
 def line(d, wide=0.0011, dark=0.80):
@@ -583,7 +772,7 @@ def unstring(body, rig):
     print("WOMEN her chest made a body's: the swimsuit top's sheet (%d points now) covered with skin, then the breasts of a real chest laid on it (its breasts stand %.1f cm, her cups stood %.1f cm; x%.2f), nipples and areolas formed; %d points of strings and band evened into her skin" % (len(on_sheet), 100 * real_stands, 100 * stood, gain, len(cords)))
 
 
-def inners(tailor, b, colour=(0.87, 0.84, 0.79)):
+def inners(tailor, b, rig, colour=(0.87, 0.84, 0.79)):
     """Her inners: a brassiere and a brief, each its own piece on her skin, of one plain colour, sewn as the real ones are.
     The owner, 2026-12-30: "Inner should be there, always. It should not be something hollow, even from under. No compromise for
     the characters"; "a single colour like the real ones; don't do it by halves because it is an inner"; every piece 95 in 100
@@ -599,14 +788,7 @@ def inners(tailor, b, colour=(0.87, 0.84, 0.79)):
         x = abs(c.x); round_ = math.degrees(math.atan2(x, -(c.y - S.y))); behind = ease(38.0, 96.0, round_)          # 0 in front, 1 behind: going round her side the cup's height comes down evenly to the band's
         edge = (cup - 0.050 * (1 - ease(0.012, 0.085, x))) * (1 - behind) + (under + 0.046) * behind          # the upper edge: low between the cups, low again at her back
         rises = ease(cup - 0.03, cup + 0.10, c.z); centre = 0.085 + (strap - 0.085) * rises          # the straps go up from the cups to her shoulders, and down her back
-        return min(c.z - under, max(edge - c.z, 0.0095 - abs(x - (centre * (1 - behind) + strap * behind))))
-    def between(c, ray, half=0.034):          # between the cups the cloth goes straight across from one to the other
-        if abs(c.x) >= half or c.z > cup or abs(c.y - S.y) < 0.04: return None
-        way = 1.0 if c.y < S.y else -1.0          # in front, between the cups; behind, across the hollow of her spine
-        hit = ray((half, c.y - 0.5 * way, c.z), (0, way, 0)); other = ray((-half, c.y - 0.5 * way, c.z), (0, way, 0))
-        if hit is None or other is None: return None
-        flat = (hit.y + other.y) / 2 - 0.0022 * way; w = 1 - (abs(c.x) / half) ** 2; return (c.x, c.y + (flat - c.y) * w, c.z) if (flat - c.y) * way < 0 else None
-    bra.bridge = between
+        up, over = edge - c.z, 0.0095 - abs(x - (centre * (1 - behind) + strap * behind)); return min(c.z - under, (up + over + math.hypot(up - over, 0.012)) / 2 - 0.0012)          # (the cup runs over into its strap in a curve)
     def bra_sewn(P, rim):
         x, y, z = np.abs(P[..., 0]), P[..., 1], P[..., 2]; front = y < mid - 0.02; round_ = np.arctan2(P[..., 0], -(y - mid)) * 0.14; cups = front & (z < cup + 0.01) & (x > 0.013)
         t = np.where((rim < 0.0085) & (z < cup + 0.02), 0.965, 1.0) * stitches(rim - 0.0036, round_ + z)          # the elastic along every edge, and its row of stitches
@@ -621,7 +803,7 @@ def inners(tailor, b, colour=(0.87, 0.84, 0.79)):
             for hz in (0.011, 0.023, 0.035): t *= np.where(hooks & (np.hypot(P[..., 0] - hx, (z - under - hz)) < 0.0019), 0.62, 1.0)
         slider = front & (np.abs(z - (cup + 0.055)) < 0.0045) & (rim > 0.0012)          # the slider on each strap
         t = t * np.where(slider, 0.70, 1.0) * np.where(front & (np.abs(z - (cup + 0.055)) < 0.0016) & (rim > 0.004), 1.35, 1.0)
-        return np.where(z > S.z - 0.045, 1.0, t)          # (over the top of her shoulder the strap is plain: a picture laid round her upright line has no room there)
+        fades = np.clip((S.z - 0.030 - z) / 0.045, 0, 1); return 1 + (t - 1) * fades          # (over the top of her shoulder the strap is plain: a picture laid round her upright line has no room there)
     crotch = hip.z - 0.085
     def brief(c, m):
         if not m.startswith(("Hips", "Spine", "LeftUpLeg", "RightUpLeg")): return -0.02
@@ -632,9 +814,10 @@ def inners(tailor, b, colour=(0.87, 0.84, 0.79)):
         t = np.where(waist, 0.955 * stitches(z - (top - 0.0035), round_) * stitches(z - (top - 0.0105), round_), 1.0)          # the elastic at her waist, two rows of stitches
         t *= np.where(~waist, stitches(rim - 0.0038, round_ * 2 + z), 1.0)          # and at each leg
         t *= np.where(~waist, line(y - (mid + 0.005), dark=0.86), 1.0)          # the side seams
-        t *= np.where(front & (x < 0.05), line(z - (crotch + 0.050)), 1.0)          # the middle panel's seam, low in front
+        t *= np.where(front & (rim > 0.004), line(z - (crotch + 0.046) - 0.9 * x * x / 0.05, dark=0.86) * (z < top - 0.013) + (z >= top - 0.013), 1.0)          # the middle panel's seam, low in front
         return t
-    made = [close_piece(tailor, b, "Clothes", "Bra", colour, bra, bra_sewn), close_piece(tailor, b, "Clothes", "Brief", colour, brief, brief_sewn)]
+    form, _ = cloth_form(b, crotch - 0.10, S.z + 0.10); made = [close_piece(tailor, b, form, "Clothes", "Bra", colour, bra, bra_sewn), close_piece(tailor, b, form, "Clothes", "Brief", colour, brief, brief_sewn)]; bpy.data.objects.remove(form)
+    for o, what in zip(made, ("bra", "brief")): garments.press_under(b.ob, o); fits_in_every_move(b.ob, rig, o, say=what); lined(o)
     print("WOMEN inners: brassiere from %.2f to %.2f m with straps, brief to %.2f m; %d and %d triangles" % (under - b.co[:, 2].min(), cup - b.co[:, 2].min(), top - b.co[:, 2].min(), len(made[0].data.polygons), len(made[1].data.polygons)))
     return made
 

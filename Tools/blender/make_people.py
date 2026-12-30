@@ -335,7 +335,7 @@ def deliver(name, p, parts, folder, suit=None, tint=None):
                 if o.name == "Eyes": change = lambda c: np.where(((c[:, 0] - c[:, 2]) > 0.12)[:, None], c.mean(1, keepdims=True) * np.array([0.62, 0.40, 0.27]), c)
                 if o.name.startswith("Hair"): g = p.get("grey", 0.0); change = lambda c: (c.mean(1, keepdims=True) * np.array([0.42, 0.38, 0.36])) * (1 - g) + g * (0.42 + c.mean(1, keepdims=True) * 1.2) * np.array([1.0, 0.99, 0.97])
                 if o.name.startswith("Clothes") and suit and o == suit and p.get("whole"): change = lambda c, k=np.array(p["whole"]): (lambda l: np.where(((l < 0.16) | (np.ptp(c, 1)[:, None] < 0.02) & (l < 0.24)), l * np.array([1.5, 0.95, 0.6]), k * np.clip(l / 0.33, 0.62, 1.16)))(c.mean(1, keepdims=True))          # the suit's blue dyed, its dark belt made brown
-                seen[key] = title; table[title] = "T_" + title + ".png"; save(tex[0].image, "T_" + title, 1024 if o.name.startswith(("Body",)) else 512, change)
+                seen[key] = title; table[title] = "T_" + title + ".png"; save(tex[0].image, "T_" + title, 1024 if o.name.startswith(("Body",)) or m.get("fine") else 512, change)
             m.name = "was"; m["title"] = seen[key]
     # one object for all clothes, one for the slippers: fewer skins to move
     def join(kind):

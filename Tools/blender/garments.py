@@ -60,32 +60,111 @@ MOVES = {
 }
 
 
+def press_under(under, cloth, deep=0.006, begins=0.002, full=0.018, reach=0.020, key=None):
+    """What lies under cloth is pressed in by it: every point of `under` (her skin, or a garment nearer to her) that `cloth`
+    covers goes in by up to `deep`, nothing at the cloth's edge (where it would show as a dent) and all of it from `full`
+    inwards. This is the rule that ends skin seen through clothes (PROBLEMS P-0031; the owner, 2026-12-30: "this should not
+    happen, all the dresses so far have this issue"): two surfaces a few millimetres apart, carried by the same bones, still
+    part by a millimetre or two in a bent joint, and a gap that small cannot be kept by letting cloth out, pose by pose. The
+    body stays whole; nothing is taken away. key=None presses it for good (people who never undress); a name puts it into a
+    shape of that name, which is worn with the garment and goes when it is taken off."""
+    if "press" in os.environ.get("IDUKKI_BREAK", ""): return 0          # broken on purpose, to prove that through() sees it (tests are proved by breaking what they guard)
+    from mathutils import kdtree
+    dg = bpy.context.evaluated_depsgraph_get(); dg.update(); W = cloth.matrix_world; ev = cloth.evaluated_get(dg).data; pts = [W @ v.co for v in ev.vertices]; tree = BVHTree.FromPolygons(pts, [tuple(p.vertices) for p in ev.polygons])
+    used = {}
+    for p in ev.polygons:
+        for e in p.edge_keys: used[e] = used.get(e, 0) + 1
+    rim = [pts[a].lerp(pts[b], k / 4) for (a, b), n in used.items() if n == 1 for k in range(4)]; edge = kdtree.KDTree(max(len(rim), 1)); [edge.insert(q, i) for i, q in enumerate(rim)]; edge.balance()
+    me = under.data; B = under.matrix_world; Bi = B.inverted(); R = B.to_3x3().normalized(); seen = under.evaluated_get(dg).data; near = [[] for _ in me.vertices]
+    for e in me.edges: a, c = e.vertices; near[a].append(c); near[c].append(a)
+    go = np.zeros(len(me.vertices)); way = {}; at = [B @ v.co for v in seen.vertices]; no = [(R @ v.normal).normalized() for v in seen.vertices]
+    for i, (q, n) in enumerate(zip(at, no)):
+        hit, cn, _, _ = tree.find_nearest(q, reach)
+        if hit is None or (q - hit).dot(cn) > 0.004 or (abs(n.dot(cn)) < 0.3 and (q - hit).length > 0.006): continue          # (by the nearest cloth and the way the cloth faces, not her own point's way: a point in a fold faces anywhere)
+        go[i] = deep * float(smooth(begins, full, edge.find(hit)[2] if rim else 1.0)); way[i] = cn
+    if key and not me.shape_keys: under.shape_key_add(name="Basis")
+    layer = under.shape_key_add(name=key) if key else None; blocks = me.shape_keys.key_blocks if me.shape_keys else []
+    for i, g in enumerate(go):
+        if g <= 0: continue
+        n = way[i] + 0.6 * sum((way[j] for j in near[i] if j in way), Vector()) / max(sum(j in way for j in near[i]), 1); d = Bi.to_3x3() @ (n.normalized() * -float(g))
+        if layer: layer.data[i].co += d
+        else:
+            for k in blocks: k.data[i].co += d
+            me.vertices[i].co += d
+    if layer: layer.value = 1.0
+    me.update(); say = "%d points of %s pressed in under %s, up to %.0f mm" % (int((go > 0).sum()), under.name, cloth.name, 1000 * go.max()); print("GARMENT " + say); return int((go > 0).sum())
+
+
+def inside(tree, q):
+    """Is the point inside this closed surface? Counted by how many times a line out of it crosses the surface, in three
+    directions, two of which must agree. (The side of the nearest face, used before, is wrong at a sharp fold.)"""
+    odd = 0
+    for d in (Vector((0.21, 0.93, 0.30)), Vector((-0.55, -0.80, 0.24)), Vector((0.88, -0.35, 0.33))):
+        n, at, d = 0, q, d.normalized()
+        while n < 40:
+            hit = tree.ray_cast(at, d)[0]
+            if hit is None: break
+            n += 1; at = hit + d * 1e-5
+        odd += n % 2
+    return odd >= 2
+
+
+def own_place(tree, polys, verts, q):
+    """The place on her that a point of cloth lies over as she stands: the face, how far each of its corners counts, and where it is."""
+    from mathutils.interpolate import poly_3d_calc
+    loc, _, f, _ = tree.find_nearest(q); return polys[f], poly_3d_calc([verts[i] for i in polys[f]], loc), loc
+
+
+def pressed(tree, verts, place, q, polys, stood):
+    """Is cloth at q shut in between flesh and flesh? In a bent joint belly and thigh meet as she sits, and the cloth in the
+    crease is pressed by the other side of it: that is flesh against cloth, as on anybody, and nothing is seen through
+    anything. It is so when her own skin under that cloth is itself inside her, or when what the cloth has gone into is a part
+    of her that lies more than 2 cm from the cloth's own place when she stands (`stood`: her points then)."""
+    from mathutils.interpolate import poly_3d_calc
+    ids, w, home = place; own = sum((verts[i] * x for i, x in zip(ids, w)), Vector()); no = tree.find_nearest(own)[1]
+    if inside(tree, own + no * 0.001): return True
+    loc, _, f, _ = tree.find_nearest(q); there = sum((stood[i] * x for i, x in zip(polys[f], poly_3d_calc([verts[i] for i in polys[f]], loc))), Vector()); return (there - home).length > 0.02
+
+
 def through(rig, body, layers, least=0.0005, say=print):
     """Where does anything come through what is worn over it? `layers`: (name, objects) from her skin outwards; every layer is
-    looked at against her body and against every layer under it, in every one of MOVES. A point of cloth that lies under the
-    surface it should cover (or nearer than `least` over it) is counted. Returns {(layer, move): (points through, deepest)}."""
+    looked at against her body and against every layer under it, in every one of MOVES, both ways: points of the cloth that lie
+    under the surface they should cover (or nearer than `least` over it), and points of that surface that stand out through the
+    cloth between the cloth's own points. Returns {(layer, move): (points through, deepest)}."""
     from mathutils.bvhtree import BVHTree
-    found = {}
+    found = {}; rest(rig); dg = bpy.context.evaluated_depsgraph_get(); dg.update(); ev = body.evaluated_get(dg).data; v0 = [body.matrix_world @ v.co for v in ev.vertices]; f0 = [tuple(p.vertices) for p in ev.polygons]; t0 = BVHTree.FromPolygons(v0, f0)
+    places = {name: [[own_place(t0, f0, v0, o.matrix_world @ v.co) for v in o.evaluated_get(dg).data.vertices] for o in obs] for name, obs in layers}
     for move, aims in MOVES.items():
         rest(rig)
         for bone, child, to in aims: aim(rig, P + bone, P + child, to)
         dg = bpy.context.evaluated_depsgraph_get(); dg.update()
-        def shape(ob): ev = ob.evaluated_get(dg); W = ob.matrix_world; return [W @ v.co for v in ev.data.vertices], [tuple(p.vertices) for p in ev.data.polygons]
+        def shape(ob): ev = ob.evaluated_get(dg); W = ob.matrix_world; R = W.to_3x3().normalized(); v = [W @ v.co for v in ev.data.vertices]; f = [tuple(p.vertices) for p in ev.data.polygons]; return v, BVHTree.FromPolygons(v, f), [R @ v.normal for v in ev.data.vertices]
         under = [("her body", [shape(body)])]
         for name, obs in layers:
             mine = [shape(o) for o in obs]; n = 0; deep = 0.0
+            def bad(q, d, how):
+                nonlocal n, deep
+                n += 1; deep = max(deep, d)
+                if os.environ.get("IDUKKI_THROUGH") and n % 8 == 1: say("  through: %s, %s, %s at (%.3f, %.3f, %.3f), %.1f mm" % (move, name, how, q.x, q.y, q.z, 1000 * d))
             for below, shapes in under:
-                for verts, polys in shapes:
-                    tree = BVHTree.FromPolygons(verts, polys)
-                    for pts, _ in mine:
-                        for q in pts:
+                for verts, tree, normals in shapes:
+                    hers = below == "her body"
+                    for (pts, cloth, faces), place in zip(mine, places[name]):
+                        for q, home, way in zip(pts, place, faces):
                             loc, no, _, dist = tree.find_nearest(q, 0.05)
                             if loc is None: continue
+                            if way.dot(no) < -0.2: continue          # the cloth's own inner side, which faces her: what is seen is its outer side
                             d = (q - loc).dot(no)
-                            if d < least:
-                                if tree.ray_cast(loc + no * 0.0008, no, 0.03)[0] is not None: continue          # under a fold of what is below (the crease of her hip as she sits): nobody can see in there, and no cloth could lie anywhere else
-                                n += 1; deep = max(deep, -d)
-                                if os.environ.get("IDUKKI_THROUGH") and move == "standing" and n % 12 == 1: say("  through: %s under %s at (%.2f, %.2f, %.2f), %.0f mm" % (name, below, q.x, q.y, q.z, -1000 * d))
+                            if hers:
+                                if d < least and dist >= least: d = -dist if inside(tree, q) else dist
+                            if d >= least or tree.ray_cast(loc + no * 0.0008, no, 0.03)[0] is not None: continue          # (under a fold of what is below, the crease of her hip as she sits: nobody can see in there, and no cloth could lie anywhere else)
+                            if hers and d < 0 and pressed(tree, verts, home, q, f0, v0): continue
+                            bad(q, -d, "under " + below)
+                        for q, no in zip(verts, normals):
+                            hit, cn, _, far = cloth.ray_cast(q - no * 0.0002, -no, 0.012)
+                            if hit is None or abs(cn.dot(no)) < 0.4 or tree.ray_cast(q + no * 0.0008, no, 0.03)[0] is not None: continue
+                            if hers and not inside(tree, (q + hit) / 2): continue          # (between a point that stands out and the cloth under it there is flesh; if there is none, the point only faces the wrong way, in a fold)
+                            bad(q, far, below + " standing out through it")
             found[(name, move)] = (n, deep); under.append((name, mine))
     rest(rig); worst = {}
     for (name, move), (n, deep) in found.items():

@@ -651,9 +651,10 @@ def person(who):
     upto = os.environ.get("IDUKKI_UPTO", "")
     if as_worn: import womens_wear
     if as_worn and os.environ.get("IDUKKI_UNSTRING"): womens_wear.unstring(body, rig)          # parked (owner, 2026-12-30 20:31: "this is not reaching anywhere, skip it"): she keeps the library's body and always wears her inners on it; PROBLEMS P-0032
+    if as_worn: womens_wear.flush_strings(body); womens_wear.even_hips(body, rig)
     b = tailor.Body(body, rig)
     if as_worn:
-        made, hidden = (womens_wear.inners(tailor, b) if upto != "body" else []), []; ground = p["cloth"][0]
+        made, hidden = (womens_wear.inners(tailor, b, rig) if upto != "body" else []), []; ground = p["cloth"][0]
         if upto not in ("inners", "body"):
             woman = garments.Man(body, rig); tie = woman.waist + 0.005; under_cloth = tuple(0.80 * c for c in ground)
             made += womens_wear.pavada(woman, tie, tailor.material("M_pavada", tailor.cloth("T_pavada", under_cloth, border=[(0.026, 0.004, tuple(0.82 * c for c in under_cloth))])))          # its hem's row of stitches
@@ -715,7 +716,9 @@ def person(who):
     cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); scene.collection.objects.link(cam); scene.camera = cam; cam.data.type = "ORTHO"; cam.data.ortho_scale = 1.95; height = 0.86
     close = os.environ.get("IDUKKI_LOOK", "")          # "height,span": a close look at one part of her, standing, at four times the points (a piece is judged close up)
     if close: height, cam.data.ortho_scale = [float(x) for x in close.split(",")]; scene.render.resolution_x, scene.render.resolution_y = 920, 1280; scene.cycles.samples = 24
-    else:
+    if close and os.environ.get("IDUKKI_MOVE"):          # and in one of the ways she moves (garments.MOVES), to see what the numbers of garments.through say
+        for bone, child, to in garments.MOVES[os.environ["IDUKKI_MOVE"]]: garments.aim(rig, P + bone, P + child, to)
+    if not close:
         for bone, turn in (("LeftUpLeg", -0.42), ("RightUpLeg", 0.38), ("RightLeg", 0.45)): pb = rig.pose.bones[P + bone]; pb.rotation_mode = "XYZ"; pb.rotation_euler.x = turn
     for side, turn in (("front", 0.5), ("back", 3.5)) + ((("side", 1.75),) if close else ()):
         cam.location = (math.sin(turn) * 6, -math.cos(turn) * 6, height); cam.rotation_euler = (math.radians(90), 0, turn); scene.render.filepath = os.path.join(folder, f"look_{side}.png"); bpy.ops.render.render(write_still=True)
