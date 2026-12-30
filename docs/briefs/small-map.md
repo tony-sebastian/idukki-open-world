@@ -46,3 +46,9 @@ His words are the brief; this is what was understood and said back to him. It re
 - **He does not have to see the drawing first: "you select the map and start working on it after the push", "you approve".** Judged by us against this brief, kept and shown to him in the morning.
 - Jeep and auto as they are. **Very few people** of the village (they are changed later). No beaches. Tea shop and barber's shop are made already: kept if it is simple, ours to decide.
 - After the map: the test cases brought up to date, pushed, then the build and the tests on GitHub watched and mended until everything works.
+
+## Changed at 04:17 (after the first drawing) — this wins over what stands above
+- The first drawing (one large mountain with the river curling round it) was **refused**: "I don't like this design ... it should be a little more realistic ... not like large mountain ... Idukki type landscape".
+- **About 4 km radius**, simple Idukki style: many folded hills and valleys, "some good roads", "not too much roads"; still no real names. River and waterfall are part of the land and not its centre.
+- Learned: **a landscape is not drawn from a list of wishes.** The hills are taken from real ones (our open height data, mirrored so that they are nowhere), the water runs where their slopes send it, and
+  roads, town and falls go where that land has room for them. Made by `Tools/geo/make_small_world.py`.

@@ -69,7 +69,7 @@ that can be seen from both sides gets one for each side. The colours are for the
 | Layer | Colour | Where it may be seen |
 |---|---|---|
 | Skin | brown | where no cloth lies |
-| Innerwear: boxer, brief, brassiere | black | **never** |
+| Innerwear: boxer, brief, brassiere | black | **never**; one exception, the owner's (2026-12-31): seated with the mundu folded up, the boxer from straight in front is normal |
 | Shirt, outside / inside | blue / cyan | outside always; inside only up the open tail or sleeve |
 | Mundu or kaili, first part, outside / inside | red / pink | below the shirt; **never over the shirt, never through the fold** |
 | Mundu or kaili, lower half, outside / inside | orange / yellow | orange let down; yellow when folded up, over the shirt |

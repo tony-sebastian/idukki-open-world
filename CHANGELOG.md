@@ -5,6 +5,9 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 
 ## [Unreleased]
 
+### Changed (2026-12-31, the seated mundu)
+- Folded up, the mundu lies on his lap at the wheel as the cloth solver lets it down, and no longer stands out before him.
+
 ### Added
 - **`docs/ANIMATION.md`** (the owner, 2026-12-31): how a hard movement is made, the list it passes before he sees it, the tools, and an entry for every hard
   movement made so far. Rule 12 of `CLAUDE.md` and `AGENTS.md`; `Tools/dev/study_video.sh` takes `FPS=5`.

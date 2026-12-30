@@ -148,6 +148,13 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
   hem is two layers thick, and letting it out had pushed both to the same place.
 - **Guard:** step 6b of `ANIMATION.md` and rule 13: the test is mended first, then the cloth; nothing goes to him while the list is not empty or not named.
 
+### P-0041 Seated with the mundu folded, its front stood out like a board (2026-12-31)
+- **Seen:** the code test `WalkingAndSittingTheSkinStillFollowsTheSkeleton`: at the wheel a part of the folded mundu lay 0.30 m from him.
+- **Cause:** the lap was made by a formula from the standing cloth, and the standing cloth had meanwhile become the solver's.
+- **Fix:** the seated cloth comes out of the same solver, let down on his lap in the pose he really has at the wheel (`sit_pose.py`, `sit_cloth.py`).
+- **Guard:** that test. **Not a fault (the owner, 2026-12-31 04:23):** seated with it folded up, the boxer seen from straight in front between his thighs
+  is normal. It is left alone. Standing, walking, running and while he folds it, innerwear seen is a fault as before.
+
 ### P-0039 His fingers were counted as his hips (2026-12-31)
 - **Seen:** the layers test: the mundu's first part over the shirt at the left hip, and a bump in the cloth at both hips.
 - **Cause:** the band the layers are measured from took all points of his body within 20 cm of the middle. Hanging at his sides, his fingers are nearer than that. Before,

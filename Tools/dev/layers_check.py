@@ -24,7 +24,9 @@ FAULTS = ["first part over the shirt", "boxer seen", "first part through the fol
 
 
 def layers(path):
-    a = np.asarray(Image.open(path).convert("RGB"), float); return ((a[:, :, None] - TABLE[None, None]) ** 2).sum(-1).argmin(-1), a.astype(np.uint8)
+    a = np.asarray(Image.open(path).convert("RGB")); near = np.empty(a.shape[:2], np.uint8)          # strip by strip: all at once it took six gigabytes
+    for y in range(0, len(a), 64): near[y:y + 64] = ((a[y:y + 64, :, None].astype(np.float32) - TABLE[None, None].astype(np.float32)) ** 2).sum(-1).argmin(-1)
+    return near, a
 
 
 def islands(of, inside, largest):
