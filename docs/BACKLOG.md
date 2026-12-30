@@ -180,7 +180,19 @@ Make one test view with pictures for him before changing the world.
 
 In his order of importance: every movement of the character and his dress come first.
 
-**Order set by the owner, 2026-12-30 14:19 IST (it replaces every earlier order):** 1. Mixamo's swimming in the game and pushed, so that his testers get it (done the same afternoon, see N21 and N25). 2. Every character put right, hands and all (N9, B7, B9, with N1 to N5). 3. Then the complete refactor, all of N13, to the end: "that's the most important thing". His finds of 13:48 (N23 getting out in the river, N24 diving by where he looks) are done where the system they live in is moved, unless he asks for them sooner. **And his rule of 15:11: a look at a movement may take five to ten minutes, not 55** (`docs/CHARACTERS.md`, "Looking at a clip").
+**Order set by the owner, 2026-12-30 21:56 IST (it replaces every earlier order): 1. the characters, whole (men, then women piece by piece); 2. N30, the map made small; 3. N13, the complete refactor.** "The refactor comes only after the map has been made smaller." Not to be begun out of order.
+
+- [ ] **N30 A smaller map of our own (owner, 2026-12-30 21:56, in Malayalam; after the characters, before the refactor).** "The map is already too much right now." Missions will widen it again, little by little.
+  - **Size and shape:** everything within about 10 km of the middle, 25 to 30 km round about at most (less is fine). Not a circle: seen on the map it has a shape of its own, unlike any other. It need not follow the real map of Idukki or of Kerala.
+  - **Roads:** good roads and a highway stay. Most by-lanes (idavazhi) go; there are far too many now. A few may come back with the missions.
+  - **Land:** big hills and mountains as now. A river, with one or two bridges. One dam, which may stand closer than the real one, and where its water runs down to must be there and make sense. A small backwater (kayal). A paddy field. One pepper garden (kodi). One cardamom estate (elam). The off-road track stays (he said it twice).
+  - **Places:** three towns at most, in three different places, with the shops that matter, as he described before. Other places of Kerala may lie a little apart (the paddy, the backwater).
+  - **Stays as it is:** every vehicle there is now (jeep, auto and the rest) with exactly the same driving physics; the village's people.
+  - **Taken out for now:** police vehicles and police people.
+  - Before it is built: a drawing of the new map (shape, towns, river from dam to backwater, roads) is shown to him.
+  - Done when: he has seen and accepted the drawing; the world builds from the new data; every play test that names a place that is gone is changed, not loosened; size of the download and time of the build measured before and after.
+
+**Order set by the owner, 2026-12-30 14:19 IST (replaced by the order above):** 1. Mixamo's swimming in the game and pushed, so that his testers get it (done the same afternoon, see N21 and N25). 2. Every character put right, hands and all (N9, B7, B9, with N1 to N5). 3. Then the complete refactor, all of N13, to the end: "that's the most important thing". His finds of 13:48 (N23 getting out in the river, N24 diving by where he looks) are done where the system they live in is moved, unless he asks for them sooner. **And his rule of 15:11: a look at a movement may take five to ten minutes, not 55** (`docs/CHARACTERS.md`, "Looking at a clip").
 
 - [ ] N1 The player on the Rocketbox man in a boxer (`make_man.py`, `skin_tone.py`): Kerala brown, black hair, dark eyes; seen and scored against the library's own picture before the owner sees him.
 - [ ] N2 The library's walk, jog, run and standing on him; then turns, starting and stopping, sitting down and standing up, more ways of standing.
