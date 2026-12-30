@@ -127,7 +127,9 @@ save(srgb(out), "head.png")
 # The relief maps go with them unchanged, as PNG like every other picture of the game.
 for part in ("body", "head"):
     relief = np.asarray(Image.open(glob.glob(os.path.join(SRC, f"*_{part}_normal.tga"))[0]).convert("RGB"), np.float32)
-    if part == "body" and TONE.get("fair"): relief = relief * (1 - SUIT) + np.array([128, 128, 255], np.float32) * SUIT          # the swimsuit's edge was pressed into her skin's relief too
+    if part == "body" and TONE.get("fair"):
+        relief = relief * (1 - SUIT) + np.array([128, 128, 255], np.float32) * SUIT; n_ = relief.shape[0]
+        relief[int(0.75 * n_):, int(0.25 * n_):int(0.75 * n_)] = (128, 128, 255)          # and the whole patch of the swimsuit's top: its cups, knot, strings and band were pressed into the relief there (P-0032)          # the swimsuit's edge was pressed into her skin's relief too
     Image.fromarray(np.clip(relief + 0.5, 0, 255).astype(np.uint8)).save(os.path.join(OUT, part + "_normal.png")); print("SKIN", part + "_normal.png")
 
 # ---------------------------------------------------------------- his shirt

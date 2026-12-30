@@ -150,10 +150,19 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
   Also tried and failed the same evening: drawing the closed part, and then the sheet itself, onto the chest of the MakeHuman
   woman (CC0) fitted to her. The closed part is a tangle of faces; the sheet has free edges that tear. Five attempts, no clean
   surface: patching this mesh is the wrong way.
-- **Fix:** not found by patching. The women need a body that is one: either the MakeHuman woman (a whole real body, CC0, the
-  pipeline exists) or the library's head, arms and legs joined to the MakeHuman trunk. **The owner decides which** (asked
-  2026-12-30). Either way: whole and closed, a natural shape, no explicit detail (told to the owner: it is never seen, changes
-  no cloth, and would change the store rating).
+- **The owner's decision (2026-12-30, asked with the three ways open): go on repairing the library woman.**
+- **Where the repair stands (attempt 7, `unstring`):** the sheet is joined to her skin all round (165 shared points, no open
+  edge), so it is kept. Its cups are drawn straight back (from the front, as a height over her chest) onto the MakeHuman
+  woman's chest (CC0), fitted so its breastbone lies on hers (measured above and below the breasts) and its breasts stand as
+  far forward as the cups did (1.28 times as full as it comes). That gives two rounded breasts where the knot and the pinched
+  cups were. **Still wrong:** a dark fold at the outer side of each cup (the sheet's faces overlap there; they are not open
+  edges); the band round her back still shows as a dark line and the strings as pale ribbons (colour: the patch's picture is
+  painted from the skin it joins in `unstring`, but the look did not show it: the changed picture is not the one rendered, to
+  find); the relief of the whole patch is now flat in her normal map (`skin_tone.py`).
+- **Next:** find why the repainted picture is not used; find where the band's faces take their colour; open the fold at the
+  cups' sides (points drawn onto the chest must not cross: even them along the surface first); then her body alone, close,
+  from three sides, must show nothing of a swimsuit before the inners go back on. Whole and closed, a natural shape, no
+  explicit detail (told to the owner: it is never seen, changes no cloth, and would change the store rating).
 - **Guard:** "Know before you start", people: every library body is looked at alone and close before anything is put on it; a
   body is not called whole until its mesh has no open edge and no garment's shape in it.
 - **Where:** `Tools/blender/womens_wear.py` (`unstring`), `Tools/blender/skin_tone.py` (`unsuited`).

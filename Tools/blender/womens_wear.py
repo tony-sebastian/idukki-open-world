@@ -366,18 +366,79 @@ def stitches(d, s, wide=0.0008, each=0.0032, dark=0.74):
 
 
 def unstring(body, rig):
-    """The library woman wears a swimsuit top that is a sheet of her own surface (cups drawn to a knot, strings up her neck, a
-    band tied at her back), and under it she has no body: her skin has holes there (`docs/PROBLEMS.md` P-0032). This only draws
-    its strings level with the skin beside them, which is all that has worked. Her chest is still the swimsuit's shape: five
-    ways of making it a body's were tried on 2026-12-30 and none gave a clean surface (smoothing the sheet; taking it off and
-    closing the holes; a formula for the breasts; drawing the closed part, or the sheet itself, onto the MakeHuman chest).
-    Which body the women are built on is the owner's decision; until it is made nothing is put on her as finished."""
-    import bmesh
-    bm = bmesh.new(); bm.from_mesh(body.data); uv = bm.loops.layers.uv.active; W = body.matrix_world; S = rig.matrix_world @ rig.data.bones[P + "LeftArm"].head_local
-    patch = {v for f in bm.faces if all(0.25 < l[uv].uv.x < 0.75 and l[uv].uv.y < 0.25 for l in f.loops) for v in f.verts}
-    cords = [v for v in patch if (W @ v.co).z > S.z - 0.075 or (W @ v.co).y > S.y - 0.02 or abs((W @ v.co).x) < 0.02]
-    for _ in range(40): bmesh.ops.smooth_vert(bm, verts=cords, factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
-    bm.to_mesh(body.data); bm.free(); body.data.update(); print("WOMEN the swimsuit's strings drawn level with her skin: %d points of %d in its patch (her chest is still its shape: P-0032)" % (len(cords), len(patch)))
+    """The library woman wears a swimsuit top that is part of her own surface (cups drawn to a knot, strings up her neck, a band
+    tied at her back): where it lies she has no body of her own, her chest is the swimsuit's shape (`docs/PROBLEMS.md` P-0032,
+    with what was tried and failed; the owner chose to go on repairing her, 2026-12-30). The sheet is joined to her skin all
+    round, so it is kept and made her skin: its cups are drawn straight back onto a real chest (the MakeHuman woman, CC0, made
+    at her height and set so that its breastbone lies on hers and its breasts stand as far forward as the cups did), coming
+    back to her own skin at the sheet's edge; its strings, band and knot are drawn as even as skin stretched between the skin
+    on either side."""
+    import bmesh, addon_utils
+    from mathutils.bvhtree import BVHTree
+    bm = bmesh.new(); bm.from_mesh(body.data); bm.verts.ensure_lookup_table(); bm.faces.ensure_lookup_table(); uv = bm.loops.layers.uv.active; W = body.matrix_world; inv = W.inverted(); S = rig.matrix_world @ rig.data.bones[P + "LeftArm"].head_local
+    sheet = {f for f in bm.faces if all(0.25 < l[uv].uv.x < 0.75 and l[uv].uv.y < 0.25 for l in f.loops)}; on_sheet = {v for f in sheet for v in f.verts}; at = lambda v: W @ v.co
+    free = [v for v in on_sheet if all(f in sheet for f in v.link_faces)]; joined = [at(v).copy() for v in on_sheet if any(f not in sheet for f in v.link_faces)]          # where the sheet is her skin's own edge
+    front = [at(v) for v in on_sheet if at(v).y < S.y - 0.03 and 0.05 < abs(at(v).x) < 0.13 and at(v).z < S.z - 0.08]; tips = [min((q for q in front if q.x * side > 0), key=lambda q: q.y).copy() for side in (1, -1)]; tip = tips[0]
+    others = [f for f in bm.faces if f not in sheet]; hers = BVHTree.FromPolygons([at(v) for v in bm.verts], [tuple(v.index for v in f.verts) for f in others])          # her skin without the sheet
+    addon_utils.enable("bl_ext.user_default.mpfb", default_set=True)
+    from bl_ext.user_default.mpfb.services.humanservice import HumanService
+    from bl_ext.user_default.mpfb.services.targetservice import TargetService
+    macro = TargetService.get_default_macro_info_dict(); macro.update(gender=0.0, age=0.5, muscle=0.55, weight=0.45, height=0.5, proportions=0.5); macro["race"] = {"asian": 0.34, "caucasian": 0.42, "african": 0.24}
+    seen = set(bpy.data.objects); real = HumanService.create_human(mask_helpers=True, detailed_helpers=False, extra_vertex_groups=True, feet_on_ground=True, scale=0.1, macro_detail_dict=macro); bpy.context.view_layer.update()
+    ev = real.evaluated_get(bpy.context.evaluated_depsgraph_get()); R = np.array([real.matrix_world @ v.co for v in ev.data.vertices]); faces = [tuple(f.vertices) for f in ev.data.polygons]
+    mine = np.array([at(v) for v in bm.verts]); floor = mine[:, 2].min(); H = mine[:, 2].max() - floor; R *= H / (R[:, 2].max() - R[:, 2].min()); R[:, 2] += floor - R[:, 2].min()
+    bust = R[(R[:, 0] > 0.04) & (R[:, 0] < 0.15) & (R[:, 2] > floor + 0.66 * H) & (R[:, 2] < floor + 0.80 * H)]; point = bust[np.argmin(bust[:, 1])].copy()
+    R[:, 0] *= abs(tip.x) / point[0]; R[:, 2] += tip.z - point[2]          # across and up: the point of its breast where the cup's was
+    trunk = [f for f in faces if all(abs(R[i][0]) < 0.165 for i in f)]; form = BVHTree.FromPolygons([Vector(q) for q in R], trunk)          # (without its arms)
+    def breastbone(tree):          # how far forward the middle of the chest lies at the height of the breasts' points: taken from above and below them, where no breast is
+        ys = [tree.ray_cast(Vector((0.0, -1.0, z)), Vector((0, 1, 0)))[0].y for z in (tip.z + 0.125, tip.z - 0.125)]; return (ys[0] + ys[1]) / 2
+    mine_y, real_y = breastbone(hers), breastbone(form); stands = point[1] - real_y; gain = float(np.clip((tip.y - mine_y) / stands, 0.8, 1.7))
+    R[:, 1] += mine_y - real_y; R[:, 1] = np.where(R[:, 1] < mine_y, mine_y + (R[:, 1] - mine_y) * gain, R[:, 1]); form = BVHTree.FromPolygons([Vector(q) for q in R], trunk)          # its breastbone on hers; its breasts as far forward as the cups were
+    for o in [o for o in bpy.data.objects if o not in seen]: bpy.data.objects.remove(o, do_unlink=True)
+    cup = lambda q: q.y < S.y - 0.02 and min(math.hypot(q.x - t.x, q.z - t.z) for t in tips) < 0.105
+    cups = [v for v in free if cup(at(v))]; cords = [v for v in free if not cup(at(v))]
+    def drawn(v):          # straight back onto the real chest from in front of her, so nothing folds over; at her own skin's edge it stays with her skin
+        q = at(v); on = form.ray_cast(Vector((q.x, q.y - 0.6, q.z)), Vector((0, 1, 0)))[0]
+        if on is not None: near = min((q - r).length for r in joined); v.co = inv @ Vector((q.x, q.y + (on.y - q.y) * float(smooth(0.0, 0.03, near)), q.z))
+    for _ in range(120): bmesh.ops.smooth_vert(bm, verts=cords, factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+    for round_ in range(3):
+        for v in cups: drawn(v)
+        bmesh.ops.smooth_vert(bm, verts=cups, factor=0.25, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+    for v in cups: drawn(v)
+    # The sheet has a few slits of its own (where its strings ran through the cups' edges): they are closed.
+    slits = [e for e in bm.edges if e.is_boundary and all(v in on_sheet for v in e.verts)]; faces_before = set(bm.faces)
+    if slits: bmesh.ops.holes_fill(bm, edges=slits, sides=0)
+    closed = [f for f in bm.faces if f not in faces_before]; sheet |= set(closed)
+    for f in closed:
+        f.smooth = True
+        for l in f.loops: l[uv].uv = (0.5, 0.12)          # within the sheet's own patch of the picture, which is coloured below
+    if closed: bmesh.ops.recalc_face_normals(bm, faces=list(sheet))
+    # Its colour: the swimsuit's patch of her skin picture is painted from the skin it is joined to. Every point where the sheet
+    # meets her skin takes the colour her skin has there; the colour spreads evenly across the sheet from those points; and the
+    # patch is painted with it. (One plain colour for the whole patch showed as a pale swimsuit against her neck and back.)
+    image = next(n.image for slot in body.material_slots if "Body" in slot.material.name for n in slot.material.node_tree.nodes if n.type == "TEX_IMAGE" and n.image and n.image.colorspace_settings.name != "Non-Color")
+    Wd, Ht = image.size; px = np.empty(Wd * Ht * 4, np.float32); image.pixels.foreach_get(px); px = px.reshape(Ht, Wd, 4); tint = {}
+    for v in on_sheet:
+        got = [px[min(int(l[uv].uv.y * Ht), Ht - 1), min(int(l[uv].uv.x * Wd), Wd - 1), :3] for l in v.link_loops if l.face not in sheet]
+        if got: tint[v] = np.mean(got, axis=0)
+    fixed = set(tint); mean_ = np.mean(list(tint.values()), axis=0)
+    for v in on_sheet: tint.setdefault(v, mean_.copy())
+    for _ in range(300):
+        for v in on_sheet:
+            if v not in fixed: tint[v] = np.mean([tint[e.other_vert(v)] for e in v.link_edges if e.other_vert(v) in tint], axis=0)
+    for f in sheet:
+        loops = list(f.loops)
+        for k in range(1, len(loops) - 1):
+            (x0, y0, c0), (x1, y1, c1), (x2, y2, c2) = [(l[uv].uv.x * Wd, l[uv].uv.y * Ht, tint[l.vert]) for l in (loops[0], loops[k], loops[k + 1])]; den = (y1 - y2) * (x0 - x2) + (x2 - x1) * (y0 - y2)
+            if abs(den) < 1e-9: continue
+            xa, xb, ya, yb = max(int(min(x0, x1, x2)) - 2, 0), min(int(max(x0, x1, x2)) + 3, Wd), max(int(min(y0, y1, y2)) - 2, 0), min(int(max(y0, y1, y2)) + 3, Ht)
+            gy, gx = np.mgrid[ya:yb, xa:xb]; l0 = ((y1 - y2) * (gx + 0.5 - x2) + (x2 - x1) * (gy + 0.5 - y2)) / den; l1 = ((y2 - y0) * (gx + 0.5 - x2) + (x0 - x2) * (gy + 0.5 - y2)) / den; l2 = 1 - l0 - l1
+            ok = (l0 >= -0.25) & (l1 >= -0.25) & (l2 >= -0.25); a_, b__, c_ = np.clip(l0, 0, 1)[ok], np.clip(l1, 0, 1)[ok], np.clip(l2, 0, 1)[ok]; t_ = a_ + b__ + c_
+            px[gy[ok], gx[ok], :3] = (a_[:, None] * c0 + b__[:, None] * c1 + c_[:, None] * c2) / t_[:, None]
+    image.pixels.foreach_set(px.ravel()); image.update()
+    bm.to_mesh(body.data); bm.free(); body.data.update()
+    print("WOMEN her chest's colour painted from the skin it joins (%d points of her own skin's colour, %d slits closed)" % (len(fixed), len(closed)))
+    print("WOMEN her chest made a body's: of the swimsuit top's %d points, %d on the cups drawn onto a real chest (breastbone hers %.3f, its %.3f; its breasts stand %.1f cm, hers %.1f cm: made %.2f times as full), %d of strings, band and knot evened into her skin" % (len(on_sheet), len(cups), mine_y, real_y, -100 * stands, -100 * (tip.y - mine_y), gain, len(cords)))
 
 
 def inners(tailor, b, colour=(0.87, 0.84, 0.79)):
