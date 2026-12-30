@@ -1058,17 +1058,25 @@ def weave(name, size=512, threads=170):
 # ------------------------------------------------------------------------------------------------ chappals
 def chappals(man, name="Shoes", sole=0.013, colour=(0.10, 0.17, 0.42), top=(0.90, 0.89, 0.84)):
     """Rubber chappals: a flat sole the shape of the foot, a post between the first two toes and a strap from it to each side."""
-    px = np.ones((64, 64, 4), np.float32); px[:, :32, :3] = top; px[:, 32:, :3] = colour; image = picture("T_chappal", px); UT, UC = (0.25, 0.5), (0.75, 0.5)
+    # Left half of the picture: what the foot stands on. Right half: the rubber; its upper part is the tread, a sole's length of it, worn pale at
+    # heel and ball where he treads. Kept small: nobody sees it but from behind a lifted heel.
+    N = 512; px = np.ones((N, N, 4), np.float32); px[:, :N // 2, :3] = top; px[:, N // 2:, :3] = colour; UT, UC = (0.25, 0.5), (0.75, 0.04)
+    v, u = np.mgrid[0:N, 0:N // 2] / float(N); tread = v > 0.1; along = (v - 0.1) / 0.9; across = u / 0.5
+    wave = np.abs(((along * 34 + 0.35 * np.abs(((across * 6) % 1) * 2 - 1)) % 1) - 0.5) * 2; groove = smooth(0.25, 0.45, wave)
+    worn = np.exp(-(((along - 0.14) / 0.10) ** 2 + ((across - 0.5) / 0.30) ** 2)) + np.exp(-(((along - 0.72) / 0.13) ** 2 + ((across - 0.5) / 0.34) ** 2))
+    rubber = np.array(colour)[None, None] * (0.45 + 0.55 * np.maximum(groove, 0.8 * worn))[..., None]; dust = np.array((0.36, 0.27, 0.20)); mix = (0.30 + 0.30 * worn + 0.25 * (1 - groove))[..., None]
+    px[:, N // 2:, :3] = np.where(tread[..., None], rubber * (1 - mix) + dust * mix, px[:, N // 2:, :3]); image = picture("T_chappal", px)
     verts, faces, uvs, weights = [], [], [], []
-    def add(pts, quads, uv, w): base = len(verts); verts.extend(pts); faces.extend([tuple(base + i for i in q) for q in quads]); uvs.extend([uv] * len(pts)); weights.extend(w)
+    def add(pts, quads, uv, w): base = len(verts); verts.extend(pts); faces.extend([tuple(base + i for i in q) for q in quads]); uvs.extend(uv if isinstance(uv, list) else [uv] * len(pts)); weights.extend(w)
     for side, sgn in (("Left", 1), ("Right", -1)):
         foot = man.co[np.array([side in m and ("Foot" in m or "Toe" in m) for m in man.main])]; floor = foot[:, 2].min(); low = foot[foot[:, 2] < floor + 0.035]
         hull = convex(low[:, :2]); centre = hull.mean(0); hull = centre + (hull - centre) * 1.0 + (hull - centre) / np.linalg.norm(hull - centre, axis=1)[:, None] * 0.008
         toe_y = float(np.array(man.at(side + "ToeBase"))[1]); front = hull[:, 1].min(); back = hull[:, 1].max(); n = len(hull)
         bone = lambda y: {side + "ToeBase": float(smooth(toe_y + 0.015, toe_y - 0.015, y)), side + "Foot": 1.0 - float(smooth(toe_y + 0.015, toe_y - 0.015, y))}
         ring_top = [(p[0], p[1], floor - 0.0006) for p in hull]; ring_low = [(p[0], p[1], floor - sole) for p in hull]; mid_top = (centre[0], centre[1], floor - 0.0006); mid_low = (centre[0], centre[1], floor - sole)
+        wide = max(1e-6, np.ptp(hull[:, 0])); under = [(0.51 + 0.48 * (p[0] - hull[:, 0].min()) / wide, 0.11 + 0.88 * (back - p[1]) / (back - front)) for p in ring_low + [mid_low]]
         add(ring_top + [mid_top], [(i, (i + 1) % n, n) for i in range(n)], UT, [bone(p[1]) for p in ring_top] + [bone(centre[1])])                      # what the foot stands on
-        add(ring_low + [mid_low], [((i + 1) % n, i, n) for i in range(n)], UC, [bone(p[1]) for p in ring_low] + [bone(centre[1])])                      # what the road sees
+        add(ring_low + [mid_low], [((i + 1) % n, i, n) for i in range(n)], under, [bone(p[1]) for p in ring_low] + [bone(centre[1])])                      # what the road sees
         add(ring_top + ring_low, [((i + 1) % n, i, n + i, n + (i + 1) % n) for i in range(n)], UC, [bone(p[1]) for p in ring_top + ring_low])           # the edge
         toes = foot[foot[:, 1] < front + 0.045]; inner = toes[:, 0].min() if sgn > 0 else toes[:, 0].max(); outer = toes[:, 0].max() if sgn > 0 else toes[:, 0].min()
         post = np.array([inner + 0.30 * (outer - inner), front + 0.050]); at_y = front + 0.56 * (back - front)

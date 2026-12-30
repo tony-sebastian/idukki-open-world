@@ -153,6 +153,8 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
   rest under 0.1 mm a frame, and the fold hangs half way between waist and hem. Before a garment is rated it is laid beside real pictures of
   the finished thing, not judged by its movement alone. For a movement of the hands, a film of somebody really doing it is read picture by
   picture **first**, noting which hand has which part of the cloth at each step; only then is anything built.
+  `finger_gap.py` measures how far the fingertips are from the cloth they hold: under 10 mm in the middle of a hold. A lifted part of the
+  cloth that no hand has is a fault, whatever it looks like (the back edge was lifted by the calculation alone, seen by the owner).
 
 ### P-0032 The library woman has no body under her swimsuit (2026-12-30; OPEN, being fixed)
 - **Seen:** the owner: "the strap is tightening the body and the body shape is changing. Why?" Lumps and ridges under the

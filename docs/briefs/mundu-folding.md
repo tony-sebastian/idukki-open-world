@@ -62,14 +62,19 @@ folding played backwards).
 
 Studied picture by picture; his recording is not kept in the project. Where anything above differs, this wins.
 
-1. One kick with the left heel; the left hand takes the edge there.
-2. Both hands go **behind his back**, and the right hand takes the other end there.
+1. One kick with the left heel; the left hand takes the edge there. **Only that side comes up**: the rest still hangs, its edge a slanting line down
+   to the ground on his right (the owner, 00:36: "both sides rise with the kick; that must not be").
+2. The right hand goes **behind his back to the left hand**, takes the edge there and **runs along it to the right**. A part of the edge comes up
+   only as the hand passes it, until the hand has the other end.
 3. Both arms open wide, a little below the hip, **one end of the cloth in each hand**: the end with the kara in the left, the inner end in the
    right. The cloth hangs behind him like a sail.
 4. The right hand comes round first and lays its end **past the navel**, on his left side, and holds it.
 5. The left hand sweeps its end over that, right across to his right side.
 6. The hands change. The **whole hanging edge** of that end is rolled up at his right, brought to the centre and pushed in; the left hand pulls
    the first piece tight. The folds spread from the knot because the whole edge is in it.
-7. Letting down: tuck out, the left end opened to his left, the right hand takes the inner end, both wide, let go.
+7. Letting down, the simple way (the owner, 00:39): both hands to the sides just below the hips, where the fingers find the two folded edges; they run
+   along them to the centre, pull both loose there, and let go. It falls by its own weight.
+8. **The fingers do the work.** Thumb and fingers pinch the edge and run along it; at the tuck they roll the end, and index and middle finger push it
+   in. No open hand near the cloth, and no part of the cloth in the air without a hand on it.
 
 Holding the ends in the wrong hands looked "like pulling up pants" however the hands moved (PROBLEMS P-0033).
