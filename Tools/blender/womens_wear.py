@@ -366,36 +366,18 @@ def stitches(d, s, wide=0.0008, each=0.0032, dark=0.74):
 
 
 def unstring(body, rig):
-    """The library woman wears a swimsuit top that is a sheet of its own lying on her: cups drawn together into a knot, strings up
-    to her neck, a band tied at her back. Under the cups she has no body: her skin has holes there. Painted as skin, the sheet
-    still stood on her with all its edges and lumps, and every piece put over it took them (seen 2026-12-30 under the
-    brassiere; smoothing the sheet only tore it away from the holes). So the sheet is taken off, the holes in her skin are
-    closed, and her breasts are given back as a body has them: each a round fullness where the cup's point was, reaching as far
-    forward as it did, a little fuller below its middle than above. Her body is then one whole, closed surface."""
+    """The library woman wears a swimsuit top that is a sheet of her own surface (cups drawn to a knot, strings up her neck, a
+    band tied at her back), and under it she has no body: her skin has holes there (`docs/PROBLEMS.md` P-0032). This only draws
+    its strings level with the skin beside them, which is all that has worked. Her chest is still the swimsuit's shape: five
+    ways of making it a body's were tried on 2026-12-30 and none gave a clean surface (smoothing the sheet; taking it off and
+    closing the holes; a formula for the breasts; drawing the closed part, or the sheet itself, onto the MakeHuman chest).
+    Which body the women are built on is the owner's decision; until it is made nothing is put on her as finished."""
     import bmesh
-    bm = bmesh.new(); bm.from_mesh(body.data); uv = bm.loops.layers.uv.active; W = body.matrix_world; inv = W.inverted(); S = rig.matrix_world @ rig.data.bones[P + "LeftArm"].head_local
-    sheet = [f for f in bm.faces if all(0.25 < l[uv].uv.x < 0.75 and l[uv].uv.y < 0.25 for l in f.loops)]; pts = [W @ v.co for v in {v for f in sheet for v in f.verts}]
-    front = [q for q in pts if q.y < S.y - 0.03 and 0.05 < abs(q.x) < 0.13 and q.z < S.z - 0.08]; tips = [min((q for q in front if q.x * side > 0), key=lambda q: q.y).copy() for side in (1, -1)]
-    rims = {v for f in sheet for v in f.verts}; bmesh.ops.delete(bm, geom=sheet, context="FACES"); bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
-    chest = lambda q: S.z - 0.36 < q.z < S.z + 0.02 and abs(q.x) < 0.22
-    open_ = [e for e in bm.edges if e.is_boundary and all(v.is_valid and v in rims for v in e.verts)]; before = set(bm.faces)          # every edge the sheet left open, wherever it ran: cups, strings up her neck, the band round her back
-    if open_: bmesh.ops.holes_fill(bm, edges=open_, sides=0)
-    new = [f for f in bm.faces if f not in before]; bmesh.ops.triangulate(bm, faces=new); new = [f for f in bm.faces if f not in before]
-    for _ in range(3): got = bmesh.ops.subdivide_edges(bm, edges=list({e for f in new for e in f.edges if e.calc_length() * W.to_scale().x > 0.012}), cuts=1, use_grid_fill=True); new = [f for f in bm.faces if f not in before]
-    bmesh.ops.triangulate(bm, faces=new); new = [f for f in bm.faces if f not in before]; fresh = list({v for f in new for v in f.verts if not any(g in before for g in v.link_faces)})
-    for _ in range(30): bmesh.ops.smooth_vert(bm, verts=fresh, factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
-    for f in new:
-        f.smooth = True
-        for l in f.loops: l[uv].uv = (0.5, 0.62)          # the colour of her chest
-    reach = 0.082; around = [v for v in bm.verts if chest(W @ v.co) and (W @ v.co).y < S.y]; moved = 0
-    for tip in tips:
-        near = min(around, key=lambda v: math.hypot((W @ v.co).x - tip.x, (W @ v.co).z - tip.z)); full = (W @ near.co).y - tip.y
-        for v in around:
-            q = W @ v.co; dz = q.z - tip.z; r = math.hypot(q.x - tip.x, dz / (1.12 if dz < 0 else 0.92)) / reach
-            if r < 1: rise = full * (1 - r * r) ** 2; v.co = inv @ Vector((q.x, q.y - rise, q.z - 0.10 * rise)); moved += 1
-    left = sum(1 for e in bm.edges if e.is_boundary and all(v in rims for v in e.verts))
-    bmesh.ops.recalc_face_normals(bm, faces=new); bm.to_mesh(body.data); bm.free(); body.data.update()
-    print("WOMEN her chest made a body's: swimsuit top of %d faces taken off, %d open edges closed with %d faces (%d still open), her breasts given back over %d points" % (len(sheet), len(open_), len(new), left, moved))
+    bm = bmesh.new(); bm.from_mesh(body.data); uv = bm.loops.layers.uv.active; W = body.matrix_world; S = rig.matrix_world @ rig.data.bones[P + "LeftArm"].head_local
+    patch = {v for f in bm.faces if all(0.25 < l[uv].uv.x < 0.75 and l[uv].uv.y < 0.25 for l in f.loops) for v in f.verts}
+    cords = [v for v in patch if (W @ v.co).z > S.z - 0.075 or (W @ v.co).y > S.y - 0.02 or abs((W @ v.co).x) < 0.02]
+    for _ in range(40): bmesh.ops.smooth_vert(bm, verts=cords, factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+    bm.to_mesh(body.data); bm.free(); body.data.update(); print("WOMEN the swimsuit's strings drawn level with her skin: %d points of %d in its patch (her chest is still its shape: P-0032)" % (len(cords), len(patch)))
 
 
 def inners(tailor, b, colour=(0.87, 0.84, 0.79)):

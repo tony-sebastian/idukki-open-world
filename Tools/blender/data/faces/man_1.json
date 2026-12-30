@@ -1,0 +1,51 @@
+{
+ "about": "long oval face, soft wide nose, full moustache, a day's stubble; about 35",
+ "macro": {
+  "age": 0.55
+ },
+ "skin": "middleage_asian_male",
+ "tint": [
+  0.72,
+  0.62,
+  0.55
+ ],
+ "hair": {
+  "top": 0.052,
+  "sides": 0.02,
+  "volume": 0.011,
+  "side": 1,
+  "sweep": 1.0,
+  "back": 0.55,
+  "wave": 0.0022,
+  "recede": 0.35,
+  "burns": 0.6,
+  "seed": 5
+ },
+ "brows": "eyebrow012",
+ "moustache": 0.95,
+ "beard": 0.3,
+ "targets": {
+  "head/head-oval": 0.6,
+  "head/head-scale-vert-incr": 0.25,
+  "nose/nose-width3-incr": 0.35,
+  "nose/nose-point-width-incr": 0.35,
+  "nose/nose-scale-depth-incr": 0.25,
+  "mouth/mouth-lowerlip-volume-incr": 0.35,
+  "mouth/mouth-upperlip-volume-incr": 0.2,
+  "forehead/forehead-scale-vert-incr": 0.2,
+  "chin/chin-width-decr": 0.15,
+  "eyes/l-eye-scale-incr": 0.35,
+  "eyes/r-eye-scale-incr": 0.35,
+  "cheek/l-cheek-bones-incr": 0.15,
+  "cheek/r-cheek-bones-incr": 0.15,
+  "mouth/mouth-angles-up": 0.35,
+  "mouth/mouth-scale-horiz-incr": 0.25,
+  "eyes/l-eye-height2-incr": 0.35,
+  "eyes/r-eye-height2-incr": 0.35
+ },
+ "moustache_shape": {
+  "wide": 0.004,
+  "high": 0.013
+ },
+ "grey": 0
+}

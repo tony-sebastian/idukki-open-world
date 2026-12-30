@@ -1,0 +1,55 @@
+{
+ "about": "square jaw, deep-set eyes, strong nose, moustache and full short beard; about 38",
+ "macro": {
+  "age": 0.58,
+  "muscle": 0.66
+ },
+ "skin": "middleage_caucasian_male",
+ "tint": [
+  0.62,
+  0.5,
+  0.42
+ ],
+ "hair": {
+  "top": 0.046,
+  "sides": 0.018,
+  "volume": 0.01,
+  "side": -1,
+  "sweep": 0.5,
+  "back": 1.0,
+  "wave": 0.0018,
+  "recede": 0.4,
+  "burns": 1.0,
+  "seed": 8
+ },
+ "brows": "eyebrow009",
+ "moustache": 0.95,
+ "beard": 0.8,
+ "targets": {
+  "head/head-square": 0.5,
+  "chin/chin-width-incr": 0.3,
+  "chin/chin-prominent-incr": 0.25,
+  "chin/chin-bones-incr": 0.3,
+  "nose/nose-hump-incr": 0.35,
+  "nose/nose-scale-depth-incr": 0.35,
+  "nose/nose-width2-incr": 0.3,
+  "forehead/forehead-nubian-decr": 0.2,
+  "eyebrows/eyebrows-trans-down": 0.35,
+  "eyebrows/eyebrows-trans-forward": 0.3,
+  "mouth/mouth-scale-horiz-incr": 0.25,
+  "eyes/l-eye-push1-in": 0.25,
+  "eyes/r-eye-push1-in": 0.25,
+  "cheek/l-cheek-bones-incr": 0.25,
+  "cheek/r-cheek-bones-incr": 0.25,
+  "mouth/mouth-angles-up": 0.35,
+  "eyes/l-eye-height2-incr": 0.35,
+  "eyes/l-eye-scale-incr": 0.35,
+  "eyes/r-eye-height2-incr": 0.35,
+  "eyes/r-eye-scale-incr": 0.35
+ },
+ "moustache_shape": {
+  "wide": 0.004,
+  "high": 0.0125
+ },
+ "grey": 0
+}

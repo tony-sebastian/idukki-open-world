@@ -147,9 +147,13 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 - **Tried and failed:** smoothing the sheet (its strings level, but cups, knot and band stay, or it tears from the holes);
   taking it off and closing the holes with `holes_fill` (closed, 0 edges open, but the faces are large and the breasts put back
   by a formula came out as spikes: the fullness was measured from the wrong point).
-- **Fix (in work):** sheet off, holes closed, and the closed part drawn onto the chest of a real body (the MakeHuman woman,
-  CC0, fitted to her shoulders and waist), then evened into her own skin at the edge. The body is whole and closed, a natural
-  shape, with no explicit detail (told to the owner: it is never seen, changes no cloth, and would change the store rating).
+  Also tried and failed the same evening: drawing the closed part, and then the sheet itself, onto the chest of the MakeHuman
+  woman (CC0) fitted to her. The closed part is a tangle of faces; the sheet has free edges that tear. Five attempts, no clean
+  surface: patching this mesh is the wrong way.
+- **Fix:** not found by patching. The women need a body that is one: either the MakeHuman woman (a whole real body, CC0, the
+  pipeline exists) or the library's head, arms and legs joined to the MakeHuman trunk. **The owner decides which** (asked
+  2026-12-30). Either way: whole and closed, a natural shape, no explicit detail (told to the owner: it is never seen, changes
+  no cloth, and would change the store rating).
 - **Guard:** "Know before you start", people: every library body is looked at alone and close before anything is put on it; a
   body is not called whole until its mesh has no open edge and no garment's shape in it.
 - **Where:** `Tools/blender/womens_wear.py` (`unstring`), `Tools/blender/skin_tone.py` (`unsuited`).
