@@ -65,7 +65,7 @@ class Laid:
         self.far = new
 
 
-def saree(man, image, name="Clothes", pleats=6, hand=0.115, across=24, two=False):
+def saree(man, image, name="Clothes", pleats=6, hand=0.115, across=30, two=False):
     """The saree as one cloth. Returns the object, bound to her skeleton, and the height it is tied at.
     `two`: the set-mundu of Kerala (mundum neriyathum) instead, which is two cloths: a mundu wrapped and pleated at the front like
     the saree's first round, and the neriyathu, a second cloth tucked in at the right of her waist and laid over her left shoulder.
@@ -109,19 +109,24 @@ def saree(man, image, name="Clothes", pleats=6, hand=0.115, across=24, two=False
     sx = float(man.at("LeftArm")[0]) * 0.70; top_of = lambda x, y: man.tree.ray_cast(Vector((x, y, man.neck + 0.09)), Vector((0, 0, -1)))[0]
     ridge = max((h for h in (top_of(sx, y) for y in np.arange(cy - 0.06, cy + 0.08, 0.01)) if h is not None), key=lambda h: h.z); gather = 0.11
     reach = math.degrees(math.atan2(ridge.y - cy, ridge.x)) + 90 + 360          # the shoulder's direction, in degrees round from her front
+    # As the reference pictures show it (looked at 2026-12-30, after the owner said the first one left her front open): the cloth
+    # covers her front. Its upper edge, where the border shows, runs straight from her right waist to her left shoulder; below
+    # that line the whole width hangs, over her chest and her waist down to her hip, so no skin shows in front on her left. Only
+    # at the shoulder is the width gathered: what hangs from there down her left side is that gathering opening out.
     begins, foot = (270, knee + 0.02) if not two else (305, tie - 0.30)          # the neriyathu is a narrower cloth, and starts tucked in at the right of her front
-    for t in np.linspace(0, 1, 15)[(1 if not two else 0):]:
-        deg = begins + (reach - 14 - begins) * t; rise = float(smooth(0.0, 1.0, t)); z1 = (tie + 0.012) + (ridge.z - 0.015 - tie) * rise; z0 = foot + (ridge.z - gather - foot) * rise ** 0.8
+    ends = 62 + 360; hangs_to = man.hips - 0.04
+    for t in np.linspace(0, 1, 19)[(1 if not two else 0):]:
+        deg = begins + (ends - begins) * t; rise = float(smooth(0.0, 1.0, t)); z1 = (tie + 0.012) + (ridge.z - 0.015 - tie) * rise; z0 = foot + (hangs_to - foot) * rise ** 1.3
         station(upper, left(deg - 10 * (1 - t)), left(deg + 6 * t), z0, z1, 0.006, 0.006, "chest", fold=0.004 * math.sin(t * 9))
     laid.add([p for r in rows[first:] for p in r]); first = len(rows)
     # 5. Over the shoulder and down her back: the pallu, folded narrow. Its upper edge is by her neck, its lower edge by her arm.
     def over(x, y, drop):          # a point on her from above (drop 0), or from behind at a height
         if drop is None: h = top_of(x, y); return np.array([x, y, (h.z if h is not None else ridge.z) + 0.010])
         h = man.tree.ray_cast(Vector((x, cy + 0.8, drop)), Vector((0, -1, 0)))[0]; return np.array([x, (h.y if h is not None else cy + 0.12) + 0.016, drop])
-    end = man.hips - 0.10; path = [(y, None) for y in np.arange(ridge.y - 0.05, ridge.y + 0.075, 0.022)]; back_z = over(sx, ridge.y + 0.075, None)[2]
+    end = knee + 0.06; path = [(y, None) for y in np.arange(ridge.y - 0.05, ridge.y + 0.075, 0.022)]; back_z = over(sx, ridge.y + 0.075, None)[2]
     path += [(None, z) for z in np.arange(back_z - 0.03, end, -0.035)]
     for n, (y, z) in enumerate(path):
-        open_ = gather + 0.09 * float(smooth(0, len(path), n)); pts = []          # on the shoulder it lies between her neck and the shoulder's point; down her back it opens a little
+        open_ = gather + 0.17 * float(smooth(0, len(path), n)); pts = []          # on the shoulder it lies between her neck and the shoulder's point; down her back it opens to a foot wide, and hangs to her knee
         for v in vs:
             x = sx + (0.5 - v) * open_ - 0.012 - 0.03 * float(smooth(0, len(path), n)); pleat_ = 0.006 * math.sin(v * math.pi * 7)          # folded: three pleats across what hangs
             p = over(x, y, None) if z is None else over(x, 0, z); p = p + (np.array([0, 0, pleat_]) if z is None else np.array([0, pleat_ + 0.004, 0])); pts.append(p)

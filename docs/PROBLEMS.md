@@ -29,6 +29,10 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 - Unity's clip `heightOffset` counts downward: a negative number lifts him (P-0008).
 - A licensed (Mixamo) file is never committed plainly; lock it (`Tools/dev/licensed.sh lock`) before the commit (P-0010).
 
+**Anything modelled after the real world**
+- **Reference pictures first, never a guess** (the owner's rule, 2026-12-30; project skill, "Model from pictures"). The first
+  saree was laid from a description and left her front open (P-0028).
+
 **People (the village's men and women)**
 - A person on the library's body keeps every garment as a part and switches off what he has not on. Look for parts with
   `GetComponentsInChildren<SkinnedMeshRenderer>(true)` (P-0021).
@@ -127,6 +131,16 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
   `look_front.png` and `look_back.png` beside each. **No test yet** counts skin seen through cloth. **Open:** a small patch at the
   back of the short sleeves' ends with the arm hanging.
 - **Where:** `Tools/blender/make_people.py` (`top`), `Tools/blender/make_man.py` (`person`).
+
+### P-0028 The saree left her front open (2026-12-30)
+- **Seen:** the owner: "that is not how it is worn; the front must be covered, from one side over the chest and over the shoulder".
+- **Cause:** it was laid from a written description of the drape. The description says "up across her chest to her left
+  shoulder"; from that a narrow band was made whose lower edge climbed with its upper edge. Pictures show at once that the
+  whole width hangs below the border line and covers chest and waist, and is gathered only at the shoulder.
+- **Fix:** reference pictures fetched and looked at (a drape diagram, front and side views); the cloth's lower edge now stays at
+  her hip until the shoulder; the pallu hangs to the knee; what the pictures show is written in `docs/briefs/womens-dress.md`.
+- **Guard:** the standing rule "Model from pictures, never from a guess" in the project skill, and "Know before you start".
+- **Where:** `Tools/blender/womens_wear.py` (the chest part of `saree`).
 
 ### P-0027 A comment put in the middle of a line switched off half a garment (2026-12-30)
 - **Seen:** the two women in churidars stood in a top and a swimsuit: no skirt to the kameez, the skin under it not taken away.

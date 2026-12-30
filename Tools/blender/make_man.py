@@ -660,6 +660,7 @@ def person(who):
         bm.to_mesh(legs.data); bm.free(); print("MAN churidar: side seams opened over %d faces, rings gathered above the ankle" % len(slit))
     if as_worn:
         import womens_wear; ground, border, pattern = p["cloth"]; woman = garments.Man(body, rig)
+        border = list(border or []) + [(1.0 - w0 - w, w, c) for w0, w, c in (border or [])]          # a saree has its border along both long edges: one is at the floor, the other is the line across her chest
         cloth = tailor.cloth("T_cloth", ground, border, pattern, seed=len(p["hair"]) * 7 + int(p["age"] * 100)); worn, tie = womens_wear.saree(woman, cloth, two=set_mundu, pleats=3 if set_mundu else 6); under = womens_wear.pavada(woman, tie)
         worn.data.materials.append(tailor.material("M_saree", cloth)); under.data.materials.append(tailor.material("M_pavada", tailor.cloth("T_pavada", tuple(0.8 * c for c in ground))))
         made += [under, worn]; floor = woman.floor

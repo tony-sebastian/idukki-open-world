@@ -33,3 +33,12 @@
 [submodule ".claude/skills/idukki-game/external/Shimingyi_awesome-animation-datasets"]
 	path = .claude/skills/idukki-game/external/Shimingyi_awesome-animation-datasets
 	url = https://github.com/Shimingyi/awesome-animation-datasets
+[submodule ".claude/skills/idukki-game/external/freshtechbro_claudedesignskills"]
+	path = .claude/skills/idukki-game/external/freshtechbro_claudedesignskills
+	url = https://github.com/freshtechbro/claudedesignskills.git
+[submodule ".claude/skills/idukki-game/external/MengTo_Skills"]
+	path = .claude/skills/idukki-game/external/MengTo_Skills
+	url = https://github.com/MengTo/Skills.git
+[submodule ".claude/skills/idukki-game/external/0x-wzw_fashion-design"]
+	path = .claude/skills/idukki-game/external/0x-wzw_fashion-design
+	url = https://github.com/0x-wzw/fashion-design.git

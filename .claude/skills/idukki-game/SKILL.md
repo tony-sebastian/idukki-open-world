@@ -47,7 +47,7 @@ things stand and what to do next.
    search it before hunting a cause yourself.
 
 ## External skills and tools (pulled fresh every working day)
-Nine public repositories live under `external/` as git submodules. Run `Tools/skills/update_skills.sh` first thing
+Twelve public repositories live under `external/` as git submodules. Run `Tools/skills/update_skills.sh` first thing
 each day; it prints which ones changed. Open the matching skill before working on its topic. They are reference
 material: where one disagrees with this file or `docs/standards/`, this project wins.
 | Folder under `external/` | From | Use it for |
@@ -60,6 +60,9 @@ material: where one disagrees with this file or `docs/standards/`, this project 
 | `Donchitos_Claude-Code-Game-Studios/` | Donchitos (MIT) | how a studio works: character sheets, balance of money, long-run tests, Steam's list. Only the parts named in `references/studio-voice-music.md`; never its hooks, settings or scripts |
 | `NVIDIA_Audio2Face-3D-SDK/`, `NVIDIA_Audio2Face-3D/` | NVIDIA (MIT) | faces that speak. Ours without a graphics card: `Tools/audio/face_from_voice.py` |
 | `ACE-Music_ACE-Step-1.5/` | ACE-Step (MIT) | music made on one's own machine; for modern music only, needs a graphics card |
+| `MengTo_Skills/agent-skills/3d/3d-cloth-material/SKILL.md` | Meng To (MIT) | **read before any cloth or garment work** (the owner, 2026-12-30). Written for Three.js; its rules are ours: folds that keep the cloth's length so weave and print never stretch, a thread-level weave on the surface, two dyes, shadow in the folds, hems with thickness. How each is applied here: `docs/briefs/womens-dress.md`, "Rules taken from the skills". Beside it: `3d-high-resolution-textures`, `3d-high-poly-models` |
+| `0x-wzw_fashion-design/SKILL.md` | 0x-wzw (MIT) | its section 3 and 4 only: a written spec for each garment (measurements, seams, grain of the cloth) before it is built. The rest is about running a clothing brand |
+| `freshtechbro_claudedesignskills/plugins/` | freshtechbro (MIT) | web 3D; here only `blender-web-pipeline` and `substance-3d-texturing` as background for cloth pictures |
 | `wrong-nebula_sculta/` | wrong-nebula (MIT) | small solid models from a few lines of text, checked for holes, with a picture, in a second: `Tools/dev/sculta.sh`. For kilometre stones, tanks, gates, benches, signs. Not for people, trees, cloth, ground or anything already built by `Tools/blender`. It does not make the game smaller |
 When Unity behaves in a way the manual does not explain, read Unity's own C# source before guessing:
 `git clone --depth 1 --branch 6000.7.1f1 https://github.com/Unity-Technologies/UnityCsReference /tmp/unity-source` (if that tag
@@ -457,6 +460,14 @@ Look at junctions after any change to roads: `Idukki > Build > Capture Junctions
 - Audio: `docs/standards/AUDIO.md`. Original Kerala-rooted score composed and rendered in code as adaptive
   stems; build on the owner's music workflow creatively, never copy references.
 - Dev tools: god mode (`F1`) and the dev HUD ship in builds for now; keep them independent of gameplay code.
+
+## Model from pictures, never from a guess (the owner, 2026-12-30, 18:09)
+"From now on whenever you model, always use Chrome dev tools or your image search, download images from the net and model only
+from those. When you guess, terrible issues arise." Before a garment, a body, a vehicle part or any thing of the real world is
+modelled or changed: find reference pictures (the stealth browser's `google_refs.py`, a diagram where there is one), look at
+them, write in the brief or the doc what they show, and only then build. The pictures are kept outside the repository
+(`/tmp/refs`), used to see how the thing is, never traced, projected or used as a texture. Show the owner the result beside what
+the references show. If they are not enough, ask him for his own.
 
 ## Talking to the owner
 **Never stop while the backlog has open work** (`CLAUDE.md` rule 10; the owner, 2026-12-30: "No waiting. You continue with the

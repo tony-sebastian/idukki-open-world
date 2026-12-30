@@ -50,3 +50,41 @@ surface moved outwards, which is how the stand-in tailoring of `make_people.py` 
 Sources read: azafashions.com (how to wear a saree step by step; Nivi style draping), lashkaraa.com (beginner's guide to draping a
 saree; churidar), kalkifashion.com (saree draping), en.wikipedia.org (Shalwar kameez), mirraw.com and entri.app (the churidar's
 cut and its gathers).
+
+## What the reference pictures show (looked at 2026-12-30, after the owner said the first saree left her front open)
+
+Kept outside the repository; a drape diagram and painted front and side views among them.
+
+- **The front is covered.** The upper edge of the cloth, where the border shows, runs straight from her right waist to her left
+  shoulder. Below that line the whole width of the cloth hangs: over her chest and her waist, down to her hip. In front no skin
+  shows on her left; the blouse shows on her right shoulder and upper right chest, and her waist is bare only at her right side
+  and at the back.
+- The width is gathered only at the shoulder, into a hand's width of folds. What hangs from the shoulder down her left side is
+  that gathering opening out.
+- **The pallu hangs down her back to about the knee**, a foot wide, the decorated end at the bottom.
+- About six pleats at the centre front, falling straight, their edges showing as upright lines.
+- A saree has its border along **both** long edges: one is at the floor, the other is the line across her chest.
+
+## Rules taken from the skills the owner sent (2026-12-30), and how each is applied
+
+From `3d-cloth-material` (Meng To, MIT; written for Three.js, applied here in Blender and Unity):
+
+| Rule | Here |
+|---|---|
+| Folds keep the cloth's own length, so weave and print never stretch | the saree's picture is laid in cloth metres along its length (done). **To do:** where the width is gathered (chest, shoulder, pallu) the gathering must be real folds across the cloth, not the picture squeezed |
+| Picture coordinates are the cloth's metres and are not refitted | done for the saree; the sewn tops still take theirs from the body (to redo with the blouse) |
+| A thread-level weave, each thread a little different (plain for cotton, satin for silk) | **to do:** a weave relief made in code, tiled by the thread in Unity's detail map |
+| Two dyes, tone thread by thread | **to do:** in the cloth pictures (silk sarees shot with a second colour; cotton uneven) |
+| Sheen small, silk with a lengthwise highlight, cotton matt | **to do:** smoothness per cloth in `MaterialLibrary.Character`; URP's Lit has no sheen term, so it is approximated |
+| Shadow in the folds is not optional | real folds first (cloth solver), then the game's own shadows; a baked fold shade if they are not enough |
+| Edges have thickness: every free edge turned under | **to do:** hem of the saree, pallu end, sleeve ends, kameez hem |
+| Stitches follow the cloth | **to do** with the blouse and the kameez (seams, neck) |
+
+From `fashion-design` (0x-wzw, MIT): before a garment is built, its spec is written here: measurements on her body, where its
+seams run, which way the grain of the cloth lies, what it is made of.
+
+From `claudedesignskills` (freshtechbro, MIT): nothing on garments; its Blender and texturing notes are background.
+
+**Order of work (said to the owner, 18:10):** the saree's path from the references; let it fall with the cloth solver; gathers as
+real folds; **skin seen through clothes found and fixed on everybody, the man's shirt and mundu too, with a check that stays in
+the tests** (the owner, 18:09); the cloth's material; hems and the blouse; then set-mundu, churidar and nightie the same way.
