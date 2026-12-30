@@ -30,6 +30,11 @@ hanging out or drawn in under a folded mundu), `MunduDown` (let down, as it lies
 What is drawn for what he has on is a rule, `Rules/Dress/Shown`; `People/Mundu` only switches the parts. He starts with the mundu let
 down and the shirt out.
 
+**How the folded mundu sits** (owner, 2026-12-30): behind, the lifted half comes up to the waist, level with the cloth it lies on; in
+front it is tucked a little lower; the hem's kara shows in front only, not as a line across his back (`plain` in `mundu_folded`). The
+mundu is tied at `garments.WAIST` over the hip joints (0.140 m: lower, the boxer's band showed over it from behind). Look at it from
+behind and from the side as well as from the front: film scenes `mundu_behind`, `mundu_beside`.
+
 **Where cloth lies on cloth or on skin, both follow the same bones** (`as_his_skin` in `make_man.py`). The shirt came with the weights of
 the body it was made on and the mundu has weights of its own; standing at ease, with his weight on one hip, the mundu and the boxer came
 through the shirt's tail there. From the waist down the shirt now takes the weights of his own skin under it, and so does the band of the

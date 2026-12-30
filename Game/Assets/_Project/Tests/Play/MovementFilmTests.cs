@@ -65,6 +65,11 @@ namespace Idukki.Tests.Play
             void NearRight(Camera c) { Vector3 at = body.transform.position; c.transform.position = at + new Vector3(-0.75f, 1.15f, 1.75f); c.transform.LookAt(at + new Vector3(0f, 1.02f, 0f)); }
             yield return Scene("clothes_near", Vector3.zero, 0f, NearLeft, Do((1.5f, none), (0.1f, shirt), (1.5f, none), (0.1f, mundu), (1.5f, none), (0.1f, shirt), (1.5f, none), (0.1f, mundu), (1.5f, none)));
             yield return Scene("clothes_near_right", Vector3.zero, 0f, NearRight, Do((1.5f, none), (0.1f, shirt), (1.5f, none), (0.1f, mundu), (1.5f, none), (0.1f, shirt), (1.5f, none), (0.1f, mundu), (1.5f, none)));
+            // The mundu folded up, from behind and from the side: the owner does not want the hem's kara as a line across his back.
+            void Behind(Camera c) { Vector3 at = body.transform.position; c.transform.position = at + new Vector3(0.5f, 1.2f, -2.3f); c.transform.LookAt(at + new Vector3(0f, 0.85f, 0f)); }
+            void BesideHim(Camera c) { Vector3 at = body.transform.position; c.transform.position = at + new Vector3(2.3f, 1.1f, -0.3f); c.transform.LookAt(at + new Vector3(0f, 0.85f, 0f)); }
+            yield return Scene("mundu_behind", Vector3.zero, 0f, Behind, Do((1.5f, none), (0.1f, shirt), (2f, none), (0.1f, fold), (2.5f, none), (0.1f, shirt), (2f, none), (0.1f, fold), (1f, none)));
+            yield return Scene("mundu_beside", Vector3.zero, 0f, BesideHim, Do((1.5f, none), (0.1f, fold), (2.5f, none), (0.1f, fold), (1f, none)));
             yield return Scene("clothes", Vector3.zero, 0f, Front, Do((2f, none), (0.1f, shirt), (2.5f, none), (0.1f, mundu), (2.5f, none), (0.1f, shirt), (2.5f, none), (0.1f, mundu), (2.5f, none)));
             // And the mundu folded up over a bare chest.
             yield return Scene("clothes_bare", Vector3.zero, 0f, Front, Do((1f, none), (0.1f, shirt), (2f, none), (0.1f, fold), (2.5f, none), (0.1f, fold), (2f, none), (0.1f, shirt), (1.5f, none)));

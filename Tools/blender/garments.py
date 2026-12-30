@@ -15,6 +15,11 @@ P = "mixamorig:"
 ARM = ("Arm", "ForeArm", "Hand", "Shoulder")
 
 
+# Where the mundu is tied, over the hip joints, in metres. It was 0.110: from behind, with the shirt off, the band of the boxer showed
+# over the cloth (film of 2026-12-30). A mundu is tied at the navel, over what is worn under it.
+WAIST = 0.140
+
+
 def smooth(a, b, x):
     t = np.clip((np.asarray(x, dtype=np.float64) - a) / (b - a), 0.0, 1.0); return t * t * (3 - 2 * t)
 
@@ -224,7 +229,7 @@ def at(closed, s, c, want):
 def mundu(man, image, folded=True, name="Mundu", step=0.0085, lap=0.10, gather=0.16):
     """The mundu, let down (to the ankle) or folded up (to the knee, the lifted half lying over it with the kara at its top)."""
     if folded: return mundu_folded(man, image, name)
-    top = man.hips + 0.110; low = man.knee + 0.020 if folded else man.floor + 0.065; rows = int(round((top - low) / 0.0105))
+    top = man.hips + WAIST; low = man.knee + 0.020 if folded else man.floor + 0.065; rows = int(round((top - low) / 0.0105))
     angles = np.linspace(-math.pi, math.pi, 240, endpoint=False); keep = ~man.arm; zs = np.linspace(top, low, rows + 1)
     raw = [man.outline(z, keep, angles, half=0.02) for z in zs]; hang, centres = [], []
     for k in range(len(raw)):          # a height with too few points of the body in it (the shin) takes the outline above
@@ -327,9 +332,11 @@ def face_out(me, cx, cy):
 
 def mundu_folded(man, image, name="Mundu", around=84):
     """Madakki kuthu. What hangs from the waist to the knee is the upper half of the cloth; the lower half is turned up over it, its
-    hem (with the kara) tucked at the waist in front and sagging to the seat behind. The cloth is drawn toward the tuck. It lies over
+    hem (with the kara) tucked in front, a little below the waist; behind, it comes up level with the top of the cloth it lies on
+    (owner, 2026-12-30: "behind it can come up to the hip, with the old mundu; only in front it sits a little lower"; it used to sag
+    to the seat behind, which is the wrong way round). The cloth is drawn toward the tuck. It lies over
     the shirt, which is tucked under it."""
-    top = man.hips + 0.110; low = man.knee + 0.020; rows = int(round((top - low) / 0.017)); angles = np.linspace(-math.pi, math.pi, 240, endpoint=False); zs = np.linspace(top, low, rows + 1)
+    top = man.hips + WAIST; low = man.knee + 0.020; rows = int(round((top - low) / 0.017)); angles = np.linspace(-math.pi, math.pi, 240, endpoint=False); zs = np.linspace(top, low, rows + 1)
     raw = [man.outline(z, ~man.arm, angles, half=0.02) for z in zs]; n = around + 1; start = -math.pi / 2 - 0.30          # the cloth's end, with its kara, comes down the front a little to his right
     P_ = np.zeros((rows + 1, n, 3)); front = np.zeros(n)
     for k, z in enumerate(zs):
@@ -346,17 +353,21 @@ def mundu_folded(man, image, name="Mundu", around=84):
     verts = [tuple(p) for p in P_.reshape(-1, 3)]; uvs = [(i / around, 0.95 - 0.50 * k / rows) for k in range(rows + 1) for i in range(n)]
     faces = [(k * n + i, k * n + i + 1, (k + 1) * n + i + 1, (k + 1) * n + i) for k in range(rows) for i in range(around)]
     R = 17; base = len(verts); girth = float(np.linalg.norm(np.diff(P_[0], axis=0), axis=1).sum())
+    # The kara of the hem shows in front, where the cloth is tucked. Round the sides and behind it is not wanted as a line across his
+    # back (owner, 2026-12-30: "no need to see it behind; the feel of the tuck in front and the kara going down there is enough"):
+    # there the hem's own strip of the picture is left out, as if turned in.
+    def plain(i): return 0.070 * float(smooth(0.75, 1.35, abs(front[i])))
     for j in range(R + 1):
         t = j / R
         for i in range(n):
-            hem = top - 0.012 - 0.105 * float(smooth(0.35, 2.3, abs(front[i]))); z = low + t * (hem - low); k = (top - z) / (top - low) * rows; k0 = int(np.clip(math.floor(k), 0, rows - 1)); f = k - k0; p = P_[k0, i] * (1 - f) + P_[k0 + 1, i] * f
+            hem = top - 0.006 - 0.045 * (1.0 - float(smooth(0.45, 1.6, abs(front[i])))); z = low + t * (hem - low); k = (top - z) / (top - low) * rows; k0 = int(np.clip(math.floor(k), 0, rows - 1)); f = k - k0; p = P_[k0, i] * (1 - f) + P_[k0 + 1, i] * f
             # drawn toward the tuck: ridges that fan out from it, strongest near it
             along_, down_ = front[i] / math.pi * girth * 0.5, top - z; reach = math.hypot(along_, down_); pulled = 0.0045 * math.sin(9.0 * math.atan2(down_, along_ + 1e-6)) * float(smooth(0.03, 0.10, reach)) * float(smooth(0.42, 0.14, reach))
-            verts.append(tuple(p + outward(k0, i) * (0.0015 + 0.0040 * float(smooth(0.0, 0.25, t)) + pulled * t))); uvs.append((i / around, 0.45 * (1 - t)))
+            verts.append(tuple(p + outward(k0, i) * (0.0015 + 0.0040 * float(smooth(0.0, 0.25, t)) + pulled * t))); uvs.append((i / around, max(0.45 * (1 - t), plain(i))))
     faces += [(base + j * n + i, base + (j + 1) * n + i, base + (j + 1) * n + i + 1, base + j * n + i + 1) for j in range(R) for i in range(around)]
     fb = len(verts); verts.extend([tuple(P_[rows, i] + outward(rows, i) * 0.0008 - np.array([0, 0, 0.004])) for i in range(n)]); uvs.extend([(i / around, 0.45) for i in range(n)])          # the round of the fold
     for i in range(around): faces.append((rows * n + i, fb + i, fb + i + 1, rows * n + i + 1)); faces.append((fb + i, base + i, base + i + 1, fb + i + 1))
-    eb = len(verts); verts.extend([tuple(np.array(verts[base + R * n + i]) - outward(0, i) * 0.0035 - np.array([0, 0, 0.004])) for i in range(n)]); uvs.extend([(i / around, 0.0) for i in range(n)])      # the hem has a thickness
+    eb = len(verts); verts.extend([tuple(np.array(verts[base + R * n + i]) - outward(0, i) * 0.0035 - np.array([0, 0, 0.004])) for i in range(n)]); uvs.extend([(i / around, plain(i)) for i in range(n)])      # the hem has a thickness
     for i in range(around): faces.append((base + R * n + i, eb + i, eb + i + 1, base + R * n + i + 1))
     ob = new_object(name, verts, faces, uvs); me = ob.data; face_out(me, float(centre[:, 0].mean()), float(centre[:, 1].mean()))
     mat = bpy.data.materials.new("Human_" + name); mat.use_nodes = True; nd = mat.node_tree.nodes; t_ = nd.new("ShaderNodeTexImage"); t_.image = image
@@ -603,7 +614,7 @@ def dress_shirt(ob, man, image, collar, open_neck, hem, tile, S, E):
             if leg in w: w["Hips"] = w.get("Hips", 0.0) + w.pop(leg)
     # Tucked: how the same shirt lies when the mundu is folded up over it. From a hand above the waist down it is drawn in to the
     # body, its tail flat against him under the mundu.
-    line = man.hips + 0.110; tucked = V.copy(); angles = np.linspace(-math.pi, math.pi, 240, endpoint=False); heights = np.arange(line + 0.24, hem - 0.03, -0.01)
+    line = man.hips + WAIST; tucked = V.copy(); angles = np.linspace(-math.pi, math.pi, 240, endpoint=False); heights = np.arange(line + 0.24, hem - 0.03, -0.01)
     rings = [man.outline(z, ~man.arm, angles, half=0.02) for z in heights]
     for i, q in enumerate(V):          # closer to him from the ribs down, a little full above the waist, flat against him at it; what is below the waist is gathered up under the mundu, where the thighs cannot push it out
         if q[2] > line + 0.22: continue

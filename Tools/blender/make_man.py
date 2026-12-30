@@ -362,7 +362,7 @@ def take(body, name, faces):
     part = next(o for o in bpy.context.scene.objects if o not in before); part.name = name; part.data.name = name
     return part
 
-def at_waist(rig): return rig.data.bones[P + "Hips"].head_local.z + 0.110
+def at_waist(rig): return rig.data.bones[P + "Hips"].head_local.z + 0.140          # garments.WAIST: where the mundu is tied
 
 
 def as_his_skin(cloth, fine, rig, share):
@@ -409,7 +409,7 @@ def dress(rig, body):
     print("MAN shirt's tail follows his own skin at %d of %d points" % (own, len(shirt.data.vertices)))
     for o in (fine, mundu, down):
         for m in [m for m in o.modifiers if m.type == "COLLISION"]: o.modifiers.remove(m)
-    at = lambda n: rig.data.bones[P + n].head_local; waist = at("Hips").z + 0.110; knee = at("LeftLeg").z; floor = min(v.co.z for v in body.data.vertices)
+    at = lambda n: rig.data.bones[P + n].head_local; waist = at_waist(rig); knee = at("LeftLeg").z; floor = min(v.co.z for v in body.data.vertices)
     # Let down, the mundu is under the shirt, whose tail hangs outside it. Folded up, its lifted half lies over the shirt: for that the
     # shirt is a second part, drawn in to his body from the waist down, where the mundu holds it.
     tucked = shirt.copy(); tucked.data = shirt.data.copy(); tucked.name = "ClothesTucked"; bpy.context.scene.collection.objects.link(tucked)

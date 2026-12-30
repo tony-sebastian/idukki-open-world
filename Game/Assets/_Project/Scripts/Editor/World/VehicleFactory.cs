@@ -127,7 +127,7 @@ namespace Idukki.Editor.World
             void Gauge(float across, float up, float radius, Dial.Reading reads) => AddDial(t, new Vector3(across, up - RideHeight, 0.289f), Vector3.back, radius, true, car.GetComponent<VehicleController>(), reads == Dial.Reading.Speed ? 120f : 1f, mats["Plate"], mats["Dark"], mats["RedLight"], reads);
             Gauge(0f, 1.111f, 0.042f, Dial.Reading.Speed); Gauge(-0.097f, 1.133f, 0.021f, Dial.Reading.Heat); Gauge(0.097f, 1.133f, 0.021f, Dial.Reading.Charge); Gauge(-0.0755f, 1.081f, 0.021f, Dial.Reading.Oil); Gauge(0.0755f, 1.081f, 0.021f, Dial.Reading.Fuel);
             Plate(t, "PlateFront", new Vector3(0f, 0.565f - RideHeight, 1.6695f), false, 0.56f, 1); Plate(t, "PlateBack", new Vector3(-0.330f, 0.8045f - RideHeight, -1.8065f), true, 0.27f, 1);
-            Vector3 eye = new Vector3(0.367f, 0.90f, -0.20f); AddMirror(t, new Vector3(0f, 1.561f - RideHeight, 0.180f), eye, 0.17f, 0.050f, mats["Dark"]);
+            Vector3 eye = new Vector3(0.367f, 0.90f, -0.06f);          /* 4 cm ahead of where he is sat, as in the auto: set for the old body it was 10 cm behind, inside the new man's collar */ AddMirror(t, new Vector3(0f, 1.561f - RideHeight, 0.180f), eye, 0.17f, 0.050f, mats["Dark"]);
             foreach (float side in new[] { 1f, -1f }) AddMirror(t, new Vector3(side * 0.882f, 1.337f - RideHeight, 0.236f), eye, 0.095f, 0.160f, mats["Dark"]);
             // Right-hand drive: seat, eyes and door on the right.
             car.AddComponent<VehicleInWater>();

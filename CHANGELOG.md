@@ -349,6 +349,13 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
   Unity Personal with the account's sign-in (secrets `UNITY_EMAIL`, `UNITY_PASSWORD`); no licence file is needed.
 
 ### Fixed
+- **The folded mundu, as the owner described it (2026-12-30).** Behind, the lifted half now comes up to the waist, level with the cloth
+  it lies on, and in front it sits a little lower where it is tucked (it was the other way round: tucked high in front and sagging to
+  the seat behind, lumpy from behind). The hem's kara is no longer a line across his back: it shows in front, with the kara going
+  down the front. The mundu is tied 3 cm higher, let down or folded: from behind, with the shirt off, the band of the boxer showed
+  over it. The film has the views from behind and from the side (`mundu_behind`, `mundu_beside`).
+- **From the driver's seat of the jeep one looked into his own shirt** (every build since the new man). The eye of that view was set
+  for the old body, 10 cm behind where he is sat; it is now 4 cm ahead of it, as in the auto, where the view was right.
 - **People on benches sit on them at any size.** Everybody was sat with his feet on the floor whatever his size, so the tall floated
   3 cm over the bench and the short sank up to 5 cm into it (the nearest sitter stood at the very edge of what the test allows and
   went over it). Each is now sat by the underside of his pelvis, by his own size (rule `Rules/People/Sitting`), and his feet go to
