@@ -57,7 +57,9 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 **GitHub build**
 - **After a push nobody waits** (the owner's rule, 2026-12-30): schedule one look at the pipeline about 30 minutes later and go on
   with the backlog.
-- A push stops an older build that is still running, never a running test round (P-0023). A secret added after a build started
+- A push stops an older build that is still running, never a running test round (P-0023). **So pushes closer together than one
+  build (about 35 minutes) leave nobody a game to download:** commit as often as the work is whole, push at the pipeline check,
+  and sooner only when the owner asks for a build. A secret added after a build started
   needs a new push or a new run (P-0015).
 - A Linux build here changes `Game/ProjectSettings`: restore it before the commit (P-0016).
 

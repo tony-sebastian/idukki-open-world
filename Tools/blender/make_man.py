@@ -632,14 +632,15 @@ def pose_becomes_rest(rig, body):
 def person(who):
     """One of the village's people on the library's body, in the clothes make_people.py tailors (saree, set-mundu, churidar, nightie,
     uniforms): written as the game reads the people of make_people.py, into <work>/people/<who>. The body stage and skin_tone.py
-    are run first, as for the man (the woman: IDUKKI_BODY=Professions/Sports_Female_01, a tone file with "fair": 1)."""
+    are run first, as for the man (the woman: IDUKKI_BODY=Professions/Sports_Female_01, a tone file with "fair": 1).
+    IDUKKI_SKIN names the folder of <work> her skin pictures are in ("skin" if not given): each may have her own tone and grey."""
     import glob, numpy as np; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import make_people as tailor
     bpy.ops.wm.open_mainfile(filepath=os.path.join(WORK, "body.blend")); rig = bpy.data.objects["Human_A"]; body = bpy.data.objects["Body"]; p = tailor.PEOPLE[who]
     import garments
     face_shapes(body); bpy.context.view_layer.objects.active = rig; garments.stand(rig, arms=44); pose_becomes_rest(rig, body)
     for slot in body.material_slots:
         kind = "Head" if "head" in slot.material.name.lower() else "Body"
-        slot.material = skin_material("M_" + kind, picture(os.path.join(WORK, "skin", kind.lower() + ".png"), kind), picture(os.path.join(WORK, "skin", kind.lower() + "_normal.png"), kind + "N", True))
+        slot.material = skin_material("M_" + kind, picture(os.path.join(WORK, os.environ.get("IDUKKI_SKIN", "skin"), kind.lower() + ".png"), kind), picture(os.path.join(WORK, os.environ.get("IDUKKI_SKIN", "skin"), kind.lower() + "_normal.png"), kind + "N", True))
     assert not p.get("suit"), who + " wears a MakeHuman suit (shirt, uniform), which this body cannot take: only what the tailoring makes itself"
     b = tailor.Body(body, rig); made, hidden = tailor.dress(b, p)
     # Sewn cloth is her own surface moved out and smoothed. On this body, which has shoulder blades and a spine, the smoothing takes

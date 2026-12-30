@@ -18,6 +18,7 @@ SRC, REGIONS, OUT = sys.argv[1], json.load(open(sys.argv[2])), sys.argv[3]
 TONE = {"skin": [150, 103, 74],          # the body's average colour afterwards, sRGB: a medium Kerala brown
         "palm": 0.42,                    # how far palms and soles go towards the tone (1 would be as dark as the rest)
         "hair": 0.30, "iris": [58, 36, 22], "boxer": [34, 42, 74],
+        "grey": 0.0,                     # how grey the hair has gone, 0 to 1 (fair hair only so far: the woman)
         "fair": 0}                       # 1 where the library's hair is fair (the woman): found by colour and made black
 SHIRT = sys.argv[sys.argv.index("--shirt") + 1] if "--shirt" in sys.argv else None
 if len(sys.argv) > 4 and sys.argv[4] != "--shirt": TONE.update(json.load(open(sys.argv[4])))
@@ -98,6 +99,8 @@ if TONE.get("fair"):
     yellow = (head[..., 1] - head[..., 2]) / np.maximum(head[..., 0], 1e-3); fair = np.clip((yellow - 0.20) / 0.10, 0, 1) * ~eye
     fair = np.clip(gaussian_filter(fair, 2.0) * 1.3, 0, 1)[..., None]; mean = float((grey[..., 0] * fair[..., 0]).sum() / max(fair.sum(), 1.0))
     strands = np.clip(grey / max(mean, 1e-3), 0.40, 1.7) * 0.020 * np.array([1.0, 0.93, 0.88], np.float32)
+    # Hair gone grey with age: the same strands, on silver, by the share asked for.
+    strands = strands * (1 - TONE["grey"]) + np.clip(grey / max(mean, 1e-3), 0.55, 1.5) * 0.36 * np.array([1.0, 0.99, 0.97], np.float32) * TONE["grey"]
     out = out * (1 - fair) + strands * fair
     print("SKIN fair hair made black over %.0f%% of the head's picture" % (100 * float(fair.mean())))
 # Irises: in the eye's own patch, what is neither the white nor the red flesh round it.
