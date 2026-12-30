@@ -90,7 +90,9 @@ decisions all components make between them. At the start: 41 components, 3,186 d
 40 components, 3,079 decisions; seven rule folders (`Water`, `Dress`, `Body`, `Vehicles`, `Work`, `OnFoot`, `World`) and 94 new
 code tests that need no engine (266 where there were 172). The next morning's first new behaviour went in the same way, rule first:
 `Rules/Vehicles/LowRangeLever` (a driver held by a ledge takes low range) with five code tests, and one line of glue in
-`VehicleController`, whose count of decisions did not move.
+`VehicleController`, whose count of decisions did not move. Then his home (`Rules/Home`: what a bed, a door for sale and a counter
+offer, what the key does there, what is said, the notice that goes away, the dark of sleep, his vehicle in the yard; six code tests):
+`HomeLife` went from 51 decisions to 35. That makes 40 components, 3,063 decisions, eight rule folders and 277 code tests.
 
 ## What this does and does not buy (said to the owner, and accepted)
 

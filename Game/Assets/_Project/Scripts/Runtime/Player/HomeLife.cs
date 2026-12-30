@@ -2,6 +2,7 @@ using System.Collections;
 using System.Linq;
 using Idukki.Controls;
 using Idukki.Core;
+using Idukki.Rules.Home;
 using Idukki.Vehicles;
 using Idukki.World;
 using UnityEngine;
@@ -11,18 +12,18 @@ namespace Idukki.Player
     /// <summary>
     /// The player and his houses. The game begins in the house he last slept in: the door opens and he walks out onto the veranda. At his bed he
     /// can sleep, which heals him and saves the game; at the door of a house that is for sale he can buy it; at the counter of a shop he can have what it sells.
+    /// What is offered where, what the key does and what is said are rules (<c>Rules/Home</c>); this component finds the houses and does it.
     /// </summary>
     [RequireComponent(typeof(PlayerSession), typeof(PlayerWalker))]
     public sealed class HomeLife : MonoBehaviour
     {
-        const float AtBed = 1.7f, AtDoor = 3f, NoticeFor = 4f;
-
-        PlayerSession _player; PlayerWalker _walker; PlayerHealth _health; GameControls _controls; float _noticeUntil; VehicleController _own;
+        PlayerSession _player; PlayerWalker _walker; PlayerHealth _health; GameControls _controls; VehicleController _own;
+        readonly Rules.Home.Notice _told = new Rules.Home.Notice(); readonly System.Collections.Generic.List<HouseNear> _near = new System.Collections.Generic.List<HouseNear>();
 
         /// <summary>What can be done here, for the HUD ("Sleep and save"); empty if nothing.</summary>
         public string Offer { get; private set; } = "";
         /// <summary>What has just happened ("Saved"); empty after a few seconds.</summary>
-        public string Notice { get; private set; } = "";
+        public string Notice => _told.Words;
         /// <summary>1 while the screen is dark, asleep.</summary>
         public float Dark { get; private set; }
 
@@ -45,7 +46,7 @@ namespace Idukki.Player
         /// <summary>The screen goes dark, something is done, and it is light again.</summary>
         public IEnumerator Blackout(System.Action meanwhile, string words)
         {
-            for (Dark = 0.01f; Dark < 1f; Dark = Mathf.Min(1f, Dark + Time.deltaTime * 1.4f)) yield return null; meanwhile(); yield return null; while (WorldStreamer.Instance && !WorldStreamer.Instance.Ready) yield return null; yield return new WaitForSeconds(0.9f); Say(words); for (; Dark > 0f; Dark = Mathf.Max(0f, Dark - Time.deltaTime * 1.1f)) yield return null;
+            for (Dark = Darkness.Begins; Dark < 1f; Dark = Darkness.Darker(Dark, Time.deltaTime)) yield return null; meanwhile(); yield return null; while (WorldStreamer.Instance && !WorldStreamer.Instance.Ready) yield return null; yield return new WaitForSeconds(0.9f); Say(words); for (; Dark > 0f; Dark = Darkness.Lighter(Dark, Time.deltaTime)) yield return null;
         }
 
         /// <summary>The house he last slept in, or his first.</summary>
@@ -59,40 +60,39 @@ namespace Idukki.Player
 
         void Update()
         {
-            if (Notice.Length > 0 && Time.time > _noticeUntil) Notice = "";
-            House house = null; bool bed = false; Offer = "";
-            if (_player.Current == PlayerSession.Mode.OnFoot && Dark <= 0f)
-                foreach (House h in House.All)
-                {
-                    if (h.Owned && (h.Bed.position - transform.position).sqrMagnitude < AtBed * AtBed) { house = h; bed = true; Offer = "Sleep and save"; }
-                    else if (!h.Owned && (h.Outside.position - transform.position).sqrMagnitude < AtDoor * AtDoor) { house = h; Offer = $"Buy {h.Name} for {SaveGame.Rupees(h.Price)}"; }
-                }
-            At = _player.Current == PlayerSession.Mode.OnFoot && Dark <= 0f && !house ? Shop.At(transform.position) : null; if (At) Offer = At.Price > 0 ? $"{At.Sells}, {SaveGame.Rupees(At.Price)}" : At.Sells;
-            if (At && At.Price == 0) { if (!GameState.MenuOpen && _controls.Talk.WasPressedThisFrame() && UI.DressShop.Instance) UI.DressShop.Instance.Show(At); return; }
-            if (At && !GameState.MenuOpen && _controls.Talk.WasPressedThisFrame()) { if (At.Buy(_health)) { var (said, means) = At.Thanks; GetComponent<People.Talk>().Say(said, means); Say($"You have {SaveGame.Rupees(SaveGame.Current.Money)} left"); } else Say($"You have {SaveGame.Rupees(SaveGame.Current.Money)}, not enough"); return; }
-            if (!house || GameState.MenuOpen || !_controls.Talk.WasPressedThisFrame()) return;
-            if (bed) StartCoroutine(Sleep(house));
-            else if (house.Buy()) Say($"{house.Name} is yours");
-            else Say($"You have {SaveGame.Rupees(SaveGame.Current.Money)}, not enough");
+            _told.Step(Time.deltaTime);
+            bool free = _player.Current == PlayerSession.Mode.OnFoot && Dark <= 0f; Vector3 me = transform.position; _near.Clear();
+            if (free) foreach (House h in House.All) _near.Add(new HouseNear(h.Owned, Vector3.Distance(h.Bed.position, me), Vector3.Distance(h.Outside.position, me)));
+            HouseHere here = Doorstep.Among(_near); House house = here.Index < 0 ? null : House.All[here.Index];
+            At = free && !house ? Shop.At(me) : null;
+            Offer = At ? HomeWords.AtCounter(At.Sells, SaveGame.Rupees(At.Price), At.Price == 0) : HomeWords.Offer(here.Offer, house ? house.Name : "", house ? SaveGame.Rupees(house.Price) : "");
+            switch (Doorstep.Deed(here.Offer, At, At && At.Price == 0, GameState.MenuOpen, _controls.Talk.WasPressedThisFrame()))
+            {
+                case HomeDeed.OpenShop: if (UI.DressShop.Instance) UI.DressShop.Instance.Show(At); break;
+                case HomeDeed.BuyAtCounter: { bool bought = At.Buy(_health); if (bought) { var (said, means) = At.Thanks; GetComponent<People.Talk>().Say(said, means); } Say(HomeWords.AfterTheCounter(bought, SaveGame.Rupees(SaveGame.Current.Money))); break; }
+                case HomeDeed.Sleep: StartCoroutine(Sleep(house)); break;
+                case HomeDeed.BuyHouse: { bool bought = house.Buy(); Say(HomeWords.AfterTheDoor(bought, house.Name, SaveGame.Rupees(SaveGame.Current.Money))); break; }
+            }
         }
 
         /// <summary>Has his own vehicle standing in the yard of the house he is at, repaired, unless it is there already and whole.</summary>
         public void BringVehicleHome()
         {
-            House home = Home(); if (!_own || !home) return; bool hurt = _own.TryGetComponent(out VehicleDamage damage) && damage.Health < VehicleDamage.Full; bool there = _own.gameObject.activeSelf && (_own.transform.position - home.Parking.position).sqrMagnitude < 30f * 30f && _own.transform.up.y > 0.8f; if (there && !hurt) return;
+            House home = Home(); if (!_own || !home) return; bool hurt = _own.TryGetComponent(out VehicleDamage damage) && damage.Health < VehicleDamage.Full;
+            bool there = Yard.StandsThere(_own.gameObject.activeSelf, Vector3.Distance(_own.transform.position, home.Parking.position), _own.transform.up.y); if (!Yard.MustBeBrought(there, hurt)) return;
             _own.gameObject.SetActive(true); if (damage) damage.Repair(); _own.Refuel(); _own.Teleport(home.Parking.position, home.Parking.rotation);
         }
 
         IEnumerator Sleep(House house)
         {
-            for (Dark = 0.01f; Dark < 1f; Dark = Mathf.Min(1f, Dark + Time.deltaTime * 1.4f)) yield return null;
-            Say(SleepNow(house) ? "Saved" : "The game could not be saved: is the disk full?"); yield return new WaitForSeconds(0.8f);
-            for (; Dark > 0f; Dark = Mathf.Max(0f, Dark - Time.deltaTime * 1.1f)) yield return null;
+            for (Dark = Darkness.Begins; Dark < 1f; Dark = Darkness.Darker(Dark, Time.deltaTime)) yield return null;
+            Say(HomeWords.AfterSleep(SleepNow(house))); yield return new WaitForSeconds(0.8f);
+            for (; Dark > 0f; Dark = Darkness.Lighter(Dark, Time.deltaTime)) yield return null;
         }
 
         /// <summary>Heals, remembers the house and writes the save. False if it could not be written.</summary>
         public bool SleepNow(House house) { _health.Restore(); SaveGame.Current.Health = _health.Current; SaveGame.Current.Home = house.Name; BringVehicleHome(); if (Daylight.Instance) { Daylight.Instance.ToMorning(); SaveGame.Current.Hour = Daylight.Instance.Hour; } return SaveGame.Write(); }
 
-        void Say(string notice) { Notice = notice; _noticeUntil = Time.time + NoticeFor; }
+        void Say(string notice) => _told.Say(notice);
     }
 }

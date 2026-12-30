@@ -17,6 +17,9 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
   things each decides, and may only shrink).
   The rule is written into `CLAUDE.md`, `AGENTS.md`, `docs/standards/CODING.md`, `CONTRIBUTING.md`, `docs/ARCHITECTURE.md` and the
   project skill.
+- Rules moved, the morning after: his home (`Rules/Home`: what a bed, a door for sale and a shop's counter offer, what the key does
+  there, what is said, the notice that goes away by itself, the dark of sleep, his vehicle in the yard), with six code tests;
+  `HomeLife` only finds the houses and does it (51 decisions down to 35). Nothing changes in the game.
 - Rules moved next: what a man has on (`Rules/Dress`: `Wearing`, `Shown`; the `Mundu` component only draws it) and a person's
   health (`Rules/Body`: `Health`, `HealthSpec`; `PlayerHealth` gives it time and figures), with 16 more code tests. Then the
   vehicles' figures (`Rules/Vehicles`: `VehicleSpec`, `TorquePoint`, unpacked to one statement a line, same numbers) and what work
