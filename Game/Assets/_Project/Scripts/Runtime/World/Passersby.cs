@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Idukki.People;
 using Idukki.Player;
+using Idukki.Rules.People;
 using UnityEngine;
 
 namespace Idukki.World
@@ -11,7 +12,7 @@ namespace Idukki.World
     /// </summary>
     public sealed class Passersby : MonoBehaviour
     {
-        const float Nearest = 55f, Furthest = 130f, LeftBehind = 165f, Every = 0.45f, VillageWithin = 230f;
+        const float Furthest = RoadWalkers.Furthest, Every = RoadWalkers.LooksEvery, VillageWithin = RoadWalkers.VillageWithin;          // how many, who stays, who is taken away: Rules/People/RoadWalkers
 
         sealed class Walk { public Person Who; public int From, At; public float Side; public Vector3 Way; public float Slow; public Vector3 Was; }
 
@@ -39,14 +40,13 @@ namespace Idukki.World
             for (int i = _out.Count - 1; i >= 0; i--)
             {
                 Walk w = _out[i]; if (!w.Who || w.Who.Dead) { _out.RemoveAt(i); continue; } if (w.Who.Afraid || w.Who.Fights || w.Who.Down) continue;
-                Vector3 to = Spot(w) - w.Who.transform.position; to.y = 0f; if (to.magnitude < 1.4f && !Onward(w)) { w.At = w.From; w.Way = -w.Way; }          // the end of the road: back again
+                Vector3 to = Spot(w) - w.Who.transform.position; to.y = 0f; if (RoadWalkers.Arrived(to.magnitude) && !Onward(w)) { w.At = w.From; w.Way = -w.Way; }          // the end of the road: back again
             }
             if ((_wait -= Time.deltaTime) > 0f) return; _wait = Every; bool village = false; foreach (Shop s in Shop.All) if ((s.transform.position - me).sqrMagnitude < VillageWithin * VillageWithin) { village = true; break; }
-            int wanted = village ? _inVillage : _outside; var levels = Rendering.QualityLevels.Instance; if (levels && levels.Current == Rendering.QualityLevels.Level.ExtraLow) wanted = Mathf.Max(1, wanted / 3); else if (levels && levels.Current == Rendering.QualityLevels.Level.Low) wanted = Mathf.Max(2, wanted / 2);
-            if (Daylight.Instance) wanted = Mathf.RoundToInt(wanted * Mathf.Lerp(Mathf.Lerp(1f, 0.6f, Daylight.Dark), 0.1f, Daylight.Instance.Late));          // home in the evening, hardly anybody at night
+            var levels = Rendering.QualityLevels.Instance; int wanted = RoadWalkers.Wanted(village ? _inVillage : _outside, levels ? (int)levels.Current : 4, Daylight.Dark, Daylight.Instance ? Daylight.Instance.Late : 0f);          // home in the evening, hardly anybody at night
             for (int i = _out.Count - 1; i >= 0; i--)
             {
-                Walk w = _out[i]; Vector3 at = w.Who.transform.position; float away = Vector3.Distance(at, me); w.Slow = (at - w.Was).sqrMagnitude < 0.04f ? w.Slow + Every : 0f; w.Was = at; if (away < LeftBehind && !(w.Slow > 14f && away > 25f && !Traffic.Seen(at)) && !(_out.Count > wanted && away > 60f && !Traffic.Seen(at))) continue;
+                Walk w = _out[i]; Vector3 at = w.Who.transform.position; float away = Vector3.Distance(at, me); w.Slow = RoadWalkers.Stood(w.Slow, Vector3.Distance(at, w.Was)); w.Was = at; if (!RoadWalkers.TakenAway(away, w.Slow, Traffic.Seen(at), _out.Count > wanted)) continue;
                 Destroy(w.Who.gameObject); _out.RemoveAt(i);
             }
             if (_out.Count < wanted) SetOff(me);
@@ -65,9 +65,9 @@ namespace Idukki.World
             RoadGraph road = RoadGraph.Instance; road.Around(me, Furthest, _near); if (_near.Count == 0) return;
             for (int go = 0; go < 24; go++)
             {
-                int at = _near[_dice.Next(_near.Count)]; Vector3 p = road.Point(at); float away = Vector3.Distance(p, me); if (away < Nearest || WorldStreamer.Instance && !WorldStreamer.Instance.IsLoaded(p) || Traffic.Seen(p)) continue;
+                int at = _near[_dice.Next(_near.Count)]; Vector3 p = road.Point(at); float away = Vector3.Distance(p, me); if (!RoadWalkers.FarEnoughToAppear(away) || WorldStreamer.Instance && !WorldStreamer.Instance.IsLoaded(p) || Traffic.Seen(p)) continue;
                 road.Next(at, _next); if (_next.Count == 0) continue; int on = _next[_dice.Next(Mathf.Min(2, _next.Count))]; Vector3 way = road.Point(on) - p; if (new Vector2(way.x, way.z).sqrMagnitude < 0.2f) continue;
-                bool pair = _dice.Next(5) < 2; float side = _dice.Next(4) == 0 ? -1f : 1f;          // most walk on the right, towards what comes
+                bool pair = RoadWalkers.Pair(_dice.Next(5)); float side = RoadWalkers.Side(_dice.Next(4));          // most walk on the right, towards what comes
                 for (int k = 0; k < (pair ? 2 : 1); k++)
                 {
                     var w = new Walk { From = at, At = on, Way = way, Side = side }; Vector3 feet = Spot(w) - way.normalized * (0.2f + 0.9f * k); if (!Physics.Raycast(feet + Vector3.up * 3f, Vector3.down, out RaycastHit hit, 6f, ~0, QueryTriggerInteraction.Ignore) || hit.normal.y < 0.7f || hit.collider.attachedRigidbody || Physics.CheckSphere(hit.point + Vector3.up * 1f, 0.3f, ~0, QueryTriggerInteraction.Ignore)) return;

@@ -38,7 +38,7 @@ Vehicles/VehicleDamage.cs 93
 World/Daylight.cs 28
 World/Law.cs 111
 World/NightLights.cs 44
-World/Passersby.cs 57
+World/Passersby.cs 46
 World/RoadGraph.cs 26
 World/StoneField.cs 45
 World/Traffic.cs 48

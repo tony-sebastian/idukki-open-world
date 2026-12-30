@@ -17,6 +17,9 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
   things each decides, and may only shrink).
   The rule is written into `CLAUDE.md`, `AGENTS.md`, `docs/standards/CODING.md`, `CONTRIBUTING.md`, `docs/ARCHITECTURE.md` and the
   project skill.
+- Rules moved, the same morning: the people who walk the roads (`Rules/People/RoadWalkers`: how many by place, graphics level, dusk and
+  night; who is taken away and when; where they may appear; pairs and the side they keep), five code tests; `Passersby` finds the road
+  and makes them (57 decisions down to 46).
 - Rules moved, the same morning: the lamps of the evening that give real light (`Rules/World/EveningLamps`: how many burn on each
   graphics level, which count as nearest, how bright each is), four code tests; `NightLights` keeps the lights themselves (47
   decisions down to 44).
