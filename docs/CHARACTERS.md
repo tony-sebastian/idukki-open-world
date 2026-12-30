@@ -298,6 +298,15 @@ for w in Woman_Saree Woman_SetMundu Woman_Stout Woman_Young Woman_Nightie Woman_
 done          # then copy each folder's .fbx, T_*.png and materials.json over Art/Characters/People/$w (remove pictures no longer named)
 ```
 
+**The saree is one cloth** (owner's brief, `docs/briefs/womens-dress.md`; `Tools/blender/womens_wear.py`): 5.3 m long, laid round
+her station by station as it is worn: the plain end tucked in at the right of the waist and once round her, six pleats a hand wide
+folded at the navel and fanning to the floor, on round her back to her right side, up across her chest to the left shoulder with
+its width gathered, and the pallu folded narrow down her back. Its picture runs along it, so the border follows its lower edge
+all the way. Under it: the blouse (still `make_people.py`'s sewn top) and a pavada. Each layer is laid clear of what was laid
+before it (`Laid`) and of her skin; her skin under the pavada is taken away. Worn by `Woman_Saree` and `Woman_Stout`. **Not yet:**
+it is laid, not let fall by the cloth solver, so it has few small folds; the pleats do not open as she walks; the set-mundu, the
+churidar and the nightie are still the stand-ins.
+
 In the stage `person` her arms are lowered to where MakeHuman's hang and that pose is made her rest (the tailoring cuts sleeves
 for such arms), cloth is let out over skin and over the garment under it, and skin under cloth is taken away. `PeopleFactory`
 gives each her height (`LibraryWomen`). Each has skin pictures of her own (`skin_tone.py` with a tone file giving `skin` and `grey`,

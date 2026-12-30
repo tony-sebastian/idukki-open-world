@@ -642,13 +642,22 @@ def person(who):
         kind = "Head" if "head" in slot.material.name.lower() else "Body"
         slot.material = skin_material("M_" + kind, picture(os.path.join(WORK, os.environ.get("IDUKKI_SKIN", "skin"), kind.lower() + ".png"), kind), picture(os.path.join(WORK, os.environ.get("IDUKKI_SKIN", "skin"), kind.lower() + "_normal.png"), kind + "N", True))
     assert not p.get("suit"), who + " wears a MakeHuman suit (shirt, uniform), which this body cannot take: only what the tailoring makes itself"
-    b = tailor.Body(body, rig); made, hidden = tailor.dress(b, p)
+    # A saree is laid on her as it is worn, one cloth over blouse and pavada (womens_wear.py; docs/briefs/womens-dress.md). The
+    # other clothes are still make_people.py's stand-ins until they are made as cloth too.
+    as_worn = p["wear"] == ["saree"] and p["cloth"][0] != tailor.CREAM          # (the cream one is the set-mundu: two cloths, to be made)
+    b = tailor.Body(body, rig); made, hidden = tailor.dress(b, dict(p, wear=["blouse"]) if as_worn else p)
+    if as_worn:
+        import womens_wear; ground, border, pattern = p["cloth"]; woman = garments.Man(body, rig)
+        cloth = tailor.cloth("T_cloth", ground, border, pattern, seed=len(p["hair"]) * 7 + int(p["age"] * 100)); worn, tie = womens_wear.saree(woman, cloth); under = womens_wear.pavada(woman, tie)
+        worn.data.materials.append(tailor.material("M_saree", cloth)); under.data.materials.append(tailor.material("M_pavada", tailor.cloth("T_pavada", tuple(0.8 * c for c in ground))))
+        made += [under, worn]; floor = woman.floor
+        hidden.append(lambda c, m: m.startswith(("LeftUpLeg", "RightUpLeg", "LeftLeg", "RightLeg", "Hips", "Spine")) and floor + 0.10 < c.z < tie - 0.015)          # what the pavada covers
     # Sewn cloth is her own surface moved out and smoothed. On this body, which has shoulder blades and a spine, the smoothing takes
     # it in under the skin in places: every garment is let out until it clears her by four millimetres.
-    eased = sum(outside(o, body, 0.004) for o in made for _ in range(2))
+    eased = sum(outside(o, body, 0.004) for o in made if not o.get("laid") for _ in range(2))
     # And what is worn over something else clears that too: a pallu lies over a blouse, and the blouse came through it at the breast.
     for i in range(1, len(made)):
-        for under in made[:i]: eased += outside(made[i], under, 0.005)
+        for below in made[:i]: eased += outside(made[i], below, 0.005) if not (made[i].get("laid") or below.get("laid")) else 0          # (a pavada is laid inside the saree and stays there)
     if p.get("feet", 1): made += tailor.slippers(b, (0.14, 0.30, 0.62) if p["gender"] > 0.5 else (0.55, 0.12, 0.20), (0.94, 0.94, 0.90))
     for rule in hidden: b.__init__(body, rig); tailor.hide(b, rule)          # skin under cloth is taken away: nobody but the player changes clothes
     for g in [g for g in body.vertex_groups if g.name not in rig.data.bones]: body.vertex_groups.remove(g)

@@ -248,6 +248,8 @@ def dress(b, p):
             if not shirt: made.append(wrap(b, "Clothes", image, b.waist + 0.032, b.waist - 0.055, off=0.018, folds=(5, 0.004), rows=5, seed=5))                      # rolled over at the waist
         if what == "towel":           # the thorthu over the left shoulder
             t = cloth("T_towel", (0.94, 0.92, 0.86), [(0.0, 0.03, (0.70, 0.16, 0.14)), (0.045, 0.006, (0.70, 0.16, 0.14)), (0.97, 0.03, (0.70, 0.16, 0.14))]); made.append(drape(b, "Clothes", t, shoulder.x * 0.42, shoulder.x * 0.84, b.at("Spine1").z - 0.02, b.at("Spine1").z - 0.10, off=0.012))
+        if what == "blouse":          # the blouse alone: her saree is then laid on her as one cloth (womens_wear.py)
+            blouse = cloth("T_blouse", p["blouse"], [(0.0, 0.02, GOLD)]); made.append(top("Clothes", blouse, b.at("Spine1").z + 0.035, 0.62, 0.055, 0.006))
         if what == "saree":
             blouse = cloth("T_blouse", p["blouse"], [(0.0, 0.02, GOLD)]); made.append(top("Clothes", blouse, b.at("Spine1").z + 0.035, 0.62, 0.055, 0.006)); made.append(wrap(b, "Clothes", image, b.waist + 0.0, 0.035, off=0.013, fall=0.05, folds=(8, 0.010), pleat=0.030, seed=8, flare=0.02, legs=0.92)); w = b.waist; hidden.append(lambda c, m: not arm(m) and 0.15 < c.z < w - 0.05)
             # From the right hip across the chest to the left shoulder, then down the back.

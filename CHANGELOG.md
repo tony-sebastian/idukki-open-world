@@ -16,6 +16,11 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 - **A push no longer cancels the test round before it** (the build workflow): the newest push still stops an older build, but a
   test round that is running is finished, so every day has full rounds. Play tests are from now on written in the workspace and
   run by GitHub only (the owner, 2026-12-30); the code tests and a picture of the change are still made before a push.
+- **The saree is one single cloth, worn as a saree is worn** (the owner, 2026-12-30: "Sari is a single cloth, long cloth ...
+  there will be blouse, there will be pavada"; brief in `docs/briefs/womens-dress.md`). 5.3 m of cloth laid round her over
+  blouse and pavada: tucked in at the right of the waist and once round, six pleats at the navel, round the back, up across the
+  chest to the left shoulder, the pallu down her back; the border runs along its lower edge the whole way
+  (`Tools/blender/womens_wear.py`). On the two women in sarees. Set-mundu, churidar and nightie are still to be made this way.
 - **Six women of the village stand on the library's body** (N9, second part): the women in saree, set-mundu, churidar and nightie
   were MakeHuman bodies; they are now the library's woman, repainted to a Kerala brown with black hair, with her hands, in the same
   kinds of clothes (tailored by `make_people.py`, whose tailoring can now be used on any body with our skeleton: `make_man.py`,

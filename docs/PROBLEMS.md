@@ -37,6 +37,8 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 - The quick look at the men is `CharacterPreview.Men`, at the women `CharacterPreview.Women` (40 s each, `Builds/Previews/people_*.png`).
 - Cloth sewn from a body's own surface sinks under whatever stands out of that body. Let it out over the skin and over the garment
   under it, and take the skin under it away generously (P-0024).
+- A garment that lies under another (a pavada under a saree) is laid inside it and marked `laid`, so that the letting-out leaves
+  it alone (P-0026). Look for a shoulder from just above it, never from over the head (same entry).
 - A library body is one mesh: what looks like a garment on it is painted surface. Count the pieces before cutting (P-0025).
 - A person who needs a MakeHuman suit (the police: shirt, trousers) cannot be made on the library's body yet: the stage refuses.
 
@@ -122,6 +124,19 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
   `look_front.png` and `look_back.png` beside each. **No test yet** counts skin seen through cloth. **Open:** a small patch at the
   back of the short sleeves' ends with the arm hanging.
 - **Where:** `Tools/blender/make_people.py` (`top`), `Tools/blender/make_man.py` (`person`).
+
+### P-0026 The pallu went up over her head; the pavada showed through the saree (2026-12-30)
+- **Seen:** the end of the saree stood up beside her head; dark patches of the underskirt on the saree at her hips and at the hem.
+- **Cause:** (1) her shoulder's top was looked for by a ray from above her head, and the first thing it met was her hair. (2) The
+  pavada was laid a few millimetres inside the saree and then "let out" to clear her skin with every other garment; a coarse
+  skirt let out to the skin at the hips comes through a fine cloth lying on the same line. At the hem its lowest ring, which
+  follows the legs a little differently, came out in front.
+- **Fix:** (1) the ray starts just over her shoulders. (2) The pavada is laid a centimetre and more inside the line the saree
+  hangs on, ends above the ankle, and is marked `laid`: nothing lets it out again (her skin under it is taken away, so it has
+  nothing to clear).
+- **Guard:** `CharacterPreview.Women` after any change to her clothes; the rule is written in "Know before you start": a garment
+  that lies under another is laid inside it and kept out of the letting-out.
+- **Where:** `Tools/blender/womens_wear.py`, `Tools/blender/make_man.py` (`person`).
 
 ### P-0025 Taking the swimsuit's strings out of the woman's mesh left holes (2026-12-30)
 - **Seen:** two black gaps at her collar bones, carried into the cloth sewn over them.
