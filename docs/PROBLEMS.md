@@ -51,6 +51,8 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 - Never change C#, shaders or assets under `Game/` while an editor run is going.
 
 **GitHub build**
+- **After a push nobody waits** (the owner's rule, 2026-12-30): schedule one look at the pipeline about 30 minutes later and go on
+  with the backlog.
 - A push stops an older build that is still running, never a running test round (P-0023). A secret added after a build started
   needs a new push or a new run (P-0015).
 - A Linux build here changes `Game/ProjectSettings`: restore it before the commit (P-0016).

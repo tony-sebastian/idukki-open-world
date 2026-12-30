@@ -201,8 +201,11 @@ in local. Let the test cases happen in GitHub").** In this workspace: the code t
 prove everything compiles, and a compile error would cost the owner his build) and a picture or a short film of what was changed.
 Play tests are written with the change and run by GitHub, where the round no longer holds the game back and is no longer
 cancelled by the next push. A play test is run here only to find the cause of one that failed on GitHub, and then only that one.
-After every push, read the result of the newest finished round (`gh run list`, `gh run view <id> --log-failed`) and fix a red
-test before anything else.
+**After a push, never wait (the owner, 2026-12-30, 17:11: "once after you're pushing, you don't wait for the build or test cases
+to complete. You continue working on the backlog, and you schedule a task ... after 30 minutes, look at the existing pipeline.
+That's very mandatory").** Push, schedule one check of the pipeline for about 30 minutes later, and go straight on with the next
+backlog item. When the check fires: read the newest finished round (`gh run list`, `gh run view <id> --log-failed`); a red test
+is fixed before anything else, with its entry in `docs/PROBLEMS.md`; then back to the backlog. No turn is spent watching a run.
 
 ## It must run on a modest PC
 Before any work on speed, memory or the size of the game, read `references/performance-techniques.md`: twelve techniques by name, which the game has, and what to do first.
