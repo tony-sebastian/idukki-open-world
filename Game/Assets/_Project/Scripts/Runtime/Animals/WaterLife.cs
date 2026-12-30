@@ -33,7 +33,7 @@ namespace Idukki.Animals
                 var key = (cx + dx, cz + dz); if (_lives.Count >= Most || _lives.ContainsKey(key) || _none.Contains(key)) continue; var rnd = new System.Random(unchecked(key.Item1 * 73856093 ^ key.Item2 * 19349663)); if (rnd.NextDouble() > Chance) { _none.Add(key); continue; } bool unknown = false;
                 for (int k = 0; k < 14; k++)
                 {
-                    var at = new Vector3((key.Item1 + (float)rnd.NextDouble()) * Patch, 0f, (key.Item2 + (float)rnd.NextDouble()) * Patch); if (Flat(at - here) > Out) { unknown = true; continue; } if (!WaterMap.Find(at, out Water w) || !w.Lake) continue; at.y = w.Surface; float deep = w.Surface - Ground.Height(at, w.Surface); if (deep is < 0.9f or > 5f || Flat(at - here) < 25f) continue;
+                    var at = new Vector3((key.Item1 + (float)rnd.NextDouble()) * Patch, 0f, (key.Item2 + (float)rnd.NextDouble()) * Patch); if (Flat(at - here) > Out) { unknown = true; continue; } if (!WaterMap.Find(at, out Water w) || !Rules.Water.QuietReach.IsOne(w.Lake, w.HalfWidth, w.Flow.magnitude)) continue; at.y = w.Surface; float deep = w.Surface - Ground.Height(at, w.Surface); if (deep is < 0.9f or > 5f || Flat(at - here) < 25f) continue;
                     at.y -= 0.245f; _lives[key] = Put(at, (float)rnd.NextDouble() * 360f, Crocodile.Mood.Drifting); break;
                 }
                 if (!unknown && !_lives.ContainsKey(key)) _none.Add(key);

@@ -24,8 +24,8 @@ things stand and what to do next.
 | `Game/Assets/_Project/Generated` | importer output - not in git, never hand-edit; run the importer after cloning |
 | `Game/Assets/_Project/Art/ThirdParty/` | downloaded CC0 assets (Poly Haven); every one listed in `docs/ATTRIBUTION.md` |
 | `Game/Assets/_Project/Art/{Vegetation,Vehicles,Environment}` | assets built by the scripts in `Tools/` (committed) |
-| `WorldData/idukki` | heights, land cover + `world.json` (engine-neutral) of the whole world, imported in 96 squares |
-| `Tools/geo/fetch_world.sh`, `build_world.py` | fetch the open data and build `WorldData` from Copernicus DEM + OpenStreetMap + ESA WorldCover |
+| `WorldData/kunnimanikkavu` | heights, land cover + `world.json` (engine-neutral) of the world, 4 x 4 squares; made by `Tools/geo/make_small_world.py` |
+| `Tools/geo/fetch_world.sh`, `build_world.py` | (for new hills only) fetch the open data and build `WorldData` from Copernicus DEM + OpenStreetMap + ESA WorldCover |
 | `Tools/assets/`, `Tools/blender/` | texture fetch, foliage and sky tools; Blender scripts for trees and the jeep |
 | `.claude/skills/idukki-game/references/` | notes from research: `graphics-techniques.md` (the look), `performance-techniques.md` (speed and size), `owner-videos.md` (every video the owner sent, what it teaches, what is built), `studio-voice-music.md` (how a studio works, faces that speak, music) |
 | `docs/standards/` | CODING, ART, AUDIO, GIT - binding for people and agents |
@@ -98,7 +98,7 @@ terrain -> `edit-terrain`; traffic and pedestrians -> `initialize-ai-navigation`
    like a photograph of Idukki, or like a game from 2005? Check the jeep is on a road, roads meet, water sits
    in its channel, nothing floats, nothing in shade is black, no texture repeats in visible rows.
 5. Build, then check the build itself with `-idukki-shot` (Linux build under xvfb) and compare with the previews.
-6. Build Windows. Confirm `IDUKKI_BUILD Succeeded`.
+6. Build (four platforms side by side on GitHub: `docs/BUILD.md`). Confirm `IDUKKI_BUILD Succeeded`.
 7. Update changelog and docs, commit, push, and send the owner the build zip plus what is still wrong.
    Send a zip only when the look has been checked; the owner asked not to receive unfinished-looking builds.
 
@@ -177,12 +177,12 @@ The workspace has 2 CPU cores, 7 GB of memory and no GPU: an import takes about 
 build for a platform 10 or more. Baking lighting does not fit in this memory; do not try.
 
 ## World pipeline in one paragraph
-One world, `WorldData/idukki` (a 26.6 km x 32.8 km grid of which 120 squares are built, see `--squares` in `Tools/geo/fetch_world.sh`), imported as squares of 2,048 m, each a scene of its own that `WorldStreamer` loads round the player. Roads, rivers, junctions, lakes and
+One world, `WorldData/kunnimanikkavu` (a place of our own, 8.2 km square, made by `Tools/geo/make_small_world.py`: **no real name, road or house ever goes into it**), imported as squares of 2,048 m, each a scene of its own that `WorldStreamer` loads round the player. Roads, rivers, junctions, lakes and
 signs are planned once for the whole world (`WorldPlan`); then every square is shaped and filled with 128 m of its neighbours round it, and builds only what is its own
 (`WorldBuild.Owns`). Rules when working on it: positions in the importer are metres of the square's window until `BuildTile` moves the square into place, so nothing in a square may store a
 scene position (store it local and use `transform.TransformPoint`, as `RoadSamples` and `WaterMap` do); random choices are seeded by the square; anything the whole world needs goes in the
 main scene. Use `ImportNear` (nine squares, under 2 minutes) while working and `Tools/dev/check.sh whole` before a push that changes the importer. To see any place:
-`IDUKKI_PLACES="Kattappana,@x;height;z;heading;pitch;fov"` with `PreviewCapture.CapturePlaces`. Step by step: `docs/WORLD_DATA.md`.
+`IDUKKI_PLACES="Kunnimanikkavu,@x;height;z;heading;pitch;fov"` with `PreviewCapture.CapturePlaces`. Step by step: `docs/WORLD_DATA.md`.
 
 **The build container needs shared memory.** Unity 6.7 keeps its asset database in `/dev/shm`; Docker gives 64 MB unless told
 otherwise and Unity aborts at start with "Failed to initialise UDS client". `build.yml` runs it with `--shm-size=4g`. Any other
@@ -304,8 +304,7 @@ comparing `Builds/Previews` before and after (they must match) and by a `-idukki
 - Editor previews are only trustworthy because they render into an sRGB target (`PreviewCapture.NewTarget`); a linear or
   HDR target saves a picture much darker than the game. After any change to light, exposure or colour, build Linux and
   compare `player_chase.png` (run with `-idukki-quality 4 -idukki-shot`) with `preview_chase.png`: same overall brightness.
-- OpenStreetMap has almost no buildings here. Generated houses are stand-ins; say so whenever showing them, and
-  replace them from the owner's photos and local knowledge.
+- Houses stand where `make_small_world.py` puts them, among the trees round the town and the hamlets; the importer adds shops and houses along the roads.
 - Open data only. Google Maps, Earth and Street View content is never downloaded, traced, measured or stored,
   whatever permission is offered: Google's terms forbid it and the owner's consent cannot waive them.
 
@@ -345,8 +344,8 @@ Children can never be hit, cut or killed by anything (`Person.IsChild`); tests h
 - Scale is 1:1. One unit is one metre; terrain size, heights, road widths and vehicle size are real values.
   Never stretch or exaggerate heights or distances to make a view more dramatic.
 - Water never flows uphill. Each waterway is ordered from its high end to its low end and its level is clamped
-  to a running minimum, then a bed is carved below it. Still water is level. In this region the river runs from
-  Melechinnar through Perinjamkutty towards Murickassery.
+  to a running minimum, then a bed is carved below it. Still water is level. The water of the map runs where
+  its slopes send it (`make_small_world.py`), never where a line was drawn.
 - Roads sit on the ground, have a level cross-section and a smooth height profile; nothing floats or is buried.
 - A road never dams water. Where it passes over a river or stream it is a bridge: deck clear of the water, channel
   open underneath, deck slab, parapets, abutments, piers on long spans. Crossings are found from geometry

@@ -80,7 +80,7 @@ Tests point `FilePath` at a temporary file so that they never touch a player's g
 `RoadSigns` (importer) puts a green board 28 m before a junction on every road wide enough for a centre line of its own (4.4 m), if there is something to choose: arrow, place in Malayalam and
 English, kilometres. For every town, village and hamlet the way to it from each junction of the world is worked out once, preferring good roads; a board names, for each direction, the nearest
 place and the nearest town. The lettering is one picture made by `Tools/assets/make_sign_atlas.py`: run it again when places are added, a name that is not in it is never put on a sign. Names come
-from OpenStreetMap; housing colonies named by caste, and businesses, are left out of signs and maps.
+of our own; housing colonies named by caste, and businesses, are left out of signs and maps.
 
 ## Work
 

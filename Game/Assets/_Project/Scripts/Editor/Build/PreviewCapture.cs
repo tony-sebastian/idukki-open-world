@@ -129,7 +129,7 @@ namespace Idukki.Editor.Build
 
         static void SeeWater(Camera cam, Vector3 eye) { var view = cam.GetComponent<Idukki.Rendering.UnderwaterView>(); if (view) view.Look(Surface(eye, out float top) ? top : float.NegativeInfinity); }
 
-        static readonly string[] PlacesToSee = { "Kattappana", "Nedumkandam", "Thankamani", "Erattayar", "Calvary Mount", "Panickankudy", "Anchuruly" };
+        static readonly string[] PlacesToSee = { "Kunnimanikkavu", "Elathottam", "Vadakkumala", "Mazhavilchattam", "Kattumadam", "Thenurava" };
 
         static void WaitThenPlaces()
         {

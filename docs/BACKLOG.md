@@ -12,7 +12,7 @@ Rewritten on 2026-12-29: what is built was taken out (it is in `CHANGELOG.md`), 
 3. Waits for material: the recording for the town festival (`WORLD_LIFE.md`); realistic models of cow, goat, dog, hens and forest animals that may be sold in a game (the free ones are stylised, and home-made ones would look like toys,
    which he has ruled out); voices for people.
 4. The rest of Idukki district, with Kulamavu dam ("rest of Idukki later", 2026-12-28).
-5. The hidden plantation's teleport and the teleport to any spot (`CheckTeleport`) come out when he says so.
+5. (Done 2026-12-31: the teleport is out.)
 6. Tests: add a play test with every new thing the player can do.
 7. Vehicles, unknown figures: the jeep's low range and fifth gear, a measured 0-60 time (`VEHICLES.md`).
 8. The look, from the owner's two videos of 2026-12-29 (`.claude/skills/idukki-game/references/graphics-techniques.md`), in this order, he said yes to beginning with the first: time of day with low sun, night and lamps (built 2026-12-29, waits for his eyes); then volumetric mist in the valleys; rock with
@@ -197,7 +197,7 @@ is, locally; 3. N30, the new small map: "the map is the priority" (`docs/briefs/
   - **Later:** a cloth shop where kailis and mundus are bought and the player's own is changed.
   - Done when: seen in the village on at least six men in different cloths, one folding on the road, one letting down as the player passes; cost of the moving cloth measured.
 - [ ] **N33 Four platforms side by side (owner, 2026-12-31 03:55):** `docs/briefs/four-platforms.md`. Done when all four jobs start together, build, and their tests pass.
-- [ ] **N30, newest wishes: `docs/briefs/small-map.md` (2026-12-31 03:41): under 3 km radius, one small town, invented names, spring, waterfall, river with planar reflections, no teleport. Where it differs from the lines below, the brief wins.**
+- [ ] **N30 is built (2026-12-31; about 4 km radius, his change of 04:17; what is left stands in "Still open" of the brief). Newest wishes: `docs/briefs/small-map.md`: one small town, invented names, spring, waterfall, river with planar reflections, no teleport. Where it differs from the lines below, the brief wins.**
 - [ ] **N30 A smaller map of our own (owner, 2026-12-30 21:56, in Malayalam; after the characters, before the refactor).** "The map is already too much right now." Missions will widen it again, little by little.
   - **Size and shape:** everything within about 10 km of the middle, 25 to 30 km round about at most (less is fine). Not a circle: seen on the map it has a shape of its own, unlike any other. It need not follow the real map of Idukki or of Kerala.
   - **Roads:** good roads and a highway stay. Most by-lanes (idavazhi) go; there are far too many now. A few may come back with the missions.

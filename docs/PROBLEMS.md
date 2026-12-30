@@ -155,6 +155,17 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 - **Guard:** that test. **Not a fault (the owner, 2026-12-31 04:23):** seated with it folded up, the boxer seen from straight in front between his thighs
   is normal. It is left alone. Standing, walking, running and while he folds it, innerwear seen is a fault as before.
 
+### P-0042 The first small map was refused: a landscape made from a list of wishes (2026-12-31)
+- **Seen:** the owner: "I don't like this design ... just because I said one waterfall and river, you are doing this". One great mountain with a river curled round it.
+- **Cause:** his list (spring, fall, river, bridge) was taken for the plan of the land. No such land exists, and it looked invented.
+- **Fix:** the land first, from real hills; then the water where the slopes send it; then roads, town and falls where that land has room (`Tools/geo/make_small_world.py`).
+- **Guard:** `docs/WORLD_DATA.md` says so step by step; a picture of the plan is sent as soon as there is one, not after everything on it is made.
+
+### P-0043 The layers check took six gigabytes and stood still (2026-12-31)
+- **Seen:** `Tools/dev/layers_check.py` on twenty moments ran for minutes, the machine swapping.
+- **Cause:** every point of the picture was compared with every colour at once, in double precision.
+- **Fix and guard:** strip by strip in single precision, half a minute; the comment in `layers()` says why.
+
 ### P-0039 His fingers were counted as his hips (2026-12-31)
 - **Seen:** the layers test: the mundu's first part over the shirt at the left hip, and a bump in the cloth at both hips.
 - **Cause:** the band the layers are measured from took all points of his body within 20 cm of the middle. Hanging at his sides, his fingers are nearer than that. Before,
@@ -303,14 +314,14 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 ### P-0030 One failed code test hid every play test (2026-12-30)
 - **Seen:** the owner: "if one test case fails it should not stop. The entire test case should be run first, then you know all
   the failures. Otherwise that is a design flaw."
-- **Cause:** `Tools/ci/build_windows.sh` ran the code tests and then the play tests, and left at the first kind that had a
+- **Cause:** `Tools/ci/build_game.sh` ran the code tests and then the play tests, and left at the first kind that had a
   failure. Within one kind Unity always ran every test; but a single red code test meant the play tests were never run, so
   their failures came to light one push later, each costing a build.
 - **Fix:** both kinds are always run to the end; every failed test of both is listed together at the end of the log and in
   `test-failures.txt` (in the `logs-tests` artifact); the run is red if anything failed.
 - **Guard:** tried on made-up results before pushing (a failure in each kind: both listed; a clean round: passes). The rule
   is in the project skill, "Where tests run".
-- **Where:** `Tools/ci/build_windows.sh` (`run_tests`), `.github/workflows/build.yml` (artifact list).
+- **Where:** `Tools/ci/build_game.sh` (`run_tests`), `.github/workflows/build.yml` (artifact list).
 
 ### P-0029 A skill the owner sent was only half read (2026-12-30)
 - **Seen:** the owner asked "did you go through all four links?". On checking again, a second skill on exactly the work in hand

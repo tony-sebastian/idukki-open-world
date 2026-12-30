@@ -20,6 +20,12 @@ namespace Idukki.Editor.Build
         [MenuItem("Idukki/Build/Linux 64-bit")]
         public static void BuildLinux() => Build(BuildTarget.StandaloneLinux64, "Linux", "IdukkiOpenWorld.x86_64");
 
+        [MenuItem("Idukki/Build/macOS")]
+        public static void BuildMac() => Build(BuildTarget.StandaloneOSX, "macOS", "IdukkiOpenWorld.app");
+
+        [MenuItem("Idukki/Build/Android")]
+        public static void BuildAndroid() { AndroidSettings.Apply(); Build(BuildTarget.Android, "Android", "IdukkiOpenWorld.apk"); }
+
         // Which commit a build was made from and when, for the first line of the game's log (Diagnostics/StartReport). Under Generated, which is never committed.
         static void Stamp()
         {
@@ -49,6 +55,7 @@ namespace Idukki.Editor.Build
             // One graphics API per platform: DirectX 11 runs on every Windows PC this game targets, and each extra API doubles shader compile time and build size.
             if (target == BuildTarget.StandaloneWindows64) { PlayerSettings.SetUseDefaultGraphicsAPIs(target, false); PlayerSettings.SetGraphicsAPIs(target, new[] { GraphicsDeviceType.Direct3D11 }); }
             if (target == BuildTarget.StandaloneLinux64) { PlayerSettings.SetUseDefaultGraphicsAPIs(target, false); PlayerSettings.SetGraphicsAPIs(target, new[] { GraphicsDeviceType.OpenGLCore }); }
+            if (target == BuildTarget.StandaloneOSX) { PlayerSettings.SetUseDefaultGraphicsAPIs(target, false); PlayerSettings.SetGraphicsAPIs(target, new[] { GraphicsDeviceType.Metal }); }
             // -idukki-strict: a missing shader variant draws as an error instead of being silently replaced. For verification builds after stripping changes.
             PlayerSettings.strictShaderVariantMatching = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-idukki-strict") >= 0;
             Stamp();

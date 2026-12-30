@@ -18,12 +18,12 @@ namespace Idukki.Editor.World
         {
             WorldRegion r = plan.Region; var near = new HashSet<(int, int)>(); foreach (Run road in plan.Roads) for (int i = 0; i < road.Count; i += 8) near.Add(((int)(road.P[i].x / 60f), (int)(road.P[i].y / 60f)));
             bool RoadWithin(Vector2 p, float reach) { int n = Mathf.CeilToInt(reach / 60f), x = (int)(p.x / 60f), z = (int)(p.y / 60f); for (int i = -n; i <= n; i++) for (int j = -n; j <= n; j++) if (near.Contains((x + i, z + j))) return true; return false; }
-            Vector2 start = plan.Villages.Find(v => v.name == "Perinjamkutty").at; Vector2? best = null; float score = float.MinValue;
+            Vector2 start = plan.Start; Vector2[] edge = WorldRegion.Points(r.edge); Vector2? best = null; float score = float.MinValue;
             for (float z = start.y - Furthest; z < start.y + Furthest; z += Step) for (float x = start.x - Furthest; x < start.x + Furthest; x += Step)
             {
                 if (x < 200f || z < 200f || x > r.SizeX - 200f || z > r.SizeZ - 200f) continue; int tx = (int)(x / r.tile), tz = (int)(z / r.tile); if (!r.Has(tx, tz) || Mathf.Min(x - tx * r.tile, z - tz * r.tile) < 60f || Mathf.Max(x - tx * r.tile, z - tz * r.tile) > r.tile - 60f) continue;
                 float slope = r.SlopeDegrees(x, z); if (slope > 17f || r.Lakes.Inside(x, z) > 0) continue; int trees = 0; for (int i = -4; i <= 4; i++) for (int j = -4; j <= 4; j++) if (r.Cover(x + i * 20f, z + j * 20f) == LandCoverClass.Trees) trees++; if (trees < 74) continue;
-                var p = new Vector2(x, z); if (RoadWithin(p, FromRoads)) continue; float s = trees * 0.4f - slope - Vector2.Distance(p, start) * 0.004f; if (s > score) { score = s; best = p; }
+                var p = new Vector2(x, z); if (RoadWithin(p, FromRoads) || edge.Length > 2 && WorldEdge.Inside(edge, p) < 150f) continue; float s = trees * 0.4f - slope - Vector2.Distance(p, start) * 0.004f; if (s > score) { score = s; best = p; }
             }
             return best;
         }

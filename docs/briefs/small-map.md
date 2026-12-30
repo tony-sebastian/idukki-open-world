@@ -52,3 +52,14 @@ His words are the brief; this is what was understood and said back to him. It re
 - **About 4 km radius**, simple Idukki style: many folded hills and valleys, "some good roads", "not too much roads"; still no real names. River and waterfall are part of the land and not its centre.
 - Learned: **a landscape is not drawn from a list of wishes.** The hills are taken from real ones (our open height data, mirrored so that they are nowhere), the water runs where their slopes send it, and
   roads, town and falls go where that land has room for them. Made by `Tools/geo/make_small_world.py`.
+- 04:30: grass as before, moving in the wind, and more of it, thick and tall in places; a cardamom estate; pepper; both also behind houses; "check the backlog also".
+
+## Where it stands (2026-12-31)
+Built: the land, 35 km of roads, one town and two hamlets, 125 houses among the trees, the river with two bridges, the waterfall with its pool, the mirror on the water, the edge, the off-road track as the only way
+to Kattumadam, estate, pepper garden, holdings behind the houses, thick grass, grass hills, new names on signs, buses and map, no teleport.
+
+Still open:
+- The spring (Thenurava) is a stream that begins; it has no stone basin yet. Kattumadam has no hut yet.
+- A paddy field and the backwater of the older list (rice is a plant we do not have yet). The dam is left out.
+- Blend of road and roadside: as it was (a verge of earth level with the tar); to be driven and felt by him.
+- What the mirror costs is not measured on a real graphics card.

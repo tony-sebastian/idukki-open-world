@@ -286,7 +286,7 @@ namespace Idukki.Editor.World
             int sitting = 0; Idukki.World.Seat before = null; Person beforeHim = null; List<GameObject> old = abroad.Concat(atHome).Where(p => p.name.Contains("Man_") && !p.name.Contains("Woman_")).ToList(), any = abroad.Where(p => !p.name.Contains("Boy_") && !p.name.Contains("Girl_")).ToList();
             foreach (Idukki.World.Seat seat in Object.FindObjectsByType<Idukki.World.Seat>().OrderBy(x => x.transform.position.x).ThenBy(x => x.transform.position.z))
             {
-                if (seat.gameObject.scene != root.gameObject.scene || sitting >= 16) continue; int dice = Mathf.Abs(Mathf.RoundToInt(seat.transform.position.x * 13f) * 31 + Mathf.RoundToInt(seat.transform.position.z * 13f) * 17); if (dice % 100 >= 48) continue;
+                if (seat.gameObject.scene != root.gameObject.scene || sitting >= 8) continue; int dice = Mathf.Abs(Mathf.RoundToInt(seat.transform.position.x * 13f) * 31 + Mathf.RoundToInt(seat.transform.position.z * 13f) * 17); if (dice % 100 >= 48) continue;
                 Transform s = seat.transform; string by = s.parent.name; Place($"Sitting {++sitting}", Person.Role.Bystander, by.Contains("Shed") ? any : old, s.position, s.eulerAngles.y, false, Vector3.zero, 70f); Transform him = root.GetChild(root.childCount - 1); float hisSize = him.GetComponent<Animator>().humanScale; him.position = s.position + Vector3.down * (Idukki.Rules.People.Sitting.FeetUnderSeat(hisSize) * him.localScale.y) + s.forward * SitsForward; Person who = him.GetComponent<Person>();
                 if (him.TryGetComponent(out FootPlacement feet)) feet.StayOnTheSeat(); Debug.Log($"IDUKKI_SIT {him.name}: size {hisSize:0.000}, feet {Idukki.Rules.People.Sitting.FeetUnderSeat(hisSize):0.000} m under the seat");
                 bool pair = before && (before.transform.position - s.position).sqrMagnitude < 1.8f * 1.8f; who.SetHabit(pair ? Person.Habit.SitTalk : Person.Habit.Sit); if (pair && dice % 2 == 0) beforeHim.SetHabit(Person.Habit.SitTalk); CharacterFactory.Pose(him.gameObject, "Sit"); before = seat; beforeHim = who;
@@ -295,7 +295,7 @@ namespace Idukki.Editor.World
             int home = 0, street = 0;
             foreach (BuildingFactory.Site site in sites)
             {
-                if (site.Home.HasValue || site.Landmark != null || site.Seed % 5 != 0) continue; if (site.Shop ? street >= 14 : home >= 14) continue;
+                if (site.Home.HasValue || site.Landmark != null || site.Seed % 5 != 0) continue; if (site.Shop ? street >= 8 : home >= 8) continue;
                 var turn = Quaternion.Euler(0f, site.Yaw, 0f); Vector3 middle = new Vector3(site.P.x, site.PadHeight, site.P.y), spot = middle + turn * (site.Shop ? new Vector3(site.Width * 0.38f, 0f, site.Depth * 0.5f + 2.7f) : new Vector3(site.Width * 0.30f, 0f, site.Depth * 0.5f + 4.6f)); Vector3 feet = Grounded(spot);
                 if (Mathf.Abs(feet.y - site.PadHeight) > 0.8f || System.Linq.Enumerable.Any(Physics.OverlapCapsule(feet + Vector3.up * 0.6f, feet + Vector3.up * 1.5f, 0.24f), c => !(c is TerrainCollider))) continue;
                 Place(site.Shop ? "Shopper" : "At home", Person.Role.Bystander, site.Shop ? abroad : atHome, spot, site.Yaw + (site.Seed % 120) - 60f, false, Vector3.zero); if (site.Shop) street++; else if (home++ % 3 == 1)

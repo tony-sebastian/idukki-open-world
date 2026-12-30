@@ -1,0 +1,118 @@
+using System.Collections;
+using System.Collections.Generic;
+using Idukki.Player;
+using Idukki.Rules.Touch;
+using Idukki.UI;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.TestTools;
+using TouchPhase = UnityEngine.InputSystem.TouchPhase;
+
+namespace Idukki.Tests.Play
+{
+    /// <summary>The game with nothing but thumbs on a glass (docs/briefs/four-platforms.md): he walks, runs, looks about, jumps, gets in and drives.</summary>
+    public sealed partial class DrivingPlayTests
+    {
+        readonly Dictionary<int, Vector2> _onTheGlass = new Dictionary<int, Vector2>();
+
+        // A finger at a place given in screen heights from the bottom left.
+        void Put(Touchscreen glass, int id, float x, float y)
+        {
+            var at = new Vector2(x, y) * Screen.height;
+            bool there = _onTheGlass.TryGetValue(id, out Vector2 before);
+            _onTheGlass[id] = at;
+            InputSystem.QueueStateEvent(glass, new TouchState { touchId = id, position = at, delta = there ? at - before : Vector2.zero, phase = there ? TouchPhase.Moved : TouchPhase.Began });
+        }
+
+        void Lift(Touchscreen glass, int id)
+        {
+            InputSystem.QueueStateEvent(glass, new TouchState { touchId = id, position = _onTheGlass[id], phase = TouchPhase.Ended });
+            _onTheGlass.Remove(id);
+        }
+
+        void PutOn(Touchscreen glass, int id, TouchControl control)
+        {
+            TouchPlace place = TouchScreen.Instance.Layout.Of(control);
+            Put(glass, id, TouchLayout.FromLeft(place, Screen.width / (float)Screen.height), place.Up);
+        }
+
+        [UnityTest, Timeout(900000)]
+        public IEnumerator WithThumbsAloneHeWalksRunsLooksJumpsAndDrives()
+        {
+            yield return OnFoot();
+            string kept = PlayerPrefs.GetString("Idukki.Touch.Layout", "");
+            PlayerPrefs.DeleteKey("Idukki.Touch.Layout");
+            var glass = InputSystem.AddDevice<Touchscreen>();
+            TouchScreen screen = TouchScreen.Make();
+            Assert.IsNotNull(screen, "the controls on the glass");
+            var him = _player.GetComponent<PlayerWalker>();
+            him.Teleport(_startPosition + Vector3.up * 0.3f, _startRotation.eulerAngles.y);
+            yield return Seconds(1f);
+
+            Put(glass, 1, 0.4f, 0.3f);
+            yield return Seconds(0.2f);
+            Put(glass, 1, 0.4f, 0.41f);
+            yield return Seconds(2f);
+            float walking = new Vector2(him.Velocity.x, him.Velocity.z).magnitude;
+            Assert.That(walking, Is.InRange(0.5f, 2.2f), "half pushed, he walks");
+            Put(glass, 1, 0.4f, 0.6f);
+            yield return Seconds(2f);
+            float running = new Vector2(him.Velocity.x, him.Velocity.z).magnitude;
+            Assert.Greater(running, walking + 1f, "at the rim he runs");
+
+            float heading = Camera.main.transform.eulerAngles.y;
+            Put(glass, 2, 1.2f, 0.6f);
+            yield return Seconds(0.1f);
+            for (int i = 1; i <= 10; i++)
+            {
+                Put(glass, 2, 1.2f + i * 0.03f, 0.6f);
+                yield return Frame();
+            }
+
+            yield return Seconds(0.5f);
+            Assert.Greater(Mathf.Abs(Mathf.DeltaAngle(heading, Camera.main.transform.eulerAngles.y)), 15f, "the other thumb looks about while he runs");
+            Lift(glass, 2);
+            Lift(glass, 1);
+            yield return Seconds(1.5f);
+            Assert.Less(new Vector2(him.Velocity.x, him.Velocity.z).magnitude, 0.3f, "both thumbs off: he stands");
+
+            float ground = him.transform.position.y;
+            PutOn(glass, 3, TouchControl.Jump);
+            float high = 0f;
+            for (int i = 0; i < 40; i++)
+            {
+                yield return Frame();
+                high = Mathf.Max(high, him.transform.position.y - ground);
+            }
+
+            Lift(glass, 3);
+            Assert.Greater(high, 0.25f, "he jumps");
+            yield return Seconds(1f);
+
+            _jeep.Teleport(_startPosition, _startRotation);
+            _player.GetInto(_jeep);
+            yield return Seconds(2f);
+            Vector3 from = _jeep.transform.position;
+            PutOn(glass, 4, TouchControl.Gas);
+            yield return Seconds(3f);
+            Assert.Greater(_jeep.SpeedKmh, 6f, "the right thumb gives gas");
+            PutOn(glass, 5, TouchControl.SteerRight);
+            yield return Seconds(0.8f);
+            Assert.Greater(_jeep.SteerAngle, 2f, "the left thumb steers");
+            Lift(glass, 5);
+            Lift(glass, 4);
+            PutOn(glass, 6, TouchControl.Brake);
+            yield return Seconds(2f);
+            Lift(glass, 6);
+            Assert.Greater((_jeep.transform.position - from).magnitude, 3f, "it went");
+
+            InputSystem.RemoveDevice(glass);
+            Object.Destroy(screen.gameObject);
+            if (kept.Length > 0) PlayerPrefs.SetString("Idukki.Touch.Layout", kept);
+            _jeep.Teleport(_startPosition, _startRotation);
+            yield return Seconds(1f);
+        }
+    }
+}

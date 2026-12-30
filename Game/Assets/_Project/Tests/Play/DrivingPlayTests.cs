@@ -198,7 +198,7 @@ namespace Idukki.Tests.Play
         [UnityTest] public IEnumerator TheLargeMapOpensNamesPlacesAndShowsTheWayByRoad()
         {
             WorldMap map = Object.FindAnyObjectByType<WorldMap>(); Assert.IsNotNull(map, "the map"); yield return Tap(Key.M); yield return Seconds(0.2f); Assert.IsTrue(map.Open, "M opens it"); Assert.AreEqual(0f, Time.timeScale, "the world waits");
-            var written = new List<string>(); map.Root.Query<UnityEngine.UIElements.Label>(className: "mark__name").ForEach(l => written.Add(l.text)); CollectionAssert.Contains(written, "Perinjamkutty"); CollectionAssert.Contains(written, "Your house"); Assert.Greater(written.Count, 6, string.Join(", ", written));
+            var written = new List<string>(); map.Root.Query<UnityEngine.UIElements.Label>(className: "mark__name").ForEach(l => written.Add(l.text)); CollectionAssert.Contains(written, "Kunnimanikkavu"); CollectionAssert.Contains(written, "Your house"); Assert.Greater(written.Count, 6, string.Join(", ", written));
             var sale = Idukki.World.House.All.Where(h => h.Price > 0).OrderBy(h => h.Price).First(); map.Mark(sale.transform.position); Assert.Greater(WorldMap.Way.Count, 10, "a way by road"); float straight = Vector3.Distance(_player.transform.position, sale.transform.position), way = Idukki.World.Route.Length(WorldMap.Way); Assert.That(way, Is.InRange(straight * 0.8f, straight * 8f + 200f), "of a sensible length");
             for (int i = 1; i < WorldMap.Way.Count; i++) Assert.Less(Vector3.Distance(WorldMap.Way[i - 1], WorldMap.Way[i]), 14f, "without jumps");
             yield return Tap(Key.Escape); yield return Seconds(0.2f); Assert.IsFalse(map.Open, "Esc closes it"); Assert.AreEqual(PauseMenu.Page.Closed, _menu.Current, "and nothing else opens"); Assert.AreEqual(1f, Time.timeScale); Assert.IsNotNull(WorldMap.Goal);
@@ -461,12 +461,12 @@ namespace Idukki.Tests.Play
             foreach (var p in new[] { man, boy, second, behind }) if (p) Object.Destroy(p.gameObject); foreach (GameObject g in Object.FindObjectsByType<Transform>().Where(t => t.name is "Severed Head" or "Blood Stain").Select(t => t.gameObject).ToArray()) Object.Destroy(g); Object.Destroy(floor); walker.Teleport(_startPosition + Vector3.up * 0.3f, 0f);
         }
 
-        /// <summary>The map shows the important places and says nothing of the plantation; from the panel for checking he is set down at any spot he marks, on foot or in his vehicle, and never on a roof.</summary>
-        [UnityTest, Timeout(900000)] public IEnumerator FromTheMapHeIsSetDownAtAnySpotAndAtTheHiddenPlantation()
+        /// <summary>The map shows the important places, says nothing of the plantation and has no way to jump to a place: one marks it and goes there. The plantation stands in the forest, far from any road.</summary>
+        [UnityTest, Timeout(900000)] public IEnumerator TheMapShowsThePlacesJumpsNowhereAndKeepsTheSecret()
         {
-            WorldMap map = WorldMap.Instance; var go = Object.FindAnyObjectByType<Idukki.DevTools.CheckTeleport>(); Assert.IsNotNull(go); var names = Object.FindAnyObjectByType<Idukki.World.MapNames>().Entries; yield return OnFoot();
+            WorldMap map = WorldMap.Instance; var go = SetHimDown.Make(); var names = Object.FindAnyObjectByType<Idukki.World.MapNames>().Entries; yield return OnFoot();
             yield return Tap(Key.M); yield return Seconds(0.3f); var written = new List<string>(); map.Root.Query<UnityEngine.UIElements.VisualElement>(className: "mark--important").ForEach(m => written.Add(m.Q<UnityEngine.UIElements.Label>().text));
-            foreach (string place in new[] { "Kattappana", "Nedumkandam", "Adimali", "Idukki Arch Dam", "Kallarkutty Dam", "Off-road track" }) CollectionAssert.Contains(written, place); Assert.IsFalse(map.Root.Query<UnityEngine.UIElements.Label>(className: "mark__name").ToList().Any(l => l.text.ToLower().Contains("plantation")), "the map keeps the secret");
+            foreach (string place in new[] { "Kunnimanikkavu", "Mazhavilchattam", "Kattumadam", "Off-road track" }) CollectionAssert.Contains(written, place); Assert.IsFalse(map.Root.Query<UnityEngine.UIElements.Label>(className: "mark__name").ToList().Any(l => l.text.ToLower().Contains("plantation")), "the map keeps the secret"); Assert.IsNull(map.Root.Q(className: "check"), "no panel to jump from");
             yield return ScreenLook(map.GetComponent<UnityEngine.UIElements.UIDocument>(), "large_map");
             IEnumerator Go(Vector3 at) { go.Go(at); yield return null; for (int i = 0; i < 4000 && go.Going; i++) yield return null; Assert.IsFalse(go.Going, "he arrives"); Assert.IsFalse(map.Open); yield return Seconds(1.5f); Assert.AreEqual(1f, Time.timeScale); }
             float Off(Vector3 at) => Vector2.Distance(new Vector2(_player.transform.position.x, _player.transform.position.z), new Vector2(at.x, at.z));

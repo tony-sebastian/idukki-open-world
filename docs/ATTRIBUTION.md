@@ -3,8 +3,6 @@
 ## World data
 - Elevation: produced using Copernicus WorldDEM-30 (c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space GmbH
   2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
-- Map data: (c) OpenStreetMap contributors, available under the Open Database License (ODbL) 1.0.
-  https://www.openstreetmap.org/copyright
 - Land cover: (c) ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by
   ESA WorldCover consortium, licensed CC BY 4.0. https://esa-worldcover.org
 

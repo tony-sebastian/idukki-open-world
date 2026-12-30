@@ -7,7 +7,7 @@ namespace Idukki.Tests
     /// <summary>The festival calendar and the drummers' beats (Idukki.Rules.World), and what is switched on, tried without the engine.</summary>
     public sealed class FestivalRulesTests
     {
-        static readonly string[] Towns = { "Nedumkandam", "Kattappana", "Adimali", "Munnar", "Thodupuzha", "Cheruthoni", "Rajakkad", "Kumily", "Painavu" };
+        static readonly string[] Towns = { "Kunnimanikkavu", "Elathottam", "Vadakkumala", "Town 4", "Town 5", "Town 6", "Town 7", "Town 8", "Town 9" };
 
         [Test]
         public void TheTownTheGameBeginsInHasItsFestivalAtTheStart()

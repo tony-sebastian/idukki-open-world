@@ -13,7 +13,7 @@ shops. The surrounding 11 km of hills is drawn as backdrop. Driving physics foll
 | Engine | Unity 6.7 LTS (`6000.7.1f1`), Universal Render Pipeline |
 | Language | C# |
 | Platforms | Windows first; Linux, macOS and Android planned |
-| World data | Copernicus DEM GLO-30, OpenStreetMap, ESA WorldCover (open data only) |
+| World data | hills from Copernicus DEM GLO-30 and ESA WorldCover (open data only); roads, places and names our own |
 
 ## Play a build
 

@@ -11,8 +11,8 @@ namespace Idukki.Tests
     /// <summary>What must hold for the world as a whole, which no single square can show: rivers, roads from place to place, and squares that meet without a seam.</summary>
     public sealed class WholeWorldTests
     {
-        /// <summary>The places the owner asked for (docs/BACKLOG.md, W1).</summary>
-        static readonly string[] Wanted = { "Parathode", "Pullukandam", "Panickankudy", "Muniyara", "Mullarikudy", "Perinjamkutty", "Kailasam", "Karithodu", "Mavady", "Nedumkandam", "Manjapetty", "Manjappara", "Pachady", "Pathuvalavu", "Kurishupara", "Bethel", "Melechinnar", "Kattappana", "Kallarmukku", "Eettithoppu", "Santhigram", "Erattayar" };
+        /// <summary>The places of the small map (docs/briefs/small-map.md).</summary>
+        static readonly string[] Wanted = { "Kunnimanikkavu", "Elathottam", "Vadakkumala", "Shankhuppuzha Bridge", "Vadakkumala Bridge" };
 
         [Test] public void EveryPlaceHeAskedForIsReachedByRoadFromWhereTheGameStarts()
         {
@@ -55,9 +55,9 @@ namespace Idukki.Tests
     {
         [Test] public void EveryRiverRunsDownhillFromEndToEndAndRoadsKeepAboveTheLakes()
         {
-            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene); UnityEditor.EditorUtility.UnloadUnusedAssetsImmediate(); System.GC.Collect(); var plan = new WorldPlan(WorldRegion.Load("idukki")); int rises = 0; string where = "";
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene); UnityEditor.EditorUtility.UnloadUnusedAssetsImmediate(); System.GC.Collect(); var plan = new WorldPlan(WorldRegion.Load(WorldImporter.Region)); int rises = 0; string where = "";
             foreach (Run water in plan.Waters) for (int i = 1; i < water.Count; i++) if (water.H[i] > water.H[i - 1] + 0.002f) { rises++; where = $"{water.Way.name} at {water.P[i]}"; }
-            Assert.AreEqual(0, rises, "water flows uphill, for instance " + where); Assert.GreaterOrEqual(plan.Region.Lakes.All.Count, 3, "the reservoirs"); int drowned = 0;
+            Assert.AreEqual(0, rises, "water flows uphill, for instance " + where); int drowned = 0;
             foreach (Run road in plan.Roads) for (int i = 0; i < road.Count; i++) if (plan.Region.Lakes.Inside(road.P[i].x, road.P[i].y) > 0 && road.H[i] < plan.Region.Lakes.Level(road.P[i].x, road.P[i].y) + 0.3f) { drowned++; where = $"{road.Way.name} at {road.P[i]}"; }
             Assert.AreEqual(0, drowned, "road points under water, for instance " + where);
         }

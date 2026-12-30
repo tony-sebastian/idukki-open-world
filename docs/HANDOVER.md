@@ -8,7 +8,7 @@ Keep it true: when a task here is done, move it to `CHANGELOG.md` and delete it 
 - `main` builds on GitHub: the Windows game is built and uploaded first, then the edit and play tests run. A failed test turns
   the run red; it does not hold the game back (the owner's rule, 2026-12-29).
 - What has gone wrong before, why, and how it was fixed is in `docs/PROBLEMS.md`. Read its "Know before you start" first.
-- Playable: 16.4 km x 24.6 km (Kattappana, Nedumkandam, Erattayar, Panickankudy and all between) loaded in squares, on real elevation, roads with junctions and bridges, a jeep and
+- Playable: a place of our own, 48 square kilometres of Idukki-like hills with one small town (`docs/WORLD_DATA.md`), loaded in squares, on real elevation, roads with junctions and bridges, a jeep and
   auto rickshaws to drive, walking, people to talk to, birds, a settings menu with graphics levels and key mapping.
 - The owner's open questions and what waits for him are at the top of `docs/BACKLOG.md`.
 - Never done: a run on a real PC with someone watching the frame rate, and Claude hearing any sound (the owner listens and marks it). This

@@ -1,0 +1,149 @@
+using Idukki.Rules.World;
+using Idukki.World;
+using UnityEngine;
+using UnityEngine.Rendering.Universal;
+
+namespace Idukki.Rendering
+{
+    /// <summary>
+    /// The mirror on the water: near a river or the pool the world is drawn a second time as it is seen from below the surface, upside down, and Idukki/Water
+    /// shows that picture where it mirrored only the sky before. Whether, how sharp and how strong is a rule (<see cref="Mirroring"/>).
+    /// </summary>
+    [RequireComponent(typeof(Camera)), DefaultExecutionOrder(510)]
+    public sealed class WaterMirror : MonoBehaviour
+    {
+        const float LookEvery = 0.25f;
+        const float SeesTo = 1800f;
+        const float UnderTheSurface = 0.06f;          // cut a little below it, so that no gap shows along the bank
+
+        static readonly int Picture = Shader.PropertyToID("_WaterMirror");
+        static readonly int How = Shader.PropertyToID("_WaterMirrorHow");
+
+        Camera _eye;
+        Camera _below;
+        RenderTexture _picture;
+        float _next;
+        float _nearest = float.MaxValue;
+        float _level;
+
+        /// <summary>How much of the mirror is seen now, 0 to 1.</summary>
+        public float Strength { get; private set; }
+
+        void OnEnable()
+        {
+            _eye = GetComponent<Camera>();
+        }
+
+        void OnDisable()
+        {
+            Show(0f);
+            if (_below) Destroy(_below.gameObject);
+            Release();
+        }
+
+        void LateUpdate()
+        {
+            if ((_next -= Time.unscaledDeltaTime) <= 0f)
+            {
+                _next = LookEvery;
+                FindTheWater();
+            }
+
+            int quality = QualityLevels.Instance ? (int)QualityLevels.Instance.Current : 0;
+            float sharp = Mirroring.Sharpness(quality);
+            float strength = sharp > 0f ? Mirroring.Strength(_nearest, transform.position.y - _level) : 0f;
+            Show(strength);
+            if (strength <= 0f) return;
+            Fit(sharp);
+            LookFromBelow();
+        }
+
+        // The surface nearest to him sets the height of the mirror. Where the river has dropped further on, the shader lets the mirror go.
+        void FindTheWater()
+        {
+            Vector3 me = transform.position;
+            float best = float.MaxValue;
+            float level = _level;
+            foreach (WaterMap map in WaterMap.All)
+            {
+                map.Around(me, Mirroring.Reach, (point, slope) =>
+                {
+                    float away = Mathf.Max(0f, new Vector2(point.x - me.x, point.z - me.z).magnitude - point.w);
+                    if (point.w < 2.5f || away >= best) return;          // a brook is too narrow to mirror anything
+                    best = away;
+                    level = point.y;
+                });
+            }
+
+            _nearest = best;
+            _level = level;
+        }
+
+        void Show(float strength)
+        {
+            Strength = strength;
+            Shader.SetGlobalVector(How, new Vector4(strength, _level, 0f, 0f));
+            if (_below) _below.enabled = strength > 0f;
+        }
+
+        void Fit(float sharp)
+        {
+            int width = Mathf.Max(64, Mathf.RoundToInt(_eye.pixelWidth * sharp));
+            int height = Mathf.Max(64, Mathf.RoundToInt(_eye.pixelHeight * sharp));
+            if (_picture && _picture.width == width && _picture.height == height) return;
+            Release();
+            _picture = new RenderTexture(width, height, 24, RenderTextureFormat.DefaultHDR) { name = "Water mirror", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            Shader.SetGlobalTexture(Picture, _picture);
+            if (!_below) MakeTheEyeBelow();
+            _below.targetTexture = _picture;
+        }
+
+        void MakeTheEyeBelow()
+        {
+            var go = new GameObject("Eye under the water") { hideFlags = HideFlags.DontSave };
+            _below = go.AddComponent<Camera>();
+            _below.depth = _eye.depth - 10f;
+            var settings = go.AddComponent<UniversalAdditionalCameraData>();
+            settings.renderShadows = false;
+            settings.renderPostProcessing = false;
+            settings.requiresColorOption = CameraOverrideOption.Off;
+            settings.requiresDepthOption = CameraOverrideOption.Off;
+            settings.antialiasing = AntialiasingMode.None;
+            settings.SetRenderer(1);          // the light one, without ambient occlusion
+        }
+
+        // Mirrored in the surface, with its head up again: what it sees is the reflection upside down, and the shader reads it so.
+        void LookFromBelow()
+        {
+            Transform eye = transform;
+            Vector3 at = eye.position;
+            _below.transform.position = new Vector3(at.x, 2f * _level - at.y, at.z);
+            _below.transform.rotation = Quaternion.LookRotation(Mirrored(eye.forward), -Mirrored(eye.up));
+            _below.fieldOfView = _eye.fieldOfView;
+            _below.aspect = _eye.aspect;
+            _below.nearClipPlane = _eye.nearClipPlane;
+            _below.farClipPlane = SeesTo;
+            _below.clearFlags = _eye.clearFlags;
+            _below.backgroundColor = _eye.backgroundColor;
+            _below.cullingMask = _eye.cullingMask & ~(1 << LayerMask.NameToLayer("Water"));
+            _below.ResetProjectionMatrix();
+            Vector3 surface = _below.worldToCameraMatrix.MultiplyPoint(new Vector3(at.x, _level - UnderTheSurface, at.z));
+            Vector3 up = _below.worldToCameraMatrix.MultiplyVector(Vector3.up).normalized;
+            _below.projectionMatrix = _below.CalculateObliqueMatrix(new Vector4(up.x, up.y, up.z, -Vector3.Dot(surface, up)));
+        }
+
+        static Vector3 Mirrored(Vector3 way)
+        {
+            return new Vector3(way.x, -way.y, way.z);
+        }
+
+        void Release()
+        {
+            if (!_picture) return;
+            if (_below) _below.targetTexture = null;
+            _picture.Release();
+            Destroy(_picture);
+            _picture = null;
+        }
+    }
+}

@@ -18,7 +18,7 @@ namespace Idukki.Editor.World
     /// </summary>
     public static class FestivalGround
     {
-        const string Tune = "Assets/_Project/Audio/Nature/AMB_Festival_Melam.ogg", Beats = "Assets/_Project/Audio/Nature/AMB_Festival_Melam.json", FirstTown = "Melechinnar";
+        const string Tune = "Assets/_Project/Audio/Nature/AMB_Festival_Melam.ogg", Beats = "Assets/_Project/Audio/Nature/AMB_Festival_Melam.json", FirstTown = "Kunnimanikkavu";
         const float Reach = 130f, StringEvery = 11f, Pole = 6.6f, Sag = 0.75f, Step = 1.05f;
         [Serializable] sealed class BeatList { public float[] at; public float[] strength; }
 

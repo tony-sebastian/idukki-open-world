@@ -29,7 +29,7 @@ Shader "Idukki/Water"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareOpaqueTexture.hlsl"
             #include "IdukkiWater.hlsl"
-            TEXTURE2D(_Ripples); SAMPLER(sampler_Ripples);
+            TEXTURE2D(_Ripples); SAMPLER(sampler_Ripples); TEXTURE2D(_WaterMirror); SAMPLER(sampler_WaterMirror); float4 _WaterMirrorHow;          // the world seen from below (Rendering/WaterMirror): how strong, at what height
             CBUFFER_START(UnityPerMaterial) float4 _Ripples_ST; float _RippleScale, _RippleStrength, _Still; CBUFFER_END
 
             struct Attributes { float4 position : POSITION; half4 colour : COLOR; float2 uv : TEXCOORD0; float2 flow : TEXCOORD1; UNITY_VERTEX_INPUT_INSTANCE_ID };
@@ -74,7 +74,9 @@ Shader "Idukki/Water"
                 half3 left = WaterLeft(path * 0.8), body = WaterGlows * lit * (1.6 + 0.35 * min(speed, 3)); half3 through = bed * left + body * (1 - left);
 
                 float3 n = normalize(float3(slope.x, 1, slope.y)); half facing = saturate(dot(n, view)), mirrored = 0.02 + 0.98 * pow(1 - facing, 5); float3 way = reflect(-view, n); way.y = max(way.y, 0.04);
-                half3 sheen = GlossyEnvironmentReflection(way, lerp(0.16, 0.34, saturate(distance / 60)), 1); half3 c = lerp(through, sheen, mirrored * 0.92);
+                half3 sheen = GlossyEnvironmentReflection(way, lerp(0.16, 0.34, saturate(distance / 60)), 1); // Near him the water mirrors what really stands there: hills, trees, bridges, himself. The ripples pull the picture about, more up and down than sideways.
+                float2 seen = float2(uv.x + slope.x * 0.10, 1 - uv.y - slope.y * 0.16); half true_ = _WaterMirrorHow.x * (1 - smoothstep(0.5, 1.6, abs(i.world.y - _WaterMirrorHow.y))); if (true_ > 0.001) sheen = lerp(sheen, SAMPLE_TEXTURE2D_LOD(_WaterMirror, sampler_WaterMirror, seen, 0).rgb, true_);
+                half3 c = lerp(through, sheen, mirrored * 0.92);
                 half3 h = SafeNormalize(sun.direction + view); c += sun.color * shade * pow(saturate(dot(n, h)), 420) * 5 * saturate(sun.direction.y * 4);
 
                 // White water: where it drops, where it runs fast, and a thin broken line where it laps the bank.

@@ -145,11 +145,11 @@ namespace Idukki.Editor.World
         {
             int across = Across, n = end - start + 1; var v = new Vector3[n * across]; var c = new Color[v.Length]; var uv = new Vector2[v.Length]; var flow = new Vector2[v.Length]; var t = new int[(n - 1) * (across - 1) * 6]; float gone = water.Gone; for (int i = 1; i <= start; i++) gone += Vector2.Distance(water.P[i], water.P[i - 1]);
             // A stream that comes from no other water comes out of the ground: a thread at first, not a sheet cut off square.
-            bool spring = water.Way.cls != "river" && !build.Waters.Any(o => o != water && o.P.Any(q => (q - water.P[0]).sqrMagnitude < 64f)); float head = 0f; for (int i = 1; i <= start && head < 12f; i++) head += Vector2.Distance(water.P[i], water.P[i - 1]);
+            bool poured = Waterfall.Feeds(build, water.P[0]), spring = water.Way.cls != "river" && !poured && !build.Waters.Any(o => o != water && o.P.Any(q => (q - water.P[0]).sqrMagnitude < 64f)); float head = 0f; for (int i = 1; i <= start && head < 12f; i++) head += Vector2.Distance(water.P[i], water.P[i - 1]);
             for (int k = 0; k < n; k++)
             {
-                int s = start + k; if (k > 0) { float step = Vector2.Distance(water.P[s], water.P[s - 1]); gone += step; head += step; } float grown = spring ? Mathf.SmoothStep(0f, 1f, head / 8f) : 1f; int a = Mathf.Max(spanStart, s - 2), b = Mathf.Min(spanEnd, s + 2); Vector2 along = water.P[b] - water.P[a]; float run = Mathf.Max(0.1f, along.magnitude), slope = Mathf.Max(0f, water.H[a] - water.H[b]) / run; along /= run;
-                float bed = WorldBuild.BedHalf(water, s), half = (bed + WorldBuild.BankReach(water)) * Mathf.Lerp(0.03f, 1f, grown), speed = Water.Speed(slope, bed), white = Mathf.Clamp01(Mathf.InverseLerp(0.045f, 0.30f, slope)) * 0.95f + Mathf.Clamp01((speed - 2f) * 0.22f); white *= grown; float level = water.H[s];
+                int s = start + k; if (k > 0) { float step = Vector2.Distance(water.P[s], water.P[s - 1]); gone += step; head += step; } float grown = spring ? Mathf.SmoothStep(0f, 1f, head / 8f) : 1f, calm = poured ? Mathf.SmoothStep(0f, 1f, head / 18f) : 1f; int a = Mathf.Max(spanStart, s - 2), b = Mathf.Min(spanEnd, s + 2); Vector2 along = water.P[b] - water.P[a]; float run = Mathf.Max(0.1f, along.magnitude), slope = Mathf.Max(0f, water.H[a] - water.H[b]) / run; along /= run; int up = Mathf.Max(0, s - 6), low = Mathf.Min(water.Count - 1, s + 6); float wide = Mathf.Max(0f, water.H[up] - water.H[low]) / Mathf.Max(0.1f, (water.P[up] - water.P[low]).magnitude);          // how white it runs does not change from one step to the next
+                float bed = WorldBuild.BedHalf(water, s), half = (bed + WorldBuild.BankReach(water)) * Mathf.Lerp(0.03f, 1f, grown), speed = Water.Speed(slope, bed), white = Mathf.Clamp01(Mathf.InverseLerp(0.045f, 0.30f, wide)) * 0.95f + Mathf.Clamp01((speed - 2f) * 0.22f); white *= grown * calm; float level = water.H[s];
                 for (int j = 0; j < across; j++)
                 {
                     float side = (j / (across - 1f) * 2f - 1f), off = side * half; Vector2 p = water.P[s] + new Vector2(-along.y, along.x) * -off; int o = k * across + j; v[o] = new Vector3(p.x, level, p.y); float deep = Mathf.Max(0f, level - build.Ground.Sample(p)), slow = 1f - 0.75f * Mathf.Abs(side);
@@ -160,6 +160,9 @@ namespace Idukki.Editor.World
             var m = new Mesh { indexFormat = v.Length > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16, vertices = v, colors = c, uv = uv, uv2 = flow, triangles = t }; m.RecalculateNormals(); if (m.normals.Length > 0 && m.normals[m.normals.Length / 2].y < 0f) { System.Array.Reverse(t); m.triangles = t; m.RecalculateNormals(); } m.RecalculateBounds(); return m;
         }
 
+        /// <summary>The layer of every water surface: the mirror (Rendering/WaterMirror) does not draw water in water.</summary>
+        public const int WaterLayer = 4;
+
         public static Material Material(string name, float metresPerTile, float strength, bool still)
         {
             var m = new Material(Shader.Find("Idukki/Water")); m.SetTexture("_Ripples", MaterialLibrary.Load<Texture2D>("Assets/_Project/Art/Environment/T_Water_Ripples_Normal.png")); m.SetFloat("_RippleScale", metresPerTile); m.SetFloat("_RippleStrength", strength); m.SetFloat("_Still", still ? 1f : 0f); return MaterialLibrary.Save(m, name);
@@ -169,7 +172,7 @@ namespace Idukki.Editor.World
         public static void SetUp(GameObject camera)
         {
             camera.AddComponent<Rendering.UnderwaterView>().Configure(MaterialLibrary.Save(new Material(Shader.Find("Idukki/Underwater")), "M_Underwater"), MaterialLibrary.Load<Texture2D>("Assets/_Project/Art/Environment/T_Water_Patterns.png"));
-            var root = new GameObject("Water Effects"); Material drop = Sprite("M_FX_Spray", "T_FX_Spray"), foam = Sprite("M_FX_Foam", "T_FX_Foam"), bubble = Sprite("M_FX_Bubble", "T_FX_Bubble");
+            camera.AddComponent<Rendering.WaterMirror>(); var root = new GameObject("Water Effects"); Material drop = Sprite("M_FX_Spray", "T_FX_Spray"), foam = Sprite("M_FX_Foam", "T_FX_Foam"), bubble = Sprite("M_FX_Bubble", "T_FX_Bubble");
             ParticleSystem Part(string name, Material look, int most, float falls, bool lies)
             {
                 var go = new GameObject(name); go.transform.SetParent(root.transform, false); var p = go.AddComponent<ParticleSystem>(); p.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear); ParticleSystem.MainModule m = p.main; m.playOnAwake = true; m.loop = true; m.maxParticles = most; m.simulationSpace = ParticleSystemSimulationSpace.World; m.gravityModifier = falls; m.startSpeed = 0f; m.startRotation3D = lies;
@@ -180,7 +183,7 @@ namespace Idukki.Editor.World
             root.AddComponent<WaterEffects>().Configure(Part("Spray", drop, 600, 1f, false), Part("Foam", foam, 260, 0f, true), Part("Bubbles", bubble, 200, -0.02f, false));
         }
 
-        static Material Sprite(string name, string texture)
+        internal static Material Sprite(string name, string texture)
         {
             var m = new Material(Shader.Find("Universal Render Pipeline/Particles/Simple Lit")); m.SetTexture("_BaseMap", MaterialLibrary.Load<Texture2D>("Assets/_Project/Art/Effects/" + texture + ".png")); m.SetFloat("_Surface", 1f); m.SetOverrideTag("RenderType", "Transparent"); m.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha); m.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha); m.SetFloat("_ZWrite", 0f); m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT"); m.SetFloat("_Smoothness", 0.4f); m.renderQueue = (int)RenderQueue.Transparent + 20; return MaterialLibrary.Save(m, name);
         }

@@ -3,7 +3,6 @@ Made by Tony Sebastian in the hills of Idukki, Kerala.
 
 # Map and land
 Elevation: produced using Copernicus WorldDEM-30 (c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
-Map data: (c) OpenStreetMap contributors, available under the Open Database License (ODbL) 1.0. https://www.openstreetmap.org/copyright
 Land cover: (c) ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium, licensed CC BY 4.0. https://esa-worldcover.org
 Lettering on road signs: Noto Sans and Noto Sans Malayalam, (c) The Noto Project Authors, SIL Open Font License 1.1 (used to draw a picture; the fonts are not shipped).
 Microsoft Rocketbox avatar library (MIT): yardstick in decision 0007; from decision 0008 the player's body, skin pictures and his walk, jog, run and standing come from it (row and licence text below).
@@ -21,6 +20,7 @@ Urumi: blade in the air, steel, cuts, cries, falls: Freesound: 82027 raubana; 14
 Sixteen people: MakeHuman skins, hair, eyes, brows and one shirt; all other clothes and slippers: MakeHuman community (system assets pack); clothes: this project (CC0; project licence)
 What stands in the shops: 55 scanned models (furniture, food, tools, vessels): Poly Haven, many artists; the list of names is in the script; rooms, goods, cloth and papers by this project (CC0 1.0; project licence)
 The player: body, face shapes, skin pictures (repainted), half-sleeve shirt (from another of the library's men, repainted white), and his walk, run, fast run and sta: Microsoft Rocketbox avatar library: Professions/Sports_Male_01 (body), Adults/Male_Adult_11 (shirt), Animations/ (commit 0943055, 2022-10-02) (MIT, Copyright (c) 2020 Microsoft; text below)
+Six women of the village (saree, set-mundu, churidar, nightie): body, face shapes and skin pictures: Microsoft Rocketbox avatar library: Professions/Sports_Female_01 (body), Adults/Male_Adult_11 (shirt), Animations/ (commit 0943055, 2022-10-02) (MIT, Copyright (c) 2020 Microsoft; text below)
 Motion capture clips 39_04 (walk), 16_36 (jog), 09_09 (run), 14_30 (seated), 13_24 (sweeping): Carnegie Mellon University Graphics Lab; BVH conversion by B. Hahne ("free for use in research and commercial projects worldwide")
 Standing: 100STYLE dataset, Neutral_ID: Ian Mason, Sebastian Starke, Taku Komura (CC BY 4.0)
 Swimming along the surface, under water and treading water, rising to his feet in the shallows, and the dive: Adobe (Mixamo) (Mixamo terms: free in a game, royalty-free; the files may not be handed out)

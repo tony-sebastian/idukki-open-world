@@ -3,7 +3,7 @@ Run:  python3 Tools/assets/make_bus_boards.py <Noto Sans Malayalam, bold or semi
 import sys
 from PIL import Image, ImageDraw, ImageFont
 W, H = 1024, 136
-BOARDS = dict(Kattappana=("കട്ടപ്പന", "KATTAPPANA"), Nedumkandam=("നെടുങ്കണ്ടം", "NEDUMKANDAM"), Adimali=("അടിമാലി", "ADIMALI"))
+BOARDS = dict(Kunnimanikkavu=("കുന്നിമണിക്കാവ്", "KUNNIMANIKKAVU"), Elathottam=("ഏലത്തോട്ടം", "ELATHOTTAM"), Vadakkumala=("വടക്കുമല", "VADAKKUMALA"))
 for name, (ml, en) in BOARDS.items():
     size = 84
     while True:          # as large as fits

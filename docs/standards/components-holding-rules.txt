@@ -13,7 +13,6 @@ Cameras/FollowCamera.cs 27
 Combat/Fists.cs 29
 Combat/Urumi.cs 102
 DevTools/AutoScreenshot.cs 64
-DevTools/CheckTeleport.cs 43
 DevTools/GodMode.cs 35
 Nature/BirdLife.cs 119
 People/Drummer.cs 32

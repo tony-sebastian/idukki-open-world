@@ -1,0 +1,158 @@
+# One game for one platform: makes sure of the world, builds, uploads the game at once, then starts it on a machine of its own kind (job "starts").
+# Called four times side by side by build.yml: Windows, Linux, macOS and Android (the owner, 2026-12-31).
+name: Game
+on:
+  workflow_call:
+    inputs:
+      platform: { type: string, required: true }        # Windows, Linux, macOS or Android: also the folder under Builds/
+      image: { type: string, required: true }           # which of Unity's modules the build image carries
+      runner: { type: string, required: true }          # where the finished game is started or looked at
+      rebuild_world: { type: boolean, default: false }
+    outputs:
+      world: { value: "${{ jobs.game.outputs.world }}" }
+      fingerprint: { value: "${{ jobs.game.outputs.fingerprint }}" }
+permissions:
+  contents: read
+jobs:
+  game:
+    name: build
+    concurrency:
+      group: build-game-${{ inputs.platform }}      # one build at a time for each platform, and the newest push wins: a new build stops the one in progress
+      cancel-in-progress: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    outputs:
+      world: ${{ steps.made.outputs.world }}
+      fingerprint: ${{ steps.made.outputs.fingerprint }}
+    steps:
+      - name: Free disk space for the Unity image
+        uses: jlumbroso/free-disk-space@v2.0.0
+        with:
+          tool-cache: false
+          large-packages: false
+          docker-images: false
+      - uses: actions/checkout@v7
+      # Unity's Library holds imported assets and compiled shaders. Restoring it turns an hour of shader compiling into minutes. It can never make a build old: Unity itself
+      # compares every asset with what is in it. Each job has its own, because one works for Windows and the other does not.
+      - uses: actions/cache/restore@v6
+        id: library
+        with:
+          path: |
+            Game/Library/ShaderCache
+            Game/Library/ShaderCache.db
+            Game/Library/Artifacts
+            Game/Library/DataStore
+            Game/Library/ArtifactDB
+            Game/Library/SourceAssetDB
+            Game/Library/PackageCache
+            Game/Library/ScriptAssemblies
+            Game/Library/Bee
+          key: Library-${{ inputs.platform }}-${{ hashFiles('Game/ProjectSettings/ProjectVersion.txt', 'Game/Packages/packages-lock.json') }}-${{ hashFiles('Game/Assets/**', 'Game/ProjectSettings/**') }}
+          restore-keys: |
+            Library-${{ inputs.platform }}-${{ hashFiles('Game/ProjectSettings/ProjectVersion.txt', 'Game/Packages/packages-lock.json') }}-
+            Library-Windows-${{ hashFiles('Game/ProjectSettings/ProjectVersion.txt', 'Game/Packages/packages-lock.json') }}-
+      # The world of the newest build that made one. Whether it may be used is not decided here but by the importer (WorldSignature): it compares the map data, art, sounds,
+      # settings and its own compiled code with what this world was built from, and builds the world anew if anything differs.
+      - uses: actions/cache/restore@v6
+        id: world
+        with:
+          path: |
+            Game/Assets/_Project/Generated
+            Game/Assets/_Project/Generated.meta
+            Game/Assets/_Project/Scenes/Idukki.unity
+            Game/Assets/_Project/Scenes/Idukki.unity.meta
+          key: BuiltWorld-newest
+          restore-keys: BuiltWorld-
+      # Movements that may be in the game but not handed out (Mixamo) lie locked in LicensedAssets/; the key is a secret of this
+      # repository. Without it (a fork, a pull request) this does nothing and the game is built with our own movements.
+      - name: Unlock the licensed movements
+        env:
+          LICENSED_ASSETS_KEY: ${{ secrets.LICENSED_ASSETS_KEY }}
+        run: Tools/dev/licensed.sh unlock
+      - name: Activate Unity, make sure of the world, build for ${{ inputs.platform }}
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          PART: game
+          PLATFORM: ${{ inputs.platform }}
+          IDUKKI_REBUILD: ${{ inputs.rebuild_world && '1' || '' }}
+        run: |
+          # Unity 6.7 keeps its asset database in shared memory; Docker's default of 64 MB for /dev/shm aborts it at start
+          # ("Failed to initialise UDS client in the Editor: its shared memory could not be created or mapped").
+          docker run --rm --init --shm-size=4g -e UNITY_EMAIL -e UNITY_PASSWORD -e PART -e PLATFORM -e IDUKKI_REBUILD -e GITHUB_SHA -v "$GITHUB_WORKSPACE:/work" -w /work "unityci/editor:ubuntu-6000.7.1f1-${{ inputs.image }}-4" bash Tools/ci/build_game.sh
+      # The game first: from here it can be downloaded and played, whatever the tests say afterwards.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: IdukkiOpenWorld-${{ inputs.platform }}
+          path: Builds/${{ inputs.platform }}
+          if-no-files-found: error
+      # The world this game holds, by name, for the tests that follow.
+      - id: made
+        run: |
+          echo "world=BuiltWorld-${{ hashFiles('Game/Assets/_Project/Generated/world-signature.txt') }}" >> "$GITHUB_OUTPUT"
+          echo "fingerprint=$(sha256sum Game/Assets/_Project/Generated/world-fingerprint.txt | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/save@v6
+        if: hashFiles('Game/Assets/_Project/Generated/world-signature.txt') != '' && !contains(steps.world.outputs.cache-matched-key, hashFiles('Game/Assets/_Project/Generated/world-signature.txt'))
+        with:
+          path: |
+            Game/Assets/_Project/Generated
+            Game/Assets/_Project/Generated.meta
+            Game/Assets/_Project/Scenes/Idukki.unity
+            Game/Assets/_Project/Scenes/Idukki.unity.meta
+          key: BuiltWorld-${{ hashFiles('Game/Assets/_Project/Generated/world-signature.txt') }}
+      # Saved even when the run fails or is stopped, so the work done so far is not repeated next time.
+      - uses: actions/cache/save@v6
+        if: always() && steps.library.outputs.cache-hit != 'true'
+        with:
+          path: |
+            Game/Library/ShaderCache
+            Game/Library/ShaderCache.db
+            Game/Library/Artifacts
+            Game/Library/DataStore
+            Game/Library/ArtifactDB
+            Game/Library/SourceAssetDB
+            Game/Library/PackageCache
+            Game/Library/ScriptAssemblies
+            Game/Library/Bee
+          key: Library-${{ inputs.platform }}-${{ hashFiles('Game/ProjectSettings/ProjectVersion.txt', 'Game/Packages/packages-lock.json') }}-${{ hashFiles('Game/Assets/**', 'Game/ProjectSettings/**') }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: logs-${{ inputs.platform }}
+          path: |
+            import.log
+            tests.log
+            test-results.xml
+            tests-play.log
+            test-results-play.xml
+            test-failures.txt
+            Builds/Previews/picture_*.jpg
+            build.log
+          if-no-files-found: ignore
+
+  # What a player does first: he starts it. The game runs for some minutes on a machine of its own kind without a graphics card; it has to come up, load the world and write
+  # no error. An Android package cannot be run here (Unity supports no emulator): what a phone checks before installing is checked instead.
+  starts:
+    name: starts
+    needs: game
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: Tools/ci
+      - uses: actions/download-artifact@v7
+        with:
+          name: IdukkiOpenWorld-${{ inputs.platform }}
+          path: game
+      - name: Start it, or look the package over
+        shell: bash
+        run: bash Tools/ci/try_game.sh "${{ inputs.platform }}" game
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: started-${{ inputs.platform }}
+          path: |
+            player.log
+            package.txt
+          if-no-files-found: ignore

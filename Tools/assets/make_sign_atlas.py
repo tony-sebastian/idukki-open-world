@@ -3,7 +3,7 @@
 
     python3 Tools/assets/make_sign_atlas.py            # needs Pillow with raqm (Malayalam letters join and stack) and the two Noto fonts, fetched below
 
-Reads WorldData/idukki/world.json (names from OpenStreetMap), writes Game/Assets/_Project/Art/Signs/T_Sign_Names.png and SignNames.json (where each name
+Reads WorldData/kunnimanikkavu/world.json (names of our own), writes Game/Assets/_Project/Art/Signs/T_Sign_Names.png and SignNames.json (where each name
 is in the picture). Run it again when the world gets new places. Fonts: Noto Sans and Noto Sans Malayalam, SIL Open Font License 1.1.
 """
 import json, os, subprocess
@@ -32,7 +32,7 @@ def write(d, text, box, file, size, weight, language=None):
 
 
 def main():
-    world = json.load(open(f"{ROOT}/WorldData/idukki/world.json")); best = {}
+    world = json.load(open(f"{ROOT}/WorldData/kunnimanikkavu/world.json")); best = {}
     for p in world["places"]:
         if p["kind"] in ("town", "village", "hamlet") and p["ml"] and "colony" not in p["name"].lower(): best.setdefault(p["name"], p["ml"])
     im = Image.new("RGB", (SIZE, SIZE), GREEN); d = ImageDraw.Draw(im); entries = []; w, h = NAME; across = SIZE // w

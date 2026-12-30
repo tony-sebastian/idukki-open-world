@@ -5,13 +5,19 @@ using UnityEngine;
 namespace Idukki.Editor.World
 {
     /// <summary>
-    /// The data of the whole playable world, written by Tools/geo/build_world.py: heights and land cover on a ten-metre grid that reaches a margin
+    /// The data of the whole playable world, written by Tools/geo/make_small_world.py: heights and land cover on a ten-metre grid that reaches a margin
     /// past the edge, and every road, waterway, building and place in metres from the south-west corner. The world is cut into square tiles.
     /// </summary>
     [Serializable]
     public sealed class WorldRegion
     {
         public string region; public double south, west; public float tile, margin, spacing, around, minHeight, maxHeight; public int tilesX, tilesZ, nx, nz, coverNx, coverNz, farRes;
+        /// <summary>The village where the game begins.</summary>
+        public string start;
+        /// <summary>The end of the world, once round it (x, z, x, z ...); the off-road track from the road to its end; the waterfall: lip x, z, height, pool x, z, height.</summary>
+        public float[] edge, track, fall;
+        /// <summary>Fields that are planted: a cardamom estate, a pepper garden.</summary>
+        public Field[] fields;
         public Way[] roads, waterways; public Building[] buildings; public Place[] places; public Dam[] dams; public int[] squares;
 
         [NonSerialized] public float[] Heights; [NonSerialized] public Lakes Lakes; [NonSerialized] byte[] _cover; [NonSerialized] string _dir;
@@ -20,6 +26,10 @@ namespace Idukki.Editor.World
         public bool Has(int tx, int tz) => squares == null || squares.Length == 0 || Array.IndexOf(squares, tz * tilesX + tx) >= 0;
         /// <summary>On the dry side of a dam, close under it.</summary>
         public bool BelowADam(double x, double z) { if (dams != null) foreach (Dam d in dams) { Vector2 a = d.P(0); if (Math.Abs(a.x - x) < 900 && Math.Abs(a.y - z) < 900 && d.Below(new Vector2((float)x, (float)z))) return true; } return false; }
+
+        /// <summary>The points of a list of numbers.</summary>
+        public static Vector2[] Points(float[] flat) { var p = new Vector2[(flat?.Length ?? 0) / 2]; for (int i = 0; i < p.Length; i++) p[i] = new Vector2(flat[i * 2], flat[i * 2 + 1]); return p; }
+        public bool HasFall => fall != null && fall.Length == 6;
 
         public float SizeX => tile * tilesX;
         public float SizeZ => tile * tilesZ;

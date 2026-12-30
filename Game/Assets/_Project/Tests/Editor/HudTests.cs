@@ -63,7 +63,7 @@ namespace Idukki.Tests
 
         [Test] public void EverybodyWhoMustBeNamedIsInTheCredits()
         {
-            string page = System.IO.File.ReadAllText("Assets/_Project/UI/Menu/Credits.txt"); foreach (string name in new[] { "OpenStreetMap contributors", "Copernicus", "ESA WorldCover", "kalhan", "Ian Mason", "Carnegie Mellon" }) StringAssert.Contains(name, page);
+            string page = System.IO.File.ReadAllText("Assets/_Project/UI/Menu/Credits.txt"); foreach (string name in new[] { "Copernicus", "ESA WorldCover", "kalhan", "Ian Mason", "Carnegie Mellon" }) StringAssert.Contains(name, page);
             foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(System.IO.File.ReadAllText("Assets/_Project/Audio/Nature/Birds/bird_sources.json"), "observations/|\"recordist\": \"\\(c\\) ([A-Za-z .]+?),")) if (m.Groups[1].Success) StringAssert.Contains(m.Groups[1].Value.Trim(), page);
         }
     }

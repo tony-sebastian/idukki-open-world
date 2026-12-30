@@ -140,7 +140,7 @@ namespace Idukki.Editor.World
             foreach (Run water in build.Waters)
             {
                 foreach (var (from, to) in RoadNetwork.InsideSpans(water))
-                    foreach (var (start, end) in build.Own(water, from, to)) Spawn(build, root, NameOf(water, water.Way.cls), Rivers.Surface(build, water, start, end, from, to), material, false);
+                    foreach (var (start, end) in build.Own(water, from, to)) Spawn(build, root, NameOf(water, water.Way.cls), Rivers.Surface(build, water, start, end, from, to), material, false).layer = Rivers.WaterLayer;
                 for (int i = 0; i < water.Count; i++) if (build.Owns(water.P[i]) && WorldBuild.BedHalf(water, i) > 0f) points.Add(new Vector4(water.P[i].x, water.H[i], water.P[i].y, WorldBuild.BedHalf(water, i) + WorldBuild.BankReach(water)));
             }
             root.gameObject.AddComponent<WaterMap>().Configure(points.ToArray());

@@ -31,8 +31,7 @@ namespace Idukki.Core
 
         static readonly Dictionary<string, string> Places = new Dictionary<string, string>
         {
-            { "Perinjamkutty", "പെരിഞ്ചാംകുട്ടി" }, { "Perinjamkutti", "പെരിഞ്ചാംകുട്ടി" }, { "Nedumkandam", "നെടുങ്കണ്ടം" }, { "Kattappana", "കട്ടപ്പന" }, { "Adimali", "അടിമാലി" }, { "Cheruthoni", "ചെറുതോണി" }, { "Painavu", "പൈനാവ്" },
-            { "Murickassery", "മുരിക്കാശ്ശേരി" }, { "Idukki", "ഇടുക്കി" }, { "Thopramkudy", "തോപ്രാംകുടി" }, { "Kambilikandam", "കമ്പിളികണ്ടം" }, { "Vathikudy", "വാത്തിക്കുടി" }, { "Kanjikuzhy", "കഞ്ഞിക്കുഴി" }, { "Kallarkutty", "കല്ലാർകുട്ടി" }, { "Panamkutty", "പനംകുട്ടി" },
+            { "Kunnimanikkavu", "കുന്നിമണിക്കാവ്" }, { "Elathottam", "ഏലത്തോട്ടം" }, { "Vadakkumala", "വടക്കുമല" }, { "Kattumadam", "കാറ്റുമാടം" }, { "Mazhavilchattam", "മഴവിൽച്ചാട്ടം" }, { "Thenurava", "തേനുറവ" }, { "Shankhuppuzha Bridge", "ശംഖുപ്പുഴ പാലം" }, { "Vadakkumala Bridge", "വടക്കുമല പാലം" },
         };
 
         /// <summary>The line in Malayalam letters, or null when it is not in the table.</summary>

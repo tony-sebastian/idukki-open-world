@@ -10,13 +10,13 @@ using UnityEngine.TestTools;
 
 namespace Idukki.Tests.Play
 {
-    /// <summary>Fish and crocodiles, in the nearest reservoir that is part of the imported world.</summary>
+    /// <summary>Fish and crocodiles, in the nearest deep, quiet water of the imported world: a lake, or a quiet reach of the river.</summary>
     public sealed partial class DrivingPlayTests
     {
-        // Puts him over deep enough water of a real lake: the world loads round him, and there is ground under the water.
+        // Puts him over deep enough, quiet water: the world loads round him, and there is ground under the water.
         IEnumerator AtALake(PlayerWalker him, float least, float most, System.Action<Vector3> found)
         {
-            Vector3 place = default; bool ok = false; Vector4[] all = WaterMap.All.Where(m => m.name == "Lakes").SelectMany(m => m.Points).ToArray(); Assert.IsNotEmpty(all, "lakes"); int step = 1, exist = 0, ground = 0; float deepest = 0f;
+            Vector3 place = default; bool ok = false; Vector4[] all = WaterMap.All.Where(m => m.name == "Lakes").SelectMany(m => m.Points).ToArray(); if (all.Length == 0) { yield return SetDown(RiverBridge()); all = WaterMap.All.SelectMany(m => m.Points).Where(p => p.w > 9f && WaterMap.Find(new Vector3(p.x, p.y, p.z), out Water q) && q.Flow.magnitude < 1.1f).ToArray(); } Assert.IsNotEmpty(all, "deep, quiet water"); int step = 1, exist = 0, ground = 0; float deepest = 0f;
             foreach (Vector4 p in all.OrderBy(q => (new Vector2(q.x, q.z) - new Vector2(_startPosition.x, _startPosition.z)).sqrMagnitude).Where((q, i) => i % step == 0))
             {
                 var at = new Vector3(p.x, p.y, p.z); if (Object.FindObjectsByType<WorldPlace>().Any(d => d.DisplayName.EndsWith("Dam") && (d.transform.position - at).magnitude < 110f)) continue; if (!WorldStreamer.Instance.Exists(at)) continue; exist++; if (!Ground.TryHeight(at, out float bed)) { him.Teleport(at + Vector3.up * 2f, 0f); yield return Frame(); yield return Frame(); if (!Ground.TryHeight(at, out bed)) continue; }

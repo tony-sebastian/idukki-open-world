@@ -1,6 +1,6 @@
 #!/bin/bash
-# Runs inside the unityci/editor image on GitHub (see .github/workflows/build.yml), in two jobs, one after the other:
-#   PART=game    makes sure of the world and builds the Windows game, which the workflow uploads at once
+# Runs inside the unityci/editor image on GitHub (see .github/workflows/build.yml and game.yml), in the four builds and in the tests:
+#   PART=game    makes sure of the world and builds the game for PLATFORM (Windows, Linux, macOS or Android), which the workflow uploads at once
 #   PART=tests   takes that same world and runs the automated tests on it
 # "Makes sure of the world": WorldImporter.ImportIfChanged uses the world from the last build if nothing it depends on has changed, and builds it anew otherwise.
 # Signs in to Unity's licensing service for a Personal seat, reports progress once a minute and always gives the seat back.
@@ -9,6 +9,9 @@ set -uo pipefail
 UNITY=/opt/unity/Editor/Unity
 LICENSING=/opt/unity/Editor/Data/Resources/Licensing/Client/Unity.Licensing.Client
 START=$(date +%s)
+PLATFORM=${PLATFORM:-Windows}
+case $PLATFORM in Windows) TARGET=StandaloneWindows64 METHOD=BuildWindows;; Linux) TARGET=StandaloneLinux64 METHOD=BuildLinux;; macOS) TARGET=StandaloneOSX METHOD=BuildMac;; Android) TARGET=Android METHOD=BuildAndroid;;
+  *) echo "::error::No such platform: $PLATFORM"; exit 1;; esac
 say() { printf '[%3d min] %s\n' $(( ($(date +%s) - START) / 60 )) "$*"; }
 
 if [ -z "${UNITY_EMAIL:-}" ] || [ -z "${UNITY_PASSWORD:-}" ]; then
@@ -21,10 +24,10 @@ apt-get update -qq >/dev/null 2>&1; apt-get install -y -qq xvfb libgl1-mesa-dri 
 command -v xvfb-run >/dev/null || { echo "::error::xvfb-run is missing in the build image."; exit 1; }
 
 say "Activating Unity Personal"
-# Both machines ask for a seat at about the same time: if none is free just now, it is asked for again for up to
-# an hour (with a single seat the second machine simply works after the first).
+# The machines ask for a seat at about the same time: if none is free just now, it is asked for again for up to
+# two hours (with too few seats some machines simply work after the others).
 activate() { activation=$("$LICENSING" --activate-all --include-personal --username "$UNITY_EMAIL" --password "$UNITY_PASSWORD" 2>&1); code=$?; [ $code -eq 0 ] || echo "$activation" | grep -aqE "ASSIGN_SEAT|SameMachine|processed successfully"; }
-for try in $(seq 120); do activate && break; say "No seat yet (exit $code), asking again"; sleep 30; done
+for try in $(seq 240); do activate && break; say "No seat yet (exit $code), asking again"; sleep 30; done
 echo "$activation" | grep -aE "Status:|rocessed|pdated|rror|enied|actor" || true
 if [ $code -ne 0 ] && ! echo "$activation" | grep -aqE "ASSIGN_SEAT|SameMachine|processed successfully"; then
   echo "::error::Unity licence activation failed (exit $code). Check the email and Unity ID password, that two-factor sign-in is off, and that a Personal seat is free."; exit 1
@@ -41,8 +44,8 @@ trap 'say "Stopped from outside"; exit 130' INT TERM       # a newer push cancel
 # run_unity <stage label> <log file> <editor arguments...>: runs the editor, prints one progress line a minute, returns its exit code.
 run_unity() {
   local stage=$1 log=$2; shift 2; rm -f "$log"
-  # The game's machine works for Windows from the start, or every texture would be made twice.
-  local target=(); [ "$PART" = game ] && target=(-buildTarget StandaloneWindows64)
+  # Each machine works for its own platform from the start, or every texture would be made twice.
+  local target=(); [ "$PART" = game ] && target=(-buildTarget "$TARGET")
   LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" "$UNITY" -batchmode -force-glcore -projectPath Game "${target[@]}" "$@" -logFile "$log" &
   UNITY_PID=$!
   while kill -0 "$UNITY_PID" 2>/dev/null; do
@@ -55,6 +58,9 @@ run_unity() {
 }
 
 PART=${PART:-tests}
+if [ "$PART" = game ] && [ "$PLATFORM" = Android ]; then
+  say "Textures for phones"; run_unity "textures for phones" textures.log -quit -executeMethod Idukki.Editor.Build.AndroidSettings.Textures; grep -aE "IDUKKI_ANDROID|error CS" textures.log | cut -c1-300
+fi
 say "1/2 The world: used again if nothing it depends on has changed, built anew otherwise"
 run_unity "1/2 the world" import.log -executeMethod Idukki.Editor.World.WorldImporter.ImportIfChanged
 grep -aE "IDUKKI_WORLD|IDUKKI_CLOCK|IDUKKI_IMPORT_OK|IDUKKI_WARN|IDUKKI_FAIL|error CS" import.log | cut -c1-900
@@ -93,9 +99,9 @@ if [ "$PART" = tests ]; then
   exit 0
 fi
 
-say "2/2 Building the Windows game (compiling shaders is the long part when the cache is cold)"
-run_unity "2/2 building the game" build.log -executeMethod Idukki.Editor.Build.BuildScript.BuildWindows
+say "2/2 Building the $PLATFORM game (compiling shaders is the long part when the cache is cold)"
+run_unity "2/2 building the game" build.log -executeMethod Idukki.Editor.Build.BuildScript.$METHOD
 say "Unity exited with code $?"
 grep -aE "IDUKKI_|error CS" build.log | cut -c1-300
 grep -q "IDUKKI_BUILD Succeeded" build.log || { echo "::error::Build did not succeed; the last lines of the editor log follow, the full log is in the logs artifact."; tail -n 60 build.log; exit 1; }
-say "Windows build is in Builds/Windows"
+say "The $PLATFORM build is in Builds/$PLATFORM: $(du -sm "Builds/$PLATFORM" | cut -f1) MB"

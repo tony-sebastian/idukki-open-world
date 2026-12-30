@@ -10,7 +10,7 @@ using UnityEngine.SceneManagement;
 namespace Idukki.Editor.World
 {
     /// <summary>
-    /// Builds the world from WorldData/idukki: the roads and rivers of all of it planned together, then one scene for every two-kilometre square, and
+    /// Builds the world from WorldData/kunnimanikkavu: the roads and rivers of all of it planned together, then one scene for every two-kilometre square, and
     /// the main scene with the player, the far hills and everything that is always there. Deterministic: same data in, same scenes out.
     /// Output: Assets/_Project/Generated and Scenes/Idukki.unity. This class is only the order of the steps; each step is a class of its own.
     /// Menu: Idukki > World.   Batch: -executeMethod Idukki.Editor.World.WorldImporter.ImportWorld (needs a graphics device); ImportNear builds only the
@@ -19,6 +19,8 @@ namespace Idukki.Editor.World
     public static class WorldImporter
     {
         const float HazeMetres = 3600f;
+        /// <summary>The folder under WorldData the game is built from.</summary>
+        public const string Region = "kunnimanikkavu";
         public const string MainScene = "Assets/_Project/Scenes/Idukki.unity";
 
         [MenuItem("Idukki/World/Import the Whole World")]
@@ -29,7 +31,7 @@ namespace Idukki.Editor.World
 
         static void Run(int? squaresRoundStart)
         {
-            try { Import("idukki", squaresRoundStart); if (Application.isBatchMode) EditorApplication.Exit(0); }
+            try { Import(Region, squaresRoundStart); if (Application.isBatchMode) EditorApplication.Exit(0); }
             catch (System.Exception e) { Debug.LogError("IDUKKI_FAIL " + e); if (!Application.isBatchMode) throw; EditorApplication.Exit(3); }
         }
 
@@ -43,14 +45,14 @@ namespace Idukki.Editor.World
             {
                 string now = null, why = "asked for", parts = ""; bool good = false; try { now = WorldSignature.Compute(out parts); good = WorldSignature.StillGood(now, out why); } catch (System.Exception e) { why = "the check itself failed: " + e; }
                 bool asked = !string.IsNullOrEmpty(System.Environment.GetEnvironmentVariable("IDUKKI_REBUILD")); Debug.Log($"IDUKKI_WORLD_CHECK {parts}: {(good && !asked ? "used again, " : "built anew, ")}{(asked ? "asked for" : why)}");
-                if (!good || asked) Import("idukki", null); else { EditorBuildSettings.scenes = System.Array.ConvertAll(WorldSignature.Scenes(), s => new EditorBuildSettingsScene(s, true)); AssetDatabase.SaveAssets(); Debug.Log($"IDUKKI_WORLD_REUSED {EditorBuildSettings.scenes.Length} scenes"); }
+                if (!good || asked) Import(Region, null); else { EditorBuildSettings.scenes = System.Array.ConvertAll(WorldSignature.Scenes(), s => new EditorBuildSettingsScene(s, true)); AssetDatabase.SaveAssets(); Debug.Log($"IDUKKI_WORLD_REUSED {EditorBuildSettings.scenes.Length} scenes"); }
                 if (Application.isBatchMode) EditorApplication.Exit(0);
             }
             catch (System.Exception e) { Debug.LogError("IDUKKI_FAIL " + e); if (!Application.isBatchMode) throw; EditorApplication.Exit(3); }
         }
 
         /// <summary>The whole world, for another step to follow in the same run.</summary>
-        public static void ImportAll() => Import("idukki", null);
+        public static void ImportAll() => Import(Region, null);
 
         static void Import(string region, int? squaresRoundStart)
         {
@@ -65,9 +67,9 @@ namespace Idukki.Editor.World
             GameObject human = CharacterFactory.CreateHuman(WorldBuild.Gen, out CharacterFactory.Gait gait); EditorSceneManager.SaveScene(main, MainScene); Debug.Log("IDUKKI_SHARED ready at " + Took());
 
             OffRoadTrail.Forget(); var plan = new WorldPlan(WorldRegion.Load(region)); WorldRegion world = plan.Region; Debug.Log($"IDUKKI_PLAN {plan.Roads.Count} roads, {plan.Waters.Count} waters, {plan.Crossings.Count} crossings, {plan.Junctions.Count} junctions at {Took()}");
-            Vector2 middle = plan.Villages.Find(v => v.name == "Perinjamkutty").at; int sx = Mathf.FloorToInt(middle.x / world.tile), sz = Mathf.FloorToInt(middle.y / world.tile);
+            Vector2 middle = plan.Start; int sx = Mathf.FloorToInt(middle.x / world.tile), sz = Mathf.FloorToInt(middle.y / world.tile);
             var exists = new bool[world.tilesX * world.tilesZ]; var far = new GameObject[exists.Length]; var scenes = new List<EditorBuildSettingsScene> { new EditorBuildSettingsScene(MainScene, true) }; int plants = 0, buildings = 0, made = 0;
-            string[] also = ("9,4 " + System.Environment.GetEnvironmentVariable("IDUKKI_SQUARES")).Split(' ');          // always the square of Erattayar: a reservoir and a dam to test in            // with ImportNear: more squares to build, "4,1 6,5"
+            string[] also = (System.Environment.GetEnvironmentVariable("IDUKKI_SQUARES") ?? "").Split(' ');          // with ImportNear: more squares to build, "4,1 6,5"
             for (int tz = 0; tz < world.tilesZ; tz++)
                 for (int tx = 0; tx < world.tilesX; tx++)
                 {
@@ -78,7 +80,7 @@ namespace Idukki.Editor.World
                     if (made % 4 == 0) { AssetDatabase.SaveAssets(); EditorUtility.UnloadUnusedAssetsImmediate(); System.GC.Collect(); }
                 }
 
-            StepClock.Lap("between squares"); SceneManager.SetActiveScene(main); BackdropBuilder.Create(plan); Transform hills = new GameObject("Far Squares").transform;
+            StepClock.Lap("between squares"); SceneManager.SetActiveScene(main); BackdropBuilder.Create(plan); WorldEdge.Create(plan); Transform hills = new GameObject("Far Squares").transform;
             for (int tz = 0; tz < world.tilesZ; tz++) for (int tx = 0; tx < world.tilesX; tx++) { far[tz * world.tilesX + tx] = BackdropBuilder.StandIn(plan, tx, tz, hills); BackdropBuilder.Town(plan, tx, tz, far[tz * world.tilesX + tx]); }
             Vector3 spawn = ScenePopulator.FillWorld(plan, human, gait, exists, far); SkyAndLighting.EnableHaze(HazeMetres); TerrainBuilder.RequireAllowedLayerCount();
             AssetDatabase.SaveAssets(); EditorSceneManager.SaveScene(main, MainScene); EditorBuildSettings.scenes = scenes.ToArray(); System.IO.File.WriteAllLines(WorldFingerprint.File, WorldFingerprint.Lines); if (signature != null) WorldSignature.Write(signature, scenes.Select(s => s.path));
@@ -95,7 +97,7 @@ namespace Idukki.Editor.World
             StepClock.Lap("between squares"); WorldBuild build = plan.Window(tx, tz); StepClock.Lap("window"); GroundShaper.Shape(build); OffRoadTrail trail = OffRoadTrail.Lay(build); WorldFingerprint.Log(build); StepClock.Lap("trail");
 
             // Then the scene, in the metres of the window; at the end all of it is put where it belongs in the world.
-            Terrain terrain = TerrainBuilder.Create(build); StepClock.Lap("terrain"); RoadAndWaterBuilder.Create(build); StepClock.Lap("roads and water"); trail?.Create(build); { List<Boulders.Boulder> stones = Boulders.InTheWater(build); Boulders.InTheGorge(build, stones); Boulders.Create(build, stones, "River Boulders"); } StepClock.Lap("boulders"); RoadSigns.Create(build); StepClock.Lap("signs"); Roadside.Create(build); StepClock.Lap("roadside"); ScenePopulator.FillTile(build, human, walkClipSpeed); StepClock.Lap("houses, people, vehicles"); int plants = VegetationPlanter.PlantTrees(build, vegetation); StepClock.Lap("trees"); VegetationPlanter.PlantGrass(build); terrain.Flush(); StepClock.Lap("grass");
+            Terrain terrain = TerrainBuilder.Create(build); StepClock.Lap("terrain"); RoadAndWaterBuilder.Create(build); StepClock.Lap("roads and water"); trail?.Create(build); Waterfall.Create(build); { List<Boulders.Boulder> stones = Boulders.InTheWater(build); Boulders.InTheGorge(build, stones); Boulders.Create(build, stones, "River Boulders"); } StepClock.Lap("boulders"); RoadSigns.Create(build); StepClock.Lap("signs"); Roadside.Create(build); StepClock.Lap("roadside"); ScenePopulator.FillTile(build, human, walkClipSpeed); StepClock.Lap("houses, people, vehicles"); int plants = VegetationPlanter.PlantTrees(build, vegetation); StepClock.Lap("trees"); VegetationPlanter.PlantGrass(build); terrain.Flush(); StepClock.Lap("grass");
             Texture2D map = MapBaker.Bake(build, WorldBuild.BedHalf); StepClock.Lap("map picture"); GameObject[] all = scene.GetRootGameObjects(); var root = new GameObject("Square " + tx + " " + tz); foreach (GameObject go in all) go.transform.SetParent(root.transform, true);
             Vector3 offset = plan.ToScene(build.Shift); root.transform.position = offset; foreach (var person in root.GetComponentsInChildren<Idukki.People.Person>(true)) person.MoveBeat(offset);
             root.AddComponent<WorldTile>().Configure(tx, tz, new Vector2(offset.x + build.Core.x, offset.z + build.Core.y), build.Core.width, map); build.Meshes.Save(); Art.MeshPacker.Release(root); StepClock.Lap("placing");

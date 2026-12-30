@@ -19,7 +19,7 @@ namespace Idukki.Editor.World
             if (!AssetDatabase.IsValidFolder(gen + "/Traffic")) AssetDatabase.CreateFolder(gen, "Traffic"); BuildGraph(plan, gen);
             var jeep = AssetDatabase.LoadAssetAtPath<GameObject>(gen + "/Vehicles/PF_Vehicle_Jeep_A.prefab"); var auto = AssetDatabase.LoadAssetAtPath<GameObject>(gen + "/Vehicles/PF_Vehicle_Auto_A.prefab"); var made = new List<GameObject>();
             // (vehicle, who drives, cruising speed, paint or null for its own)
-            GameObject red = BusFactory.Create(gen, "Red", new Color(0.42f, 0.03f, 0.05f), new Color(0.90f, 0.84f, 0.66f), new Color(0.92f, 0.58f, 0.08f), "Kattappana"), blue = BusFactory.Create(gen, "Blue", new Color(0.05f, 0.20f, 0.42f), new Color(0.92f, 0.92f, 0.90f), new Color(0.93f, 0.76f, 0.10f), "Nedumkandam"), white = BusFactory.Create(gen, "White", new Color(0.86f, 0.85f, 0.80f), new Color(0.06f, 0.32f, 0.20f), new Color(0.80f, 0.16f, 0.08f), "Adimali");
+            GameObject red = BusFactory.Create(gen, "Red", new Color(0.42f, 0.03f, 0.05f), new Color(0.90f, 0.84f, 0.66f), new Color(0.92f, 0.58f, 0.08f), "Kunnimanikkavu"), blue = BusFactory.Create(gen, "Blue", new Color(0.05f, 0.20f, 0.42f), new Color(0.92f, 0.92f, 0.90f), new Color(0.93f, 0.76f, 0.10f), "Elathottam"), white = BusFactory.Create(gen, "White", new Color(0.86f, 0.85f, 0.80f), new Color(0.06f, 0.32f, 0.20f), new Color(0.80f, 0.16f, 0.08f), "Vadakkumala");
             int plate = 1;
             foreach ((string name, GameObject vehicle, string who, float kmh, Color? paint) in new[]
             {

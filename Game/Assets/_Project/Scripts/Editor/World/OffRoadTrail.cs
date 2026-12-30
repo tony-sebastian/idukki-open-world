@@ -7,8 +7,7 @@ using UnityEngine.Rendering;
 namespace Idukki.Editor.World
 {
     /// <summary>
-    /// The off-road track near his house: invented (there is no such track on the map), but laid on the real hillside. It leaves a road, climbs as steeply as a jeep can to a high point,
-    /// and comes back to a road by another way, through a stream if there is one. The ground is a mesh of its own, a point every quarter of a metre, because the terrain's two metres
+    /// The off-road track of the game: the only way up to the grass hill over the waterfall. It leaves a road and climbs to the hut of the winds. The ground is a mesh of its own, a point every quarter of a metre, because the terrain's two metres
     /// cannot hold a rut: washed wheel ruts, mud with standing water, broken rock, ledges, roots, holes that lift a wheel, slopes across, loose climbs. Each stretch has its own grip.
     /// </summary>
     public sealed class OffRoadTrail
@@ -16,73 +15,28 @@ namespace Idukki.Editor.World
         public enum Kind { Earth, Ruts, Mud, Rocks, Ledges, Roots, Holes, Across, Loose, Ford }
         public sealed class Stretch { public Kind What; public float From, To; }
 
-        const float Along = 0.25f, Half = 2.0f, Edge = 3.7f, Under = 0.62f, Steepest = 0.46f, Chunk = 40f; const float Node = 8f;
+        const float Along = 0.25f, Half = 2.0f, Edge = 3.7f, Under = 0.62f, Steepest = 0.46f, Chunk = 40f; 
         public readonly List<Vector2> P = new List<Vector2>(); public readonly List<float> H = new List<float>(), S = new List<float>(); public readonly List<Stretch> Stretches = new List<Stretch>(); public float Length => S.Count > 0 ? S[S.Count - 1] : 0f; readonly List<(float s, float u, float r)> _pools = new List<(float, float, float)>(); int _seed = 20261228;
 
         /// <summary>The track that was laid, for the map: its line in metres from the world's corner.</summary>
         public static Vector2[] Laid { get; private set; } = new Vector2[0];
         public static void Forget() => Laid = new Vector2[0];
 
-        /// <summary>Finds the way and shapes the ground for it, in the square where the game starts; null anywhere else or if no way was found.</summary>
+        /// <summary>Lays the way and shapes the ground for it, in the square it lies in; null anywhere else.</summary>
         public static OffRoadTrail Lay(WorldBuild build)
         {
-            WorldRegion world = build.Plan.Region; Vector2 start = build.Plan.Origin + new Vector2(250f, 315f); if (Mathf.FloorToInt(start.x / world.tile) != build.TileX || Mathf.FloorToInt(start.y / world.tile) != build.TileZ) return null;
-            var t = new OffRoadTrail(); if (!t.FindWay(build, build.Local(start))) { Debug.LogWarning("IDUKKI_WARN no way found for the off-road track"); return null; }
+            Vector2[] line = WorldRegion.Points(build.Plan.Region.track); if (line.Length < 4 || !build.Owns(build.Local(line[line.Length / 2]))) return null; var t = new OffRoadTrail(); t.Follow(build, line);
             t.Heights(build); t.Divide(build); t.Shape(build); Laid = t.P.ConvertAll(p => p + build.Shift).ToArray(); float low = float.MaxValue, high = float.MinValue, steep = 0f; for (int i = 0; i < t.P.Count; i++) { low = Mathf.Min(low, t.H[i]); high = Mathf.Max(high, t.H[i]); if (i >= 20) steep = Mathf.Max(steep, Mathf.Abs(t.H[i] - t.H[i - 20]) / 10f); }
             string what = ""; foreach (Stretch s in t.Stretches) what += $" {s.What}:{s.To - s.From:0}"; Vector3 at = build.Plan.ToScene(t.P[0] + build.Shift); Debug.Log($"IDUKKI_TRAIL {t.Length:0} m from ({at.x:0}, {at.z:0}), climbs {high - low:0} m, steepest {steep * 100f:0}%;{what}"); return t;
         }
 
-        // ---- The way. Cells of eight metres; a step costs its length, more where it is too steep or too easy.
-
-        bool FindWay(WorldBuild build, Vector2 start)
+        // The way itself comes with the world's data: up the hill from the road to its end, where nothing else leads. Smoothed until no bend is tighter than seven metres.
+        void Follow(WorldBuild build, Vector2[] way)
         {
-            HeightField g = build.Ground; int n = Mathf.FloorToInt(g.SizeX / Node); float At(int c) => _h[c]; Vector2 Pos(int c) => new Vector2((c % n + 0.5f) * Node, (c / n + 0.5f) * Node); _h = new float[n * n]; var shut = new bool[n * n]; var wet = new bool[n * n]; var road = new float[n * n];
-            for (int c = 0; c < n * n; c++)
-            {
-                Vector2 p = Pos(c); _h[c] = g.Sample(p); int x = Mathf.RoundToInt(p.x / g.Cx), z = Mathf.RoundToInt(p.y / g.Cz); Rect core = build.Core; road[c] = build.RoadNear.Distance(p); shut[c] = p.x < core.xMin + 40f || p.y < core.yMin + 40f || p.x > core.xMax - 40f || p.y > core.yMax - 40f || g.SlopeDegrees(p) > 36f;
-                if (build.Water.Reaches(z, x) && build.Water.Distance[z, x] < build.Water.Flat[z, x] + 3f) { wet[c] = true; if (build.Water.Flat[z, x] > 4f) shut[c] = true; }
-            }
-            foreach (Run w in build.Waters) if (w.Way.cls == "river") for (int i = 0; i < w.Count; i += 2) Shut(w.P[i], WorldBuild.BedHalf(w, i) + 14f); foreach (var house in build.Sites) Shut(house.P, 24f);
-            void Shut(Vector2 p, float r) { for (int c0 = Mathf.Max(0, (int)((p.y - r) / Node)); c0 <= Mathf.Min(n - 1, (int)((p.y + r) / Node)); c0++) for (int c1 = Mathf.Max(0, (int)((p.x - r) / Node)); c1 <= Mathf.Min(n - 1, (int)((p.x + r) / Node)); c1++) if ((Pos(c0 * n + c1) - p).sqrMagnitude < r * r) shut[c0 * n + c1] = true; }
-
-            (float[] cost, int[] from) Spread(int a, HashSet<int> used, Vector2 free)
-            {
-                var cost = new float[n * n]; var from = new int[n * n]; System.Array.Fill(cost, float.MaxValue); System.Array.Fill(from, -1); var open = new SortedSet<(float, int)>(); cost[a] = 0f; open.Add((0f, a));
-                while (open.Count > 0)
-                {
-                    (float c, int i) = open.Min; open.Remove(open.Min); int x = i % n, z = i / n;
-                    for (int dz = -2; dz <= 2; dz++) for (int dx = -2; dx <= 2; dx++)
-                    {
-                        if (dx == 0 && dz == 0 || Mathf.Abs(dx) == 2 && Mathf.Abs(dz) != 1 || Mathf.Abs(dz) == 2 && Mathf.Abs(dx) != 1) continue; int u = x + dx, v = z + dz; if (u < 0 || v < 0 || u >= n || v >= n) continue; int k = v * n + u; Vector2 p = Pos(k); if (shut[k] || road[k] < 13f && (p - free).magnitude > 30f) continue; if (used != null && used.Contains(k) && (p - Pos(a)).magnitude > 30f) continue;          // the way down never meets the way up: two levels cannot cross
-                        float l = Node * Mathf.Sqrt(dx * dx + dz * dz), grade = Mathf.Abs(At(k) - At(i)) / l; if (grade > 0.44f) continue; float e = l * (1f + (grade > 0.30f ? (grade - 0.30f) * 14f : 0f) + (grade < 0.06f ? 0.35f : 0f) + (wet[k] ? 1.5f : 0f) + (road[k] < 11f ? 6f : 0f));          // it turns away from the road at once, not along its edge
-                        if (c + e >= cost[k]) continue; open.Remove((cost[k], k)); cost[k] = c + e; from[k] = i; open.Add((cost[k], k));
-                    }
-                }
-                return (cost, from);
-            }
-            List<int> Path(int[] from, int to) { var p = new List<int>(); for (int c = to; c >= 0; c = from[c]) p.Add(c); p.Reverse(); return p; }
-
-            // Places on lanes where it may leave: not too near the house or a junction, nearest first.
-            var leave = new List<(float d, Vector2 p)>(); for (int r = 0; r < build.Roads.Count; r++) { Run road_ = build.Roads[r]; if (road_.Way.width > 6.6f) continue; for (int i = 12; i + 12 < road_.Count; i += 14) { bool clear = true; for (int k = i - 10; k <= i + 10; k++) clear &= build.OnOwnGround(r, k); float d = (road_.P[i] - start).magnitude; if (clear && d > 120f && d < 1100f && build.Owns(road_.P[i])) leave.Add((d, road_.P[i])); } } leave.Sort((a, b) => a.d.CompareTo(b.d));
-            float best = 0f; List<int> way = null; Vector2 first = default, last = default; int tried = 0;
-            foreach (var (_, a) in leave)
-            {
-                if (tried >= 60) break; int from0 = Cell(a); if (shut[from0]) continue; tried++; var (up, back) = Spread(from0, null, a); int top = -1; float gain = 0f; for (int c = 0; c < n * n; c++) if (up[c] > 420f && up[c] < 1000f && road[c] > 40f && (Pos(c) - a).magnitude > 220f) { float q = At(c) - At(from0); if (q > gain) { gain = q; top = c; } }
-                if (top < 0 || gain < 25f) continue; List<int> climb = Path(back, top); var used = new HashSet<int>(); foreach (int c in climb) for (int dz = -2; dz <= 2; dz++) for (int dx = -2; dx <= 2; dx++) used.Add(c + dz * n + dx);
-                foreach (var (_, b) in leave)
-                {
-                    if ((b - a).magnitude < 150f || (b - Pos(top)).magnitude < 200f || (b - Pos(top)).magnitude > 900f) continue; int to = Cell(b); if (shut[to]) continue; if (!_from.TryGetValue(top, out var down)) _from[top] = down = Spread(top, used, new Vector2(-1e6f, 0f)); int near = -1; float least = float.MaxValue; for (int c = 0; c < n * n; c++) { float q = (Pos(c) - b).magnitude; if (down.cost[c] < 1600f && q < 34f && q < least) { least = q; near = c; } } if (near < 0) continue;
-                    List<int> descent = Path(down.from, near); int fords = 0; for (int k = 1; k < descent.Count; k++) if (wet[descent[k]] && !wet[descent[k - 1]]) fords++; float score = gain * 6f + Mathf.Min(2, fords) * 700f + Mathf.Min(1300f, climb.Count * 10f + descent.Count * 10f) * 0.4f; if (score <= best) continue; best = score; way = new List<int>(climb); way.AddRange(descent.GetRange(1, descent.Count - 1)); first = a; last = b;
-                }
-                _from.Clear();
-            }
-            if (way == null) return false; int Cell(Vector2 p) => Mathf.Clamp((int)(p.y / Node), 0, n - 1) * n + Mathf.Clamp((int)(p.x / Node), 0, n - 1);
-
-            // From cells to a line a wheel can follow: smoothed until no bend is tighter than seven metres, then a point every quarter of a metre.
-            var line = new List<Vector2> { first }; foreach (int c in way) if ((Pos(c) - first).magnitude > 9f && (Pos(c) - last).magnitude > 9f) line.Add(Pos(c)); line.Add(last); line = Even(line, 2f); for (int pass = 0; pass < 260; pass++) { var next = new List<Vector2>(line); for (int i = 1; i + 1 < line.Count; i++) { float bend = Vector2.Angle(line[i] - line[i - 1], line[i + 1] - line[i]); next[i] = Vector2.Lerp(line[i], (line[i - 1] + line[i + 1]) * 0.5f, pass < 24 || bend > 13f ? 0.5f : 0.02f); } line = next; }
-            P.AddRange(Even(line, Along)); float s = 0f; for (int i = 0; i < P.Count; i++) { if (i > 0) s += Vector2.Distance(P[i], P[i - 1]); S.Add(s); } return Length > 500f;
+            var line = new List<Vector2>(); foreach (Vector2 p in way) line.Add(build.Local(p)); line = Even(line, 2f);
+            for (int pass = 0; pass < 60; pass++) { var next = new List<Vector2>(line); for (int i = 1; i + 1 < line.Count; i++) next[i] = (line[i - 1] + 2f * line[i] + line[i + 1]) * 0.25f; line = next; }
+            P.AddRange(Even(line, Along)); float s = 0f; for (int i = 0; i < P.Count; i++) { if (i > 0) s += Vector2.Distance(P[i], P[i - 1]); S.Add(s); }
         }
-        float[] _h; readonly Dictionary<int, (float[] cost, int[] from)> _from = new Dictionary<int, (float[], int[])>();
 
         static List<Vector2> Even(List<Vector2> line, float step) { var o = new List<Vector2> { line[0] }; float left = step; for (int i = 1; i < line.Count; i++) { Vector2 a = line[i - 1], b = line[i]; float l = Vector2.Distance(a, b), at = 0f; while (l - at >= left) { at += left; o.Add(Vector2.Lerp(a, b, at / l)); left = step; } left -= l - at; } o.Add(line[^1]); return o; }
 
@@ -93,8 +47,8 @@ namespace Idukki.Editor.World
             // Through a stream it goes over the bed: a wheel deep.
             foreach (Run w in build.Waters) for (int k = 0; k < w.Count; k++) { float half = WorldBuild.BedHalf(w, k); if (half <= 0f || half > 6f) continue; for (int i = 0; i < n; i++) if ((P[i] - w.P[k]).sqrMagnitude < (half + 0.5f) * (half + 0.5f)) { H[i] = Mathf.Min(H[i], w.H[k] - 0.30f); H[i] = Mathf.Max(H[i], w.H[k] - 0.42f); _ford.Add(i); } }
             if (_ford.Count > 0) { for (int i = 1; i < n; i++) if (!_ford.Contains(i)) H[i] = Mathf.Clamp(H[i], H[i - 1] - Steepest * Along, H[i - 1] + Steepest * Along); for (int i = n - 2; i >= 0; i--) if (!_ford.Contains(i)) H[i] = Mathf.Clamp(H[i], H[i + 1] - Steepest * Along, H[i + 1] + Steepest * Along); }
-            // It leaves the road and comes back to it level with the tar.
-            foreach (bool end in new[] { false, true }) { int c = end ? n - 1 : 0; float road = Tar(build, P[c]); for (int k = 0; k < Mathf.Min(n, 72); k++) { int i = end ? n - 1 - k : k; H[i] = Mathf.Lerp(road + 0.02f, H[i], Mathf.SmoothStep(0f, 1f, (k * Along - 3f) / 14f)); } }
+            // It leaves the road level with the tar. Its other end lies on the hill, as the ground lies there.
+            foreach (bool end in new[] { false }) { int c = end ? n - 1 : 0; float road = Tar(build, P[c]); for (int k = 0; k < Mathf.Min(n, 72); k++) { int i = end ? n - 1 - k : k; H[i] = Mathf.Lerp(road + 0.02f, H[i], Mathf.SmoothStep(0f, 1f, (k * Along - 3f) / 14f)); } }
         }
         readonly HashSet<int> _ford = new HashSet<int>();
         static float Tar(WorldBuild build, Vector2 p) { float best = float.MaxValue, h = build.Ground.Sample(p); foreach (Run r in build.Roads) for (int i = 0; i < r.Count; i++) { float d = (r.P[i] - p).sqrMagnitude; if (d < best) { best = d; h = r.H[i]; } } return h; }
@@ -165,7 +119,7 @@ namespace Idukki.Editor.World
             for (int i = 0; i < Index(16f); i += 4) build.SignNear.Stamp(P[i], 20f, 7f);          // the board can be read from the road
             build.Ground.BeginCarve(); for (int i = 0; i < P.Count; i += 4) if (S[i] > 5f && S[i] < Length - 5f) build.Ground.Stamp(P[i], H[i] - Under, Half + 0.5f, 3.4f); build.Ground.EndCarve(false);
             // Where it runs beside the road it leaves, the earth stays under the tar.
-            build.Ground.BeginCarve(); for (int r = 0; r < build.Roads.Count; r++) { Run road = build.Roads[r]; float half = road.Way.width * 0.5f, reach = half + Half + 6f; for (int i = 0; i < road.Count; i++) { bool near = false; foreach (bool end in new[] { false, true }) for (int k = 0; k < Mathf.Min(P.Count, 240) && !near; k += 4) near = (P[end ? P.Count - 1 - k : k] - road.P[i]).sqrMagnitude < reach * reach; if (near && build.OnOwnGround(r, i)) build.Ground.Stamp(road.P[i], road.H[i] - GroundShaper.RoadBed, half + 1.2f, 1.5f, r + 1); } } build.Ground.EndCarve(true);
+            build.Ground.BeginCarve(); for (int r = 0; r < build.Roads.Count; r++) { Run road = build.Roads[r]; float half = road.Way.width * 0.5f, reach = half + Half + 6f; for (int i = 0; i < road.Count; i++) { bool near = false; foreach (bool end in new[] { false }) for (int k = 0; k < Mathf.Min(P.Count, 240) && !near; k += 4) near = (P[end ? P.Count - 1 - k : k] - road.P[i]).sqrMagnitude < reach * reach; if (near && build.OnOwnGround(r, i)) build.Ground.Stamp(road.P[i], road.H[i] - GroundShaper.RoadBed, half + 1.2f, 1.5f, r + 1); } } build.Ground.EndCarve(true);
         }
 
         Vector2 Side(int i) { Vector2 d = P[Mathf.Min(P.Count - 1, i + 6)] - P[Mathf.Max(0, i - 6)]; d.Normalize(); return new Vector2(-d.y, d.x); }

@@ -1,0 +1,41 @@
+using Idukki.Rules.World;
+using NUnit.Framework;
+
+namespace Idukki.Tests
+{
+    /// <summary>When the water shows a mirror of the world (Rules/World/Mirroring).</summary>
+    public sealed class MirroringTests
+    {
+        [Test]
+        public void TheLowLevelsMirrorTheSkyAloneAndTheHighOnesSharper()
+        {
+            Assert.AreEqual(0f, Mirroring.Sharpness(0));
+            Assert.AreEqual(0f, Mirroring.Sharpness(1));
+            Assert.Greater(Mirroring.Sharpness(2), 0f);
+            Assert.Greater(Mirroring.Sharpness(3), Mirroring.Sharpness(2));
+            Assert.Greater(Mirroring.Sharpness(4), Mirroring.Sharpness(3));
+            Assert.LessOrEqual(Mirroring.Sharpness(4), 1f);
+        }
+
+        [Test]
+        public void ItIsDrawnNearWaterOnlyAndFadesInWithoutAJump()
+        {
+            Assert.AreEqual(1f, Mirroring.Strength(0f, 1.7f), 1e-4f, "at the bank");
+            Assert.AreEqual(0f, Mirroring.Strength(Mirroring.Reach, 1.7f), "far off");
+            float before = 0f;
+            for (float d = Mirroring.Reach; d >= 0f; d -= 1f)
+            {
+                float now = Mirroring.Strength(d, 1.7f);
+                Assert.That(now - before, Is.InRange(0f, 0.05f), $"at {d} m");
+                before = now;
+            }
+        }
+
+        [Test]
+        public void UnderWaterThereIsNoMirror()
+        {
+            Assert.AreEqual(0f, Mirroring.Strength(0f, -0.5f));
+            Assert.AreEqual(0f, Mirroring.Strength(0f, 0f));
+        }
+    }
+}

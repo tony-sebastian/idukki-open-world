@@ -143,7 +143,7 @@ namespace Idukki.DevTools
             var streamer = World.WorldStreamer.Instance; var roads = World.RoadGraph.Instance;
             if (streamer && roads && player && player.Vehicle && cam)
             {
-                foreach (string name in new[] { "Kattappana", "Nedumkandam", "Anchuruli", "Kailasam" })
+                foreach (string name in new[] { "Kunnimanikkavu", "Elathottam", "Mazhavilchattam", "Kattumadam" })
                 {
                     World.WorldPlace place = Array.Find(FindObjectsByType<World.WorldPlace>(), w => w.DisplayName == name); int at = place ? World.Route.Nearest(roads, place.transform.position) : -1; if (at < 0) continue;
                     var next = new System.Collections.Generic.List<int>(); roads.Next(at, next); Vector3 here = roads.Point(at), way = next.Count > 0 ? roads.Point(next[0]) - here : Vector3.forward; way.y = 0f;

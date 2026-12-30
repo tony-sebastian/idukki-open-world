@@ -13,8 +13,10 @@ namespace Idukki.Editor.World
         public const float Margin = 128f;                    // a tile is shaped together with this much of its neighbours, so both sides of a seam come out the same
 
         public readonly WorldRegion Region; public readonly List<Run> Roads = new List<Run>(), Waters = new List<Run>(); public readonly List<Crossing> Crossings; public readonly List<Junction> Junctions;
-        /// <summary>Where Unity's origin lies in the world: Perinjamkutty, so that numbers stay small, and positions exact, where the game begins.</summary>
+        /// <summary>Where Unity's origin lies in the world: by the first village, so that numbers stay small, and positions exact, where the game begins.</summary>
         public readonly Vector2 Origin;
+        /// <summary>The middle of the village where the game begins, in metres of the world.</summary>
+        public readonly Vector2 Start;
         /// <summary>Villages and towns: where shops stand, and how far the bazaar reaches.</summary>
         public readonly List<(Vector2 at, float reach, string name)> Villages = new List<(Vector2, float, string)>();
 
@@ -40,9 +42,9 @@ namespace Idukki.Editor.World
             RoadNetwork.RoundBends(Roads); foreach (Run road in Roads) { for (int i = 0; i < road.Count; i++) { road.H[i] = Dry(road.P[i]); road.Inside[i] = Inside(road.P[i]); } RoadNetwork.Smooth(road, 15, 2); }
             foreach (Way way in region.waterways) foreach (Run water in Rivers.CutAtDams(RoadNetwork.Resample(way, Wet, Inside), region)) { RoadNetwork.MakeFlowDownhill(water); Waters.Add(water); }
             Rivers.PoolsAndRapids(Waters); Rivers.Widen(Waters, Roads); Rivers.Mouths(Waters); RoadPlanner.Heights(Roads, Waters, out Crossings, out Junctions);
-            foreach (Place p in region.places) { float reach = p.kind switch { "town" => 420f, "village" => 190f, "hamlet" => 120f, _ => 0f }; if (p.name == "Perinjamkutty") reach = 260f;          // a bridge, a river and two houses take up its middle: its shops stand along the roads out of it
+            foreach (Place p in region.places) { float reach = p.kind switch { "town" => 170f, "village" => 190f, "hamlet" => 120f, _ => 0f }; 
                 if (reach > 0f) Villages.Add((new Vector2(p.x, p.z), reach, p.name)); }
-            Origin = Villages.Find(v => v.name == "Perinjamkutty").at; Origin = new Vector2(Mathf.Round(Origin.x / region.tile) * region.tile, Mathf.Round(Origin.y / region.tile) * region.tile);
+            Start = Villages.Find(v => v.name == region.start).at; if (Start == Vector2.zero) throw new System.InvalidOperationException($"The village where the game begins, '{region.start}', is not in the data."); Origin = Start; Origin = new Vector2(Mathf.Round(Origin.x / region.tile) * region.tile, Mathf.Round(Origin.y / region.tile) * region.tile);
             void Index(Dictionary<(int, int), List<int>> into, int i, Vector2 p) { for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) { var k = (Mathf.FloorToInt((p.x + dx * (Margin + 4f)) / region.tile), Mathf.FloorToInt((p.y + dz * (Margin + 4f)) / region.tile)); if (!into.TryGetValue(k, out var l)) into[k] = l = new List<int>(); if (l.Count == 0 || l[^1] != i) l.Add(i); } }
             for (int r = 0; r < Roads.Count; r++) foreach (Vector2 p in Roads[r].P) Index(_roadsIn, r, p); for (int r = 0; r < Waters.Count; r++) foreach (Vector2 p in Waters[r].P) Index(_watersIn, r, p); for (int j = 0; j < Junctions.Count; j++) Index(_junctionsIn, j, Junctions[j].P);
         }

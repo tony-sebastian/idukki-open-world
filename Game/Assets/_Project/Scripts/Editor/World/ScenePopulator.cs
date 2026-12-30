@@ -31,8 +31,8 @@ namespace Idukki.Editor.World
             foreach (BuildingFactory.Site site in build.Sites)
                 if (site.Home.HasValue) build.Plan.Homes.Add((site, build.Plan.ToScene(build.Shift))); else BuildingFactory.Create(site, buildings);
 
-            // Where the game begins: a level, straight stretch of the main road by Perinjamkutty.
-            Vector2 hamlet = build.Local(build.Plan.Villages.Find(v => v.name == "Perinjamkutty").at); Vector3? start = null; Vector3 direction = Vector3.forward;
+            // Where the game begins: a level, straight stretch of the main road by the first village.
+            Vector2 hamlet = build.Local(build.Plan.Start); Vector3? start = null; Vector3 direction = Vector3.forward;
             if (build.Owns(hamlet)) { (Vector3 at, Vector3 way) = FindStart(build, hamlet); start = at; direction = way; build.Plan.RoadStart = (at + build.Plan.ToScene(build.Shift), way); }
             AutoStands.Create(build, start, direction); PeopleFactory.Populate(Gen, human, walkClipSpeed, build.Sites); StreetLamps.Create(build); FestivalGround.Create(build, walkClipSpeed); HiddenPlantation.Build(build);
         }
@@ -50,7 +50,7 @@ namespace Idukki.Editor.World
                 go.transform.position = plan.ToScene(new Vector2(place.x, place.z), world.Smooth(place.x, place.z)); var marker = go.AddComponent<WorldPlace>(); marker.DisplayName = place.name; marker.Kind = place.kind;
             }
 
-            if (plan.RoadStart is not { } road) throw new System.InvalidOperationException("No start: the square with Perinjamkutty was not built.");
+            if (plan.RoadStart is not { } road) throw new System.InvalidOperationException("No start: the square of the first village was not built.");
             // The stretch of road by the hamlet that the standard pictures and the driving tests use; his jeep stands in the yard of his house.
             Vector3 start = road.at; new GameObject(RoadStart).transform.SetPositionAndRotation(start + Vector3.up * 0.75f, Quaternion.LookRotation(road.direction, Vector3.up));
             var jeep = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(Gen + "/Vehicles/PF_Vehicle_Jeep_A.prefab")); House home = Object.FindObjectsByType<House>().FirstOrDefault(h => h.Price == 0);
@@ -172,7 +172,7 @@ namespace Idukki.Editor.World
             var mapSize = new Vector2(plan.Region.SizeX, plan.Region.SizeZ);
             UiAssets.AddScreen<Hud>("HUD", "Assets/_Project/UI/Hud/Hud.uxml", 0).Configure(session, session.GetComponent<PlayerHealth>(), map, mapSize, plan.Region.minHeight);
             UiAssets.AddScreen<WorldMap>("Map", "Assets/_Project/UI/Map/WorldMap.uxml", 5).Configure(map, mapSize);
-            new GameObject("Map Names").AddComponent<MapNames>().Configure(MapBaker.Names(plan)); GameObject.Find("Map").AddComponent<CheckTeleport>();          // for checking the world only, see there
+            new GameObject("Map Names").AddComponent<MapNames>().Configure(MapBaker.Names(plan));
             UiAssets.AddScreen<DressShop>("Dress Shop", "Assets/_Project/UI/Shop/DressShop.uxml", 6);
             UiAssets.AddScreen<PauseMenu>("Menu", "Assets/_Project/UI/Menu/PauseMenu.uxml", 10).Configure(MaterialLibrary.Load<TextAsset>("Assets/_Project/UI/Menu/Credits.txt"));
         }

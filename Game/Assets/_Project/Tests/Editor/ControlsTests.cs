@@ -85,7 +85,7 @@ namespace Idukki.Tests
         [Test] public void EveryLineSpokenHasItsMalayalamLetters()
         {
             foreach (Idukki.People.Person.Role role in System.Enum.GetValues(typeof(Idukki.People.Person.Role))) foreach ((string said, string _) in Idukki.People.Lines.For(role)) Assert.IsNotNull(Idukki.Core.Malayalam.Of(said), said);
-            Assert.AreEqual("നെടുങ്കണ്ടം വരെ പോകണം.", Idukki.Core.Malayalam.Of("Nedumkandam vare pokanam."));
+            Assert.AreEqual("കുന്നിമണിക്കാവ് വരെ പോകണം.", Idukki.Core.Malayalam.Of("Kunnimanikkavu vare pokanam."));
         }
 
         [Test] public void DamagedSavedKeysAreIgnored()

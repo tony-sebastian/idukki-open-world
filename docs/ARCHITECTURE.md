@@ -56,5 +56,5 @@ World data is engine-neutral on purpose: another engine can read the same height
 - Input is read only in `*Input` classes through the Input System.
 - Game state that will matter online (position, money, mission progress) lives in plain C# data classes,
   not scattered across MonoBehaviours, so it can be saved and later synchronised.
-- Coordinates: 1 unit = 1 metre. In the data the origin is the world's south-west corner; in the scenes it is the corner of Perinjamkutty's square (`WorldPlan.ToScene`). +X east, +Z north, +Y up.
+- Coordinates: 1 unit = 1 metre. In the data the origin is the world's south-west corner; in the scenes it is the corner of a square near the first village (`WorldPlan.ToScene`). +X east, +Z north, +Y up.
   Y = 0 is the region's `minHeight` above sea level (stored in `world.json`).

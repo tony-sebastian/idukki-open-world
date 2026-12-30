@@ -238,7 +238,7 @@ namespace Idukki.UI
         }
 
         // The game is about the whole district; the village is only where he happens to be.
-        static string InTheDistrict(string place) => string.IsNullOrEmpty(place) ? "Idukki district" : place + ", Idukki district";
+        static string InTheDistrict(string place) => string.IsNullOrEmpty(place) ? "Kunnimanikkavu" : place;
 
         static string NearestPlace()
         {

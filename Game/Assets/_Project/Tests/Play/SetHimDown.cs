@@ -5,37 +5,18 @@ using Idukki.UI;
 using Idukki.Vehicles;
 using Idukki.World;
 using UnityEngine;
-using UnityEngine.UIElements;
 
-namespace Idukki.DevTools
+namespace Idukki.Tests.Play
 {
-    /// <summary>
-    /// TEMPORARY, for checking the world: a panel on the large map that sets the player down at any spot he has marked, at an important place, or at the hidden plantation; with his
-    /// vehicle, if he is driving. To remove it: this file, its line in ScenePopulator.CreateScreens, MapNames.Kind.Hidden, the .check rules in WorldMap.uss and its play test.
-    /// </summary>
-    public sealed class CheckTeleport : MonoBehaviour
+    /// <summary>For the tests only: sets the player down at any place of the world, with his vehicle if he drives. The game itself has no such thing: he goes there by road.</summary>
+    public sealed class SetHimDown : MonoBehaviour
     {
-        const float High = 1500f, Free = 0.35f; Button _go; VisualElement _panel;
+        const float High = 1500f, Free = 0.35f;
 
         /// <summary>Whether he is on his way: the square he goes to may have to be loaded first.</summary>
         public bool Going { get; private set; }
 
-        void Start()
-        {
-            WorldMap map = WorldMap.Instance; VisualElement root = map ? map.Root?.Q("map") : null; if (root == null) return;
-            _panel = new VisualElement(); _panel.AddToClassList("check"); Label Text(string text, string css) { var l = new Label(text); l.AddToClassList(css); _panel.Add(l); return l; }
-            Text("Go there (for checking)", "check__title"); Text("Click any spot on the map, then the button. Or choose a place.", "check__note");
-            _go = new Button(() => { if (WorldMap.Goal is { } goal) Go(goal); }) { text = "Go to the marked spot" }; _go.AddToClassList("check__go"); _panel.Add(_go);
-            var skies = new VisualElement(); skies.AddToClassList("check__skies"); _panel.Add(skies); foreach (Weather.Kind kind in System.Enum.GetValues(typeof(Weather.Kind))) { Weather.Kind k = kind; var b = new Button(() => { if (Weather.Instance) Weather.Instance.Set(k, true, true); }) { text = k.ToString() }; b.AddToClassList("check__sky"); skies.Add(b); }
-            var free = new Button(() => { if (Weather.Instance) Weather.Instance.Release(); }) { text = "Changing" }; free.AddToClassList("check__sky"); skies.Add(free);
-            var list = new ScrollView(ScrollViewMode.Vertical); list.AddToClassList("check__list"); _panel.Add(list); var names = FindAnyObjectByType<MapNames>();
-            void Row(string name, Vector3 at) { if (WorldStreamer.Instance && !WorldStreamer.Instance.Exists(at)) return; var b = new Button(() => Go(at)) { text = name }; b.AddToClassList("check__row"); list.Add(b); }
-            if (names) foreach (MapNames.Entry e in names.Entries.Where(e => e.What is MapNames.Kind.Hidden or MapNames.Kind.Important).OrderBy(e => e.What == MapNames.Kind.Hidden ? 0 : 1)) Row(e.Name, new Vector3(e.At.x, 0f, e.At.y));
-            foreach (House h in House.All) { House at = h; Row(at.Name, at.Outside.position); }
-            root.Add(_panel);
-        }
-
-        void Update() { if (_go != null && WorldMap.Instance.Open) _go.SetEnabled(WorldMap.Goal != null); }
+        public static SetHimDown Make() => FindAnyObjectByType<SetHimDown>() is { } there && there ? there : new GameObject("Set him down").AddComponent<SetHimDown>();
 
         /// <summary>Sets him down there. The height is found once the ground is loaded.</summary>
         public void Go(Vector3 at) { if (!Going) StartCoroutine(Travel(at)); }
@@ -43,12 +24,12 @@ namespace Idukki.DevTools
         IEnumerator Travel(Vector3 at)
         {
             PlayerSession player = PlayerSession.Instance; WorldStreamer world = WorldStreamer.Instance; if (!player || !world || !world.Exists(at)) yield break;
-            Diagnostics.GameLog.Say("teleport", "to " + at.ToString("0") + " | " + Diagnostics.Pulse.Player());
+            Idukki.Diagnostics.GameLog.Say("teleport", "to " + at.ToString("0") + " | " + Idukki.Diagnostics.Pulse.Player());
             Going = true; WorldMap.Instance.Clear(); WorldMap.Instance.Show(false); VehicleController with = player.Current == PlayerSession.Mode.Driving ? player.Vehicle : null; float heading = player.transform.eulerAngles.y;
             player.StandAt(new Vector3(at.x, High, at.z), heading); yield return null; while (!world.IsLoaded(at)) { if (!player) yield break; yield return null; }
             Physics.SyncTransforms(); Vector3 feet = Ground(at, with ? 2.2f : Free); player.StandAt(feet, heading);
             if (with) { with.Teleport(feet + Vector3.up * 1.0f, Quaternion.Euler(0f, heading, 0f)); player.GetInto(with); }
-            Going = false; Diagnostics.GameLog.Say("teleport", "set down at " + feet.ToString("0.0"));
+            Going = false; Idukki.Diagnostics.GameLog.Say("teleport", "set down at " + feet.ToString("0.0"));
         }
 
         // The ground there: not a roof and not the inside of a house, but the nearest free spot; on the water, if there is water.

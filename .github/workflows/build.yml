@@ -1,11 +1,10 @@
-# Builds the Windows game on GitHub and uploads it as a downloadable artifact.
-# Runs on every push to main and on demand (Actions tab > Build Windows > Run workflow).
-# Two jobs, one after the other (owner, 2026-12-29): "game" makes the world, builds Windows and uploads the game at once, so it can be downloaded and played;
-# "tests" then runs every automated test on that same world, which it is handed and does not build again. A failed test turns the run red but no longer
-# holds the game back: it is fixed in the next push.
+# Builds the game for Windows, Linux, macOS and Android on GitHub and uploads each as a downloadable artifact.
+# Runs on every push to main and on demand (Actions tab > Build > Run workflow).
+# Four builds start at the same time and none waits for another (the owner, 2026-12-31); each is uploaded the moment it is built, and is then started on a machine of its own kind.
+# "tests" runs every automated test on the world the Windows game was built with. A failed test turns the run red but does not hold a game back: it is fixed in the next push.
 # Needs two repository secrets: UNITY_EMAIL and UNITY_PASSWORD (see docs/BUILD.md). No licence file is used:
-# the build signs in to Unity's licensing service and is given a Personal seat for the length of the job.
-name: Build Windows
+# each build signs in to Unity's licensing service and is given a Personal seat for the length of the job; if none is free it asks again.
+name: Build
 on:
   push:
     branches: [main]
@@ -24,124 +23,30 @@ permissions:
 env:
   UNITY_IMAGE: unityci/editor:ubuntu-6000.7.1f1-windows-mono-4    # editor version must match Game/ProjectSettings/ProjectVersion.txt
 jobs:
-  game:
-    name: game
-    concurrency:
-      group: build-windows-game      # one build at a time, and the newest push wins: a new build stops the one in progress
-      cancel-in-progress: true
-    runs-on: ubuntu-latest
-    timeout-minutes: 240
-    outputs:
-      world: ${{ steps.made.outputs.world }}
-      fingerprint: ${{ steps.made.outputs.fingerprint }}
-    steps:
-      - name: Free disk space for the Unity image
-        uses: jlumbroso/free-disk-space@v2.0.0
-        with:
-          tool-cache: false
-          large-packages: false
-          docker-images: false
-      - uses: actions/checkout@v7
-      # Unity's Library holds imported assets and compiled shaders. Restoring it turns an hour of shader compiling into minutes. It can never make a build old: Unity itself
-      # compares every asset with what is in it. Each job has its own, because one works for Windows and the other does not.
-      - uses: actions/cache/restore@v6
-        id: library
-        with:
-          path: |
-            Game/Library/ShaderCache
-            Game/Library/ShaderCache.db
-            Game/Library/Artifacts
-            Game/Library/DataStore
-            Game/Library/ArtifactDB
-            Game/Library/SourceAssetDB
-            Game/Library/PackageCache
-            Game/Library/ScriptAssemblies
-            Game/Library/Bee
-          key: Library-game-${{ hashFiles('Game/ProjectSettings/ProjectVersion.txt', 'Game/Packages/packages-lock.json') }}-${{ hashFiles('Game/Assets/**', 'Game/ProjectSettings/**') }}
-          restore-keys: |
-            Library-game-${{ hashFiles('Game/ProjectSettings/ProjectVersion.txt', 'Game/Packages/packages-lock.json') }}-
-            Library-Windows-${{ hashFiles('Game/ProjectSettings/ProjectVersion.txt', 'Game/Packages/packages-lock.json') }}-
-      # The world of the newest build that made one. Whether it may be used is not decided here but by the importer (WorldSignature): it compares the map data, art, sounds,
-      # settings and its own compiled code with what this world was built from, and builds the world anew if anything differs.
-      - uses: actions/cache/restore@v6
-        id: world
-        with:
-          path: |
-            Game/Assets/_Project/Generated
-            Game/Assets/_Project/Generated.meta
-            Game/Assets/_Project/Scenes/Idukki.unity
-            Game/Assets/_Project/Scenes/Idukki.unity.meta
-          key: BuiltWorld-newest
-          restore-keys: BuiltWorld-
-      # Movements that may be in the game but not handed out (Mixamo) lie locked in LicensedAssets/; the key is a secret of this
-      # repository. Without it (a fork, a pull request) this does nothing and the game is built with our own movements.
-      - name: Unlock the licensed movements
-        env:
-          LICENSED_ASSETS_KEY: ${{ secrets.LICENSED_ASSETS_KEY }}
-        run: Tools/dev/licensed.sh unlock
-      - name: Activate Unity, make sure of the world, build Windows
-        env:
-          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
-          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
-          PART: game
-          IDUKKI_REBUILD: ${{ inputs.rebuild_world && '1' || '' }}
-        run: |
-          # Unity 6.7 keeps its asset database in shared memory; Docker's default of 64 MB for /dev/shm aborts it at start
-          # ("Failed to initialise UDS client in the Editor: its shared memory could not be created or mapped").
-          docker run --rm --init --shm-size=4g -e UNITY_EMAIL -e UNITY_PASSWORD -e PART -e IDUKKI_REBUILD -e GITHUB_SHA -v "$GITHUB_WORKSPACE:/work" -w /work "$UNITY_IMAGE" bash Tools/ci/build_windows.sh
-      # The game first: from here it can be downloaded and played, whatever the tests say afterwards.
-      - uses: actions/upload-artifact@v7
-        with:
-          name: IdukkiOpenWorld-Windows
-          path: Builds/Windows
-          if-no-files-found: error
-      # The world this game holds, by name, for the tests that follow.
-      - id: made
-        run: |
-          echo "world=BuiltWorld-${{ hashFiles('Game/Assets/_Project/Generated/world-signature.txt') }}" >> "$GITHUB_OUTPUT"
-          echo "fingerprint=$(sha256sum Game/Assets/_Project/Generated/world-fingerprint.txt | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache/save@v6
-        if: hashFiles('Game/Assets/_Project/Generated/world-signature.txt') != '' && !contains(steps.world.outputs.cache-matched-key, hashFiles('Game/Assets/_Project/Generated/world-signature.txt'))
-        with:
-          path: |
-            Game/Assets/_Project/Generated
-            Game/Assets/_Project/Generated.meta
-            Game/Assets/_Project/Scenes/Idukki.unity
-            Game/Assets/_Project/Scenes/Idukki.unity.meta
-          key: BuiltWorld-${{ hashFiles('Game/Assets/_Project/Generated/world-signature.txt') }}
-      # Saved even when the run fails or is stopped, so the work done so far is not repeated next time.
-      - uses: actions/cache/save@v6
-        if: always() && steps.library.outputs.cache-hit != 'true'
-        with:
-          path: |
-            Game/Library/ShaderCache
-            Game/Library/ShaderCache.db
-            Game/Library/Artifacts
-            Game/Library/DataStore
-            Game/Library/ArtifactDB
-            Game/Library/SourceAssetDB
-            Game/Library/PackageCache
-            Game/Library/ScriptAssemblies
-            Game/Library/Bee
-          key: Library-game-${{ hashFiles('Game/ProjectSettings/ProjectVersion.txt', 'Game/Packages/packages-lock.json') }}-${{ hashFiles('Game/Assets/**', 'Game/ProjectSettings/**') }}
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: logs-game
-          path: |
-            import.log
-            tests.log
-            test-results.xml
-            tests-play.log
-            test-results-play.xml
-            test-failures.txt
-            Builds/Previews/picture_*.jpg
-            build.log
-          if-no-files-found: ignore
+  windows:
+    name: Game Windows
+    uses: ./.github/workflows/game.yml
+    with: { platform: Windows, image: windows-mono, runner: windows-latest, rebuild_world: "${{ inputs.rebuild_world == true }}" }
+    secrets: inherit
+  linux:
+    name: Game Linux
+    uses: ./.github/workflows/game.yml
+    with: { platform: Linux, image: linux-il2cpp, runner: ubuntu-latest, rebuild_world: "${{ inputs.rebuild_world == true }}" }
+    secrets: inherit
+  macos:
+    name: Game macOS
+    uses: ./.github/workflows/game.yml
+    with: { platform: macOS, image: mac-mono, runner: macos-latest, rebuild_world: "${{ inputs.rebuild_world == true }}" }
+    secrets: inherit
+  android:
+    name: Game Android
+    uses: ./.github/workflows/game.yml
+    with: { platform: Android, image: android, runner: ubuntu-latest, rebuild_world: "${{ inputs.rebuild_world == true }}" }
+    secrets: inherit
 
   tests:
     name: tests
-    needs: game
+    needs: windows
     concurrency:
       group: build-windows-tests     # one test round at a time; a round that runs is finished, and of those waiting the newest is kept
       cancel-in-progress: false
@@ -182,7 +87,7 @@ jobs:
             Game/Assets/_Project/Generated.meta
             Game/Assets/_Project/Scenes/Idukki.unity
             Game/Assets/_Project/Scenes/Idukki.unity.meta
-          key: ${{ needs.game.outputs.world }}
+          key: ${{ needs.windows.outputs.world }}
           restore-keys: BuiltWorld-
       - name: Unlock the licensed movements
         env:
@@ -197,12 +102,12 @@ jobs:
         run: |
           # Unity 6.7 keeps its asset database in shared memory; Docker's default of 64 MB for /dev/shm aborts it at start
           # ("Failed to initialise UDS client in the Editor: its shared memory could not be created or mapped").
-          docker run --rm --init --shm-size=4g -e UNITY_EMAIL -e UNITY_PASSWORD -e PART -e IDUKKI_REBUILD -v "$GITHUB_WORKSPACE:/work" -w /work "$UNITY_IMAGE" bash Tools/ci/build_windows.sh
+          docker run --rm --init --shm-size=4g -e UNITY_EMAIL -e UNITY_PASSWORD -e PART -e IDUKKI_REBUILD -v "$GITHUB_WORKSPACE:/work" -w /work "$UNITY_IMAGE" bash Tools/ci/build_game.sh
       - name: The tests ran on the world that is in the game
         if: always()
         run: |
           tested=$(sha256sum Game/Assets/_Project/Generated/world-fingerprint.txt | cut -d' ' -f1)
-          [ "$tested" = "${{ needs.game.outputs.fingerprint }}" ] && echo "Same world as in the game." || { echo "::error::The tests ran on a different world from the one in the game."; exit 1; }
+          [ "$tested" = "${{ needs.windows.outputs.fingerprint }}" ] && echo "Same world as in the game." || { echo "::error::The tests ran on a different world from the one in the game."; exit 1; }
       # Saved even when the run fails or is stopped, so the work done so far is not repeated next time.
       - uses: actions/cache/save@v6
         if: always() && steps.library.outputs.cache-hit != 'true'

@@ -15,11 +15,15 @@ namespace Idukki.Tests
     /// game starts in and some that differ from it most (a town, a bazaar in the hills). Run the world importer first; without the start square
     /// these tests fail, because a build would fail too. The others are skipped when only the squares round the start were imported.
     /// </summary>
-    [TestFixture("Perinjamkutty")] [TestFixture("Kattappana")] [TestFixture("Nedumkandam")] [TestFixture("Thankamani")]
+    [TestFixture("Kunnimanikkavu")] [TestFixture("Elathottam")] [TestFixture("Vadakkumala")] [TestFixture("Mazhavilchattam")]
     public sealed class WorldRulesTests
     {
-        readonly string _place; bool Start => _place == "Perinjamkutty"; Terrain _terrain;
+        readonly string _place; bool Start => _place == "Kunnimanikkavu"; Terrain _terrain;
         public WorldRulesTests(string place) => _place = place;
+        // How much there must be for a test to mean anything: the town's square, and the others, which have one road through forest. (The map was made small on 2026-12-31: docs/briefs/small-map.md.)
+        int Enough(int inTheTown, int elsewhere) => Start ? inTheTown : elsewhere;
+        // Elathottam and Vadakkumala lie on one road each, where no other meets it.
+        int Junctions => _place is "Kunnimanikkavu" or "Mazhavilchattam" ? 1 : 0;
 
         [OneTimeSetUp] public void OpenGeneratedScene()
         {
@@ -76,7 +80,7 @@ namespace Idukki.Tests
                     if (gap < deepest) { deepest = gap; where = $"{mf.name} at {centre}"; }
                 }
             }
-            Assert.Greater(points, 1000, "Too few road points: the road network is missing.");
+            Assert.Greater(points, Enough(2000, 700), "Too few road points: the road network is missing.");
             Assert.Less(floating / (float)points, 0.03f, $"More than 3% of road points are above the ground ({floating} of {points}), for instance:{high}");
             Assert.Greater(deepest, -0.35f, "A road is buried under the terrain: " + where);
         }
@@ -92,7 +96,7 @@ namespace Idukki.Tests
                 Vector3[] v = WorldVertices(mf); int[] tri = mf.sharedMesh.triangles;
                 for (int i = 0; i < tri.Length; i += 3) { Vector3 p = (v[tri[i]] + v[tri[i + 1]] + v[tri[i + 2]]) / 3f; if (AtTheSeam(p)) continue; float above = GroundAt(p) - p.y; points++; if (above > 0.01f) { through++; if (above > worst) { worst = above; where = $"{mf.name} at {p}"; } } }
             }
-            Assert.Greater(points, 5000, "junction surfaces");
+            Assert.Greater(points, Junctions * 1200 - 1, "junction surfaces");
             Assert.AreEqual(0, through, $"{through} of {points} points on junctions have ground above the tarmac; worst {worst:0.00} m, {where}");
         }
 
@@ -117,7 +121,7 @@ namespace Idukki.Tests
                             }
                         }
             }
-            Assert.Greater(points, 50000, "road surface points");
+            Assert.Greater(points, Enough(20000, 6000), "road surface points");
             Assert.AreEqual(0, through, $"{through} of {points} points on roads have ground above the tarmac; worst {worst:0.00} m, {where}. Places:{places}");
         }
 
@@ -132,7 +136,7 @@ namespace Idukki.Tests
 
         [Test] public void BuildingsStandOnLevelGround()
         {
-            Transform root = GameObject.Find("Buildings").transform; Assert.Greater(root.childCount, 20);
+            Transform root = GameObject.Find("Buildings").transform; Assert.Greater(root.childCount, Enough(60, 2));
             foreach (Transform b in root)
             {
                 float min = float.MaxValue, max = float.MinValue;
@@ -155,8 +159,8 @@ namespace Idukki.Tests
             GameObject root = GameObject.Find("People"); Assert.IsNotNull(root, "people"); var people = root.GetComponentsInChildren<Idukki.People.Person>(true); Physics.SyncTransforms();
             Assert.GreaterOrEqual(people.Length, 4, "drivers, walkers and shopkeepers");
             Assert.GreaterOrEqual(people.Select(p => p.GetComponentsInChildren<SkinnedMeshRenderer>(true).First(r => r.name.StartsWith("Clothes")).sharedMaterial).Distinct().Count(), 3, "they are not all dressed alike");          // also the shirt of a man who has none on just now: some go bare-chested
-            foreach (Idukki.People.Person.Role role in System.Enum.GetValues(typeof(Idukki.People.Person.Role))) if (role != Idukki.People.Person.Role.Police) Assert.IsTrue(people.Any(p => p.Is == role), "somebody is a " + role);          // the police come only when they are called
-            Assert.IsTrue(people.Any(p => p.Walks), "somebody is walking");
+            if (Start) foreach (Idukki.People.Person.Role role in System.Enum.GetValues(typeof(Idukki.People.Person.Role))) if (role != Idukki.People.Person.Role.Police) Assert.IsTrue(people.Any(p => p.Is == role), "somebody is a " + role);          // the police come only when they are called
+            if (Start) Assert.IsTrue(people.Any(p => p.Walks), "somebody is walking");
             foreach (var person in people)
             {
                 Vector3 at = person.transform.position; Collider own = person.GetComponent<Collider>(); Assert.IsNotNull(own, person.name + ": solid");
@@ -209,7 +213,7 @@ namespace Idukki.Tests
         {
             GameObject stands = GameObject.Find("Auto Stands"); Assert.IsNotNull(stands, "auto stands");
             VehicleController[] autos = stands.GetComponentsInChildren<VehicleController>(true); Transform roads = GameObject.Find("Roads").transform; Physics.SyncTransforms();
-            Assert.GreaterOrEqual(autos.Length, 4, "one at the start and at least one stand of three");
+            if (!Start && autos.Length == 0) Assert.Ignore(_place + " is too small for an auto stand"); Assert.GreaterOrEqual(autos.Length, Enough(4, 3), "one at the start and at least one stand of three");
             if (Start) Assert.IsTrue(autos.Any(a => a.name.Contains("start")), "an auto near where the player starts");
             foreach (VehicleController auto in autos)
             {
@@ -242,7 +246,7 @@ namespace Idukki.Tests
         [Test] public void NoTreeGrowsOnARoad()
         {
             Transform roads = GameObject.Find("Roads").transform; TerrainData td = _terrain.terrainData; TreeInstance[] trees = td.treeInstances; Physics.SyncTransforms();
-            Assert.Greater(trees.Length, 50000, "The forest is missing.");
+            Assert.Greater(trees.Length, 35000, "The forest is missing.");
             for (int i = 0; i < trees.Length; i += 37)          // a sample of about 5,000 plants
             {
                 Vector3 p = Vector3.Scale(trees[i].position, td.size) + _terrain.transform.position; p.y = GroundAt(p);
@@ -266,7 +270,7 @@ namespace Idukki.Tests
 
         [Test] public void RoadsCrossWaterOnBridges()
         {
-            Transform bridges = GameObject.Find("Bridges").transform; Assert.GreaterOrEqual(bridges.childCount, 1, "Most water crossings have no bridge.");
+            Transform bridges = GameObject.Find("Bridges").transform; if (_place == "Elathottam") Assert.Ignore("no road crosses water in this square"); Assert.GreaterOrEqual(bridges.childCount, 1, "Most water crossings have no bridge.");
             foreach (Transform b in bridges)
             {
                 Bounds bounds = b.GetComponent<MeshRenderer>().bounds; float lowest = float.MaxValue;        // somewhere under the deck there must be a channel
@@ -293,7 +297,7 @@ namespace Idukki.Tests
             // A point on the centre line of every road every two metres. Under each there must be tarmac, at about the height the road is
             // meant to have. A junction built wrongly leaves holes; this is the test that finds them.
             Physics.SyncTransforms(); Transform roads = GameObject.Find("Roads").transform; var samples = roads.GetComponent<Idukki.World.RoadSamples>(); Assert.IsNotNull(samples, "road samples");
-            Assert.Greater(samples.Points.Length, 3000, "the roads' centre lines"); int holes = 0, off = 0; string first = ""; var missing = new System.Collections.Generic.List<Vector3>();
+            Assert.Greater(samples.Points.Length, Enough(2000, 700), "the roads' centre lines"); int holes = 0, off = 0; string first = ""; var missing = new System.Collections.Generic.List<Vector3>();
             foreach (Vector3 p in samples.Points)
             {
                 if (AtTheSeam(p)) continue;
@@ -330,7 +334,7 @@ namespace Idukki.Tests
                 }
             }
             // Known and recorded (docs/BACKLOG.md, 10b): none where the game starts; in the towns, where many roads run close together, some are left. The limits hold the line; lower them as they go.
-            int allowed = _place switch { "Perinjamkutty" => 1, "Kattappana" => 32, "Nedumkandam" => 9, _ => 2 };
+            int allowed = _place switch { _ => 1 };
             Debug.Log($"IDUKKI_ROAD_STEPS {steps} of {joins} points where road surfaces overlap have a step over 15 cm; worst {worstGap:0.00} m, {worst}. All of them:{places}");
             Assert.Less(steps, allowed, $"{steps} of {joins} points where road surfaces overlap have a step over 15 cm; worst {worstGap:0.00} m, {worst}");
             // A road strip that ends at a junction built as one surface ends exactly on that junction's rim: the two corners of the
@@ -354,7 +358,7 @@ namespace Idukki.Tests
                     ends++; if (!met) { loose++; if (where.Length < 200) where += $" {strip.name} {v[k]}"; }
                 }
             }
-            Assert.Greater(junctions.Count, 12, "junctions built as one surface"); Assert.Greater(ends, junctions.Count * 4, "road strips that end at those junctions");
+            Assert.GreaterOrEqual(junctions.Count, Junctions, "junctions built as one surface"); Assert.GreaterOrEqual(ends, junctions.Count * 3, "road strips that end at those junctions");
             Assert.Less(loose, Mathf.Max(4, ends / 25), $"{loose} of {ends} corners of road strips at a junction are not on the junction's rim:{where}");
         }
 
@@ -371,13 +375,13 @@ namespace Idukki.Tests
                 bends.Add((bend, p[i]));
             }
             bends.Sort((u, w) => w.bend.CompareTo(u.bend)); int rough = bends.FindIndex(b => b.bend < 0.06f); string worst = ""; for (int i = 0; i < Mathf.Min(12, bends.Count); i++) worst += $" [{bends[i].bend:0.000} at east {bends[i].at.x:0}, north {bends[i].at.z:0} {Names(bends[i].at)}]"; string Names(Vector3 at) { string n = ""; foreach (RaycastHit h in Physics.RaycastAll(at + Vector3.up * 3f, Vector3.down, 6f)) n += h.collider.name + " " + (h.point.y - at.y).ToString("0.00") + ","; return n; } Debug.Log($"IDUKKI_RIDE {_place}: {rough} of {bends.Count} points where the slope changes by more than 6% within 2 m; the worst:{worst}");
-            Assert.Greater(bends.Count, 1000); Assert.Less(rough, bends.Count / 300, "sudden changes of slope" + worst); Assert.Less(bends[0].bend, 0.12f, "the sharpest: a steep lane may meet a road with a crest or dip of some 17 m radius, no less" + worst);
+            Assert.Greater(bends.Count, Enough(2000, 700)); Assert.Less(rough, bends.Count / 300, "sudden changes of slope" + worst); Assert.Less(bends[0].bend, 0.12f, "the sharpest: a steep lane may meet a road with a crest or dip of some 17 m radius, no less" + worst);
         }
 
         [Test] public void TheMainRoadIsPainted()
         {
             GameObject markings = GameObject.Find("Road Markings"); Assert.IsNotNull(markings, "road markings");
-            Assert.Greater(markings.transform.childCount, 5, "centre and edge lines along the main road");
+            Assert.Greater(markings.transform.childCount, Enough(5, 2), "centre and edge lines along the main road");
             Physics.SyncTransforms(); var beyond = new System.Collections.Generic.List<(string name, Vector3 at)>();
             foreach (MeshFilter line in markings.GetComponentsInChildren<MeshFilter>())                 // paint lies on a road or a bridge deck: not in the air, not buried
             {

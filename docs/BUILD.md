@@ -68,11 +68,15 @@ log names no person and no PC; a Windows user name can appear only inside a path
 build: `Tools/dev/shots.sh` leaves one in `Builds/Linux/Logs`.
 
 ## Continuous integration
-`.github/workflows/build.yml` builds Windows on GitHub on every push to `main` and on demand (Actions tab,
-"Build Windows", "Run workflow"). Two jobs run one after the other (owner, 2026-12-29):
-- **game**: makes sure of the world, builds Windows and uploads the game at once as the artifact `IdukkiOpenWorld-Windows`. From that moment it can be downloaded and played. Its logs are in `logs-game`.
-- **tests**: starts when the game is uploaded, is handed the very world the game was built with (it does not build it a second time) and runs the edit and play tests on it. Results, logs and the
-  pictures the picture check drew are in the artifact `logs-tests`.
+`.github/workflows/build.yml` builds the game for four platforms on every push to `main` and on demand (Actions tab, "Build", "Run workflow"). **Game Windows, Game Linux, Game macOS and
+Game Android start at the same time and none waits for another** (owner, 2026-12-31). Each is the same workflow, `game.yml`, with two jobs:
+- **game**: makes sure of the world, builds, and uploads the game at once as the artifact `IdukkiOpenWorld-<platform>`. From that moment it can be downloaded and played. Logs: `logs-<platform>`.
+- **starts** (`Tools/ci/try_game.sh`): starts the finished game on a machine of its own kind (Windows, Linux, macOS), waits until the world is there (`IDUKKI_READY` in its log) and reads the log for errors.
+  Android cannot be run on these machines (Unity supports no emulator): its package is looked over as a phone does before installing one (signature, 64-bit code, oldest Android, permissions, size).
+
+Beside them **tests**: starts when the Windows game is uploaded, is handed the very world that game was built with and runs every edit and play test on it. Results, logs and pictures: `logs-tests`.
+
+What is not signed: macOS says of an unsigned game that it cannot be checked (right click, Open); Android installs it when "install unknown apps" is allowed. Both need accounts of the owner's before a shop takes them.
 
 **A failed test no longer holds the game back.** It turns the run red, its name appears as an error on the run page, and it is fixed in the next push. The owner chose this so that a build can be
 played as soon as it exists; before, the game was published only when every test had passed (decision 0003, changed in this point). The tests job also checks that it ran on the same world as is
@@ -81,13 +85,13 @@ in the game (`world-fingerprint.txt`: ground, roads and houses of each square).
 "Makes sure of the world" is `WorldImporter.ImportIfChanged`: building all squares takes the longest, so the world of the last build is used again *if nothing it depends on has changed*.
 `WorldSignature` decides, from the contents of the map data, art, sounds, settings and packages and from the compiled code of the importer and of every class and method it can reach (the
 game's own classes and their default values included). Anything new that belongs in the world therefore gets there; a change to how the game plays does not cost a rebuild. The log line
-`IDUKKI_WORLD_CHECK` says what was decided and why. To force a new world: Actions > Build Windows > Run workflow > "Build the world anew".
+`IDUKKI_WORLD_CHECK` says what was decided and why. To force a new world: Actions > Build > Run workflow > "Build the world anew".
 
-It runs `Tools/ci/build_windows.sh` inside GameCI's editor image for the project's Unity
-version (`unityci/editor:ubuntu-<version>-windows-mono-4`): activate Unity Personal with Unity's own licensing
+It runs `Tools/ci/build_game.sh` inside GameCI's editor image for the project's Unity
+version (`unityci/editor:ubuntu-<version>-<module>-4`; the module of each platform is in `build.yml`): activate Unity Personal with Unity's own licensing
 client (`Unity.Licensing.Client --activate-all --include-personal`), run the importer and the build in one editor
 run with OpenGL on the CPU under `xvfb-run`, then return the seat (`--deactivate-all`). When the editor version
-changes, change `UNITY_IMAGE` in the workflow to match.
+changes, change it in `game.yml` and `build.yml` to match.
 
 It needs two repository secrets, entered by the repository owner under Settings > Secrets and variables > Actions:
 - `UNITY_EMAIL`: the Unity account's email.
@@ -96,8 +100,8 @@ It needs two repository secrets, entered by the repository owner under Settings 
 
 No licence file is used. Unity Hub no longer writes the legacy `Unity_lic.ulf` that GameCI's `unity-builder`
 expects (it writes `UnityEntitlementLicense.xml`, which is bound to one machine), so the build asks Unity's
-licensing service for a Personal seat with the account's sign-in instead. Each of the two jobs holds one of the
-account's few Personal seats while it runs; if none is free the second waits for the first. Two runs never overlap: a new push stops the run in progress
+licensing service for a Personal seat with the account's sign-in instead. Each of the building jobs and the tests hold one of the
+account's few Personal seats while it runs; if none is free a job asks again every half minute, for up to two hours. A new push stops the builds in progress
 and the newest commit is the one that gets built. The script prints one progress line a minute (stage, and the
 shader count during the build) and returns the seat when it finishes or is stopped. Two caches keep runs short: the useful parts of Unity's `Library` (imported assets, compiled shaders, packages; one for each machine),
 saved even when a run fails, and the generated world, as described above. Pushes that only touch documentation do not start a build. Two-factor sign-in on the Unity

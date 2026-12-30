@@ -5,6 +5,25 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 
 ## [Unreleased]
 
+### Changed (2026-12-31, the small map)
+- **A new world, a place of our own:** hills and valleys of Idukki's kind, about four kilometres out from the middle, 48 square kilometres inside an uneven edge on the ridges, one small town
+  (Kunnimanikkavu), two hamlets, 35 km of good roads and hardly a lane, one river with two bridges. No real name, road or house is left in the game (`docs/briefs/small-map.md`,
+  `Tools/geo/make_small_world.py`). The old world of 530 square kilometres stays in the history of this repository.
+- One cannot walk, drive or swim out of it.
+- The off-road track is the only way up to the grass hill of Kattumadam. It no longer comes back to a road.
+- The checking teleport is gone. The map shows the places; one marks one and goes there.
+
+### Added (2026-12-31, four platforms)
+- GitHub builds the game for Windows, Linux, macOS and Android side by side, starts each on a machine of its own kind and looks the Android package over.
+- Controls on the glass for phones: a stick that lies where the thumb comes down (pushed to its rim he runs), the other thumb looks about, buttons only while they mean something, steering by arrows, wheel or
+  tilt, and a page (Settings, Controls) where every button is moved, made larger, smaller or fainter. On a computer: start option `-idukki-touch`.
+
+### Added (2026-12-31, the small map)
+- A waterfall of 46 metres (Mazhavilchattam): a wall of ledged rock, water that tears as it falls, spray, mist and a pool one can swim in.
+- The water mirrors what really stands round it, from the medium quality level up.
+- Behind two houses of three a holding of its own, pepper on its trees or cardamom; a cardamom estate under shade trees at Elathottam and a pepper garden at Vadakkumala.
+- More grass, tall and thick on slopes, verges and banks; it bends in the wind as before. Bare grass hills on the ridges.
+
 ### Changed (2026-12-31, the seated mundu)
 - Folded up, the mundu lies on his lap at the wheel as the cloth solver lets it down, and no longer stands out before him.
 
