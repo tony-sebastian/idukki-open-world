@@ -19,14 +19,16 @@ on:
 # The workflow only reads the repository; it cannot push, tag or change anything in it.
 permissions:
   contents: read
-concurrency:
-  group: build-windows      # one build at a time, and the newest push wins: a new run stops the one in progress
-  cancel-in-progress: true
+# No concurrency for the whole run: each job has its own (see the two jobs). A new push stops an older build, never a test
+# round that is running, so that every day has full test rounds however often main is pushed (docs/PROBLEMS.md, P-0023).
 env:
   UNITY_IMAGE: unityci/editor:ubuntu-6000.7.1f1-windows-mono-4    # editor version must match Game/ProjectSettings/ProjectVersion.txt
 jobs:
   game:
     name: game
+    concurrency:
+      group: build-windows-game      # one build at a time, and the newest push wins: a new build stops the one in progress
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     timeout-minutes: 240
     outputs:
@@ -139,6 +141,9 @@ jobs:
   tests:
     name: tests
     needs: game
+    concurrency:
+      group: build-windows-tests     # one test round at a time; a round that runs is finished, and of those waiting the newest is kept
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 240
     steps:

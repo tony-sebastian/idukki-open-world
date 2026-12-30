@@ -275,6 +275,19 @@ card, and because a changed clip meant a new import of the world. Neither is nee
 
 ## Other people
 
+**The men, since 2026-12-30 (backlog N9, first part):** eight of the village's men (`Man_Mundu`, `Man_Stout`, `Man_Thin`,
+`Man_Lungi_Home`, `Man_Young`, `Man_Old`, `Man_Drummer`, `Man_Drummer_Old`) are no longer MakeHuman bodies. Each is the player's
+body (the library's, with its hands) in the player's clothes, made his own man by `PeopleFactory.LibraryMan` from a table
+(`LibraryMen`): height, girth (built into his meshes, `Widen`), skin, grey in hair, stubble and eyebrows (`Greyed`), a shirt in his
+colour or none, the mundu let down or folded up, a lungi (the mundu's cloth in a ground colour with checks woven in, `Checked`),
+chappals or bare feet. They keep the names of their prefabs, so nothing else changed. Look at them with
+`/tmp/u.sh Idukki.Editor.World.CharacterPreview.Men` (40 s): `Builds/Previews/people_men.png`, front and back.
+**What is not right yet, said plainly:** all eight have the same face (the face waits for the owner's choice, decision 0008); the
+body under a bare chest is an athlete's on every one of them, the old drummer too; the old man has no thorthu on his shoulder;
+nobody has a moustache or another haircut. The police, the women and the children are still MakeHuman bodies: the police need
+trousers, the women the library's woman and her clothes (saree, set-mundu, churidar, nightie), the children a child's body.
+What follows describes those who are still MakeHuman bodies.
+
 `Tools/blender/make_people.py` makes sixteen people, each a body of its own (age, build, height, skin, hair) with the player's skeleton, so every clip plays on all of them:
 men in mundu and shirt, in lungi and T-shirt, at home in a lungi without a shirt, an old man with a thorthu on his shoulder; women in saree, set-mundu, churidar and nightie; a boy and
 a girl in school uniform. What MakeHuman does not have is made from the body itself: `wrap` (a cloth that hangs from the widest line above it and falls in folds: mundu, lungi, saree,

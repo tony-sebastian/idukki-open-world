@@ -154,7 +154,7 @@ namespace Idukki.Tests
         {
             GameObject root = GameObject.Find("People"); Assert.IsNotNull(root, "people"); var people = root.GetComponentsInChildren<Idukki.People.Person>(true); Physics.SyncTransforms();
             Assert.GreaterOrEqual(people.Length, 4, "drivers, walkers and shopkeepers");
-            Assert.GreaterOrEqual(people.Select(p => p.GetComponentsInChildren<SkinnedMeshRenderer>().First(r => r.name.StartsWith("Clothes")).sharedMaterial).Distinct().Count(), 3, "they are not all dressed alike");
+            Assert.GreaterOrEqual(people.Select(p => p.GetComponentsInChildren<SkinnedMeshRenderer>(true).First(r => r.name.StartsWith("Clothes")).sharedMaterial).Distinct().Count(), 3, "they are not all dressed alike");          // also the shirt of a man who has none on just now: some go bare-chested
             foreach (Idukki.People.Person.Role role in System.Enum.GetValues(typeof(Idukki.People.Person.Role))) if (role != Idukki.People.Person.Role.Police) Assert.IsTrue(people.Any(p => p.Is == role), "somebody is a " + role);          // the police come only when they are called
             Assert.IsTrue(people.Any(p => p.Walks), "somebody is walking");
             foreach (var person in people)

@@ -196,6 +196,13 @@ Four kinds, all run by GitHub after the game has been built and uploaded, on the
   time steps 1/50 s per frame, so they give the same result on any machine.
 When you add a rule, add its test in the same change. When a bug is found by eye, first write the test that would have
 caught it. A feature the player can do (get out, sound the horn, open the map) gets a play test.
+**Where tests run (the owner, 2026-12-30, 17:09: "you can write the test cases, and I'm okay if you didn't run the test cases
+in local. Let the test cases happen in GitHub").** In this workspace: the code tests after every change (2 minutes; they also
+prove everything compiles, and a compile error would cost the owner his build) and a picture or a short film of what was changed.
+Play tests are written with the change and run by GitHub, where the round no longer holds the game back and is no longer
+cancelled by the next push. A play test is run here only to find the cause of one that failed on GitHub, and then only that one.
+After every push, read the result of the newest finished round (`gh run list`, `gh run view <id> --log-failed`) and fix a red
+test before anything else.
 
 ## It must run on a modest PC
 Before any work on speed, memory or the size of the game, read `references/performance-techniques.md`: twelve techniques by name, which the game has, and what to do first.

@@ -5,6 +5,16 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 
 ## [Unreleased]
 
+### Changed
+- **A push no longer cancels the test round before it** (the build workflow): the newest push still stops an older build, but a
+  test round that is running is finished, so every day has full rounds. Play tests are from now on written in the workspace and
+  run by GitHub only (the owner, 2026-12-30); the code tests and a picture of the change are still made before a push.
+- **Eight men of the village stand on the new body** (backlog N9, first part; the owner: "every character had to be fixed, the
+  hands and all"). The men in mundu and lungi, the old man and the drummers were MakeHuman bodies with poorer hands and clothes;
+  each is now the player's body with its hands and his clothes, and his own man by height, girth, skin, grey hair, a shirt in his
+  colour or a bare chest, the mundu let down or folded up, or a checked lungi. Still one face for all of them, and an athlete's
+  body under every bare chest: see `docs/CHARACTERS.md`, "Other people". The police, the women and the children have not moved yet.
+
 ### Added
 - **A record of every problem met** (the owner, 2026-12-30: "what was the issue, what was the root cause, how it was fixed ... so
   that next time in the beginning itself we will know"): `docs/PROBLEMS.md`, with a short "Know before you start" list by area and

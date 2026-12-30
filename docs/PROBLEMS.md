@@ -29,6 +29,13 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 - Unity's clip `heightOffset` counts downward: a negative number lifts him (P-0008).
 - A licensed (Mixamo) file is never committed plainly; lock it (`Tools/dev/licensed.sh lock`) before the commit (P-0010).
 
+**People (the village's men and women)**
+- A person on the library's body keeps every garment as a part and switches off what he has not on. Look for parts with
+  `GetComponentsInChildren<SkinnedMeshRenderer>(true)` (P-0021).
+- A bone's own scale does not last: the Animator puts it back. A change of build goes into the mesh (its bind poses), as
+  `PeopleFactory.Widen` does (P-0022).
+- The quick look at the men is `CharacterPreview.Men` (40 s, `Builds/Previews/people_men.png`).
+
 **Water**
 - "Is there water under him" is not enough: something solid may lie between him and the water (jetty, bridge) (P-0004).
 - The test tank has water to swim in and no surface to see; a film from above needs a sheet (P-0005).
@@ -44,10 +51,14 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 - Never change C#, shaders or assets under `Game/` while an editor run is going.
 
 **GitHub build**
-- A push cancels the build that is running. A secret added after a build started needs a new push or a new run (P-0015).
+- A push stops an older build that is still running, never a running test round (P-0023). A secret added after a build started
+  needs a new push or a new run (P-0015).
 - A Linux build here changes `Game/ProjectSettings`: restore it before the commit (P-0016).
 
 **Tests**
+- **The owner's rule (2026-12-30, 17:09): play tests are written here and run on GitHub, not in this workspace.** Here: the code
+  tests (2 minutes; they also prove that everything compiles, which the downloadable game needs) and a picture or film of what was
+  changed. A play test is run here only to find the cause of one that failed on GitHub, and then that one alone.
 - A test's number must come from the thing's own design figure, not from a guess (P-0017).
 
 **Getting files from a site that needs the owner's login**
@@ -88,6 +99,16 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 - **Guard:** code test (leaving 30 to 60 degrees in all, level at the top, 150 to 165 going in; what is added is the whole less the
   pose). `docs/CHARACTERS.md` says to look at `person_clips.png` before choosing frames.
 - **Where:** `Rules/Water/HeadFirst.cs`, `Editor/Art/AssetImportRules.cs` (licensed `Dive`).
+
+### P-0022 A stout man was no stouter (2026-12-30)
+- **Seen:** the belly's bone was scaled 1.16 times and the picture showed the same man.
+- **Cause:** two things. A bone's scale set on a Humanoid is put back to the avatar's own when the Animator binds. And on this
+  skeleton the lowest spine bone carries almost nothing: the belly hangs on the two bones above the hips.
+- **Fix:** the girth is built into a copy of each of his meshes by changing the bind poses of `Spine` and `Spine1` (hips and chest
+  by less), about the bone, wider and more so deeper: `PeopleFactory.Widen`. It costs nothing while the game runs.
+- **Guard:** the preview `CharacterPreview.Men` puts the stout and the thin man beside the others: look at it after any change.
+  **No test yet** measures a man's girth (to be written with N9's next part: waist width of `Man_Stout` against `Man_Mundu`).
+- **Where:** `Editor/World/PeopleFactory.cs`.
 
 ### P-0007 Looking at one new movement took 55 minutes (2026-12-30)
 - **Seen:** the owner: "55 minutes is just not acceptable at all. Maximum I can give you 5 minutes to 10 minutes."
@@ -163,6 +184,16 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 
 ## Tests
 
+### P-0021 A world test broke when some men went bare-chested (2026-12-30)
+- **Seen:** `PeopleStandOnTheGroundClearOfWallsAndVehicles`: "Sequence contains no matching element".
+- **Cause:** the test took every person's part named `Clothes` among the parts that are drawn. The men moved onto the library's body
+  keep every garment as a part and switch off what they do not have on; a man without a shirt has no `Clothes` drawn.
+- **Fix:** the test reads the parts that are switched off too (`GetComponentsInChildren<SkinnedMeshRenderer>(true)`); what it asks
+  ("they are not all dressed alike") is unchanged.
+- **Guard:** the test itself now has bare-chested men in its world. Written in "Know before you start": a person's parts are found
+  with `(true)`, because what he does not wear is there and switched off.
+- **Where:** `Tests/Editor/WorldRulesTests.cs`.
+
 ### P-0017 The birds test failed for a bird that flies low by design (2026-12-30)
 - **Seen:** "birds fly above 5 m" failed for the kingfisher.
 - **Cause:** the test used one height for every kind; the kingfisher's own figures are 2.5 to 6 m.
@@ -192,6 +223,16 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 - **Guard:** none possible here; on a machine with a graphics card the script is the right check. **Open** in that sense.
 
 ## GitHub build
+
+### P-0023 No full test round finished all day (2026-12-30)
+- **Seen:** six pushes in one day; every run's `tests` job ended "cancelled". Faults in play tests stayed unknown.
+- **Cause:** `concurrency: cancel-in-progress` stood on the whole workflow, so each push stopped the run before it, test round and
+  all. A round takes longer than the time between two pushes of a working day.
+- **Fix:** concurrency is set per job. `game`: the newest push stops an older build. `tests`: a round that is running is never
+  stopped; of the rounds waiting, GitHub keeps the newest.
+- **Guard:** the comment at the top of `.github/workflows/build.yml`. After a push, `gh run list` must show the older run's
+  `tests` still in progress, not cancelled. First checked with the push that brought this change.
+- **Where:** `.github/workflows/build.yml`.
 
 ### P-0015 The build ran without the new secret (2026-12-30)
 - **Seen:** the owner added `LICENSED_ASSETS_KEY` while a build was running; that build had no key.

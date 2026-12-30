@@ -47,6 +47,142 @@ namespace Idukki.Editor.World
             File.WriteAllBytes(path, texture.EncodeToPNG()); Object.DestroyImmediate(texture); AssetDatabase.ImportAsset(path); return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
         }
 
+        // ---- The men of the village on the library's body (decision 0008, backlog N9) ---------------------------------------------
+        // Until 2026-12-30 every man but the drivers was a MakeHuman body with its own, poorer hands and clothes. Each is now the
+        // player's body (Rocketbox, MIT), with his clothes made as cloth, and made his own man by what can be changed without a new
+        // model: height, girth, skin, grey in the hair, what he has on and how he wears it. The face is the same on all of them
+        // until the owner has chosen about faces (decision 0008, open point). The police stay as they were: no trousers exist yet.
+        readonly struct Lungi { public readonly Color Ground, Line, Second; public Lungi(Color ground, Color line, Color second) { Ground = ground; Line = line; Second = second; } }
+
+        sealed class ManLook
+        {
+            public float Height = 1f, Girth = 1f, Grey; public Color Skin = Color.white; public Color? Shirt; public bool Folded, Shoes = true; public Lungi? Checks;
+        }
+
+        static Color Rgb(float r, float g, float b) => new Color(r, g, b);
+
+        static readonly Dictionary<string, ManLook> LibraryMen = new Dictionary<string, ManLook>
+        {
+            ["Man_Mundu"] = new ManLook { Skin = Rgb(0.97f, 0.94f, 0.92f), Shirt = Rgb(0.90f, 0.90f, 0.87f) },
+            ["Man_Stout"] = new ManLook { Height = 0.98f, Girth = 1.22f, Grey = 0.35f, Skin = Rgb(0.90f, 0.85f, 0.82f), Shirt = Rgb(0.86f, 0.78f, 0.62f), Folded = true },
+            ["Man_Thin"] = new ManLook { Height = 1.03f, Girth = 0.93f, Skin = Rgb(0.80f, 0.74f, 0.70f), Shirt = Rgb(0.20f, 0.42f, 0.52f), Checks = new Lungi(Rgb(0.20f, 0.30f, 0.20f), Rgb(0.06f, 0.12f, 0.08f), Rgb(0.80f, 0.78f, 0.55f)) },
+            ["Man_Lungi_Home"] = new ManLook { Height = 0.99f, Girth = 1.08f, Grey = 0.10f, Skin = Rgb(0.86f, 0.80f, 0.76f), Shoes = false, Checks = new Lungi(Rgb(0.16f, 0.34f, 0.62f), Rgb(0.08f, 0.10f, 0.30f), Rgb(0.95f, 0.80f, 0.30f)) },
+            ["Man_Young"] = new ManLook { Height = 1.01f, Girth = 0.97f, Skin = Rgb(1.00f, 0.97f, 0.95f), Shirt = Rgb(0.93f, 0.62f, 0.16f), Folded = true, Checks = new Lungi(Rgb(0.62f, 0.16f, 0.18f), Rgb(0.30f, 0.05f, 0.10f), Rgb(0.95f, 0.90f, 0.70f)) },
+            ["Man_Old"] = new ManLook { Height = 0.96f, Girth = 0.95f, Grey = 0.85f, Skin = Rgb(0.90f, 0.84f, 0.80f), Shirt = Rgb(0.93f, 0.92f, 0.88f), Shoes = false },          // in a shirt: the body under it is an athlete's, not an old man's
+            ["Man_Drummer"] = new ManLook { Girth = 1.02f, Skin = Rgb(0.90f, 0.85f, 0.82f), Shoes = false },
+            ["Man_Drummer_Old"] = new ManLook { Height = 0.98f, Girth = 1.12f, Grey = 0.45f, Skin = Rgb(0.82f, 0.77f, 0.73f), Shoes = false },
+        };
+
+        const string OwnPictures = "Assets/_Project/Art/Characters/Human_A/T_Human_A_";
+
+        static Texture2D Picture(string gen, string name, int width, Color32[] pixels)
+        {
+            var texture = new Texture2D(width, pixels.Length / width, TextureFormat.RGBA32, false); texture.SetPixels32(pixels); string path = $"{gen}/Characters/T_Person_{name}.png";
+            File.WriteAllBytes(path, texture.EncodeToPNG()); Object.DestroyImmediate(texture); AssetDatabase.ImportAsset(path); return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
+        /// <summary>One of the man's own pictures at half its size (nobody inspects a passer-by's pores), as pixels.</summary>
+        static Color32[] Halved(string picture, out int width)
+        {
+            var source = new Texture2D(2, 2, TextureFormat.RGBA32, false); source.LoadImage(File.ReadAllBytes(OwnPictures + picture + "_Albedo.png")); Color32[] full = source.GetPixels32(); int size = source.width; Object.DestroyImmediate(source);
+            width = size / 2; var half = new Color32[width * width];
+            for (int y = 0; y < width; y++)
+                for (int x = 0; x < width; x++)
+                {
+                    int r = 0, g = 0, b = 0, a = 0;
+                    for (int k = 0; k < 4; k++) { Color32 c = full[(y * 2 + (k >> 1)) * size + x * 2 + (k & 1)]; r += c.r; g += c.g; b += c.b; a += c.a; }
+                    half[y * width + x] = new Color32((byte)(r / 4), (byte)(g / 4), (byte)(b / 4), (byte)(a / 4));
+                }
+            return half;
+        }
+
+        /// <summary>
+        /// Hair gone grey. In the head's picture the hair, the stubble and the skin are one sheet: what is dark and has little colour is
+        /// hair, and only the upper part of the sheet is looked at (below it lie the inside of the mouth and the eye sockets). In the
+        /// pictures of the hair itself and the eyebrows everything is hair.
+        /// </summary>
+        static Color32[] Greyed(Color32[] pixels, int width, float grey, bool wholeSheet)
+        {
+            int height = pixels.Length / width; var result = new Color32[pixels.Length];
+            for (int i = 0; i < pixels.Length; i++)
+            {
+                Color32 c = pixels[i]; float r = c.r / 255f, g = c.g / 255f, b = c.b / 255f, light = 0.3f * r + 0.59f * g + 0.11f * b, colour = Mathf.Max(r, Mathf.Max(g, b)) - Mathf.Min(r, Mathf.Min(g, b));
+                float hair = wholeSheet ? 1f : Mathf.InverseLerp(0.30f, 0.16f, light) * Mathf.InverseLerp(0.22f, 0.10f, colour) * (i / width > height * 0.40f ? 1f : 0f);          // rows count from the bottom
+                float silver = Mathf.Lerp(0.50f, 0.80f, Mathf.InverseLerp(0.02f, 0.30f, light)), share = hair * grey;
+                result[i] = new Color32((byte)(Mathf.Lerp(r, silver, share) * 255f), (byte)(Mathf.Lerp(g, silver, share) * 255f), (byte)(Mathf.Lerp(b, silver * 0.98f, share) * 255f), c.a);
+            }
+            return result;
+        }
+
+        /// <summary>A lungi: the mundu's own cloth (its weave kept, its border left out) in a ground colour with checks woven in.</summary>
+        static Color32[] Checked(Color32[] cloth, int width, Lungi lungi)
+        {
+            var result = new Color32[cloth.Length]; const int every = 46;
+            for (int i = 0; i < cloth.Length; i++)
+            {
+                int x = i % width, y = i / width; Color32 c = cloth[i]; float weave = Mathf.Lerp(0.90f, 1.04f, Mathf.InverseLerp(0.70f, 0.95f, (0.3f * c.r + 0.59f * c.g + 0.11f * c.b) / 255f));
+                int u = x % every, v = y % every; bool broad = u < 9 || v < 9, fine = u is 20 or 21 or 30 or 31 || v is 20 or 21 or 30 or 31;
+                Color colour = fine ? lungi.Second : broad ? (u < 9 && v < 9 ? lungi.Line : Color.Lerp(lungi.Ground, lungi.Line, 0.6f)) : lungi.Ground; colour *= weave;
+                result[i] = new Color32((byte)(Mathf.Clamp01(colour.r) * 255f), (byte)(Mathf.Clamp01(colour.g) * 255f), (byte)(Mathf.Clamp01(colour.b) * 255f), 255);
+            }
+            return result;
+        }
+
+        /// <summary>
+        /// Girth, built into his meshes so that it costs nothing while the game runs and no movement can undo it (a bone's own scale
+        /// is put back by the Animator). Whatever hangs on the belly's bone is made wider and, more so, deeper about that bone,
+        /// which lies at his back: so it is the front that grows. The belly hangs on the two lower bones of the spine; hips and chest follow by less. Arms, legs and head hang on
+        /// other bones and keep their size. Run before he is given his height.
+        /// </summary>
+        static void Widen(string gen, string look, GameObject person, float girth)
+        {
+            if (Mathf.Abs(girth - 1f) < 0.01f) return;
+            foreach (SkinnedMeshRenderer part in person.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                Transform[] bones = part.bones; Matrix4x4[] poses = part.sharedMesh.bindposes; bool any = false;
+                Matrix4x4 toHim = person.transform.worldToLocalMatrix * part.transform.localToWorldMatrix, back = toHim.inverse;          // his own frame: x across, y up, z forward
+                for (int b = 0; b < bones.Length; b++)
+                {
+                    string bone = bones[b].name; float share = bone.EndsWith(":Spine") || bone.EndsWith(":Spine1") ? 1f : bone.EndsWith(":Hips") ? 0.6f : bone.EndsWith(":Spine2") ? 0.35f : 0f; if (share == 0f) continue;
+                    float wide = 1f + (girth - 1f) * share, deep = 1f + (wide - 1f) * 1.3f; Vector3 about = toHim.MultiplyPoint3x4(poses[b].inverse.MultiplyPoint3x4(Vector3.zero));
+                    poses[b] = poses[b] * back * Matrix4x4.Translate(about) * Matrix4x4.Scale(new Vector3(wide, 1f, deep)) * Matrix4x4.Translate(-about) * toHim; any = true;
+                }
+                if (!any) continue;
+                Mesh mesh = Object.Instantiate(part.sharedMesh); mesh.name = $"SM_Person_{look}_{part.name}"; mesh.bindposes = poses; AssetDatabase.CreateAsset(mesh, $"{gen}/Characters/{mesh.name}.asset"); part.sharedMesh = mesh;
+            }
+        }
+
+        /// <summary>The men made on the library's body, by the names they have had since they were MakeHuman bodies.</summary>
+        public static IEnumerable<string> LibraryMenNames => LibraryMen.Keys;
+
+        /// <summary>One of them, standing in the open scene and not yet a prefab: for the preview (CharacterPreview.Men).</summary>
+        public static GameObject LibraryManForALook(string gen, GameObject human, string who) => LibraryMan(gen, human, who, who, Color.white);
+
+        static GameObject LibraryMan(string gen, GameObject human, string who, string look, Color dye)
+        {
+            ManLook man = LibraryMen[who]; var person = (GameObject)Object.Instantiate(human); person.name = "PF_Person_" + look; person.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+            var made = new Dictionary<Material, Material>();
+            Material Own(Material from, string picture, System.Action<Material> change)
+            {
+                if (made.TryGetValue(from, out Material had)) return had;
+                var material = new Material(from) { name = $"M_Person_{look}_{picture}" }; change(material); AssetDatabase.CreateAsset(material, $"{gen}/Characters/{material.name}.mat"); made[from] = material; return material;
+            }
+            foreach (SkinnedMeshRenderer part in person.GetComponentsInChildren<SkinnedMeshRenderer>(true))          // also what he does not have on just now
+            {
+                Material from = part.sharedMaterial; if (!from) continue; string picture = from.name.Replace("M_Human_A_", "");
+                if (picture == "Body") part.sharedMaterial = Own(from, picture, m => m.SetColor("_BaseColor", man.Skin));
+                else if (picture == "Head") part.sharedMaterial = Own(from, picture, m => { m.SetColor("_BaseColor", man.Skin); if (man.Grey > 0f) { Color32[] sheet = Halved("Head", out int width); m.SetTexture("_BaseMap", Picture(gen, look + "_Head", width, Greyed(sheet, width, man.Grey, false))); } });
+                else if (picture is "Hair" or "Eyebrows" && man.Grey > 0f) part.sharedMaterial = Own(from, picture, m => { Color32[] sheet = Halved(picture, out int width); m.SetTexture("_BaseMap", Picture(gen, look + "_" + picture, width, Greyed(sheet, width, man.Grey, true))); });
+                else if (picture == "Shirt") part.sharedMaterial = Own(from, picture, m => m.SetColor("_BaseColor", (man.Shirt ?? Color.white) * dye));
+                else if (picture == "Mundu") part.sharedMaterial = Own(from, picture, m => { if (man.Checks.HasValue) { Color32[] sheet = Halved("Mundu", out int width); m.SetTexture("_BaseMap", Picture(gen, look + "_Lungi", width, Checked(sheet, width, man.Checks.Value))); } m.SetColor("_BaseColor", man.Checks.HasValue ? dye : Color.white); });
+                else if (picture == "Shoes" && !man.Shoes) part.gameObject.SetActive(false);
+            }
+            Widen(gen, look, person, man.Girth);
+            person.transform.localScale = Vector3.one * man.Height;
+            var worn = person.GetComponent<Mundu>(); worn.Have(true, man.Shirt.HasValue); worn.Wear(man.Folded); worn.enabled = false;          // nobody but the player changes his clothes by key
+            return person;
+        }
+
         /// <summary>What the player can buy at a textile shop: his own clothes dyed, so they sit on him as they should.</summary>
         public static Wardrobe.Outfit[] Outfits(string gen, GameObject player)
         {
@@ -98,7 +234,7 @@ namespace Idukki.Editor.World
             // Everybody else: men in mundu and lungi, women in saree, churidar, nightie and set-mundu, schoolchildren. The cloth of some is dyed another colour, so that two who meet are not twins.
             List<GameObject> Folk(params (string who, Color dye)[] list)
             {
-                var made = new List<GameObject>(); for (int i = 0; i < list.Length; i++) { string look = list[i].dye == Color.white ? list[i].who : list[i].who + "_" + ColorUtility.ToHtmlStringRGB(list[i].dye); var had = AssetDatabase.LoadAssetAtPath<GameObject>($"{gen}/Characters/PF_Person_{look}.prefab"); made.Add(had ? had : Finish(CharacterFactory.CreatePerson(gen, list[i].who, look, list[i].dye), gen)); } return made;
+                var made = new List<GameObject>(); for (int i = 0; i < list.Length; i++) { string look = list[i].dye == Color.white ? list[i].who : list[i].who + "_" + ColorUtility.ToHtmlStringRGB(list[i].dye); var had = AssetDatabase.LoadAssetAtPath<GameObject>($"{gen}/Characters/PF_Person_{look}.prefab"); made.Add(had ? had : Finish(LibraryMen.ContainsKey(list[i].who) ? LibraryMan(gen, human, list[i].who, look, list[i].dye) : CharacterFactory.CreatePerson(gen, list[i].who, look, list[i].dye), gen)); } return made;
             }
             Color w = Color.white; Color D(float r, float g, float b) => new Color(r, g, b);
             List<GameObject> abroad = Folk(("Man_Mundu", w), ("Woman_Saree", w), ("Man_Young", w), ("Woman_Churidar", w), ("Man_Old", w), ("Woman_Stout", w), ("Man_Thin", w), ("Woman_Young", w), ("Man_Stout", w), ("Woman_Saree", D(0.55f, 0.75f, 1f)), ("Man_Mundu", D(0.72f, 0.95f, 0.85f)), ("Woman_SetMundu", w), ("Boy_School", w), ("Woman_Churidar", D(0.62f, 0.95f, 0.80f)), ("Girl_School", w), ("Man_Young", D(0.60f, 0.80f, 1f)));
