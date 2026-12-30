@@ -467,6 +467,18 @@ Look at junctions after any change to roads: `Idukki > Build > Capture Junctions
   stems; build on the owner's music workflow creatively, never copy references.
 - Dev tools: god mode (`F1`) and the dev HUD ship in builds for now; keep them independent of gameplay code.
 
+## Characters: no compromise (the owner, 2026-12-30, 19:02 to 19:41)
+- **A body first**: whole, closed, a real body's shape. Nothing is taken away under clothes ("it should not be something
+  hollow, even from under"). Adults only are built so; no explicit detail (decision told to the owner, `docs/PROBLEMS.md` P-0032).
+- **Inners always**: women a brassiere and a brief, men a boxer only; each its own piece, one plain colour, made properly.
+- **Then each garment as its own piece, one at a time** ("don't try to do it all together"): each shown to the owner alone
+  before the next. For a saree: pavada, blouse, saree.
+- **95 in 100 by our own rating, or it does not go forward** ("don't half-ass it"). The rating is given with what it rests
+  on; what is missing is built, not listed as optional.
+- **Nothing comes through anything**, in any movement: `garments.through` reports nothing (P-0031).
+- Each piece stays its own named object in the delivered file, so it can be opened and edited alone in Blender; a file
+  finished by hand is marked so and never remade by a script (to do: the mark and the separate objects in `deliver`).
+
 ## Model from pictures, never from a guess (the owner, 2026-12-30, 18:09)
 "From now on whenever you model, always use Chrome dev tools or your image search, download images from the net and model only
 from those. When you guess, terrible issues arise." Before a garment, a body, a vehicle part or any thing of the real world is

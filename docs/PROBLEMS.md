@@ -34,6 +34,11 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
   saree was laid from a description and left her front open (P-0028).
 
 **People (the village's men and women)**
+- **A body first, whole and closed; then each piece on it, one at a time** (the owner, 2026-12-30): body, inners (women: bra
+  and brief; men: a boxer only), then each garment as its own piece. Nothing under clothes is taken away. Each piece is rated
+  by us and goes forward only at 95 in 100, with what the rating rests on said; it is looked at close
+  (`IDUKKI_LOOK="height,span"`) and alone (`IDUKKI_UPTO=body|inners|pavada|blouse`), and `garments.through` must report
+  nothing (P-0031, P-0032).
 - A person on the library's body keeps every garment as a part and switches off what he has not on. Look for parts with
   `GetComponentsInChildren<SkinnedMeshRenderer>(true)` (P-0021).
 - A bone's own scale does not last: the Animator puts it back. A change of build goes into the mesh (its bind poses), as
@@ -131,6 +136,41 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
   `look_front.png` and `look_back.png` beside each. **No test yet** counts skin seen through cloth. **Open:** a small patch at the
   back of the short sleeves' ends with the arm hanging.
 - **Where:** `Tools/blender/make_people.py` (`top`), `Tools/blender/make_man.py` (`person`).
+
+### P-0032 The library woman has no body under her swimsuit (2026-12-30; OPEN, being fixed)
+- **Seen:** the owner: "the strap is tightening the body and the body shape is changing. Why?" Lumps and ridges under the
+  brassiere: a knot between the cups, a ridge round her back, cords up her neck.
+- **Cause:** Rocketbox `Sports_Female_01` wears a swimsuit top that is a sheet of her own surface (979 faces: cups drawn to a
+  knot, strings, a tied band). Under it her skin has holes: there is no chest of her own. It had only been painted skin
+  colour (P-0025) and hidden by taking skin away under clothes. Seen at once in a close look at her body alone
+  (`IDUKKI_UPTO=body IDUKKI_LOOK="1.14,0.40"`).
+- **Tried and failed:** smoothing the sheet (its strings level, but cups, knot and band stay, or it tears from the holes);
+  taking it off and closing the holes with `holes_fill` (closed, 0 edges open, but the faces are large and the breasts put back
+  by a formula came out as spikes: the fullness was measured from the wrong point).
+- **Fix (in work):** sheet off, holes closed, and the closed part drawn onto the chest of a real body (the MakeHuman woman,
+  CC0, fitted to her shoulders and waist), then evened into her own skin at the edge. The body is whole and closed, a natural
+  shape, with no explicit detail (told to the owner: it is never seen, changes no cloth, and would change the store rating).
+- **Guard:** "Know before you start", people: every library body is looked at alone and close before anything is put on it; a
+  body is not called whole until its mesh has no open edge and no garment's shape in it.
+- **Where:** `Tools/blender/womens_wear.py` (`unstring`), `Tools/blender/skin_tone.py` (`unsuited`).
+
+### P-0031 Skin and inners seen through clothes (2026-12-30; OPEN, measured, being fixed)
+- **Seen:** the owner: "through the skirt I can see the inner; sometimes the skin. I thought you were designing actual cloth."
+- **Cause:** cloth in the game is a thin surface that follows the skeleton. What shows is the layer underneath lying outside
+  it. Four ways it gets there: (1) too little room when standing: the pavada was built 4 to 9 mm off her skin, the brief
+  stands 4.5 mm off it; (2) the two layers follow the bones differently: a tight piece goes as the skin goes, a skirt "as a
+  skirt", and a swinging thigh moves them by different amounts (the main cause, worst in a stride or sitting); (3) smoothing
+  a sewn garment draws it under the skin where the body bulges (P-0024); (4) cloth is drawn on one side only, so from inside
+  or below one looks through it (N28b). Draw order is not a cause: cloth is solid (checked in `MaterialLibrary.Character`).
+  Until now all of it was hidden by taking the body away under clothes, which the owner has forbidden: "it should not be
+  something hollow".
+- **Fix:** every layer is built with room for the whole thickness of what is under it; where a garment is tight it takes the
+  weights of the skin under it point for point (`close_piece` does this for inners: arms up went from 24 points through to 3);
+  where it hangs free it gets room for the widest movement; cloth drawn on both sides.
+- **Guard:** `garments.through(rig, body, layers)`: eight ways of standing and moving (`garments.MOVES`), every layer against
+  her body and every layer under it, points through and depth reported; points hidden inside a fold of the body are not
+  counted. **A piece is not done until it reports nothing in any move.** To come: the same check in the game's tests.
+- **Where:** `Tools/blender/garments.py` (`MOVES`, `through`), `Tools/blender/womens_wear.py`, `Tools/blender/make_man.py` (`person`).
 
 ### P-0030 One failed code test hid every play test (2026-12-30)
 - **Seen:** the owner: "if one test case fails it should not stop. The entire test case should be run first, then you know all

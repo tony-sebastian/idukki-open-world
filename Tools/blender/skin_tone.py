@@ -67,6 +67,18 @@ cloth = inside & rows & ~is_skin(body, 0.40)
 value = body.max(-1); plain = cloth & (value < 0.24)
 fold = gaussian_filter(np.where(plain, value, 0), 5) / np.maximum(gaussian_filter(plain.astype(np.float32), 5), 1e-3)
 wide = gaussian_filter(np.where(plain, value, 0), 70) / np.maximum(gaussian_filter(plain.astype(np.float32), 70), 1e-3)
+def unsuited(before, after, where):
+    """The broad cloth of the library woman's swimsuit, painted on her skin, painted over with the skin beside it. Her body is
+    whole under her clothes (the owner, 2026-12-30: "it should not be something hollow"), and her inners are their own pieces:
+    a swimsuit painted on her showed wherever they did not cover it. Returns the picture and where it was painted."""
+    cloth = (before[..., 0] - before[..., 1] > 0.10) & (before[..., 2] - before[..., 1] > 0.03) & where
+    grown = gaussian_filter(cloth.astype(np.float32), 7) > 0.04; clear = (~grown & where).astype(np.float32)          # (its white flowers lie inside the magenta and go with it)
+    near = gaussian_filter(clear, 40)[..., None]; beside = gaussian_filter(after * clear[..., None], (40, 40, 0)) / np.maximum(near, 1e-3)
+    beside = np.where(near > 0.05, beside, after[clear > 0.5].mean(0))          # a patch that is swimsuit all over has no skin beside it: it takes her skin's own colour (left to the division, it went black: the strings up her neck)
+    soft = np.clip(gaussian_filter(grown.astype(np.float32), 3.0) * 1.5, 0, 1)[..., None]
+    print("SKIN swimsuit painted over: %.2f%% of the picture" % (100 * float(grown.mean())))
+    return after * (1 - soft) + beside * soft, soft
+
 shade = np.clip(fold / np.maximum(wide, 1e-3), 0.55, 1.7)[..., None] ** 0.9
 edge = gaussian_filter(cloth.astype(np.float32), 1.2)[..., None]
 out = out * (1 - edge) + lin(np.array(TONE["boxer"], np.float32) / 255) * shade * edge
@@ -75,8 +87,10 @@ if TONE.get("fair"):
     # Her swimsuit top has a patch of its own at the foot of the picture: the cups, which lie under her clothes, and the strings,
     # which are part of her surface and run up her neck (taken out of the mesh they left holes). All of it becomes plain skin.
     top = (body[..., 0] - body[..., 1] > 0.10) & (body[..., 2] - body[..., 1] > 0.03) & (np.arange(size) > 0.75 * size)[:, None]
-    top = gaussian_filter(top.astype(np.float32), 2.0)[..., None]; plain = out[is_skin(body, 0.45) & ~(top[..., 0] > 0.05)].mean(0)
+    top = gaussian_filter(top.astype(np.float32), 2.0)[..., None]; chest = np.zeros((size, size), bool); chest[int(0.30 * size):int(0.46 * size), int(0.38 * size):int(0.62 * size)] = True
+    plain = out[is_skin(body, 0.45) & chest & ~(top[..., 0] > 0.05)].mean(0)          # the colour of her chest, where this patch lies on her (the mean of all her skin was paler: it showed as a pale swimsuit)
     out = out * (1 - np.clip(top * 2.5, 0, 1)) + plain * np.clip(top * 2.5, 0, 1)
+    out, SUIT = unsuited(body, out, inside)
 save(srgb(out), "body.png")
 
 # ---------------------------------------------------------------- head
@@ -112,7 +126,9 @@ save(srgb(out), "head.png")
 
 # The relief maps go with them unchanged, as PNG like every other picture of the game.
 for part in ("body", "head"):
-    Image.open(glob.glob(os.path.join(SRC, f"*_{part}_normal.tga"))[0]).convert("RGB").save(os.path.join(OUT, part + "_normal.png")); print("SKIN", part + "_normal.png")
+    relief = np.asarray(Image.open(glob.glob(os.path.join(SRC, f"*_{part}_normal.tga"))[0]).convert("RGB"), np.float32)
+    if part == "body" and TONE.get("fair"): relief = relief * (1 - SUIT) + np.array([128, 128, 255], np.float32) * SUIT          # the swimsuit's edge was pressed into her skin's relief too
+    Image.fromarray(np.clip(relief + 0.5, 0, 255).astype(np.uint8)).save(os.path.join(OUT, part + "_normal.png")); print("SKIN", part + "_normal.png")
 
 # ---------------------------------------------------------------- his shirt
 # The library's half-sleeve shirt is dark olive. Its folds, seams, placket and pocket are kept as light and shade; its colour becomes

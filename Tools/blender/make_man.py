@@ -645,7 +645,19 @@ def person(who):
     # A saree is laid on her as it is worn, one cloth over blouse and pavada (womens_wear.py; docs/briefs/womens-dress.md). The
     # other clothes are still make_people.py's stand-ins until they are made as cloth too.
     as_worn = p["wear"] == ["saree"]; set_mundu = as_worn and p["cloth"][0] == tailor.CREAM          # (the cream one is the set-mundu: two cloths)
-    b = tailor.Body(body, rig); made, hidden = tailor.dress(b, dict(p, wear=["blouse"]) if as_worn else p)
+    # She is dressed one piece at a time, each on a whole body (the owner, 2026-12-30: "3 pieces of clothes you need to design
+    # right, one by one"; "inner should be there, always; it should not be something hollow"): inners, pavada, blouse, saree.
+    # IDUKKI_UPTO=inners|pavada|blouse stops after that piece, to look at it alone.
+    upto = os.environ.get("IDUKKI_UPTO", "")
+    if as_worn: import womens_wear; womens_wear.unstring(body, rig)
+    b = tailor.Body(body, rig)
+    if as_worn:
+        made, hidden = (womens_wear.inners(tailor, b) if upto != "body" else []), []; ground = p["cloth"][0]
+        if upto not in ("inners", "body"):
+            woman = garments.Man(body, rig); tie = woman.waist + 0.005; under_cloth = tuple(0.80 * c for c in ground)
+            made += womens_wear.pavada(woman, tie, tailor.material("M_pavada", tailor.cloth("T_pavada", under_cloth, border=[(0.026, 0.004, tuple(0.82 * c for c in under_cloth))])))          # its hem's row of stitches
+        if upto not in ("inners", "pavada", "body"): made += tailor.dress(b, dict(p, wear=["blouse"]))[0]          # (its rules for taking skin away are not used: her body stays whole)
+    else: made, hidden = tailor.dress(b, p)
     if p["wear"] == ["churidar"]:
         # What makes a churidar one (docs/briefs/womens-dress.md): the kameez's side seams are open from the hip down, and the legs
         # are cut longer than the leg, so the spare length gathers in rings above the ankle. Done here on the stand-in tailoring.
@@ -658,19 +670,20 @@ def person(who):
             up = v.co.z - (ankle.z + 0.015)
             if 0 < up < 0.13: side = 1 if v.co.x > 0 else -1; out = Vector((v.co.x - side * ankle.x, v.co.y - ankle.y, 0)); v.co += out.normalized() * (0.0035 + 0.0045 * math.sin(up / 0.026 * 2 * math.pi)) * min(1.0, (0.13 - up) / 0.03)
         bm.to_mesh(legs.data); bm.free(); print("MAN churidar: side seams opened over %d faces, rings gathered above the ankle" % len(slit))
-    if as_worn:
-        import womens_wear; ground, border, pattern = p["cloth"]; woman = garments.Man(body, rig)
+    if as_worn and upto == "":
+        ground, border, pattern = p["cloth"]; woman = garments.Man(body, rig)
         border = list(border or []) + [(1.0 - w0 - w, w, c) for w0, w, c in (border or [])]          # a saree has its border along both long edges: one is at the floor, the other is the line across her chest
-        cloth = tailor.cloth("T_cloth", ground, border, pattern, seed=len(p["hair"]) * 7 + int(p["age"] * 100)); worn, tie = womens_wear.saree(woman, cloth, two=set_mundu, pleats=3 if set_mundu else 6); under = womens_wear.pavada(woman, tie)
-        worn.data.materials.append(tailor.material("M_saree", cloth)); under.data.materials.append(tailor.material("M_pavada", tailor.cloth("T_pavada", tuple(0.8 * c for c in ground))))
-        made += [under, worn]; floor = woman.floor
-        hidden.append(lambda c, m: m.startswith(("LeftUpLeg", "RightUpLeg", "LeftLeg", "RightLeg", "Hips", "Spine")) and floor + 0.10 < c.z < tie - 0.015)          # what the pavada covers
+        cloth = tailor.cloth("T_cloth", ground, border, pattern, seed=len(p["hair"]) * 7 + int(p["age"] * 100)); worn, tie = womens_wear.saree(woman, cloth, two=set_mundu, pleats=3 if set_mundu else 6)
+        worn.data.materials.append(tailor.material("M_saree", cloth)); made += [worn]
     # Sewn cloth is her own surface moved out and smoothed. On this body, which has shoulder blades and a spine, the smoothing takes
     # it in under the skin in places: every garment is let out until it clears her by four millimetres.
     eased = sum(outside(o, body, 0.004) for o in made if not o.get("laid") for _ in range(2))
     # And what is worn over something else clears that too: a pallu lies over a blouse, and the blouse came through it at the breast.
     for i in range(1, len(made)):
         for below in made[:i]: eased += outside(made[i], below, 0.005) if not (made[i].get("laid") or below.get("laid")) else 0          # (a pavada is laid inside the saree and stays there)
+    if as_worn and made:          # what comes through what, in every way she moves (reported; docs/briefs/womens-dress.md)
+        kinds_ = [("inners", made[:2])] + ([("pavada", made[2:4])] if len(made) > 2 else []) + ([("what is over them", made[4:])] if len(made) > 4 else [])
+        garments.through(rig, body, kinds_)
     if p.get("feet", 1): made += tailor.slippers(b, (0.14, 0.30, 0.62) if p["gender"] > 0.5 else (0.55, 0.12, 0.20), (0.94, 0.94, 0.90))
     for rule in hidden: b.__init__(body, rig); tailor.hide(b, rule)          # skin under cloth is taken away: nobody but the player changes clothes
     for g in [g for g in body.vertex_groups if g.name not in rig.data.bones]: body.vertex_groups.remove(g)
@@ -698,10 +711,13 @@ def person(who):
     scene = bpy.context.scene; scene.render.engine = "CYCLES"; scene.cycles.samples = 16; scene.cycles.use_denoising = False; scene.view_settings.view_transform = "Standard"; scene.render.resolution_x, scene.render.resolution_y = 460, 640
     world = bpy.data.worlds.new("w"); scene.world = world; world.use_nodes = True; world.node_tree.nodes["Background"].inputs[0].default_value = (0.70, 0.78, 0.90, 1); world.node_tree.nodes["Background"].inputs[1].default_value = 0.9
     sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN")); sun.data.energy = 3; sun.rotation_euler = (math.radians(50), 0, math.radians(35)); scene.collection.objects.link(sun)
-    cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); scene.collection.objects.link(cam); scene.camera = cam; cam.data.type = "ORTHO"; cam.data.ortho_scale = 1.95
-    for bone, turn in (("LeftUpLeg", -0.42), ("RightUpLeg", 0.38), ("RightLeg", 0.45)): pb = rig.pose.bones[P + bone]; pb.rotation_mode = "XYZ"; pb.rotation_euler.x = turn
-    for side, turn in (("front", 0.5), ("back", 3.5)):
-        cam.location = (math.sin(turn) * 6, -math.cos(turn) * 6, 0.86); cam.rotation_euler = (math.radians(90), 0, turn); scene.render.filepath = os.path.join(folder, f"look_{side}.png"); bpy.ops.render.render(write_still=True)
+    cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); scene.collection.objects.link(cam); scene.camera = cam; cam.data.type = "ORTHO"; cam.data.ortho_scale = 1.95; height = 0.86
+    close = os.environ.get("IDUKKI_LOOK", "")          # "height,span": a close look at one part of her, standing, at four times the points (a piece is judged close up)
+    if close: height, cam.data.ortho_scale = [float(x) for x in close.split(",")]; scene.render.resolution_x, scene.render.resolution_y = 920, 1280; scene.cycles.samples = 24
+    else:
+        for bone, turn in (("LeftUpLeg", -0.42), ("RightUpLeg", 0.38), ("RightLeg", 0.45)): pb = rig.pose.bones[P + bone]; pb.rotation_mode = "XYZ"; pb.rotation_euler.x = turn
+    for side, turn in (("front", 0.5), ("back", 3.5)) + ((("side", 1.75),) if close else ()):
+        cam.location = (math.sin(turn) * 6, -math.cos(turn) * 6, height); cam.rotation_euler = (math.radians(90), 0, turn); scene.render.filepath = os.path.join(folder, f"look_{side}.png"); bpy.ops.render.render(write_still=True)
 
 
 if STAGE == "body":

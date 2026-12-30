@@ -6,7 +6,7 @@ cloth solver against the body, and is then given its edges, its picture and the 
 Blender space: Z up, the man faces -Y, his left is +X, metres. The body is in its rest pose (arms lowered, legs a little apart).
 Nothing here needs MPFB.  docs/CHARACTERS.md says how the result is judged.
 """
-import bpy, bmesh, math, os
+import os, bpy, bmesh, math, os
 import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
@@ -43,6 +43,55 @@ def stand(rig, arms=None):
 def rest(rig):
     for pb in rig.pose.bones: pb.matrix_basis.identity()
     bpy.context.view_layer.update()
+
+
+# Ways a person stands and moves that clothes must survive (the owner, 2026-12-30: "skin can be seen through the dress in some
+# places; with the mundu and shirt too"; and no skin is taken away under clothes any more: "it should not be something hollow").
+# Each is a list of (bone, its child, the direction the child lies in from it): -Y is forward, +X her left, Z up.
+MOVES = {
+    "standing": [],
+    "stride, left leg forward": [("LeftUpLeg", "LeftLeg", (0.04, -0.60, -1)), ("LeftLeg", "LeftFoot", (0.02, -0.15, -1)), ("RightUpLeg", "RightLeg", (-0.04, 0.38, -1)), ("RightLeg", "RightFoot", (-0.02, 0.75, -1))],
+    "stride, right leg forward": [("RightUpLeg", "RightLeg", (-0.04, -0.60, -1)), ("RightLeg", "RightFoot", (-0.02, -0.15, -1)), ("LeftUpLeg", "LeftLeg", (0.04, 0.38, -1)), ("LeftLeg", "LeftFoot", (0.02, 0.75, -1))],
+    "a high step": [("LeftUpLeg", "LeftLeg", (0.05, -1.0, -0.55)), ("LeftLeg", "LeftFoot", (0.02, 0.10, -1))],
+    "sitting": [("LeftUpLeg", "LeftLeg", (0.09, -1.0, -0.06)), ("LeftLeg", "LeftFoot", (0.02, -0.05, -1)), ("RightUpLeg", "RightLeg", (-0.09, -1.0, -0.06)), ("RightLeg", "RightFoot", (-0.02, -0.05, -1))],
+    "arms down": [("LeftArm", "LeftForeArm", (0.14, 0.0, -1)), ("LeftForeArm", "LeftHand", (0.10, -0.10, -1)), ("RightArm", "RightForeArm", (-0.14, 0.0, -1)), ("RightForeArm", "RightHand", (-0.10, -0.10, -1))],
+    "arms forward": [("LeftArm", "LeftForeArm", (0.10, -1.0, -0.15)), ("RightArm", "RightForeArm", (-0.10, -1.0, -0.15))],
+    "arms up": [("LeftArm", "LeftForeArm", (0.35, 0.0, 1)), ("RightArm", "RightForeArm", (-0.35, 0.0, 1))],
+}
+
+
+def through(rig, body, layers, least=0.0005, say=print):
+    """Where does anything come through what is worn over it? `layers`: (name, objects) from her skin outwards; every layer is
+    looked at against her body and against every layer under it, in every one of MOVES. A point of cloth that lies under the
+    surface it should cover (or nearer than `least` over it) is counted. Returns {(layer, move): (points through, deepest)}."""
+    from mathutils.bvhtree import BVHTree
+    found = {}
+    for move, aims in MOVES.items():
+        rest(rig)
+        for bone, child, to in aims: aim(rig, P + bone, P + child, to)
+        dg = bpy.context.evaluated_depsgraph_get(); dg.update()
+        def shape(ob): ev = ob.evaluated_get(dg); W = ob.matrix_world; return [W @ v.co for v in ev.data.vertices], [tuple(p.vertices) for p in ev.data.polygons]
+        under = [("her body", [shape(body)])]
+        for name, obs in layers:
+            mine = [shape(o) for o in obs]; n = 0; deep = 0.0
+            for below, shapes in under:
+                for verts, polys in shapes:
+                    tree = BVHTree.FromPolygons(verts, polys)
+                    for pts, _ in mine:
+                        for q in pts:
+                            loc, no, _, dist = tree.find_nearest(q, 0.05)
+                            if loc is None: continue
+                            d = (q - loc).dot(no)
+                            if d < least:
+                                if tree.ray_cast(loc + no * 0.0008, no, 0.03)[0] is not None: continue          # under a fold of what is below (the crease of her hip as she sits): nobody can see in there, and no cloth could lie anywhere else
+                                n += 1; deep = max(deep, -d)
+                                if os.environ.get("IDUKKI_THROUGH") and move == "standing" and n % 12 == 1: say("  through: %s under %s at (%.2f, %.2f, %.2f), %.0f mm" % (name, below, q.x, q.y, q.z, -1000 * d))
+            found[(name, move)] = (n, deep); under.append((name, mine))
+    rest(rig); worst = {}
+    for (name, move), (n, deep) in found.items():
+        if n: worst.setdefault(name, []).append("%s %d (%.0f mm)" % (move, n, 1000 * deep))
+    for name, _ in layers: say("GARMENT through: %s: %s" % (name, "; ".join(worst[name]) if name in worst else "nothing comes through it, in any of %d moves" % len(MOVES)))
+    return found
 
 
 def bare(man, hidden):
