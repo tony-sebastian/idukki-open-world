@@ -80,6 +80,21 @@ From `3d-cloth-material` (Meng To, MIT; written for Three.js, applied here in Bl
 | Edges have thickness: every free edge turned under | **to do:** hem of the saree, pallu end, sleeve ends, kameez hem |
 | Stitches follow the cloth | **to do** with the blouse and the kameez (seams, neck) |
 
+From `simulate-character-cloth` (Meng To, MIT; found on the owner's question "did you go through all four links?", it sits beside
+the cloth-material skill and had not been read):
+
+| Rule | Here |
+|---|---|
+| Diagnose first: cloth alone, dressed, front, side, rear, close on the fastening | every garment is looked at from front, back and both sides before it is called done |
+| Mark the zones: what is tied or tucked is fixed; a short transition; free panels each with their own freedom | saree: fixed at the pavada's string all round, at the pleats' tuck, and on the shoulder; free: the pleats' fall, the cloth across the chest, the pallu |
+| Layers of folded cloth are never welded together | the saree's stations stay one strip; pleats are not merged |
+| Solve the large fall on a proxy with the body as collider (Blender's own cloth or a constraint graph) | **to do:** Blender's cloth on the saree strip, her body and the pavada as colliders, pins as above |
+| Check the delivered file, not the build: hem against limbs in every pose; pins that stay; edge strain (mean and 99th percentile of posed length / rest length - 1) | **to do (N28):** the skin-through-cloth check runs on the game's own prefab through its movements; edge strain of each garment reported |
+| Dense mesh where the silhouette folds; weave and print are maps | folds as geometry, weave in the detail map |
+
+The fourth link (skilldb, "fashion-designer-styles") was opened and is not used: fifteen notes on designers' philosophies, nothing
+on how a garment is built or worn, and no licence stated.
+
 From `fashion-design` (0x-wzw, MIT): before a garment is built, its spec is written here: measurements on her body, where its
 seams run, which way the grain of the cloth lies, what it is made of.
 

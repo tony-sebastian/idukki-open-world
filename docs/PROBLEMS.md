@@ -132,6 +132,15 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
   back of the short sleeves' ends with the arm hanging.
 - **Where:** `Tools/blender/make_people.py` (`top`), `Tools/blender/make_man.py` (`person`).
 
+### P-0029 A skill the owner sent was only half read (2026-12-30)
+- **Seen:** the owner asked "did you go through all four links?". On checking again, a second skill on exactly the work in hand
+  (`simulate-character-cloth`) lay beside the one that had been read, unread.
+- **Cause:** the link named one skill; the repository was added and only that skill opened. The rest of its folder was not listed.
+- **Fix:** the folder listed and searched; the second skill read and written into the project skill and the brief.
+- **Guard:** in the project skill, "External skills": when a repository is added, its folder is listed and searched for the
+  topic (`grep -rliE "<topic words>" --include=SKILL.md`), and every hit is opened, not only the one the link names.
+- **Where:** `.claude/skills/idukki-game/SKILL.md`, `docs/briefs/womens-dress.md`.
+
 ### P-0028 The saree left her front open (2026-12-30)
 - **Seen:** the owner: "that is not how it is worn; the front must be covered, from one side over the chest and over the shoulder".
 - **Cause:** it was laid from a written description of the drape. The description says "up across her chest to her left

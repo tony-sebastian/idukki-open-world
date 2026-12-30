@@ -49,7 +49,9 @@ things stand and what to do next.
 ## External skills and tools (pulled fresh every working day)
 Twelve public repositories live under `external/` as git submodules. Run `Tools/skills/update_skills.sh` first thing
 each day; it prints which ones changed. Open the matching skill before working on its topic. They are reference
-material: where one disagrees with this file or `docs/standards/`, this project wins.
+material: where one disagrees with this file or `docs/standards/`, this project wins. When a repository is added because
+of one skill in it, list its folder and search it for the topic (`grep -rliE "<topic words>" --include=SKILL.md`) and open
+every hit, not only the one the link named (P-0029).
 | Folder under `external/` | From | Use it for |
 |---|---|---|
 | `Unity-Technologies_skills/skills/` | Unity (Unity Companion License) | Unity's own guides: `light-scene`, `edit-terrain`, `create-ui`, `fix-3d-physics-collisions`, `initialize-ai-navigation`, `optimize-audio`, `manage-cloud-build`, `project-auditor-fixes`, `analyze-profiler-captures`, `localize-unity-project`, `unity-cli`, `unity-pipeline`, URP post-processing |
@@ -61,6 +63,7 @@ material: where one disagrees with this file or `docs/standards/`, this project 
 | `NVIDIA_Audio2Face-3D-SDK/`, `NVIDIA_Audio2Face-3D/` | NVIDIA (MIT) | faces that speak. Ours without a graphics card: `Tools/audio/face_from_voice.py` |
 | `ACE-Music_ACE-Step-1.5/` | ACE-Step (MIT) | music made on one's own machine; for modern music only, needs a graphics card |
 | `MengTo_Skills/agent-skills/3d/3d-cloth-material/SKILL.md` | Meng To (MIT) | **read before any cloth or garment work** (the owner, 2026-12-30). Written for Three.js; its rules are ours: folds that keep the cloth's length so weave and print never stretch, a thread-level weave on the surface, two dyes, shadow in the folds, hems with thickness. How each is applied here: `docs/briefs/womens-dress.md`, "Rules taken from the skills". Beside it: `3d-high-resolution-textures`, `3d-high-poly-models` |
+| `MengTo_Skills/agent-skills/3d/simulate-character-cloth/` (`SKILL.md`, `SOLVER.md`) | Meng To (MIT) | **read before any garment is laid on a body or made to move.** Mark the zones (what is tied or tucked stays fixed, what hangs is free, a short transition between), anchor each zone to its bone, solve the large fall on a coarse proxy with the body as collider, then check on the delivered file: hem against limbs in every pose, edge strain (mean and 99th percentile of posed length / rest length - 1), pins that do not move. Beside it: `3d-high-poly-models` (silhouette and folds are geometry, weave is a map), `3d-high-resolution-textures` (texel density from the nearest camera) |
 | `0x-wzw_fashion-design/SKILL.md` | 0x-wzw (MIT) | its section 3 and 4 only: a written spec for each garment (measurements, seams, grain of the cloth) before it is built. The rest is about running a clothing brand |
 | `freshtechbro_claudedesignskills/plugins/` | freshtechbro (MIT) | web 3D; here only `blender-web-pipeline` and `substance-3d-texturing` as background for cloth pictures |
 | `wrong-nebula_sculta/` | wrong-nebula (MIT) | small solid models from a few lines of text, checked for holes, with a picture, in a second: `Tools/dev/sculta.sh`. For kilometre stones, tanks, gates, benches, signs. Not for people, trees, cloth, ground or anything already built by `Tools/blender`. It does not make the game smaller |
