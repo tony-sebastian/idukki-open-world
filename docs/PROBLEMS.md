@@ -34,7 +34,11 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
   `GetComponentsInChildren<SkinnedMeshRenderer>(true)` (P-0021).
 - A bone's own scale does not last: the Animator puts it back. A change of build goes into the mesh (its bind poses), as
   `PeopleFactory.Widen` does (P-0022).
-- The quick look at the men is `CharacterPreview.Men` (40 s, `Builds/Previews/people_men.png`).
+- The quick look at the men is `CharacterPreview.Men`, at the women `CharacterPreview.Women` (40 s each, `Builds/Previews/people_*.png`).
+- Cloth sewn from a body's own surface sinks under whatever stands out of that body. Let it out over the skin and over the garment
+  under it, and take the skin under it away generously (P-0024).
+- A library body is one mesh: what looks like a garment on it is painted surface. Count the pieces before cutting (P-0025).
+- A person who needs a MakeHuman suit (the police: shirt, trousers) cannot be made on the library's body yet: the stage refuses.
 
 **Water**
 - "Is there water under him" is not enough: something solid may lie between him and the water (jetty, bridge) (P-0004).
@@ -101,6 +105,30 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 - **Guard:** code test (leaving 30 to 60 degrees in all, level at the top, 150 to 165 going in; what is added is the whole less the
   pose). `docs/CHARACTERS.md` says to look at `person_clips.png` before choosing frames.
 - **Where:** `Rules/Water/HeadFirst.cs`, `Editor/Art/AssetImportRules.cs` (licensed `Dive`).
+
+### P-0024 Skin came through the women's clothes on the library's body (2026-12-30)
+- **Seen:** patches of skin on the back of a nightie and a churidar (shoulder blades, the underside of the arm in its sleeve), a
+  ragged lower edge on a blouse's back, the blouse showing through the pallu at the breast.
+- **Cause:** `make_people.py` sews a top as the body's own surface moved out a few millimetres and smoothed, and takes away the skin
+  under it by rules written for the MakeHuman body: only what the spine's bones hold, only below the collar, and never the arm.
+  The library's body has shoulder blades and a spine that stand out, its upper-arm bone holds part of the back, and smoothing
+  takes the cloth in under such places. Nothing was a hole in the cloth (checked: its open edges are neck, hem and sleeve ends).
+- **Fix:** every garment is let out until it clears her skin by 4 mm, and whatever is worn over another garment clears that by
+  5 mm (`outside` in `make_man.py`, stage `person`). The skin under a top is taken away also where the upper arm's bone holds
+  it, up to the neck at the back, down to 1.5 cm above the hem, and along the arm to 1 cm short of the sleeve's end.
+- **Guard:** `CharacterPreview.Women` (40 s) shows all of them front and back in the game's light; `Tools/blender` writes
+  `look_front.png` and `look_back.png` beside each. **No test yet** counts skin seen through cloth. **Open:** a small patch at the
+  back of the short sleeves' ends with the arm hanging.
+- **Where:** `Tools/blender/make_people.py` (`top`), `Tools/blender/make_man.py` (`person`).
+
+### P-0025 Taking the swimsuit's strings out of the woman's mesh left holes (2026-12-30)
+- **Seen:** two black gaps at her collar bones, carried into the cloth sewn over them.
+- **Cause:** the library's woman wears a swimsuit top. It looked like a shell of its own; it is not. Cups and strings are her own
+  surface with cloth painted on it (the mesh is three pieces: her, and two eyes).
+- **Fix:** nothing is cut out. Its patch of the body's picture is painted as plain skin (`skin_tone.py`, tone `"fair": 1`); the
+  strings painted on her skin elsewhere are painted over with the skin beside them (`unstrapped`).
+- **Guard:** before cutting anything out of a library body, count its pieces (a ten-line check; it is in the entry's commit
+  message). Written in "Know before you start".
 
 ### P-0022 A stout man was no stouter (2026-12-30)
 - **Seen:** the belly's bone was scaled 1.16 times and the picture showed the same man.

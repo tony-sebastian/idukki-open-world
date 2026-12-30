@@ -96,23 +96,29 @@ namespace Idukki.Editor.World
         /// Writes Builds/Previews/people_men.png: the men of the village who stand on the library's body (PeopleFactory), each from
         /// the front (upper row) and from behind (lower row), in the order logged. 40 s; look at it after any change to them.
         /// </summary>
-        public static void Men()
+        public static void Men() => Row(PeopleFactory.LibraryMenNames.ToArray(), "men");
+
+        /// <summary>Writes Builds/Previews/people_women.png: the same for the women on the library's body.</summary>
+        public static void Women() => Row(PeopleFactory.LibraryWomenNames.ToArray(), "women");
+
+        static void Row(string[] names, string file)
         {
             Stage(out GameObject player, out Camera eye); Idukki.Editor.Art.MaterialLibrary.Begin(WorldBuild.Gen); var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Generated/Characters/PF_Character_Human_A.prefab");
-            Object.DestroyImmediate(player); string[] names = PeopleFactory.LibraryMenNames.ToArray(); const int w = 300, h = 660;
+            Object.DestroyImmediate(player); const int w = 300, h = 660;
             var target = new RenderTexture(w, h, 24) { antiAliasing = 4 }; eye.targetTexture = target; eye.aspect = w / (float)h; eye.fieldOfView = 19f; var sheet = new Texture2D(w * names.Length, h * 2, TextureFormat.RGB24, false); Light sun = Object.FindAnyObjectByType<Light>();
             for (int i = 0; i < names.Length; i++)
             {
-                GameObject man = PeopleFactory.LibraryManForALook(WorldBuild.Gen, prefab, names[i]); var animator = man.GetComponent<Animator>(); animator.cullingMode = AnimatorCullingMode.AlwaysAnimate; animator.Rebind(); animator.Update(0f); animator.Update(1f);
+                GameObject one = PeopleFactory.SomebodyForALook(WorldBuild.Gen, prefab, names[i]); one.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+                var animator = one.GetComponent<Animator>(); animator.cullingMode = AnimatorCullingMode.AlwaysAnimate; animator.Rebind(); animator.Update(0f); animator.Update(1f);
                 if (i == 0) eye.Render();          // the first picture of a new scene is drawn before its light is ready
                 for (int side = 0; side < 2; side++)
                 {
                     Quaternion round = Quaternion.Euler(0f, side * 180f + 12f, 0f); eye.transform.position = round * new Vector3(0f, 1f, 6.2f); eye.transform.LookAt(new Vector3(0f, 0.88f, 0f)); sun.transform.rotation = Quaternion.Euler(40f, 180f + side * 180f + 40f, 0f);
                     eye.Render(); RenderTexture.active = target; sheet.ReadPixels(new Rect(0, 0, w, h), i * w, (1 - side) * h); RenderTexture.active = null;
                 }
-                Object.DestroyImmediate(man);
+                Object.DestroyImmediate(one);
             }
-            sheet.Apply(); Directory.CreateDirectory("Builds/Previews"); File.WriteAllBytes("Builds/Previews/people_men.png", sheet.EncodeToPNG()); AssetDatabase.SaveAssets(); Debug.Log("IDUKKI_PERSON men " + string.Join(", ", names));
+            sheet.Apply(); Directory.CreateDirectory("Builds/Previews"); File.WriteAllBytes($"Builds/Previews/people_{file}.png", sheet.EncodeToPNG()); AssetDatabase.SaveAssets(); Debug.Log($"IDUKKI_PERSON {file} " + string.Join(", ", names));
         }
 
         internal static void Stage(out GameObject person, out Camera eye)

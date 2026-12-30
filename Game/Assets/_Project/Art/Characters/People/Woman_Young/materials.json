@@ -3,25 +3,8 @@
   {
    "part": "Body",
    "textures": [
-    "T_Woman_Young_Body.png"
-   ]
-  },
-  {
-   "part": "Eyes",
-   "textures": [
-    "T_Woman_Young_Eyes.png"
-   ]
-  },
-  {
-   "part": "Eyebrows",
-   "textures": [
-    "T_Woman_Young_Eyebrows.png"
-   ]
-  },
-  {
-   "part": "Hair",
-   "textures": [
-    "T_Woman_Young_Hair.png"
+    "T_Woman_Young_Body.png",
+    "T_Woman_Young_Body1.png"
    ]
   },
   {

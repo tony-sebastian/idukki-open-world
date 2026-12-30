@@ -3,25 +3,8 @@
   {
    "part": "Body",
    "textures": [
-    "T_Woman_Churidar_Body.png"
-   ]
-  },
-  {
-   "part": "Eyes",
-   "textures": [
-    "T_Woman_Churidar_Eyes.png"
-   ]
-  },
-  {
-   "part": "Eyebrows",
-   "textures": [
-    "T_Woman_Churidar_Eyebrows.png"
-   ]
-  },
-  {
-   "part": "Hair",
-   "textures": [
-    "T_Woman_Churidar_Hair.png"
+    "T_Woman_Churidar_Body.png",
+    "T_Woman_Churidar_Body1.png"
    ]
   },
   {

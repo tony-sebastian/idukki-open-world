@@ -637,11 +637,17 @@ def person(who):
     bpy.ops.wm.open_mainfile(filepath=os.path.join(WORK, "body.blend")); rig = bpy.data.objects["Human_A"]; body = bpy.data.objects["Body"]; p = tailor.PEOPLE[who]
     import garments
     face_shapes(body); bpy.context.view_layer.objects.active = rig; garments.stand(rig, arms=44); pose_becomes_rest(rig, body)
-    taken = 0
     for slot in body.material_slots:
         kind = "Head" if "head" in slot.material.name.lower() else "Body"
         slot.material = skin_material("M_" + kind, picture(os.path.join(WORK, "skin", kind.lower() + ".png"), kind), picture(os.path.join(WORK, "skin", kind.lower() + "_normal.png"), kind + "N", True))
+    assert not p.get("suit"), who + " wears a MakeHuman suit (shirt, uniform), which this body cannot take: only what the tailoring makes itself"
     b = tailor.Body(body, rig); made, hidden = tailor.dress(b, p)
+    # Sewn cloth is her own surface moved out and smoothed. On this body, which has shoulder blades and a spine, the smoothing takes
+    # it in under the skin in places: every garment is let out until it clears her by four millimetres.
+    eased = sum(outside(o, body, 0.004) for o in made for _ in range(2))
+    # And what is worn over something else clears that too: a pallu lies over a blouse, and the blouse came through it at the breast.
+    for i in range(1, len(made)):
+        for under in made[:i]: eased += outside(made[i], under, 0.005)
     if p.get("feet", 1): made += tailor.slippers(b, (0.14, 0.30, 0.62) if p["gender"] > 0.5 else (0.55, 0.12, 0.20), (0.94, 0.94, 0.90))
     for rule in hidden: b.__init__(body, rig); tailor.hide(b, rule)          # skin under cloth is taken away: nobody but the player changes clothes
     for g in [g for g in body.vertex_groups if g.name not in rig.data.bones]: body.vertex_groups.remove(g)
@@ -662,7 +668,7 @@ def person(who):
         o.parent = rig; o.matrix_parent_inverse.identity(); held_by = [m for m in o.modifiers if m.type == "ARMATURE"] or [o.modifiers.new("Armature", "ARMATURE")]
         for m in held_by: m.object = rig
     bpy.context.view_layer.update(); top = max((o.matrix_world @ v.co).z for o in parts for v in o.data.vertices)
-    print("MAN person %s: %.2f m, %d triangles in %s, (%d)" % (who, top, sum(len(f.vertices) - 2 for o in parts for f in o.data.polygons), [o.name for o in parts], taken))
+    print("MAN person %s: %.2f m, %d triangles in %s, cloth let out at %d points" % (who, top, sum(len(f.vertices) - 2 for o in parts for f in o.data.polygons), [o.name for o in parts], eased))
     bpy.ops.export_scene.fbx(filepath=os.path.join(folder, f"SM_Character_{who}.fbx"), use_selection=True, object_types={"ARMATURE", "MESH"}, apply_scale_options="FBX_SCALE_UNITS", bake_space_transform=False, axis_forward="-Z", axis_up="Y",
                              mesh_smooth_type="FACE", add_leaf_bones=False, use_armature_deform_only=True, bake_anim=False, use_mesh_modifiers=True, path_mode="STRIP")
     # A look at her before she goes into the game: front and back, in a stride, because cloth must move with the legs.

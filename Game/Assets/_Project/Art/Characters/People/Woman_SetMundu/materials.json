@@ -3,25 +3,8 @@
   {
    "part": "Body",
    "textures": [
-    "T_Woman_SetMundu_Body.png"
-   ]
-  },
-  {
-   "part": "Eyes",
-   "textures": [
-    "T_Woman_SetMundu_Eyes.png"
-   ]
-  },
-  {
-   "part": "Eyebrows",
-   "textures": [
-    "T_Woman_SetMundu_Eyebrows.png"
-   ]
-  },
-  {
-   "part": "Hair",
-   "textures": [
-    "T_Woman_SetMundu_Hair.png"
+    "T_Woman_SetMundu_Body.png",
+    "T_Woman_SetMundu_Body1.png"
    ]
   },
   {

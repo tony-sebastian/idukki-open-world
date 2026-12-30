@@ -3,25 +3,8 @@
   {
    "part": "Body",
    "textures": [
-    "T_Woman_Nightie_Body.png"
-   ]
-  },
-  {
-   "part": "Eyes",
-   "textures": [
-    "T_Woman_Nightie_Eyes.png"
-   ]
-  },
-  {
-   "part": "Eyebrows",
-   "textures": [
-    "T_Woman_Nightie_Eyebrows.png"
-   ]
-  },
-  {
-   "part": "Hair",
-   "textures": [
-    "T_Woman_Nightie_Hair.png"
+    "T_Woman_Nightie_Body.png",
+    "T_Woman_Nightie_Body1.png"
    ]
   },
   {

@@ -11,6 +11,10 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 - **A push no longer cancels the test round before it** (the build workflow): the newest push still stops an older build, but a
   test round that is running is finished, so every day has full rounds. Play tests are from now on written in the workspace and
   run by GitHub only (the owner, 2026-12-30); the code tests and a picture of the change are still made before a push.
+- **Six women of the village stand on the library's body** (N9, second part): the women in saree, set-mundu, churidar and nightie
+  were MakeHuman bodies; they are now the library's woman, repainted to a Kerala brown with black hair, with her hands, in the same
+  kinds of clothes (tailored by `make_people.py`, whose tailoring can now be used on any body with our skeleton: `make_man.py`,
+  stage `person`). Each has her height; face, skin, age and build are still one for all six. `CharacterPreview.Women` shows them.
 - **Eight men of the village stand on the new body** (backlog N9, first part; the owner: "every character had to be fixed, the
   hands and all"). The men in mundu and lungi, the old man and the drummers were MakeHuman bodies with poorer hands and clothes;
   each is now the player's body with its hands and his clothes, and his own man by height, girth, skin, grey hair, a shirt in his

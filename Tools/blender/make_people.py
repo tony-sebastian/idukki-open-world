@@ -238,7 +238,9 @@ def dress(b, p):
             def on_arm(c, s=s): return c.z > elbow.z - 0.05 and c.x * s > shoulder.x + (shoulder.z - c.z) * (elbow.x - shoulder.x) / (shoulder.z - elbow.z) - 0.036 * T
             geom = [f for f in bm.faces if on_arm(ob.matrix_world @ f.calc_center_median())]; geom += list({v for f in geom for v in f.verts}) + list({e for f in geom for e in f.edges}); bmesh.ops.bisect_plane(bm, geom=geom, plane_co=inv @ pt, plane_no=(inv.to_3x3() @ no).normalized(), clear_outer=True)
         bm.to_mesh(ob.data); bm.free(); behind = b.at("Spine2").y + 0.02          # behind this she is seen from the back, where a top reaches up to the neck
-        hidden.append(lambda c, m: (torso(m) or m in ("LeftArm", "RightArm")) and low + 0.05 < c.z < (b.neck - 0.015 if c.y > behind else b.neck - neck - 0.05) and abs(c.x) < shoulder.x * 0.95); return ob          # also what the upper arm's bone holds of the back (the library's body: its shoulder blades came through the cloth)
+        # The arm under a sleeve, to a centimetre short of the sleeve's end: on the library's body it came through the cloth along its underside, and with the arm hanging at the sleeve's end too.
+        hidden.append(lambda c, m, cut=arms: m in ("LeftArm", "RightArm") and (c - cut[0 if c.x > 0 else 1][0]).dot(cut[0 if c.x > 0 else 1][1]) < -0.01)
+        hidden.append(lambda c, m: (torso(m) or m in ("LeftArm", "RightArm")) and low + 0.015 < c.z < (b.neck - 0.015 if c.y > behind else b.neck - neck - 0.05) and abs(c.x) < shoulder.x * 0.95); return ob          # also what the upper arm's bone holds of the back (the library's body: its shoulder blades came through the cloth)
     if p.get("tee"): made.append(top("Clothes", cloth("T_tee", p["tee"], [(0.0, 0.012, tuple(c * 0.7 for c in p["tee"]))]), b.waist - 0.11, 0.66, 0.03, 0.016, 0.004))
     for what in p["wear"]:
         if what in ("mundu", "lungi"):

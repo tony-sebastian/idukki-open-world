@@ -3,25 +3,8 @@
   {
    "part": "Body",
    "textures": [
-    "T_Woman_Saree_Body.png"
-   ]
-  },
-  {
-   "part": "Eyes",
-   "textures": [
-    "T_Woman_Saree_Eyes.png"
-   ]
-  },
-  {
-   "part": "Eyebrows",
-   "textures": [
-    "T_Woman_Saree_Eyebrows.png"
-   ]
-  },
-  {
-   "part": "Hair",
-   "textures": [
-    "T_Woman_Saree_Hair.png"
+    "T_Woman_Saree_Body.png",
+    "T_Woman_Saree_Body1.png"
    ]
   },
   {

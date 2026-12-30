@@ -155,8 +155,26 @@ namespace Idukki.Editor.World
         /// <summary>The men made on the library's body, by the names they have had since they were MakeHuman bodies.</summary>
         public static IEnumerable<string> LibraryMenNames => LibraryMen.Keys;
 
-        /// <summary>One of them, standing in the open scene and not yet a prefab: for the preview (CharacterPreview.Men).</summary>
-        public static GameObject LibraryManForALook(string gen, GameObject human, string who) => LibraryMan(gen, human, who, who, Color.white);
+        /// <summary>
+        /// The women of the village on the library's body (Tools/blender/make_man.py, stage "person"): they come from the tailor one
+        /// height, and are given their own here. Other differences (skin, age, build) are still to come (backlog N9).
+        /// </summary>
+        static readonly Dictionary<string, float> LibraryWomen = new Dictionary<string, float>
+        {
+            ["Woman_Saree"] = 1.00f, ["Woman_Stout"] = 0.97f, ["Woman_Young"] = 1.02f, ["Woman_Churidar"] = 1.01f, ["Woman_Nightie"] = 0.98f, ["Woman_SetMundu"] = 0.95f,
+        };
+
+        public static IEnumerable<string> LibraryWomenNames => LibraryWomen.Keys;
+
+        /// <summary>Anybody of the village as the game makes him or her, before the prefab is saved.</summary>
+        static GameObject Somebody(string gen, GameObject human, string who, string look, Color dye)
+        {
+            if (LibraryMen.ContainsKey(who)) return LibraryMan(gen, human, who, look, dye);
+            GameObject person = CharacterFactory.CreatePerson(gen, who, look, dye); if (LibraryWomen.TryGetValue(who, out float height)) person.transform.localScale = Vector3.one * height; return person;
+        }
+
+        /// <summary>One of them, standing in the open scene and not yet a prefab: for the previews (CharacterPreview.Men, Women).</summary>
+        public static GameObject SomebodyForALook(string gen, GameObject human, string who) => Somebody(gen, human, who, who, Color.white);
 
         static GameObject LibraryMan(string gen, GameObject human, string who, string look, Color dye)
         {
@@ -234,7 +252,7 @@ namespace Idukki.Editor.World
             // Everybody else: men in mundu and lungi, women in saree, churidar, nightie and set-mundu, schoolchildren. The cloth of some is dyed another colour, so that two who meet are not twins.
             List<GameObject> Folk(params (string who, Color dye)[] list)
             {
-                var made = new List<GameObject>(); for (int i = 0; i < list.Length; i++) { string look = list[i].dye == Color.white ? list[i].who : list[i].who + "_" + ColorUtility.ToHtmlStringRGB(list[i].dye); var had = AssetDatabase.LoadAssetAtPath<GameObject>($"{gen}/Characters/PF_Person_{look}.prefab"); made.Add(had ? had : Finish(LibraryMen.ContainsKey(list[i].who) ? LibraryMan(gen, human, list[i].who, look, list[i].dye) : CharacterFactory.CreatePerson(gen, list[i].who, look, list[i].dye), gen)); } return made;
+                var made = new List<GameObject>(); for (int i = 0; i < list.Length; i++) { string look = list[i].dye == Color.white ? list[i].who : list[i].who + "_" + ColorUtility.ToHtmlStringRGB(list[i].dye); var had = AssetDatabase.LoadAssetAtPath<GameObject>($"{gen}/Characters/PF_Person_{look}.prefab"); made.Add(had ? had : Finish(Somebody(gen, human, list[i].who, look, list[i].dye), gen)); } return made;
             }
             Color w = Color.white; Color D(float r, float g, float b) => new Color(r, g, b);
             List<GameObject> abroad = Folk(("Man_Mundu", w), ("Woman_Saree", w), ("Man_Young", w), ("Woman_Churidar", w), ("Man_Old", w), ("Woman_Stout", w), ("Man_Thin", w), ("Woman_Young", w), ("Man_Stout", w), ("Woman_Saree", D(0.55f, 0.75f, 1f)), ("Man_Mundu", D(0.72f, 0.95f, 0.85f)), ("Woman_SetMundu", w), ("Boy_School", w), ("Woman_Churidar", D(0.62f, 0.95f, 0.80f)), ("Girl_School", w), ("Man_Young", D(0.60f, 0.80f, 1f)));

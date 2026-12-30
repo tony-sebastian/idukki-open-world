@@ -282,7 +282,27 @@ body (the library's, with its hands) in the player's clothes, made his own man b
 colour or none, the mundu let down or folded up, a lungi (the mundu's cloth in a ground colour with checks woven in, `Checked`),
 chappals or bare feet. They keep the names of their prefabs, so nothing else changed. Look at them with
 `/tmp/u.sh Idukki.Editor.World.CharacterPreview.Men` (40 s): `Builds/Previews/people_men.png`, front and back.
-The woman's body is begun (`Professions/Sports_Female_01`; backlog N9 (e) says exactly where it stands and what comes next).
+**The women, since the same evening (N9, second part):** six women (`Woman_Saree`, `Woman_Stout`, `Woman_Young`, `Woman_Churidar`,
+`Woman_Nightie`, `Woman_SetMundu`) stand on the library's woman (`Professions/Sports_Female_01`, MIT), repainted to a Kerala brown
+with black hair in her bun, in the clothes `make_people.py` tailors (its `dress`, now importable), written in the same form as the
+MakeHuman people so that the game reads them unchanged:
+
+```bash
+git -C <rb> sparse-checkout add Assets/Avatars/Professions/Sports_Female_01
+export IDUKKI_BODY=Professions/Sports_Female_01 IDUKKI_HEIGHT=1.58
+blender-4.2 -b --python Tools/blender/make_man.py -- <rb> <work> body
+echo '{"fair": 1}' > <work>/tone.json          # her hair is fair: found by colour and made black; swimsuit painted over
+python3 Tools/blender/skin_tone.py <rb>/Assets/Avatars/Professions/Sports_Female_01/Textures <work>/regions.json <work>/skin <work>/tone.json
+for w in Woman_Saree Woman_SetMundu Woman_Stout Woman_Young Woman_Nightie Woman_Churidar; do
+  blender-4.2 -b --python Tools/blender/make_man.py -- <rb> <work> person $w          # <work>/people/$w, with look_front.png and look_back.png
+done          # then copy each folder's .fbx, T_*.png and materials.json over Art/Characters/People/$w (remove pictures no longer named)
+```
+
+In the stage `person` her arms are lowered to where MakeHuman's hang and that pose is made her rest (the tailoring cuts sleeves
+for such arms), cloth is let out over skin and over the garment under it, and skin under cloth is taken away. `PeopleFactory`
+gives each her height (`LibraryWomen`). Look at them with `CharacterPreview.Women`. **Not right yet:** one face, one skin, one age
+and one build for all six (the old woman in set-mundu is not old); the print is stretched across the yoke and sleeves of the
+nightie and the churidar; a small patch of skin at the back of the short sleeves' ends; they walk with the man's movements.
 **What is not right yet, said plainly:** all eight have the same face (the face waits for the owner's choice, decision 0008); the
 body under a bare chest is an athlete's on every one of them, the old drummer too; the old man has no thorthu on his shoulder;
 nobody has a moustache or another haircut. The police, the women and the children are still MakeHuman bodies: the police need
