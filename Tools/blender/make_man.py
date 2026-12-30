@@ -644,11 +644,11 @@ def person(who):
     assert not p.get("suit"), who + " wears a MakeHuman suit (shirt, uniform), which this body cannot take: only what the tailoring makes itself"
     # A saree is laid on her as it is worn, one cloth over blouse and pavada (womens_wear.py; docs/briefs/womens-dress.md). The
     # other clothes are still make_people.py's stand-ins until they are made as cloth too.
-    as_worn = p["wear"] == ["saree"] and p["cloth"][0] != tailor.CREAM          # (the cream one is the set-mundu: two cloths, to be made)
+    as_worn = p["wear"] == ["saree"]; set_mundu = as_worn and p["cloth"][0] == tailor.CREAM          # (the cream one is the set-mundu: two cloths)
     b = tailor.Body(body, rig); made, hidden = tailor.dress(b, dict(p, wear=["blouse"]) if as_worn else p)
     if as_worn:
         import womens_wear; ground, border, pattern = p["cloth"]; woman = garments.Man(body, rig)
-        cloth = tailor.cloth("T_cloth", ground, border, pattern, seed=len(p["hair"]) * 7 + int(p["age"] * 100)); worn, tie = womens_wear.saree(woman, cloth); under = womens_wear.pavada(woman, tie)
+        cloth = tailor.cloth("T_cloth", ground, border, pattern, seed=len(p["hair"]) * 7 + int(p["age"] * 100)); worn, tie = womens_wear.saree(woman, cloth, two=set_mundu, pleats=3 if set_mundu else 6); under = womens_wear.pavada(woman, tie)
         worn.data.materials.append(tailor.material("M_saree", cloth)); under.data.materials.append(tailor.material("M_pavada", tailor.cloth("T_pavada", tuple(0.8 * c for c in ground))))
         made += [under, worn]; floor = woman.floor
         hidden.append(lambda c, m: m.startswith(("LeftUpLeg", "RightUpLeg", "LeftLeg", "RightLeg", "Hips", "Spine")) and floor + 0.10 < c.z < tie - 0.015)          # what the pavada covers

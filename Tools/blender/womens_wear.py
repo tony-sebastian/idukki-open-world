@@ -65,8 +65,11 @@ class Laid:
         self.far = new
 
 
-def saree(man, image, name="Clothes", pleats=6, hand=0.115, across=24):
-    """The saree as one cloth. Returns the object, bound to her skeleton, and the height it is tied at."""
+def saree(man, image, name="Clothes", pleats=6, hand=0.115, across=24, two=False):
+    """The saree as one cloth. Returns the object, bound to her skeleton, and the height it is tied at.
+    `two`: the set-mundu of Kerala (mundum neriyathum) instead, which is two cloths: a mundu wrapped and pleated at the front like
+    the saree's first round, and the neriyathu, a second cloth tucked in at the right of her waist and laid over her left shoulder.
+    There is then no second pass round her back, and the two are not joined."""
     floor = man.floor; tie = man.waist + 0.005; hem = floor + 0.018; knee = man.knee; front = -math.pi / 2; left = lambda deg: front + math.radians(deg)          # degrees round from her front towards her left
     trunk = ~np.array([any(k in m for k in ("Arm", "ForeArm", "Hand")) and "Shoulder" not in m for m in man.main]) & ~man.head
     lower = Rings(man, tie, floor, ~man.arm); upper = Rings(man, man.neck + 0.02, floor, trunk); laid = Laid(lower.cy, floor, man.neck + 0.1); cy = lower.cy
@@ -97,7 +100,7 @@ def saree(man, image, name="Clothes", pleats=6, hand=0.115, across=24):
     # 3. On round her left hip and her back to her right side. It is no longer tucked: it lies on the first round, and its lower
     #    edge begins to leave the floor as it comes to her right, where the whole width is about to be lifted.
     start = math.degrees(wide) - 8 + 4
-    for deg in np.arange(start, 270.1, 7.5):
+    for deg in (np.arange(start, 270.1, 7.5) if not two else []):
         lift = float(smooth(190, 270, deg)); station(lower, left(deg), left(deg), hem + (knee + 0.02 - hem) * lift, tie + 0.012, 0.004, 0.004, "back", fold=0.004 + 0.004 * math.sin(deg * 0.29 + phase * 2))
     laid.add([p for r in rows[first:] for p in r]); first = len(rows)
     # 4. Up across her chest to her left shoulder. The upper edge climbs to the shoulder by her neck; the lower edge climbs after it,
@@ -106,8 +109,9 @@ def saree(man, image, name="Clothes", pleats=6, hand=0.115, across=24):
     sx = float(man.at("LeftArm")[0]) * 0.70; top_of = lambda x, y: man.tree.ray_cast(Vector((x, y, man.neck + 0.09)), Vector((0, 0, -1)))[0]
     ridge = max((h for h in (top_of(sx, y) for y in np.arange(cy - 0.06, cy + 0.08, 0.01)) if h is not None), key=lambda h: h.z); gather = 0.11
     reach = math.degrees(math.atan2(ridge.y - cy, ridge.x)) + 90 + 360          # the shoulder's direction, in degrees round from her front
-    for t in np.linspace(0, 1, 15)[1:]:
-        deg = 270 + (reach - 14 - 270) * t; rise = float(smooth(0.0, 1.0, t)); z1 = (tie + 0.012) + (ridge.z - 0.015 - tie) * rise; z0 = (knee + 0.02) + (ridge.z - gather - knee) * rise ** 0.8
+    begins, foot = (270, knee + 0.02) if not two else (305, tie - 0.30)          # the neriyathu is a narrower cloth, and starts tucked in at the right of her front
+    for t in np.linspace(0, 1, 15)[(1 if not two else 0):]:
+        deg = begins + (reach - 14 - begins) * t; rise = float(smooth(0.0, 1.0, t)); z1 = (tie + 0.012) + (ridge.z - 0.015 - tie) * rise; z0 = foot + (ridge.z - gather - foot) * rise ** 0.8
         station(upper, left(deg - 10 * (1 - t)), left(deg + 6 * t), z0, z1, 0.006, 0.006, "chest", fold=0.004 * math.sin(t * 9))
     laid.add([p for r in rows[first:] for p in r]); first = len(rows)
     # 5. Over the shoulder and down her back: the pallu, folded narrow. Its upper edge is by her neck, its lower edge by her arm.
@@ -132,7 +136,8 @@ def saree(man, image, name="Clothes", pleats=6, hand=0.115, across=24):
     # Its picture runs along the cloth: sideways it repeats every half metre, upwards it runs once from the border at the lower edge.
     mid = V[:, across // 2]; along = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(mid, axis=0), axis=1))]); length = float(along[-1])
     verts = V.reshape(-1, 3); uvs = [(along[j] / 0.5, vs[i]) for j in range(n_rows) for i in range(across)]
-    faces = [(j * across + i, (j + 1) * across + i, (j + 1) * across + i + 1, j * across + i + 1) for j in range(n_rows - 1) for i in range(across - 1)]
+    joined = lambda j: not (two and kinds[j] == "pleats" and kinds[j + 1] == "chest")          # two cloths are two cloths
+    faces = [(j * across + i, (j + 1) * across + i, (j + 1) * across + i + 1, j * across + i + 1) for j in range(n_rows - 1) if joined(j) for i in range(across - 1)]
     ob = new_object(name, verts, faces, uvs)
     low = garments.mundu_weights(man, verts, tie); high = garments.skin_weights(man, verts, TORSO); weights = []
     for k, p in enumerate(verts):
@@ -142,7 +147,7 @@ def saree(man, image, name="Clothes", pleats=6, hand=0.115, across=24):
         weights.append(w)
     garments.follow(ob, man, garments.blur(ob, weights, 3))
     counts = {k: kinds.count(k) for k in ("round", "pleats", "back", "chest", "pallu")}
-    print("WOMEN saree: one cloth %.2f m long, %d stations %s, %d triangles; tied at %.2f m, %d pleats of %.0f cm" % (length, n_rows, counts, 2 * len(faces), tie - floor, pleats, hand * 100))
+    print("WOMEN %s: %.2f m of cloth, %d stations %s, %d triangles; tied at %.2f m, %d pleats of %.0f cm" % ("set-mundu, two cloths" if two else "saree, one cloth", length, n_rows, counts, 2 * len(faces), tie - floor, pleats, hand * 100))
     return ob, tie
 
 

@@ -303,9 +303,10 @@ her station by station as it is worn: the plain end tucked in at the right of th
 folded at the navel and fanning to the floor, on round her back to her right side, up across her chest to the left shoulder with
 its width gathered, and the pallu folded narrow down her back. Its picture runs along it, so the border follows its lower edge
 all the way. Under it: the blouse (still `make_people.py`'s sewn top) and a pavada. Each layer is laid clear of what was laid
-before it (`Laid`) and of her skin; her skin under the pavada is taken away. Worn by `Woman_Saree` and `Woman_Stout`. **Not yet:**
-it is laid, not let fall by the cloth solver, so it has few small folds; the pleats do not open as she walks; the set-mundu, the
-churidar and the nightie are still the stand-ins.
+before it (`Laid`) and of her skin; her skin under the pavada is taken away. Worn by `Woman_Saree` and `Woman_Stout`. The **set-mundu** (`Woman_SetMundu`) is laid by the same code as its two cloths (`two=True`): a
+mundu wrapped and pleated at the front, and the neriyathu tucked in at the right of her front and laid over the left shoulder; no
+pass round the back joins them. **Not yet:** they are laid, not let fall by the cloth solver, so they have few small folds; the pleats
+do not open as she walks; the churidar and the nightie are still the stand-ins.
 
 In the stage `person` her arms are lowered to where MakeHuman's hang and that pose is made her rest (the tailoring cuts sleeves
 for such arms), cloth is let out over skin and over the garment under it, and skin under cloth is taken away. `PeopleFactory`
