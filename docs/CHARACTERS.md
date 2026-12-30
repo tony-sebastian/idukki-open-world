@@ -23,9 +23,21 @@ blender-4.2 -b --python Tools/blender/make_action_clips.py -- <quaternius> <work
 ```
 
 **Parts** (all on one skeleton, one picture each): `Head`, `Body` (what is always seen: face, neck, forearms, hands, feet), and the skin
-that clothes cover, kept so that clothes can come off: `Chest` and `ChestTop` (under the shirt), `Boxer` (boxer and thighs), `Legs` (knee
-and shin). Worn: `Clothes` and `ClothesTucked` (the shirt, hanging out or drawn in under a folded mundu), `MunduDown`, `Mundu`, `Shoes`.
-`People/Mundu` shows and hides them: he starts with the mundu let down and the shirt out.
+that clothes cover, kept so that clothes can come off: `Chest` and `ChestTop` (under the shirt), `Boxer` (boxer and thighs) and
+`BoxerTop` (the part of it wholly behind the shirt's tail), `Legs` (knee and shin). Worn: `Clothes` and `ClothesTucked` (the shirt,
+hanging out or drawn in under a folded mundu), `MunduDown` (let down, as it lies under a shirt: cut away just above the shirt's hem),
+`MunduBare` (the same mundu whole, tied at the waist: what is seen when he wears no shirt), `Mundu` (folded up), `Shoes`.
+What is drawn for what he has on is a rule, `Rules/Dress/Shown`; `People/Mundu` only switches the parts. He starts with the mundu let
+down and the shirt out.
+
+**Where cloth lies on cloth or on skin, both follow the same bones** (`as_his_skin` in `make_man.py`). The shirt came with the weights of
+the body it was made on and the mundu has weights of its own; standing at ease, with his weight on one hip, the mundu and the boxer came
+through the shirt's tail there. From the waist down the shirt now takes the weights of his own skin under it, and so does the band of the
+let-down mundu that lies under the tail. The shirt's faces are each divided once, flat (4,530 triangles where the
+library's had 755), and the tail's new points let out round his hips: between two of the library's points, eight centimetres apart, the
+cloth ran straight through the curve of his hip. The shirt may also sink in only 3 mm as cloth (`ClothFactory`, `collisionSphereDistance`; other
+cloth 12 mm): it hangs 6 mm off what is under it. Look at clothes with the film's near views (`IDUKKI_SCENES=clothes_near,clothes_near_right`):
+none of this shows in the rest pose in Blender, and little of it from five metres.
 
 **The shirt** is the library's own half-sleeve shirt, taken off `Adults/Male_Adult_11` (`library_shirt`): same skeleton, so it comes across
 bone for bone; it is let out where our man is broader, and repainted as white cotton that keeps its folds, seams, buttons and pocket. The

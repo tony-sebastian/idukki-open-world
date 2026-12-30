@@ -311,7 +311,17 @@ namespace Idukki.Rules.Vehicles
         /// </summary>
         public float Crawl(float metresPerSecond, float hill)
         {
-            float needed = Maths.InverseLerp(0.75f, 0.95f, (hill + Resistance(0f)) / DriveForce(0f, 0));
+            return CrawlWith(metresPerSecond, hill, 0f);
+        }
+
+        /// <summary>
+        /// The same, with the driver's own hand on the lever (<see cref="LowRangeLever"/>, 0 to 1): against a ledge the slope of the
+        /// whole vehicle does not call for low range, and he takes it himself.
+        /// </summary>
+        public float CrawlWith(float metresPerSecond, float hill, float lever)
+        {
+            float byTheHill = Maths.InverseLerp(0.75f, 0.95f, (hill + Resistance(0f)) / DriveForce(0f, 0));
+            float needed = MathF.Max(byTheHill, Maths.Clamp(lever, 0f, 1f));
             float slow = 1f - Maths.InverseLerp(CrawlKmh * 0.6f, CrawlKmh, MathF.Abs(metresPerSecond) * 3.6f);
             return Maths.Lerp(1f, LowRange, needed * slow);
         }

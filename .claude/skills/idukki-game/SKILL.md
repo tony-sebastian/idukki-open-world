@@ -130,6 +130,9 @@ Only one Unity or game process at a time, ever. The project can be open in one U
 `Game/Temp/UnityLockfile`), and the workspace's memory holds one: a second Unity, or the Linux player beside a Unity, is
 killed by the system (exit code 137) and its results are lost. Wait for `pgrep -x "Unity|Unity Main Thre|IdukkiOpenWorld.*"`
 to be empty before starting the next; `Tools/dev/check.sh` does this itself.
+Never start a second chain of Unity steps that waits for the first to end: a check starts Unity more than once, between two starts
+there is a moment with none, the waiting chain slips in and both lose (2026-12-30: an import was killed and the world left half
+written). Put every step in one script, in order.
 Start long Unity runs detached (`setsid nohup ... &`) and poll for the result, so a tool timeout does not kill them. When
 polling for a marker in a report file, make sure the old report is gone first, or the loop ends at once on the old one.
 After a code change, compile first (`$U -batchmode -nographics -projectPath Game -quit -logFile compile.log`, then
@@ -227,6 +230,10 @@ comparing `Builds/Previews` before and after (they must match) and by a `-idukki
   "His clothes" in `docs/CHARACTERS.md` before touching it. A mundu is one rectangle worn the way the owner described: let down it is
   under the shirt; only folded up (madakki kuthu) does its lifted half lie over the shirt. Judge clothes on the man as he stands and
   moves in the game (`CharacterPreview.Round`, `MovementFilmTests` with `IDUKKI_MUNDU=down` for the other state), never in the rest pose.
+  Look from near as well: the film scenes `clothes`, `clothes_bare`, `clothes_near` and `clothes_near_right` take every state of dress
+  (H, J and G) from five metres and from under two; a hip through a shirt's tail and a hole in the boxer were only seen from near.
+  Cloth that lies on cloth or on skin takes the skin's own weights there (`as_his_skin`), and a part that is hidden under cloth is only
+  what is wholly behind it.
 - **Clothes move** (owner, 2026-12-29: "not rigid"). The player's are Unity Cloth, limits per point from `Editor/World/ClothFactory`, wind
   from `World/WindField` (kept equal to `IdukkiWind.hlsl`: change both or neither). A new garment gets its limits there, and
   `HisClothesMoveInTheWindAndStayOnHim` must still pass.

@@ -88,7 +88,9 @@ playing: 78 play tests in 32 minutes against 122 code tests in 2 minutes. Much o
 The list gets shorter at every step. How far this has come is measured by two numbers: the components on the list, and the
 decisions all components make between them. At the start: 41 components, 3,186 decisions. After the first night (2026-12-30):
 40 components, 3,079 decisions; seven rule folders (`Water`, `Dress`, `Body`, `Vehicles`, `Work`, `OnFoot`, `World`) and 94 new
-code tests that need no engine (266 where there were 172).
+code tests that need no engine (266 where there were 172). The next morning's first new behaviour went in the same way, rule first:
+`Rules/Vehicles/LowRangeLever` (a driver held by a ledge takes low range) with five code tests, and one line of glue in
+`VehicleController`, whose count of decisions did not move.
 
 ## What this does and does not buy (said to the owner, and accepted)
 

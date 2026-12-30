@@ -213,5 +213,7 @@ jobs:
             tests-play.log
             test-results-play.xml
             Builds/Previews/picture_*.jpg
+            Builds/Previews/look_*.png
+            Game/Builds/Previews/look_*.png
             build.log
           if-no-files-found: ignore

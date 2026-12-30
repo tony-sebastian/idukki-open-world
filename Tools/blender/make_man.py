@@ -228,6 +228,12 @@ def library_shirt(rig, tailor, who="Adults/Male_Adult_11"):
         more = [f.index for f in bm.faces if f.index not in kept and sum(1 for e in f.edges for o in e.link_faces if o.index in kept) >= 2 and is_cloth(f, True)]
         if not more: break
         kept.update(more)
+    # a face shut in by shirt on every side is shirt whatever its colour: left out, it is a hole in the front of the shirt that one
+    # sees the sky through (two were, beside the buttons, where a highlight reads as skin)
+    for _ in range(3):
+        more = [f.index for f in bm.faces if f.index not in kept and all(any(o.index in kept for o in e.link_faces if o is not f) for e in f.edges)]
+        if not more: break
+        kept.update(more)
     gone = [f for f in bm.faces if f.index not in kept]
     bmesh.ops.delete(bm, geom=gone, context="FACES"); bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
     # loose scraps (a belt loop, a shoe's shadow) go: the shirt is the biggest piece
@@ -272,7 +278,15 @@ def library_shirt(rig, tailor, who="Adults/Male_Adult_11"):
             shirt.vertex_groups[n].add([v.index], g.weight, "REPLACE"); at += (ours[n] @ theirs[n].inverted() @ src.co) * g.weight; total += g.weight
         v.co = at / total
     for g in [g for g in shirt.vertex_groups if g.name not in ours]: shirt.vertex_groups.remove(g)
-    shirt.parent = rig; shirt_me.update(); tight = outside(shirt, tailor, 0.007) + outside(shirt, bpy.data.objects["Body"], 0.006); n = len(shirt_me.vertices)
+    shirt.parent = rig; shirt_me.update(); tight = outside(shirt, tailor, 0.007) + outside(shirt, bpy.data.objects["Body"], 0.006)
+    # The library's shirt has a point every eight centimetres. Between two of them its cloth runs straight where he is round, and at
+    # the side of the hip that is more than a centimetre inside the curve: the mundu under the tail stood out through it there
+    # (film of 2026-12-30). Every face is divided once, flat as it was, which changes nothing to look at; then the new points of the
+    # tail are let out round his hips. Above the waist they stay where they are: let out one by one there, the chest went lumpy and
+    # the cuffs ragged.
+    bpy.ops.object.select_all(action="DESELECT"); shirt.select_set(True); bpy.context.view_layer.objects.active = shirt
+    m = shirt.modifiers.new("finer", "SUBSURF"); m.subdivision_type = "SIMPLE"; m.levels = 1; bpy.ops.object.modifier_apply(modifier="finer"); shirt_me = shirt.data
+    tight += outside(shirt, tailor, 0.007, below=at_waist(rig) + 0.10); n = len(shirt_me.vertices)
     m = shirt.modifiers.new("Armature", "ARMATURE"); m.object = rig
     for p in shirt_me.polygons: p.use_smooth = True
     zs = [v.co.z for v in shirt_me.vertices]
@@ -348,6 +362,34 @@ def take(body, name, faces):
     part = next(o for o in bpy.context.scene.objects if o not in before); part.name = name; part.data.name = name
     return part
 
+def at_waist(rig): return rig.data.bones[P + "Hips"].head_local.z + 0.110
+
+
+def as_his_skin(cloth, fine, rig, share):
+    """Gives points of `cloth` the weights of his own skin nearest them, so that they move exactly as what they lie on. `share(z)` says
+    how far for a point at that height: 0 and under keeps the cloth's own weights, 1 and over is his skin's alone, eased between."""
+    names = {g.index: g.name for g in fine.vertex_groups if g.name in rig.data.bones}; skin = tree_of(fine); done = 0
+    for v in cloth.data.vertices:
+        k = min(1.0, max(0.0, share(v.co.z))); k = k * k * (3 - 2 * k)
+        if k <= 0: continue
+        loc, _, fi, _ = skin.find_nearest(v.co)
+        if fi is None: continue
+        his = {}
+        for i in fine.data.polygons[fi].vertices:
+            near = 1.0 / ((fine.data.vertices[i].co - loc).length + 1e-4)
+            for g in fine.data.vertices[i].groups:
+                if g.group in names: his[names[g.group]] = his.get(names[g.group], 0.0) + g.weight * near
+        total = sum(his.values())
+        if total <= 0: continue
+        mix = {cloth.vertex_groups[g.group].name: g.weight * (1 - k) for g in v.groups}
+        for n, w in his.items(): mix[n] = mix.get(n, 0.0) + w / total * k
+        for g in list(v.groups): cloth.vertex_groups[g.group].remove([v.index])
+        for n, w in mix.items():
+            if w > 0.001: (cloth.vertex_groups.get(n) or cloth.vertex_groups.new(name=n)).add([v.index], w, "REPLACE")
+        done += 1
+    return done
+
+
 def dress(rig, body):
     """His shirt (the library's, see library_shirt), his mundu both ways and his chappals (garments.py), and the skin they cover taken away."""
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import garments, numpy as np
@@ -360,6 +402,11 @@ def dress(rig, body):
     cloth = garments.cotton("T_mundu"); down = garments.mundu(man, cloth, folded=False, name="MunduDown"); mundu = garments.mundu(man, cloth, folded=True)
     slippers = garments.chappals(garments.Man(body, rig))          # on his feet as they are: the finer copy is a little smaller wherever he is small, and toes are
     garments.rest(rig)
+    # The shirt's tail hangs over his hips and over the mundu's top, a few millimetres off them. It came with the weights of the body it
+    # was made on, which is not his: standing at ease, a hip comes through it (seen in the film of 2026-12-30). From the waist down
+    # it follows his own skin, bone for bone, so that what lies under it moves exactly as it does.
+    own = as_his_skin(shirt, fine, rig, lambda z: (at_waist(rig) + 0.08 - z) / 0.10)
+    print("MAN shirt's tail follows his own skin at %d of %d points" % (own, len(shirt.data.vertices)))
     for o in (fine, mundu, down):
         for m in [m for m in o.modifiers if m.type == "COLLISION"]: o.modifiers.remove(m)
     at = lambda n: rig.data.bones[P + n].head_local; waist = at("Hips").z + 0.110; knee = at("LeftLeg").z; floor = min(v.co.z for v in body.data.vertices)
@@ -378,6 +425,8 @@ def dress(rig, body):
     # Under the shirt the mundu's top is not seen. The bundle of its pleats, tucked in at the waist on his right, lies in under the
     # shirt and the shirt hangs as if nothing were there (owner: no bulge): the mundu is cut away a little above the shirt's hem and
     # what is left of it there is drawn in under the shirt. The shirt itself is not let out over it.
+    # Without a shirt the whole of it is seen, tied at his waist: that is a part of its own, the mundu as the tailor made it.
+    bare = down.copy(); bare.data = down.data.copy(); bare.name = "MunduBare"; bare.data.name = "MunduBare"; bpy.context.scene.collection.objects.link(bare)
     hem = min(v.co.z for v in shirt.data.vertices); bm = bmesh.new(); bm.from_mesh(down.data); up = [f for f in bm.faces if all(v.co.z > hem + 0.03 for v in f.verts)]
     bmesh.ops.delete(bm, geom=up, context="FACES"); bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS"); bm.to_mesh(down.data); bm.free(); down.data.update()
     body_tree = tree_of(fine); drawn = 0
@@ -388,8 +437,11 @@ def dress(rig, body):
         if skin is None: continue
         off = (v.co - skin).dot(sn)
         if off > 0.006: v.co = v.co.lerp(skin + sn * 0.006, k); drawn += 1          # wrapped tight on his hips, pleats and all, as a mundu is
+    # That band under the shirt's tail lies on his skin and follows it bone for bone, as the tail over it does: with weights of its
+    # own it stood out through the shirt on the hip he rests his weight on (film of 2026-12-30).
+    band = as_his_skin(down, fine, rig, lambda z: (z - (hem - 0.10)) / 0.08)
     down.data.update(); eased = sum(outside(shirt, down, 0.006, below=hem + 0.14, rings=16) for _ in range(2))
-    print("MAN shirt hem at %.2f m; the mundu's top laid close on him at %d points, the shirt's tail eased over it at %d" % (hem, drawn, eased))
+    print("MAN shirt hem at %.2f m; the mundu's top laid close on him at %d points (%d follow his skin), the shirt's tail eased over it at %d" % (hem, drawn, band, eased))
     # Skin under cloth is not drawn, or it comes through the moment he moves; but it stays, in parts of its own, because the shirt and
     # the mundu can be taken off (owner, 2026-12-30): Chest under the shirt, Boxer (boxer and thighs; not "Hips", which is a bone) under the mundu either way, Legs
     # (knee and shin) under the mundu let down.
@@ -398,10 +450,17 @@ def dress(rig, body):
         main = [groups[max(v.groups, key=lambda g: g.weight).group] for v in body.data.vertices]
         return [p.index for p in body.data.polygons if all(("UpLeg" in main[v] or main[v].endswith("Leg") or main[v] in ("Hips", "Spine")) for v in p.vertices) and lo < p.center.z <= hi]
     hips = take(body, "Boxer", of_legs(knee + 0.09, waist - 0.02)); legs = take(body, "Legs", of_legs(floor + 0.17, knee + 0.09))
+    # The top of the boxer lies under the shirt's tail. With the shirt on and the mundu off it would come through the cloth where the
+    # cloth touches him, as his chest would: it is a part of its own, drawn only when he wears neither.
+    # Only what is wholly behind the tail: every corner of the face and its middle look outward onto shirt. (`covered` also counts skin
+    # that the cloth's turned-up hem touches from inside, which here took a face below the hem with it and left a hole in the boxer.)
+    behind = tree_of(shirt); seen_from = lambda p, n: behind.ray_cast(p + n * 0.0005, n, 0.09)[0] is not None
+    tail = [p.index for p in hips.data.polygons if seen_from(p.center, p.normal) and all(seen_from(hips.data.vertices[v].co, hips.data.vertices[v].normal) for v in p.vertices)]
+    hips_top = take(hips, "BoxerTop", tail) if tail else None
     under = covered(body, [shirt]); chest = take(body, "Chest", [i for i, u in enumerate(under) if u])
-    print("MAN skin kept under cloth: chest %d, hips %d, legs %d faces" % (len(chest.data.polygons), len(hips.data.polygons), len(legs.data.polygons)))
+    print("MAN skin kept under cloth: chest %d, hips %d (%d of them under the shirt's tail), legs %d faces; mundu top at %.2f m, waist %.2f m" % (len(chest.data.polygons), len(hips.data.polygons), len(tail), len(legs.data.polygons), max(v.co.z for v in bare.data.vertices), waist))
     bpy.data.objects.remove(fine, do_unlink=True)
-    worn = [mundu, down, shirt, tucked, slippers]; skin = [legs, hips, chest]
+    worn = [mundu, down, bare, shirt, tucked, slippers]; skin = [legs, hips, chest] + ([hips_top] if hips_top else [])
     # Their pictures, as the game names them: both ways of wearing the mundu are one cloth and one picture; so are the two shirts.
     for o in worn:
         kind_of = "Mundu" if o.name.startswith("Mundu") else "Shirt" if o.name.startswith("Clothes") else o.name

@@ -9,8 +9,11 @@ namespace Idukki.Rules.Dress
         /// <summary>The mundu folded up.</summary>
         public readonly bool MunduUp;
 
-        /// <summary>The mundu let down to the ankle.</summary>
+        /// <summary>The mundu let down to the ankle, as it lies under a shirt: its top is not seen and is not there.</summary>
         public readonly bool MunduDown;
+
+        /// <summary>The mundu let down to the ankle, whole, tied at the waist: as it is seen when he wears no shirt.</summary>
+        public readonly bool MunduDownBare;
 
         /// <summary>The shirt as it hangs outside.</summary>
         public readonly bool ShirtOut;
@@ -21,21 +24,27 @@ namespace Idukki.Rules.Dress
         /// <summary>Knee and shin. Not drawn under a mundu at the ankle: a knee would come through the cloth at every step.</summary>
         public readonly bool Legs;
 
-        /// <summary>Boxer and thighs.</summary>
+        /// <summary>Boxer and thighs, but for the top of the boxer where a shirt's tail hangs over it.</summary>
         public readonly bool Hips;
+
+        /// <summary>The top of the boxer, where a shirt's tail hangs over it.</summary>
+        public readonly bool HipsUnderShirt;
 
         /// <summary>What the shirt covers.</summary>
         public readonly bool Chest;
 
-        public Shown(bool munduUp, bool munduDown, bool shirtOut, bool shirtTucked, bool legs, bool hips, bool chest)
+        public Shown(bool mundu, bool folded, bool shirt)
         {
-            MunduUp = munduUp;
-            MunduDown = munduDown;
-            ShirtOut = shirtOut;
-            ShirtTucked = shirtTucked;
-            Legs = legs;
-            Hips = hips;
-            Chest = chest;
+            bool down = mundu && !folded;
+            MunduUp = mundu && folded;
+            MunduDown = down && shirt;
+            MunduDownBare = down && !shirt;
+            ShirtOut = shirt && !MunduUp;
+            ShirtTucked = shirt && MunduUp;
+            Legs = !down;
+            Hips = !mundu;
+            HipsUnderShirt = !mundu && !shirt;
+            Chest = !shirt;
         }
     }
 }

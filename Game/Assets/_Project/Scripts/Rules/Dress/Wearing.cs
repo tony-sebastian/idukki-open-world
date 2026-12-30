@@ -27,9 +27,7 @@ namespace Idukki.Rules.Dress
         {
             get
             {
-                bool up = HasMundu && Folded;
-                bool down = HasMundu && !Folded;
-                return new Shown(up, down, HasShirt && !up, HasShirt && up, !down, !HasMundu, !HasShirt);
+                return new Shown(HasMundu, Folded, HasShirt);
             }
         }
 

@@ -28,6 +28,8 @@ namespace Idukki.Editor.World
                 ["Mundu"] = p => 0.055f * Ramp(waist - 0.12f, knee, p.y),
                 // let down: held at the waist, freest at the hem
                 ["MunduDown"] = p => 0.075f * Ramp(waist - 0.12f, ankle + 0.05f, p.y),
+                // the same, whole, as he wears it without a shirt
+                ["MunduBare"] = p => 0.075f * Ramp(waist - 0.12f, ankle + 0.05f, p.y),
                 // the shirt worn out: held at collar and shoulders, the tail free
                 ["Clothes"] = p => p.y > neck - 0.03f ? 0f : Sleeve(p) >= 0f ? Sleeve(p) : 0.035f * Ramp(armpit - 0.10f, tail, p.y),
                 // the shirt tucked in: held at the waist as well, a little play in the fullness above it
@@ -42,7 +44,10 @@ namespace Idukki.Editor.World
                 var seen = new Dictionary<Vector3, int>(); var places = new List<Vector3>(); foreach (Vector3 v in own) if (!seen.ContainsKey(v)) { seen[v] = places.Count; places.Add(v); }
                 if (places.Count != limits.Length) throw new System.InvalidOperationException($"{part.name}: the cloth has {limits.Length} points and the mesh {places.Count} places; they cannot be matched.");
                 Matrix4x4 toPerson = person.transform.worldToLocalMatrix * part.transform.localToWorldMatrix; float most = 0f;
-                for (int i = 0; i < limits.Length; i++) { float d = Mathf.Max(0f, free(toPerson.MultiplyPoint3x4(places[i]))); limits[i].maxDistance = d; limits[i].collisionSphereDistance = 0.012f; most = Mathf.Max(most, d); }
+                // How far a point may sink in from where the skeleton holds it. A shirt hangs 6 mm off the mundu and the skin under its tail:
+                // let in 12 mm like the rest, its tail fell in on the forward hip as he stood and the mundu or the boxer came through it.
+                float inward = part.name.StartsWith("Clothes") ? 0.003f : 0.012f;
+                for (int i = 0; i < limits.Length; i++) { float d = Mathf.Max(0f, free(toPerson.MultiplyPoint3x4(places[i]))); limits[i].maxDistance = d; limits[i].collisionSphereDistance = inward; most = Mathf.Max(most, d); }
                 cloth.coefficients = limits;
                 cloth.stretchingStiffness = 1f; cloth.bendingStiffness = 0.65f; cloth.damping = 0.22f; cloth.useGravity = true; cloth.friction = 0.3f; cloth.worldVelocityScale = 0.6f; cloth.worldAccelerationScale = 0.8f;
                 cloth.clothSolverFrequency = 90f; cloth.sleepThreshold = 0f; cloth.useVirtualParticles = 0f; made.Add(cloth);

@@ -45,6 +45,9 @@ namespace Idukki.Vehicles
         public float EngineRpm { get; private set; }
         /// <summary>1 = first gear; -1 = reverse.</summary>
         public int Gear { get; private set; } = 1;
+        /// <summary>How far the driver has taken low range against something that holds him: 0 not at all, 1 fully.</summary>
+        public float LowRangeTaken => _lever.Taken;
+        readonly LowRangeLever _lever = new LowRangeLever();
         public float Throttle01 { get; private set; }
         /// <summary>How full the tank is, 0 to 1: a full one lasts about 300 km on these hills. It is filled at home over night; the last twentieth is a reserve that does not run out.</summary>
         public float Fuel { get; private set; } = 0.8f;
@@ -143,7 +146,8 @@ namespace Idukki.Vehicles
             // More pull and more speed up a steep road, for every vehicle: VehicleSpec.ClimbTorque.
             float pull = transform.forward.y * (Gear == -1 ? -1f : 1f) * Spec.MassKg * 9.81f; ClimbHelp = Spec.Steep(Gear == -1 ? pull : _hill); float longer = Mathf.Lerp(1f, VehicleSpec.ClimbSpeed, ClimbHelp), stronger = Mathf.Lerp(1f, VehicleSpec.ClimbTorque, ClimbHelp);
             float ratio = (Gear == -1 ? Spec.ReverseRatio : Spec.GearRatios[index]) * Spec.FinalDrive;
-            if (Gear == -1 || index == 0) ratio *= Spec.Crawl(forward / longer, pull);        // the last, steepest metres
+            float lever = _lever.Step(dt, Mathf.Abs(throttle), forward, Slip, _input.Handbrake);          // held by a ledge, he takes low range himself
+            if (Gear == -1 || index == 0) ratio *= Spec.CrawlWith(forward / longer, pull, lever);        // the last, steepest metres
 
             // Engine: full-throttle torque from the curve, scaled by the pedal, through the gears to four wheels.
             _shiftTimer -= dt; float pedal = againstMotion || _shiftTimer > 0f || !EngineRunning ? 0f : Mathf.Abs(throttle); Throttle01 = pedal; Consume(dt);

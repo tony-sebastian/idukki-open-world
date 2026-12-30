@@ -11,6 +11,7 @@ namespace Idukki.Tests
         {
             Shown shown = new Wearing(true, true, false).Shown;
             Assert.IsTrue(shown.MunduDown);
+            Assert.IsFalse(shown.MunduDownBare, "under a shirt the mundu's top is not seen");
             Assert.IsTrue(shown.ShirtOut);
             Assert.IsFalse(shown.MunduUp);
             Assert.IsFalse(shown.ShirtTucked);
@@ -37,13 +38,20 @@ namespace Idukki.Tests
             wearing.Have(true, false);
             Assert.IsTrue(wearing.Shown.Chest, "shirt off: his chest");
             Assert.IsFalse(wearing.Shown.ShirtOut);
+            Assert.IsTrue(wearing.Shown.MunduDownBare, "and the mundu whole, tied at his waist: nothing is missing between chest and cloth");
+            Assert.IsFalse(wearing.Shown.MunduDown);
 
             wearing.Have(false, true);
             Assert.IsTrue(wearing.Shown.Hips, "mundu off: the boxer");
             Assert.IsTrue(wearing.Shown.Legs, "and the whole leg");
             Assert.IsTrue(wearing.Shown.ShirtOut, "without a mundu the shirt hangs out");
+            Assert.IsFalse(wearing.Shown.HipsUnderShirt, "the top of the boxer stays hidden under the shirt's tail, or it would come through the cloth");
             Assert.IsFalse(wearing.Shown.MunduDown);
             Assert.IsFalse(wearing.Shown.MunduUp);
+
+            wearing.Have(false, false);
+            Assert.IsTrue(wearing.Shown.Hips);
+            Assert.IsTrue(wearing.Shown.HipsUnderShirt, "in his boxer alone, all of it is seen");
         }
 
         [Test]
@@ -57,13 +65,14 @@ namespace Idukki.Tests
                 Shown shown = new Wearing(mundu, shirt, folded).Shown;
                 string dressed = "mundu " + mundu + ", shirt " + shirt + ", folded " + folded;
 
-                Assert.IsFalse(shown.MunduUp && shown.MunduDown, "two mundus: " + dressed);
+                int mundus = (shown.MunduUp ? 1 : 0) + (shown.MunduDown ? 1 : 0) + (shown.MunduDownBare ? 1 : 0);
+                Assert.AreEqual(mundu ? 1 : 0, mundus, "one mundu when he wears one, none when he does not: " + dressed);
                 Assert.IsFalse(shown.ShirtOut && shown.ShirtTucked, "two shirts: " + dressed);
-                Assert.AreEqual(mundu, shown.MunduUp || shown.MunduDown, "the mundu: " + dressed);
+                Assert.AreEqual(!mundu && !shirt, shown.HipsUnderShirt, "the top of the boxer: " + dressed);
                 Assert.AreEqual(shirt, shown.ShirtOut || shown.ShirtTucked, "the shirt: " + dressed);
                 Assert.AreNotEqual(shirt, shown.Chest, "chest or shirt, never both, never neither: " + dressed);
                 Assert.AreNotEqual(mundu, shown.Hips, "boxer or mundu over it: " + dressed);
-                Assert.AreNotEqual(shown.MunduDown, shown.Legs, "legs show unless the mundu is at the ankle: " + dressed);
+                Assert.AreNotEqual(shown.MunduDown || shown.MunduDownBare, shown.Legs, "legs show unless the mundu is at the ankle: " + dressed);
             }
         }
 

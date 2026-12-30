@@ -329,6 +329,25 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
   Unity Personal with the account's sign-in (secrets `UNITY_EMAIL`, `UNITY_PASSWORD`); no licence file is needed.
 
 ### Fixed
+- **The jeep was held for good below a ledge of rock on the off-road track** (355 m along: a standing start on a 31% climb with the
+  front wheels at the foot of a 27 cm ledge; GitHub's play tests were red for it once, green the time before). First gear's low range
+  came in only by the slope the whole vehicle stands on, and a ledge under one axle is steeper than that: full pedal, wheels gripping,
+  0.1 km/h, for as long as one liked. A driver held like that takes low range himself: rule `Rules/Vehicles/LowRangeLever` (pedal
+  down, standing, wheels not spinning, hand brake off, for 0.7 s; let go above 8 km/h or when the pedal comes up), five code tests,
+  one line of glue. From that start it was held 10 times of 10 before and 0 of 5 after. For the auto and the bus the same rule is the
+  driver slipping the clutch. Nothing changes while a vehicle is moving.
+- **His clothes, taken off and put on (faults seen in the first film of the H and J keys, 2026-12-30).** With the shirt off and the
+  mundu let down one saw through him at the waist: the let-down mundu is cut away under a shirt, and that was the part shown. There
+  is now a whole mundu for a bare chest (`MunduBare`; rule `Shown.MunduDownBare`). The shirt had two small holes beside the buttons
+  (faces the library's picture shows as skin colour, shut in by shirt on every side: they are shirt now). With the shirt on and the
+  mundu off the boxer came through the shirt's tail: the part of the boxer wholly behind the tail is a part of its own, hidden under a
+  shirt (`BoxerTop`; rule `Shown.HipsUnderShirt`); the tail and the band of mundu under it follow his own skin bone for bone; the
+  shirt's cloth may sink in 3 mm, not 12; and the shirt's cloth is twice as fine, so it runs round his hip and not straight through it.
+  The film has near views of every state of dress (`clothes_near`, `clothes_near_right`, `clothes_bare`).
+- The breeze's loudness was set to "not a number" 348 times in every round of play tests (the engine's noise goes a hair under zero
+  now and then, and a power of that is no number). It is held between 0 and 1 first.
+- GitHub now keeps the pictures that tests take of a fault (`look_*.png`) with the logs of the tests; the message of a failed round
+  said they were there and they were not.
 - The approved picture of the driver's view was still the old jeep's; it is now the Mahindra Major's cabin, so the picture check passes again.
 - The GitHub build of Unity 6.7 aborted at start ("Failed to initialise UDS client"): the build container now gets 4 GB of shared memory.
 - Flicker: blades of grass, leaves and the ribs of shutters are thinner than a point of the picture and jumped there and back as one moved, on every graphics level. The picture is now smoothed over time; measured, 97% less (`Tests/Play/FlickerPlayTests`).

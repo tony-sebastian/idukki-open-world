@@ -67,7 +67,19 @@ namespace Idukki.Tests
                 Assert.IsTrue(Off("Boxer") && Off("Chest"), "skin that cloth covers is not drawn");
                 mundu.Wear(true); Assert.IsTrue(up.gameObject.activeSelf && !down.gameObject.activeSelf, "folded up"); Assert.IsTrue(tucked.gameObject.activeSelf && !shirt.gameObject.activeSelf, "folded up, the mundu is over the shirt"); Assert.IsTrue(Part("Legs").gameObject.activeSelf && Off("Boxer"), "knees and shins show, the rest does not");
                 // Taken off, each shows what was under it: a chest, a boxer and whole legs.
-                mundu.Have(true, false); Assert.IsTrue(On("Chest") && !shirt.gameObject.activeSelf && !tucked.gameObject.activeSelf, "shirt off: his chest"); mundu.Have(false, true); Assert.IsTrue(On("Boxer") && Part("Legs").gameObject.activeSelf && !up.gameObject.activeSelf && !down.gameObject.activeSelf && shirt.gameObject.activeSelf, "mundu off: boxer and legs, the shirt hanging out");
+                mundu.Have(true, false); Assert.IsTrue(On("Chest") && !shirt.gameObject.activeSelf && !tucked.gameObject.activeSelf, "shirt off: his chest");
+                Assert.IsTrue(up.gameObject.activeSelf && !Part("MunduBare").gameObject.activeSelf, "shirt off, the mundu still folded up");
+                mundu.Wear(false); Assert.IsTrue(Part("MunduBare").gameObject.activeSelf && !down.gameObject.activeSelf && !up.gameObject.activeSelf, "shirt off, let down: the mundu whole, tied at his waist");
+                mundu.Have(false, true); Assert.IsTrue(Part("Boxer").gameObject.activeSelf && Part("Legs").gameObject.activeSelf && !up.gameObject.activeSelf && !down.gameObject.activeSelf && shirt.gameObject.activeSelf, "mundu off: boxer and legs, the shirt hanging out");
+                Assert.IsFalse(Part("BoxerTop").gameObject.activeSelf, "the top of the boxer stays under the shirt's tail");
+                mundu.Have(false, false); Assert.IsTrue(On("Boxer") && On("Chest") && Off("Mundu") && Off("Clothes"), "in his boxer alone");
+                {
+                    // Nothing of him is missing between the chest and the cloth at his waist (seen through in the first film of 2026-12-30).
+                    mundu.Have(true, false); mundu.Wear(false);
+                    float Top(SkinnedMeshRenderer r) { var m = new Mesh(); r.BakeMesh(m, true); float high = m.vertices.Max(v => r.transform.TransformPoint(v).y); Object.DestroyImmediate(m); return high; }
+                    float Bottom(SkinnedMeshRenderer r) { var m = new Mesh(); r.BakeMesh(m, true); float low = m.vertices.Min(v => r.transform.TransformPoint(v).y); Object.DestroyImmediate(m); return low; }
+                    Assert.Greater(Top(Part("MunduBare")), Bottom(Part("Chest")) + 0.01f, "the mundu reaches up over the lower edge of his bare chest");
+                }
                 mundu.Have(true, true); mundu.Wear(false);
                 float hem(SkinnedMeshRenderer r) { var m = new Mesh(); r.BakeMesh(m, true); float low = m.vertices.Min(v => r.transform.TransformPoint(v).y); Object.DestroyImmediate(m); return low; }
                 Assert.Less(hem(down), 0.20f, "let down it reaches the ankle"); mundu.Wear(true); Assert.Greater(hem(up), 0.40f, "folded up it ends at the knee"); mundu.Wear(false);

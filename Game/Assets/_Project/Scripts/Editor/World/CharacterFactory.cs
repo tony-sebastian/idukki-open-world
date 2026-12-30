@@ -103,7 +103,7 @@ namespace Idukki.Editor.World
             foreach (SkinnedMeshRenderer part in person.GetComponentsInChildren<SkinnedMeshRenderer>()) { part.rootBone = hips; part.localBounds = new Bounds(Vector3.zero, Vector3.one * (2f * Reach)); }
             SkinnedMeshRenderer Worn(string part) => person.GetComponentsInChildren<SkinnedMeshRenderer>(true).FirstOrDefault(r => r.name == part);
             SkinnedMeshRenderer[] Skin(string start) => person.GetComponentsInChildren<SkinnedMeshRenderer>(true).Where(r => r.name.StartsWith(start)).ToArray();
-            if (Worn("Mundu") && Worn("MunduDown")) person.AddComponent<Idukki.People.Mundu>().Configure(Worn("Mundu"), Worn("MunduDown"), Worn("Clothes"), Worn("ClothesTucked"), Worn("Legs"), Skin("Boxer"), Skin("Chest"));          // let down unless he folds it up
+            if (Worn("Mundu") && Worn("MunduDown")) person.AddComponent<Idukki.People.Mundu>().Configure(Worn("Mundu"), Worn("MunduDown"), Worn("MunduBare"), Worn("Clothes"), Worn("ClothesTucked"), Worn("Legs"), new[] { Worn("Boxer") }, Worn("BoxerTop"), Skin("Chest"));          // let down unless he folds it up
             var animator = person.GetComponent<Animator>(); if (!animator) animator = person.AddComponent<Animator>();
             animator.avatar = avatar; animator.runtimeAnimatorController = controller; animator.applyRootMotion = false; animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
             person.AddComponent<Idukki.People.FootPlacement>();

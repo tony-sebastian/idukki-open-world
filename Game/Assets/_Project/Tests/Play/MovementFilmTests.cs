@@ -56,6 +56,18 @@ namespace Idukki.Tests.Play
             Key[] none = { }, w = { Key.W }, run = { Key.W, Key.LeftShift };
 
             yield return Scene("stand", Vector3.zero, 0f, Front, Do((14f, none)));
+            // His clothes by his keys: shirt off, mundu off, and both on again.
+            Key[] shirt = { Key.H };
+            Key[] mundu = { Key.J };
+            Key[] fold = { Key.G };
+            // Near enough to see a seam: his chest, waist and hips fill the picture, from a little to either side of straight ahead.
+            void NearLeft(Camera c) { Vector3 at = body.transform.position; c.transform.position = at + new Vector3(0.75f, 1.15f, 1.75f); c.transform.LookAt(at + new Vector3(0f, 1.02f, 0f)); }
+            void NearRight(Camera c) { Vector3 at = body.transform.position; c.transform.position = at + new Vector3(-0.75f, 1.15f, 1.75f); c.transform.LookAt(at + new Vector3(0f, 1.02f, 0f)); }
+            yield return Scene("clothes_near", Vector3.zero, 0f, NearLeft, Do((1.5f, none), (0.1f, shirt), (1.5f, none), (0.1f, mundu), (1.5f, none), (0.1f, shirt), (1.5f, none), (0.1f, mundu), (1.5f, none)));
+            yield return Scene("clothes_near_right", Vector3.zero, 0f, NearRight, Do((1.5f, none), (0.1f, shirt), (1.5f, none), (0.1f, mundu), (1.5f, none), (0.1f, shirt), (1.5f, none), (0.1f, mundu), (1.5f, none)));
+            yield return Scene("clothes", Vector3.zero, 0f, Front, Do((2f, none), (0.1f, shirt), (2.5f, none), (0.1f, mundu), (2.5f, none), (0.1f, shirt), (2.5f, none), (0.1f, mundu), (2.5f, none)));
+            // And the mundu folded up over a bare chest.
+            yield return Scene("clothes_bare", Vector3.zero, 0f, Front, Do((1f, none), (0.1f, shirt), (2f, none), (0.1f, fold), (2.5f, none), (0.1f, fold), (2f, none), (0.1f, shirt), (1.5f, none)));
             yield return Scene("walk", new Vector3(0f, 0f, -12f), 0f, Side, Do((0.6f, none), (6f, w), (1.6f, none)));
             yield return Scene("walk_front", new Vector3(3f, 0f, -12f), 0f, Front, Do((4.5f, w)));
             yield return Scene("run", new Vector3(0f, 0f, -20f), 0f, Side, Do((0.6f, none), (4.5f, run), (1.8f, none)));
