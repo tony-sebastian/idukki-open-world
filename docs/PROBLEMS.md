@@ -201,7 +201,9 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 - **Measured (the man, his body whole, tried in a scratch copy, NOT in the game yet):** shirt 84 points through standing (12 mm) and
   up to 104, now none; mundu let down 119 sitting, now none; folded 157, now none. How: `go_with_skin` (shirt), `press_under`,
   then `press_until_clear` (skin pressed in only where a pose still lets it out). Until now his chest, hips and legs were switched
-  off under cloth to hide it. Still open: the mundu comes through the shirt's tail as he sits (58 points, 13 mm) and in a high step
+  off under cloth to hide it. The folded mundu with the shirt tucked in, looked at when the owner asked (21:24): no skin through, but
+  as he sits its lifted front sinks into its own lower half (the count had not compared a garment with itself; near the tuck the two
+  lie only 1 mm apart) and it goes through the tucked shirt (83 points, 26 mm). Still open besides: the mundu comes through the shirt's tail as he sits (58 points, 13 mm) and in a high step
   (10); a toe through the hem as he sits; his boxer is only painted on his skin.
 - **Sources read:** MeshTailor (MIT; `rig_core.js` covered / inpaintWeights, `drape_core.js` tipsOut); UMA mesh hiding; avatar makers'
   "shrink" shapes. Ideas used, no code copied.

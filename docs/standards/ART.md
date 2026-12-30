@@ -46,3 +46,12 @@ without permission, no AI-generated assets unless the tool's licence allows comm
 ## People and culture
 Faces of real people are not used without their consent. Religious buildings and rituals are shown with
 respect and accuracy; when unsure, ask someone who practises.
+
+## Clothes
+
+Every garment, on anybody, is made and checked by the seven steps in the project skill, "Characters: no compromise" (root cause:
+`docs/PROBLEMS.md`, P-0031). A garment is not finished, and is not shown or put into the game, until:
+
+- `garments.through` reports nothing: skin under it, every garment under it and its own folds, in all eight moves, in every way it is worn;
+- it has been looked at close, sitting, in a high step, in a stride and from below;
+- the body under it is whole, and the cloth has an inside at every edge.

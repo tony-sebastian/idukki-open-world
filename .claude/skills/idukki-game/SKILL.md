@@ -64,6 +64,7 @@ every hit, not only the one the link named (P-0029).
 | `ACE-Music_ACE-Step-1.5/` | ACE-Step (MIT) | music made on one's own machine; for modern music only, needs a graphics card |
 | `MengTo_Skills/agent-skills/3d/3d-cloth-material/SKILL.md` | Meng To (MIT) | **read before any cloth or garment work** (the owner, 2026-12-30). Written for Three.js; its rules are ours: folds that keep the cloth's length so weave and print never stretch, a thread-level weave on the surface, two dyes, shadow in the folds, hems with thickness. How each is applied here: `docs/briefs/womens-dress.md`, "Rules taken from the skills". Beside it: `3d-high-resolution-textures`, `3d-high-poly-models` |
 | `MengTo_Skills/agent-skills/3d/simulate-character-cloth/` (`SKILL.md`, `SOLVER.md`) | Meng To (MIT) | **read before any garment is laid on a body or made to move.** Mark the zones (what is tied or tucked stays fixed, what hangs is free, a short transition between), anchor each zone to its bone, solve the large fall on a coarse proxy with the body as collider, then check on the delivered file: hem against limbs in every pose, edge strain (mean and 99th percentile of posed length / rest length - 1), pins that do not move. Beside it: `3d-high-poly-models` (silhouette and folds are geometry, weave is a map), `3d-high-resolution-textures` (texel density from the nearest camera) |
+| `khelevaster-ship-it/MeshTailor` (cloned beside the project, not in it) | khelevaster-ship-it (MIT) | clothes that must not clip: `rig_core.js` (`covered`, `inpaintWeights`), `drape_core.js` (`tipsOut`, `edgesOut`), `pose_core.js` (layers, what shows through). Ideas, no code copied so far |
 | `0x-wzw_fashion-design/SKILL.md` | 0x-wzw (MIT) | its section 3 and 4 only: a written spec for each garment (measurements, seams, grain of the cloth) before it is built. The rest is about running a clothing brand |
 | `freshtechbro_claudedesignskills/plugins/` | freshtechbro (MIT) | web 3D; here only `blender-web-pipeline` and `substance-3d-texturing` as background for cloth pictures |
 | `wrong-nebula_sculta/` | wrong-nebula (MIT) | small solid models from a few lines of text, checked for holes, with a picture, in a second: `Tools/dev/sculta.sh`. For kilometre stones, tanks, gates, benches, signs. Not for people, trees, cloth, ground or anything already built by `Tools/blender`. It does not make the game smaller |
@@ -475,9 +476,22 @@ Look at junctions after any change to roads: `Idukki > Build > Capture Junctions
   before the next. For a saree: pavada, blouse, saree.
 - **95 in 100 by our own rating, or it does not go forward** ("don't half-ass it"). The rating is given with what it rests
   on; what is missing is built, not listed as optional.
-- **Nothing comes through anything**, in any movement: `garments.through` reports nothing (P-0031).
-- Each piece stays its own named object in the delivered file, so it can be opened and edited alone in Blender; a file
-  finished by hand is marked so and never remade by a script (to do: the mark and the separate objects in `deliver`).
+- **Nothing comes through anything, in any way of wearing it and any movement** (the owner, 2026-12-30: "all the dresses so far
+  has this issue"; root cause and measurements: P-0031). Cloth and skin are two thin surfaces a few millimetres apart; bent
+  differently, the lower one lies in front. **Every garment, for man, woman or child, is made by these steps, before it is shown:**
+  1. *Cut from an even form*, never from the raw skin (`womens_wear.cloth_form`).
+  2. *Weights:* tight cloth takes those of the skin under it, point for point; loose cloth only where it lies on the skin, the rest
+     filled between (`garments.go_with_skin`). Uneven weights are evened on the BODY, never on the cloth alone.
+  3. *What is under is pressed in, from the outside inwards:* mundu presses shirt, shirt presses skin (`garments.press_under`,
+     then `press_until_clear`). The cloth is never let out by more than 1 mm to hide a hole. The body stays whole.
+  4. *An inside* near every edge, lit as cloth (`womens_wear.lined`): this is the other fault, looking into cloth from below or up a sleeve.
+     It does not cure skin coming out, and pressing does not cure this. Every garment needs both.
+  5. *The check, against everything:* skin, each garment under it, and **the garment's own folds** (a folded mundu's lifted half
+     against its lower half). `garments.through` in all eight `MOVES`, for every way it is worn (let down, folded, shirt tucked, shirt off).
+  6. *Eyes as well as numbers:* photograph sitting, a high step, a stride and from below (`IDUKKI_MOVE`), with the skin in a glaring colour.
+     On 2026-12-30 the count said 0 for a folded mundu whose green border had sunk out of sight: only the picture showed it.
+  7. *Prove the check:* with `IDUKKI_BREAK=press,weights` it must fail.
+  Say to the owner exactly which ways of wearing and which moves were looked at, and which were not.
 
 ## Model from pictures, never from a guess (the owner, 2026-12-30, 18:09)
 "From now on whenever you model, always use Chrome dev tools or your image search, download images from the net and model only
