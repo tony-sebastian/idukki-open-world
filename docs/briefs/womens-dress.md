@@ -103,3 +103,45 @@ From `claudedesignskills` (freshtechbro, MIT): nothing on garments; its Blender 
 **Order of work (said to the owner, 18:10):** the saree's path from the references; let it fall with the cloth solver; gathers as
 real folds; **skin seen through clothes found and fixed on everybody, the man's shirt and mundu too, with a check that stays in
 the tests** (the owner, 18:09); the cloth's material; hems and the blouse; then set-mundu, churidar and nightie the same way.
+
+## What the three videos show (the owner's links, 2026-12-30 18:40; studied frame by frame, with a depth model)
+
+Three saree-draping lessons, split at five frames a second, their spoken steps read with their times, and a depth map made of
+the finished saree in each (Depth Anything V2). Frames and depth maps are kept outside the repository and were only looked at.
+
+**The order she puts it on (the same in all three):**
+1. The plain end is tucked into the underskirt at her right and taken once round her, tucked flat all the way, the lower edge
+   just clear of the floor ("our toes should show").
+2. **The pallu comes before the pleats.** She takes the other end, passes it behind her from her left to her right, brings it
+   up across her front and lays it on her left shoulder. Its length is set now: the end hangs to the back of her knee, up to a
+   hand below it.
+3. For the everyday pinned style the pallu is folded along its length into pleats (five to seven, each a hand wide or less),
+   starting from the edge whose border will show; the folds are pinned together on the shoulder.
+4. The cloth is pulled tight round her and **pinned to the underskirt where her right thigh begins**, with two or three "hip
+   pleats" gathered into that pin. This pin is what makes the fan of folds across her front.
+5. What is left between the first tuck and that pin is a loop of cloth at her navel: it is folded into the centre pleats (the
+   first a little larger), pinned, and tucked in at the navel, opening to her left.
+
+**How it sits when finished (front, three-quarter and side views):**
+- On the shoulder the pleats lie in a band a hand wide, from beside her neck to the middle of the shoulder. **The border that
+  shows is on the outer edge of that band, toward her arm: it is the cloth's lower edge, and it lies on top.** The upper edge
+  is the one by her neck.
+- From the shoulder that border runs in **one straight line** down across her chest and belly to the pin at her right thigh,
+  and on down to the floor at her right. Everything to her right of that line is the cloth of this last pass, lying smooth
+  and close; to her left of it the centre pleats show, and her left hip in the first round.
+- The upper edge runs from under her right arm, over her bust, to the neck side of her left shoulder. Her right shoulder and
+  the upper right of her chest are the only parts of the blouse that show in front.
+- The pallu hangs behind her left arm, clear of her body, to below the knee.
+- **Depth:** the saree reads as one smooth shell close on her body; her bust and hips show through it. The folds are shallow:
+  where the measurement is clean they are about a fifth of the body's own curve across the same width, a centimetre or two,
+  not ridges that stand out. (Rough: hands and edges in the measured line disturb it.) The only part that stands away from
+  her is the hanging pallu, a separate layer behind her arm.
+
+**What this changes in the model:**
+- No folds standing out like fins, no thick roll across the chest: a close, smooth cloth with shallow folds; most of the fold
+  detail belongs in the surface (normal map), a little in the shape.
+- The pleats on the shoulder are stacked with the lower edge on top and outermost. (They had been stacked the other way.)
+- The cloth is put on her by the cloth solver with the same holds she uses: tucked at the waist, **pinned at the right
+  thigh**, pinned on the shoulder; the end thrown over and let go. (The thigh pin was missing; without it the cloth had
+  nothing to fan from.)
+- The lower edge must come out as one straight border line from her right shin to her left shoulder. That line is the check.
