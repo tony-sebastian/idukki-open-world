@@ -459,6 +459,9 @@ Look at junctions after any change to roads: `Idukki > Build > Capture Junctions
 - Dev tools: god mode (`F1`) and the dev HUD ship in builds for now; keep them independent of gameplay code.
 
 ## Talking to the owner
+**Never stop while the backlog has open work** (`CLAUDE.md` rule 10; the owner, 2026-12-30: "No waiting. You continue with the
+work"). Progress goes to him as messages and files sent while working. A reply that ends the turn is written only when a decision
+of his blocks everything that is open, and it says which decision.
 - Plain English, short, lead with the result. Send the build zip and previews as soon as they exist, with a
   list of what is still wrong.
 - Ask before: accepting terms, spending money, publishing anything, adding a paid tool. He does not pay for tools.

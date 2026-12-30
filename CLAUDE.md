@@ -23,3 +23,8 @@ This file is for any AI coding agent (Claude Code, Codex, Cursor, Copilot and ot
    about to touch, before you touch it. When something goes wrong, search that file before looking for the cause yourself. When
    a fault is fixed, write its entry (seen, root cause, fix, guard) in the same change, with a guard that stops it coming back:
    a test, a check in a script, or a rule in a standard or the skill. A fix without an entry is not finished.
+10. **Do not stop while there is work (owner's rule, 2026-12-30, said three times).** Ending a reply ends the work: this workspace
+    restarts and nothing runs until the owner writes again. So a turn is not ended to wait for a build, a test round, a check or
+    an answer that the work does not depend on. After a push: schedule one pipeline check about 30 minutes later and go straight
+    on with the next open item of `docs/BACKLOG.md`, in the owner's order. Tell the owner what was done with a message sent
+    during the work, not by stopping. Stop only for a decision that is his alone and blocks everything else that is open.
