@@ -60,7 +60,10 @@ run_unity "1/2 the world" import.log -executeMethod Idukki.Editor.World.WorldImp
 grep -aE "IDUKKI_WORLD|IDUKKI_CLOCK|IDUKKI_IMPORT_OK|IDUKKI_WARN|IDUKKI_FAIL|error CS" import.log | cut -c1-900
 grep -qE "IDUKKI_IMPORT_OK|IDUKKI_WORLD_REUSED" import.log || { echo "::error::The world import failed; see the build logs artifact."; tail -n 40 import.log; exit 1; }
 
-# run_tests <label> <EditMode|PlayMode> <log> <results>: runs one kind of test and stops everything if any fails.
+# run_tests <label> <EditMode|PlayMode> <log> <results>: runs one kind of test to its end and says whether all of it passed.
+# A failure never stops the round (the owner, 2026-12-30: "if one test case fails it should not stop; the entire test case
+# should be run first, then you know all the failures"): Unity runs every test of a kind whatever fails, and the second kind
+# is run whatever the first did. Every failed test of both is listed together at the end, and in test-failures.txt.
 run_tests() {
   run_unity "2/2 $1" "$3" -runTests -testPlatform "$2" -testResults "/work/$4"
   local code=$? total failed
@@ -69,16 +72,24 @@ run_tests() {
   failed=$(grep -c '<test-case [^>]*result="Failed"' "$4" 2>/dev/null || true); failed=${failed:-0}
   say "$1: ${total:-0} run, $failed failed"
   if [ $code -ne 0 ] || [ ! -s "$4" ] || [ "$failed" != "0" ] || [ "${total:-0}" = "0" ]; then
-    grep -o '<test-case [^>]*result="Failed"[^>]*>' "$4" 2>/dev/null | grep -o ' name="[^"]*"' | sed 's/ name=/::error::Test failed: /'
-    grep -aE "error CS" "$3" | sort -u | cut -c1-300
-    echo "::error::$1 did not pass (editor exit $code); the game is not published. Details: $4 and Builds/Previews in the logs-tests artifact."; exit 1
+    { echo "== $1: ${total:-0} run, $failed failed (editor exit $code)"
+      grep -o '<test-case [^>]*result="Failed"[^>]*>' "$4" 2>/dev/null | grep -o ' fullname="[^"]*"' | sed 's/ fullname=/FAILED /'
+      grep -aE "error CS" "$3" 2>/dev/null | sort -u | cut -c1-300
+      [ -s "$4" ] || echo "NO RESULTS: the editor wrote no $4 (see $3)"; } >> test-failures.txt
+    return 1
   fi
 }
 
 if [ "$PART" = tests ]; then
   say "2/2 Running the automated tests"
-  run_tests "code, world and picture tests" EditMode tests.log test-results.xml
-  run_tests "play tests" PlayMode tests-play.log test-results-play.xml
+  rm -f test-failures.txt; bad=0
+  run_tests "code, world and picture tests" EditMode tests.log test-results.xml || bad=1
+  run_tests "play tests" PlayMode tests-play.log test-results-play.xml || bad=1
+  if [ $bad -ne 0 ]; then
+    say "Not everything passed. Every failure of both kinds of test:"
+    sed 's/^FAILED /::error::Test failed: /; s/^NO RESULTS/::error::No results/' test-failures.txt
+    echo "::error::The tests did not all pass; the list above is complete (both kinds were run to the end). Details: test-results*.xml, test-failures.txt and Builds/Previews in the logs-tests artifact."; exit 1
+  fi
   exit 0
 fi
 

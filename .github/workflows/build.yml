@@ -134,6 +134,7 @@ jobs:
             test-results.xml
             tests-play.log
             test-results-play.xml
+            test-failures.txt
             Builds/Previews/picture_*.jpg
             build.log
           if-no-files-found: ignore
@@ -227,6 +228,7 @@ jobs:
             test-results.xml
             tests-play.log
             test-results-play.xml
+            test-failures.txt
             Builds/Previews/picture_*.jpg
             Builds/Previews/look_*.png
             Game/Builds/Previews/look_*.png

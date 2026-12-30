@@ -132,6 +132,18 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
   back of the short sleeves' ends with the arm hanging.
 - **Where:** `Tools/blender/make_people.py` (`top`), `Tools/blender/make_man.py` (`person`).
 
+### P-0030 One failed code test hid every play test (2026-12-30)
+- **Seen:** the owner: "if one test case fails it should not stop. The entire test case should be run first, then you know all
+  the failures. Otherwise that is a design flaw."
+- **Cause:** `Tools/ci/build_windows.sh` ran the code tests and then the play tests, and left at the first kind that had a
+  failure. Within one kind Unity always ran every test; but a single red code test meant the play tests were never run, so
+  their failures came to light one push later, each costing a build.
+- **Fix:** both kinds are always run to the end; every failed test of both is listed together at the end of the log and in
+  `test-failures.txt` (in the `logs-tests` artifact); the run is red if anything failed.
+- **Guard:** tried on made-up results before pushing (a failure in each kind: both listed; a clean round: passes). The rule
+  is in the project skill, "Where tests run".
+- **Where:** `Tools/ci/build_windows.sh` (`run_tests`), `.github/workflows/build.yml` (artifact list).
+
 ### P-0029 A skill the owner sent was only half read (2026-12-30)
 - **Seen:** the owner asked "did you go through all four links?". On checking again, a second skill on exactly the work in hand
   (`simulate-character-cloth`) lay beside the one that had been read, unread.

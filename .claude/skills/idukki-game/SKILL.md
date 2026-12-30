@@ -212,6 +212,9 @@ to complete. You continue working on the backlog, and you schedule a task ... af
 That's very mandatory").** Push, schedule one check of the pipeline for about 30 minutes later, and go straight on with the next
 backlog item. When the check fires: read the newest finished round (`gh run list`, `gh run view <id> --log-failed`); a red test
 is fixed before anything else, with its entry in `docs/PROBLEMS.md`; then back to the backlog. No turn is spent watching a run.
+A failed test never stops the round (the owner, 2026-12-30, 18:37): GitHub runs the code tests and the play tests both to the
+end whatever fails and lists every failure together (`test-failures.txt` in the `logs-tests` artifact). Read the whole list and
+fix all of it in one change; never fix one, push, and wait to learn of the next (P-0030).
 
 ## It must run on a modest PC
 Before any work on speed, memory or the size of the game, read `references/performance-techniques.md`: twelve techniques by name, which the game has, and what to do first.

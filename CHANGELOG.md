@@ -6,6 +6,8 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 ## [Unreleased]
 
 ### Fixed
+- **A failed test no longer hides the others** (the owner, 2026-12-30). GitHub ran the code tests, then the play tests, and
+  stopped at the first kind with a failure. Both kinds are now always run to the end and every failure is listed together.
 - **Swimming forward, he dives when he looks steeply down** (the owner, 2026-12-30: "if I point my mouse downwards and try to
   swim, it should dive"). More than about 25 degrees below level takes him under and on where he looks; the dive key still works.
   In the rule `Rules/Water/Swimming` (`LooksDownPast`), one code test.
