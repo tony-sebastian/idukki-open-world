@@ -1,6 +1,8 @@
 using System.IO;
+using System.Linq;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.Playables;
 
 namespace Idukki.Editor.World
 {
@@ -10,7 +12,9 @@ namespace Idukki.Editor.World
     /// </summary>
     public static class CharacterPreview
     {
-        const int Moments = 8, W = 240, H = 440;
+        const int W = 240, H = 440;
+        // How many moments of each clip the sheet of clips shows: IDUKKI_MOMENTS=30 lays one clip out finely, to find where a stroke repeats.
+        static int Moments => int.TryParse(System.Environment.GetEnvironmentVariable("IDUKKI_MOMENTS"), out int asked) && asked > 0 ? asked : 8;
 
         /// <summary>Builds the character's prefab again from his model and pictures, without importing the world: for work on the man himself.</summary>
         public static void Remake() { Idukki.Editor.Art.MaterialLibrary.Begin(WorldBuild.Gen); CharacterFactory.CreateHuman(WorldBuild.Gen, out _); AssetDatabase.SaveAssets(); Debug.Log("IDUKKI_PREVIEW character made again"); }
@@ -58,19 +62,33 @@ namespace Idukki.Editor.World
         /// <summary>Writes Builds/Previews/person_clips.png: every clip in the character's folder, one row each, eight moments from the side. Logs the order.</summary>
         public static void Clips()
         {
-            Stage(out GameObject person, out Camera eye); const string folder = "Assets/_Project/Art/Characters/Human_A/Animations"; string[] files = Directory.GetFiles(folder, "*.fbx"); System.Array.Sort(files);
-            const int w = 200, h = 200; var target = new RenderTexture(w, h, 24) { antiAliasing = 4 }; eye.targetTexture = target; eye.aspect = 1f; eye.fieldOfView = 28f; var sheet = new Texture2D(w * Moments, h * files.Length, TextureFormat.RGB24, false); string order = "";
-            person.GetComponent<Animator>().cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            Stage(out GameObject person, out Camera eye); const string folder = "Assets/_Project/Art/Characters/Human_A/Animations", licensed = "Assets/_Project/Art/Characters/Licensed/Animations"; string[] files = Directory.GetFiles(folder, "*.fbx"); System.Array.Sort(files);
+            // IDUKKI_CLIPS=Swim,Tread shows only those; a licensed clip (docs/CHARACTERS.md) is shown in the row under our own of the same name.
+            string only = System.Environment.GetEnvironmentVariable("IDUKKI_CLIPS"); if (Directory.Exists(licensed)) files = files.Concat(Directory.GetFiles(licensed, "*.fbx")).OrderBy(f => Path.GetFileName(f) + (f.Contains("/Licensed/") ? "~" : "")).ToArray();
+            if (!string.IsNullOrEmpty(only)) files = files.Where(f => only.Split(',').Contains(Path.GetFileNameWithoutExtension(f).Substring("ANIM_Human_".Length))).ToArray();
+            const int w = 200, h = 200; var target = new RenderTexture(w, h, 24) { antiAliasing = 4 }; eye.targetTexture = target; eye.aspect = 1f; eye.fieldOfView = 28f; var sheet = new Texture2D(w * Moments, h * files.Length, TextureFormat.RGB24, false); string order = "", trace = "";
+            var animator = person.GetComponent<Animator>(); animator.cullingMode = AnimatorCullingMode.AlwaysAnimate; animator.applyRootMotion = false;
             for (int f = 0; f < files.Length; f++)
             {
                 AnimationClip clip = null; foreach (Object o in AssetDatabase.LoadAllAssetsAtPath(files[f].Replace('\\', '/'))) if (o is AnimationClip c && !c.name.StartsWith("__")) clip = c;
-                order += $"{f + 1} {clip.name} {clip.length:0.00}s; ";
+                // In the water his feet hang this far under the surface (Rules/Water/Swimming): a line there shows whether his head is out.
+                float surface = clip.name == "Tread" ? Idukki.Rules.Water.Swimming.FloatUpright : clip.name.StartsWith("Swim") ? Idukki.Rules.Water.Swimming.FloatFlat : 0f, lowest = 9f, highest = 0f;
+                GameObject water = null; if (surface > 0f) { water = GameObject.CreatePrimitive(PrimitiveType.Cube); water.transform.position = new Vector3(-1.2f, surface, 0f); water.transform.localScale = new Vector3(0.02f, 0.012f, 6f); }
+                Transform head = animator.GetBoneTransform(HumanBodyBones.Head);
                 for (int i = 0; i < Moments; i++)
                 {
-                    AnimationMode.StartAnimationMode(); AnimationMode.BeginSampling(); AnimationMode.SampleAnimationClip(person, clip, clip.length * (i + 0.5f) / Moments); AnimationMode.EndSampling(); GameObject frozen = Freeze(person); AnimationMode.StopAnimationMode();
+                    // Played as the game plays it: through his animator, on the spot (the game moves him, not the clip), so a clip's lift and its
+                    // place over his feet are seen as they will be.
+                    var graph = UnityEngine.Playables.PlayableGraph.Create("clip"); graph.SetTimeUpdateMode(UnityEngine.Playables.DirectorUpdateMode.Manual); var playing = UnityEngine.Animations.AnimationClipPlayable.Create(graph, clip);
+                    UnityEngine.Animations.AnimationPlayableOutput.Create(graph, "out", animator).SetSourcePlayable(playing); playing.SetTime(clip.length * (i + 0.5f) / Moments); graph.Evaluate(0f);
+                    person.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity); GameObject frozen = Freeze(person); lowest = Mathf.Min(lowest, head.position.y); highest = Mathf.Max(highest, head.position.y); graph.Destroy();
+                    if (Moments > 8) trace += $"{clip.length * (i + 0.5f) / Moments:0.00}s head {head.position.y:0.00} hand {animator.GetBoneTransform(HumanBodyBones.RightHand).position.z - animator.GetBoneTransform(HumanBodyBones.Hips).position.z:0.00} foot {animator.GetBoneTransform(HumanBodyBones.RightFoot).position.z - animator.GetBoneTransform(HumanBodyBones.Hips).position.z:0.00} | ";
                     eye.transform.position = new Vector3(4.6f, 1.1f, 0.6f); eye.transform.LookAt(new Vector3(0f, 0.85f, 0f)); eye.Render(); RenderTexture.active = target; sheet.ReadPixels(new Rect(0, 0, w, h), i * w, (files.Length - 1 - f) * h); RenderTexture.active = null; Object.DestroyImmediate(frozen);
                 }
+                if (water) Object.DestroyImmediate(water);
+                order += $"{f + 1} {clip.name}{(files[f].Contains("/Licensed/") ? " (licensed)" : "")} {clip.length:0.00}s head {lowest:0.00}-{highest:0.00} m{(surface > 0f ? $" water {surface:0.00}" : "")}; ";
             }
+            if (trace.Length > 0) Debug.Log("IDUKKI_PERSON trace " + trace);
             sheet.Apply(); Directory.CreateDirectory("Builds/Previews"); File.WriteAllBytes("Builds/Previews/person_clips.png", sheet.EncodeToPNG()); Debug.Log("IDUKKI_PERSON clips " + order);
         }
 

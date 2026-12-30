@@ -87,6 +87,14 @@ namespace Idukki.Tests.Play
             Transform hand = body.GetBoneTransform(HumanBodyBones.RightHand);          // his right hand, close: fingers are judged here, not from across the road
             void Hand(Camera c) { c.transform.position = hand.position + body.transform.right * 0.62f + body.transform.forward * 0.30f + Vector3.up * 0.06f; c.transform.LookAt(hand.position + Vector3.down * 0.06f); }
             yield return Scene("hand_close", new Vector3(6f, 0f, -12f), 0f, Hand, Do((2.5f, none), (4f, w), (1f, none), (2.5f, run), (1f, none)));
+            // In deep water, with no water drawn so that all of him is seen: afloat, swimming, all out, stopping, down, along the bottom, up.
+            if (Wanted("swim"))
+            {
+                void Swimmer(Camera c) { Vector3 at = body.transform.position; seen = Vector3.Lerp(seen, at, seen == Vector3.zero || (seen - at).sqrMagnitude > 25f ? 1f : 0.35f); c.transform.position = seen + new Vector3(5.6f, 0.9f, 1.2f); c.transform.LookAt(seen + Vector3.up * 0.5f); }
+                Tank(9f); Hold(); walker.Teleport(_tankTop + Vector3.up * 0.6f, 0f); yield return Seconds(4f); seen = Vector3.zero; notes.Aim = Swimmer; notes.Floor = _tankTop.y; notes.Every = 4; eye.farClipPlane = 14f; notes.Begin(folder + "swim");          // only him: the world below would cost two seconds a picture
+                yield return Do((2.5f, none), (4f, w), (2.5f, run), (1.5f, none), (2f, new[] { Key.W, Key.LeftCtrl }), (2f, w), (3f, new[] { Key.Space }), (1f, none));
+                Hold(); notes.End(); notes.Every = 2; eye.farClipPlane = 90f; Debug.Log("IDUKKI_FILM swim"); yield return Drained();
+            }
             if (Wanted("hands")) { view.ThirdPerson = false; yield return Place(new Vector3(0f, 0f, -10f), 0f); notes.Aim = c => { Camera main = Camera.main; c.transform.SetPositionAndRotation(main.transform.position, main.transform.rotation * Quaternion.Euler(38f, 0f, 0f)); c.fieldOfView = 62f; c.nearClipPlane = 0.05f; }; notes.Floor = o.y; notes.Begin(folder + "hands"); yield return Do((2f, none), (3f, w), (2f, run), (1.5f, none)); notes.End(); view.ThirdPerson = true; eye.fieldOfView = 26f; eye.nearClipPlane = 0.1f; }
             if (Wanted("vehicle")) { Quaternion facing = Quaternion.Euler(0f, 0f, 0f); _vehicle.Teleport(o + new Vector3(0f, 0.7f, 20f), facing); yield return Place(new Vector3(2.6f, 0f, 19.5f), -90f); notes.Aim = c => { c.transform.position = o + new Vector3(6.2f, 2.0f, 23.4f); c.transform.LookAt(o + new Vector3(0.6f, 0.95f, 19.9f)); }; notes.Floor = o.y; notes.Begin(folder + "vehicle"); yield return Do((0.5f, none), (0.1f, new[] { Key.F }), (2.6f, none), (0.1f, new[] { Key.F }), (2.2f, none)); notes.End(); }
             Object.Destroy(stage); yield return null;

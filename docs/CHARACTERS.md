@@ -228,6 +228,40 @@ looping. Beyond a person, a little: a second jump in the air is a flip (`Spin` t
 and a jump beside a wall at a run becomes up to 0.95 s of running along it, with a kick off on jump. A new move is a clip `ANIM_Human_[Name].fbx`, a line in `Actions` and a `Doing`. Climbs are 0.45 to 2.15 m; anything thinner than 0.6 m is gone over. In
 water deeper than 1.3 m he swims; wet banks up to 66 degrees can be scrambled up. All pictures of clips: `CharacterPreview.Clips`.
 
+### Licensed movements (Mixamo; decision 0010)
+Some movements come from Adobe's Mixamo: allowed in the game, not to be handed out as files. They are never committed plainly.
+- **Fetch:** `python3 Tools/dev/mixamo_fetch.py get "<name>" ...` (signed in with the owner's own exported Adobe session; the script's
+  head says how). Files arrive in `/tmp/mixamo/dl`.
+- **Use:** copy one to `Game/Assets/_Project/Art/Characters/Licensed/Animations/ANIM_Human_<Name>.fbx` (git never sees that folder).
+  It is imported as a Humanoid clip on its own skeleton, and Unity carries it to our man (this works for Mixamo's skeleton; it did
+  not for the capture skeletons, which is why those are carried over in Blender). `CharacterFactory` takes it in place of our own
+  clip of that name and says so in the log (`IDUKKI_HUMAN the movement Swim is the licensed one`).
+- **Keep:** `Tools/dev/licensed.sh lock`, then commit `LicensedAssets/`. The GitHub build unlocks with the secret
+  `LICENSED_ASSETS_KEY`. Our own clip of the same name stays in `Human_A/Animations`: without the key the game is built with it.
+- **Judge:** film before and after (`IDUKKI_SCENES=swim` in `FilmOfHowHeMoves`; the swim is filmed in deep water with no water
+  drawn, so all of him is seen) and look at both before it goes to the owner.
+
+| Movement | Mixamo's name | How it is used | Since |
+|---|---|---|---|
+| `Swim` (along the surface) | Swimming To Edge | its one breast stroke, the first 1.4 s; lowered 0.33 m to our water line. The rest of the clip, a man arriving at the edge, is not used yet (backlog N25) | 2026-12-30 |
+| `SwimUnder` (head under) | Swimming ("Swimming Underwater") | whole; lifted 0.22 m | 2026-12-30 |
+| `Tread` (staying where he is) | Treading Water | whole; lifted 0.08 m | 2026-12-30 |
+
+Which of the three he makes is a rule (`Rules/Water/Strokes`). Without the key `SwimUnder` is played with our own `Swim`.
+
+### Looking at a clip: ten minutes at most (owner's rule, 2026-12-30)
+The first swim took 55 minutes to look at, because it was filmed twice inside the whole running game on a machine with no graphics
+card, and because a changed clip meant a new import of the world. Neither is needed:
+1. **The quick look, 40 s:** `IDUKKI_CLIPS=Swim,SwimUnder,Tread /tmp/u.sh Idukki.Editor.World.CharacterPreview.Clips` writes
+   `Game/Builds/Previews/person_clips.png`: each clip in eight moments from the side, played as the game plays it (through his animator,
+   on the spot), our own clip and the licensed one of the same name in neighbouring rows, with the water line drawn for swims. The log
+   line `IDUKKI_PERSON clips` gives each clip's length and the height of his head beside the water's, which is how a lift is set.
+   `IDUKKI_MOMENTS=30` lays one clip out finely and traces hand and foot, to find where a stroke repeats.
+2. **A changed clip, 20 s:** `CharacterPreview.Remake`. The animator is made again in place and keeps its identity, so no import of
+   the world is needed any more.
+3. **In the game, 5 minutes with the code tests:** `IDUKKI_FILM=<label> IDUKKI_SCENES=swim` in `FilmOfHowHeMoves` films 18 s in deep
+   water at 12.5 pictures a second, drawing only him. Once, at the end.
+
 ## Other people
 
 `Tools/blender/make_people.py` makes sixteen people, each a body of its own (age, build, height, skin, hair) with the player's skeleton, so every clip plays on all of them:

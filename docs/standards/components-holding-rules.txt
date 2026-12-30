@@ -23,7 +23,7 @@ People/Person.cs 207
 Player/FareWork.cs 57
 Player/GoodsWork.cs 42
 Player/HomeLife.cs 35
-Player/PlayerBody.cs 133
+Player/PlayerBody.cs 132
 Player/PlayerSession.cs 101
 Player/PlayerWalker.cs 135
 Rendering/QualityLevels.cs 30

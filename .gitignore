@@ -17,6 +17,9 @@
 /Game/Assets/_Project/Generated.meta
 /Game/Assets/_Project/Scenes/*.unity
 /Game/Assets/_Project/Scenes/*.unity.meta
+# Movements under a licence that lets them be in the game but not handed out (Mixamo): never in this public repository
+/Game/Assets/_Project/Art/Characters/Licensed/
+/Game/Assets/_Project/Art/Characters/Licensed.meta
 # Build output and previews
 /Builds/
 /Game/Builds/Previews/

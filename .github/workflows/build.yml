@@ -71,6 +71,12 @@ jobs:
             Game/Assets/_Project/Scenes/Idukki.unity.meta
           key: BuiltWorld-newest
           restore-keys: BuiltWorld-
+      # Movements that may be in the game but not handed out (Mixamo) lie locked in LicensedAssets/; the key is a secret of this
+      # repository. Without it (a fork, a pull request) this does nothing and the game is built with our own movements.
+      - name: Unlock the licensed movements
+        env:
+          LICENSED_ASSETS_KEY: ${{ secrets.LICENSED_ASSETS_KEY }}
+        run: Tools/dev/licensed.sh unlock
       - name: Activate Unity, make sure of the world, build Windows
         env:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
@@ -172,6 +178,10 @@ jobs:
             Game/Assets/_Project/Scenes/Idukki.unity.meta
           key: ${{ needs.game.outputs.world }}
           restore-keys: BuiltWorld-
+      - name: Unlock the licensed movements
+        env:
+          LICENSED_ASSETS_KEY: ${{ secrets.LICENSED_ASSETS_KEY }}
+        run: Tools/dev/licensed.sh unlock
       - name: Activate Unity, make sure of the world, run the tests
         env:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}

@@ -6,6 +6,13 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 ## [Unreleased]
 
 ### Added
+- **He swims with Mixamo's movements** (the owner, 2026-12-30): a breast stroke along the surface, a swim with the whole body under once
+  his head is under, and treading water where he stays; before, a stiff plank with paddling arms and a man standing. Which of the three
+  he makes is a rule (`Rules/Water/Strokes`, one code test). Each was set to our water line by measuring his head against it.
+- **Movements under a licence that forbids handing out the files are kept locked** (decision 0010): Mixamo's files lie in
+  `LicensedAssets/` as AES-256 copies, the GitHub build unlocks them with the secret `LICENSED_ASSETS_KEY`, and without the key the
+  game is built with our own movements of the same names. `Tools/dev/mixamo_fetch.py` fetches them, `Tools/dev/licensed.sh` locks and
+  unlocks.
 - **The game keeps a log of every run, beside itself** (the owner, 2026-12-30: "heavy logging ... so that when I get the log and
   share it, it has all the details"). A new file for each run in a `Logs` folder next to the `.exe` (the newest ten are kept; if the
   folder cannot be written, the game's own data folder). It holds: which build (the commit, stamped in at build time), the PC, the
@@ -314,6 +321,10 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 - Owner's direction recorded in `docs/decisions/0002-direction-from-owner.md`.
 
 ### Changed
+- **A changed movement no longer needs the world imported again**: the character's animator is made again in place and keeps its
+  identity (it was deleted and made anew, which left every scene pointing at nothing until the next import). `CharacterPreview.Clips`
+  now plays each clip as the game does, shows licensed clips beside ours, draws the water line and prints the height of his head; a
+  look at a clip went from 55 minutes to one.
 - **The police and their levels are switched off** (the owner, 2026-12-29: "star levels and all not required... police also not
   required right now"). They stay built and tested: `Rules/Features.Police` is the one switch, the world is built with the law
   asleep, and the play tests wake it for themselves.

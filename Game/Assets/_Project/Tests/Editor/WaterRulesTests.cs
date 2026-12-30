@@ -291,5 +291,15 @@ namespace Idukki.Tests
                 return step;
             }
         }
+
+        [Test]
+        public void StayingHeTreadsAlongHeSwimsAndUnderWaterHeSwimsUnder()
+        {
+            Assert.AreEqual(Strokes.Tread, Strokes.Now(0f, false), "still, head out");
+            Assert.AreEqual(Strokes.Tread, Strokes.Now(Strokes.SwimsAbove, false), "drifting no faster than a hand's breadth a moment is not swimming");
+            Assert.AreEqual(Strokes.Tread, Strokes.Now(0.1f, true), "hanging under the water he does not stroke");
+            Assert.AreEqual(Strokes.Swim, Strokes.Now(1.2f, false), "along the surface: the breast stroke");
+            Assert.AreEqual(Strokes.SwimUnder, Strokes.Now(1.2f, true), "head under: the whole body under");
+        }
     }
 }

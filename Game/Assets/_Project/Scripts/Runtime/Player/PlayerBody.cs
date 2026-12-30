@@ -143,7 +143,7 @@ namespace Idukki.Player
             string wanted = vehicle || !_walker ? null : _walker.Now switch
             {
                 Doing.Jumping => "JumpStart", Doing.Falling => "Fall", Doing.Landing => "Land", Doing.Rolling => "Roll", Doing.Climbing => "Climb", Doing.Pushing => "Push", Doing.Flipping => "FlipLoop", Doing.Sliding => "Slide",
-                Doing.Swimming => new Vector2(_walker.Velocity.x, _walker.Velocity.z).magnitude > 0.3f ? "Swim" : "Tread", _ => null,
+                Doing.Swimming => Rules.Water.Strokes.Now(new Vector2(_walker.Velocity.x, _walker.Velocity.z).magnitude, _walker.Under), _ => null,
             };
             if (wanted == null && !vehicle && Combat.Urumi.Instance && Combat.Urumi.Instance.Clip != null) wanted = Combat.Urumi.Instance.Clip;
             if (wanted == null && !vehicle && Combat.Fists.Instance) wanted = Combat.Fists.Instance.Clip;
@@ -155,7 +155,7 @@ namespace Idukki.Player
                 else if (!vehicle) _animator.CrossFadeInFixedTime("Locomotion", _act is "Roll" or "Land" ? 0.25f : 0.18f, 0);
                 _act = wanted;
             }
-            _animator.SetFloat(ActSpeed, wanted switch { "Climb" => 0.667f / Mathf.Max(0.2f, _walker.ClimbSeconds), "JumpStart" => 1.5f, "Land" => 1.4f, "Roll" => 1.45f, "FlipLoop" => 1.2f, "Punch" or "Jab" => 1.55f, "Swim" => Mathf.Clamp(_walker.Velocity.magnitude / 1.1f, 0.7f, 1.5f), _ => 1f });
+            _animator.SetFloat(ActSpeed, wanted switch { "Climb" => 0.667f / Mathf.Max(0.2f, _walker.ClimbSeconds), "JumpStart" => 1.5f, "Land" => 1.4f, "Roll" => 1.45f, "FlipLoop" => 1.2f, "Punch" or "Jab" => 1.55f, "Swim" or "SwimUnder" => Mathf.Clamp(_walker.Velocity.magnitude / 1.1f, 0.7f, 1.5f), _ => 1f });
         }
 
         // A person turns to walk where they are going; they do not slide sideways facing the camera. Standing still they keep the way they last faced.

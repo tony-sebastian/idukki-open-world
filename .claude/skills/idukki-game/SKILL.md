@@ -372,7 +372,16 @@ Look at junctions after any change to roads: `Idukki > Build > Capture Junctions
   the owner reports a fault, ask for that file before guessing, and compare it with `Builds/Linux/Logs` from `Tools/dev/shots.sh`.
 - **Nothing that must outlive a reply runs in the background of this workspace**: it restarted when a reply ended (2026-12-30
   13:30) and a detached test chain died with it. Keep the turn open while Unity runs, or start the chain again on the next turn.
-- **Mixamo files are never committed** (public repository; Adobe forbids handing out the raw files). State and plan: backlog N21.
+- **A look at a new or changed movement takes ten minutes at most** (owner, 2026-12-30, after one took 55): first
+  `CharacterPreview.Clips` (40 s, him alone, as the game plays the clip, head height printed), `CharacterPreview.Remake` for a changed
+  clip (20 s, no import of the world), and the game's film once at the end, short, drawing only him. `docs/CHARACTERS.md`, "Looking
+  at a clip". Never judge a clip by filming the whole running game twice.
+- **Mixamo files are never committed plainly** (public repository; Adobe allows them in a game and forbids handing out the files; the
+  owner's "I'll take the risk" does not change whose rule it is). They are fetched with `Tools/dev/mixamo_fetch.py`, live in
+  `Art/Characters/Licensed/` (ignored by git), are committed only locked (`Tools/dev/licensed.sh lock` -> `LicensedAssets/`), and the
+  GitHub build unlocks them with the secret `LICENSED_ASSETS_KEY`. Every licensed movement keeps our own of the same name behind it.
+  Decision 0010; `docs/CHARACTERS.md`, "Licensed movements". The key of this workspace is `~/.idukki/licensed.key`; if it is lost,
+  make a new one, lock everything again and give the owner the new key for the secret.
 - Code: `docs/standards/CODING.md`. Devices are named only in `Controls/GameControls`; gameplay reads its actions
   (through `*Input` classes); physics in `FixedUpdate`; no magic numbers.
 - Never read an input action inside `FixedUpdate`. Sample it in `Update` and hold the value (as `VehicleInput` does):

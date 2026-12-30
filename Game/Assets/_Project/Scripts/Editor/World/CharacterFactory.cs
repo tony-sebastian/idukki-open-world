@@ -16,6 +16,7 @@ namespace Idukki.Editor.World
     public static class CharacterFactory
     {
         const string Dir = "Assets/_Project/Art/Characters/Human_A/";
+        const string Licensed = "Assets/_Project/Art/Characters/Licensed/Animations/";
 
         /// <summary>Clip speeds in metres per second, as captured: the game matches its walking and running to these so feet do not slide.</summary>
         public struct Gait { public float Walk, Run; }
@@ -27,7 +28,9 @@ namespace Idukki.Editor.World
         public static readonly Color ShirtAsHeComes = new Color(0.72f, 0.82f, 0.93f);
 
         /// <summary>The clips that are things people do, besides getting about.</summary>
-        public static readonly string[] Actions = { "JumpStart", "Fall", "Land", "Roll", "Climb", "Swim", "Tread", "Push", "FlipStart", "FlipLoop", "FlipLand", "Slide", "SlashA", "SlashB", "SlashC", "Guard", "Death", "Struck", "Punch", "Jab", "Reel", "Drink", "Sit", "SitTalk", "FoldArms", "Chat", "Phone", "Pick", "Hand", "Chop", "Rise", "Sweep" };
+        public static readonly string[] Actions = { "JumpStart", "Fall", "Land", "Roll", "Climb", "Swim", "SwimUnder", "Tread", "Push", "FlipStart", "FlipLoop", "FlipLand", "Slide", "SlashA", "SlashB", "SlashC", "Guard", "Death", "Struck", "Punch", "Jab", "Reel", "Drink", "Sit", "SitTalk", "FoldArms", "Chat", "Phone", "Pick", "Hand", "Chop", "Rise", "Sweep" };
+
+        static string StandIn(string movement) => movement == "SwimUnder" ? "Swim" : movement;
 
         public static GameObject CreateHuman(string gen, out Gait gait)
         {
@@ -38,7 +41,13 @@ namespace Idukki.Editor.World
 
             AnimationClip Clip(string name)
             {
-                AnimationClip clip = AssetDatabase.LoadAllAssetsAtPath(Dir + "Animations/ANIM_Human_" + name + ".fbx").OfType<AnimationClip>().FirstOrDefault(c => !c.name.StartsWith("__preview__"));
+                // A movement under a licence that lets it be in the game but not handed out (Mixamo) lies in a folder that is never committed
+                // (Art/Characters/Licensed, see docs/CHARACTERS.md) and is taken in place of our own of the same name where it is there.
+                // Where we have no clip of our own for a movement, another of ours stands in (under water he swims as at the surface).
+                string licensed = Licensed + "ANIM_Human_" + name + ".fbx", own = Dir + "Animations/ANIM_Human_" + name + ".fbx", file = File.Exists(licensed) ? licensed : File.Exists(own) ? own : Dir + "Animations/ANIM_Human_" + StandIn(name) + ".fbx";
+                if (file == licensed) AssetDatabase.ImportAsset(licensed, ImportAssetOptions.ForceUpdate);          // always by the import rules as they are now (its lift, AssetImportRules)
+                AnimationClip clip = AssetDatabase.LoadAllAssetsAtPath(file).OfType<AnimationClip>().FirstOrDefault(c => !c.name.StartsWith("__preview__"));
+                if (file == licensed) Debug.Log("IDUKKI_HUMAN the movement " + name + " is the licensed one (" + (clip ? clip.length.ToString("0.00") + " s" : "NOT READ") + ")");
                 if (!clip) throw new FileNotFoundException("Missing animation clip: " + name); if (!clip.isHumanMotion) throw new System.InvalidOperationException(name + " did not import as a Humanoid clip.");
                 return clip;
             }
@@ -46,8 +55,16 @@ namespace Idukki.Editor.World
             gait = new Gait { Walk = walk.averageSpeed.magnitude > 0.3f ? walk.averageSpeed.magnitude : 1.35f, Run = run.averageSpeed.magnitude > 1.5f ? run.averageSpeed.magnitude : 3.4f };
 
             // Animator: one blend from standing through walking to running by speed, and a seated driving state.
-            string controllerPath = gen + "/Characters/AC_Human.controller"; AssetDatabase.DeleteAsset(controllerPath);
-            AnimatorController controller = AnimatorController.CreateAnimatorControllerAtPath(controllerPath);
+            // Made again in place: the file keeps its identity, so every person and scene that points at it still does, and a changed clip
+            // needs only this method run again (CharacterPreview.Remake), not an import of the world. Deleting it and making a new one gave
+            // it a new identity each time and left the scenes pointing at nothing.
+            string controllerPath = gen + "/Characters/AC_Human.controller"; AnimatorController controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(controllerPath);
+            if (controller)
+            {
+                foreach (Object part in AssetDatabase.LoadAllAssetsAtPath(controllerPath)) if (part && part != controller) Object.DestroyImmediate(part, true);
+                controller.layers = new AnimatorControllerLayer[0]; controller.parameters = new AnimatorControllerParameter[0]; controller.AddLayer("Base Layer");
+            }
+            else controller = AnimatorController.CreateAnimatorControllerAtPath(controllerPath);
             controller.AddParameter("Speed", AnimatorControllerParameterType.Float); controller.AddParameter("Driving", AnimatorControllerParameterType.Bool);
             AnimatorState moving = controller.CreateBlendTreeInController("Locomotion", out BlendTree tree, 0);
             tree.blendParameter = "Speed"; tree.useAutomaticThresholds = false; tree.AddChild(idle, 0f); tree.AddChild(walk, gait.Walk); tree.AddChild(jog, Mathf.Clamp(jog.averageSpeed.magnitude, gait.Walk + 0.4f, gait.Run - 0.3f)); tree.AddChild(run, gait.Run);

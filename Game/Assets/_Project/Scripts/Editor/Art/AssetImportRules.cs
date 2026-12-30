@@ -97,6 +97,13 @@ namespace Idukki.Editor.Art
             bool once = name is "JumpStart" or "Land" or "Roll" or "Climb" or "FlipStart" or "FlipLand" or "SlashA" or "SlashB" or "SlashC" or "Death" or "Struck" or "Punch" or "Jab" or "Reel" or "Drink" or "Hand" or "Pick" or "Rise"; clip.loopTime = !once; clip.loopPose = !once;
             clip.lockRootRotation = true; clip.keepOriginalOrientation = false; clip.lockRootHeightY = name != "Climb"; clip.keepOriginalPositionY = true; clip.heightFromFeet = false;
             bool steps = name == "Sweep"; clip.lockRootPositionXZ = steps; clip.keepOriginalPositionXZ = steps;          // who sweeps steps about on his place
+            // A licensed movement (docs/CHARACTERS.md) was made for another game's water line: lifted until his head lies where ours does
+            // (measured with CharacterPreview.Clips, which prints the head's height beside the water's). Mixamo's swim is a swim under water,
+            // a quarter of a metre deeper than a man swims at the surface; its treading man crouches a little.
+            // (Unity's "level" counts downward: a negative number lifts him.)
+            if (assetPath.Contains("/Licensed/")) clip.heightOffset = name == "SwimUnder" ? -0.22f : name == "Tread" ? -0.08f : name == "Swim" ? 0.33f : 0f;
+            // Mixamo's "Swimming To Edge" is one breast stroke and then a man arriving at a pool's edge: the stroke alone is kept, 1.4 s of it.
+            if (assetPath.Contains("/Licensed/") && name == "Swim") { clip.firstFrame = 0f; clip.lastFrame = 42f; }
             mi.clipAnimations = new[] { clip };
         }
 
