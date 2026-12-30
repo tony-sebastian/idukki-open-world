@@ -29,6 +29,7 @@ things stand and what to do next.
 | `Tools/assets/`, `Tools/blender/` | texture fetch, foliage and sky tools; Blender scripts for trees and the jeep |
 | `.claude/skills/idukki-game/references/` | notes from research: `graphics-techniques.md` (the look), `performance-techniques.md` (speed and size), `owner-videos.md` (every video the owner sent, what it teaches, what is built), `studio-voice-music.md` (how a studio works, faces that speak, music) |
 | `docs/standards/` | CODING, ART, AUDIO, GIT - binding for people and agents |
+| `docs/ANIMATION.md` | **before any movement of a person**: how a hard one is made, the list it must pass before the owner sees it, the tools, and the book of every hard movement made so far; add to it with each new one (`CLAUDE.md` rule 12) |
 | `docs/PROBLEMS.md` | every fault met: what was seen, root cause, fix, guard. Read "Know before you start" first; search it when something breaks; add to it with every fix |
 
 ## Rules that are never broken
@@ -455,6 +456,8 @@ Look at junctions after any change to roads: `Idukki > Build > Capture Junctions
   the HUD), `People/Lines` (what each kind of person says: Malayalam in Latin letters plus English, to be corrected by the
   owner, never machine-translated silently). `PeopleFactory` places them and dyes their clothes. Place people with their
   feet found by a raycast, never at a height worked out from something nearby.
+- **Movements: `docs/ANIMATION.md` first** (the owner, 2026-12-31). See it really done and read that film picture by picture before building; say back what was
+  understood; look close at every place a hand meets something; pass its list; write its entry.
 - People: read "What makes a captured walk look robotic" in `docs/CHARACTERS.md` before touching a clip or the character's import. Look at
   `CharacterPreview.Strips` and `Film` before saying a movement is right.
 - Changing an import rule (`AssetImportRules`): raise its `GetVersion`, or Unity and the build server keep the old result.

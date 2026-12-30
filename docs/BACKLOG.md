@@ -185,6 +185,14 @@ In his order of importance: every movement of the character and his dress come f
 - [ ] **N31 Folding the mundu and letting it down, as he does it (owner, 2026-12-30, 22:46 to 23:51; `docs/briefs/mundu-folding.md`).** Folding: one kick only, with the left
   heel; the right hand takes the right side as the edge comes up behind him. Letting down: no kick; the tuck is pulled out, both sides opened, and the cloth
   falls by its own weight. Part of the characters, before N30. If his rating of the folding stays under 95, that one clip goes to an animator.
+- [ ] **N32 Kailis for the village, and men who fold them (owner, 2026-12-31 00:55, in Malayalam; part of the characters).** "That is what this animation is for."
+  - **Cloth:** the men of the village wear kailis (lungis) without a kara, checked, striped and plain, not the mundu; the white mundu with its kara is the player's
+    alone for now. Same cloth, same movement, other pictures: `Tools/blender/kaili.py`, eight so far.
+  - **How they wear them:** some let down, some folded up.
+  - **What they do:** now and then, at random, one stops on his way, folds it and walks on. Never folding and letting down over and over. Some who are folded up let it
+    down when the player comes past, out of respect. Rule: `Rules/Dress/MunduHabit`.
+  - **Later:** a cloth shop where kailis and mundus are bought and the player's own is changed.
+  - Done when: seen in the village on at least six men in different cloths, one folding on the road, one letting down as the player passes; cost of the moving cloth measured.
 - [ ] **N30 A smaller map of our own (owner, 2026-12-30 21:56, in Malayalam; after the characters, before the refactor).** "The map is already too much right now." Missions will widen it again, little by little.
   - **Size and shape:** everything within about 10 km of the middle, 25 to 30 km round about at most (less is fine). Not a circle: seen on the map it has a shape of its own, unlike any other. It need not follow the real map of Idukki or of Kerala.
   - **Roads:** good roads and a highway stay. Most by-lanes (idavazhi) go; there are far too many now. A few may come back with the missions.

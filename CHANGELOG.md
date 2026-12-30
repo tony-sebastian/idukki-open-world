@@ -5,6 +5,11 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 
 ## [Unreleased]
 
+### Added
+- **`docs/ANIMATION.md`** (the owner, 2026-12-31): how a hard movement is made, the list it passes before he sees it, the tools, and an entry for every hard
+  movement made so far. Rule 12 of `CLAUDE.md` and `AGENTS.md`; `Tools/dev/study_video.sh` takes `FPS=5`.
+- Eight kailis for the men of the village (`Tools/blender/kaili.py`); the rules of when they fold them (`Rules/Dress/MunduHabit`), not in the village yet.
+
 ### Fixed
 - The man's clothes over a whole body (being fitted, not in the game yet): his boxer is a garment of its own, on the hip; nothing of his body is
   hidden any more under shirt or mundu, it is pressed in by the shape that belongs to each of the five ways he can be dressed.

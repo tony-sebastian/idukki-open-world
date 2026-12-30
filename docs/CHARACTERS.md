@@ -221,6 +221,8 @@ the thumb in toward the index. Running and jogging are left alone: there the lea
 
 ### Moves
 
+**A new or hard movement: `docs/ANIMATION.md` first** (how it is done, the list it must pass, and the book of those already made).
+
 `PlayerWalker.Now` (the `Doing` list) says what he is doing; `PlayerBody.Act` plays the state of that name; `CharacterFactory.Actions` lists clip, speed and
 looping. Beyond a person, a little: a second jump in the air is a flip (`Spin` turns the whole body round its middle), a running jump leaves at 5.6 m/s, Ctrl rolls or, at a run, slides (0.92 m high),
 and a jump beside a wall at a run becomes up to 0.95 s of running along it, with a kick off on jump. A new move is a clip `ANIM_Human_[Name].fbx`, a line in `Actions` and a `Doing`. Climbs are 0.45 to 2.15 m; anything thinner than 0.6 m is gone over. In

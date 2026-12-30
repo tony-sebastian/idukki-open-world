@@ -31,3 +31,6 @@ This file is for any AI coding agent (Claude Code, Codex, Cursor, Copilot and ot
 11. **Clothes (owner's rule, 2026-12-30).** Before any garment is made or changed: read "Characters: no compromise" in the project skill
     and open MeshTailor under `external/`. Before it is shown or goes into the game: **the see-through test**, in every way it is
     worn, by numbers and by pictures. When the owner asks for "the see-through test", that is what is run.
+12. **Animations (owner's rule, 2026-12-31).** Before any movement of a person is made or changed: read [docs/ANIMATION.md](docs/ANIMATION.md). First see it
+    really done and read that film picture by picture (which hand has which part, at every moment), say back to the owner what was understood, and only
+    then build. Pass its list before he sees anything. Every hard movement gets its entry in that file in the same change.

@@ -70,8 +70,11 @@ Studied picture by picture; his recording is not kept in the project. Where anyt
    right. The cloth hangs behind him like a sail.
 4. The right hand comes round first and lays its end **past the navel**, on his left side, and holds it.
 5. The left hand sweeps its end over that, right across to his right side.
-6. The hands change. The **whole hanging edge** of that end is rolled up at his right, brought to the centre and pushed in; the left hand pulls
-   the first piece tight. The folds spread from the knot because the whole edge is in it.
+6. The hands change: the left passes over, the right under it, palms to the body, nothing touching. The left piece stays pulled tight. The right hand
+   **rolls its end and pushes sideways to the centre**, so that more and more cloth comes into the hand, the hanging corner with it.
+   Then that bunch goes in, and not into the waist: a little below it, **inside the right piece that is held tight there** (the owner, 01:12). The
+   fingers come from above, pointing down. The folds come up over the level kara of the right piece, cover it at that spot and go down behind it;
+   if that kara runs on unbroken above the bunch, it looks stuck on from outside (01:19). The kara that hangs upright is right as it is.
 7. Letting down, the simple way (the owner, 00:39): both hands to the sides just below the hips, where the fingers find the two folded edges; they run
    along them to the centre, pull both loose there, and let go. It falls by its own weight.
 8. **The fingers do the work.** Thumb and fingers pinch the edge and run along it; at the tuck they roll the end, and index and middle finger push it

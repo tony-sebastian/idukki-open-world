@@ -21,6 +21,7 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 ## Know before you start
 
 **Any movement (clip) for a person**
+- **Read `docs/ANIMATION.md` first.** See it really done, read that film picture by picture, say back what was understood, then build (P-0034).
 - Look at the clip alone first: the quick preview, 40 s (P-0007). Never judge a clip first inside the running game.
 - If the game turns or lifts his body by a rule (dive, swim, flip), the clip must not do the same: take only frames that do not
   turn, and tell the rule how the pose lies (P-0001).
@@ -137,6 +138,15 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
   `look_front.png` and `look_back.png` beside each. **No test yet** counts skin seen through cloth. **Open:** a small patch at the
   back of the short sleeves' ends with the arm hanging.
 - **Where:** `Tools/blender/make_people.py` (`top`), `Tools/blender/make_man.py` (`person`).
+
+### P-0034 A movement that took a whole evening and dozens of corrections from the owner (2026-12-31)
+- **Seen:** the folding of the mundu was shown, corrected and shown again from 22:46 to 01:24. The owner: "I had to prompt so much to get my idea across; find the
+  root cause and fix it."
+- **Cause:** it was built from his words and a guess before a real one had been read picture by picture. What was understood was not said back to him first; it was
+  judged from a distance and not at the hands; cloth was held where no hand was; one fault was repaired at a time.
+- **Fix:** `docs/ANIMATION.md`: the order of work, the list to pass, the tools, and an entry for every hard movement.
+- **Guard:** rule 12 of `CLAUDE.md` and `AGENTS.md`, the project skill, and the first line of "Any movement" above. Nothing is shown to him before the list in
+  that file is passed.
 
 ### P-0033 The folded mundu: crumpled, too short, riding up, its border seen behind (2026-12-30, fixed 2026-12-31)
 - **Seen:** shaped by formula, the folded mundu was an even tube with a curved kara; in Blender's own cloth it rode up his hips, sank into
