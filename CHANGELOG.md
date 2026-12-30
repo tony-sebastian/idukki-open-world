@@ -17,6 +17,10 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
   things each decides, and may only shrink).
   The rule is written into `CLAUDE.md`, `AGENTS.md`, `docs/standards/CODING.md`, `CONTRIBUTING.md`, `docs/ARCHITECTURE.md` and the
   project skill.
+- Rules moved, the same morning: the weather (`Rules/World`: `WeatherCourse`, `Lightning`, `RainFall`, `Overcast`), with eight code
+  tests: which weather follows which and for how long, the air between two weathers, how wet the ground is and what a wheel holds on
+  it, the wind, when lightning strikes and thunder follows, how loud rain is in the open and under a roof, what cloud takes from the
+  light. `Weather` shows and sounds it (89 decisions down to 71). Nothing changes in the game.
 - Rules moved, the morning after: his home (`Rules/Home`: what a bed, a door for sale and a shop's counter offer, what the key does
   there, what is said, the notice that goes away by itself, the dark of sleep, his vehicle in the yard), with six code tests;
   `HomeLife` only finds the houses and does it (51 decisions down to 35). Nothing changes in the game.

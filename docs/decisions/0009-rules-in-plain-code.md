@@ -92,7 +92,10 @@ code tests that need no engine (266 where there were 172). The next morning's fi
 `Rules/Vehicles/LowRangeLever` (a driver held by a ledge takes low range) with five code tests, and one line of glue in
 `VehicleController`, whose count of decisions did not move. Then his home (`Rules/Home`: what a bed, a door for sale and a counter
 offer, what the key does there, what is said, the notice that goes away, the dark of sleep, his vehicle in the yard; six code tests):
-`HomeLife` went from 51 decisions to 35. That makes 40 components, 3,063 decisions, eight rule folders and 277 code tests.
+`HomeLife` went from 51 decisions to 35. Then the weather (`Rules/World`: `WeatherCourse`, which weather follows which, how long each lasts, the air between two weathers,
+the wet ground and what a wheel holds on it, the wind; `Lightning`; `RainFall`; `Overcast`; eight code tests): `Weather` went from
+89 decisions to 71 and shows and sounds what the rules say, with chance handed in as numbers so the same numbers give the same
+weather. That makes 40 components, 3,045 decisions, eight rule folders and 285 code tests.
 
 ## What this does and does not buy (said to the owner, and accepted)
 
