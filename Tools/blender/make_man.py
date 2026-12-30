@@ -646,6 +646,18 @@ def person(who):
     # other clothes are still make_people.py's stand-ins until they are made as cloth too.
     as_worn = p["wear"] == ["saree"]; set_mundu = as_worn and p["cloth"][0] == tailor.CREAM          # (the cream one is the set-mundu: two cloths)
     b = tailor.Body(body, rig); made, hidden = tailor.dress(b, dict(p, wear=["blouse"]) if as_worn else p)
+    if p["wear"] == ["churidar"]:
+        # What makes a churidar one (docs/briefs/womens-dress.md): the kameez's side seams are open from the hip down, and the legs
+        # are cut longer than the leg, so the spare length gathers in rings above the ankle. Done here on the stand-in tailoring.
+        legs, skirt = made[0], made[2]; hip = rig.data.bones[P + "LeftUpLeg"].head_local; bm = bmesh.new(); bm.from_mesh(skirt.data)
+        slit = [f for f in bm.faces if f.calc_center_median().z < hip.z - 0.03 and abs(math.atan2(abs(f.calc_center_median().x), abs(f.calc_center_median().y - hip.y)) - math.pi / 2) < math.radians(4.5)]
+        bmesh.ops.delete(bm, geom=slit, context="FACES"); bm.to_mesh(skirt.data); bm.free()
+        ankle = rig.data.bones[P + "LeftFoot"].head_local; bm = bmesh.new(); bm.from_mesh(legs.data); low = [e for e in bm.edges if all(v.co.z < ankle.z + 0.17 for v in e.verts)]
+        bmesh.ops.subdivide_edges(bm, edges=low, cuts=2, use_grid_fill=True)
+        for v in bm.verts:
+            up = v.co.z - (ankle.z + 0.015)
+            if 0 < up < 0.13: side = 1 if v.co.x > 0 else -1; out = Vector((v.co.x - side * ankle.x, v.co.y - ankle.y, 0)); v.co += out.normalized() * (0.0035 + 0.0045 * math.sin(up / 0.026 * 2 * math.pi)) * min(1.0, (0.13 - up) / 0.03)
+        bm.to_mesh(legs.data); bm.free(); print("MAN churidar: side seams opened over %d faces, rings gathered above the ankle" % len(slit))
     if as_worn:
         import womens_wear; ground, border, pattern = p["cloth"]; woman = garments.Man(body, rig)
         cloth = tailor.cloth("T_cloth", ground, border, pattern, seed=len(p["hair"]) * 7 + int(p["age"] * 100)); worn, tie = womens_wear.saree(woman, cloth, two=set_mundu, pleats=3 if set_mundu else 6); under = womens_wear.pavada(woman, tie)

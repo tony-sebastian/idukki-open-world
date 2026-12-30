@@ -128,6 +128,16 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
   back of the short sleeves' ends with the arm hanging.
 - **Where:** `Tools/blender/make_people.py` (`top`), `Tools/blender/make_man.py` (`person`).
 
+### P-0027 A comment put in the middle of a line switched off half a garment (2026-12-30)
+- **Seen:** the two women in churidars stood in a top and a swimsuit: no skirt to the kameez, the skin under it not taken away.
+- **Cause:** the tailoring scripts chain statements on one line with `;`. A `# comment` was added after the second statement of
+  such a line; everything after it on that line (the skirt, the rule that hides skin) became part of the comment. Nothing failed.
+- **Fix:** the comment moved to the line's end. The line was caught only because the picture was looked at before the push.
+- **Guard:** in `Tools/blender/*.py` a comment goes at the END of a line or on a line of its own, never between statements; before
+  committing, `grep -nE '#[^"'"'"']*; *(made|hidden)\.append' Tools/blender/*.py` must find nothing. And the standing rule: every
+  remade person is looked at in `CharacterPreview.Women` or `.Men` before a push.
+- **Where:** `Tools/blender/make_people.py`, the `churidar` line.
+
 ### P-0026 The pallu went up over her head; the pavada showed through the saree (2026-12-30)
 - **Seen:** the end of the saree stood up beside her head; dark patches of the underskirt on the saree at her hips and at the hem.
 - **Cause:** (1) her shoulder's top was looked for by a ray from above her head, and the first thing it met was her hair. (2) The

@@ -306,7 +306,9 @@ all the way. Under it: the blouse (still `make_people.py`'s sewn top) and a pava
 before it (`Laid`) and of her skin; her skin under the pavada is taken away. Worn by `Woman_Saree` and `Woman_Stout`. The **set-mundu** (`Woman_SetMundu`) is laid by the same code as its two cloths (`two=True`): a
 mundu wrapped and pleated at the front, and the neriyathu tucked in at the right of her front and laid over the left shoulder; no
 pass round the back joins them. **Not yet:** they are laid, not let fall by the cloth solver, so they have few small folds; the pleats
-do not open as she walks; the churidar and the nightie are still the stand-ins.
+do not open as she walks; the churidar and the nightie are still the stand-ins. The churidar has what makes it one all the same:
+the kameez's side seams are open from the hip down, the legs reach the hip and gather in rings above the ankle (`make_man.py`,
+`person`); its skirt bulges a little over the top of the legs at the hip.
 
 In the stage `person` her arms are lowered to where MakeHuman's hang and that pose is made her rest (the tailoring cuts sleeves
 for such arms), cloth is let out over skin and over the garment under it, and skin under cloth is taken away. `PeopleFactory`
