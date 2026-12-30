@@ -90,6 +90,7 @@ if TONE.get("fair"):
     top = gaussian_filter(top.astype(np.float32), 2.0)[..., None]; chest = np.zeros((size, size), bool); chest[int(0.30 * size):int(0.46 * size), int(0.38 * size):int(0.62 * size)] = True
     plain = out[is_skin(body, 0.45) & chest & ~(top[..., 0] > 0.05)].mean(0)          # the colour of her chest, where this patch lies on her (the mean of all her skin was paler: it showed as a pale swimsuit)
     out = out * (1 - np.clip(top * 2.5, 0, 1)) + plain * np.clip(top * 2.5, 0, 1)
+    Image.fromarray((np.clip(gaussian_filter(top[..., 0], 2.0) * 4.0, 0, 1) * 255).astype(np.uint8)).save(os.path.join(OUT, "body_suit.png"))          # where the swimsuit's top was painted in its own patch: womens_wear.unstring paints only there (round its strings the patch is her skin already)
     out, SUIT = unsuited(body, out, inside)
 save(srgb(out), "body.png")
 

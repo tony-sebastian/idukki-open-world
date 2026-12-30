@@ -649,7 +649,8 @@ def person(who):
     # right, one by one"; "inner should be there, always; it should not be something hollow"): inners, pavada, blouse, saree.
     # IDUKKI_UPTO=inners|pavada|blouse stops after that piece, to look at it alone.
     upto = os.environ.get("IDUKKI_UPTO", "")
-    if as_worn: import womens_wear; womens_wear.unstring(body, rig)
+    if as_worn: import womens_wear
+    if as_worn and os.environ.get("IDUKKI_UNSTRING"): womens_wear.unstring(body, rig)          # parked (owner, 2026-12-30 20:31: "this is not reaching anywhere, skip it"): she keeps the library's body and always wears her inners on it; PROBLEMS P-0032
     b = tailor.Body(body, rig)
     if as_worn:
         made, hidden = (womens_wear.inners(tailor, b) if upto != "body" else []), []; ground = p["cloth"][0]
@@ -718,6 +719,12 @@ def person(who):
         for bone, turn in (("LeftUpLeg", -0.42), ("RightUpLeg", 0.38), ("RightLeg", 0.45)): pb = rig.pose.bones[P + bone]; pb.rotation_mode = "XYZ"; pb.rotation_euler.x = turn
     for side, turn in (("front", 0.5), ("back", 3.5)) + ((("side", 1.75),) if close else ()):
         cam.location = (math.sin(turn) * 6, -math.cos(turn) * 6, height); cam.rotation_euler = (math.radians(90), 0, turn); scene.render.filepath = os.path.join(folder, f"look_{side}.png"); bpy.ops.render.render(write_still=True)
+    if close and os.environ.get("IDUKKI_CLAY"):          # the same close look in plain clay, lit from the side: the shape alone, with no picture to hide a ridge or to look like one
+        clay = bpy.data.materials.new("clay"); clay.use_nodes = True; clay.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.30, 0.29, 0.28, 1); clay.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.55
+        bpy.context.view_layer.material_override = clay; sun.rotation_euler = (math.radians(62), 0, math.radians(75))
+        for side, turn in (("clay_front", 0.0), ("clay_side", 1.2)):
+            cam.location = (math.sin(turn) * 6, -math.cos(turn) * 6, height); cam.rotation_euler = (math.radians(90), 0, turn); scene.render.filepath = os.path.join(folder, f"look_{side}.png"); bpy.ops.render.render(write_still=True)
+        bpy.context.view_layer.material_override = None
 
 
 if STAGE == "body":
