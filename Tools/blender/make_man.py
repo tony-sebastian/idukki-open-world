@@ -508,7 +508,16 @@ def export():
     parts += worn
     bones = {b.name for b in rig.data.bones}
     for o in parts:
-        index = {g.index: g.name for g in o.vertex_groups}; loose = sum(1 for v in o.data.vertices if sum(g.weight for g in v.groups if index.get(g.group) in bones) < 0.01)
+        index = {g.index: g.name for g in o.vertex_groups}; held = lambda v: sum(g.weight for g in v.groups if index.get(g.group) in bones) >= 0.01
+        # A point the library left on no bone (two in the woman's hair) would stay behind when she moves: it follows whatever the
+        # nearest point that is held follows.
+        stray = [v for v in o.data.vertices if not held(v)]; firm = [v for v in o.data.vertices if held(v)]
+        for v in stray:
+            near = min(firm, key=lambda f: (f.co - v.co).length_squared)
+            for g in near.groups:
+                if index.get(g.group) in bones: o.vertex_groups[g.group].add([v.index], g.weight, "REPLACE")
+        if stray: print("MAN %s: %d points on no bone now follow their neighbours" % (o.name, len(stray)))
+        loose = sum(1 for v in o.data.vertices if not held(v))
         assert loose == 0, f"{o.name}: {loose} points follow no bone"
     print("MAN wears", {o.name: sum(len(p.vertices) - 2 for p in o.data.polygons) for o in parts})
     skeleton_file(rig)

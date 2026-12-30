@@ -37,6 +37,18 @@ def region(tris, size, soft=0.0):
 
 def is_skin(a, floor): return (a[..., 0] > a[..., 1]) & (a[..., 1] > a[..., 2]) & (a[..., 0] - a[..., 2] > 0.08) & (a.max(-1) > floor)
 
+def unstrapped(before, after, where):
+    """The thin straps of the library woman's swimsuit, painted on her skin, painted over with the skin beside them: her neck and
+    shoulders show above what she wears in the game. Magenta gives back more blue than green; skin never does. The broad cloth of
+    the swimsuit is left: it lies under her clothes, where the skin is taken away."""
+    strap = (before[..., 0] - before[..., 1] > 0.10) & (before[..., 2] - before[..., 1] > 0.03) & where
+    broad = gaussian_filter(strap.astype(np.float32), 14) > 0.42; thin = strap & ~broad
+    grown = gaussian_filter(thin.astype(np.float32), 2.5) > 0.08; clear = (~grown & ~strap & where).astype(np.float32)
+    beside = gaussian_filter(after * clear[..., None], (9, 9, 0)) / np.maximum(gaussian_filter(clear, 9), 1e-3)[..., None]
+    soft = np.clip(gaussian_filter(grown.astype(np.float32), 1.5) * 1.6, 0, 1)[..., None]
+    print("SKIN straps painted over: %.2f%% of the picture" % (100 * float(grown.mean())))
+    return after * (1 - soft) + beside * soft
+
 body, head = load("body"), load("head"); size = body.shape[0]
 # One set of gains for head and body, measured on the body, so the neck seam stays as invisible as it was.
 gain = lin(np.array(TONE["skin"], np.float32) / 255) / lin(body[is_skin(body, 0.45)].mean(0))
@@ -57,10 +69,14 @@ wide = gaussian_filter(np.where(plain, value, 0), 70) / np.maximum(gaussian_filt
 shade = np.clip(fold / np.maximum(wide, 1e-3), 0.55, 1.7)[..., None] ** 0.9
 edge = gaussian_filter(cloth.astype(np.float32), 1.2)[..., None]
 out = out * (1 - edge) + lin(np.array(TONE["boxer"], np.float32) / 255) * shade * edge
+if TONE.get("fair"): out = unstrapped(body, out, inside)
 save(srgb(out), "body.png")
 
 # ---------------------------------------------------------------- head
 eye = region(REGIONS["head"]["eye"], size) > 0.5; inner = region(REGIONS["head"]["inner"], size) > 0.5
+# The regions count every shell that is not the outer skin as "inside the mouth": on the woman that takes in her bun and a patch
+# of each shoulder. What really is the inside of a mouth is red; the rest is flesh like any other.
+if TONE.get("fair"): inner = inner & (head[..., 0] > 1.6 * head[..., 1])
 flesh = ~(eye | inner)
 out = lin(head) * gain
 # Hair, brows and stubble: whatever is much darker than his skin was. Black, with the strands kept.
@@ -82,6 +98,7 @@ if TONE.get("fair"):
 iris = eye & (value < 0.80) & (head[..., 0] < 1.22 * head[..., 1])
 soft = gaussian_filter(iris.astype(np.float32), 1.0)[..., None]
 out = out * (1 - soft) + grey / max(float(grey[iris].mean()) if iris.any() else 1.0, 1e-3) * lin(np.array(TONE["iris"], np.float32) / 255) * soft
+if TONE.get("fair"): out = unstrapped(head, out, flesh)
 save(srgb(out), "head.png")
 
 # The relief maps go with them unchanged, as PNG like every other picture of the game.
