@@ -17,6 +17,9 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
   things each decides, and may only shrink).
   The rule is written into `CLAUDE.md`, `AGENTS.md`, `docs/standards/CODING.md`, `CONTRIBUTING.md`, `docs/ARCHITECTURE.md` and the
   project skill.
+- Rules moved, the same morning: the lamps of the evening that give real light (`Rules/World/EveningLamps`: how many burn on each
+  graphics level, which count as nearest, how bright each is), four code tests; `NightLights` keeps the lights themselves (47
+  decisions down to 44).
 - Rules moved, the same morning: a vehicle's lamps (`Rules/Vehicles/Lamps`), with five code tests: on at dusk with somebody in it,
   off in the morning, the driver's switch holding until dusk or dawn comes round, tail and brake lamps, how many beams are lit at
   once. `Headlamps` lights the glass and makes the beam (39 decisions down to 26). Nothing changes in the game.

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Idukki.Rendering;
+using Idukki.Rules.World;
 using Idukki.Vehicles;
 using UnityEngine;
 
@@ -16,7 +17,7 @@ namespace Idukki.World
         [Serializable] public struct Glowing { public Material Material; public Color Full, Day; }
         sealed class Lamp { public Light Light; public Component At; public float Up; }
 
-        const float Reach = 170f, Every = 0.4f; const int ToShaders = 10; static readonly int[] Most = { 2, 3, 8, 14, 20 };
+        const int ToShaders = 10;          // how many, which and how bright: Rules/World/EveningLamps
         static readonly int Emission = Shader.PropertyToID("_EmissionColor"), AtId = Shader.PropertyToID("_LampAt"), WayId = Shader.PropertyToID("_LampWay"), GlowId = Shader.PropertyToID("_LampGlow"), CountId = Shader.PropertyToID("_LampCount");
 
         [SerializeField] Glowing[] _glowing = new Glowing[0];
@@ -33,19 +34,19 @@ namespace Idukki.World
         void LateUpdate()
         {
             float dark = Daylight.Dark, dt = Time.deltaTime; Camera eye = Camera.main; if (!eye) return; if (Mathf.Abs(dark - _shown) > 0.01f) { _shown = dark; foreach (Glowing g in _glowing) if (g.Material) g.Material.SetColor(Emission, Color.Lerp(g.Day, g.Full, dark)); }
-            Vector3 me = eye.transform.position; int most = Most[QualityLevels.Instance ? (int)QualityLevels.Instance.Current : 2]; if ((_wait -= dt) <= 0f) { _wait = Every; Share(me, dark > 0.05f ? most : 0); }
+            Vector3 me = eye.transform.position; if ((_wait -= dt) <= 0f) { _wait = EveningLamps.LooksEvery; Share(me, EveningLamps.Wanted(dark, QualityLevels.Instance ? (int)QualityLevels.Instance.Current : 2)); }
             foreach (Lamp l in _lamps)
             {
-                bool stays = l.At && _wanted.Contains(l.At); l.Up = Mathf.MoveTowards(l.Up, stays ? 1f : 0f, dt * 2.5f); if (!stays && l.Up <= 0f) l.At = null; float far = l.At ? Vector3.Distance(l.Light.transform.position, me) : 999f, full = l.At is StreetLamp ? 62f : 8f; l.Light.intensity = full * dark * l.Up * Mathf.InverseLerp(Reach, Reach * 0.7f, far); l.Light.enabled = l.At && l.Light.intensity > 0.02f;
+                bool stays = l.At && _wanted.Contains(l.At); l.Up = EveningLamps.Up(l.Up, stays, dt); if (!stays && l.Up <= 0f) l.At = null; float far = l.At ? Vector3.Distance(l.Light.transform.position, me) : 999f; l.Light.intensity = EveningLamps.Strength(l.At is StreetLamp, dark, l.Up, far); l.Light.enabled = l.At && l.Light.intensity > EveningLamps.Faintest;
             }
             Hand(me, dark);
         }
 
         void Share(Vector3 me, int most)
         {
-            _near.Clear(); if (most > 0) { foreach (StreetLamp s in StreetLamp.All) Add(s, s.transform.position, 1f); foreach (Shop s in Shop.All) Add(s, s.transform.position, 1.25f); } void Add(Component c, Vector3 at, float less) { float d = (at - me).magnitude * less; if (d < Reach) _near.Add((d, c)); }
+            _near.Clear(); if (most > 0) { foreach (StreetLamp s in StreetLamp.All) Add(s, s.transform.position, false); foreach (Shop s in Shop.All) Add(s, s.transform.position, true); } void Add(Component c, Vector3 at, bool shop) { float d = EveningLamps.CountsAs((at - me).magnitude, shop); if (d < EveningLamps.Reach) _near.Add((d, c)); }
             _near.Sort((a, b) => a.far.CompareTo(b.far)); _wanted.Clear(); for (int i = 0; i < Mathf.Min(most, _near.Count); i++) _wanted.Add(_near[i].at);
-            foreach (Component c in _wanted) { bool has = false; foreach (Lamp l in _lamps) if (l.At == c) { has = true; break; } if (has) continue; Lamp free = null; foreach (Lamp l in _lamps) if (!l.At) { free = l; break; } if (free == null) { if (_lamps.Count >= Most[^1] + 4) continue; free = Make(); } Put(free, c); }
+            foreach (Component c in _wanted) { bool has = false; foreach (Lamp l in _lamps) if (l.At == c) { has = true; break; } if (has) continue; Lamp free = null; foreach (Lamp l in _lamps) if (!l.At) { free = l; break; } if (free == null) { if (_lamps.Count >= EveningLamps.MostMade) continue; free = Make(); } Put(free, c); }
         }
 
         Lamp Make() { var go = new GameObject("Night light"); go.transform.SetParent(transform, false); Light l = go.AddComponent<Light>(); l.shadows = LightShadows.None; l.enabled = false; l.renderMode = LightRenderMode.ForcePixel; var made = new Lamp { Light = l }; _lamps.Add(made); return made; }
@@ -58,7 +59,7 @@ namespace Idukki.World
 
         void Hand(Vector3 me, float dark)
         {
-            int n = 0; if (dark > 0.05f || Headlamps.AnyOn) { _shine.Clear(); foreach (Headlamps h in Headlamps.All) if (h.Light && h.Light.enabled) _shine.Add(h.Light); foreach (Lamp l in _lamps) if (l.Light.enabled) _shine.Add(l.Light); _shine.Sort((a, b) => (a.transform.position - me).sqrMagnitude.CompareTo((b.transform.position - me).sqrMagnitude)); }
+            int n = 0; if (dark > EveningLamps.DarkEnough || Headlamps.AnyOn) { _shine.Clear(); foreach (Headlamps h in Headlamps.All) if (h.Light && h.Light.enabled) _shine.Add(h.Light); foreach (Lamp l in _lamps) if (l.Light.enabled) _shine.Add(l.Light); _shine.Sort((a, b) => (a.transform.position - me).sqrMagnitude.CompareTo((b.transform.position - me).sqrMagnitude)); }
             else _shine.Clear(); foreach (Light l in _shine)
             {
                 if (n == ToShaders) break; bool spot = l.type == LightType.Spot; Vector3 p = l.transform.position, w = l.transform.forward; Color c = l.color.linear * (l.range > 60f ? l.intensity * 0.55f : l.intensity); float outer = Mathf.Cos(l.spotAngle * 0.5f * Mathf.Deg2Rad), inner = Mathf.Cos(l.innerSpotAngle * 0.5f * Mathf.Deg2Rad);
