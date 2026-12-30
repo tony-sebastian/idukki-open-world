@@ -17,7 +17,8 @@ from scipy.ndimage import gaussian_filter
 SRC, REGIONS, OUT = sys.argv[1], json.load(open(sys.argv[2])), sys.argv[3]
 TONE = {"skin": [150, 103, 74],          # the body's average colour afterwards, sRGB: a medium Kerala brown
         "palm": 0.42,                    # how far palms and soles go towards the tone (1 would be as dark as the rest)
-        "hair": 0.30, "iris": [58, 36, 22], "boxer": [34, 42, 74]}
+        "hair": 0.30, "iris": [58, 36, 22], "boxer": [34, 42, 74],
+        "fair": 0}                       # 1 where the library's hair is fair (the woman): found by colour and made black
 SHIRT = sys.argv[sys.argv.index("--shirt") + 1] if "--shirt" in sys.argv else None
 if len(sys.argv) > 4 and sys.argv[4] != "--shirt": TONE.update(json.load(open(sys.argv[4])))
 os.makedirs(OUT, exist_ok=True)
@@ -67,6 +68,16 @@ value = head.max(-1); skin_value = np.median(value[is_skin(head, 0.62)])
 hairy = np.clip((0.74 * skin_value - value) / (0.24 * skin_value), 0, 1); hairy = (hairy * hairy * (3 - 2 * hairy))[..., None]
 grey = (lin(head) @ np.array([0.2126, 0.7152, 0.0722], np.float32))[..., None]
 out = np.where(flesh[..., None], out * (1 - hairy) + grey * TONE["hair"] * np.array([1.0, 0.93, 0.88], np.float32) * hairy, lin(head))
+# Fair hair (the library's woman is blonde): it is not darker than the skin, so it is found by its colour instead. Yellow gives
+# back far less blue than green; pale skin and lips do not. It goes black with its strands kept: each strand's brightness against
+# the hair's own average, on a black that is not quite black.
+if TONE.get("fair"):
+    # Looked for everywhere but in the eyes: her bun is a shell of its own, which the regions count with the inside of the mouth.
+    yellow = (head[..., 1] - head[..., 2]) / np.maximum(head[..., 0], 1e-3); fair = np.clip((yellow - 0.20) / 0.10, 0, 1) * ~eye
+    fair = np.clip(gaussian_filter(fair, 2.0) * 1.3, 0, 1)[..., None]; mean = float((grey[..., 0] * fair[..., 0]).sum() / max(fair.sum(), 1.0))
+    strands = np.clip(grey / max(mean, 1e-3), 0.40, 1.7) * 0.020 * np.array([1.0, 0.93, 0.88], np.float32)
+    out = out * (1 - fair) + strands * fair
+    print("SKIN fair hair made black over %.0f%% of the head's picture" % (100 * float(fair.mean())))
 # Irises: in the eye's own patch, what is neither the white nor the red flesh round it.
 iris = eye & (value < 0.80) & (head[..., 0] < 1.22 * head[..., 1])
 soft = gaussian_filter(iris.astype(np.float32), 1.0)[..., None]

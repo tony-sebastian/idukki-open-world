@@ -282,6 +282,7 @@ body (the library's, with its hands) in the player's clothes, made his own man b
 colour or none, the mundu let down or folded up, a lungi (the mundu's cloth in a ground colour with checks woven in, `Checked`),
 chappals or bare feet. They keep the names of their prefabs, so nothing else changed. Look at them with
 `/tmp/u.sh Idukki.Editor.World.CharacterPreview.Men` (40 s): `Builds/Previews/people_men.png`, front and back.
+The woman's body is begun (`Professions/Sports_Female_01`; backlog N9 (e) says exactly where it stands and what comes next).
 **What is not right yet, said plainly:** all eight have the same face (the face waits for the owner's choice, decision 0008); the
 body under a bare chest is an athlete's on every one of them, the old drummer too; the old man has no thorthu on his shoulder;
 nobody has a moustache or another haircut. The police, the women and the children are still MakeHuman bodies: the police need

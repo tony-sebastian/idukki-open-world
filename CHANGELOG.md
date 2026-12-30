@@ -6,6 +6,8 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 ## [Unreleased]
 
 ### Changed
+- `Tools/blender/skin_tone.py` can make fair hair black (`"fair": 1` in the tone file): the library's woman is blonde, and fair
+  hair is not darker than skin, so it is found by its colour. First step of the women's move to the library's body (N9).
 - **A push no longer cancels the test round before it** (the build workflow): the newest push still stops an older build, but a
   test round that is running is finished, so every day has full rounds. Play tests are from now on written in the workspace and
   run by GitHub only (the owner, 2026-12-30); the code tests and a picture of the change are still made before a push.
