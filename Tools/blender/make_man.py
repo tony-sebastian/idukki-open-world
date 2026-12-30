@@ -391,6 +391,34 @@ def as_his_skin(cloth, fine, rig, share):
     return done
 
 
+def plain_copy(ob):
+    """The object as it is now, without its shapes, to be tried on and changed."""
+    c = ob.copy(); c.data = ob.data.copy(); bpy.context.scene.collection.objects.link(c)
+    if c.data.shape_keys: c.shape_key_clear()
+    return c
+
+
+def boxer_of(rig, body, colour=(0.080, 0.110, 0.200)):
+    """His boxer, a garment of its own and not paint (the owner, 2026-12-30: "for men the boxer only"): a plain knitted cotton trunk in one
+    colour, broad elastic at the waist, a seam down each side, the front panel's two seams, and hems at the thigh sewn with two
+    rows. It covers all of the swim trunks painted on the library's man."""
+    import garments, womens_wear as wear, make_people as tailor, numpy as np
+    b = tailor.Body(body, rig); hip = b.at("LeftUpLeg"); uv = body.data.uv_layers.active.data; own = [i for i, s in enumerate(body.material_slots) if "head" not in s.material.name.lower()]
+    painted = [(body.matrix_world @ body.data.vertices[body.data.loops[l].vertex_index].co).z for p in body.data.polygons if p.material_index in own for l in p.loop_indices if uv[l].uv.y > 1 - 0.17]
+    top, hem, mid = at_waist(rig) - 0.016, min(painted) - 0.012, float(hip.y)          # its waist lies under the mundu's
+    print("MAN painted trunks from %.2f to %.2f m" % (min(painted), max(painted)))
+    def level(c, m): return -0.02 if not m.startswith(("Hips", "Spine", "LeftUpLeg", "RightUpLeg", "LeftLeg", "RightLeg")) else min(top - c.z, c.z - hem)
+    def sewn(P, rim):
+        x, y, z = np.abs(P[..., 0]), P[..., 1], P[..., 2]; front = y < mid; round_ = np.arctan2(P[..., 0], -(y - mid)) * 0.17; band = z > top - 0.032
+        t = np.where(band, 0.80 * wear.stitches(z - (top - 0.004), round_, dark=1.9) * wear.stitches(z - (top - 0.028), round_, dark=1.9), 1.0) * np.where(band, 1 + 0.12 * np.sin(z * 2 * np.pi / 0.0030), 1.0)
+        for up in (0.016, 0.019): t = t * np.where(z < hem + 0.03, wear.stitches(z - (hem + up), round_ * 2, dark=1.8), 1.0)
+        t = t * np.where(~band, wear.line(y - (mid + 0.005), dark=0.35) * wear.stitches(y - (mid + 0.009), z, dark=1.7), 1.0)
+        return t * np.where(front & ~band & (z > hip.z - 0.12), wear.line(x - 0.020 - 0.22 * np.clip(hip.z + 0.02 - z, 0, 0.2), dark=0.35), 1.0)
+    form, _ = wear.cloth_form(b, hem - 0.02, top + 0.03, cell=0.010, pulls=18); boxer = wear.close_piece(tailor, b, form, "Boxer", "Boxer", colour, level, sewn, band=0.004); bpy.data.objects.remove(form); boxer.name = boxer.data.name = "Boxer"
+    garments.press_under(body, boxer); garments.press_until_clear(body, boxer, rig, most=0.014); wear.lined(boxer)
+    print("MAN boxer from %.2f to %.2f m, %d triangles" % (hem, top, sum(len(p.vertices) - 2 for p in boxer.data.polygons))); garments.through(rig, body, [("boxer", [boxer])]); return boxer
+
+
 def dress(rig, body):
     """His shirt (the library's, see library_shirt), his mundu both ways and his chappals (garments.py), and the skin they cover taken away."""
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import garments, numpy as np
@@ -443,28 +471,37 @@ def dress(rig, body):
     band = as_his_skin(down, fine, rig, lambda z: (z - (hem - 0.10)) / 0.08)
     down.data.update(); eased = sum(outside(shirt, down, 0.006, below=hem + 0.14, rings=16) for _ in range(2))
     print("MAN shirt hem at %.2f m; the mundu's top laid close on him at %d points (%d follow his skin), the shirt's tail eased over it at %d" % (hem, drawn, band, eased))
-    # Skin under cloth is not drawn, or it comes through the moment he moves; but it stays, in parts of its own, because the shirt and
-    # the mundu can be taken off (owner, 2026-12-30): Chest under the shirt, Boxer (boxer and thighs; not "Hips", which is a bone) under the mundu either way, Legs
-    # (knee and shin) under the mundu let down.
-    groups = {g.index: g.name.replace(P, "") for g in body.vertex_groups}
-    def of_legs(lo, hi):          # (the points are numbered afresh after every part taken, so this is worked out each time)
-        main = [groups[max(v.groups, key=lambda g: g.weight).group] for v in body.data.vertices]
-        return [p.index for p in body.data.polygons if all(("UpLeg" in main[v] or main[v].endswith("Leg") or main[v] in ("Hips", "Spine")) for v in p.vertices) and lo < p.center.z <= hi]
-    hips = take(body, "Boxer", of_legs(knee + 0.09, waist - 0.02)); legs = take(body, "Legs", of_legs(floor + 0.17, knee + 0.09))
-    # The top of the boxer lies under the shirt's tail. With the shirt on and the mundu off it would come through the cloth where the
-    # cloth touches him, as his chest would: it is a part of its own, drawn only when he wears neither.
-    # Only what is wholly behind the tail: every corner of the face and its middle look outward onto shirt. (`covered` also counts skin
-    # that the cloth's turned-up hem touches from inside, which here took a face below the hem with it and left a hole in the boxer.)
-    behind = tree_of(shirt); seen_from = lambda p, n: behind.ray_cast(p + n * 0.0005, n, 0.09)[0] is not None
-    tail = [p.index for p in hips.data.polygons if seen_from(p.center, p.normal) and all(seen_from(hips.data.vertices[v].co, hips.data.vertices[v].normal) for v in p.vertices)]
-    hips_top = take(hips, "BoxerTop", tail) if tail else None
-    under = covered(body, [shirt]); chest = take(body, "Chest", [i for i, u in enumerate(under) if u])
-    print("MAN skin kept under cloth: chest %d, hips %d (%d of them under the shirt's tail), legs %d faces; mundu top at %.2f m, waist %.2f m" % (len(chest.data.polygons), len(hips.data.polygons), len(tail), len(legs.data.polygons), max(v.co.z for v in bare.data.vertices), waist))
-    bpy.data.objects.remove(fine, do_unlink=True)
-    worn = [mundu, down, bare, shirt, tucked, slippers]; skin = [legs, hips, chest] + ([hips_top] if hips_top else [])
+    # His body is whole under his clothes ("it should not be something hollow", the owner, 2026-12-30), and always in its boxer, a
+    # garment of its own. So that nothing comes through (PROBLEMS P-0031), what lies under cloth is pressed in by it: for each way he can
+    # be dressed his body and the boxer have a shape of their own ("Worn_..."), which the game puts on with those clothes.
+    top = man.hips + garments.WAIST; hang = lambda pts: garments.mundu_weights(man, pts, top)
+    boxer = boxer_of(rig, body)
+    for s_ in (shirt, tucked): garments.go_with_skin(s_, body, rig)
+    for m_ in (down, mundu, bare): garments.weigh(m_, hang, lambda q: 1.0)
+    for s_ in (shirt, tucked): garments.weigh(s_, hang, lambda q: garments.smooth(top + 0.05, top - 0.01, q[2]))          # where one garment lies on another both go with him in the same way
+    ways = [("MunduAndShirt", (down, shirt)), ("ShirtAndMunduUp", (tucked, mundu)), ("Mundu", (bare,)), ("MunduUp", (mundu,)), ("Shirt", (shirt,))]
+    chosen = os.environ.get("IDUKKI_WAYS"); bodies = {}
+    for way, clothes in ways:
+        if chosen and way not in chosen.split(","): continue
+        skin_, inner = plain_copy(body), plain_copy(boxer); garments.press_layers(rig, [skin_, inner, *clothes], deep=(inner,))
+        print("== he wears", way); garments.through(rig, skin_, [("boxer", [inner])] + [(c.name, [c]) for c in clothes])
+        for ob, pressed_ in ((body, skin_), (boxer, inner)):
+            if not ob.data.shape_keys: ob.shape_key_add(name="Basis", from_mix=False)
+            base = ob.data.shape_keys.key_blocks[0]; key = ob.shape_key_add(name="Worn_" + way, from_mix=False)
+            for v in pressed_.data.vertices: key.data[v.index].co = v.co
+            key.value = 0.0; bpy.data.objects.remove(pressed_)
+    # What rises over the lap as he sits is a part of its own, worn while he sits (Unity's Cloth starts from one shape).
+    worn = [mundu, down, bare, shirt, tucked, slippers, boxer]; garments.rest(rig)
+    for ob in (mundu, shirt):
+        if not (ob.data.shape_keys and "Sits" in ob.data.shape_keys.key_blocks): continue
+        at_ = [k.co.copy() for k in ob.data.shape_keys.key_blocks["Sits"].data]; sat = ob.copy(); sat.data = ob.data.copy(); sat.name = sat.data.name = ob.name.split(".")[0] + "Sits"; bpy.context.scene.collection.objects.link(sat); sat.shape_key_clear()
+        for v, q in zip(sat.data.vertices, at_): v.co = q
+        sat.data.update(); ob.shape_key_clear(); worn.append(sat)
+    bpy.data.objects.remove(fine, do_unlink=True); skin = []
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(WORK, "dressed.blend"), copy=True)
     # Their pictures, as the game names them: both ways of wearing the mundu are one cloth and one picture; so are the two shirts.
     for o in worn:
-        kind_of = "Mundu" if o.name.startswith("Mundu") else "Shirt" if o.name.startswith("Clothes") else o.name
+        kind_of = "Mundu" if o.name.startswith("Mundu") else "Shirt" if o.name.startswith("Clothes") else o.name.split(".")[0]
         for slot in o.material_slots:
             for node in [n for n in slot.material.node_tree.nodes if n.type == "TEX_IMAGE" and n.image]:
                 kind = "Normal" if any(l.to_node.type in ("NORMAL_MAP", "BUMP") for out in node.outputs for l in out.links) else "Albedo"
@@ -489,8 +526,13 @@ def export():
         shutil.copyfile(color, os.path.join(OUT, f"T_Human_A_{kind}_Albedo.png"))
         shutil.copyfile(os.path.join(WORK, "skin", kind.lower() + "_normal.png"), normal)
         o.data.materials.clear(); o.data.materials.append(skin_material("M_" + kind, picture(os.path.join(OUT, f"T_Human_A_{kind}_Albedo.png"), kind), picture(normal, kind + "N", True)))
+        pressed_ = {k.name: [q.co.copy() for q in k.data] for k in (o.data.shape_keys.key_blocks if o.data.shape_keys else []) if k.name.startswith("Worn_")}
         if kind == "Head": face_shapes(o)
         else: o.shape_key_clear()
+        if pressed_ and not o.data.shape_keys: o.shape_key_add(name="Basis", from_mix=False)
+        for name, pts in pressed_.items():
+            key = o.shape_key_add(name=name, from_mix=False)
+            for q, co in zip(key.data, pts): q.co = co
         for g in [g for g in o.vertex_groups if g.name not in rig.data.bones]: o.vertex_groups.remove(g)
     print("MAN parts", {o.name: sum(len(p.vertices) - 2 for p in o.data.polygons) for o in parts}, "face shapes", [k.name for k in bpy.data.objects["Head"].data.shape_keys.key_blocks[1:]])
     # The parts of skin kept under cloth: each is all of one picture, or it is cut in two by picture as the body was.

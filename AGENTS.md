@@ -28,3 +28,6 @@ This file is for any AI coding agent (Claude Code, Codex, Cursor, Copilot and ot
     an answer that the work does not depend on. After a push: schedule one pipeline check about 30 minutes later and go straight
     on with the next open item of `docs/BACKLOG.md`, in the owner's order. Tell the owner what was done with a message sent
     during the work, not by stopping. Stop only for a decision that is his alone and blocks everything else that is open.
+11. **Clothes (owner's rule, 2026-12-30).** Before any garment is made or changed: read "Characters: no compromise" in the project skill
+    and open MeshTailor under `external/`. Before it is shown or goes into the game: **the see-through test**, in every way it is
+    worn, by numbers and by pictures. When the owner asks for "the see-through test", that is what is run.

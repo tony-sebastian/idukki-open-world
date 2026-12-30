@@ -130,21 +130,27 @@ def rises_as_he_sits(ob, unders, rig, points=None, gap=0.004, most=0.06, name="S
     key.value = 0.0; rest(rig); print("GARMENT %s rises over the lap as he sits: up to %.0f mm" % (ob.name, 1000 * np.linalg.norm(at - now, axis=1).max())); return key
 
 
-def press_layers(rig, layers):
+def press_layers(rig, layers, deep=()):
     """Everything that is worn, given from the skin outwards. Between garments: what lies over rises as he sits (`rises_as_he_sits`), and
-    in the other moves the one under it is pressed in, a few millimetres and only where it is wholly covered. Then the skin is pressed
-    in by all of them, until nothing comes through."""
-    still = [m for m in MOVES if m != "sitting"]
+    in the other moves the one under it is pressed in, a few millimetres and only where it is wholly covered (`deep`: an inner, which
+    may be pressed as the skin is: under a mundu nobody sees its cloth close). Then the skin is pressed in by all of them, until nothing
+    comes through. A shape "Sits" that a garment already has is kept."""
+    still = [m for m in MOVES if m != "sitting"]; has = lambda o: bool(o.data.shape_keys and "Sits" in o.data.shape_keys.key_blocks)
     for ob in layers[1:]:
-        if "lifted_from" in ob:
+        if "lifted_from" in ob and not has(ob):
             (low, ids), (up, _) = halves(ob); press_until_clear(low, up, rig, most=0.004, moves=still, only=hidden_under(low, up, rig))
             for i, j in enumerate(ids): ob.data.vertices[j].co = low.data.vertices[i].co
             ob.data.update(); base = int(ob["lifted_from"]); rises_as_he_sits(ob, [low], rig, points=range(base, len(ob.data.vertices))); bpy.data.objects.remove(low); bpy.data.objects.remove(up)
     for k in range(len(layers) - 2, 0, -1):
+        under = layers[k]; inner = under in deep
         for over in layers[k + 1:]:
-            press_until_clear(layers[k], over, rig, most=0.008, moves=still, only=hidden_under(layers[k], over, rig))
-            if "lifted_from" not in over: rises_as_he_sits(over, [layers[k]], rig)
-    for over in layers[1:]: press_under(layers[0], over, deep=0.010, through=0.016, reach=0.03); press_until_clear(layers[0], over, rig, most=0.028)
+            if inner: press_under(under, over, deep=0.006, through=0.012, reach=0.03); press_until_clear(under, over, rig, most=0.022)
+            else:
+                press_until_clear(under, over, rig, most=0.008, moves=still, only=hidden_under(under, over, rig))
+                if "lifted_from" not in over and not has(over): rises_as_he_sits(over, [under], rig)
+    for over in layers[1:]:
+        if over not in deep: press_under(layers[0], over, deep=0.010, through=0.016, reach=0.03)
+    for over in layers[1:]: press_until_clear(layers[0], over, rig, most=0.030)
 
 
 def sit(rig, on=1.0):

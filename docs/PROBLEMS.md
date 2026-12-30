@@ -193,7 +193,7 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
   shape that goes when the garment is taken off; (4) an inside within 3 cm of every edge (`womens_wear.lined`); (5) only if something
   is still through: the skin covered in EVERY pose goes into a part of its own that is not drawn while the garment is worn, a ring
   kept at each opening. Never for a mundu, pavada or saree: from below her legs would be missing.
-- **Guard:** `garments.through`: eight moves (`garments.MOVES`), both ways (cloth under skin; skin standing out between the cloth's
+- **Guard: the see-through test** (`garments.through`): eight moves (`garments.MOVES`), both ways (cloth under skin; skin standing out between the cloth's
   points), inside and outside by counting crossings. The sides that face her are not counted. Proved by breaking:
   `IDUKKI_BREAK=press,weights` must report points in every move (it does). Look as well as count: `IDUKKI_MOVE="sitting"`
   photographs any move. **A piece is not done until both are clean.** To come: the same check in the game's tests.
@@ -210,7 +210,7 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
   more than 8 mm (`hidden_under`); where one lies on another both take the same weights (`weigh`); and as he sits what lies on top rises
   over the lap by a shape of its own, "Sits", which the game must bring in as his hips bend (`rises_as_he_sits`, `press_layers`).
   Still open: the kara is a little crumpled as he sits; 12 points of the shirt; his boxer is only painted; nothing of this is in the game.
-- **Sources read:** MeshTailor (MIT; `rig_core.js` covered / inpaintWeights, `drape_core.js` tipsOut); UMA mesh hiding; avatar makers'
+- **Sources read:** MeshTailor (MIT; under `external/`, updated daily; `rig_core.js` covered / inpaintWeights, `drape_core.js` tipsOut); UMA mesh hiding; avatar makers'
   "shrink" shapes. Ideas used, no code copied.
 - **Where:** `Tools/blender/garments.py`, `Tools/blender/womens_wear.py`, `Tools/blender/make_man.py` (`person`).
 

@@ -47,7 +47,7 @@ things stand and what to do next.
    search it before hunting a cause yourself.
 
 ## External skills and tools (pulled fresh every working day)
-Twelve public repositories live under `external/` as git submodules. Run `Tools/skills/update_skills.sh` first thing
+Public repositories live under `external/` as git submodules. Run `Tools/skills/update_skills.sh` first thing
 each day; it prints which ones changed. Open the matching skill before working on its topic. They are reference
 material: where one disagrees with this file or `docs/standards/`, this project wins. When a repository is added because
 of one skill in it, list its folder and search it for the topic (`grep -rliE "<topic words>" --include=SKILL.md`) and open
@@ -64,7 +64,7 @@ every hit, not only the one the link named (P-0029).
 | `ACE-Music_ACE-Step-1.5/` | ACE-Step (MIT) | music made on one's own machine; for modern music only, needs a graphics card |
 | `MengTo_Skills/agent-skills/3d/3d-cloth-material/SKILL.md` | Meng To (MIT) | **read before any cloth or garment work** (the owner, 2026-12-30). Written for Three.js; its rules are ours: folds that keep the cloth's length so weave and print never stretch, a thread-level weave on the surface, two dyes, shadow in the folds, hems with thickness. How each is applied here: `docs/briefs/womens-dress.md`, "Rules taken from the skills". Beside it: `3d-high-resolution-textures`, `3d-high-poly-models` |
 | `MengTo_Skills/agent-skills/3d/simulate-character-cloth/` (`SKILL.md`, `SOLVER.md`) | Meng To (MIT) | **read before any garment is laid on a body or made to move.** Mark the zones (what is tied or tucked stays fixed, what hangs is free, a short transition between), anchor each zone to its bone, solve the large fall on a coarse proxy with the body as collider, then check on the delivered file: hem against limbs in every pose, edge strain (mean and 99th percentile of posed length / rest length - 1), pins that do not move. Beside it: `3d-high-poly-models` (silhouette and folds are geometry, weave is a map), `3d-high-resolution-textures` (texel density from the nearest camera) |
-| `khelevaster-ship-it/MeshTailor` (cloned beside the project, not in it) | khelevaster-ship-it (MIT) | clothes that must not clip: `rig_core.js` (`covered`, `inpaintWeights`), `drape_core.js` (`tipsOut`, `edgesOut`), `pose_core.js` (layers, what shows through). Ideas, no code copied so far |
+| `khelevaster-ship-it_MeshTailor/` | khelevaster-ship-it (MIT) | **read before any garment is made or changed** (the owner, 2026-12-30): how clothes are kept from clipping. `rig_core.js`: `transferWeights` and `inpaintWeights` (weights of tight and of loose cloth), `covered` (skin covered in every pose), `insidePoints`; `drape_core.js`: `exactOut`, `edgesOut`, `tipsOut` (skin between the cloth's points); `pose_core.js`: `layUnder`, `look` (a lower layer showing through, looked for from 26 sides); `test/`: each check proved by breaking what it guards. It is JavaScript for the browser: its methods are ours in `Tools/blender/garments.py`, no code copied so far. If code is ever copied, its MIT notice goes into `docs/CREDITS.md` |
 | `0x-wzw_fashion-design/SKILL.md` | 0x-wzw (MIT) | its section 3 and 4 only: a written spec for each garment (measurements, seams, grain of the cloth) before it is built. The rest is about running a clothing brand |
 | `freshtechbro_claudedesignskills/plugins/` | freshtechbro (MIT) | web 3D; here only `blender-web-pipeline` and `substance-3d-texturing` as background for cloth pictures |
 | `wrong-nebula_sculta/` | wrong-nebula (MIT) | small solid models from a few lines of text, checked for holes, with a picture, in a second: `Tools/dev/sculta.sh`. For kilometre stones, tanks, gates, benches, signs. Not for people, trees, cloth, ground or anything already built by `Tools/blender`. It does not make the game smaller |
@@ -487,12 +487,14 @@ Look at junctions after any change to roads: `Idukki > Build > Capture Junctions
      at most 8 mm, or it tears where it is seen. What lies on top rises over the lap as he sits (shape "Sits"). The cloth is never let out by more than 1 mm to hide a hole. The body stays whole.
   4. *An inside* near every edge, lit as cloth (`womens_wear.lined`): this is the other fault, looking into cloth from below or up a sleeve.
      It does not cure skin coming out, and pressing does not cure this. Every garment needs both.
-  5. *The check, against everything:* skin, each garment under it, and **the garment's own folds** (a folded mundu's lifted half
+  5. ***The see-through test*** (its name; the owner may ask for it by name, for anybody and any garment, and it is run without being
+     asked before any garment is shown or goes into the game). In code `garments.through`: skin, each garment under it, and **the garment's own folds** (a folded mundu's lifted half
      against its lower half). `garments.through` in all eight `MOVES`, for every way it is worn (let down, folded, shirt tucked, shirt off).
   6. *Eyes as well as numbers:* photograph sitting, a high step, a stride and from below (`IDUKKI_MOVE`), with the skin in a glaring colour.
      On 2026-12-30 the count said 0 for a folded mundu whose green border had sunk out of sight: only the picture showed it.
   7. *Prove the check:* with `IDUKKI_BREAK=press,weights` it must fail.
-  Say to the owner exactly which ways of wearing and which moves were looked at, and which were not.
+  When the owner says "run the see-through test" (or see-through, clipping, holes in the dress), all of steps 5, 6 and 7 are done on
+  what he names, and he gets the numbers and the pictures. Say to the owner exactly which ways of wearing and which moves were looked at, and which were not.
 
 ## Model from pictures, never from a guess (the owner, 2026-12-30, 18:09)
 "From now on whenever you model, always use Chrome dev tools or your image search, download images from the net and model only

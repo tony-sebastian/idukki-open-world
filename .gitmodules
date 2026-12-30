@@ -42,3 +42,6 @@
 [submodule ".claude/skills/idukki-game/external/0x-wzw_fashion-design"]
 	path = .claude/skills/idukki-game/external/0x-wzw_fashion-design
 	url = https://github.com/0x-wzw/fashion-design.git
+[submodule ".claude/skills/idukki-game/external/khelevaster-ship-it_MeshTailor"]
+	path = .claude/skills/idukki-game/external/khelevaster-ship-it_MeshTailor
+	url = https://github.com/khelevaster-ship-it/MeshTailor
