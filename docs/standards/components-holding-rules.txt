@@ -6,14 +6,12 @@
 # A fault fixed in an old component may raise its number by what the fix needs, said in the commit message; new
 # behaviour never does: new behaviour is a rule in Scripts/Rules.
 Animals/Crocodile.cs 41
-Animals/FishSchools.cs 34
 Animals/WaterLife.cs 28
-Audio/NatureSound.cs 37
 Cameras/FollowCamera.cs 27
 Combat/Urumi.cs 32
 DevTools/AutoScreenshot.cs 64
 DevTools/GodMode.cs 35
-People/Drummer.cs 32
+People/Drummer.cs 28
 People/Face.cs 28
 People/Fighter.cs 28
 People/Person.cs 82
