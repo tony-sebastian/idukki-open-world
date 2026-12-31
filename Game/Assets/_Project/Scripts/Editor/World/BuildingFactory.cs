@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Idukki.Editor.Art;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace Idukki.Editor.World
 {
@@ -160,11 +161,19 @@ namespace Idukki.Editor.World
                 var rnd = new System.Random(s.Seed); var mb = new MeshBuilder(Parts); bool detail = level == 0; if (s.Shop) Shop(mb, s, Mathf.Max(1, s.Storeys), rnd, detail); else if (s.Storeys > 1) TerraceHouse(mb, s.Width, s.Depth, rnd, detail); else House(mb, s.Width, s.Depth, rnd, detail); mb.Windows(Glass, s.Seed);
                 Mesh mesh = mb.Build($"SM_Building_{go.name}_{s.Seed}_LOD{level}", out int[] used); MeshPacker.Pack(mesh); if (_meshHost == null) { AssetDatabase.CreateAsset(mesh, $"{_gen}/Tiles/{_tile}_Buildings.asset"); _meshHost = mesh; } else AssetDatabase.AddObjectToAsset(mesh, _meshHost);
                 Material[] all = { _plaster[paint], _tiles, _wood, _glass, _concrete, _iron, _trim[paint], _boards, _goods }; GameObject part = level == 0 ? go : new GameObject("Far") { isStatic = true }; if (level > 0) part.transform.SetParent(go.transform, false);
-                part.AddComponent<MeshFilter>().sharedMesh = mesh; var draw = part.AddComponent<MeshRenderer>(); draw.sharedMaterials = System.Array.ConvertAll(used, u => all[u]); if (level == 0) go.AddComponent<MeshCollider>().sharedMesh = mesh; var shown = new List<Renderer> { draw };
+                part.AddComponent<MeshFilter>().sharedMesh = mesh; var draw = part.AddComponent<MeshRenderer>(); draw.sharedMaterials = System.Array.ConvertAll(used, u => all[u]); draw.shadowCastingMode = ShadowCastingMode.Off; if (level == 1) Shadow(go.transform, mesh); if (level == 0) go.AddComponent<MeshCollider>().sharedMesh = mesh; var shown = new List<Renderer> { draw };
                 if (level == 0 && s.Shop) for (int u = 0; u < s.Trades.Length; u++) if ((s.Open >> u & 1) != 0) shown.Add(Bazaar.Fit(go.transform, s.Trades[u], ShopFront(s, u)));
                 lods[level] = new LOD(level == 0 ? 0.075f : 0.006f, shown.ToArray());
             }
             var group = go.AddComponent<LODGroup>(); group.fadeMode = LODFadeMode.CrossFade; lods[0].fadeTransitionWidth = lods[1].fadeTransitionWidth = 0.25f; group.SetLODs(lods); group.RecalculateBounds(); return go;
+        }
+
+        // One plain shape casts the shadow of the whole house: its walls and roofs, in one draw. With ten paints and stuffs a house was ten draws in every step of the shadow.
+        static void Shadow(Transform house, Mesh far)
+        {
+            Mesh shape = Object.Instantiate(far); shape.name = far.name.Replace("_LOD1", "_Shadow"); shape.SetTriangles(far.triangles, 0); shape.subMeshCount = 1; AssetDatabase.AddObjectToAsset(shape, _meshHost);
+            var go = new GameObject("Shadow") { isStatic = true }; go.transform.SetParent(house, false); go.AddComponent<MeshFilter>().sharedMesh = shape;
+            var draw = go.AddComponent<MeshRenderer>(); draw.sharedMaterial = _concrete; draw.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
         }
 
         static void Wall(MeshBuilder mb, int sub, Vector3 bl, Vector3 br, float h) => mb.Quad(sub, bl, br, br + Vector3.up * h, bl + Vector3.up * h);

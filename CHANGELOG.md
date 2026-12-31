@@ -6,6 +6,11 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 ## [Unreleased]
 
 ### Changed (2026-12-31, women's clothes and the refactor)
+- Much faster, on phones above all: trees and shrubs are drawn in groups (27,782 draws a picture became 1,610), people and vehicles have
+  simpler shapes for further off, phones have graphics levels of their own, and Auto no longer judges while the world loads (P-0061).
+- One plain shape casts the shadow of a whole house.
+- "Measure this device" (Settings > Graphics) and `-idukki-cost`: what each part of the picture costs.
+- Before he runs he folds his mundu with his hands, quickly, and then goes; with the police after him it is folded at once, as before.
 - The Android game is downloaded from GitHub as the `.apk` itself, no longer in a zip (P-0058).
 - Traffic: how others drive is a rule with tests (`Rules/Vehicles/AtTheWheel`, `Patience`); two who meet in a turning each keep to their own
   edge of the road (P-0060). `TrafficDriver` went from 101 decisions to 33.

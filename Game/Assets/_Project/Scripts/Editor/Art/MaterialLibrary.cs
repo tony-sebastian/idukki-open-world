@@ -79,6 +79,17 @@ namespace Idukki.Editor.Art
             var m = new Material(Load<Shader>("Assets/_Project/Art/Shaders/IdukkiFoliage.shader")) { enableInstancing = true }; m.SetTexture("_BaseMap", albedo); m.SetColor("_BaseColor", tint); m.SetFloat("_Cutoff", 0.35f); m.SetFloat("_Wind", wind); m.SetFloat("_Through", 0.55f * wind); return Save(m, name);
         }
 
+        /// <summary>A trunk or a stem (Idukki/Bark): many go in one draw, which URP's own lit shader does not do for trees.</summary>
+        public static Material Bark(string name, string set, Color tint)
+        {
+            var m = new Material(Load<Shader>("Assets/_Project/Art/Shaders/IdukkiBark.shader")); m.SetColor("_BaseColor", tint);
+            if (set == null) return Save(m, name);
+            string b = PolyHaven + set + "/T_" + set;
+            m.SetTexture("_BaseMap", Load<Texture2D>(b + "_Albedo.jpg"));
+            m.SetTexture("_BumpMap", Load<Texture2D>(b + "_Normal.jpg"));
+            return Save(m, name);
+        }
+
         /// <summary>One picture on a flat thing. Road signs have a reflective face: some of its own light keeps it readable against the sky.</summary>
         public static Material Plain(string name, Texture2D picture, float smoothness, float glow = 0f)
         {

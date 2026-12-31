@@ -76,6 +76,9 @@ namespace Idukki.Player
 
         public bool Running { get; private set; }
 
+        /// <summary>How freely his feet go: 0 while his hands have something to do first, and he stands.</summary>
+        public float Freely { get; set; } = 1f;
+
         /// <summary>Metres walked since standing still; the camera's sway follows it.</summary>
         public float Distance => _feet.Distance;
 
@@ -238,7 +241,7 @@ namespace Idukki.Player
         {
             if (Now == Doing.Rolling) return _rollWay * Acrobatics.RollSpeed;
             if (Now == Doing.Sliding) return _rollWay * Acrobatics.SlideSpeedWith(_busy);
-            return way * Stride.Pace(Running ? _runSpeed : _walkSpeed, WaterDepth, Now == Doing.Landing, _scrambling);
+            return way * (Freely * Stride.Pace(Running ? _runSpeed : _walkSpeed, WaterDepth, Now == Doing.Landing, _scrambling));
         }
 
         float Quickens(bool grounded)

@@ -1,0 +1,169 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using Idukki.Diagnostics;
+using Idukki.Rendering;
+using Idukki.Rules.Diagnostics;
+using Idukki.World;
+using Unity.Profiling;
+using UnityEngine;
+using UnityEngine.Rendering.Universal;
+
+namespace Idukki.DevTools
+{
+    /// <summary>
+    /// What a picture costs on this device, and which part of the world costs it: it measures the view as it is, then leaves out one kind of
+    /// thing after another. Started with "Measure this device" in Settings > Graphics, or with the start option -idukki-cost 1,4 (the levels
+    /// to go through); it writes IDUKKI_COST lines to the log and shows the table on the screen, to be photographed.
+    /// </summary>
+    public sealed class CostProbe : MonoBehaviour
+    {
+        const float Settles = 0.5f, Looks = 1.5f;
+
+        readonly StringBuilder _table = new StringBuilder();
+        readonly FrameTiming[] _timing = new FrameTiming[1];
+        ProfilerRecorder _triangles, _draws, _garbage;
+        List<int> _levels;
+        PictureCost _last;
+        string _processor;
+        bool _done;
+
+        /// <summary>Goes through the levels and shows what each costs.</summary>
+        public static void Begin(IEnumerable<int> levels) => new GameObject("Cost Probe").AddComponent<CostProbe>()._levels = levels.ToList();
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void Boot()
+        {
+            string asked = GameLog.After("-idukki-cost");
+            if (asked != null) Begin(asked.Split(',').Select(int.Parse).Select(l => l - 1));
+        }
+
+        IEnumerator Start()
+        {
+            _triangles = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Triangles Count");
+            _draws = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Draw Calls Count");
+            _garbage = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC Allocated In Frame");
+            yield return new WaitUntil(() => WorldStreamer.Instance && WorldStreamer.Instance.Settled);
+            yield return new WaitForSecondsRealtime(2f);
+            if (Application.isBatchMode) Camera.main.targetTexture = new RenderTexture(1200, 540, 24);          // without a window nothing is drawn by itself
+            QualityLevels levels = QualityLevels.Instance;
+            int had = levels.Automatic ? -1 : (int)levels.Current;
+            Say($"{SystemInfo.deviceModel}, {SystemInfo.graphicsDeviceName}, {SystemInfo.graphicsDeviceType}, {Screen.width}x{Screen.height}");
+            foreach (int level in _levels)
+            {
+                levels.Choose(level);
+                yield return Measure();
+                PictureCost all = _last;
+                Say($"{QualityLevels.NameOf((QualityLevels.Level)level)}: {all}");
+                Say($"    {_processor}; {all.Limit}");
+                foreach ((string what, Action<bool> there) in Parts().ToList())
+                {
+                    there(false);
+                    yield return Measure();
+                    there(true);
+                    PictureCost costs = all.Less(_last);
+                    if (costs.Matters) Say($"    {what}: {costs}");
+                }
+            }
+
+            levels.Choose(had);
+            Say("(touch or click to close)");
+            _done = true;
+            Debug.Log("IDUKKI_COST done");
+        }
+
+        void Update()
+        {
+            if (_done && UnityEngine.InputSystem.Pointer.current?.press.wasPressedThisFrame == true) Destroy(gameObject);
+        }
+
+        void OnDestroy()
+        {
+            _triangles.Dispose();
+            _draws.Dispose();
+            _garbage.Dispose();
+        }
+
+        void OnGUI()
+        {
+            var look = new GUIStyle(GUI.skin.box) { alignment = TextAnchor.UpperLeft, fontSize = Mathf.Max(11, Screen.height / 46), wordWrap = false };
+            GUI.Box(new Rect(Screen.width * 0.05f, 10f, Screen.width * 0.9f, Screen.height - 20f), _table.ToString(), look);
+        }
+
+        // The middle of all pictures of a second and a half: what the processor and the graphics chip each took, in milliseconds.
+        IEnumerator Measure()
+        {
+            yield return new WaitForSecondsRealtime(Settles);
+            var chip = new List<float>();
+            var game = new List<float>();
+            var hands = new List<float>();
+            var garbage = new List<float>();
+            var frame = new List<float>();
+            for (float t = 0f; t < Looks; t += Time.unscaledDeltaTime)
+            {
+                yield return null;
+                FrameTimingManager.CaptureFrameTimings();
+                garbage.Add(_garbage.LastValue / 1024f);
+                if (FrameTimingManager.GetLatestTimings(1, _timing) > 0)
+                {
+                    chip.Add((float)_timing[0].gpuFrameTime);
+                    game.Add((float)_timing[0].cpuMainThreadFrameTime);
+                    hands.Add((float)_timing[0].cpuRenderThreadFrameTime);
+                }
+
+                frame.Add(Time.unscaledDeltaTime * 1000f);
+            }
+
+            _processor = $"the game {PictureCost.Middle(game):0.0} ms, handing over to the chip {PictureCost.Middle(hands):0.0} ms, garbage {PictureCost.Middle(garbage):0.0} KB a picture";
+            _last = new PictureCost(_triangles.LastValue, _draws.LastValue, PictureCost.Middle(frame), PictureCost.Middle(chip));
+        }
+
+        void Say(string line)
+        {
+            _table.AppendLine(line);
+            Debug.Log("IDUKKI_COST " + line);
+        }
+
+        static IEnumerable<(string, Action<bool>)> Parts()
+        {
+            Camera eye = Camera.main;
+            UniversalAdditionalCameraData how = eye.GetUniversalAdditionalCameraData();
+            Terrain[] grounds = Terrain.activeTerrains;
+            QualityLevels levels = QualityLevels.Instance;
+            yield return ("shadows", there => how.renderShadows = there);
+            yield return ("colours, bloom", there => how.renderPostProcessing = there);
+            yield return ("grass", there => Without(levels, there, grounds, t => t.detailObjectDistance = 0f));
+            yield return ("trees and shrubs", there => Without(levels, there, grounds, t => t.treeDistance = 0f));
+            yield return ("ground", there => Each(grounds, t => t.drawHeightmap = there));
+            yield return ("water mirror", there => eye.GetComponent<WaterMirror>().enabled = there);
+            foreach (IGrouping<string, Renderer> kind in FindObjectsByType<Renderer>().Where(r => r.enabled && r.isVisible).GroupBy(Kind))
+            {
+                Renderer[] these = kind.ToArray();
+                yield return ($"{kind.Key} ({these.Length})", there => Each(these, r => r.enabled = there));
+            }
+        }
+
+        static void Each<T>(IEnumerable<T> all, Action<T> does) where T : UnityEngine.Object
+        {
+            foreach (T one in all.Where(o => o)) does(one);
+        }
+
+        // The levels put back what they want on the ground as soon as they are at work again.
+        static void Without(QualityLevels levels, bool there, Terrain[] grounds, Action<Terrain> leavesOut)
+        {
+            levels.enabled = there;
+            if (!there) Each(grounds, leavesOut);
+        }
+
+        // What it belongs to: the name under the square of the world, or at the very top.
+        static string Kind(Renderer r)
+        {
+            Transform t = r.transform;
+            while (t.parent && t.parent.parent && !t.parent.name.StartsWith("Square")) t = t.parent;
+            string name = t.parent && t.parent.name.StartsWith("Square") ? t.name : t.root.name;
+            return name.Split('(')[0].TrimEnd(' ', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9');
+        }
+    }
+}

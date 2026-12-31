@@ -47,7 +47,7 @@
                         <ui:Label text="Graphics" class="heading" />
                         <ui:Label text="Quality" class="caption" />
                         <ui:VisualElement class="choices">
-                            <ui:Button name="q-auto" class="btn choice"><ui:Label text="Auto" class="choice__name" /><ui:Label text="Measures this PC and picks" class="choice__note" /></ui:Button>
+                            <ui:Button name="q-auto" class="btn choice"><ui:Label text="Auto" class="choice__name" /><ui:Label text="Finds what runs smoothly" class="choice__note" /></ui:Button>
                             <ui:Button name="q-0" class="btn choice"><ui:Label text="Extra Low" class="choice__name" /><ui:Label text="Oldest laptops" class="choice__note" /></ui:Button>
                             <ui:Button name="q-1" class="btn choice"><ui:Label text="Low" class="choice__name" /><ui:Label text="Built-in graphics" class="choice__note" /></ui:Button>
                             <ui:Button name="q-2" class="btn choice"><ui:Label text="Medium" class="choice__name" /><ui:Label text="Entry graphics card" class="choice__note" /></ui:Button>
@@ -56,6 +56,7 @@
                         </ui:VisualElement>
                         <ui:Label name="quality-status" text="" class="status" />
                         <ui:VisualElement name="level-facts" class="facts" />
+                        <ui:VisualElement class="row"><ui:Label text="What costs what (two minutes)" class="row__label" /><ui:Button name="measure" text="Measure this device" class="btn btn--small" /></ui:VisualElement>
                         <ui:Label text="Display" class="caption" />
                         <ui:VisualElement class="row"><ui:Label text="Full screen" class="row__label" /><ui:Label text="F11" class="row__key" /><ui:Toggle name="fullscreen" class="switch" /></ui:VisualElement>
                         <ui:VisualElement class="row"><ui:Label text="Resolution" class="row__label" /><ui:Button name="size-less" text="Lower" class="btn btn--small step" /><ui:Label name="size" text="" class="step__value" /><ui:Button name="size-more" text="Higher" class="btn btn--small step" /></ui:VisualElement>

@@ -126,9 +126,20 @@ namespace Idukki.People
             GameControls controls = GameControls.Instance;
             DressKeys keys = controls == null ? default : Keys(controls);
             Wearing dressed = Dressed;
-            dressed.Step(_walker.Now == Doing.Walking, _walker.Running, keys);
+            dressed.Step(_walker.Now == Doing.Walking, _walker.Running, keys, InAHurry);
+            _walker.Freely = dressed.HoldsHim ? 0f : 1f;
             dressed.Sit(_wearer && _wearer.SeatedAtTheWheel);
             Pass(Time.deltaTime, _walker.Velocity.magnitude);
+        }
+
+        static bool InAHurry
+        {
+            get
+            {
+                bool wanted = World.Law.Instance && World.Law.Instance.Level > 0;
+                bool armed = Combat.Urumi.Instance && Combat.Urumi.Instance.Drawn;
+                return wanted || armed;
+            }
         }
 
         /// <summary>He folds it up or lets it down with his hands, where he stands.</summary>

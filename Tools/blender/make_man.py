@@ -816,6 +816,7 @@ def person(who):
     if sewn:
         for o in made[:4]:          # (not the dupatta: its net is as coarse as it may be)
             m = o.modifiers.new("Lighter", "DECIMATE"); m.ratio = 0.30 if o in made[:2] else 0.40; o.modifiers.move(len(o.modifiers) - 1, 0); bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier=m.name)
+        for below in made[:2]: garments.leave_out_unseen(below, made[3] if len(made) > 3 else made[2], rig, 0.012)          # (P-0059)
         print("MAN worn: %s triangles" % [sum(len(f.vertices) - 2 for f in o.data.polygons) for o in made]); garments.through(rig, body, [(o.data.materials[0].name, [o]) for o in made])
         if os.environ.get("IDUKKI_KEEP"): bpy.ops.wm.save_as_mainfile(filepath=os.environ["IDUKKI_KEEP"], copy=True)
         if os.environ.get("IDUKKI_LAYERS"): garments.layers_pictures(rig, [("skin", [body]), ("bra", made[:1]), ("brief", made[1:2])] + [(n_, [o]) for n_, o in zip(("churidar", "kameez", "dupatta") if len(made) > 3 else ("nightie",), made[2:])], os.path.join(WORK, "layers_" + who))
@@ -826,6 +827,10 @@ def person(who):
             if o.data.shape_keys: o.modifiers.remove(m); continue          # (a shape for sitting would be lost)
             bpy.ops.object.modifier_apply(modifier=m.name)
         print("MAN worn: %s triangles" % [sum(len(f.vertices) - 2 for f in o.data.polygons) for o in made])
+    # What lies wholly under something else and is never seen is left out: it could only come through (P-0059). Not the blouse under the
+    # pallu: that hangs loose behind her, and from the side one sees in under it.
+    if as_worn and upto == "":
+        for below, over, whole in ((made[0], made[4], False), (made[1], made[2], False), (made[2], worn, True), (made[3], worn, True)): garments.leave_out_unseen(below, over, rig, 0.012, round_her=whole)
     if as_worn and made:          # what comes through what, in every way she moves (reported; docs/briefs/womens-dress.md)
         kinds_ = [("inners", made[:2])] + ([("pavada", made[2:4])] if len(made) > 2 else []) + ([("what is over them", made[4:])] if len(made) > 4 else [])
         garments.through(rig, body, kinds_)

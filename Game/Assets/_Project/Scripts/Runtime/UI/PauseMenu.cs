@@ -42,7 +42,7 @@ namespace Idukki.UI
             _facts = Root.Q("level-facts"); Root.Q<Label>("version").text = "Development build " + Application.version; _fps = Root.Q<Label>("fps"); _status = Root.Q<Label>("quality-status"); _place = Root.Q<Label>("pause-place");
 
             Click("gear", () => Show(Page.Pause)); Click("resume", () => Show(Page.Closed)); Click("open-settings", () => Show(_settingsTab));
-            Click("open-credits", () => Show(Page.Credits)); Click("credits-back", () => Show(Page.Pause)); BuildCredits(); Click("quit", () => Show(Page.ConfirmQuit)); Click("quit-no", () => Show(Page.Pause)); Click("quit-yes", Quit); Click("back", () => Show(Page.Pause));
+            Click("measure", () => { DevTools.CostProbe.Begin(new[] { (int)QualityLevels.Instance.Current }); Show(Page.Closed); }); Click("open-credits", () => Show(Page.Credits)); Click("credits-back", () => Show(Page.Pause)); BuildCredits(); Click("quit", () => Show(Page.ConfirmQuit)); Click("quit-no", () => Show(Page.Pause)); Click("quit-yes", Quit); Click("back", () => Show(Page.Pause));
             Tab(Page.Graphics, "graphics"); Tab(Page.Controls, "controls"); Tab(Page.Sound, "sound");
 
             // Graphics
@@ -233,7 +233,7 @@ namespace Idukki.UI
                 }
             }
             for (int i = 0; i < facts.Length; i++) _facts[i].Q<Label>(className: "fact__value").text = facts[i].value;
-            _status.text = q.Automatic ? "Auto is using " + QualityLevels.NameOf(q.Current) + " on this PC: " + fps + ". It lowers the level if the game stops running smoothly."
+            _status.text = q.Automatic ? "Auto is using " + QualityLevels.NameOf(q.Current) + " on this device: " + fps + ". It finds the highest level that runs smoothly."
                                        : QualityLevels.NameOf(q.Current) + ": " + fps + ". A lower level draws less grass, nearer shadows and a softer picture.";
         }
 

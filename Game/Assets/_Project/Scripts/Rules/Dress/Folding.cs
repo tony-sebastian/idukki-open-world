@@ -9,6 +9,9 @@ namespace Idukki.Rules.Dress
         /// <summary>How long the kick, the hands and the tuck take, in seconds.</summary>
         public const float UpSeconds = 3.2f;
 
+        /// <summary>The same, when he means to run and is only waiting for it.</summary>
+        public const float QuicklySeconds = 1.5f;
+
         /// <summary>How long it takes to pull it loose and for it to fall and hang still.</summary>
         public const float DownSeconds = 2.2f;
 
@@ -18,6 +21,9 @@ namespace Idukki.Rules.Dress
         /// <summary>It is being folded up; otherwise it is being let down.</summary>
         public bool Up { get; private set; }
 
+        /// <summary>He does it before he runs: quickly, and he stands until it is done.</summary>
+        public bool Quickly { get; private set; }
+
         float _seconds;
 
         /// <summary>How far the movement has come: 0 as it begins, 1 as it ends.</summary>
@@ -26,13 +32,23 @@ namespace Idukki.Rules.Dress
             get
             {
                 if (!Going) return 1f;
-                return Maths.Clamp(_seconds / (Up ? UpSeconds : DownSeconds), 0f, 1f);
+                return Maths.Clamp(_seconds / Takes, 0f, 1f);
+            }
+        }
+
+        float Takes
+        {
+            get
+            {
+                if (!Up) return DownSeconds;
+                return Quickly ? QuicklySeconds : UpSeconds;
             }
         }
 
         /// <summary>He begins. What he was doing with it before is forgotten.</summary>
-        public void Begin(bool up)
+        public void Begin(bool up, bool quickly = false)
         {
+            Quickly = quickly;
             Going = true;
             Up = up;
             _seconds = 0f;
@@ -43,7 +59,14 @@ namespace Idukki.Rules.Dress
         {
             if (!Going) return;
             _seconds += dt;
-            if (!handsFree || Part >= 1f) Going = false;
+            if (!handsFree || Part >= 1f) End();
+        }
+
+        /// <summary>It is over, and the mundu is as it was going to be.</summary>
+        public void End()
+        {
+            Going = false;
+            Quickly = false;
         }
     }
 }

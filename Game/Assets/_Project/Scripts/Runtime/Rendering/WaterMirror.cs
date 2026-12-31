@@ -13,13 +13,13 @@ namespace Idukki.Rendering
     public sealed class WaterMirror : MonoBehaviour
     {
         const float LookEvery = 0.25f;
-        const float SeesTo = 1800f;
         const float UnderTheSurface = 0.06f;          // cut a little below it, so that no gap shows along the bank
 
         static readonly int Picture = Shader.PropertyToID("_WaterMirror");
         static readonly int How = Shader.PropertyToID("_WaterMirrorHow");
 
         Camera _eye;
+        UniversalAdditionalCameraData _asks;
         Camera _below;
         RenderTexture _picture;
         float _next;
@@ -32,6 +32,7 @@ namespace Idukki.Rendering
         void OnEnable()
         {
             _eye = GetComponent<Camera>();
+            _asks = _eye.GetUniversalAdditionalCameraData();
         }
 
         void OnDisable()
@@ -49,8 +50,7 @@ namespace Idukki.Rendering
                 FindTheWater();
             }
 
-            int quality = QualityLevels.Instance ? (int)QualityLevels.Instance.Current : 0;
-            float sharp = Mirroring.Sharpness(quality);
+            float sharp = QualityLevels.Instance ? QualityLevels.Instance.Now.Mirror : 0f;
             float strength = sharp > 0f ? Mirroring.Strength(_nearest, transform.position.y - _level) : 0f;
             Show(strength);
             if (strength <= 0f) return;
@@ -77,6 +77,12 @@ namespace Idukki.Rendering
 
             _nearest = best;
             _level = level;
+
+            // The water shows what lies under it: it needs the picture behind it and how deep that is. A phone makes neither but here,
+            // because both are carried out of the chip and back.
+            CameraOverrideOption option = Mirroring.ShowsWhatLiesUnderIt(best) ? CameraOverrideOption.On : CameraOverrideOption.UsePipelineSettings;
+            _asks.requiresDepthOption = option;
+            _asks.requiresColorOption = option;
         }
 
         void Show(float strength)
@@ -122,7 +128,7 @@ namespace Idukki.Rendering
             _below.fieldOfView = _eye.fieldOfView;
             _below.aspect = _eye.aspect;
             _below.nearClipPlane = _eye.nearClipPlane;
-            _below.farClipPlane = SeesTo;
+            _below.farClipPlane = QualityLevels.Instance.Now.MirrorSees;
             _below.clearFlags = _eye.clearFlags;
             _below.backgroundColor = _eye.backgroundColor;
             _below.cullingMask = _eye.cullingMask & ~(1 << LayerMask.NameToLayer("Water"));

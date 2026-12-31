@@ -247,7 +247,7 @@ namespace Idukki.Tests.Play
         [UnityTest] public IEnumerator OnFootThePlayerWalksAndRunsAtAPersonsSpeed()
         {
             yield return Tap(Key.F); yield return Seconds(0.5f); Assert.AreEqual(PlayerSession.Mode.OnFoot, _player.Current);
-            Vector3 from = _player.transform.position; Hold(Key.W); yield return Seconds(3f); float walked = Flat(_player.transform.position - from);
+            MunduUp(); Vector3 from = _player.transform.position; Hold(Key.W); yield return Seconds(3f); float walked = Flat(_player.transform.position - from);
             from = _player.transform.position; Hold(Key.W, Key.LeftShift); yield return Seconds(3f); float ran = Flat(_player.transform.position - from); Hold();
             Assert.That(walked, Is.InRange(2.5f, 5.5f), "three seconds of walking, in metres"); Assert.That(ran, Is.InRange(8f, 16f), "three seconds of running, in metres");
             Assert.AreEqual(PlayerHealth.Max, _health.Current, 0.01f, "walking about costs nothing");
@@ -384,7 +384,10 @@ namespace Idukki.Tests.Play
 
         // ---- What a person can do on foot.
 
-        IEnumerator OnFoot() { for (int i = 0; i < 4 && _player.Current == PlayerSession.Mode.Driving; i++) { yield return Tap(Key.F); yield return Seconds(0.5f); } Assert.AreEqual(PlayerSession.Mode.OnFoot, _player.Current); }
+        IEnumerator OnFoot() { for (int i = 0; i < 4 && _player.Current == PlayerSession.Mode.Driving; i++) { yield return Tap(Key.F); yield return Seconds(0.5f); } Assert.AreEqual(PlayerSession.Mode.OnFoot, _player.Current); MunduUp(); }
+
+        /// <summary>Folded up already: he need not do it before he runs.</summary>
+        static void MunduUp() { var worn = Object.FindAnyObjectByType<PlayerBody>().GetComponent<Idukki.People.Mundu>(); if (worn) worn.Wear(true); }
 
         GameObject Platform(Vector3 at, Vector3 size) { var g = GameObject.CreatePrimitive(PrimitiveType.Cube); g.transform.localScale = size; g.transform.position = at - Vector3.up * (size.y * 0.5f); Physics.SyncTransforms(); return g; }
 

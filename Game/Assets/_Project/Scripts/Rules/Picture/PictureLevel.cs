@@ -1,0 +1,154 @@
+using System;
+
+namespace Idukki.Rules.Picture
+{
+    /// <summary>How edges are smoothed.</summary>
+    public enum Smoothing
+    {
+        /// <summary>Two points of the picture in each: nearly free on a phone, whose chip keeps them in its own small memory.</summary>
+        Two = 2,
+
+        /// <summary>Four of them.</summary>
+        Four = 4,
+
+        /// <summary>Over time, from the pictures before: calm leaves, but the whole picture is read and written again. For computers.</summary>
+        OverTime = 100,
+    }
+
+    /// <summary>
+    /// What a graphics level draws, and how. Five levels, extra low to ultra, for computers and five others for phones: a phone's chip has
+    /// a tenth of the memory traffic of a graphics card, so the same name means less of what is far and fine there, not another game.
+    /// </summary>
+    public sealed class PictureLevel
+    {
+        static readonly PictureLevel[] s_computer =
+        {
+            new PictureLevel
+            {
+                Shadows = 30f, Cascades = 1, Grass = 0f, GrassShare = 0f, Trees = 1200f, Detail = 0.4f, Scale = 0.6f,
+                GroundError = 16f, Light = true, Care = 1, Sharpen = 0.25f,
+            },
+            new PictureLevel
+            {
+                Shadows = 60f, Cascades = 2, Grass = 28f, GrassShare = 0.4f, Trees = 2200f, Detail = 0.65f, Scale = 0.8f,
+                GroundError = 10f, Light = true, Care = 1, Sharpen = 0.3f,
+            },
+            new PictureLevel
+            {
+                Shadows = 130f, Cascades = 3, Grass = 50f, GrassShare = 0.7f, Trees = 3800f, Detail = 1f, Scale = 1f,
+                GroundError = 6f, Care = 2, Sharpen = 0.35f, Mirror = 0.30f,
+            },
+            new PictureLevel
+            {
+                Shadows = 220f, Cascades = 4, Grass = 80f, GrassShare = 1f, Trees = 5000f, Detail = 1.4f, Scale = 1f,
+                GroundError = 4f, Care = 3, Sharpen = 0.35f, Mirror = 0.45f,
+            },
+            new PictureLevel
+            {
+                Shadows = 320f, Cascades = 4, Grass = 120f, GrassShare = 1f, Trees = 7000f, Detail = 2f, Scale = 1f,
+                GroundError = 3f, Care = 4, Sharpen = 0.35f, Mirror = 0.60f,
+            },
+        };
+
+        static readonly PictureLevel[] s_phone =
+        {
+            Phone(new PictureLevel
+            {
+                Shadows = 18f, Cascades = 1, Grass = 0f, GrassShare = 0f, Trees = 600f, Detail = 0.22f, Lines = 540,
+                GroundError = 20f,
+            }),
+            Phone(new PictureLevel
+            {
+                Shadows = 28f, Cascades = 1, Grass = 14f, GrassShare = 0.35f, Trees = 900f, Detail = 0.30f, Lines = 630,
+                GroundError = 14f,
+            }),
+            Phone(new PictureLevel
+            {
+                Shadows = 42f, Cascades = 1, Grass = 22f, GrassShare = 0.5f, Trees = 1500f, Detail = 0.42f, Lines = 720,
+                GroundError = 11f,
+            }),
+            Phone(new PictureLevel
+            {
+                Shadows = 65f, Cascades = 2, Grass = 32f, GrassShare = 0.7f, Trees = 2500f, Detail = 0.60f, Lines = 810,
+                GroundError = 8f, Mirror = 0.25f,
+            }),
+            Phone(new PictureLevel
+            {
+                Shadows = 110f, Cascades = 2, Grass = 50f, GrassShare = 1f, Trees = 4000f, Detail = 0.9f, Lines = 1080,
+                GroundError = 6f, Mirror = 0.35f,
+            }),
+        };
+
+        PictureLevel()
+        {
+        }
+
+        /// <summary>How far shadows are drawn, in metres, and in how many steps of sharpness.</summary>
+        public float Shadows { get; private set; }
+
+        public int Cascades { get; private set; }
+
+        /// <summary>How far grass is drawn, in metres, and how much of it.</summary>
+        public float Grass { get; private set; }
+
+        public float GrassShare { get; private set; }
+
+        /// <summary>How far trees are drawn, in metres.</summary>
+        public float Trees { get; private set; }
+
+        /// <summary>How long things keep their fine shape as they go further off; 1 is as they were made.</summary>
+        public float Detail { get; private set; }
+
+        /// <summary>By how many points of the picture people and vehicles may be off before a finer shape of them is drawn.</summary>
+        public float ShapeError { get; private set; } = 1f;
+
+        /// <summary>By how many points of the picture the ground may be off.</summary>
+        public float GroundError { get; private set; }
+
+        /// <summary>The light renderer, without the soft dark in corners.</summary>
+        public bool Light { get; private set; }
+
+        public Smoothing Edges { get; private set; } = Smoothing.OverTime;
+
+        /// <summary>How much care the smoothing over time takes, 1 to 4, and how much it sharpens after.</summary>
+        public int Care { get; private set; }
+
+        public float Sharpen { get; private set; }
+
+        /// <summary>How sharp the mirror on the water is, as a share of the picture; 0: the sky alone is mirrored.</summary>
+        public float Mirror { get; private set; }
+
+        /// <summary>How far that mirror sees, in metres: it draws the world a second time.</summary>
+        public float MirrorSees { get; private set; } = 1800f;
+
+        /// <summary>Most pictures a second.</summary>
+        public int Rate { get; private set; } = 120;
+
+        float Scale { get; set; }
+
+        int Lines { get; set; }
+
+        public static PictureLevel Of(int level, bool phone)
+        {
+            PictureLevel[] all = phone ? s_phone : s_computer;
+            return all[Math.Clamp(level, 0, all.Length - 1)];
+        }
+
+        /// <summary>The world is drawn at this share of the screen's points. A phone's screen has far more of them than its size can show.</summary>
+        public float ScaleOn(int linesOfTheScreen)
+        {
+            if (Lines == 0) return Scale;
+            return Maths.Clamp(Lines / (float)Math.Max(1, linesOfTheScreen), 0.4f, 1f);
+        }
+
+        static PictureLevel Phone(PictureLevel level)
+        {
+            level.Light = true;
+            level.Edges = level.Lines >= 810 ? Smoothing.Four : Smoothing.Two;
+            level.Rate = 60;
+            level.ShapeError = level.Lines >= 810 ? 3f : 5f;
+            level.MirrorSees = 450f;
+            return level;
+        }
+    }
+}

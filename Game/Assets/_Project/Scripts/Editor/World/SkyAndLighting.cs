@@ -54,6 +54,7 @@ namespace Idukki.Editor.World
             ApplySkyLight(probe, sun.gameObject);
 
             TuneRenderPipeline();
+            TuneForPhones();
             var profile = ScriptableObject.CreateInstance<VolumeProfile>(); AssetDatabase.CreateAsset(profile, gen + "/Sky/VP_World.asset");
             T Add<T>() where T : VolumeComponent { var c = profile.Add<T>(true); AssetDatabase.AddObjectToAsset(c, profile); return c; }
             Add<Tonemapping>().mode.Override(TonemappingMode.ACES);
@@ -113,6 +114,20 @@ namespace Idukki.Editor.World
             var light = AssetDatabase.LoadAssetAtPath<UnityEngine.Object>("Assets/Settings/Mobile_Renderer.asset"); var list = so.FindProperty("m_RendererDataList");
             if (light != null && list != null && list.arraySize == 1) { list.InsertArrayElementAtIndex(1); list.GetArrayElementAtIndex(1).objectReferenceValue = light; }
             so.ApplyModifiedPropertiesWithoutUndo(); EditorUtility.SetDirty(asset);
+        }
+
+        // What a phone draws with: no picture is carried out of the chip and back that need not be (docs/briefs/phone-pictures.md).
+        static void TuneForPhones()
+        {
+            var so = new SerializedObject(AssetDatabase.LoadAssetAtPath<UnityEngine.Object>("Assets/Settings/Mobile_RPAsset.asset"));
+            void Set(string name, int value) => so.FindProperty(name).intValue = value;
+            Set("m_MainLightShadowmapResolution", 2048);
+            Set("m_SoftShadowsSupported", 1);
+            Set("m_SoftShadowQuality", 1);
+            Set("m_AdditionalLightsPerObjectLimit", 2);
+            foreach (string off in new[] { "m_SupportsTerrainHoles", "m_SupportsLightCookies", "m_ReflectionProbeBlending", "m_ReflectionProbeBoxProjection", "m_EnableLODCrossFade", "m_MixedLightingSupported" }) Set(off, 0);
+            so.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(so.targetObject);
         }
     }
 }

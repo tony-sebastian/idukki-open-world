@@ -178,6 +178,26 @@ namespace Idukki.Tests.Play
             yield return Settled();
         }
 
+        [UnityTest]
+        public IEnumerator APictureOfTheTownIsNotTooManyDraws()
+        {
+            var levels = QualityLevels.Instance;
+            QualityLevels.Level had = levels.Current;
+            levels.Choose((int)QualityLevels.Level.High);
+            Camera eye = Camera.main;
+            var picture = new RenderTexture(640, 360, 24);
+            eye.targetTexture = picture;
+            using var draws = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, "Draw Calls Count");
+            yield return Seconds(2f);
+            long seen = draws.LastValue;
+            eye.targetTexture = null;
+            picture.Release();
+            levels.Choose((int)had);
+            Debug.Log("IDUKKI_DRAWS " + seen);
+            Assert.Greater(seen, 50, "it was counted");
+            Assert.Less(seen, 6000, "trees one at a time were 27 000 (P-0061)");
+        }
+
         [UnityTest, Timeout(900000)]
         public IEnumerator TheWaterMirrorsTheWorldNearHimAndNowhereElse()
         {

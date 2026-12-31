@@ -48,6 +48,26 @@ namespace Idukki.Tests.Play
         }
 
         [UnityTest]
+        public IEnumerator BeforeHeRunsHeFoldsHisMunduAndThenHeGoes()
+        {
+            yield return OnFoot();
+            var walker = _player.GetComponent<PlayerWalker>();
+            var worn = Object.FindAnyObjectByType<PlayerBody>().GetComponent<Idukki.People.Mundu>();
+            worn.Wear(false);
+            yield return Seconds(0.3f);
+            Vector3 from = _player.transform.position;
+            Hold(Key.W, Key.LeftShift);
+            yield return Seconds(0.7f);
+            Assert.AreEqual(0f, walker.Freely, "he folds it first");
+            Assert.Less(Flat(_player.transform.position - from), 0.6f, "where he stands");
+            yield return Seconds(2.3f);
+            Hold();
+            Assert.AreEqual(1f, walker.Freely);
+            Assert.IsTrue(worn.Folded);
+            Assert.Greater(Flat(_player.transform.position - from), 3f, "and then he runs");
+        }
+
+        [UnityTest]
         public IEnumerator HisKeysTakeHisShirtAndMunduOffAndPutThemOn()
         {
             yield return OnFoot();

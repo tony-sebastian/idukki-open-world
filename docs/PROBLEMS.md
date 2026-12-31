@@ -199,6 +199,14 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
   far back it lies. The second cloth of a set-mundu runs on over the pleats of the first; it was cut off beside them.
 - **Guard:** a new cut of cloth is looked at in plain white first. A print hides what the form does.
 
+### P-0061 On a strong phone the game ran on the lowest level, and High got stuck (2026-12-31)
+- **Seen:** the owner's iQOO Neo7 Pro.
+- **Cause:** four things (docs/briefs/phone-pictures.md). The great one: 27,782 draws a picture. All materials had "GPU instancing" ticked,
+  but Unity's SRP Batcher takes every shader that suits it first, and it draws terrain trees one at a time. Nobody had ever counted draws.
+- **Fix:** `Idukki/Foliage`, `Idukki/FarTree` and the new `Idukki/Bark` keep one property outside `UnityPerMaterial`: 1,610 draws. Simpler
+  shapes for people and vehicles; levels of their own for phones; an Auto that waits until the world is there and can go up again.
+- **Guard:** `PictureLevelTests`; the play test `APictureOfTheTownIsNotTooManyDraws`; the probe `-idukki-cost`.
+
 ### P-0060 Two vehicles that met in a turning drove into each other's side (2026-12-31)
 - **Seen:** the traffic test after P-0052: still 354 of 2100 looks off the line, by up to 4 m, nearly all in one turning of the small map.
 - **Cause:** a real one this time. Into a sharp left turn everybody swung out to the far side, also when somebody came. The two stood

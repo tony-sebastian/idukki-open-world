@@ -28,6 +28,7 @@ namespace Idukki.Editor.Build
             PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[] { GraphicsDeviceType.Vulkan, GraphicsDeviceType.OpenGLES3 });
             EditorUserBuildSettings.androidBuildSubtarget = MobileTextureSubtarget.ASTC;
             EditorUserBuildSettings.buildAppBundle = false;
+            PlayerSettings.enableFrameTimingStats = true;          // "Measure this device" reads what the graphics chip takes
             Debug.Log("IDUKKI_ANDROID settings applied: " + Package);
         }
 

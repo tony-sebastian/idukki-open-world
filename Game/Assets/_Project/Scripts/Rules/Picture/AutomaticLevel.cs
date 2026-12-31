@@ -1,0 +1,113 @@
+using System;
+
+namespace Idukki.Rules.Picture
+{
+    /// <summary>
+    /// The level the game picks itself: it begins with one the device can plausibly manage and lets the measured pace correct it. What is
+    /// measured while the world still loads does not count (on the owner's phone it did, and he was left on the lowest level for good:
+    /// P-0061), and one bad moment does not either. Before it draws less it draws the same with fewer points, as other games on phones do: that
+    /// is hardly seen. When it runs well it goes up again, but not twice to what was too much.
+    /// </summary>
+    public sealed class AutomaticLevel
+    {
+        /// <summary>The highest it chooses by itself; ultra is only ever chosen by hand.</summary>
+        public const int Highest = 3;
+
+        const float TooSlow = 40f;
+        const float LooksFor = 3f;
+        const int SlowLooksToGoDown = 2;
+        const int GoodLooksToGoUp = 2;
+
+        // The steps from one level to the next: the share of the picture's points that is drawn.
+        static readonly float[] s_sharp = { 0.72f, 0.85f, 1f };
+
+        readonly float _plenty;
+        int _rung;
+        int _tooMuch = int.MaxValue;
+        int _slow;
+        int _good;
+        int _frames;
+        float _seconds;
+
+        /// <param name="most">Most pictures a second there can be: well means close to that.</param>
+        public AutomaticLevel(int begins, int most)
+        {
+            _rung = begins * s_sharp.Length + s_sharp.Length - 1;
+            _plenty = MathF.Min(80f, most * 0.92f);
+        }
+
+        public int Level => _rung / s_sharp.Length;
+
+        /// <summary>The share of the level's own points that is drawn, 1 for all.</summary>
+        public float Sharpness => s_sharp[_rung % s_sharp.Length];
+
+        static int Top => Highest * s_sharp.Length + s_sharp.Length - 1;
+
+        /// <summary>A picture has been drawn. True when something has changed with it.</summary>
+        /// <param name="counts">The world is there, no menu is open, the last change of level is a moment ago.</param>
+        public bool Drawn(float seconds, bool counts)
+        {
+            if (!counts)
+            {
+                _seconds = 0f;
+                _frames = 0;
+                return false;
+            }
+
+            _seconds += seconds;
+            _frames++;
+            if (_seconds < LooksFor) return false;
+            float pace = _frames / _seconds;
+            _seconds = 0f;
+            _frames = 0;
+            return Judge(pace);
+        }
+
+        /// <summary>Where a device begins, by the name of its graphics chip and its memory.</summary>
+        public static int BeginsAt(string chip, int megabytes, bool phone)
+        {
+            string name = chip ?? "";
+            if (!phone) return IsBuiltIn(name) || megabytes < 1500 ? 1 : 2;
+            int number = NumberIn(name);
+            if (name.Contains("Adreno")) return number >= 730 ? 3 : number >= 640 ? 2 : 1;
+            if (name.Contains("Immortalis") || name.Contains("Xclipse") || name.Contains("Apple")) return 3;
+            return name.Contains("Mali-G7") || name.Contains("Mali-G6") ? 2 : 1;
+        }
+
+        static bool IsBuiltIn(string name) => name.Contains("Intel") || name.Contains("UHD") || name.Contains("Iris") || name.Contains("Vega");
+
+        static int NumberIn(string name)
+        {
+            int number = 0;
+            foreach (char c in name)
+            {
+                if (char.IsDigit(c)) number = number * 10 + (c - '0');
+                else if (number >= 100) break;
+                else number = 0;
+            }
+
+            return number;
+        }
+
+        bool Judge(float pace)
+        {
+            _slow = pace < TooSlow ? _slow + 1 : 0;
+            _good = pace >= _plenty ? _good + 1 : 0;
+            if (_slow >= SlowLooksToGoDown && _rung > 0)
+            {
+                _tooMuch = _rung;
+                return GoTo(_rung - 1);
+            }
+
+            return _good >= GoodLooksToGoUp && _rung < Top && _rung + 1 < _tooMuch && GoTo(_rung + 1);
+        }
+
+        bool GoTo(int rung)
+        {
+            _rung = rung;
+            _slow = 0;
+            _good = 0;
+            return true;
+        }
+    }
+}

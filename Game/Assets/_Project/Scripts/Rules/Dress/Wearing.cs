@@ -2,7 +2,8 @@ namespace Idukki.Rules.Dress
 {
     /// <summary>
     /// What a man has on and how he wears his mundu: let down to the ankle, which is how he goes about, or folded up and tucked at the
-    /// front over the shirt. He folds it to run, jump, climb or swim, and it is never let down by itself.
+    /// front over the shirt. Before he runs he folds it with his hands, quickly, and then goes; to jump, climb or swim, or when somebody is
+    /// after him, it is folded at once. It is never let down by itself.
     /// </summary>
     public sealed class Wearing
     {
@@ -31,6 +32,15 @@ namespace Idukki.Rules.Dress
             Folded = folded;
         }
 
+        /// <summary>He means to run and is still folding it: his feet stand.</summary>
+        public bool HoldsHim
+        {
+            get
+            {
+                return Movement.Going && Movement.Quickly;
+            }
+        }
+
         /// <summary>What is to be drawn of him and his clothes as he is dressed now.</summary>
         public Shown Shown
         {
@@ -57,7 +67,8 @@ namespace Idukki.Rules.Dress
         /// <param name="dt">Seconds since the last moment.</param><param name="speed">How fast he goes, in metres a second.</param>
         public void Pass(float dt, float speed)
         {
-            Movement.Step(dt, speed < StandingBelow && HasMundu && !Sitting);
+            bool stands = speed < StandingBelow || Movement.Quickly;          // (he is just coming to a stand)
+            Movement.Step(dt, stands && HasMundu && !Sitting);
         }
 
         /// <summary>He sits down or gets up.</summary>
@@ -86,7 +97,8 @@ namespace Idukki.Rules.Dress
         /// The same moment with all his keys: one folds the mundu, one takes the shirt off or puts it on, one the mundu. Clothes are
         /// changed standing or at a walk, never at a run or in the air. A mundu put on again is let down.
         /// </summary>
-        public void Step(bool walkingOrStanding, bool running, DressKeys keys)
+        /// <param name="inAHurry">Somebody is after him, or he has a weapon in his hands: there is no time to fold it.</param>
+        public void Step(bool walkingOrStanding, bool running, DressKeys keys, bool inAHurry = false)
         {
             bool doingMore = running || !walkingOrStanding;
             if (!doingMore && keys.Shirt) HasShirt = !HasShirt;
@@ -94,6 +106,8 @@ namespace Idukki.Rules.Dress
             if (!HasMundu) return;
             if (doingMore)
             {
+                if (walkingOrStanding && !Folded && !inAHurry) Movement.Begin(true, true);
+                if (!walkingOrStanding || inAHurry) Movement.End();
                 Folded = true;
                 return;
             }

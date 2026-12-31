@@ -21,8 +21,8 @@ namespace Idukki.Editor.World
             if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
                 throw new System.InvalidOperationException("The pictures of far trees are taken during import, so the importer needs a graphics device. Do not pass -nographics (see docs/BUILD.md).");
             AssetDatabase.CreateFolder(gen, "Vegetation");
-            Material Bark(string name, string set, Color tint) => MaterialLibrary.Pbr("M_Bark_" + name, set, 2f, tint);
-            Material bark = Bark("Brown", "BarkBrown", new Color(0.80f, 0.74f, 0.68f)), grey = Bark("Grey", "BarkBrown", new Color(1.05f, 1.04f, 0.98f)), pale = Bark("Pale", "BarkBrown", new Color(1.65f, 1.55f, 1.38f)), palmBark = Bark("Palm", "BarkPalm", new Color(0.85f, 0.82f, 0.76f)), culm = MaterialLibrary.Plain("M_Bamboo_Culm", new Color(0.30f, 0.36f, 0.12f), 0.45f);
+            Material Bark(string name, string set, Color tint) => MaterialLibrary.Bark("M_Bark_" + name, set, tint);
+            Material bark = Bark("Brown", "BarkBrown", new Color(0.80f, 0.74f, 0.68f)), grey = Bark("Grey", "BarkBrown", new Color(1.05f, 1.04f, 0.98f)), pale = Bark("Pale", "BarkBrown", new Color(1.65f, 1.55f, 1.38f)), palmBark = Bark("Palm", "BarkPalm", new Color(0.85f, 0.82f, 0.76f)), culm = Bark("Bamboo", null, new Color(0.30f, 0.36f, 0.12f));
             // Every tree has its leaves on one sheet and so one material: Tools/blender/make_leaf_sheet.py, make_trees.py.
             Material leaf = MaterialLibrary.Foliage("M_Leaves_Idukki", MaterialLibrary.Load<Texture2D>(Textures + "T_Leaves_Idukki_Albedo.png"), Color.white);
             Material Garden(string kind, string picture, Color? tint = null) => MaterialLibrary.Foliage("M_Leaves_" + kind, MaterialLibrary.Load<Texture2D>(Textures + picture + "_Albedo.png"), tint ?? Color.white);
@@ -55,7 +55,7 @@ namespace Idukki.Editor.World
                 Make(gen, "Shrub_Cocoa_A", bark, leaf, 0.24f, 0.014f, 0.014f, 0f, false),
                 Make(gen, "Shrub_Tea_A", bark, leaf, 0.20f, 0.010f, 0.010f, 0f, false),
                 Make(gen, "Plant_Cannabis_A", culm, leaf, 0.20f, 0.014f, 0.014f, 0f, false),
-                Make(gen, "Plant_Banana_A", MaterialLibrary.Plain("M_Banana_Stem", new Color(0.36f, 0.42f, 0.16f), 0.35f), Garden("Banana", "T_Banana_Leaf"), 0.25f, 0.05f, 0.012f, 0f, true),
+                Make(gen, "Plant_Banana_A", Bark("Banana", null, new Color(0.36f, 0.42f, 0.16f)), Garden("Banana", "T_Banana_Leaf"), 0.25f, 0.05f, 0.012f, 0f, true),
                 Make(gen, "Shrub_Bougainvillea_A", bark, Garden("Bougainvillea", "T_Bougainvillea_Spray"), 0.22f, 0.012f, 0.012f, 0f, false),
                 Make(gen, "Shrub_Croton_A", bark, Garden("Croton", "T_Croton_Fan"), 0.16f, 0.018f, 0.018f, 0f, false),
             };

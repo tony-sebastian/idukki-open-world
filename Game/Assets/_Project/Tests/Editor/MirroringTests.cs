@@ -1,3 +1,4 @@
+using Idukki.Rules.Picture;
 using Idukki.Rules.World;
 using NUnit.Framework;
 
@@ -9,13 +10,15 @@ namespace Idukki.Tests
         [Test]
         public void TheLowLevelsMirrorTheSkyAloneAndTheHighOnesSharper()
         {
-            Assert.AreEqual(0f, Mirroring.Sharpness(0));
-            Assert.AreEqual(0f, Mirroring.Sharpness(1));
-            Assert.Greater(Mirroring.Sharpness(2), 0f);
-            Assert.Greater(Mirroring.Sharpness(3), Mirroring.Sharpness(2));
-            Assert.Greater(Mirroring.Sharpness(4), Mirroring.Sharpness(3));
-            Assert.LessOrEqual(Mirroring.Sharpness(4), 1f);
+            Assert.AreEqual(0f, Mirror(0));
+            Assert.AreEqual(0f, Mirror(1));
+            Assert.Greater(Mirror(2), 0f);
+            Assert.Greater(Mirror(3), Mirror(2));
+            Assert.Greater(Mirror(4), Mirror(3));
+            Assert.LessOrEqual(Mirror(4), 1f);
         }
+
+        static float Mirror(int level) => PictureLevel.Of(level, false).Mirror;
 
         [Test]
         public void ItIsDrawnNearWaterOnlyAndFadesInWithoutAJump()

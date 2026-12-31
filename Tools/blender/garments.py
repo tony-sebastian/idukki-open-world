@@ -100,11 +100,12 @@ def hidden_under(ob, cloth, rig, margin=0.015):
     return out
 
 
-def leave_out_unseen(ob, cloth, rig, margin=None, hem=0.0):
+def leave_out_unseen(ob, cloth, rig, margin=None, hem=0.0, round_her=False):
     """Takes away what of a garment (or of her skin) is covered for good by the one over it: what is never seen can only come through (P-0059).
     Two kinds of faces go. With a `margin`: all that is covered as she stands and lies further than that (never nearer than 12 mm) from any edge of the upper cloth
     that is seen itself (the end of a saree that lies under its own next round is none). And always: what comes through in one of MOVES
-    and is covered as she stands. Of a skirt the lowest `hem` metres stay, for whoever sees in there."""
+    and is covered as she stands. Of a skirt the lowest `hem` metres stay, for whoever sees in there. `round_her`: the upper cloth
+    goes round her without an opening, so all of the skirt above its hem goes, but for the two centimetres at the waist."""
     from mathutils import kdtree
     def stand():
         dg = bpy.context.evaluated_depsgraph_get(); dg.update(); a, b = ob.evaluated_get(dg).data, cloth.evaluated_get(dg).data; A, B = ob.matrix_world, cloth.matrix_world; cv = [B @ v.co for v in b.vertices]
@@ -129,7 +130,9 @@ def leave_out_unseen(ob, cloth, rig, margin=None, hem=0.0):
             if loc is not None and (now[i] - loc).dot(no) > -0.0015: through[i] = True
     rest(rig); sit(rig, 0.0); bm = bmesh.new(); bm.from_mesh(ob.data); had = len(bm.faces)
     gone = [f for f in bm.faces if all(under[v.index] for v in f.verts) and (all(deep[v.index] or through[v.index] for v in f.verts) or any(through[v.index] for v in f.verts))]
-    # Scraps that are left standing alone, all of them covered, go too.
+    if round_her:
+        high = max(q.z for q in at); gone = list(set(gone) | {f for f in bm.faces if all(low + hem < at[v.index].z < high - 0.02 for v in f.verts)})
+    # Scraps that are left standing alone go too.
     left = set(bm.faces) - set(gone)
     while left:
         piece, more = set(), [left.pop()]

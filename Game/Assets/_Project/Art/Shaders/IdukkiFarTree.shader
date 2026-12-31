@@ -18,7 +18,8 @@ Shader "Idukki/FarTree"
         #include "IdukkiLamps.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/LODCrossFade.hlsl"
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap); TEXTURE2D(_FacingMap); SAMPLER(sampler_FacingMap);
-        CBUFFER_START(UnityPerMaterial) float4 _Ball, _Reach; half _Cutoff, _Through; CBUFFER_END
+        // _Through stands outside the block on purpose: a shader that suits Unity's SRP Batcher is drawn by it, one tree at a time (26 000 draws, P-0061). So many trees go in one draw.
+        CBUFFER_START(UnityPerMaterial) float4 _Ball, _Reach; half _Cutoff; CBUFFER_END half _Through;
         float _IdukkiFarViews;          // 1: only the nearest picture (Extra Low); otherwise three
         struct Attributes { float4 position : POSITION; float2 corner : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
         struct Varyings
@@ -90,7 +91,7 @@ Shader "Idukki/FarTree"
             Varyings Vert(Attributes v) { Varyings o = ForEye(v); o.lampFog = half4(LampLight(o.world, half3(0, 1, 0)), ComputeFogFactor(o.clip.z)); return o; }
             half4 Frag(Varyings i) : SV_Target
             {
-                FADE(i) half3 n; half3 leaf = Tree(i, n).rgb; Light sun = GetMainLight(TransformWorldToShadowCoord(i.world)); half shade = sun.shadowAttenuation * sun.distanceAttenuation;
+                FADE(i) half3 n; half3 leaf = Tree(i, n).rgb; Light sun = GetMainLight(TransformWorldToShadowCoord(i.world)); half shade = sun.shadowAttenuation;
                 half lit = saturate(dot(n, sun.direction) * 0.72 + 0.28), against = saturate(dot(GetWorldSpaceNormalizeViewDir(i.world), -sun.direction)); against *= against; half3 through = leaf * half3(1.15, 1.25, 0.45) * (against * against * _Through);
                 half3 colour = leaf * (SampleSH(n) + i.lampFog.rgb) + (leaf * lit + through) * sun.color * shade; return half4(MixFog(colour, i.lampFog.w), 1);
             }

@@ -112,6 +112,41 @@ namespace Idukki.Tests
         }
 
         [Test]
+        public void BeforeHeRunsHeFoldsItWithHisHandsQuicklyAndStandsUntilItIsDone()
+        {
+            var wearing = new Wearing(true, true, false);
+            wearing.Step(true, true, default);
+            Assert.IsTrue(wearing.HoldsHim);
+            Assert.IsTrue(wearing.Shown.MunduMoving, "the movement is seen");
+            wearing.Pass(0.1f, 1.4f);
+            Assert.IsTrue(wearing.HoldsHim, "he is still coming to a stand");
+            for (float t = 0f; t < Folding.QuicklySeconds; t += 0.05f)
+            {
+                wearing.Step(true, true, default);
+                wearing.Pass(0.05f, 0f);
+            }
+
+            Assert.IsFalse(wearing.HoldsHim, "and off he goes");
+            Assert.IsTrue(wearing.Shown.MunduUpOverShirt);
+            wearing.Step(true, true, default);
+            Assert.IsFalse(wearing.HoldsHim, "once is enough");
+        }
+
+        [Test]
+        public void WithSomebodyAfterHimOrInTheAirThereIsNoTimeForThat()
+        {
+            var hunted = new Wearing(true, true, false);
+            hunted.Step(true, true, default, true);
+            Assert.IsTrue(hunted.Folded);
+            Assert.IsFalse(hunted.HoldsHim);
+
+            var jumper = new Wearing(true, true, false);
+            jumper.Step(true, true, default);
+            jumper.Step(false, true, default);
+            Assert.IsFalse(jumper.HoldsHim, "he jumps in the middle of it");
+        }
+
+        [Test]
         public void HisKeyFoldsItAndLetsItDownOnlyWhileHeWalksOrStands()
         {
             var wearing = new Wearing(true, true, false);
