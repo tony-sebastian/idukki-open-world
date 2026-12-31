@@ -211,7 +211,7 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 - **Fix:** the folded mundu follows his legs and is no cloth (`ClothFactory`); the shirt has one layer below the ribs (`CoveredSkin.OneLayer`); the
   player's clothes are always drawn in their full shape (`forceMeshLod = 0`).
 - **Guard:** `ClothesInPlay` (below). **Only one layer of cloth in a place may be simulated.**
-- **Left:** in some steps a spot of thigh, a few points of the screen wide, at the hem of the folded mundu.
+- **And at its hem:** no cloth any more, it let the running thigh through in a small spot. His thigh is up to 14 mm slimmer there under it (`CoveredSkin.DrawnIn`).
 
 ### P-0070 Legs came through the mundu and the mundu through the shirt, in the game only (2026-12-31)
 - **Seen:** the owner on his phone, and the same on a computer. All tests of the clothes had passed.

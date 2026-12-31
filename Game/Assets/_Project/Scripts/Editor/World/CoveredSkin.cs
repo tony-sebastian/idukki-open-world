@@ -21,6 +21,7 @@ namespace Idukki.Editor.World
         const float FromTheTailBehind = 0.038f;          // he leans forward when he goes, and the shirt's tail goes up behind
         const float FromTheTailInFront = 0.012f;          // and in front his thigh lifts the mundu against it
         const float FromTheHemOfTheMundu = 0.008f;
+        const float SlimmerAtTheHem = 0.014f;
         const float ClothWithin = 0.09f;
         const float DoubleWithin = 0.012f;
         const int Shapes = 3;          // simpler shapes for further off
@@ -39,7 +40,13 @@ namespace Idukki.Editor.World
             downOver = Either(downOver, Under(body, down, FromTheHemOfTheMundu));
             upOver = Either(upOver, Under(body, up, FromTheHemOfTheMundu));
             bool[] nothing = new bool[at.Length];
-            Mesh Made(UnderCloth way, bool[] a, bool[] b) => Without(body.sharedMesh, i => a[i] || b[i], $"{folder}/Body_{way}.asset");
+            Vector3[] drawnIn = DrawnIn(body, at, legs, folded.min.y);
+            Mesh Made(UnderCloth way, bool[] a, bool[] b)
+            {
+                bool up = way is UnderCloth.ShirtAndMunduUp or UnderCloth.MunduUp;
+                return Without(body.sharedMesh, i => a[i] || b[i], $"{folder}/Body_{way}.asset", up ? drawnIn : null);
+            }
+
             return new[]
             {
                 body.sharedMesh,
@@ -119,6 +126,21 @@ namespace Idukki.Editor.World
             return at.Select((p, i) => which[i] && p.y > low && p.y < high).ToArray();
         }
 
+        // At the hem of the folded mundu his thigh swells through the cloth as he runs. There it is a little slimmer, by less than anybody sees.
+        static Vector3[] DrawnIn(SkinnedMeshRenderer body, Vector3[] at, bool[] legs, float hem)
+        {
+            Vector3[] places = body.sharedMesh.vertices;
+            Vector3[] outwards = body.sharedMesh.normals;
+            for (int i = 0; i < places.Length; i++)
+            {
+                if (!legs[i]) continue;
+                float much = Mathf.SmoothStep(0f, SlimmerAtTheHem, Mathf.InverseLerp(hem - 0.05f, hem + 0.03f, at[i].y));
+                places[i] -= body.transform.InverseTransformVector(body.transform.TransformDirection(outwards[i]) * much);
+            }
+
+            return places;
+        }
+
         static bool[] Either(bool[] a, bool[] b) => a.Select((it, i) => it || b[i]).ToArray();
 
         // Straight out of the skin there is cloth, and there is cloth out of all the skin round it. A cloth has folds that face every way: with them it is enough that there is
@@ -177,11 +199,13 @@ namespace Idukki.Editor.World
             return at.Select((p, i) => covered[i] && !NearTheOpen(p)).ToArray();
         }
 
-        static Mesh Without(Mesh whole, Func<int, bool> hidden, string path) => Without(whole, (a, b, c) => hidden(a) && hidden(b) && hidden(c), path);
+        static Mesh Without(Mesh whole, Func<int, bool> hidden, string path, Vector3[] places = null) =>
+            Without(whole, (a, b, c) => hidden(a) && hidden(b) && hidden(c), path, places);
 
-        static Mesh Without(Mesh whole, Func<int, int, int, bool> hidden, string path)
+        static Mesh Without(Mesh whole, Func<int, int, int, bool> hidden, string path, Vector3[] places = null)
         {
             Mesh mesh = Object.Instantiate(whole);
+            if (places != null) mesh.vertices = places;
             mesh.name = System.IO.Path.GetFileNameWithoutExtension(path);
             int faces = 0;
             int kept = 0;

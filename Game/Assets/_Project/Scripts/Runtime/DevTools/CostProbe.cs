@@ -56,6 +56,7 @@ namespace Idukki.DevTools
             Say($"{System.DateTime.Now:yyyy-MM-dd HH:mm}, version {Application.version}, {SystemInfo.operatingSystem}, {SystemInfo.systemMemorySize} MB, {SystemInfo.graphicsMemorySize} MB for pictures");
             Say($"{SystemInfo.processorType}, {SystemInfo.processorCount} cores");
             Say($"{SystemInfo.deviceModel}, {SystemInfo.graphicsDeviceName}, {SystemInfo.graphicsDeviceType}, {Screen.width}x{Screen.height}");
+            Say(SystemInfo.graphicsDeviceVersion);
             foreach (int level in _levels)
             {
                 if (level < 0)
@@ -84,14 +85,16 @@ namespace Idukki.DevTools
 
             yield return EveryLevel(levels);
             levels.Choose(had);
-            _news = "Saved: " + SavedFile.Keep($"measure {System.DateTime.Now:yyyy-MM-dd HH.mm.ss}.txt", _table.ToString()) + "\nTouch to close";
+            _news = "Saved: " + SavedFile.Keep($"measure {System.DateTime.Now:yyyy-MM-dd HH.mm.ss}.txt", _table.ToString()) + "\n" + SavedFile.WhatAPressDoes;
             _done = true;
             Debug.Log("IDUKKI_COST done");
         }
 
         void Update()
         {
-            if (_done && UnityEngine.InputSystem.Pointer.current?.press.wasPressedThisFrame == true) Destroy(gameObject);
+            if (!_done || UnityEngine.InputSystem.Pointer.current?.press.wasPressedThisFrame != true) return;
+            SavedFile.ShowFolder();
+            Destroy(gameObject);
         }
 
         void OnDestroy()
@@ -141,6 +144,7 @@ namespace Idukki.DevTools
         // The middle of all pictures of a second and a half: what the processor and the graphics chip each took, in milliseconds.
         IEnumerator Measure()
         {
+            Application.targetFrameRate = -1;          // as fast as it can: a level's own limit would hide what the picture costs
             yield return new WaitForSecondsRealtime(Settles);
             var chip = new List<float>();
             var game = new List<float>();

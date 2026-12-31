@@ -53,6 +53,9 @@ folder cannot be written, `Logs` under the game's own data folder). Unity's `Pla
 (`%USERPROFILE%\AppData\LocalLow\Tony Sebastian\Idukki Open World\Player.log`). **When somebody reports a fault, ask for the
 newest file in `Logs`, and ask them to press F8 while the fault is on screen**: F8 writes the whole report at once.
 
+**What a PC can do** (the owner, 2026-12-31): Settings > Graphics > "Measure this device", two minutes without touching anything. The table (`measure <date>.txt`: chip and
+driver, what each part of the world costs, every level) is written into the same `Logs` folder, and a click at the end opens it. The whole folder is what to send.
+
 | Lines beginning `IDUKKI <seconds> ...` | What they say |
 |---|---|
 | `start:` | the build (commit and time, stamped by `BuildScript.Stamp` from `GITHUB_SHA` or git), Unity, the start options, the PC, the graphics chip and driver |
