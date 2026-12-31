@@ -17,6 +17,9 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
   never harmed is now one rule with its own tests, apart from everything that is drawn.
 - A driver's distance from his line is measured to the nearest piece of it (`Rules/Vehicles/LineKeeping`).
 
+- The builds no longer fetch the virtual display anew each time (three to five minutes of every build).
+- The player's body: the way he faces, how his movements begin and the way into a seat are rules (`Rules/Body`).
+
 ### Fixed (2026-12-31)
 - The shoulder of the road meets the ground on steep banks too.
 - A parked vehicle takes no harm from the player standing against it or in it; it could catch fire.

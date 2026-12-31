@@ -20,7 +20,15 @@ fi
 
 # The importer bakes tree billboards, so the editor needs a graphics device: OpenGL on the CPU under a virtual display.
 say "Installing the virtual display and software OpenGL"
-apt-get update -qq >/dev/null 2>&1; apt-get install -y -qq xvfb libgl1-mesa-dri >/dev/null 2>&1 || true
+# Fetched once and kept (the workflow's cache, .debs): asking the package servers took three to five minutes of every build.
+DEBS=/work/.debs; mkdir -p "$DEBS/partial"
+if ls "$DEBS"/*.deb >/dev/null 2>&1; then dpkg -i "$DEBS"/*.deb >/dev/null 2>&1 || true; fi
+if ! command -v xvfb-run >/dev/null; then
+  rm -f "$DEBS"/*.deb; apt-get update -qq >/dev/null 2>&1
+  apt-get install -y -qq --download-only -o Dir::Cache::archives="$DEBS" xvfb libgl1-mesa-dri >/dev/null 2>&1; dpkg -i "$DEBS"/*.deb >/dev/null 2>&1
+  command -v xvfb-run >/dev/null || apt-get install -y -qq xvfb libgl1-mesa-dri >/dev/null 2>&1 || true
+fi
+chmod -R a+rX "$DEBS"; say "Virtual display ready"
 command -v xvfb-run >/dev/null || { echo "::error::xvfb-run is missing in the build image."; exit 1; }
 
 say "Activating Unity Personal"

@@ -50,5 +50,34 @@ namespace Idukki.Rules
             if (value > most) return most;
             return value;
         }
+
+        /// <summary>The way from one direction to another, in degrees from -180 to 180: the shorter way round.</summary>
+        public static float DeltaAngle(float from, float to)
+        {
+            float delta = Repeat(to - from, 360f);
+            return delta > 180f ? delta - 360f : delta;
+        }
+
+        /// <summary>
+        /// A direction brought round to another as a spring that never overshoots would: <paramref name="speed"/> is kept between the
+        /// calls, <paramref name="smoothTime"/> is about how long it takes, <paramref name="maxSpeed"/> how many degrees a second at most.
+        /// </summary>
+        public static float SmoothDampAngle(float from, float to, ref float speed, float smoothTime, float maxSpeed, float dt)
+        {
+            float goal = from + DeltaAngle(from, to);
+            float omega = 2f / smoothTime;
+            float x = omega * dt;
+            float decay = 1f / (1f + x + 0.48f * x * x + 0.235f * x * x * x);
+            float furthest = maxSpeed * smoothTime;
+            float change = Clamp(from - goal, -furthest, furthest);
+            float kept = from - change;
+            float step = (speed + omega * change) * dt;
+            speed = (speed - omega * step) * decay;
+            float now = kept + (change + step) * decay;
+            bool past = goal - from > 0f == now > goal;
+            if (!past) return now;
+            speed = 0f;
+            return goal;
+        }
     }
 }

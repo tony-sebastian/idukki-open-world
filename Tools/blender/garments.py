@@ -27,6 +27,7 @@ def smooth(a, b, x):
 def aim(rig, name, child, target):
     """Turns a bone about its head so that its child's head lies in the direction asked for."""
     from mathutils import Matrix
+    if name == P + "*": return as_in_the_game(rig, target)
     R = rig.matrix_world; h = R @ rig.pose.bones[name].head; c = R @ rig.pose.bones[child].head; q = (c - h).normalized().rotation_difference(Vector(target).normalized())
     pb = rig.pose.bones[name]; pb.matrix = R.inverted() @ (Matrix.Translation(h) @ q.to_matrix().to_4x4() @ Matrix.Translation(-h) @ (R @ pb.matrix)); bpy.context.view_layer.update()
 
@@ -186,6 +187,23 @@ def press_layers(rig, layers, deep=()):
     for over in layers[1:]:
         if over not in deep: press_under(layers[0], over, deep=0.010, through=0.016, reach=0.03)
     for over in layers[1:]: press_until_clear(layers[0], over, rig, most=0.030)
+
+
+def as_in_the_game(rig, bones):
+    """The whole skeleton as Unity poses it (data/game_poses.json, written by LayersPreview.Poses): each bone carries the body from its rest by a matrix."""
+    from mathutils import Matrix
+    R = rig.matrix_world; Ri = R.inverted(); carried = {}
+    for pb in rig.pose.bones:
+        short = pb.name.replace(P, ""); above = carried.get(pb.parent.name, Matrix.Identity(4)) if pb.parent else Matrix.Identity(4); S = above
+        if short in bones: m = bones[short]; S = Ri @ Matrix((m[0:4], m[4:8], m[8:12], (0, 0, 0, 1))) @ R
+        carried[pb.name] = S; at = pb.bone.matrix_local; pb.matrix_basis = at.inverted() @ above.inverted() @ S @ at
+    bpy.context.view_layer.update()
+
+
+def moves_of_the_game():
+    """Her clothes are tried on in the poses the game really puts her in, besides our own: seated on a bench with her knees apart, two layers parted that never did here (P-0057)."""
+    import json
+    for name, bones in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "game_poses.json"))).items(): MOVES[name] = [("*", "", bones)]
 
 
 def sit(rig, on=1.0):

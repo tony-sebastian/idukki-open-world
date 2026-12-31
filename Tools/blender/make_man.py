@@ -771,7 +771,7 @@ def person(who):
     # IDUKKI_UPTO=inners|pavada|blouse stops after that piece, to look at it alone.
     upto = os.environ.get("IDUKKI_UPTO", "")
     sewn = p["wear"] in (["churidar"], ["nightie"])          # cut and sewn: a gown (gown.py) over her inners
-    if as_worn or sewn: import womens_wear
+    if as_worn or sewn: import womens_wear; garments.moves_of_the_game()
     if as_worn and os.environ.get("IDUKKI_UNSTRING"): womens_wear.unstring(body, rig)          # parked (owner, 2026-12-30 20:31: "this is not reaching anywhere, skip it"): she keeps the library's body and always wears her inners on it; PROBLEMS P-0032
     if as_worn or sewn: womens_wear.flush_strings(body); womens_wear.even_hips(body, rig)
     b = tailor.Body(body, rig)

@@ -39,3 +39,4 @@ credentials.json
 # Scenes the test runner leaves behind when it is stopped
 InitTestScene*.unity
 InitTestScene*.unity.meta
+.debs/

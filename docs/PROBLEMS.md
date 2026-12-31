@@ -161,6 +161,16 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 - **Fix:** the land first, from real hills; then the water where the slopes send it; then roads, town and falls where that land has room (`Tools/geo/make_small_world.py`).
 - **Guard:** `docs/WORLD_DATA.md` says so step by step; a picture of the plan is sent as soon as there is one, not after everything on it is made.
 
+### P-0057 Seated on a real bench, the pavada came through at her knee (2026-12-31)
+- **Seen:** the first layers test of the women in Unity: 26 to 30 faults a woman in Blender, 160 to 180 in the game. Pavada through saree at the
+  knees, churidar through the lap of the kameez.
+- **Cause:** the clothes were tried on in poses I had made up: knees side by side. The game's bench, bus seat and getting up have them apart.
+  And the kameez's skirt had the weights of a mundu, not those of the legs under it.
+- **Fix:** `LayersPreview.Poses` writes ten poses as the game really makes them (`Tools/blender/data/game_poses.json`); every garment is
+  tried on in them (`garments.moves_of_the_game`). The kameez goes as the churidar under it goes (`gown.as_it_goes`).
+- **Guard:** the layers test of the women runs in Unity too (`LayersPreview.Women`, then `Tools/dev/layers_islands.py` for each folder of
+  `Builds/Previews/women`). A new movement for people gets its pose into the file before clothes are judged in it.
+
 ### P-0056 "The right thumb gives gas": the jeep did not move, it was on fire (2026-12-31)
 - **Seen:** the touch test: gas held for three seconds, 0.003 km/h. Everything from the thumb to the pedal was right.
 - **Cause:** the log had it, one line further on: `hurt by 200.0 | in PF_Vehicle_Jeep_A`, which is the blast of the vehicle he sits in. The test

@@ -93,6 +93,9 @@ jobs:
         env:
           LICENSED_ASSETS_KEY: ${{ secrets.LICENSED_ASSETS_KEY }}
         run: Tools/dev/licensed.sh unlock
+      # The virtual display's packages, so that they are fetched once and not in every round.
+      - uses: actions/cache@v6
+        with: { path: .debs, key: "debs-6000.7.1f1-tests" }
       - name: Activate Unity, make sure of the world, run the tests
         env:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}

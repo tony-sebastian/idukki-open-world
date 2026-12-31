@@ -171,6 +171,162 @@ namespace Idukki.Editor.World
             Debug.Log("IDUKKI_PERSON moving");
         }
 
+        /// <summary>
+        /// The six women in all they do in the game, a picture for each moment and side: Builds/Previews/women/(her name)/layer_(movement)_(moment)_(side).png, and the table of
+        /// colours beside them, for Tools/dev/layers_islands.py. Her clothes are one mesh with a material for each piece, in the order in which they are put on.
+        /// </summary>
+        public static void Women()
+        {
+            (string state, int moments, float speed)[] does =
+            {
+                ("Locomotion", 1, 0f), ("Locomotion", 6, 1.3f), ("Locomotion", 6, 3.5f), ("Chat", 2, 0f), ("Phone", 1, 0f), ("FoldArms", 1, 0f), ("Drink", 2, 0f), ("Sit", 1, 0f), ("SitTalk", 1, 0f),
+                ("Sweep", 3, 0f), ("Drive", 1, 0f), ("Reel", 2, 0f), ("Death", 3, 0f), ("Rise", 3, 0f),
+            };
+            string only = System.Environment.GetEnvironmentVariable("IDUKKI_ONLY") ?? "";
+            foreach (string who in PeopleFactory.LibraryWomenNames)
+            {
+                if (only.Length > 0 && !only.Contains(who)) continue;
+                CharacterPreview.Stage(out GameObject man, out Camera eye);
+                Object.DestroyImmediate(man);
+                Idukki.Editor.Art.MaterialLibrary.Begin(WorldBuild.Gen);
+                var human = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Generated/Characters/PF_Character_Human_A.prefab");
+                GameObject her = PeopleFactory.SomebodyForALook(WorldBuild.Gen, human, who);
+                var animator = her.GetComponent<Animator>();
+                animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                animator.applyRootMotion = false;
+                animator.Rebind();
+                animator.SetFloat("ActSpeed", 1f);
+                string folder = "Builds/Previews/women/" + who;
+                Directory.CreateDirectory(folder);
+                foreach (string old in Directory.GetFiles(folder, "*.png")) File.Delete(old);
+                var layers = new List<(string name, Color32 colour)> { ("air", new(128, 128, 128, 255)), ("skin", s_skin), ("shoes", s_other) };
+                string[] pieces = who switch
+                {
+                    "Woman_Nightie" => new[] { "bra", "brief", "nightie" },
+                    "Woman_Churidar" or "Woman_Young" => new[] { "bra", "brief", "churidar", "kameez", "dupatta" },
+                    _ => new[] { "bra", "brief", "pavada", "blouse", "saree" },
+                };
+                Color32[] colours = { new(242, 242, 242, 255), new(13, 13, 13, 255), new(230, 41, 41, 255), new(61, 110, 230, 255), new(250, 161, 41, 255) };
+                for (int i = 0; i < pieces.Length; i++) layers.Add((pieces[i], colours[i]));
+                var table = new List<string>();
+                foreach ((string name, Color32 c) in layers) table.Add($"\"{name}\": [{c.r}, {c.g}, {c.b}]");
+                File.WriteAllText(folder + "/layers.json", "{" + string.Join(", ", table) + "}");
+                const int wide = 420, high = 560;
+                var target = new RenderTexture(wide, high, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 1 };
+                eye.targetTexture = target;
+                eye.aspect = wide / (float)high;
+                eye.clearFlags = CameraClearFlags.SolidColor;
+                eye.backgroundColor = layers[0].colour;
+                Object.DestroyImmediate(GameObject.Find("Plane"));
+                eye.Render();
+                var picture = new Texture2D(wide, high, TextureFormat.RGB24, false);
+                foreach ((string state, int moments, float speed) in does)
+                {
+                    animator.SetFloat("Speed", speed);
+                    animator.Play(state, 0, 0f);
+                    animator.Update(0f);
+                    if (speed > 0f) animator.Update(1.5f);
+                    float length = Mathf.Clamp(animator.GetCurrentAnimatorStateInfo(0).length, 0.2f, 4f);
+                    for (int i = 0; i < moments; i++)
+                    {
+                        animator.Update(length * 0.98f / moments);
+                        her.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+                        GameObject frozen = CharacterPreview.Freeze(her);
+                        foreach (MeshRenderer part in frozen.GetComponentsInChildren<MeshRenderer>())
+                        {
+                            var flat = new Material[part.sharedMaterials.Length];
+                            for (int k = 0; k < flat.Length; k++)
+                            {
+                                Color32 colour = part.name.StartsWith("Clothes") ? colours[Mathf.Min(k, pieces.Length - 1)] : part.name.StartsWith("Shoes") ? s_other : s_skin;
+                                flat[k] = Flat(colour, part.name.StartsWith("Clothes") ? 0f : OutsideOnly);
+                            }
+
+                            part.sharedMaterials = flat;
+                        }
+
+                        for (int view = 0; view < Views; view++)
+                        {
+                            Vector3 middle = frozen.GetComponentInChildren<MeshRenderer>().bounds.center;
+                            eye.transform.position = middle + Quaternion.Euler(0f, view * 360f / Views, 0f) * new Vector3(0f, 0.25f, 4.6f);
+                            eye.transform.LookAt(middle);
+                            eye.Render();
+                            RenderTexture.active = target;
+                            picture.ReadPixels(new Rect(0, 0, wide, high), 0, 0);
+                            string what = state == "Locomotion" ? speed == 0f ? "stands" : speed < 2f ? "walks" : "runs" : state.ToLowerInvariant();
+                            File.WriteAllBytes($"{folder}/layer_{what}_{i}_{view}.png", picture.EncodeToPNG());
+                        }
+
+                        Object.DestroyImmediate(frozen);
+                    }
+                }
+
+                RenderTexture.active = null;
+                Debug.Log($"IDUKKI_LAYERS {who} photographed");
+            }
+
+            Debug.Log("IDUKKI_PERSON women's layers");
+        }
+
+        /// <summary>
+        /// The poses her clothes have to stand, as the game really makes them, for Blender: how every bone has carried the body from its rest, in Blender's axes and metres.
+        /// Writes Tools/blender/data/game_poses.json; Tools/blender/garments.py tries every garment on in them.
+        /// </summary>
+        public static void Poses()
+        {
+            (string name, string state, float speed, float at)[] poses =
+            {
+                ("walking", "Locomotion", 1.3f, 0.17f), ("walking on", "Locomotion", 1.3f, 0.67f), ("running", "Locomotion", 3.5f, 0.17f), ("running on", "Locomotion", 3.5f, 0.67f),
+                ("on a bench", "Sit", 0f, 0.5f), ("on a bench, talking", "SitTalk", 0f, 0.5f), ("in a vehicle", "Drive", 0f, 0.5f), ("sweeping", "Sweep", 0f, 0.4f), ("getting up", "Rise", 0f, 0.4f), ("nearly up", "Rise", 0f, 0.7f),
+            };
+            CharacterPreview.Stage(out GameObject man, out Camera _);
+            Object.DestroyImmediate(man);
+            Idukki.Editor.Art.MaterialLibrary.Begin(WorldBuild.Gen);
+            var human = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Generated/Characters/PF_Character_Human_A.prefab");
+            GameObject her = PeopleFactory.SomebodyForALook(WorldBuild.Gen, human, "Woman_Saree");
+            var rest = (GameObject)Object.Instantiate(UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Art/Characters/People/Woman_Saree/SM_Character_Woman_Saree.fbx"));
+            rest.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+            var still = new Dictionary<string, Matrix4x4>();
+            foreach (Transform bone in rest.GetComponentsInChildren<Transform>()) still[bone.name] = rest.transform.worldToLocalMatrix * bone.localToWorldMatrix;
+            var animator = her.GetComponent<Animator>();
+            animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            animator.Rebind();
+            animator.SetFloat("ActSpeed", 1f);
+
+            // Unity: x to his right as he faces +z, y up. Blender: he faces -y, x to his left, z up.
+            var turn = Matrix4x4.identity;
+            turn.SetRow(0, new Vector4(-1f, 0f, 0f, 0f));
+            turn.SetRow(1, new Vector4(0f, 0f, -1f, 0f));
+            turn.SetRow(2, new Vector4(0f, 1f, 0f, 0f));
+            var told = new List<string>();
+            foreach ((string name, string state, float speed, float at) in poses)
+            {
+                animator.SetFloat("Speed", speed);
+                animator.Play(state, 0, speed > 0f ? 0f : at);
+                animator.Update(0f);
+                if (speed > 0f)
+                {
+                    animator.Update(1.5f);
+                    float phase = animator.GetCurrentAnimatorStateInfo(0).normalizedTime % 1f;
+                    animator.Update((at + 1f - phase) % 1f * animator.GetCurrentAnimatorStateInfo(0).length);
+                }
+
+                var bones = new List<string>();
+                foreach (Transform bone in her.GetComponentsInChildren<Transform>())
+                {
+                    if (!still.TryGetValue(bone.name, out Matrix4x4 before) || !bone.name.Contains(":")) continue;
+                    Matrix4x4 m = turn * (her.transform.worldToLocalMatrix * bone.localToWorldMatrix * before.inverse) * turn.inverse;
+                    var numbers = new List<string>();
+                    for (int k = 0; k < 12; k++) numbers.Add(m[k / 4, k % 4].ToString("0.#####", System.Globalization.CultureInfo.InvariantCulture));
+                    bones.Add($"\"{bone.name.Substring(bone.name.IndexOf(':') + 1)}\": [{string.Join(", ", numbers)}]");
+                }
+
+                told.Add($"\"{name}\": {{{string.Join(", ", bones)}}}");
+            }
+
+            File.WriteAllText("../Tools/blender/data/game_poses.json", "{\n" + string.Join(",\n", told) + "\n}\n");
+            Debug.Log("IDUKKI_PERSON poses");
+        }
+
         // Where these bones are and which way they lie: the cloth for a pose is worked out from the very pose (Making~/mundu/sit_pose.py).
         static void Say(Transform person, params string[] names)
         {

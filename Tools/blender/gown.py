@@ -44,12 +44,26 @@ def churidar(tailor, b, rig, brief, colour):
     me.update(); garments.press_under(b.ob, ob); garments.press_until_clear(brief, ob, rig, most=0.003); garments.press_until_clear(b.ob, ob, rig, most=0.012); return ob
 
 
+def as_it_goes(under, points, man, near=6):
+    """The weights of the garment under it at each of these points: a kameez goes as the legs of the churidar go, or its lap would lie in her thighs when she sits."""
+    from mathutils import kdtree
+    names = {g.index: g.name.replace("mixamorig:", "") for g in under.vertex_groups}; W = under.matrix_world; tree = kdtree.KDTree(len(under.data.vertices)); own = []; said = []
+    for v in under.data.vertices: tree.insert(W @ v.co, v.index); own.append({names[g.group]: g.weight for g in v.groups if names[g.group] in man.moved})
+    tree.balance()
+    for q in points:
+        found = tree.find_n(Vector(q), near); share = [1 / max(d, 0.004) for _, _, d in found]; w = {}
+        for (_, i, _), h in zip(found, share):
+            for bone, x in own[i].items(): w[bone] = w.get(bone, 0.0) + x * h / sum(share)
+        said.append(w)
+    return said
+
+
 def gown(tailor, b, man, rig, under, cloth, home=False, second=None):
     """under: what she has on already, from her skin outwards. home: the nightie; otherwise the kameez."""
     ground, border, pattern = cloth; edge = (border or [(0, 0, tuple(0.8 * c for c in ground))])[0][2]; S, E = b.at("LeftArm"), b.at("LeftForeArm"); floor, mid = float(b.co[:, 2].min()), float(S.y); trunk = b.co[~b.limb & ~b.head]; ease = tailor.ease
     breast = trunk[(np.abs(np.abs(trunk[:, 0]) - 0.085) < 0.04) & (trunk[:, 2] > b.waist + 0.08) & (trunk[:, 2] < S.z - 0.03) & (trunk[:, 1] < S.y)]
     tip = breast[np.argmin(breast[:, 1])]; apex, apex_x = float(tip[2]), abs(float(tip[0])); bust, cup = apex - 0.078, apex + 0.062
-    hem = floor + (0.075 if home else 0.0) if home else b.knee - 0.045; top, half = S.z + 0.030, (0.34 if home else 0.36) * S.x; front_low, back_low = cup + (0.020 if home else 0.010), S.z - 0.045; hip = b.at("LeftUpLeg").z
+    hem = floor + (0.075 if home else 0.0) if home else b.knee - 0.045; top, half = S.z + 0.030, (0.34 if home else 0.33) * S.x; front_low, back_low = cup + (0.020 if home else 0.010), S.z - 0.045; hip = b.at("LeftUpLeg").z
     ways = [(Vector((s_ * S.x, S.y, S.z)), Vector((s_ * (E.x - S.x), E.y - S.y, E.z - S.z))) for s_ in (1, -1)]; long_ = ways[0][1].length * (0.80 if home else 0.92); origins, dirs = [w[0] for w in ways], [w[1].normalized() for w in ways]; cy = float(np.mean(trunk[(trunk[:, 2] > hip - 0.02) & (trunk[:, 2] < hip + 0.1), 1]))
     along = lambda c: (Vector(c) - origins[0 if c[0] > 0 else 1]).dot(dirs[0 if c[0] > 0 else 1])
     def level(c, m):
@@ -82,14 +96,14 @@ def gown(tailor, b, man, rig, under, cloth, home=False, second=None):
         q = W @ v.co; f = float(smooth(begins, hem, q.z)); a = math.atan2(q.x, -(q.y - cy)); amp = (0.020 if home else 0.011) * f; w = amp * (0.6 * math.sin((9 if home else 7) * a + ph[0] + math.sin(2 * a + ph[1])) + 0.4 * math.sin(14 * a + ph[2]) + 0.35); w = max(w, 0.0); r = max(math.hypot(q.x, q.y - cy), 0.05); new.append(inv @ Vector((q.x * (1 + w / r), cy + (q.y - cy) * (1 + w / r), q.z)) if q.z < begins and abs(q.x) < 0.45 else v.co.copy())
     for v, c in zip(ob.data.vertices, new): v.co = c
     # Above her hip it goes as her skin goes; below, as a skirt.
-    pts = np.array([W @ v.co for v in ob.data.vertices]); names = {g.index: g.name.replace("mixamorig:", "") for g in ob.vertex_groups}; own = [{names[g.group]: g.weight for g in v.groups if names[g.group] in man.moved} for v in ob.data.vertices]; hangs = garments.mundu_weights(man, pts, b.waist); seat = hip - 0.02; weights = []
+    pts = np.array([W @ v.co for v in ob.data.vertices]); names = {g.index: g.name.replace("mixamorig:", "") for g in ob.vertex_groups}; own = [{names[g.group]: g.weight for g in v.groups if names[g.group] in man.moved} for v in ob.data.vertices]; hangs = garments.mundu_weights(man, pts, b.waist) if home else as_it_goes(under[-1], pts, man); seat = hip - 0.02; weights = []
     for q, h, t in zip(pts, hangs, own):
         up = float(smooth(seat - 0.12, seat + 0.03, q[2])); w = {}
         for part, share in ((h, 1 - up), (t, up)):
             total = sum(part.values()) or 1.0
             for bone, x in part.items(): w[bone] = w.get(bone, 0.0) + share * x / total
         weights.append(w)
-    ob.vertex_groups.clear(); [ob.modifiers.remove(m) for m in list(ob.modifiers)]; garments.follow(ob, man, garments.blur(ob, weights, 5)); ob["laid"] = 1
+    ob.vertex_groups.clear(); [ob.modifiers.remove(m) for m in list(ob.modifiers)]; garments.follow(ob, man, garments.blur(ob, weights, 5 if home else 9)); ob["laid"] = 1
     for i in range(len(under) - 1, -1, -1): garments.press_until_clear(under[i], ob, rig, most=0.005 if i else 0.004)          # (little: a lined piece pressed deep crumples, and comes out beside where it was pressed)
     garments.press_under(b.ob, ob, deep=0.006, through=0.010); garments.press_until_clear(b.ob, ob, rig, most=0.030); lined(ob); print("WOMEN %s: hem %.2f m, sleeves %.2f m, %d faces" % ("nightie" if home else "kameez", hem - floor, long_, len(ob.data.polygons))); return ob
 
