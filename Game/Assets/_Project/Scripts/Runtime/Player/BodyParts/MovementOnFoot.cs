@@ -16,14 +16,17 @@ namespace Idukki.Player
 
         readonly Animator _animator;
         readonly PlayerWalker _walker;
+        readonly PlayerHealth _health;
         readonly Landfall _landfall = new Landfall();
         readonly HeadFirst _dive = new HeadFirst();
+        readonly ShownJump _jump = new ShownJump();
         string _now;
 
         public MovementOnFoot(Animator animator, PlayerWalker walker)
         {
             _animator = animator;
             _walker = walker;
+            _health = walker.GetComponent<PlayerHealth>();
         }
 
         float OverTheGround => new Vector2(_walker.Velocity.x, _walker.Velocity.z).magnitude;
@@ -31,7 +34,7 @@ namespace Idukki.Player
         public void Step(float dt)
         {
             string wanted = Wanted(dt);
-            if (wanted != _now) _animator.CrossFadeInFixedTime(wanted ?? "Locomotion", ShownMovement.Fade(_now, wanted), 0, ShownMovement.BeginsAt(wanted));
+            if (wanted != _now) _animator.CrossFadeInFixedTime(wanted ?? "Locomotion", ShownMovement.Fade(_now, wanted), 0, 0f);
             _now = wanted;
             _animator.SetFloat(ActSpeed, ShownMovement.Plays(wanted, _walker.ClimbSeconds, _walker.Velocity.magnitude));
         }
@@ -57,15 +60,17 @@ namespace Idukki.Player
         // A dive in place of a jump, and getting his feet under him in place of a walk, where the rules of the water say so.
         string Wanted(float dt)
         {
-            string moves = _landfall.Step(dt, _walker.Now == Doing.Swimming, _walker.WaterDepth, _dive.Now(Moves()));
-            return moves ?? InHisHands.Clip;
+            string moves = _landfall.Step(dt, _walker.Now == Doing.Swimming, _walker.WaterDepth, _dive.Now(Jumps(dt)));
+            string hurt = _health.Seen.Step(dt, _health.IsDown);
+            return moves ?? hurt ?? InHisHands.Clip ?? SeenHurt.Walks(_health.Fraction, _walker.Running);
         }
+
+        string Jumps(float dt) => _jump.Step(dt, _walker.Now == Doing.Jumping, _walker.Now == Doing.Falling, OverTheGround, Moves());
 
         string Moves()
         {
             return _walker.Now switch
             {
-                Doing.Jumping => "JumpStart",
                 Doing.Falling => "Fall",
                 Doing.Landing => "Land",
                 Doing.Rolling => "Roll",

@@ -253,6 +253,28 @@ Some movements come from Adobe's Mixamo: allowed in the game, not to be handed o
 | `SwimOut` (his feet find the ground) | Swimming To Edge | its second half, frames 42 to 96: from the stroke he brings his feet under him and rises; lowered 0.33 m like `Swim` | 2026-12-30 |
 | `Dive` (running, he jumps over deep water) | Run To Dive | frames 17 to 20 only: the moment he is stretched out level, arms before him. The clip's own leap, tip and fall are **not** used; lifted 0.95 m so that he turns about his middle | 2026-12-30 |
 
+**Struck, falling, getting up, limping (2026-12-31).** Fetched without skin (`MIXAMO_SKIN="Without Skin"`, a quarter of the size). Which is played is the rule
+`Rules/People/ShownHarm`; which pictures of a clip are used stands in `AssetImportRules.Kept`; without the key our own `Struck`, `Death`, `Rise`, `Walk`, `Run` and `Idle` stand in.
+
+| Movement | Mixamo's name |
+|---|---|
+| `HitHead`, `HitHeadLeft`, `HitHeadRight` | Head Hit, "a big hit to the head" from a straight punch, a right punch (it meets his left side), a left punch |
+| `HitChest`, `HitBack`, `HitLeft`, `HitRight` | Standing React Large From Front, Back, Left, Right |
+| `HitBelly`, `HitBellyHard` | Big Stomach Hit; Livershot Knockdown (on his knees, and up again) |
+| `FallLeg`, `FallBack`, `FallForward` | Sweep Fall; Knocked Out, to his back and to his stomach |
+| `Thrown`, `ThrownForward`, `DieThrown` | Flying Back Death (also for one who lives); Getting Thrown |
+| `DieBack`, `DieForward`, `DieBelly` | Falling Back Death; Falling Forward Death; Dying, "shot to the chest falling on two knees" |
+| `RiseBack`, `RiseFront` | Getting Up, from the back and from the stomach |
+| `LimpIdle`, `LimpWalk`, `LimpRun` | Injured Hurting Idle; Injured Walk; Injured Run |
+| `ArmIdle`, `ArmWalk`, `ArmRun` | Injured Idle; Injured Walking, "with arm injury"; Injured Jog |
+
+**The jump (2026-12-31).** `Jump` and `JumpLand` are one clip, Unarmed Jump, pictures 25 to 43 (in the air, 0.6 s, as long as the game's own jump) and 43 to 68 (the knees); `Leap` is
+Running Jump, "jumping from a sprint", pictures 2 to 21. The bending before the jump is not shown: he leaves the ground when it is asked. Their rise is the game's, so their height is not
+baked in. Look: `JumpPreview.Run` (`jumps.png`).
+
+**To look at all of it in the running game:** `HurtInPlay.Begin` with `-idukki-hurt`: twenty blows, cuts and vehicles, a row of pictures each (`hurt_1.png` to `hurt_4.png`).
+A fall ends lying some way round, and getting up begins another way round: he is turned under his own pose and eased over (`EasedPose`), so nothing jumps.
+
 Which of the three swims he makes is a rule (`Rules/Water/Strokes`). When he rises is a rule (`Rules/Water/Landfall`: for 1.2 s after
 his swim ends in water at least 0.6 m deep). When a jump is a dive, and how he is turned in it, is a rule (`Rules/Water/HeadFirst`).
 Without the key `SwimUnder` is played with our own `Swim`, `SwimOut` with `Tread` and `Dive` with `Fall`.

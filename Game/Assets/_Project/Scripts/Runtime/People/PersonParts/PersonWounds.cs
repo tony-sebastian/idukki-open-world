@@ -13,14 +13,17 @@ namespace Idukki.People
     sealed class PersonWounds
     {
         const float SlowsDown = 11f;          // metres a second, every second, over the ground
-        const float FallsFor = 1.35f;
-        const float ThrownFallsFor = 0.9f;
+        const float HitsTheGroundAfter = 1.35f;
+        const float EasesFor = 0.45f;
+        const string AHeadless = "Death";
 
         readonly Transform _he;
         readonly PersonBody _body;
         readonly PersonLegs _legs;
         readonly string _cry;
+        readonly EasedPose _eased;
         Vector3 _thrown;
+        Taken _fell = Taken.FallBack;
         float _fallen;
 
         public PersonWounds(Transform he, PersonBody body, PersonLegs legs, bool woman)
@@ -28,6 +31,7 @@ namespace Idukki.People
             _he = he;
             _body = body;
             _legs = legs;
+            _eased = new EasedPose(body.Animator);
             _cry = woman ? "Hurt_Woman" : "Hurt_Man";
         }
 
@@ -40,14 +44,14 @@ namespace Idukki.People
         {
             if (health.Reeling <= 0f) return false;
             _body.Animator.speed = 1f;
-            if (health.Steadies(dt)) _body.Play("Locomotion", 0.15f);
+            if (health.Steadies(dt)) _body.Stand(0.25f);
             return true;
         }
 
-        public void Reel(string clip)
+        public void Reel(PersonHealth health, Taken how)
         {
-            _body.Animator.enabled = true;
-            _body.Play(clip, 0.05f);
+            health.HeldFor(ShownHarm.Holds(how));
+            _body.PlayNow(how.ToString(), 0.06f);
         }
 
         /// <summary>Cut, and alive.</summary>
@@ -55,36 +59,46 @@ namespace Idukki.People
         {
             Bleed(at, way, 0.45f);
             Cry(1.25f, 1f, 5f);
-            Reel("Struck");
         }
 
-        public void DieOfACut(Vector3 at, Vector3 way, bool beheaded)
+        public void DieOfACut(Wound wound, Taken how)
         {
-            Die(0.1f, 0f);
-            _fallen = FallsFor;
-            if (beheaded && GameSettings.Gore)
+            bool headless = wound.Beheads && GameSettings.Gore;
+            Vector3 way = wound.Way.ToEngine();
+            Die(headless ? AHeadless : how.ToString(), 0.1f);
+            _fallen = headless ? HitsTheGroundAfter : ShownHarm.MeetsTheGroundAfter(how);
+            if (headless)
             {
                 Behead(way);
                 return;
             }
 
-            Bleed(at, way, 0.9f);
+            Bleed(wound.At.ToEngine(), way, 0.9f);
             Cry(1.25f, 1f, 5f);
         }
 
-        public void DieOfAVehicle(Vector3 velocity)
+        public void DieOfAVehicle(Vector3 velocity, Taken how)
         {
             _thrown = velocity * 0.6f;
-            Die(0.05f, 0.25f);
-            _fallen = ThrownFallsFor;
+            FaceIt(velocity, how == Taken.DieThrown);
+            Die(how.ToString(), 0.05f);
+            _fallen = ShownHarm.MeetsTheGroundAfter(how);
         }
 
-        /// <summary>He goes down and will get up again.</summary>
-        /// <param name="thrown">The speed he is thrown with; none when he is knocked down where he stands.</param>
-        public void Fall(Vector3 thrown)
+        /// <summary>He goes down where he stands and will get up again.</summary>
+        public void Fall(Taken how)
         {
+            _fell = how;
+            _thrown = Vector3.zero;
+            GoDown(how.ToString(), 0.08f);
+        }
+
+        /// <summary>He is thrown down and will get up again.</summary>
+        public void Fall(Vector3 thrown, Taken how)
+        {
+            FaceIt(thrown, how is Taken.Thrown or Taken.FallLeg);
+            Fall(how);
             _thrown = thrown;
-            GoDown(0.08f, thrown == Vector3.zero ? 0f : 0.2f);
         }
 
         /// <summary>Time passes for one who lies there, dead or not.</summary>
@@ -98,16 +112,40 @@ namespace Idukki.People
             }
 
             _body.Animator.enabled = true;
-            switch (health.Lie(dt))
+            Taken rises = ShownHarm.Rises(_fell);
+            switch (health.Lie(dt, ShownHarm.Holds(rises)))
             {
                 case Rising.GetsUp:
-                    _body.Play("Rise", 0.35f);
+                    _eased.Keep(EasesFor);
+                    LieAsHeLies(rises == Taken.RiseFront);
+                    _body.PlayNow(rises.ToString(), 0f);
                     break;
                 case Rising.Stands:
                     _body.Takes(true);
-                    _body.Play("Locomotion", 0.25f);
+                    _body.Stand(0.3f);
                     break;
             }
+        }
+
+        /// <summary>After his body has been moved for this picture: he goes over from how he lay, or stood, and does not jump.</summary>
+        public void Ease(float dt) => _eased.Step(dt);
+
+        // A vehicle turns him to it, or away from it: thrown back he flies on his back, from behind he falls on his face.
+        void FaceIt(Vector3 velocity, bool towardsIt)
+        {
+            velocity.y = 0f;
+            if (velocity.sqrMagnitude < 0.01f) return;
+            _eased.Keep(0.15f);
+            _he.rotation = Quaternion.LookRotation(towardsIt ? -velocity : velocity);
+        }
+
+        // The fall left him lying some way round; getting up begins with his feet before him, or behind him when he lies on his face.
+        void LieAsHeLies(bool onHisFace)
+        {
+            Transform hips = _body.Animator.GetBoneTransform(HumanBodyBones.Hips), head = _body.Animator.GetBoneTransform(HumanBodyBones.Head);
+            Vector3 up = head.position - hips.position;
+            up.y = 0f;
+            if (up.sqrMagnitude > 0.01f) _he.rotation = Quaternion.LookRotation(onHisFace ? up : -up);
         }
 
         static void Bleed(Vector3 at, Vector3 way, float much)
@@ -115,16 +153,16 @@ namespace Idukki.People
             if (GameSettings.Gore) Gore.Spray(at, way, much);
         }
 
-        void Die(float fade, float from)
+        void Die(string how, float fade)
         {
-            GoDown(fade, from);
+            GoDown(how, fade);
             _body.MovedUnseen(true);
         }
 
-        void GoDown(float fade, float from)
+        void GoDown(string how, float fade)
         {
             _body.Takes(false);
-            _body.PlayNow("Death", fade, from);
+            _body.PlayNow(how, fade);
         }
 
         void Slide(float dt)

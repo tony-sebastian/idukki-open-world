@@ -16,6 +16,7 @@ namespace Idukki.People
         readonly FootPlacement _feet;
         readonly Face _face;
         bool _shadow = true;
+        string _stands = "Locomotion";
 
         public PersonBody(GameObject person)
         {
@@ -126,8 +127,17 @@ namespace Idukki.People
         public void Drive(bool drives)
         {
             _animator.SetBool(DrivingId, drives);
-            _animator.Play(drives ? "Drive" : "Locomotion");
+            _animator.Play(drives ? "Drive" : _stands);
         }
+
+        /// <summary>How he stands, walks and runs from now on: well, limping, or holding his arm.</summary>
+        public void GoesAbout(Goes how)
+        {
+            _stands = how == Goes.Well ? "Locomotion" : how.ToString();
+        }
+
+        /// <summary>Back on his feet.</summary>
+        public void Stand(float fade) => Play(_stands, fade);
 
         public void Play(string clip, float fade, float from = 0f)
         {

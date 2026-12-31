@@ -1,0 +1,76 @@
+// A house from some sixty metres on, all of one stuff: its paints are colours of the points, so walls, pillars, wood and iron are one draw where they were six to nine.
+// The points' colours are kept as square roots, for eight bits to be enough in the dark. Their fourth part says what it is: 1 painted, 0.5 a tiled roof (it keeps its picture), 0 a window.
+// Windows light up at night by the same numbers as those of the near shape (IdukkiWindow).
+Shader "Idukki/Far House"
+{
+    Properties { [NoScaleOffset] _Tiles ("Tiles of a roof, as a share of their mean colour", 2D) = "gray" {} _TilesPerMetre ("Tiles a metre", Float) = 0.6 _TilesMean ("Their mean", Color) = (0.5,0.5,0.5,1) }
+    SubShader
+    {
+        Tags { "RenderType" = "Opaque" "Queue" = "Geometry" "RenderPipeline" = "UniversalPipeline" }
+        HLSLINCLUDE
+        #pragma target 3.5
+        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+        TEXTURE2D(_Tiles); SAMPLER(sampler_Tiles);
+        CBUFFER_START(UnityPerMaterial)
+        half4 _TilesMean; float _TilesPerMetre;
+        CBUFFER_END
+        float4 _IdukkiNight;          // x: how much the lamps are on, y: how many have gone to bed
+        struct Attributes { float4 position : POSITION; float3 normal : NORMAL; half4 colour : COLOR; float2 uv : TEXCOORD0; float2 own : TEXCOORD1; };
+        struct Varyings { float4 clip : SV_POSITION; float3 world : TEXCOORD0; half4 normalFog : TEXCOORD1; half4 colour : TEXCOORD2; float3 uvOwn : TEXCOORD3; };
+        Varyings Vert(Attributes v)
+        {
+            Varyings o;
+            o.world = TransformObjectToWorld(v.position.xyz);
+            o.clip = TransformWorldToHClip(o.world);
+            o.normalFog = half4(TransformObjectToWorldNormal(v.normal), ComputeFogFactor(o.clip.z));
+            o.colour = half4(v.colour.rgb * v.colour.rgb, v.colour.a);
+            o.uvOwn = float3(v.uv * _TilesPerMetre, v.own.x);
+            return o;
+        }
+        ENDHLSL
+        Pass
+        {
+            Name "Forward" Tags { "LightMode" = "UniversalForward" }
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment Frag
+            #pragma multi_compile_fog
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
+            half4 Frag(Varyings i) : SV_Target
+            {
+                half3 n = normalize(i.normalFog.xyz);
+                Light sun = GetMainLight(TransformWorldToShadowCoord(i.world), i.world, half4(1, 1, 1, 1));
+                half3 albedo = i.colour.rgb;
+                half roof = saturate(1 - abs(i.colour.a - 0.5) * 4);
+                half3 tiles = SAMPLE_TEXTURE2D(_Tiles, sampler_Tiles, i.uvOwn.xy).rgb / _TilesMean.rgb;
+                albedo *= lerp(1, tiles, roof);
+                half3 c = albedo * (SampleSH(n) + sun.color * (saturate(dot(n, sun.direction)) * sun.shadowAttenuation * sun.distanceAttenuation));
+                half glass = step(i.colour.a, 0.2);
+                half3 view = GetWorldSpaceNormalizeViewDir(i.world);
+                half edge = 1 - saturate(dot(n, view));
+                c += glass * SampleSH(reflect(-view, n)) * (0.04 + 0.5 * edge * edge * edge * edge);
+                if (glass * i.uvOwn.z > 0.001 && _IdukkiNight.x > 0.01 && i.uvOwn.z < lerp(0.62, 0.10, _IdukkiNight.y))
+                {
+                    half3 tone = frac(i.uvOwn.z * 91.7) < 0.6 ? half3(1.0, 0.95, 0.84) : half3(1.0, 0.66, 0.33);
+                    c += tone * (_IdukkiNight.x * 0.65 * lerp(0.7, 1.5, frac(i.uvOwn.z * 13.1)));          // 0.65: a room is darker at the foot of its window
+                }
+                return half4(MixFog(c, i.normalFog.w), 1);
+            }
+            ENDHLSL
+        }
+        Pass { Name "Depth" Tags { "LightMode" = "DepthOnly" } ColorMask R
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment Frag
+            half Frag(Varyings i) : SV_Target { return i.clip.z; }
+            ENDHLSL }
+        Pass { Name "DepthNormals" Tags { "LightMode" = "DepthNormals" }
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment Frag
+            half4 Frag(Varyings i) : SV_Target { return half4(normalize(i.normalFog.xyz), 0); }
+            ENDHLSL }
+    }
+}

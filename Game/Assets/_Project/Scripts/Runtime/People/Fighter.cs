@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Idukki.Audio;
 using Idukki.Player;
+using Idukki.Rules.People;
 using Idukki.Rules.Combat;
 using UnityEngine;
 
@@ -122,10 +123,10 @@ namespace Idukki.People
             EffectSounds.Play(meets ? "Knock" : "Whoosh", _hand.Fist, meets ? 0.9f : 0.5f, 2.5f, 0.12f);
             if (!meets) return;
             Landed++;
-            him.Damage(_brawler.Harm);
+            him.Strike(transform.position, HasStick ? BodyPart.Arm : BodyPart.Head, _brawler.Harm);
         }
 
-        void Walks(float fade) => _animator.CrossFadeInFixedTime("Locomotion", fade, 0);
+        void Walks(float fade) => _me.Stand(fade);
 
         void Take(bool stick)
         {

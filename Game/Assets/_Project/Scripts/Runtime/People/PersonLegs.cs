@@ -22,6 +22,9 @@ namespace Idukki.People
             _own = own;
         }
 
+        /// <summary>He makes no more of them than this, in metres a second: a wounded leg.</summary>
+        public float AtMost { get; set; } = float.MaxValue;
+
         /// <summary>The ground under a point: the highest thing below it that is not himself or a vehicle.</summary>
         public Vector3 OnTheGround(Vector3 at)
         {
@@ -53,14 +56,16 @@ namespace Idukki.People
         public float Towards(Vector3 to, float speed, float dt)
         {
             Face(to, dt);
-            speed *= Mathf.Clamp01(Vector3.Dot(_him.forward, to.normalized));
+            speed = Mathf.Min(speed, AtMost) * Mathf.Clamp01(Vector3.Dot(_him.forward, to.normalized));
             Step(_him.forward * (speed * dt));
             return speed;
         }
 
         /// <summary>Goes a way at a speed, round what stands in it: the clearest of a few directions, nearest to the one wanted.</summary>
-        public void Go(Vector3 way, float speed, float dt)
+        /// <returns>How fast he goes.</returns>
+        public float Go(Vector3 way, float speed, float dt)
         {
+            speed = Mathf.Min(speed, AtMost);
             way.y = 0f;
             way.Normalize();
             foreach (float turn in Ways)
@@ -72,6 +77,7 @@ namespace Idukki.People
             }
 
             Step(_him.forward * (speed * dt), 0.5f);
+            return speed;
         }
 
         /// <summary>On a bench: his feet down to the floor.</summary>

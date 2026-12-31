@@ -6,6 +6,13 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 ## [Unreleased]
 
 ### Changed (2026-12-31, after the owner's first game on his phone)
+- **And it is seen where he is hit** (the owner, 19:01: "based on the injury, the animations are required ... use Mixamo"): 25 movements, chosen by the part, the
+  side it came from and what did it (`Rules/People/ShownHarm`): his head snaps back or to the side, he doubles over, goes on his knees with a cut in the belly, falls on his
+  back or his face and gets up from there; a vehicle throws him. Whoever was cut in the leg or run into limps from then on, and with a cut arm he holds it.
+- The player's own hurts are seen too: he takes a blow by where it met him, goes down when he can bear no more, and limps while he is badly hurt (not when he runs).
+- **A new jump** (the owner, 19:39: "you need to find a good jump animation"): from both feet where he stands, with the knees taking up the landing, and a long stride through the
+  air at a run (Mixamo; `Rules/Body/ShownJump`). The second half of a jump no longer turns into the arms of a fall.
+- Houses from some sixty metres on are one draw each instead of six to nine (`FarHouse`): about a tenth of all draws less on every level.
 - **Where somebody is hit decides what it does** (the owner's wish): head, neck, chest, belly, arms and legs have a capsule each that goes with the bones
   (`BodyShape`), for the urumi and for fists. A cut at the neck or head kills, one in the chest or belly wounds badly, one in the leg brings him down; a blow to
   the head counts more. A vehicle counts by how straight and how high up it meets him: a graze pushes him aside (`Rules/People/BodyPart`). Children: never.

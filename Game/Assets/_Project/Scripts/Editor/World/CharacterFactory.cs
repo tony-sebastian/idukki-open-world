@@ -28,9 +28,13 @@ namespace Idukki.Editor.World
         public static readonly Color ShirtAsHeComes = new Color(0.72f, 0.82f, 0.93f);
 
         /// <summary>The clips that are things people do, besides getting about.</summary>
-        public static readonly string[] Actions = { "JumpStart", "Fall", "Land", "Roll", "Climb", "Swim", "SwimUnder", "SwimOut", "Dive", "Tread", "Push", "FlipStart", "FlipLoop", "FlipLand", "Slide", "SlashA", "SlashB", "SlashC", "Guard", "Death", "Struck", "Punch", "Jab", "Reel", "Drink", "Sit", "SitTalk", "FoldArms", "Chat", "Phone", "Pick", "Hand", "Chop", "Rise", "Sweep" };
+        public static readonly string[] Actions = { "Jump", "Leap", "JumpLand", "Fall", "Land", "Roll", "Climb", "Swim", "SwimUnder", "SwimOut", "Dive", "Tread", "Push", "FlipStart", "FlipLoop", "FlipLand", "Slide", "SlashA", "SlashB", "SlashC", "Guard", "Death", "Struck", "Punch", "Jab", "Reel", "Drink", "Sit", "SitTalk", "FoldArms", "Chat", "Phone", "Pick", "Hand", "Chop", "Rise", "Sweep" };
 
-        static string StandIn(string movement) => movement switch { "SwimUnder" => "Swim", "SwimOut" => "Tread", "Dive" => "Fall", _ => movement };
+        /// <summary>How somebody takes a blow, falls, dies and gets up (Rules/People/ShownHarm).</summary>
+        static readonly string[] Harms = System.Enum.GetNames(typeof(Idukki.Rules.People.Taken));
+
+        static string StandIn(string movement) => movement switch { "SwimUnder" => "Swim", "SwimOut" => "Tread", "Dive" => "Fall", "Jump" or "Leap" => "JumpStart", "JumpLand" => "Land", "LimpWalk" or "ArmWalk" => "Walk", "LimpRun" or "ArmRun" => "Run", "LimpIdle" or "ArmIdle" => "Idle",
+            _ when Harms.Contains(movement) => movement.StartsWith("Hit") ? "Struck" : movement.StartsWith("Rise") ? "Rise" : "Death", _ => movement };
 
         public static GameObject CreateHuman(string gen, out Gait gait)
         {
@@ -73,7 +77,18 @@ namespace Idukki.Editor.World
             AnimatorStateTransition stand = seated.AddTransition(moving); stand.AddCondition(AnimatorConditionMode.IfNot, 0f, "Driving"); stand.hasExitTime = false; stand.duration = 0.15f;
             // Actions: started by name from PlayerBody, played at "ActSpeed". Any person with this controller can do them all.
             controller.AddParameter("ActSpeed", AnimatorControllerParameterType.Float); AnimatorControllerParameter[] parameters = controller.parameters; foreach (AnimatorControllerParameter p in parameters) if (p.name == "ActSpeed") p.defaultFloat = 1f; controller.parameters = parameters;
-            foreach (string action in Actions) { AnimatorState act = machine.AddState(action); act.motion = Clip(action); act.speedParameterActive = true; act.speedParameter = "ActSpeed"; }
+            About(Idukki.Rules.People.Goes.Limps, Clip("LimpIdle"), Clip("LimpWalk"), Clip("LimpRun")); About(Idukki.Rules.People.Goes.HoldsHisArm, Clip("ArmIdle"), Clip("ArmWalk"), Clip("ArmRun"));
+            foreach (string action in Actions.Concat(Harms)) { AnimatorState act = machine.AddState(action); act.motion = Clip(action); act.speedParameterActive = true; act.speedParameter = "ActSpeed"; }
+            // Standing, walking and running of somebody with a bad leg or arm, by the same speed.
+            void About(Idukki.Rules.People.Goes how, AnimationClip stands, AnimationClip walks, AnimationClip runs)
+            {
+                AnimatorState state = controller.CreateBlendTreeInController(how.ToString(), out BlendTree by, 0);
+                by.blendParameter = "Speed"; by.useAutomaticThresholds = false;
+                float w = Mathf.Max(0.5f, walks.averageSpeed.magnitude), r = Mathf.Max(w + 0.4f, runs.averageSpeed.magnitude);
+                by.AddChild(stands, 0f); by.AddChild(walks, w); by.AddChild(runs, r);
+                Debug.Log($"IDUKKI_HUMAN {state.name}: walks at {w:0.00}, runs at {r:0.00} m/s");
+            }
+
             AnimatorControllerLayer[] layers = controller.layers; layers[0].iKPass = true; controller.layers = layers;       // hands go to the steering wheel by IK
             EditorUtility.SetDirty(controller);
 

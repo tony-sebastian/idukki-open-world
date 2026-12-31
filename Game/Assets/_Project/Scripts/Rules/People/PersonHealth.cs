@@ -43,7 +43,6 @@ namespace Idukki.Rules.People
     {
         const float FallsAt = 100f;
         const float OnlyPushesBelow = 2.5f;
-        const float RisesIn = 1.5f;
 
         readonly bool _child;
         readonly bool _police;
@@ -65,6 +64,9 @@ namespace Idukki.Rules.People
 
         /// <summary>Knocked down but alive, until he stands again.</summary>
         public bool Down => _downFor > 0f || _rising > 0f;
+
+        /// <summary>What his wounds have left him of his legs and arms: a bad leg counts before a bad arm.</summary>
+        public Goes Goes { get; private set; }
 
         /// <summary>He lies there, dead or alive.</summary>
         public bool Lies => Dead || Down;
@@ -94,8 +96,10 @@ namespace Idukki.Rules.People
             if (_child || Dead) return Harm.None;
             _wounds += Strike.ByABlade(part, speed, _police);
             if (beheads || _wounds >= Strike.Bears) return Die();
+            if (part == BodyPart.Leg) Goes = Goes.Limps;
+            if (part == BodyPart.Arm && Goes == Goes.Well) Goes = Goes.HoldsHisArm;
             if (part == BodyPart.Leg && !Down) return Fall();
-            Reel(0.35f, brave ? 0f : 14f);
+            Reel(brave ? 0f : 14f);
             return Harm.Reels;
         }
 
@@ -105,7 +109,7 @@ namespace Idukki.Rules.People
             if (_child || Dead || Down) return Harm.None;
             _hurt += force * Strike.ByAFist(part);
             if (_hurt >= FallsAt) return Fall();
-            Reel(0.32f, brave ? 0f : 12f);
+            Reel(brave ? 0f : 12f);
             return Harm.Reels;
         }
 
@@ -117,7 +121,9 @@ namespace Idukki.Rules.People
         {
             if (Dead || Down) return Harm.None;
             if (_child || speed < OnlyPushesBelow) return Harm.StepsAside;
-            return speed < Strike.AVehicleKillsFrom(highest) ? Fall() : Die();
+            if (speed >= Strike.AVehicleKillsFrom(highest)) return Die();
+            Goes = Goes.Limps;
+            return Fall();
         }
 
         /// <summary>He has seen something terrible and runs. A constable does not, nor one who is in a fight.</summary>
@@ -142,14 +148,18 @@ namespace Idukki.Rules.People
             return Reeling <= 0f;
         }
 
+        /// <summary>How he was seen to take it holds him for so long (ShownHarm.Holds).</summary>
+        public void HeldFor(float seconds) => Reeling = seconds;
+
         /// <summary>Lies there, gets up again, and has had enough.</summary>
-        public Rising Lie(float seconds)
+        /// <param name="risesIn">So long he takes to get up.</param>
+        public Rising Lie(float seconds, float risesIn)
         {
             if (_downFor > 0f)
             {
                 _downFor -= seconds;
                 if (_downFor > 0f) return Rising.Lies;
-                _rising = RisesIn;
+                _rising = risesIn;
                 return Rising.GetsUp;
             }
 
@@ -173,9 +183,9 @@ namespace Idukki.Rules.People
             return Harm.Dies;
         }
 
-        void Reel(float seconds, float fear)
+        void Reel(float fear)
         {
-            Reeling = seconds;
+            Reeling = ShownHarm.Holds(Taken.HitChest);
             Fear = Math.Max(Fear, fear);
         }
     }

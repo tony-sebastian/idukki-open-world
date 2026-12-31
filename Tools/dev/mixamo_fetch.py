@@ -8,7 +8,7 @@ Nobody's password is typed anywhere, and no login is taken out of a browser by u
     python3 Tools/dev/mixamo_fetch.py search "climb" "pool"                                    # names and descriptions, as text
     python3 Tools/dev/mixamo_fetch.py get "Treading Water" "Swimming|Swimming Underwater"      # name, or name|its description
 
-Files go to /tmp/mixamo/dl as "FBX for Unity", with skin, 30 frames a second, no keyframe reduction. From there a file is copied to
+Files go to /tmp/mixamo/dl as "FBX for Unity", with skin (MIXAMO_SKIN="Without Skin" leaves it out: a quarter of the size), 30 frames a second, no keyframe reduction. From there a file is copied to
 Game/Assets/_Project/Art/Characters/Licensed/Animations/ANIM_Human_<Name>.fbx (git never sees that folder) and locked for the
 repository with Tools/dev/licensed.sh lock. Mixamo's terms allow the animations in a game and forbid handing out the files:
 docs/CHARACTERS.md, "Licensed movements". Needs: pip install playwright; /usr/bin/google-chrome."""
@@ -58,7 +58,7 @@ def get(page, wanted):
     dialog = page.locator('.modal-dialog, [role=dialog]').last
     selects = dialog.locator('select')
     selects.nth(0).select_option(label='FBX for Unity(.fbx)')
-    if selects.count() > 1: selects.nth(1).select_option(label='With Skin')
+    if selects.count() > 1: selects.nth(1).select_option(label=os.environ.get('MIXAMO_SKIN', 'With Skin'))
     with page.expect_download(timeout=180000) as going:
         dialog.locator('button:has-text("Download")').click()
     d = going.value; safe = re.sub(r'[^A-Za-z0-9 _-]', '', (name + (' - ' + about if about else '')))

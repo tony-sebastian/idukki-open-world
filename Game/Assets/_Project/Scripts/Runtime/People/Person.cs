@@ -68,6 +68,8 @@ namespace Idukki.People
         /// <summary>Under age: no blade, vehicle or anything else in the game ever harms them. Set by the importer from the body, never from code that fights.</summary>
         public bool IsChild => _child;
 
+        public bool IsWoman => _woman;
+
         public Role Is => _role;
 
         public bool Dead => Health.Dead;
@@ -168,9 +170,11 @@ namespace Idukki.People
         /// <summary>Goes a way at a speed, round what stands in it. Returns the speed.</summary>
         public float Go(Vector3 way, float speed, float dt)
         {
-            _legs.Go(way, speed, dt);
-            return speed;
+            return _legs.Go(way, speed, dt);
         }
+
+        /// <summary>Back to standing and walking, from a stroke.</summary>
+        internal void Stand(float fade) => _body.Stand(fade);
 
         public void Face(Vector3 direction, float dt) => _legs.Face(direction, dt);
 
@@ -222,7 +226,7 @@ namespace Idukki.People
             _wounds = new PersonWounds(transform, _body, _legs, _woman);
             _lookOut = new PersonLookOut(transform, _body, _legs);
             _umbrella = new PersonUmbrella(this);
-            _harm = new PersonHarm(this, _body, _wounds, _lookOut);
+            _harm = new PersonHarm(this, _body, _legs, _wounds, _lookOut);
         }
 
         void OnEnable()
@@ -266,6 +270,7 @@ namespace Idukki.People
         void LateUpdate()
         {
             if (OnABench) _legs.ReachTheFloor(_body);
+            _wounds.Ease(Time.deltaTime);
         }
 
         void Live(float dt)

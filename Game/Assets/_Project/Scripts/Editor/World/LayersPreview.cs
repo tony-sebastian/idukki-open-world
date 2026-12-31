@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Idukki.People;
 using Idukki.Rules.Dress;
 using UnityEngine;
@@ -180,8 +181,9 @@ namespace Idukki.Editor.World
             (string state, int moments, float speed)[] does =
             {
                 ("Locomotion", 1, 0f), ("Locomotion", 6, 1.3f), ("Locomotion", 6, 3.5f), ("Chat", 2, 0f), ("Phone", 1, 0f), ("FoldArms", 1, 0f), ("Drink", 2, 0f), ("Sit", 1, 0f), ("SitTalk", 1, 0f),
-                ("Sweep", 3, 0f), ("Drive", 1, 0f), ("Reel", 2, 0f), ("Death", 3, 0f), ("Rise", 3, 0f),
+                ("Sweep", 3, 0f), ("Drive", 1, 0f), ("Death", 3, 0f), ("Limps", 3, 1f), ("Limps", 3, 2.2f), ("HoldsHisArm", 2, 1.5f),
             };
+            does = does.Concat(System.Enum.GetNames(typeof(Idukki.Rules.People.Taken)).Select(taken => (taken, 4, 0f))).ToArray();          // struck, falling, dying, getting up
             string only = System.Environment.GetEnvironmentVariable("IDUKKI_ONLY") ?? "";
             foreach (string who in PeopleFactory.LibraryWomenNames)
             {

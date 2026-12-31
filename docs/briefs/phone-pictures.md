@@ -38,7 +38,7 @@ ultra low ... At least High should work." On High "it started getting too much s
 |---|---|---|
 | Far off, a tree is a picture taken from many sides (impostor) | Unreal and Unity games in general; Serious Sam 4 for whole forests | yes, 256 views and lit by the sun (`FarTreeBaker`) |
 | Thousands of the same thing in one draw (instancing) | all | **was broken until today** (P-0061) |
-| A whole far hill or district is one simple shape with one picture: 2,500 triangles, one draw | GTA V | far squares and far towns yes; **houses in the near squares not yet**: 456 to 720 draws. Next |
+| A whole far hill or district is one simple shape with one picture: 2,500 triangles, one draw | GTA V | far squares and far towns yes; **houses in the near squares since 2026-12-31**: from some sixty metres on one draw each, their paints as colours of the points (`FarHouse`) |
 | Simpler shapes of people and vehicles with distance | all | since today (Mesh LOD) |
 | Far off, only the headlamps of a car | GTA V | not yet; there is little far traffic |
 | A mirror in water is small (240 x 120), and off when unseen | GTA V | a quarter of the picture on a phone, near water only, sees 450 m |

@@ -755,6 +755,11 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 - **Guard:** `docs/CHARACTERS.md`, "Licensed movements"; the cookie file never goes into the repository and its values are never
   printed.
 
+### P-0073 The first picture of a throw-away scene is unlit and black (2026-12-31)
+- **Seen:** the layers test counted 39,517 points of innerwear on one woman, in the very first picture.
+- **Cause:** not innerwear: the whole figure is black there, because the first render of a new scene has no light yet.
+- **Fix:** none in the clothes. **Guard:** a count in picture `_0_0` alone is looked at before it is believed; preview tools render once before the first picture that is kept.
+
 ### P-0072 Play tests asked for what had been changed on purpose (2026-12-31)
 - **Seen:** round 52961937803: "at the rim he runs" and "his shirt and his mundu" failed, though nothing was broken.
 - **Cause:** the stick had been made to walk only (running has its button), and the folded mundu no longer is cloth (P-0071). The code tests went with the change; the

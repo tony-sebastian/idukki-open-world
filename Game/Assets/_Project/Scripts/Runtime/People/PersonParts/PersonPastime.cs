@@ -5,8 +5,6 @@ namespace Idukki.People
     /// <summary>What he passes the time with, shown: he begins, drinks again, lowers it, and drops it when something else calls (the rule: Pastime).</summary>
     sealed class PersonPastime
     {
-        const string AsHeStands = "Locomotion";
-
         readonly PersonBody _body;
         readonly Pastime _rule;
         readonly string _clip;
@@ -42,10 +40,10 @@ namespace Idukki.People
                     _body.Play(_clip, 0.3f);
                     break;
                 case PastimeNews.LowersIt:
-                    _body.Play(AsHeStands, 0.4f);
+                    _body.Stand(0.4f);
                     break;
                 case PastimeNews.Drops:
-                    _body.Play(AsHeStands, 0.25f);
+                    _body.Stand(0.25f);
                     return _sits;
             }
 

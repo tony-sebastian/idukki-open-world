@@ -18,7 +18,9 @@ namespace Idukki.Rules.Body
                 case null:
                     return before is "Roll" or "Land" ? AfterARoll : Ordinary;
                 case "Climb":
-                case "JumpStart":
+                case ShownJump.OnTheSpot:
+                case ShownJump.AtARun:
+                case ShownJump.ComesDown:
                 case "Land":
                 case "FlipLoop":
                 case "Slide":
@@ -32,9 +34,6 @@ namespace Idukki.Rules.Body
             }
         }
 
-        /// <summary>Where a clip is begun, in seconds. A jump's wind-up is skipped: the feet have already left the ground.</summary>
-        public static float BeginsAt(string next) => next == "JumpStart" ? 0.22f : 0f;
-
         /// <summary>How fast a clip plays: a climb in the time it takes, a stroke by how fast he swims.</summary>
         public static float Plays(string now, float climbSeconds, float speed)
         {
@@ -42,8 +41,8 @@ namespace Idukki.Rules.Body
             {
                 case "Climb":
                     return 0.667f / System.Math.Max(0.2f, climbSeconds);
-                case "JumpStart":
-                    return 1.5f;
+                case ShownJump.AtARun:
+                    return 0.88f;
                 case "Land":
                     return 1.4f;
                 case "Roll":

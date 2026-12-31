@@ -81,8 +81,7 @@ namespace Idukki.People
         public float RunFrom(Vector3 from, float dt)
         {
             Vector3 way = Level(_him.position - from);
-            _legs.Go(way.sqrMagnitude < 0.01f ? _him.forward : way, RunsAt, dt);
-            return RunsAt;
+            return _legs.Go(way.sqrMagnitude < 0.01f ? _him.forward : way, RunsAt, dt);
         }
 
         static Vector3 Level(Vector3 v) => new Vector3(v.x, 0f, v.z);

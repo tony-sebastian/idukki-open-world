@@ -88,6 +88,15 @@ namespace Idukki.Editor.Art
             mi.materialImportMode = ModelImporterMaterialImportMode.None; mi.importAnimation = assetPath.Contains("/Animations/");
         }
 
+        // Of a licensed movement, the pictures (30 a second) that are used: not the waiting before a blow, nor the standing about after it. Seen in CharacterPreview.Clips.
+        static readonly System.Collections.Generic.Dictionary<string, (int from, int to)> Kept = new System.Collections.Generic.Dictionary<string, (int from, int to)>
+        {
+            ["HitHead"] = (2, 38), ["HitHeadLeft"] = (3, 42), ["HitHeadRight"] = (3, 44), ["HitRight"] = (2, 44), ["HitBelly"] = (3, 38), ["HitBellyHard"] = (4, 78),
+            ["Jump"] = (25, 43), ["Leap"] = (2, 21), ["JumpLand"] = (43, 68),
+            ["FallLeg"] = (18, 62), ["FallBack"] = (24, 86), ["FallForward"] = (30, 108), ["Thrown"] = (2, 80), ["ThrownForward"] = (50, 86), ["DieThrown"] = (2, 80), ["DieBack"] = (4, 62), ["DieForward"] = (8, 66),
+            ["RiseBack"] = (72, 186), ["RiseFront"] = (62, 194),
+        };
+
         // A clip is named after its file (ANIM_Human_Walk -> Walk). Everything loops and has its heading and height baked into the pose;
         // forward travel is left as root motion, which the game ignores, so walking and running play on the spot and the game moves the body.
         void OnPreprocessAnimation()
@@ -97,8 +106,8 @@ namespace Idukki.Editor.Art
             string name = Path.GetFileNameWithoutExtension(assetPath); name = name.Substring(name.LastIndexOf('_') + 1);
             ModelImporterClipAnimation clip = clips[0]; clip.name = name;
             // Things done once play through and stop. A climb's rise belongs to the game, which knows how high the wall is.
-            bool once = name is "JumpStart" or "Land" or "Roll" or "Climb" or "FlipStart" or "FlipLand" or "SlashA" or "SlashB" or "SlashC" or "Death" or "Struck" or "Punch" or "Jab" or "Reel" or "Drink" or "Hand" or "Pick" or "Rise" or "SwimOut" or "Dive"; clip.loopTime = !once; clip.loopPose = !once;
-            clip.lockRootRotation = true; clip.keepOriginalOrientation = false; clip.lockRootHeightY = name != "Climb" && name != "Dive";          // a dive's rise and fall are the game's too: he is thrown by the jump, not by the clip clip.keepOriginalPositionY = true; clip.heightFromFeet = false;
+            bool once = name is "Jump" or "Leap" or "JumpLand" or "JumpStart" or "Land" or "Roll" or "Climb" or "FlipStart" or "FlipLand" or "SlashA" or "SlashB" or "SlashC" or "Death" or "Struck" or "Punch" or "Jab" or "Reel" or "Drink" or "Hand" or "Pick" or "Rise" or "SwimOut" or "Dive" || name.StartsWith("Thrown") || name.StartsWith("Hit") || name.StartsWith("Die") || name.StartsWith("Rise") || (name.StartsWith("Fall") && name != "Fall"); clip.loopTime = !once; clip.loopPose = !once;
+            clip.lockRootRotation = true; clip.keepOriginalOrientation = false; clip.lockRootHeightY = name is not ("Climb" or "Dive" or "Jump" or "Leap");          // a dive's rise and fall are the game's too: he is thrown by the jump, not by the clip clip.keepOriginalPositionY = true; clip.heightFromFeet = false;
             bool steps = name == "Sweep"; clip.lockRootPositionXZ = steps; clip.keepOriginalPositionXZ = steps;          // who sweeps steps about on his place
             // A licensed movement (docs/CHARACTERS.md) was made for another game's water line: lifted until his head lies where ours does
             // (measured with CharacterPreview.Clips, which prints the head's height beside the water's). Mixamo's swim is a swim under water,
@@ -112,6 +121,7 @@ namespace Idukki.Editor.Art
             // Only the moment he is stretched out level: the game turns him as he flies (Rules.Water.HeadFirst), so the clip must not.
             // With its rise left to the game the pose lies about his middle; lifted so that middle is where the game turns him (0.95 m over his feet).
             if (assetPath.Contains("/Licensed/") && name == "Dive") { clip.firstFrame = 17f; clip.lastFrame = 20f; clip.heightOffset = -0.95f; }
+            if (assetPath.Contains("/Licensed/") && Kept.TryGetValue(name, out (int from, int to) part)) { clip.firstFrame = part.from; clip.lastFrame = part.to; }
             mi.clipAnimations = new[] { clip };
         }
 

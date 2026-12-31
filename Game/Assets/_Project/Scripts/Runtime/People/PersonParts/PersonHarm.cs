@@ -17,15 +17,17 @@ namespace Idukki.People
 
         readonly Person _he;
         readonly PersonBody _body;
+        readonly PersonLegs _legs;
         readonly PersonWounds _wounds;
         readonly PersonLookOut _lookOut;
         Fighter _fighter;
         BodyShape _shape;
 
-        public PersonHarm(Person he, PersonBody body, PersonWounds wounds, PersonLookOut lookOut)
+        public PersonHarm(Person he, PersonBody body, PersonLegs legs, PersonWounds wounds, PersonLookOut lookOut)
         {
             _he = he;
             _body = body;
+            _legs = legs;
             _wounds = wounds;
             _lookOut = lookOut;
         }
@@ -54,17 +56,25 @@ namespace Idukki.People
             Harm harm = Health.Cut(wound.Part, wound.Speed, wound.Beheads, _he.Brave);
             if (harm == Harm.None) return Health.Dead;
             AwayFrom = wound.From.ToEngine();
+            CameFrom side = Side(AwayFrom - _he.transform.position);
+            GoesAbout();
             FrightenOthers(CutIsSeenWithin, AwayFrom);
             if (harm == Harm.Dies)
             {
                 _he.IsGone();
-                _wounds.DieOfACut(wound.At.ToEngine(), wound.Way.ToEngine(), wound.Beheads);
+                _wounds.DieOfACut(wound, ShownHarm.Dies(wound.Part, side));
                 return true;
             }
 
             _wounds.Cut(wound.At.ToEngine(), wound.Way.ToEngine());
-            if (harm == Harm.Falls) Fall(Vector3.zero);
-            else HitsBack(true);
+            if (harm == Harm.Falls)
+            {
+                Fall(ShownHarm.Falls(wound.Part, side));
+                return false;
+            }
+
+            _wounds.Reel(Health, ShownHarm.Staggers(wound.Part, side, !_he.IsWoman));
+            HitsBack(true);
             return false;
         }
 
@@ -75,15 +85,16 @@ namespace Idukki.People
             Harm harm = Health.Beat(part, force, _he.Brave);
             if (harm == Harm.None) return false;
             AwayFrom = from;
+            CameFrom side = Side(from - _he.transform.position);
             _wounds.Cry(1.5f, 0.8f, 4f);
             FrightenOthers(BlowIsSeenWithin, from);
             if (harm == Harm.Falls)
             {
-                Fall(Vector3.zero);
+                Fall(ShownHarm.Falls(part, side));
                 return true;
             }
 
-            _wounds.Reel("Reel");
+            _wounds.Reel(Health, ShownHarm.Staggers(part, side, false));
             HitsBack(takesAStick);
             return false;
         }
@@ -97,16 +108,19 @@ namespace Idukki.People
             Harm harm = Health.RunInto(straightAtHim, highest);
             if (harm == Harm.StepsAside) _lookOut.Jump(Vector3.Cross(Vector3.up, velocity.normalized));
             if (harm != Harm.Falls && harm != Harm.Dies) return;
+            CameFrom side = Side(-velocity);
+            GoesAbout();
             _wounds.Cry(1f, 1f, 5f);
             FrightenOthers(AccidentIsSeenWithin, _he.transform.position);
             if (harm == Harm.Falls)
             {
-                Fall(velocity * ThrownBy);
+                EndTheFight();
+                _wounds.Fall(velocity * ThrownBy, ShownHarm.ByAVehicle(side, straightAtHim, false));
                 return;
             }
 
             _he.IsGone();
-            _wounds.DieOfAVehicle(velocity);
+            _wounds.DieOfAVehicle(velocity, ShownHarm.ByAVehicle(side, straightAtHim, true));
         }
 
         /// <summary>He has seen something terrible and runs from it.</summary>
@@ -120,10 +134,28 @@ namespace Idukki.People
             if (_he.Brave) _fighter = Fighter.Begin(_he, withAStick, _he.Is == Person.Role.Police);
         }
 
-        void Fall(Vector3 thrown)
+        void Fall(Taken how)
+        {
+            EndTheFight();
+            _wounds.Fall(how);
+        }
+
+        void EndTheFight()
         {
             if (_fighter) _fighter.End();
-            _wounds.Fall(thrown);
+        }
+
+        CameFrom Side(Vector3 towards)
+        {
+            towards.y = 0f;
+            return ShownHarm.Side(Vector3.SignedAngle(_he.transform.forward, towards, Vector3.up));
+        }
+
+        // A bad leg or arm is seen from now on, whatever he does.
+        void GoesAbout()
+        {
+            _body.GoesAbout(Health.Goes);
+            _legs.AtMost = ShownHarm.FastestWhen(Health.Goes);
         }
 
         void FrightenOthers(float within, Vector3 from)

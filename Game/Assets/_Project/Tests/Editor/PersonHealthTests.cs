@@ -82,7 +82,7 @@ namespace Idukki.Tests
             bool gotUp = false;
             for (; now != Rising.Stands && lay < 60f; lay += 0.05f)
             {
-                now = man.Lie(0.05f);
+                now = man.Lie(0.05f, 1.5f);
                 gotUp |= now == Rising.GetsUp;
             }
 

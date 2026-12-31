@@ -1,6 +1,7 @@
 using System;
 using Idukki.Core;
 using Idukki.Rules.Body;
+using Idukki.Rules.People;
 using UnityEngine;
 
 namespace Idukki.Player
@@ -44,6 +45,9 @@ namespace Idukki.Player
             remove => Rule.Restored -= value;
         }
 
+        /// <summary>What is seen of it on him.</summary>
+        public SeenHurt Seen { get; } = new SeenHurt();
+
         Health Rule => _health ??= new Health(new HealthSpec(_regenDelay, _regenPerSecond, _regenCeiling, _downSeconds));
 
         /// <summary>Health lost in a vehicle for a sudden change of speed, in metres per second.</summary>
@@ -59,6 +63,15 @@ namespace Idukki.Player
         public void ForgetMotion() => Rule.ForgetMotion();
 
         public void Damage(float amount) => Rule.Damage(amount);
+
+        /// <summary>Somebody or something strikes him from a place: it hurts, and it is seen where.</summary>
+        public void Strike(Vector3 from, BodyPart part, float amount)
+        {
+            Vector3 towards = from - transform.position;
+            towards.y = 0f;
+            Seen.Struck(part, ShownHarm.Side(Vector3.SignedAngle(transform.forward, towards, Vector3.up)));
+            Damage(amount);
+        }
 
         /// <summary>Sets the health outright (a loaded game).</summary>
         public void Set(float health) => Rule.Set(health);

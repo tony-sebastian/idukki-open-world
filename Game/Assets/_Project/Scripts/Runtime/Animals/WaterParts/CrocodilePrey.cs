@@ -1,5 +1,6 @@
 using System.Linq;
 using Idukki.Player;
+using Idukki.Rules.People;
 using Idukki.Rules.Water;
 using Idukki.Vehicles;
 using Idukki.World;
@@ -55,7 +56,7 @@ namespace Idukki.Animals
             };
         }
 
-        public void Bitten(float harm) => _health.Damage(harm);
+        public void Bitten(float harm) => _health.Strike(_it.position, BodyPart.Leg, harm);
 
         bool InTheSame(Water water)
         {
