@@ -1,4 +1,6 @@
-"""The one picture of dirt for all walls and roofs (shader Idukki/Weathered): clouds (red), streaks of rain that ran down (green), fine specks (blue).
+"""The one picture of dirt for all walls and roofs (shader Idukki/Weathered).
+
+Clouds (red), streaks of rain that ran down (green), fine specks (blue).
 
 python3 -I Tools/assets/make_grime.py      writes Game/Assets/_Project/Art/Environment/Grime/T_Grime_Mask.png; the same every time
 """

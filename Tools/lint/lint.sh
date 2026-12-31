@@ -18,7 +18,7 @@ for tool in ast-grep ruff ty "$DOTNET"; do command -v "$tool" >/dev/null || { ec
 # Since when: what the other side has (the hook says it), or origin/main; if neither is known here, everything is looked at.
 since=${LINT_SINCE:-origin/main}; git cat-file -e "$since^{commit}" 2>/dev/null || { [ $all = 1 ] || echo "($since is not known here: everything is checked)"; all=1; }
 changed() {
-  if [ $all = 1 ]; then git ls-files -- "$1"
+  if [ $all = 1 ]; then git ls-files --cached --others --exclude-standard -- "$1"
   else { git diff --name-only --diff-filter=d "$since" -- "$1"; git ls-files --others --exclude-standard -- "$1"; } | sort -u; fi | grep -v "/external/" | while read -r f; do [ -f "$f" ] && echo "$f"; done
 }
 mapfile -t cs < <(changed 'Game/Assets/_Project/*.cs'); mapfile -t py < <(changed '*.py'); bad=0

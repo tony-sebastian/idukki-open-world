@@ -10,7 +10,8 @@ namespace Idukki.Editor.Build
 
         /// <summary>Whether the game being made is for a phone.</summary>
         public static bool ForAPhone =>
-            EditorUserBuildSettings.activeBuildTarget == BuildTarget.Android || EditorUserBuildSettings.activeBuildTarget == BuildTarget.iOS;
+            EditorUserBuildSettings.activeBuildTarget == BuildTarget.Android
+            || EditorUserBuildSettings.activeBuildTarget == BuildTarget.iOS;
 
         /// <summary>
         /// Every texture in ASTC: fine blocks where the eye looks closely or an edge is cut out (faces, clothes, leaves, writing, relief), coarser ones on
