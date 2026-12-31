@@ -1,0 +1,82 @@
+/* The controls under the thumbs (Scripts/Runtime/UI/TouchFace.cs). Dark glass, a white sign, one accent for what is pressed or switched on.
+   Where they lie and how large they are is Rules/Touch/TouchLayout; the sizes here are shares of that. */
+.thumb { position: absolute; align-items: center; justify-content: center; border-width: 2px; border-color: rgba(255, 255, 255, 0.34); background-color: rgba(8, 14, 11, 0.6);
+    border-radius: 400px; transition-property: scale, background-color, border-color; transition-duration: 0.07s; }
+.thumb__sign { width: 56%; height: 56%; flex-shrink: 0; background-size: contain; -unity-background-image-tint-color: rgb(255, 255, 255); }
+.thumb__word { margin: 0; padding: 0; color: rgb(255, 255, 255); -unity-font-style: bold; -unity-text-align: middle-center; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9); white-space: nowrap; }
+.thumb--down { scale: 0.93; background-color: rgba(166, 208, 98, 0.88); border-color: rgb(214, 240, 164); }
+.thumb--down .thumb__sign { -unity-background-image-tint-color: rgb(14, 22, 10); }
+.thumb--down .thumb__word { color: rgb(14, 22, 10); text-shadow: 0 0 0 rgba(0, 0, 0, 0); }
+.thumb--on { border-color: rgb(166, 208, 98); border-width: 4px; }
+.thumb--on .thumb__sign { -unity-background-image-tint-color: rgb(190, 226, 128); }
+
+/* Its word under the sign, until it is known */
+.thumb--named .thumb__sign { width: 46%; height: 46%; margin-bottom: 1px; }
+
+/* The one the right thumb rests on */
+.thumb--main { background-color: rgba(8, 14, 11, 0.62); border-width: 4px; border-color: rgba(255, 255, 255, 0.6); }
+
+/* What is offered here and now: sign and words side by side, in the accent colour, because it is new on the screen */
+.thumb--offer { flex-direction: row; background-color: rgba(8, 14, 11, 0.78); border-color: rgb(166, 208, 98); border-width: 3px; }
+.thumb--offer .thumb__sign { width: 17%; height: 56%; margin-right: 10px; -unity-background-image-tint-color: rgb(166, 208, 98); }
+.thumb--offer .thumb__word { max-width: 72%; white-space: normal; }
+
+/* The pedals: upright plates */
+.thumb--pedal { border-radius: 30px; border-width: 3px; border-color: rgba(255, 255, 255, 0.5); background-color: rgba(8, 14, 11, 0.58); }
+.thumb--pedal .thumb__sign { width: 58%; height: 40%; }
+
+/* The stick: a ring, and a knob that follows the thumb */
+.thumb--stick { background-color: rgba(8, 14, 11, 0.3); border-width: 3px; border-color: rgba(255, 255, 255, 0.4); }
+.thumb__knob { width: 42%; height: 42%; border-radius: 400px; background-color: rgba(255, 255, 255, 0.86); border-width: 5px; border-color: rgba(8, 14, 11, 0.28); align-items: center; justify-content: center; }
+.thumb__knob .thumb__word { color: rgb(14, 22, 10); text-shadow: 0 0 0 rgba(0, 0, 0, 0); }
+.thumb--stick.thumb--on .thumb__knob { background-color: rgb(190, 226, 128); }
+
+/* The wheel is its own picture */
+.thumb--wheel { background-color: rgba(8, 14, 11, 0.25); border-color: rgba(255, 255, 255, 0); }
+.thumb--wheel .thumb__sign { width: 100%; height: 100%; }
+.thumb--wheel.thumb--down { scale: 1; background-color: rgba(8, 14, 11, 0.35); }
+.thumb--wheel.thumb--down .thumb__sign { -unity-background-image-tint-color: rgb(190, 226, 128); }
+
+/* Over the small map there is nothing to see: the map is the button */
+.thumb--map { background-color: rgba(0, 0, 0, 0); border-color: rgba(255, 255, 255, 0); }
+.thumb--map { justify-content: flex-end; padding-bottom: 6px; }
+.thumb--map .thumb__sign { display: none; }
+.thumb--map.thumb--down { background-color: rgba(255, 255, 255, 0.2); }
+
+/* While he arranges them: the one he has chosen */
+.thumb--chosen { border-color: rgb(255, 206, 84); border-width: 6px; }
+
+/* How to look about, until he has done it */
+.thumb-hint { position: absolute; right: 24%; top: 34%; padding: 12px 26px; border-radius: 40px; background-color: rgba(8, 14, 11, 0.7); color: rgb(255, 255, 255); font-size: 28px; -unity-font-style: bold; }
+
+/* The bar at the top while he arranges the buttons */
+.arrange { position: absolute; left: 0; right: 0; top: 0; flex-direction: row; justify-content: center; align-items: center; padding: 12px 20px; background-color: rgba(16, 24, 19, 0.95); }
+.arrange__name { color: rgb(255, 206, 84); font-size: 28px; -unity-font-style: bold; min-width: 190px; -unity-text-align: middle-center; }
+.arrange .btn { height: 72px; padding: 0 20px; margin: 0 5px; font-size: 25px; border-radius: 12px; border-width: 0; background-color: rgba(255, 255, 255, 0.12); color: rgb(255, 255, 255); -unity-text-align: middle-center; }
+.arrange .btn--done { background-color: rgb(166, 208, 98); color: rgb(18, 28, 12); -unity-font-style: bold; }
+
+.sign--car { background-image: url("Signs/car.png"); }
+.sign--chat { background-image: url("Signs/chat.png"); }
+.sign--dive { background-image: url("Signs/dive.png"); }
+.sign--down { background-image: url("Signs/down.png"); }
+.sign--fare { background-image: url("Signs/fare.png"); }
+.sign--fist { background-image: url("Signs/fist.png"); }
+.sign--hold { background-image: url("Signs/hold.png"); }
+.sign--home { background-image: url("Signs/home.png"); }
+.sign--horn { background-image: url("Signs/horn.png"); }
+.sign--jump { background-image: url("Signs/jump.png"); }
+.sign--lamps { background-image: url("Signs/lamps.png"); }
+.sign--left { background-image: url("Signs/left.png"); }
+.sign--menu { background-image: url("Signs/menu.png"); }
+.sign--mundu { background-image: url("Signs/mundu.png"); }
+.sign--out { background-image: url("Signs/out.png"); }
+.sign--right { background-image: url("Signs/right.png"); }
+.sign--shop { background-image: url("Signs/shop.png"); }
+.sign--sprint { background-image: url("Signs/sprint.png"); }
+.sign--stop { background-image: url("Signs/stop.png"); }
+.sign--swim { background-image: url("Signs/swim.png"); }
+.sign--up { background-image: url("Signs/up.png"); }
+.sign--upright { background-image: url("Signs/upright.png"); }
+.sign--urumi { background-image: url("Signs/urumi.png"); }
+.sign--view { background-image: url("Signs/view.png"); }
+.sign--wheel { background-image: url("Signs/wheel.png"); }

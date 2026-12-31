@@ -56,7 +56,7 @@ namespace Idukki.Tests
         public void OnAPhoneNoKeyIsEverNamed([Values] Offer offer)
         {
             Assert.AreEqual("", Prompts.Words(offer, "E", "T", true));
-            Assert.AreEqual("Sleep", Prompts.Words("Sleep", "T", true));
+            Assert.AreEqual("", Prompts.Words("Sleep", "T", true), "on a phone the button says it");
         }
 
         [Test]

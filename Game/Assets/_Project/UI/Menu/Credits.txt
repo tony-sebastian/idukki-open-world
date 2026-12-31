@@ -38,6 +38,7 @@ Thunder: 717890, 361401, 238743: TRP, richwise, csengeri (freesound.org) (CC0 1.
 Tyres in mud: 783118, mixed with the gravel loop: qubodup (freesound.org) (CC0 1.0)
 Siren of the police jeep: 157867: Jefflix (freesound.org) (CC0 1.0)
 Letters of the Malayalam subtitles: Noto Sans Malayalam SemiBold: The Noto Project Authors (SIL OFL 1.1 (text beside the font))
+Signs of the touch controls: Phosphor Icons, fill: Phosphor Icons (MIT (text beside the drawings))
 Faces: blink, speech, smile, frown: MakeHuman community (expression units) (CC0)
 
 # Birds recorded by

@@ -38,32 +38,35 @@ namespace Idukki.UI
             var open = new Button(() => Begin(menu)) { text = "Arrange the buttons on the screen", name = "touch-arrange" };
             open.AddToClassList("btn");
             page.Insert(1, open); // under the page's heading
+            _steering = new Button(NextSteering) { text = Ways[(int)_screen.Steering], name = "touch-steering" };
+            _steering.AddToClassList("btn");
+            _steering.AddToClassList("btn--small");
+            var row = new VisualElement();
+            row.AddToClassList("row");
+            var label = new Label("Steer a vehicle by");
+            label.AddToClassList("row__label");
+            row.Add(label);
+            row.Add(_steering);
+            page.Insert(2, row);
         }
 
-        void Begin(PauseMenu menu)
+        /// <summary>The menu goes, and the controls are to be arranged.</summary>
+        public void Begin(PauseMenu menu)
         {
             menu.Root.style.display = DisplayStyle.None;
             _screen.Arranging = true;
             _bar = new VisualElement();
-            _bar.style.position = Position.Absolute;
-            _bar.style.left = _bar.style.right = 0f;
-            _bar.style.top = 0f;
-            _bar.style.flexDirection = FlexDirection.Row;
-            _bar.style.justifyContent = Justify.Center;
-            _bar.style.backgroundColor = new Color(0.05f, 0.08f, 0.06f, 0.92f);
+            _bar.AddToClassList("arrange");
             _chosenName = new Label();
-            _chosenName.style.color = Color.white;
-            _chosenName.style.minWidth = 170f;
-            _chosenName.style.unityTextAlign = TextAnchor.MiddleCenter;
+            _chosenName.AddToClassList("arrange__name");
             _bar.Add(_chosenName);
             Press("Smaller", () => Grow(-Step));
             Press("Larger", () => Grow(Step));
             Press("Fainter", () => _screen.Layout.SeeThrough(_screen.Layout.Solid - 0.1f));
             Press("Stronger", () => _screen.Layout.SeeThrough(_screen.Layout.Solid + 0.1f));
             _set = Press("On foot", Swap);
-            _steering = Press("Steer: " + Ways[(int)_screen.Steering], NextSteering);
             Press("Put back", () => _screen.Layout.PutBack());
-            Press("Done", () => End(menu));
+            Press("Done", () => End(menu)).AddToClassList("btn--done");
             GetComponent<UIDocument>().rootVisualElement.Add(_bar);
         }
 
@@ -89,7 +92,7 @@ namespace Idukki.UI
         void NextSteering()
         {
             _screen.SteerBy((Steering)(((int)_screen.Steering + 1) % Ways.Length));
-            _steering.text = "Steer: " + Ways[(int)_screen.Steering];
+            _steering.text = Ways[(int)_screen.Steering];
         }
 
         void End(PauseMenu menu)
@@ -108,8 +111,9 @@ namespace Idukki.UI
                 return;
             }
 
+            _chosenName.text = Named(_chosen);
             var all = new TouchSight(_driving, true, true, false, false, false, true, true, true, false, _screen.Steering);
-            _screen.ArrangeButtons(all.Shows);
+            _screen.ArrangeButtons(all, _chosen);
             float wide = Screen.width / (float)Screen.height;
             if (_screen.Fingers.Count == 0)
             {
@@ -126,17 +130,19 @@ namespace Idukki.UI
             {
                 _screen.Layout.Move(_chosen, finger.X, finger.Y, wide);
             }
+        }
 
-            _chosenName.text = _chosen.ToString();
+        static string Named(TouchControl control)
+        {
+            string word = TouchWords.On(control, default, default).Word;
+            return word.Length > 0 ? word : control.ToString();
         }
 
         void Choose(Finger finger, TouchSight all, float wide)
         {
             foreach (TouchControl control in TouchLayout.All)
             {
-                TouchPlace place = _screen.Layout.Of(control);
-                var away = new Vector2(finger.X - TouchLayout.FromLeft(place, wide), finger.Y - place.Up);
-                if (!all.Shows(control) || away.magnitude > place.Size * 0.5f)
+                if (!all.Shows(control) || !TouchLayout.CanMove(control) || _screen.Layout.Off(control, finger.X, finger.Y, wide) > 1f)
                 {
                     continue;
                 }

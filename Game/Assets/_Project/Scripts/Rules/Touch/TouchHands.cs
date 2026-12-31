@@ -115,8 +115,7 @@ namespace Idukki.Rules.Touch
                     continue;
                 }
 
-                TouchPlace place = layout.Of(control);
-                float away = Away(finger, place, wide) / (place.Size * 0.5f);
+                float away = layout.Off(control, finger.X, finger.Y, wide);
                 if (away > Kind || away >= nearest)
                 {
                     continue;
@@ -244,13 +243,6 @@ namespace Idukki.Rules.Touch
                 default:
                     return (IsDown(TouchControl.SteerRight) ? 1f : 0f) - (IsDown(TouchControl.SteerLeft) ? 1f : 0f);
             }
-        }
-
-        static float Away(Finger finger, TouchPlace place, float wide)
-        {
-            float dx = finger.X - TouchLayout.FromLeft(place, wide);
-            float dy = finger.Y - place.Up;
-            return (float)Math.Sqrt(dx * dx + dy * dy);
         }
 
         // Clockwise from the top.

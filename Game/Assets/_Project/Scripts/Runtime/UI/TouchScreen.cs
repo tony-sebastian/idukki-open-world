@@ -18,20 +18,21 @@ namespace Idukki.UI
     public sealed partial class TouchScreen : MonoBehaviour
     {
         const string LayoutKey = "Idukki.Touch.Layout";
+        const string LearnedKey = "Idukki.Touch.Learned";
         const string SteeringKey = "Idukki.Touch.Steering";
         const float LookPoints = 900f; // what a mouse would report for a finger that crosses the height of the screen
 
         readonly TouchHands _hands = new TouchHands();
         readonly List<Finger> _fingers = new List<Finger>();
-        readonly Dictionary<TouchControl, TouchFace> _faces = new Dictionary<TouchControl, TouchFace>();
         TouchDevices _devices;
-        VisualElement _root;
+        TouchFaces _faces;
+        TouchLearned _learned;
+        HomeLife _home;
         PlayerSession _player;
         PlayerWalker _walker;
         Talk _talk;
         FareWork _fares;
         Combat.Urumi _urumi;
-        Vector2 _laidFor;
 
         [AutoStaticsCleanup]
         public static TouchScreen Instance { get; private set; }
@@ -41,16 +42,12 @@ namespace Idukki.UI
         /// <summary>While he arranges the buttons they do nothing.</summary>
         public bool Arranging { get; set; }
 
-        /// <summary>Whether the game is played with the fingers: on a phone, or on a computer that is asked to play one.</summary>
-        [AutoStaticsCleanup]
-        public static bool Asked { get; private set; }
-
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-        static void Ask()
-        {
-            bool played = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-idukki-touch") >= 0;
-            Asked = played || Application.isMobilePlatform;
-        }
+        /// <summary>
+        /// Whether the game is played with the fingers: on a phone, or on a computer that is asked to play one. Asked anew each time, so that no order of
+        /// starting can make a phone show a computer's keys.
+        /// </summary>
+        public static bool Asked =>
+            Application.isMobilePlatform || System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-idukki-touch") >= 0;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
@@ -91,16 +88,9 @@ namespace Idukki.UI
             _talk = _player.GetComponent<Talk>();
             _fares = _player.GetComponent<FareWork>();
             _urumi = _player.GetComponent<Combat.Urumi>();
-            _root = GetComponent<UIDocument>().rootVisualElement;
-            _root.pickingMode = PickingMode.Ignore;
-            _root.style.flexGrow = 1f;
-            foreach (TouchControl control in TouchLayout.All)
-            {
-                var face = new TouchFace(control);
-                _faces[control] = face;
-                _root.Add(face);
-            }
-
+            _home = _player.GetComponent<HomeLife>();
+            _learned = TouchLearned.Read(PlayerPrefs.GetString(LearnedKey, ""));
+            _faces = new TouchFaces(GetComponent<UIDocument>().rootVisualElement);
             if (Accelerometer.current != null)
             {
                 InputSystem.EnableDevice(Accelerometer.current);
@@ -110,7 +100,6 @@ namespace Idukki.UI
         void OnDisable()
         {
             _devices?.Dispose();
-            _faces.Clear();
             Instance = null;
         }
 
@@ -119,7 +108,7 @@ namespace Idukki.UI
             PlayerPrefs.SetString(LayoutKey, Layout.Write());
             PlayerPrefs.SetInt(SteeringKey, (int)Steering);
             PlayerPrefs.Save();
-            _laidFor = Vector2.zero;
+            _faces.LayAgain();
         }
 
         public void SteerBy(Steering steering)
@@ -135,7 +124,7 @@ namespace Idukki.UI
             return new TouchSight(
                 driving,
                 _player.CanGetIn || _player.CanRight,
-                _talk.Near || _talk.AtCounter,
+                _talk.Near || _talk.AtCounter || _home.Offer.Length > 0,
                 _walker.Now == Doing.Swimming,
                 _urumi.Drawn,
                 false,
@@ -160,7 +149,18 @@ namespace Idukki.UI
 
             _hands.Read(_fingers, Layout, sight, wide);
             _devices.Send(_hands, sight.Driving, _hands.Steer(Steering, Tilt()), new Vector2(_hands.LookX, _hands.LookY) * LookPoints);
-            Draw(sight);
+            if (_learned.Use(_hands, Time.unscaledDeltaTime))
+            {
+                PlayerPrefs.SetString(LearnedKey, _learned.Write());
+            }
+
+            var offers = new TouchOffers(
+                _player.CanRight && !_player.CanGetIn,
+                _talk.AtCounter,
+                _talk.Near ? "" : _home.Offer,
+                _fares.Offer
+            );
+            _faces.Draw(_hands, Layout, sight, offers, _learned);
         }
 
         void ReadFingers(float high)
@@ -196,47 +196,12 @@ namespace Idukki.UI
             return Mathf.Atan2(down.x, new Vector2(down.y, down.z).magnitude) * Mathf.Rad2Deg;
         }
 
-        /// <summary>Lays the controls out again and shows those that <paramref name="there"/> says.</summary>
-        public void ArrangeButtons(System.Predicate<TouchControl> there)
+        /// <summary>The controls as he arranges them.</summary>
+        public void ArrangeButtons(TouchSight all, TouchControl chosen)
         {
-            Rect panel = _root.contentRect;
-            bool moved = panel.size != _laidFor;
-            _laidFor = panel.size;
-            foreach (TouchFace face in _faces.Values)
-            {
-                if (moved || Arranging)
-                {
-                    face.Lie(Layout.Of(face.Control), Layout.Solid, panel.height, panel.width);
-                }
-
-                face.style.display = there(face.Control) ? DisplayStyle.Flex : DisplayStyle.None;
-            }
-        }
-
-        void Draw(TouchSight sight)
-        {
-            ArrangeButtons(sight.Shows);
-            foreach (TouchFace face in _faces.Values)
-            {
-                face.Show(_hands.IsDown(face.Control), Vector2.zero, 0f);
-            }
-
-            _faces[TouchControl.Talk].Say(_talk.AtCounter ? "Buy" : "Talk");
-            _faces[TouchControl.Sprint].Show(_hands.Stick.Sprints, Vector2.zero, 0f);
-            _faces[TouchControl.Enter]
-                .Say(
-                    sight.Driving ? "Get out"
-                    : _player.CanRight ? "Lift"
-                    : "Get in"
-                );
-            _faces[TouchControl.Wheel].Show(_hands.WheelTurn != 0f, Vector2.zero, _hands.WheelTurn);
-            TouchFace stick = _faces[TouchControl.Stick];
-            stick.Show(_hands.Stick.Running, new Vector2(_hands.Stick.X, _hands.Stick.Y), 0f);
-            float high = _root.contentRect.height;
-            TouchPlace home = Layout.Of(TouchControl.Stick);
-            float x = _hands.Stick.Held ? _hands.Stick.MiddleX : TouchLayout.FromLeft(home, _root.contentRect.width / Mathf.Max(1f, high));
-            float y = _hands.Stick.Held ? _hands.Stick.MiddleY : home.Up;
-            stick.LieAt(new Vector2(x * high, high - y * high));
+            _faces.LayAgain();
+            _faces.Arrange(Layout, c => all.Shows(c) && TouchLayout.CanMove(c));
+            _faces.ShowToArrange(all, chosen);
         }
     }
 }

@@ -60,10 +60,10 @@ namespace Idukki.Rules.Display
             }
         }
 
-        /// <summary>What a place or a job offers him: with its key, or on a phone the words alone.</summary>
+        /// <summary>What a place or a job offers him, with its key. On a phone nothing: the words are on the button itself (Rules/Touch/TouchWords).</summary>
         public static string Words(string offered, string key, bool touch)
         {
-            return touch || offered.Length == 0 ? offered : key + AfterTheKey + offered;
+            return touch || offered.Length == 0 ? "" : key + AfterTheKey + offered;
         }
     }
 }

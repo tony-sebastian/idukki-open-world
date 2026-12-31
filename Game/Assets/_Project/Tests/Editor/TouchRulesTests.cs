@@ -7,7 +7,7 @@ using NUnit.Framework;
 namespace Idukki.Tests
 {
     /// <summary>The controls on a phone's screen (Rules/Touch): the stick, which buttons are there, and the player's own arrangement.</summary>
-    public sealed class TouchRulesTests
+    public sealed partial class TouchRulesTests
     {
         static TouchSight Sight(
             bool driving = false,
@@ -172,81 +172,6 @@ namespace Idukki.Tests
         }
 
         [Test]
-        public void OnlyWhatMeansSomethingIsOnTheScreen()
-        {
-            Assert.IsFalse(Sight().Shows(TouchControl.Enter), "no vehicle near");
-            Assert.IsTrue(Sight(vehicle: true).Shows(TouchControl.Enter));
-            Assert.IsFalse(Sight().Shows(TouchControl.Talk), "nobody there");
-            Assert.IsTrue(Sight(talk: true).Shows(TouchControl.Talk));
-            Assert.IsFalse(Sight(swims: true).Shows(TouchControl.Strike), "not while he swims");
-            Assert.IsTrue(Sight(swims: true).Shows(TouchControl.Dive), "but dive he can");
-            Assert.IsFalse(Sight(driving: true).Shows(TouchControl.Jump));
-            Assert.IsFalse(Sight(driving: true).Shows(TouchControl.Enter), "not at speed");
-            Assert.IsTrue(Sight(driving: true, canGetOut: true).Shows(TouchControl.Enter));
-            foreach (TouchControl control in TouchLayout.All)
-            {
-                Assert.IsFalse(Sight(menu: true).Shows(control), control + " while a menu is open");
-            }
-        }
-
-        [Test]
-        public void EachWayOfSteeringHasItsOwnControls()
-        {
-            Assert.IsTrue(Sight(driving: true, steering: Steering.Arrows).Shows(TouchControl.SteerLeft));
-            Assert.IsFalse(Sight(driving: true, steering: Steering.Arrows).Shows(TouchControl.Wheel));
-            Assert.IsTrue(Sight(driving: true, steering: Steering.Wheel).Shows(TouchControl.Wheel));
-            Assert.IsFalse(Sight(driving: true, steering: Steering.Wheel).Shows(TouchControl.SteerRight));
-            Assert.IsFalse(Sight(driving: true, steering: Steering.Tilt).Shows(TouchControl.SteerLeft));
-            Assert.IsFalse(Sight(driving: true, steering: Steering.Tilt).Shows(TouchControl.Wheel));
-        }
-
-        [Test]
-        public void TheScreenIsNeverCrowded()
-        {
-            Assert.LessOrEqual(
-                Count(Sight()),
-                7,
-                "on foot (the seventh is the owner's wish of 2026-12-31: a control of its own to sprint)"
-            );
-            Assert.LessOrEqual(Count(Sight(vehicle: true, talk: true)), 9, "on foot with everything offered");
-            Assert.LessOrEqual(Count(Sight(driving: true)), 7, "at the wheel");
-        }
-
-        [Test]
-        public void NothingLiesOverAnythingElseThatIsThereAtTheSameTime([Values(1.78f, 2.0f, 2.22f)] float wide)
-        {
-            var layout = new TouchLayout();
-            foreach (
-                TouchSight sight in new[]
-                {
-                    Sight(vehicle: true, talk: true),
-                    Sight(driving: true, canGetOut: true, work: true, side: true),
-                    Sight(driving: true, canGetOut: true, work: true, side: true, steering: Steering.Wheel),
-                }
-            )
-            {
-                TouchControl[] there = TouchLayout.All.Where(sight.Shows).ToArray();
-                for (int i = 0; i < there.Length; i++)
-                {
-                    TouchPlace a = layout.Of(there[i]);
-                    float ax = TouchLayout.FromLeft(a, wide);
-                    Assert.That(ax - a.Size / 2, Is.GreaterThanOrEqualTo(0f), there[i] + " is on the screen");
-                    Assert.That(ax + a.Size / 2, Is.LessThanOrEqualTo(wide), there[i] + " is on the screen");
-                    for (int j = i + 1; j < there.Length; j++)
-                    {
-                        TouchPlace b = layout.Of(there[j]);
-                        double apart = Math.Sqrt(Math.Pow(ax - TouchLayout.FromLeft(b, wide), 2) + Math.Pow(a.Up - b.Up, 2));
-                        Assert.That(
-                            apart,
-                            Is.GreaterThan((a.Size + b.Size) / 2 - 0.005),
-                            $"{there[i]} and {there[j]} on a screen {wide} wide"
-                        );
-                    }
-                }
-            }
-        }
-
-        [Test]
         public void HeMovesAControlAndItIsKept()
         {
             var layout = new TouchLayout();
@@ -268,7 +193,7 @@ namespace Idukki.Tests
             var layout = new TouchLayout();
             layout.Move(TouchControl.Gas, 99f, -3f, 2f);
             TouchPlace gas = layout.Of(TouchControl.Gas);
-            Assert.That(TouchLayout.FromLeft(gas, 2f) + gas.Size / 2, Is.LessThanOrEqualTo(2.0001f));
+            Assert.That(TouchLayout.FromLeft(gas, 2f) + gas.Size * TouchLayout.Broad(TouchControl.Gas) / 2, Is.LessThanOrEqualTo(2.0001f));
             Assert.That(gas.Up - gas.Size / 2, Is.GreaterThanOrEqualTo(-0.0001f));
             layout.Resize(TouchControl.Gas, 0.0001f, 2f);
             Assert.AreEqual(TouchLayout.Smallest, layout.Of(TouchControl.Gas).Size, 1e-4f);
@@ -276,7 +201,7 @@ namespace Idukki.Tests
 
         [Test]
         public void ASpoiltLineIsReadAsFarAsItGoes(
-            [Values("", null, "garbage", "2;0.5", "1", "1;NaN;1:9,9,9", "1;0.7;1:a,b,c;999:0.1,0.1,0.1")] string line
+            [Values("", null, "garbage", "1;0.5;1:0.3,0.3,0.2", "2", "2;NaN;1:9,9,9", "2;0.7;1:a,b,c;999:0.1,0.1,0.1")] string line
         )
         {
             TouchLayout layout = TouchLayout.Read(line);

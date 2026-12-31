@@ -128,7 +128,8 @@ namespace Idukki.Editor.Build
             Steps.Enqueue(("", () => menu.Show(PauseMenu.Page.Pause)));
             Steps.Enqueue(("hud_pause", () => menu.Show(PauseMenu.Page.Graphics)));
             Steps.Enqueue(("hud_graphics", () => menu.Show(PauseMenu.Page.Controls)));
-            Steps.Enqueue(("hud_controls", null));
+            Steps.Enqueue(("hud_controls", () => Object.FindAnyObjectByType<TouchArranger>()?.Begin(menu)));
+            Steps.Enqueue(("hud_arrange", null));
             _next = Time.realtimeSinceStartup + 10f;
         }
 
