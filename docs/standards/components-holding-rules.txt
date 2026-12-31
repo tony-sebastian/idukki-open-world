@@ -24,7 +24,7 @@ Player/PlayerBody.cs 68
 Player/PlayerSession.cs 69
 Player/PlayerWalker.cs 95
 UI/DressShop.cs 28
-UI/PauseMenu.cs 83
+UI/PauseMenu.cs 32
 Vehicles/Headlamps.cs 26
 Vehicles/TrafficDriver.cs 33
 Vehicles/VehicleController.cs 74
@@ -36,5 +36,4 @@ World/RoadGraph.cs 26
 World/StoneField.cs 45
 World/Traffic.cs 39
 World/WaterMap.cs 28
-World/Weather.cs 71
 World/WorldStreamer.cs 38

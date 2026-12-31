@@ -100,13 +100,13 @@ def hidden_under(ob, cloth, rig, margin=0.015):
     return out
 
 
-def close_inside(ob, like, height, spokes=28):
+def close_inside(ob, like, height, wide, spokes=40):
     """Closes a skirt inside, at a height, with its own cloth: who looks up from her hem (she lies on the ground) sees petticoat with her legs in it, and
     never her innerwear. `like`: the skirt whose shape and movement it takes, whole; the faces are added to `ob`."""
     at = [like.matrix_world @ v.co for v in like.data.vertices]; band = [i for i, q in enumerate(at) if abs(q.z - height) < 0.03]; mid = sum((at[i] for i in band), Vector()) / len(band); ring = []
     for k in range(spokes):
         way = 2 * math.pi * k / spokes; d = Vector((math.cos(way), math.sin(way), 0)); near = max(band, key=lambda i: (at[i] - mid).normalized().dot(d) - 0.2 * abs(at[i].z - height)); far = (at[near] - mid).dot(d)
-        ring.append((Vector((mid.x, mid.y, height)) + d * far * 0.93, {like.vertex_groups[g.group].name: g.weight for g in like.data.vertices[near].groups if g.weight > 0.001}))
+        ring.append((Vector((mid.x, mid.y, height)) + d * far * wide, {like.vertex_groups[g.group].name: g.weight for g in like.data.vertices[near].groups if g.weight > 0.001}))
     centre = {}
     for _, w in ring:
         for bone, x in w.items(): centre[bone] = centre.get(bone, 0.0) + x / spokes

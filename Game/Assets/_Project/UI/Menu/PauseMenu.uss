@@ -104,9 +104,9 @@
 .menu .key--listening { background-color: var(--accent); color: var(--accent-ink); }
 
 /* Scroll bar, restyled from the built-in control: a thin dark rail with a light thumb and no arrow buttons */
-.keys .unity-scroller--vertical { width: 10px; margin-left: 8px; border-width: 0; background-color: rgba(0, 0, 0, 0); }
-.keys .unity-scroller__low-button, .keys .unity-scroller__high-button { display: none; }
-.keys .unity-scroller__slider { margin: 0; }
+.keys .unity-scroller--vertical , .tabpage .unity-scroller--vertical { width: 10px; margin-left: 8px; border-width: 0; background-color: rgba(0, 0, 0, 0); }
+.keys .unity-scroller__low-button, .keys .unity-scroller__high-button, .tabpage .unity-scroller__low-button, .tabpage .unity-scroller__high-button { display: none; }
+.keys .unity-scroller__slider , .tabpage .unity-scroller__slider { margin: 0; }
 .keys .unity-base-slider__tracker { border-width: 0; border-radius: 5px; background-color: rgba(255, 255, 255, 0.06); }
 .keys .unity-base-slider__dragger { left: 0; width: 10px; border-width: 0; border-radius: 5px; background-color: rgba(255, 255, 255, 0.35); }
 
@@ -129,6 +129,22 @@
 /* One line of the credits */
 .credit { margin: 3px 4px; font-size: var(--size-caption); color: var(--text-dim); white-space: normal; }
 
-/* On a phone there is a button for the menu among the others (TouchScreen), and no Esc. */
-.touch .gear, .touch .corner__key, .touch .hint { display: none; }
+/* On a phone there is a button for the menu among the others (TouchScreen), and no Esc; and nothing that only a computer has (desk): its window, its keys. */
+.touch .gear, .touch .corner__key, .touch .hint, .touch .desk { display: none; }
 .touch .hint--version { display: flex; }
+
+/* The panel fills a phone's screen; its rows and words are made for a finger and an arm's length, and the page is drawn along when it is longer. */
+.touch { --size-caption: 21px; --size-body: 27px; --size-label: 30px; }
+.touch .settings { width: 94%; height: 94%; }
+.touch .settings__side { width: 300px; padding: 36px 20px 24px 20px; }
+.touch .settings__title { margin-bottom: 22px; }
+.touch .tab { min-height: 76px; }
+.touch .settings__body { padding: 32px 40px 20px 40px; }
+.touch .row { height: 82px; flex-shrink: 0; }
+.touch .choices { flex-wrap: wrap; flex-shrink: 0; }
+.touch .choice { flex-basis: 30%; height: 118px; margin-bottom: 10px; flex-shrink: 0; }
+.touch .facts, .touch .status, .touch .caption { flex-shrink: 0; }
+.touch .btn--small { min-height: 60px; }
+.touch .switch .unity-toggle__checkmark { width: 44px; height: 44px; }
+.touch .tabpage .unity-scroll-view__vertical-scroller { display: none; }
+.touch .facts { margin-bottom: 14px; }

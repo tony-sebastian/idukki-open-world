@@ -17,6 +17,10 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 - "Measure this device" keeps its table as a text file in the phone's Downloads (the owner's wish) and no longer covers the screen with it.
 - The large map can be closed and pinched on a phone; it had neither a button to close it nor a way to zoom. Its rules are apart and tested (N13:
   `WorldMap` 101 decisions became 21).
+- The menu has a layout for phones: rows for fingers, larger words, the levels told in a phone's terms, and nothing that only a computer has (its
+  window, its keys). It is made of small parts now (N13: `PauseMenu` 83 decisions became 32).
+- The weather is made of parts (light, wet roads, rain, its sound, the roof over one's head) and its colours are rules with tests (N13: `Weather` 71
+  decisions became 16).
 - Houses on a phone go over to their simpler shapes in one step, not in dots.
 - A skirt is closed inside: who lies on the ground shows petticoat and not innerwear from her feet's end.
 - What lies over the picture has a layout for phones: the small map and his health at the top left, the speed at the right over the pedals; it lay

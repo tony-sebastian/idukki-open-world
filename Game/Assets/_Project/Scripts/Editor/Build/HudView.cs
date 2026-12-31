@@ -13,7 +13,7 @@ namespace Idukki.Editor.Build
 {
     /// <summary>
     /// Pictures of the running game with everything that lies over it, as a long phone shows it: with <see cref="PlayHere"/> and the start options
-    /// -idukki-hud -idukki-touch -idukki-phone. On foot, beside a vehicle, driving, and the large map. With -idukki-wet it has just rained.
+    /// -idukki-hud -idukki-touch -idukki-phone. On foot, beside a vehicle, driving, and the large map. With -idukki-wet it has just rained; with -idukki-menu only the menu.
     /// They come to Builds/Previews/hud_*.png.
     /// </summary>
     public static class HudView
@@ -66,6 +66,12 @@ namespace Idukki.Editor.Build
                 Time.timeScale = 12f;          // the clouds go; the road is still wet
             }
 
+            if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-idukki-menu") >= 0)
+            {
+                Menu();
+                return;
+            }
+
             BusStop stop = BusStop.All.OrderBy(b => Vector3.Distance(b.transform.position, player.transform.position)).First();
             RoadGraph road = RoadGraph.Instance;
             Vector3 middle = Enumerable.Range(0, road.Count).Select(road.Point).OrderBy(p => Vector3.Distance(p, stop.transform.position)).First();
@@ -75,7 +81,18 @@ namespace Idukki.Editor.Build
             Steps.Enqueue(("hud_on_foot", () => player.StandAt(near.transform.TransformPoint(new Vector3(1.6f, 0f, 0.4f)), near.transform.eulerAngles.y)));
             Steps.Enqueue(("hud_beside_a_vehicle", () => player.GetInto(near)));
             Steps.Enqueue(("hud_driving", () => WorldMap.Instance.Show(true)));
-            Steps.Enqueue(("hud_map", null));
+            Steps.Enqueue(("hud_map", () => WorldMap.Instance.Show(false)));
+            Menu();
+            _next = Time.realtimeSinceStartup + 10f;
+        }
+
+        static void Menu()
+        {
+            var menu = Object.FindAnyObjectByType<PauseMenu>();
+            Steps.Enqueue(("", () => menu.Show(PauseMenu.Page.Pause)));
+            Steps.Enqueue(("hud_pause", () => menu.Show(PauseMenu.Page.Graphics)));
+            Steps.Enqueue(("hud_graphics", () => menu.Show(PauseMenu.Page.Controls)));
+            Steps.Enqueue(("hud_controls", null));
             _next = Time.realtimeSinceStartup + 10f;
         }
 

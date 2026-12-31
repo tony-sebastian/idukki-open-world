@@ -163,5 +163,23 @@ namespace Idukki.Tests.Editor
             Assert.Greater(Overcast.WetSmoother(1f), 1.5f, "a wet road shines");
             Assert.Less(Overcast.WetDarker(1f), 0.5f, "and is dark");
         }
+
+        [Test]
+        public void AFairDaysColoursAreLeftAsTheyAre()
+        {
+            var colour = new System.Numerics.Vector3(0.4f, 0.55f, 0.8f);
+            Assert.AreEqual(colour, Overcast.SunColour(colour, 0f));
+            Assert.AreEqual(colour, Overcast.SkyColour(colour, 1.15f, 0f, 0f, 0f));
+            Assert.AreEqual(colour, Overcast.HazeColour(colour, 0f, 0f, 1f, 0f));
+        }
+
+        [Test]
+        public void CloudTakesTheBlueOutOfTheSkyAndAFlashLightsIt()
+        {
+            var blue = new System.Numerics.Vector3(0.2f, 0.4f, 0.9f);
+            System.Numerics.Vector3 dull = Overcast.SkyColour(blue, 1f, 1f, 0f, 0f);
+            Assert.Less(dull.Z / dull.X, 1.2f, "hardly blue");
+            Assert.Greater(Overcast.SkyColour(blue, 1f, 1f, 1f, 1f).X, Overcast.SkyColour(blue, 1f, 1f, 1f, 0f).X + 0.3f);
+        }
     }
 }

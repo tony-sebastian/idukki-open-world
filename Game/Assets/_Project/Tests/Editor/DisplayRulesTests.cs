@@ -145,5 +145,16 @@ namespace Idukki.Tests
             StringAssert.DoesNotContain("Wheel", MapHelp.Words("M", true));
             StringAssert.Contains("M to close", MapHelp.Words("M", false));
         }
+
+        [Test]
+        public void TheLevelsAreToldInTheWordsOfTheDevice()
+        {
+            for (int choice = -1; choice < 5; choice++) StringAssert.DoesNotContain("PC", QualityWords.Note(choice, true));
+            Assert.AreEqual("Gaming PC", QualityWords.Note(3, false));
+            Assert.AreEqual("measuring the frame rate", QualityWords.Rate(0f));
+            Assert.AreEqual("1 frame a second", QualityWords.Rate(1.2f));
+            StringAssert.StartsWith("Auto is using High", QualityWords.Status(true, "High", 58f));
+            StringAssert.StartsWith("High: 58 frames a second", QualityWords.Status(false, "High", 58f));
+        }
     }
 }

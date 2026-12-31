@@ -43,7 +43,7 @@
 
                 <ui:VisualElement class="settings__body">
 
-                    <ui:VisualElement name="tabpage-graphics" class="tabpage">
+                    <ui:ScrollView name="tabpage-graphics" class="tabpage" horizontal-scroller-visibility="Hidden">
                         <ui:Label text="Graphics" class="heading" />
                         <ui:Label text="Quality" class="caption" />
                         <ui:VisualElement class="choices">
@@ -58,23 +58,23 @@
                         <ui:VisualElement name="level-facts" class="facts" />
                         <ui:VisualElement class="row"><ui:Label text="What costs what (two minutes)" class="row__label" /><ui:Button name="measure" text="Measure this device" class="btn btn--small" /></ui:VisualElement>
                         <ui:Label text="Display" class="caption" />
-                        <ui:VisualElement class="row"><ui:Label text="Full screen" class="row__label" /><ui:Label text="F11" class="row__key" /><ui:Toggle name="fullscreen" class="switch" /></ui:VisualElement>
-                        <ui:VisualElement class="row"><ui:Label text="Resolution" class="row__label" /><ui:Button name="size-less" text="Lower" class="btn btn--small step" /><ui:Label name="size" text="" class="step__value" /><ui:Button name="size-more" text="Higher" class="btn btn--small step" /></ui:VisualElement>
+                        <ui:VisualElement class="row desk"><ui:Label text="Full screen" class="row__label" /><ui:Label text="F11" class="row__key" /><ui:Toggle name="fullscreen" class="switch" /></ui:VisualElement>
+                        <ui:VisualElement class="row desk"><ui:Label text="Resolution" class="row__label" /><ui:Button name="size-less" text="Lower" class="btn btn--small step" /><ui:Label name="size" text="" class="step__value" /><ui:Button name="size-more" text="Higher" class="btn btn--small step" /></ui:VisualElement>
                         <ui:VisualElement class="row"><ui:Label text="Show frame rate while playing" class="row__label" /><ui:Toggle name="show-fps" class="switch" /></ui:VisualElement>
                         <ui:Label text="Game" class="caption" />
                         <ui:VisualElement class="row"><ui:Label text="Subtitles in Malayalam letters" class="row__label" /><ui:Toggle name="malayalam" class="switch" /></ui:VisualElement>
                         <ui:VisualElement class="row"><ui:Label text="Blood and severed heads (18+)" class="row__label" /><ui:Toggle name="gore" class="switch" /></ui:VisualElement>
                         <ui:VisualElement class="row"><ui:Label text="Vehicle damage" class="row__label" /><ui:Toggle name="vehicle-damage" class="switch" /></ui:VisualElement>
-                    </ui:VisualElement>
+                    </ui:ScrollView>
 
                     <ui:VisualElement name="tabpage-controls" class="tabpage">
                         <ui:Label text="Controls" class="heading" />
-                        <ui:Label text="Mouse" class="caption" />
+                        <ui:Label text="Looking about" class="caption" />
                         <ui:VisualElement class="row"><ui:Label text="Look sensitivity" class="row__label" /><ui:Slider name="mouse" low-value="0.2" high-value="3" class="slider" /><ui:Label name="mouse-value" text="1.0" class="row__value" /></ui:VisualElement>
                         <ui:VisualElement class="row"><ui:Label text="Invert up and down" class="row__label" /><ui:Toggle name="invert-y" class="switch" /></ui:VisualElement>
-                        <ui:VisualElement class="keys__head"><ui:Label text="Keys and buttons" class="caption caption--inline" /><ui:Label text="Key" class="keys__col" /><ui:Label text="Second key" class="keys__col" /><ui:Label text="Gamepad" class="keys__col" /></ui:VisualElement>
-                        <ui:ScrollView name="keys" class="keys" />
-                        <ui:VisualElement class="row row--foot">
+                        <ui:VisualElement class="keys__head desk"><ui:Label text="Keys and buttons" class="caption caption--inline" /><ui:Label text="Key" class="keys__col" /><ui:Label text="Second key" class="keys__col" /><ui:Label text="Gamepad" class="keys__col" /></ui:VisualElement>
+                        <ui:ScrollView name="keys" class="keys desk" />
+                        <ui:VisualElement class="row row--foot desk">
                             <ui:Label name="keys-note" text="Click a key or button, then press the new one. Esc cancels.   Menu: Esc   Look: Mouse   Full screen: F11" class="note" />
                             <ui:Button name="keys-reset" text="Reset keys" class="btn btn--small" />
                         </ui:VisualElement>
@@ -106,7 +106,7 @@
 
             <!-- Quit confirmation -->
             <ui:VisualElement name="page-quit" class="dialog">
-                <ui:Label text="Quit to desktop?" class="dialog__title" />
+                <ui:Label text="Quit the game?" class="dialog__title" />
                 <ui:Label text="The game closes. Your settings are already saved." class="dialog__text" />
                 <ui:VisualElement class="dialog__buttons">
                     <ui:Button name="quit-no" text="Keep playing" class="btn btn--small" />

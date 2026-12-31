@@ -1,4 +1,5 @@
 using System;
+using System.Numerics;
 
 namespace Idukki.Rules.World
 {
@@ -45,6 +46,38 @@ namespace Idukki.Rules.World
         public static float WetDarker(float wet)
         {
             return Maths.Lerp(1f, 0.42f, wet);
+        }
+
+        /// <summary>The light of a flash on the sky's own light and in the haze, and on the sun's strength.</summary>
+        public const float FlashOnTheSun = 1.4f;
+        const float FlashOnTheSky = 0.35f;
+        const float FlashInTheHaze = 0.15f;
+
+        static readonly Vector3 CloudySun = new Vector3(0.86f, 0.91f, 1f);
+        static readonly Vector3 CloudySky = new Vector3(0.95f, 1f, 1.05f);
+        static readonly Vector3 CloudyHaze = new Vector3(0.70f, 0.74f, 0.76f);
+        static readonly Vector3 FlashColour = new Vector3(0.75f, 0.8f, 1f);
+        static readonly Vector3 Brightness = new Vector3(0.2126f, 0.7152f, 0.0722f);
+
+        /// <summary>The sun's colour behind cloud.</summary>
+        public static Vector3 SunColour(Vector3 fair, float cloud)
+        {
+            return Vector3.Lerp(fair, CloudySun, cloud * 0.85f);
+        }
+
+        /// <summary>Under cloud the light comes from the whole sky, evenly and without its blue.</summary>
+        /// <param name="keep">How much of its brightness this part of the sky keeps under full cloud.</param>
+        public static Vector3 SkyColour(Vector3 fair, float keep, float cloud, float dark, float flash)
+        {
+            Vector3 dull = CloudySky * (Vector3.Dot(fair, Brightness) * keep);
+            return Vector3.Lerp(fair, dull, cloud) * SkyLight(dark) + Vector3.One * (flash * FlashOnTheSky);
+        }
+
+        /// <param name="day">How light the hour is, 0 at night to 1.</param>
+        public static Vector3 HazeColour(Vector3 fair, float cloud, float dark, float day, float flash)
+        {
+            Vector3 dull = CloudyHaze * (HazeLight(dark) * MathF.Max(0.018f, day));
+            return Vector3.Lerp(fair, dull, cloud) + FlashColour * (flash * FlashInTheHaze);
         }
     }
 }

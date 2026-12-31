@@ -33,7 +33,7 @@ namespace Idukki.UI
             if (page == null) return;
             var open = new Button(() => Begin(menu)) { text = "Arrange the buttons on the screen", name = "touch-arrange" };
             open.AddToClassList("btn");
-            page.Insert(0, open);
+            page.Insert(1, open);          // under the page's heading
         }
 
         void Begin(PauseMenu menu)
