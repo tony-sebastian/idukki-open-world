@@ -10,32 +10,32 @@ namespace Idukki.Audio
     /// </summary>
     public sealed class WildlifeSchedule
     {
-        public const float ClipRestSeconds = 480f,
-            SpeciesRestMin = 210f,
-            SpeciesRestMax = 540f;
+        public const float ClipRestSeconds = 480f;
+        public const float SpeciesRestMin = 210f;
+        public const float SpeciesRestMax = 540f;
 
         public struct Call
         {
-            public int Species,
-                Clip;
+            public int Species;
+            public int Clip;
             public bool SamePlace;
         } // SamePlace: the same bird again, from where it was
 
         /// <summary>What is about: trees, houses, water, each 0 to 1. Decides which birds are heard.</summary>
-        public float Forest = 0.6f,
-            Village = 0.6f,
-            Water = 0.3f;
+        public float Forest { get; set; } = 0.6f;
+        public float Village { get; set; } = 0.6f;
+        public float Water { get; set; } = 0.3f;
 
         readonly WildlifeSpecies[] _species;
         readonly float[][] _clipReady;
         readonly float[] _speciesReady;
         uint _random;
-        float _now,
-            _next,
-            _moodEnds;
+        float _now;
+        float _next;
+        float _moodEnds;
         bool _lively;
-        int _bird = -1,
-            _again;
+        int _bird = -1;
+        int _again;
 
         /// <param name="clips">Number of recordings of each species, in the order of <paramref name="species"/>.</param>
         public WildlifeSchedule(WildlifeSpecies[] species, int[] clips, uint seed)
@@ -179,14 +179,14 @@ namespace Idukki.Audio
     public sealed class PassingSound
     {
         readonly WildlifeSchedule _dice;
-        readonly float _restMin,
-            _restMax,
-            _stayMin,
-            _stayMax,
-            _fade;
-        float _at,
-            _rest,
-            _stay;
+        readonly float _restMin;
+        readonly float _restMax;
+        readonly float _stayMin;
+        readonly float _stayMax;
+        readonly float _fade;
+        float _at;
+        float _rest;
+        float _stay;
         public int Visits { get; private set; }
         public float Level { get; private set; }
 

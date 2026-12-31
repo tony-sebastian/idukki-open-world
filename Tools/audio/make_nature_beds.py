@@ -3,10 +3,14 @@
   python3 Tools/audio/make_nature_beds.py RAW
 Everything thin and shrill is taken off, slow swells are levelled (the game makes its own), and the end is faded into the start."""
 
-import os, subprocess, sys
-import numpy as np, soundfile as sf
-from scipy.signal import butter, sosfiltfilt
+import os
+import subprocess
+import sys
+
+import numpy as np
+import soundfile as sf
 from scipy.ndimage import uniform_filter1d
+from scipy.signal import butter, sosfiltfilt
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../Game/Assets/_Project/Audio/Nature")
 for name, source, a, b, low, high in [

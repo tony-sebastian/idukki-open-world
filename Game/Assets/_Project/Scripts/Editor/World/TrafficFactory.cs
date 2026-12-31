@@ -5,6 +5,7 @@ using Idukki.Vehicles;
 using Idukki.World;
 using UnityEditor;
 using UnityEngine;
+using StringComparison = System.StringComparison;
 
 namespace Idukki.Editor.World
 {
@@ -14,6 +15,29 @@ namespace Idukki.Editor.World
     /// </summary>
     public static class TrafficFactory
     {
+        // Those who walk the roads: as many women as men, a schoolchild now and then.
+        static readonly string[] Walkers =
+        {
+            "Man_Mundu",
+            "Woman_Saree",
+            "Man_Young",
+            "Woman_Churidar",
+            "Man_Stout",
+            "Woman_Young",
+            "Man_Thin",
+            "Woman_Stout",
+            "Girl_School",
+            "Boy_School",
+            "Man_Old",
+            "Woman_SetMundu",
+            "Man_Mundu_B8F2D9",
+            "Woman_Saree_8CBFFF",
+            "Man_Young_99CCFF",
+            "Woman_Churidar_9EF2CC",
+        };
+
+        private static readonly string[] sourceArray = new[] { "Man_Police", "Woman_Police" };
+
         public static void Create(WorldPlan plan, string gen)
         {
             if (!AssetDatabase.IsValidFolder(gen + "/Traffic"))
@@ -70,20 +94,21 @@ namespace Idukki.Editor.World
             {
                 var car = (GameObject)PrefabUtility.InstantiatePrefab(vehicle);
                 car.name = "PF_Traffic_" + name;
-                bool isJeep = vehicle == jeep,
-                    isBus = name.StartsWith("Bus");
+                bool isJeep = vehicle == jeep;
+                bool isBus = name.StartsWith("Bus", StringComparison.Ordinal);
                 if (isJeep)
                 {
                     plate++;
                     foreach (MeshRenderer part in car.GetComponentsInChildren<MeshRenderer>())
                     {
-                        if (part.name.StartsWith("Plate"))
+                        if (part.name.StartsWith("Plate", StringComparison.Ordinal))
                         {
                             part.sharedMaterial = VehicleFactory.PlateNumber(plate, part.name == "PlateBack");
                         }
                     }
                 } // 1 is the player's own
-                Material dyed = null; // one for the whole car: made anew for every part it wrote over itself, and the parts painted before lost theirs and stood there in pink
+                // one for the whole car: made anew for every part it wrote over itself, and the parts painted before lost theirs and stood there in pink
+                Material dyed = null;
                 if (paint.HasValue)
                 {
                     foreach (MeshRenderer part in car.GetComponentsInChildren<MeshRenderer>())
@@ -169,37 +194,13 @@ namespace Idukki.Editor.World
                 Law law = new GameObject("Law").AddComponent<Law>();
                 law.Configure(
                     saved,
-                    new[] { "Man_Police", "Woman_Police" }
-                        .Select(k => AssetDatabase.LoadAssetAtPath<GameObject>($"{gen}/Characters/PF_Person_{k}.prefab"))
-                        .ToArray()
+                    sourceArray.Select(k => AssetDatabase.LoadAssetAtPath<GameObject>($"{gen}/Characters/PF_Person_{k}.prefab")).ToArray()
                 );
                 law.enabled = Idukki.Rules.Features.Police;
             }
             new GameObject("Traffic").AddComponent<Traffic>().Configure(made.ToArray());
-            // Those who walk the roads: as many women as men, a schoolchild now and then.
             GameObject P(string who) => AssetDatabase.LoadAssetAtPath<GameObject>($"{gen}/Characters/PF_Person_{who}.prefab");
-            GameObject[] walkers = new[]
-            {
-                "Man_Mundu",
-                "Woman_Saree",
-                "Man_Young",
-                "Woman_Churidar",
-                "Man_Stout",
-                "Woman_Young",
-                "Man_Thin",
-                "Woman_Stout",
-                "Girl_School",
-                "Boy_School",
-                "Man_Old",
-                "Woman_SetMundu",
-                "Man_Mundu_B8F2D9",
-                "Woman_Saree_8CBFFF",
-                "Man_Young_99CCFF",
-                "Woman_Churidar_9EF2CC",
-            }
-                .Select(P)
-                .Where(g => g)
-                .ToArray();
+            GameObject[] walkers = Walkers.Select(P).Where(g => g).ToArray();
             if (walkers.Length < 8)
             {
                 Debug.LogWarning($"IDUKKI_WARN only {walkers.Length} kinds of passers-by");

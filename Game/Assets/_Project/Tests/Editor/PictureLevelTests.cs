@@ -8,6 +8,7 @@ namespace Idukki.Tests
     public sealed class PictureLevelTests
     {
         const float Frame = 1f / 60f;
+        private static readonly float[] all = new[] { 8f, 9f, 250f };
 
         [TestCase(false)]
         [TestCase(true)]
@@ -15,8 +16,8 @@ namespace Idukki.Tests
         {
             for (int i = 1; i < 5; i++)
             {
-                PictureLevel low = PictureLevel.Of(i - 1, phone),
-                    high = PictureLevel.Of(i, phone);
+                PictureLevel low = PictureLevel.Of(i - 1, phone);
+                PictureLevel high = PictureLevel.Of(i, phone);
                 Assert.Greater(high.Shadows, low.Shadows);
                 Assert.Greater(high.Trees, low.Trees);
                 Assert.Greater(high.Detail, low.Detail);
@@ -32,8 +33,8 @@ namespace Idukki.Tests
         {
             for (int i = 0; i < 5; i++)
             {
-                PictureLevel phone = PictureLevel.Of(i, true),
-                    computer = PictureLevel.Of(i, false);
+                PictureLevel phone = PictureLevel.Of(i, true);
+                PictureLevel computer = PictureLevel.Of(i, false);
                 Assert.Less(phone.Shadows, computer.Shadows);
                 Assert.Less(phone.Trees, computer.Trees);
                 Assert.AreNotEqual(Smoothing.OverTime, phone.Edges);
@@ -114,8 +115,8 @@ namespace Idukki.Tests
             Assert.AreEqual(3f, new PictureCost(1, 1, 20f, 9f, 8f, 5f).Less(new PictureCost(1, 1, 20f, 9f, 5f, 4f)).Game, 1e-4f);
             StringAssert.Contains("chip is the limit", new PictureCost(1, 1, 20f, 19f).Limit);
             StringAssert.Contains("processor", new PictureCost(1, 1, 20f, 9f).Limit);
-            Assert.AreEqual(9f, PictureCost.Middle(new[] { 8f, 9f, 250f }));
-            Assert.AreEqual(0f, PictureCost.Middle(new float[0]));
+            Assert.AreEqual(9f, PictureCost.Middle(all));
+            Assert.AreEqual(0f, PictureCost.Middle(System.Array.Empty<float>()));
         }
 
         static void Run(AutomaticLevel auto, float seconds, float frame)

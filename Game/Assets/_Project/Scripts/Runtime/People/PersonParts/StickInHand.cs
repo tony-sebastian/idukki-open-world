@@ -1,12 +1,14 @@
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace Idukki.People
 {
     /// <summary>The stick somebody fights with. It is made when he first takes one.</summary>
-    public sealed class StickInHand
+    public sealed partial class StickInHand
     {
         const float HeldAt = 0.34f;
 
+        [AutoStaticsCleanup]
         static Material _wood;
 
         readonly Transform _owner;

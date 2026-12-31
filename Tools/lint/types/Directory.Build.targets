@@ -7,6 +7,12 @@
     <Reference Include="$(Root)Game/Library/ScriptAssemblies/Unity*.dll" Private="false" />
     <Reference Include="$(UnityData)/Resources/PackageManager/BuiltInPackages/com.unity.ext.nunit/net472/unity-custom/nunit.framework.dll" Private="false" Condition="'$(SeesTests)' == 'true'" />
   </ItemGroup>
+  <!-- Unity's own analysers and generators, the same that the editor compiles with. -->
+  <ItemGroup Condition="'$(SeesUnity)' == 'true'">
+    <Analyzer Include="$(UnityData)/Tools/BuildPipeline/Unity.Analyzers/Unity.Analyzers.Common.dll" />
+    <Analyzer Include="$(UnityData)/Tools/BuildPipeline/Unity.Analyzers/Unity.Analyzers.LongLiving.dll" />
+    <Analyzer Include="$(UnityData)/Tools/BuildPipeline/Unity.SourceGenerators/Unity.SourceGenerators.dll" />
+  </ItemGroup>
   <PropertyGroup>
     <DefineConstants Condition="'$(SeesUnity)' == 'true'">$(DefineConstants);UNITY_6000;UNITY_6000_0_OR_NEWER;UNITY_6000_7_OR_NEWER;UNITY_EDITOR;UNITY_STANDALONE;ENABLE_INPUT_SYSTEM;ENABLE_LEGACY_INPUT_MANAGER_NOT</DefineConstants>
   </PropertyGroup>

@@ -10,8 +10,8 @@ namespace Idukki.Rendering
     public sealed class DisplayMode : MonoBehaviour
     {
         const string PrefKey = "Idukki.Windowed";
-        const int WindowWidth = 1600,
-            WindowHeight = 900;
+        const int WindowWidth = 1600;
+        const int WindowHeight = 900;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
@@ -35,7 +35,7 @@ namespace Idukki.Rendering
             Apply(windowed);
         }
 
-        void Update()
+        static void Update()
         {
             var kb = Keyboard.current;
             if (kb != null && kb.f11Key.wasPressedThisFrame)

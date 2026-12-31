@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using System.Reflection;
 using Idukki.Editor.World;
@@ -47,7 +48,7 @@ namespace Idukki.Tests
         {
             // The value a serialized field starts with lies in the constructor: the world keeps a copy of it in its scenes.
             Assert.IsTrue(
-                Code.Any(l => l.StartsWith("Idukki.Vehicles.VehicleController.Void .ctor()")),
+                Code.Any(l => l.StartsWith("Idukki.Vehicles.VehicleController.Void .ctor()", StringComparison.Ordinal)),
                 "constructors of the components it places"
             );
         }
@@ -55,9 +56,12 @@ namespace Idukki.Tests
         [Test]
         public void HowTheGamePlaysDoesNotCount()
         {
-            Assert.IsFalse(Code.Any(l => l.StartsWith("Idukki.Vehicles.VehicleController.Void FixedUpdate()")), "driving");
-            Assert.IsFalse(Code.Any(l => l.StartsWith("Idukki.Combat.SteelRibbon.Void Step")), "the blade");
-            Assert.IsFalse(Code.Any(l => l.StartsWith("Idukki.Tests")), "tests");
+            Assert.IsFalse(
+                Code.Any(l => l.StartsWith("Idukki.Vehicles.VehicleController.Void FixedUpdate()", StringComparison.Ordinal)),
+                "driving"
+            );
+            Assert.IsFalse(Code.Any(l => l.StartsWith("Idukki.Combat.SteelRibbon.Void Step", StringComparison.Ordinal)), "the blade");
+            Assert.IsFalse(Code.Any(l => l.StartsWith("Idukki.Tests", StringComparison.Ordinal)), "tests");
         }
 
         static int Twice(int x) => x * 2;
@@ -77,7 +81,7 @@ namespace Idukki.Tests
                             out _,
                             out _
                         )
-                        .Where(l => !l.StartsWith("type"))
+                        .Where(l => !l.StartsWith("type", StringComparison.Ordinal))
                         .Select(l => l.Replace(name, "it"))
                 );
             Assert.AreNotEqual(Of(nameof(Twice)), Of(nameof(Thrice)));

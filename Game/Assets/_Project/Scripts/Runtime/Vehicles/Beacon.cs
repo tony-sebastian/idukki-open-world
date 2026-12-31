@@ -9,7 +9,7 @@ namespace Idukki.Vehicles
         static readonly Color[] Colours = { new Color(5f, 0.15f, 0.1f), new Color(0.15f, 0.5f, 6f) };
 
         [SerializeField]
-        Renderer[] _lamps = new Renderer[0];
+        Renderer[] _lamps = System.Array.Empty<Renderer>();
         MaterialPropertyBlock _look;
 
         [SerializeField]

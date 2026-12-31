@@ -3,6 +3,7 @@ using System.Linq;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
+using StringComparison = System.StringComparison;
 
 namespace Idukki.Tests
 {
@@ -14,6 +15,7 @@ namespace Idukki.Tests
     public sealed class CharacterTests
     {
         const string Dir = "Assets/_Project/Art/Characters/Human_A/";
+        private static readonly string[] searchInFolders = new[] { "Assets/_Project/Generated/Characters" };
 
         static (Bounds bounds, float farthest, string farthestPart) SkinUnder(string clipName, string notWorn = null)
         {
@@ -24,7 +26,7 @@ namespace Idukki.Tests
             AnimationClip clip = AssetDatabase
                 .LoadAllAssetsAtPath(Dir + "Animations/ANIM_Human_" + clipName + ".fbx")
                 .OfType<AnimationClip>()
-                .First(c => !c.name.StartsWith("__preview__"));
+                .First(c => !c.name.StartsWith("__preview__", StringComparison.Ordinal));
             var person = Object.Instantiate(model);
             var animator = person.GetComponent<Animator>();
             if (!animator)
@@ -62,7 +64,7 @@ namespace Idukki.Tests
                         continue;
                     }
                     // What is shaped for his lap is worn, and measured, only while he sits; standing in it, it would stick out before him.
-                    if (part.name.EndsWith("Sits") && clipName != "Drive")
+                    if (part.name.EndsWith("Sits", StringComparison.Ordinal) && clipName != "Drive")
                     {
                         continue;
                     }
@@ -141,12 +143,13 @@ namespace Idukki.Tests
                 Assert.IsNotNull(mundu, "the character wears a mundu");
                 SkinnedMeshRenderer Part(string name) =>
                     person.GetComponentsInChildren<SkinnedMeshRenderer>(true).First(r => r.name == name);
-                SkinnedMeshRenderer up = Part("Mundu"),
-                    down = Part("MunduDown"),
-                    shirt = Part("Clothes"),
-                    tucked = Part("ClothesTucked");
+                SkinnedMeshRenderer up = Part("Mundu");
+                SkinnedMeshRenderer down = Part("MunduDown");
+                SkinnedMeshRenderer shirt = Part("Clothes");
+                SkinnedMeshRenderer tucked = Part("ClothesTucked");
                 bool Drawn(string name) => Part(name).gameObject.activeSelf;
-                // His body is always drawn, without the faces that cloth covers (P-0070); his boxer too, but for a mundu to the ankle, which covers it whole. Both take the shape pressed in by his clothes.
+                // His body is always drawn, without the faces that cloth covers (P-0070); his boxer too, but for a mundu to the ankle, which covers it whole.
+                // Both take the shape pressed in by his clothes.
                 mundu.Have(false, false);
                 int whole = Part("Body").sharedMesh.triangles.Length;
                 mundu.Have(true, true);
@@ -177,7 +180,7 @@ namespace Idukki.Tests
 
                             shapes++;
                             Assert.AreEqual(
-                                way != null && shape.EndsWith("Worn_" + way) ? 100f : 0f,
+                                way != null && shape.EndsWith("Worn_" + way, StringComparison.Ordinal) ? 100f : 0f,
                                 part.GetBlendShapeWeight(i),
                                 0.01f,
                                 $"{name}, dressed in {way ?? "his boxer"}: {shape}"
@@ -222,7 +225,10 @@ namespace Idukki.Tests
                 Assert.IsFalse(
                     person
                         .GetComponentsInChildren<SkinnedMeshRenderer>(true)
-                        .Any(r => (r.name.StartsWith("Mundu") || r.name.StartsWith("Clothes")) && r.gameObject.activeSelf),
+                        .Any(r =>
+                            (r.name.StartsWith("Mundu", StringComparison.Ordinal) || r.name.StartsWith("Clothes", StringComparison.Ordinal))
+                            && r.gameObject.activeSelf
+                        ),
                     "in his boxer alone"
                 );
                 WholeAndPressedBy(null);
@@ -267,7 +273,7 @@ namespace Idukki.Tests
             AnimationClip clip = AssetDatabase
                 .LoadAllAssetsAtPath(Dir + "Animations/ANIM_Human_Idle.fbx")
                 .OfType<AnimationClip>()
-                .First(c => !c.name.StartsWith("__preview__"));
+                .First(c => !c.name.StartsWith("__preview__", StringComparison.Ordinal));
             try
             {
                 AnimationMode.StartAnimationMode();
@@ -296,7 +302,7 @@ namespace Idukki.Tests
             AssetDatabase
                 .LoadAllAssetsAtPath(Dir + "Animations/ANIM_Human_" + name + ".fbx")
                 .OfType<AnimationClip>()
-                .First(c => !c.name.StartsWith("__preview__"));
+                .First(c => !c.name.StartsWith("__preview__", StringComparison.Ordinal));
 
         [Test]
         public void EveryClipIsMeasuredAgainstTheCharactersOwnBody()
@@ -321,9 +327,9 @@ namespace Idukki.Tests
                 foreach (EditorCurveBinding b in AnimationUtility.GetCurveBindings(Clip(name)))
                 {
                     if (
-                        b.propertyName.EndsWith("Foot Twist In-Out")
-                        || b.propertyName.EndsWith("Lower Leg Twist In-Out")
-                        || b.propertyName.EndsWith("Foot Up-Down")
+                        b.propertyName.EndsWith("Foot Twist In-Out", StringComparison.Ordinal)
+                        || b.propertyName.EndsWith("Lower Leg Twist In-Out", StringComparison.Ordinal)
+                        || b.propertyName.EndsWith("Foot Up-Down", StringComparison.Ordinal)
                     )
                     {
                         foreach (Keyframe k in AnimationUtility.GetEditorCurve(Clip(name), b).keys)
@@ -379,7 +385,8 @@ namespace Idukki.Tests
         [Test]
         public void InEveryClipThePersonFacesTheWayTheGameSaysTheyFace()
         {
-            // The actor faced whichever way the studio allowed; the clips are turned so the hips face forward. Otherwise the player walks north looking north-east.
+            // The actor faced whichever way the studio allowed; the clips are turned so the hips face forward. Otherwise the player walks north looking
+            // north-east.
             string path = AssetDatabase.FindAssets("PF_Character_Human_A t:Prefab").Select(AssetDatabase.GUIDToAssetPath).FirstOrDefault();
             Assert.IsNotNull(path, "the generated character prefab");
             var person = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(path));
@@ -391,7 +398,7 @@ namespace Idukki.Tests
                     AnimationClip clip = AssetDatabase
                         .LoadAllAssetsAtPath(Dir + "Animations/ANIM_Human_" + clipName + ".fbx")
                         .OfType<AnimationClip>()
-                        .First(c => !c.name.StartsWith("__preview__"));
+                        .First(c => !c.name.StartsWith("__preview__", StringComparison.Ordinal));
                     Vector3 across = Vector3.zero;
                     for (int i = 0; i < 8; i++)
                     {
@@ -439,7 +446,7 @@ namespace Idukki.Tests
                     AnimationClip clip = AssetDatabase
                         .LoadAllAssetsAtPath(Dir + "Animations/ANIM_Human_" + clipName + ".fbx")
                         .OfType<AnimationClip>()
-                        .First(c => !c.name.StartsWith("__preview__"));
+                        .First(c => !c.name.StartsWith("__preview__", StringComparison.Ordinal));
                     AnimationMode.StartAnimationMode();
                     AnimationMode.BeginSampling();
                     AnimationMode.SampleAnimationClip(person, clip, clip.length * 0.4f);
@@ -479,8 +486,8 @@ namespace Idukki.Tests
         [Test]
         public void HandsHoldTheWheelAtNineAndThreeAndGoRoundWithItOnlySoFar()
         {
-            Vector3 left = Idukki.Player.PlayerBody.Grip(true, 0f, 55f, 0.2f, 0.045f),
-                right = Idukki.Player.PlayerBody.Grip(false, 0f, 55f, 0.2f, 0.045f);
+            Vector3 left = Idukki.Player.PlayerBody.Grip(true, 0f, 55f, 0.2f, 0.045f);
+            Vector3 right = Idukki.Player.PlayerBody.Grip(false, 0f, 55f, 0.2f, 0.045f);
             Assert.AreEqual(-0.2f, left.x, 1e-4f);
             Assert.AreEqual(0.2f, right.x, 1e-4f);
             Assert.AreEqual(0f, left.y, 1e-4f);
@@ -515,10 +522,14 @@ namespace Idukki.Tests
         public void ClothThatMovesByItselfHasLegsToLieOn()
         {
             int found = 0;
-            foreach (string guid in AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/_Project/Generated/Characters" }))
+            foreach (string guid in AssetDatabase.FindAssets("t:Prefab", searchInFolders))
             {
                 var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GUIDToAssetPath(guid));
-                foreach (Cloth cloth in prefab.GetComponentsInChildren<Cloth>(true).Where(c => c.name.StartsWith("Mundu")))
+                foreach (
+                    Cloth cloth in prefab
+                        .GetComponentsInChildren<Cloth>(true)
+                        .Where(c => c.name.StartsWith("Mundu", StringComparison.Ordinal))
+                )
                 {
                     found++;
                     Assert.AreEqual(
@@ -544,7 +555,7 @@ namespace Idukki.Tests
         public void TheShapesABladeMeetsLieOnThePersonFromHeadToFoot()
         {
             int people = 0;
-            foreach (string guid in AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/_Project/Generated/Characters" }))
+            foreach (string guid in AssetDatabase.FindAssets("t:Prefab", searchInFolders))
             {
                 var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GUIDToAssetPath(guid));
                 if (

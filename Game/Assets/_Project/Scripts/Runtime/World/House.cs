@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Idukki.Core;
 using Idukki.Player;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace Idukki.World
@@ -9,12 +10,13 @@ namespace Idukki.World
     /// A house that can be lived in: its door opens for whoever comes up to it, its bed is where the player sleeps and saves, and a vehicle
     /// stands in the yard. The first is his; others are for sale. Points are children of the house, so a house can stand anywhere.
     /// </summary>
-    public sealed class House : MonoBehaviour
+    public sealed partial class House : MonoBehaviour
     {
-        const float OpenWithin = 1.9f,
-            OpenAngle = 98f,
-            DegreesPerSecond = 190f;
+        const float OpenWithin = 1.9f;
+        const float OpenAngle = 98f;
+        const float DegreesPerSecond = 190f;
 
+        [AutoStaticsCleanup]
         public static readonly List<House> All = new List<House>();
 
         [SerializeField]
@@ -24,11 +26,19 @@ namespace Idukki.World
         int _price; // 0: his from the beginning
 
         [SerializeField]
-        Transform _door,
-            _inside,
-            _outside,
-            _bed,
-            _parking;
+        Transform _door;
+
+        [SerializeField]
+        Transform _inside;
+
+        [SerializeField]
+        Transform _outside;
+
+        [SerializeField]
+        Transform _bed;
+
+        [SerializeField]
+        Transform _parking;
 
         float _angle;
         Quaternion _shut;

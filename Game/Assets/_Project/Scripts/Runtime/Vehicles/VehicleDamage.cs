@@ -1,10 +1,9 @@
 using System;
-using System.Linq;
 using Idukki.Audio;
 using Idukki.Core;
 using Idukki.Player;
-using Idukki.Rules.People;
 using Idukki.Rules.Vehicles;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace Idukki.Vehicles
@@ -16,12 +15,12 @@ namespace Idukki.Vehicles
     /// What a blow costs is the rules' (Condition, Dent); the metal is <see cref="Bodywork"/>'s, the fire <see cref="VehicleFire"/>'s.
     /// </summary>
     [RequireComponent(typeof(VehicleController), typeof(Rigidbody))]
-    public sealed class VehicleDamage : MonoBehaviour
+    public sealed partial class VehicleDamage : MonoBehaviour
     {
-        public const float Full = Condition.Full,
-            Smokes = Condition.Smokes,
-            Fails = Condition.Fails,
-            FreeSpeed = Condition.FreeSpeed;
+        public const float Full = Condition.Full;
+        public const float Smokes = Condition.Smokes;
+        public const float Fails = Condition.Fails;
+        public const float FreeSpeed = Condition.FreeSpeed;
         const float ClearBeyond = 70f;
 
         [SerializeField]
@@ -44,6 +43,7 @@ namespace Idukki.Vehicles
         Vector3 _going;
         float _quiet = 1.5f;
 
+        [AutoStaticsCleanup]
         public static event Action<VehicleDamage> Exploded;
 
         /// <summary>Everybody aboard felt a knock: by how many metres a second it changed the speed. Raised whether or not damage is switched on.</summary>
@@ -67,7 +67,8 @@ namespace Idukki.Vehicles
         /// <summary>His own vehicle is put away, not destroyed: there is another in the yard when he has slept.</summary>
         public bool KeepWhenCleared { get; set; }
 
-        /// <summary>How much health a sudden change of speed costs, in points: nothing below a parking knock, everything at about 75 km/h into a wall.</summary>
+        /// <summary>How much health a sudden change of speed costs, in points: nothing below a parking knock, everything at about 75 km/h into a
+        /// wall.</summary>
         public static float Cost(float changeOfSpeed) => Condition.Cost(changeOfSpeed);
 
         public void Configure(MeshFilter bodywork, float engineAt, GameObject effects, Material burnt)

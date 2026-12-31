@@ -1,0 +1,3 @@
+#!/bin/bash
+# Nothing leaves this machine with a warning in it (the owner, 2026-12-31). Switched on by Tools/dev/setup.sh. GitHub runs the same check first of all, so leaving this out gains nothing.
+exec "$(git rev-parse --show-toplevel)/Tools/lint/lint.sh"

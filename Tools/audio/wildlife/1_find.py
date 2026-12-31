@@ -1,12 +1,17 @@
 """Step 1: finds recordings of each species whose licence allows use in a game that is sold (CC0, CC BY)."""
 
-import json, time, urllib.parse, urllib.request
+import json
+import time
+import urllib.parse
+import urllib.request
+from pathlib import Path
+from typing import Any
 
 UA = {"User-Agent": "IdukkiGameTools/1.0 (open-world game; licence-checked sound search)"}
 
 
 def get(u):
-    for k in range(3):
+    for _k in range(3):
         try:
             return json.load(urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=40))
         except Exception as e:
@@ -59,11 +64,11 @@ B = {
     "frog_tree": "Polypedates",
     "frog_cricket": "Minervarya",
 }
-out = {}
+out: dict[str, list[dict[str, Any]]] = {}
 for k, n in B.items():
     t = get("https://api.inaturalist.org/v1/taxa?per_page=1&q=" + urllib.parse.quote(n)).get("results") or []
     time.sleep(1)
-    rows = []
+    rows: list[dict[str, Any]] = []
     if t:
         for place in ["&place_id=6681", ""] if t[0]["rank_level"] <= 10 else ["&place_id=6681"]:
             r = get(
@@ -74,17 +79,17 @@ for k, n in B.items():
                 for s in o["sounds"]:
                     if s.get("license_code") in ("cc0", "cc-by") and s.get("file_url") and not any(x["url"] == s["file_url"] for x in rows):
                         rows.append(
-                            dict(
-                                url=s["file_url"],
-                                lic=s["license_code"],
-                                credit=s.get("attribution"),
-                                obs=o["uri"],
-                                place=o.get("place_guess"),
-                                taxon=(o.get("taxon") or {}).get("name"),
-                                india=bool(place),
-                                grade=o["quality_grade"],
-                            )
+                            {
+                                "url": s["file_url"],
+                                "lic": s["license_code"],
+                                "credit": s.get("attribution"),
+                                "obs": o["uri"],
+                                "place": o.get("place_guess"),
+                                "taxon": (o.get("taxon") or {}).get("name"),
+                                "india": bool(place),
+                                "grade": o["quality_grade"],
+                            }
                         )
     out[k] = rows
     print(f"{k:22}{(t[0]['name'] if t else '-'):28} india {sum(r['india'] for r in rows):3}  all {len(rows)}", flush=True)
-json.dump(out, open("found.json", "w"), indent=1)
+Path("found.json").write_text(json.dumps(out, indent=1), encoding="utf-8")

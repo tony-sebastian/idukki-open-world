@@ -13,8 +13,8 @@ namespace Idukki.Vehicles
         const int AtMost = 140;
         const float OnOneAnother = 0.6f; // points of two roads that are as good as one place, in square metres
 
-        readonly List<int> _way = new List<int>(),
-            _scratch = new List<int>();
+        readonly List<int> _way = new List<int>();
+        readonly List<int> _scratch = new List<int>();
         readonly LineKeeping _line = new LineKeeping();
         readonly float _halfWidth;
         System.Random _chance = new System.Random(1);
@@ -53,10 +53,10 @@ namespace Idukki.Vehicles
         /// <summary>Where he keeps at a point of the way ahead.</summary>
         public Vector3 Lane(int i)
         {
-            Vector3 mid = Point(i),
-                along = Flat(Point(Mathf.Min(_way.Count - 1, i + 2)) - Point(Mathf.Max(0, i - 2))).normalized;
-            Vector3 into = Flat(mid - Point(Mathf.Max(0, i - 6))),
-                after = Flat(Point(Mathf.Min(_way.Count - 1, i + 6)) - mid);
+            Vector3 mid = Point(i);
+            Vector3 along = Flat(Point(Mathf.Min(_way.Count - 1, i + 2)) - Point(Mathf.Max(0, i - 2))).normalized;
+            Vector3 into = Flat(mid - Point(Mathf.Max(0, i - 6)));
+            Vector3 after = Flat(Point(Mathf.Min(_way.Count - 1, i + 6)) - mid);
             bool known = into.sqrMagnitude > 1f && after.sqrMagnitude > 1f;
             float left = known ? -Vector3.SignedAngle(into, after, Vector3.up) : 0f;
             return mid
@@ -71,8 +71,8 @@ namespace Idukki.Vehicles
         {
             while (_way.Count > 2)
             {
-                Vector3 first = Lane(1),
-                    on = Flat(first - me);
+                Vector3 first = Lane(1);
+                Vector3 on = Flat(first - me);
                 bool before = on.sqrMagnitude > 0.3f && Vector3.Dot(on, Flat(first - Lane(0))) > 0f && on.sqrMagnitude < 900f;
                 if (before)
                 {
@@ -105,8 +105,8 @@ namespace Idukki.Vehicles
             for (int hops = 0; _way.Count < Ahead && hops < 60; hops++)
             {
                 _toEnd = AtTheEnd();
-                int last = _way[^1],
-                    on = Road.GoOn(_toEnd, _from, last, _chance, _scratch);
+                int last = _way[^1];
+                int on = Road.GoOn(_toEnd, _from, last, _chance, _scratch);
                 if (on < 0 || _way.Contains(on))
                 {
                     break;
@@ -157,13 +157,13 @@ namespace Idukki.Vehicles
         /// <summary>How fast he may be for the sharpest bend ahead.</summary>
         public float ForTheBends()
         {
-            float wanted = float.MaxValue,
-                gone = 0f;
+            float wanted = float.MaxValue;
+            float gone = 0f;
             for (int k = 1; k + 4 < _way.Count; k++)
             {
-                Vector3 b = Point(k),
-                    ab = Flat(b - Point(Mathf.Max(0, k - 3))),
-                    bc = Flat(Point(k + 3) - b);
+                Vector3 b = Point(k);
+                Vector3 ab = Flat(b - Point(Mathf.Max(0, k - 3)));
+                Vector3 bc = Flat(Point(k + 3) - b);
                 gone += Vector3.Distance(Point(k - 1), b);
                 wanted = Mathf.Min(wanted, AtTheWheel.ForABend(Vector3.Angle(ab, bc), (ab.magnitude + bc.magnitude) * 0.5f, gone));
             }

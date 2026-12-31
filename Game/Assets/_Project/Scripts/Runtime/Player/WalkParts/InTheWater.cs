@@ -6,7 +6,8 @@ using UnityEngine;
 
 namespace Idukki.Player
 {
-    /// <summary>The man in water: how deep he is in it, wading, the current, swimming, and up the wet bank out of it (Rules/Water, Rules/OnFoot/WetBank).</summary>
+    /// <summary>The man in water: how deep he is in it, wading, the current, swimming, and up the wet bank out of it (Rules/Water,
+    /// Rules/OnFoot/WetBank).</summary>
     sealed class InTheWater
     {
         readonly ManAfoot _he;

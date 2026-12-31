@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace Idukki.Rules.Work
 {
     /// <summary>What is said and written about a ride.</summary>
@@ -45,7 +47,10 @@ namespace Idukki.Rules.Work
         public static Spoken WhereTo(string place, int which)
         {
             Spoken one = Going[which % Going.Length];
-            return new Spoken(string.Format(one.Said, place), string.Format(one.Means, place));
+            return new Spoken(
+                string.Format(CultureInfo.InvariantCulture, one.Said, place),
+                string.Format(CultureInfo.InvariantCulture, one.Means, place)
+            );
         }
 
         public static Spoken Thanks(int bumps)

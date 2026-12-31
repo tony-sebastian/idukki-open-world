@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using UnityEngine;
 
 namespace Idukki.Editor.World
 {
@@ -38,7 +37,8 @@ namespace Idukki.Editor.World
             RoadNetwork.CloseSteps(roads, junctions); // and where a steep lane meets a road, a longer crest
         }
 
-        /// <summary>What a tile works out for itself once it has its stretches of road: which samples are on bridges, and the surface of each junction.</summary>
+        /// <summary>What a tile works out for itself once it has its stretches of road: which samples are on bridges, and the surface of each
+        /// junction.</summary>
         public static void Surfaces(WorldBuild build)
         {
             build.OverWater = RoadNetwork.OverWater(build.Roads, build.Crossings);
@@ -51,7 +51,8 @@ namespace Idukki.Editor.World
         /// </summary>
         static void BuildJunctions(WorldBuild build)
         {
-            build.Patches = JunctionBuilder.Build(build.Roads, build.Junctions, build.OverWater, out build.InJunction);
+            build.Patches = JunctionBuilder.Build(build.Roads, build.Junctions, build.OverWater, out var inJunction);
+            build.InJunction = inJunction;
             foreach (JunctionPatch patch in build.Patches)
             {
                 build.PatchOf[patch.Members[0]] = patch;

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Idukki.Rules.Vehicles;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace Idukki.Vehicles
@@ -12,8 +13,9 @@ namespace Idukki.Vehicles
     /// (Rules/Vehicles: Drivetrain, Steering, UnderTheWheels, TankAndHeat, Shaking); here they are asked at every step and Unity's wheels obey.
     /// </summary>
     [RequireComponent(typeof(Rigidbody), typeof(VehicleInput))]
-    public sealed class VehicleController : MonoBehaviour
+    public sealed partial class VehicleController : MonoBehaviour
     {
+        [AutoStaticsCleanup]
         static readonly List<VehicleController> Vehicles = new List<VehicleController>();
 
         [Header("Wheels (a jeep: front-left, front-right, rear-left, rear-right; an auto: front, rear-left, rear-right)")]
@@ -40,13 +42,13 @@ namespace Idukki.Vehicles
         float _maxSteerAngle = 34f;
 
         [SerializeField]
-        float _steeringFadeKmh = 100f;
+        readonly float _steeringFadeKmh = 100f;
 
         [SerializeField]
-        float _steerRate = 2.6f;
+        readonly float _steerRate = 2.6f;
 
         [SerializeField]
-        float _steerReturnRate = 4.5f;
+        readonly float _steerReturnRate = 4.5f;
 
         [SerializeField]
         Vector3 _centerOfMass = new Vector3(0f, -0.45f, 0.1f);

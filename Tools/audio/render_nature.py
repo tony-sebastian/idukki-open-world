@@ -2,13 +2,18 @@
 """Mixes Builds/Previews/nature_plan.json (Idukki.Editor.Audio.NatureAssets.RenderNaturePlan) into a stereo file to listen to:
 python3 Tools/audio/render_nature.py PLAN OUT.mp3 [minutes]        needs numpy, scipy and ffmpeg"""
 
-import json, os, subprocess, sys
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
 import numpy as np
 from scipy.signal import butter, sosfilt
 
 SR = 44100
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../Game/Assets/_Project/Audio/Nature")
-plan = json.load(open(sys.argv[1]))
+plan = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
 seconds = float(sys.argv[3]) * 60 if len(sys.argv) > 3 else 720
 n = int(seconds * SR)
 

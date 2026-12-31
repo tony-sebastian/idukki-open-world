@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace Idukki.World
@@ -7,11 +8,13 @@ namespace Idukki.World
     /// Ground height queries. A scene holds more than one terrain (the detailed play area and the low-detail backdrop under and
     /// around it), so never use Terrain.activeTerrain: ask here, which returns the highest terrain surface at a point.
     /// </summary>
-    public static class Ground
+    public static partial class Ground
     {
+        [AutoStaticsCleanup]
         static readonly List<Terrain> Squares = new List<Terrain>();
 
-        /// <summary>The ground's squares that are there now. The list is one and the same each time: Terrain.activeTerrains makes a new one whenever it is asked.</summary>
+        /// <summary>The ground's squares that are there now. The list is one and the same each time: Terrain.activeTerrains makes a new one whenever it is
+        /// asked.</summary>
         public static List<Terrain> There()
         {
             Terrain.GetActiveTerrains(Squares);
@@ -24,8 +27,8 @@ namespace Idukki.World
             bool found = false;
             foreach (Terrain t in There())
             {
-                Vector3 local = position - t.transform.position,
-                    size = t.terrainData.size;
+                Vector3 local = position - t.transform.position;
+                Vector3 size = t.terrainData.size;
                 if (local.x < 0f || local.z < 0f || local.x > size.x || local.z > size.z)
                 {
                     continue;

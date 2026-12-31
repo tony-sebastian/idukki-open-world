@@ -10,19 +10,19 @@ namespace Idukki.Editor.World
     /// </summary>
     public sealed class AutoStands
     {
-        const int Stands = 2,
-            PerStand = 3; // in each tile
+        const int Stands = 2;
+        const int PerStand = 3; // in each tile
         const float FromStart = 14f; // so the first thing a player can do is walk over and take it
         const float Spacing = 3.5f; // nose to nose along a stand
-        const float FarFromStart = 120f,
-            FarApart = 300f;
+        const float FarFromStart = 120f;
+        const float FarApart = 300f;
         const float RideHeight = 0.47f;
 
         /// <summary>A place on a road and the way the road runs there.</summary>
         struct Spot
         {
-            public Vector2 P,
-                Direction;
+            public Vector2 P;
+            public Vector2 Direction;
             public float Height;
         }
 
@@ -186,8 +186,8 @@ namespace Idukki.Editor.World
             float left = metres;
             for (int i = from; i + step >= 1 && i + step < road.Count - 1; i += step)
             {
-                Vector2 a = road.P[i],
-                    b = road.P[i + step];
+                Vector2 a = road.P[i];
+                Vector2 b = road.P[i + step];
                 float length = Vector2.Distance(a, b);
                 if (length < left)
                 {

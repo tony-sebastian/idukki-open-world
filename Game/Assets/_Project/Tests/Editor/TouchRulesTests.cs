@@ -87,7 +87,7 @@ namespace Idukki.Tests
             var ahead = new Finger(1, 0.3f, 0.45f);
             var tap = new Finger(2, button.Side, button.Up);
             hands.Read(new[] { tap }, layout, Sight(), 2f);
-            hands.Read(new Finger[0], layout, Sight(), 2f);
+            hands.Read(Array.Empty<Finger>(), layout, Sight(), 2f);
             Assert.IsTrue(hands.Stick.Sprints);
             Assert.IsFalse(hands.Stick.Running, "he stands");
             hands.Read(new[] { thumb }, layout, Sight(), 2f);
@@ -139,10 +139,10 @@ namespace Idukki.Tests
             var layout = new TouchLayout();
             hands.Read(new[] { new Finger(1, 0.3f, 0.3f) }, layout, Sight(), 2f);
             hands.Read(new[] { new Finger(1, 0.3f, 0.75f) }, layout, Sight(), 2f);
-            hands.Read(new Finger[0], layout, Sight(), 2f);
-            hands.Read(new Finger[0], layout, Sight(), 2f);
+            hands.Read(Array.Empty<Finger>(), layout, Sight(), 2f);
+            hands.Read(Array.Empty<Finger>(), layout, Sight(), 2f);
             Assert.IsTrue(hands.Stick.RunsOn);
-            hands.Read(new Finger[0], layout, Sight(menu: true), 2f);
+            hands.Read(Array.Empty<Finger>(), layout, Sight(menu: true), 2f);
             Assert.IsFalse(hands.Stick.RunsOn || hands.Stick.Running);
         }
 
@@ -303,7 +303,7 @@ namespace Idukki.Tests
             hands.Read(new[] { new Finger(1, 1.0f, 0.6f) }, layout, Sight(), Wide);
             Assert.IsTrue(hands.IsDown(TouchControl.Jump), "slid off it, it is still held");
             Assert.AreEqual(0f, hands.LookX, "and does not turn the view");
-            hands.Read(new Finger[0], layout, Sight(), Wide);
+            hands.Read(Array.Empty<Finger>(), layout, Sight(), Wide);
             Assert.IsFalse(hands.IsDown(TouchControl.Jump));
         }
 
@@ -355,7 +355,7 @@ namespace Idukki.Tests
 
             Assert.AreEqual(60f, hands.WheelTurn, 0.5f);
             Assert.That(hands.Steer(Steering.Wheel, 0f), Is.InRange(0.5f, 0.6f));
-            hands.Read(new Finger[0], layout, sight, Wide);
+            hands.Read(Array.Empty<Finger>(), layout, sight, Wide);
             Assert.AreEqual(0f, hands.Steer(Steering.Wheel, 0f));
         }
 

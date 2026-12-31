@@ -12,9 +12,15 @@ name for (hip sockets, a second neck joint), Unity guesses a T-pose for it, and 
 See docs/CHARACTERS.md for where the clips come from.
 """
 
-import bpy, os, sys, math, json
+import json
+import math
+import os
+import sys
+from pathlib import Path
+
+import bpy
 import numpy as np
-from mathutils import Matrix, Vector, Quaternion
+from mathutils import Matrix, Quaternion, Vector
 
 args = sys.argv[sys.argv.index("--") + 1 :]
 SRC, OUT = os.path.abspath(args[0]), os.path.abspath(args[1])
@@ -78,12 +84,10 @@ def find(folder, name):
 
 
 def samples(rig, first, last):
-    """Per frame: every joint's place relative to the hips, seen from the hips' heading; the heading; the lead of the left foot; the hips' place."""
+    """Per frame: every joint's place relative to the hips, seen from the hips' heading; the heading; the lead of the left foot; the hips'
+    place."""
     scene = bpy.context.scene
-    names = [
-        n
-        for n in ("LeftFoot", "RightFoot", "LeftLeg", "RightLeg", "LeftHand", "RightHand", "LeftForeArm", "RightForeArm", "Head", "Spine1")
-    ]
+    names = ["LeftFoot", "RightFoot", "LeftLeg", "RightLeg", "LeftHand", "RightHand", "LeftForeArm", "RightForeArm", "Head", "Spine1"]
     shape, heading, lead, place = [], [], [], []
     for f in range(first, last + 1):
         scene.frame_set(f)
@@ -106,7 +110,7 @@ def strides(rig, first, last, count, fps):
     w = int(0.2 * fps)
     peaks = [i for i in range(w, len(lead) - w) if lead[i] == lead[i - w : i + w + 1].max() and lead[i] > 0.6 * np.percentile(lead, 95)]
     best = None
-    for a, b in zip(peaks, peaks[count:]):
+    for a, b in zip(peaks, peaks[count:], strict=False):
         if b + 2 >= len(lead):
             continue
         turn = np.ptp(np.convolve(heading[a:b], np.ones(w) / w, "valid"))
@@ -122,21 +126,22 @@ def strides(rig, first, last, count, fps):
     if not best:
         return None
     print(
-        f"ANIM strides: {count} in {(best[2] - best[1]) / fps:.2f} s, first and last pose {best[3] * 100:.1f} cm apart, heading wanders {best[4]:.0f} deg, {best[5]:.2f} m/s as captured"
+        f"ANIM strides: {count} in {(best[2] - best[1]) / fps:.2f} s, first and last pose {best[3] * 100:.1f} cm apart, heading wanders "
+        f"{best[4]:.0f} deg, {best[5]:.2f} m/s as captured"
     )
     return first + best[1], first + best[2]
 
 
 def still(rig, first, last, seconds, fps):
     """The stretch of standing whose end is most like its beginning."""
-    shape, heading, _, place = samples(rig, first, last)
+    shape, _heading, _, place = samples(rig, first, last)
     n = int(seconds * fps)
-    best = min(range(0, len(shape) - n), key=lambda a: np.abs(shape[a] - shape[a + n]).mean() + np.linalg.norm(place[a] - place[a + n]))
+    best = min(range(len(shape) - n), key=lambda a: np.abs(shape[a] - shape[a + n]).mean() + np.linalg.norm(place[a] - place[a + n]))
     print(f"ANIM still: first and last pose {np.abs(shape[best] - shape[best + n]).mean() * 100:.1f} cm apart")
     return first + best, first + best + n
 
 
-RIG = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "human_a_rig.json")))
+RIG = json.loads(Path(os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "human_a_rig.json")).read_text(encoding="utf-8"))
 P = "mixamorig:"
 # capture joint -> character bone. Joints with no partner (hip sockets, second neck joint) need none: the work is done in world
 # space, so whatever they did is already in the direction of the next limb.
@@ -155,7 +160,7 @@ for side in ("Left", "Right"):
             ("ToeBase", "ToeBase"),
         )
     ]
-LIMBS = [s + l for s in ("Left", "Right") for l in ("Arm", "ForeArm", "UpLeg", "Leg")]
+LIMBS = [s + length for s in ("Left", "Right") for length in ("Arm", "ForeArm", "UpLeg", "Leg")]
 
 
 def build_person():
@@ -185,7 +190,8 @@ def build_person():
 def carry_over(source, name, start, end, STEP, feet="lowest", ease=False):
     """Makes an action on the character's skeleton in which every paired bone turns, in the world, exactly as its capture joint turns.
     With `ease` (standing and going on foot) the actor's habits in a capture suit are taken out, each by one fixed amount for the whole
-    clip so the movement itself is untouched: he stands straight with his head up, his arms hang by his body and his palms face his thighs."""
+    clip so the movement itself is untouched: he stands straight with his head up, his arms hang by his body and his palms face his
+    thighs."""
     scene = bpy.context.scene
     person = build_person()
     person.animation_data_create()
@@ -216,10 +222,14 @@ def carry_over(source, name, start, end, STEP, feet="lowest", ease=False):
     for side in ("Left", "Right"):
         align[side + "ToeBase"] = align[side + "Foot"]
     # The hands. The capture's T-pose has the palms down; the character rests with them turned some other way, and pointing the arm the
-    # right way does not turn the palm. So the hand is rolled until its back is up in the T-pose, half of it in the forearm as in a real arm.
+    # right way does not turn the palm. So the hand is rolled until its back is up in the T-pose, half of it in the forearm as in a real
+    # arm.
     back = {}
     for side in ("Left", "Right"):
-        head = lambda n: person.data.bones[P + side + n].head_local
+
+        def head(n, side=side):
+            return person.data.bones[P + side + n].head_local
+
         b = (head("HandIndex1") - head("HandPinky1")).cross(head("HandMiddle1") - head("Hand")).normalized()
         b = b if b.z > 0 else -b
         back[side] = b
@@ -255,8 +265,10 @@ def carry_over(source, name, start, end, STEP, feet="lowest", ease=False):
     )
 
     # Leg length decides how far the hips travel and how high they ride: a shorter-legged figure takes shorter steps.
-    def leg(bones, up, low, foot, world=Matrix.Identity(4)):
-        h = lambda n: world @ bones[n].head_local
+    def leg(bones, up, low, foot, world=None):
+        def h(n):
+            return bones[n].head_local if world is None else world @ bones[n].head_local
+
         return (h(up) - h(low)).length + (h(low) - h(foot)).length
 
     k = leg(person.data.bones, P + "LeftUpLeg", P + "LeftLeg", P + "LeftFoot") / leg(
@@ -292,7 +304,7 @@ def carry_over(source, name, start, end, STEP, feet="lowest", ease=False):
         floor = min(person.data.bones[P + n].head_local.z for n in ("LeftFoot", "RightFoot")) - k * min(
             (source.matrix_world @ source.data.bones[n].head_local).z for n in ("LeftFoot", "RightFoot")
         )
-    order = [pb for pb in person.pose.bones]  # parents come before children in a pose's bone list
+    order = list(person.pose.bones)  # parents come before children in a pose's bone list
     paired = {P + b: a for a, b in PAIRS}
     worst = 0.0
     hands = []
@@ -360,8 +372,13 @@ def carry_over(source, name, start, end, STEP, feet="lowest", ease=False):
         for f in range(start, end + 1, STEP * 3):
             scene.frame_set(f)
             solve(None, notes)
-        avg = lambda k: float(np.mean(notes[k])) if len(notes[k]) >= 4 else 0.0
-        clamp = lambda x, lo, hi: max(lo, min(hi, x))
+
+        def avg(k):
+            return float(np.mean(notes[k])) if len(notes[k]) >= 4 else 0.0
+
+        def clamp(x, lo, hi):
+            return max(lo, min(hi, x))
+
         straighten = clamp(avg("chest") - 1.5, -4.0, 14.0)
         nod = clamp(avg("head"), -8.0, 22.0)
         fix = {"bend": {"Spine": -0.35 * straighten, "Spine1": -0.7 * straighten, "Spine2": -straighten, "Neck": -0.6 * nod, "Head": -nod}}
@@ -369,7 +386,9 @@ def carry_over(source, name, start, end, STEP, feet="lowest", ease=False):
             fix[side + "in"] = clamp(avg(side + "out") - 8.0, 0.0, 12.0)
             fix[side + "roll"] = 0.9 * clamp(avg(side + "roll"), -70.0, 70.0)
         print(
-            f"ANIM {name}: at ease: chest was {avg('chest'):+.0f} deg forward, head {avg('head'):+.0f}; arms {avg('Leftout'):.0f}/{avg('Rightout'):.0f} deg off the body, brought in {fix['Leftin']:.0f}/{fix['Rightin']:.0f}; palms turned {fix['Leftroll']:+.0f}/{fix['Rightroll']:+.0f} deg"
+            f"ANIM {name}: at ease: chest was {avg('chest'):+.0f} deg forward, head {avg('head'):+.0f}; arms "
+            f"{avg('Leftout'):.0f}/{avg('Rightout'):.0f} deg off the body, brought in {fix['Leftin']:.0f}/{fix['Rightin']:.0f}; palms "
+            f"turned {fix['Leftroll']:+.0f}/{fix['Rightroll']:+.0f} deg"
         )
     for i, f in enumerate(range(start, end + 1, STEP)):
         scene.frame_set(f)
@@ -407,7 +426,8 @@ def carry_over(source, name, start, end, STEP, feet="lowest", ease=False):
     feet = min(person.pose.bones[P + "LeftFoot"].head.z, person.pose.bones[P + "RightFoot"].head.z)
     return (
         worst,
-        f"turned {math.degrees(math.atan2(own.y, own.x) - math.atan2(mean.y, mean.x)) % 360:.0f} deg, stride scale {k:.2f}, hands at least {min(hands):+.2f} m below the hips, last frame ankle at {feet:.2f} m",
+        f"turned {math.degrees(math.atan2(own.y, own.x) - math.atan2(mean.y, mean.x)) % 360:.0f} deg, stride scale {k:.2f}, hands at least "
+        f"{min(hands):+.2f} m below the hips, last frame ankle at {feet:.2f} m",
     )
 
 
@@ -491,7 +511,7 @@ def main():
         if styled:
             first, last = TRIM[file]
         if cut[0] == "frames":
-            start, end = cut[1], cut[2]
+            _, start, end = cut
         elif cut[0] == "strides":
             found = strides(rig, first, last, cut[1], fps)
             if not found:
@@ -506,7 +526,7 @@ def main():
                 heights.append(rig.pose.bones["Hips"].head.z)
             span = int(cut[1] * fps / STEP)
             best, at = 1e9, 0
-            for i in range(0, max(1, len(heights) - span)):
+            for i in range(max(1, len(heights) - span)):
                 window = heights[i : i + span]
                 mean = sum(window) / len(window)
                 score = mean + 4.0 * (max(window) - min(window))
@@ -521,7 +541,8 @@ def main():
         )  # a runner leans and carries his arms bent: that is the run, not a habit
         path = save(name, (end - start) // STEP)
         print(
-            f"ANIM {name}: {file} frames {start}-{end} ({(end - start) / fps:.2f} s); limbs within {worst:.1f} deg of the capture; {facts} -> {path}"
+            f"ANIM {name}: {file} frames {start}-{end} ({(end - start) / fps:.2f} s); limbs within {worst:.1f} deg of the capture; {facts} "
+            f"-> {path}"
         )
         assert worst < 4.0, f"{name}: the character's limbs do not follow the capture"
     print("ANIM_OK")

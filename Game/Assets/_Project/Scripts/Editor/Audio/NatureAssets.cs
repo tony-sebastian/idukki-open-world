@@ -85,7 +85,8 @@ namespace Idukki.Editor.Audio
                 float gain =
                     s.Loudness * NatureSound.BirdLevel * schedule.Between(0.6f, 1f) * Mathf.Clamp01(1f - (d - 8f) / (s.ReachMetres - 8f));
                 calls.Add(
-                    $"{{\"t\":{t:0.00},\"file\":\"SFX_Bird_{s.Key}_{c.Clip}\",\"name\":\"{s.Name}\",\"gain\":{gain:0.000},\"pan\":{perch.x / d:0.00},\"cut\":{NatureSound.AirCutoff(d):0},\"metres\":{d:0}}}"
+                    $"{{\"t\":{t:0.00},\"file\":\"SFX_Bird_{s.Key}_{c.Clip}\",\"name\":\"{s.Name}\","
+                        + $"\"gain\":{gain:0.000},\"pan\":{perch.x / d:0.00},\"cut\":{NatureSound.AirCutoff(d):0},\"metres\":{d:0}}}"
                 );
             }
             Directory.CreateDirectory("Builds/Previews");

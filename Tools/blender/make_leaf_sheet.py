@@ -1,13 +1,23 @@
-"""The leaves of the trees and shrubs of Idukki: one picture sheet, on which every field is a whole spray (a branch end with its leaves), a frond or a vine, not a single leaf.
+"""The leaves of the trees and shrubs of Idukki: one picture sheet, on which every field is a whole spray (a branch end with its leaves), a
+frond or a vine, not a single leaf.
 
 Run:  blender -b -P Tools/blender/make_leaf_sheet.py -- <output folder> [preview.png]
-Writes T_Leaves_Idukki_Albedo.png (4096 x 4096, with transparency) and leaves.json (where each field is: left, bottom, width, height). make_trees.py puts the fields on cards.
-Every leaf here is modelled with its own outline, midrib and fold, and laid out as it grows on that kind; the picture is taken from above. Sizes and shapes follow the species, from common botanical knowledge.
+Writes T_Leaves_Idukki_Albedo.png (4096 x 4096, with transparency) and leaves.json (where each field is: left, bottom, width, height).
+make_trees.py puts the fields on cards.
+Every leaf here is modelled with its own outline, midrib and fold, and laid out as it grows on that kind; the picture is taken from above.
+Sizes and shapes follow the species, from common botanical knowledge.
 """
 
-import bpy, json, math, os, random, sys
+import json
+import math
+import os
+import random
+import sys
+from pathlib import Path
+
+import bpy
 import numpy as np
-from mathutils import Matrix, Vector
+from mathutils import Vector
 
 OUT, *REST = sys.argv[sys.argv.index("--") + 1 :]
 PI = math.pi
@@ -18,7 +28,8 @@ sc = bpy.context.scene
 
 
 class Spray:
-    """Drawn in a field 1 wide and h high, the cut end of the branch at (0, 0), growing towards +Y. z is only which leaf lies over which, and how light it is."""
+    """Drawn in a field 1 wide and h high, the cut end of the branch at (0, 0), growing towards +Y. z is only which leaf lies over which,
+    and how light it is."""
 
     def __init__(self):
         self.v, self.f, self.c = [], [], []
@@ -86,7 +97,7 @@ class Spray:
                     (*(pts[i + 1] - dirs[i + 1] * r * 0.6), z + 0.001),
                     (*(pts[i + 1] + dirs[i + 1] * r * 0.6), z + 0.001),
                 ],
-                tuple(min(1, c * light * v + 0.03) for c, v in zip(colour, vein)),
+                tuple(min(1, c * light * v + 0.03) for c, v in zip(colour, vein, strict=False)),
             )
             for i in range(n)
         ]
@@ -124,8 +135,7 @@ def twigs(s, count, reach, spread=(28, 62), top=0.80, w=0.0075):
         for j in range(9):
             u = 0.16 + 0.84 * j / 8
             spots.append((a0[0] + (m[0] - a0[0]) * u, a0[1] + (m[1] - a0[1]) * u, a, u))
-    for j in range(11):
-        spots.append((0, top * (0.15 + 0.85 * j / 10), 90, j / 10))
+    spots.extend((0, top * (0.15 + 0.85 * j / 10), 90, j / 10) for j in range(11))
     return spots
 
 
@@ -165,7 +175,7 @@ def rosettes(colour, size, width, shape, count, leaves, reach=0.40, young=None, 
         s = Spray()
         ends = [(x, y, a) for x, y, a, u in twigs(s, count, reach) if u > 0.97 or (u > 0.3 and rnd.random() < 0.42)]
         rnd.shuffle(ends)
-        i, n = 0, len(ends) * leaves
+        i, _n = 0, len(ends) * leaves
         for e, (x, y, a) in enumerate(ends):
             c = young if young and rnd.random() < 0.09 else colour
             for k in range(leaves):
@@ -195,14 +205,13 @@ def pinnate(colour, pairs, leaflet, width, shape="lance", count=7, L=(0.30, 0.42
         rnd.shuffle(spots)
         spots = spots[: count * 4]
         n = len(spots)
-        i = 0
-        for e, (x, y, a, u) in enumerate(spots):
+        for e, (x, y, a, _u) in enumerate(spots):
             side = rnd.choice((1, -1))
             a2 = a + side * rnd.uniform(15, 65)
-            l = rnd.uniform(*L)
+            length = rnd.uniform(*L)
             k0 = deep(e, n)
             p = Vector((x, y))
-            step = l / pairs
+            step = length / pairs
             d = math.radians(a2)
             for j in range(pairs):
                 d -= math.radians(droop / pairs) * (1 if math.cos(d) > 0 else -1)
@@ -248,17 +257,17 @@ def three(colour, size, width, shape="rhomb", count=8, reach=0.38, flowers=None,
         spots = [q for q in twigs(s, count, reach, (30, 60), h) if q[3] > 0.15 and rnd.random() < keep]
         rnd.shuffle(spots)
         n = len(spots)
-        for i, (x, y, a, u) in enumerate(spots):
+        for i, (x, y, a, _u) in enumerate(spots):
             a2 = a + rnd.choice((1, -1)) * rnd.uniform(20, 70)
-            l = rnd.uniform(*size) * FINE
-            q = (x + math.cos(math.radians(a2)) * l * 0.55, y + math.sin(math.radians(a2)) * l * 0.55)
+            length = rnd.uniform(*size) * FINE
+            q = (x + math.cos(math.radians(a2)) * length * 0.55, y + math.sin(math.radians(a2)) * length * 0.55)
             s.stem((x, y), q, 0.002, dim((0.40, 0.44, 0.20), deep(i, n)), 0.01 + i * 0.006)
             for k in (1, -1, 0):
                 s.leaf(
                     q,
                     a2 + k * 72,
-                    l * (1 if k == 0 else 0.88),
-                    l * width,
+                    length * (1 if k == 0 else 0.88),
+                    length * width,
                     dim(hue(colour), deep(i, n)),
                     0.012 + i * 0.006 + (0.002 if k == 0 else 0),
                     shape,
@@ -272,17 +281,20 @@ def three(colour, size, width, shape="rhomb", count=8, reach=0.38, flowers=None,
 
 def bloom(colour, centre, size, petals=5, per=5, share=0.55, ends=0.0, hang=0):
     def draw(s, spots, n):
-        for x, y, a, u in spots:
+        for x, y, _a, u in spots:
             if u < ends or rnd.random() > share:
                 continue
             for k in range(per):
                 b = (x + rnd.gauss(0, 0.034), y + rnd.gauss(0, 0.034) - hang * k / per)
                 t = rnd.uniform(0, 360)
                 z = 0.8 + rnd.random() * 0.1
-                l = size * rnd.uniform(0.8, 1.2)
+                length = size * rnd.uniform(0.8, 1.2)
                 c = hue(colour, 0.14)
-                [s.leaf(b, t + j * 360 / petals, l, l * 0.62, c, z + j * 0.0003, "obovate", 0, (1.1, 1.05, 1.0)) for j in range(petals)]
-                s.leaf(b, t, l * 0.3, l * 0.3, centre, z + 0.004, "round")
+                [
+                    s.leaf(b, t + j * 360 / petals, length, length * 0.62, c, z + j * 0.0003, "obovate", 0, (1.1, 1.05, 1.0))
+                    for j in range(petals)
+                ]
+                s.leaf(b, t, length * 0.3, length * 0.3, centre, z + 0.004, "round")
 
     return draw
 
@@ -293,16 +305,16 @@ def feathery(colour, back):  # silver oak: fern-like leaves, silver beneath
         spots = [q for q in twigs(s, 8, 0.34, (26, 55), 0.82) if q[3] > 0.2]
         rnd.shuffle(spots)
         n = len(spots)
-        for i, (x, y, a, u) in enumerate(spots):
+        for i, (x, y, a, _u) in enumerate(spots):
             a2 = a + rnd.choice((1, -1)) * rnd.uniform(15, 60)
-            l = rnd.uniform(0.20, 0.29)
+            length = rnd.uniform(0.20, 0.29)
             c = back if rnd.random() < 0.30 else colour
             d = math.radians(a2)
             p = Vector((x, y))
             for j in range(9):
-                q = p + Vector((math.cos(d), math.sin(d))) * l / 9
+                q = p + Vector((math.cos(d), math.sin(d))) * length / 9
                 s.stem(p, q, 0.002, dim(c, deep(i, n)), 0.01 + i * 0.01)
-                m = l * 0.34 * math.sin(PI * (0.14 + 0.8 * j / 9))
+                m = length * 0.34 * math.sin(PI * (0.14 + 0.8 * j / 9))
                 for sd in (1, -1):
                     e = s.leaf(q, a2 + sd * 48, m, m * 0.16, dim(hue(c), deep(i, n)), 0.012 + i * 0.01, "lance", -sd * 12)
                     s.leaf(q + (e - q) * 0.45, a2 + sd * 20, m * 0.5, m * 0.10, dim(hue(c), deep(i, n)), 0.012 + i * 0.01, "lance")
@@ -318,7 +330,7 @@ def bamboo():
     rnd.shuffle(spots)
     n = len(spots) * 2
     for i in range(n):
-        x, y, a, u = spots[i // 2]
+        x, y, a, _u = spots[i // 2]
         s.leaf(
             (x, y),
             a + rnd.uniform(-55, 55) - 22 * (1 if math.cos(math.radians(a)) > 0 else -1),
@@ -339,14 +351,14 @@ def frond(colour, count, leaflet, width, h, droop, thick=0.011, stiff=1.0):  # p
         s.stem((0, 0), (0, L), thick, (0.42, 0.46, 0.18), 0.5)
         for i in range(count):
             t = 0.10 + 0.895 * i / count
-            l = leaflet * math.sin(PI * (0.16 + 0.80 * t)) ** 0.55
+            length = leaflet * math.sin(PI * (0.16 + 0.80 * t)) ** 0.55
             y = t * L
             for sd in (1, -1):
                 a = 90 - sd * (66 - 40 * t**2.2) * stiff + rnd.uniform(-4, 4)
                 s.leaf(
                     (sd * 0.003, y),
                     a,
-                    l * rnd.uniform(0.93, 1.05),
+                    length * rnd.uniform(0.93, 1.05),
                     width,
                     dim(hue(colour, 0.13), 0.74 + 0.26 * (sd * 0.5 + 0.5)),
                     0.1 + i * 0.001 + sd * 0.0003,
@@ -365,15 +377,15 @@ def fishtail():
     s.stem((0, 0), (0, h * 0.95), 0.011, (0.34, 0.40, 0.15), 0.4)
     for i in range(11):
         t = 0.12 + 0.82 * i / 11
-        l = 0.50 * math.sin(PI * (0.2 + 0.72 * t))
+        length = 0.50 * math.sin(PI * (0.2 + 0.72 * t))
         y = t * h * 0.95
         for sd in (1, -1):
             a = 90 - sd * rnd.uniform(46, 58)
             p = Vector((0, y))
             d = Vector((math.cos(math.radians(a)), math.sin(math.radians(a))))
-            s.stem(p, p + d * l, 0.004, (0.34, 0.42, 0.15), 0.2 + i * 0.01)
+            s.stem(p, p + d * length, 0.004, (0.34, 0.42, 0.15), 0.2 + i * 0.01)
             for j in range(6):
-                q = p + d * l * (0.2 + 0.8 * j / 5)
+                q = p + d * length * (0.2 + 0.8 * j / 5)
                 for w in (1, -1):
                     s.leaf(
                         q,
@@ -426,13 +438,13 @@ def cannabis():  # hands of narrow leaflets, and pale heads at the tips
     n = len(spots)
     for i, (x, y, a, u) in enumerate(spots):
         a2 = a + rnd.choice((1, -1)) * rnd.uniform(10, 55)
-        l = rnd.uniform(0.11, 0.17)
+        length = rnd.uniform(0.11, 0.17)
         for k in (3, -3, 2, -2, 1, -1, 0):
             s.leaf(
                 (x, y),
                 a2 + k * 27,
-                l * (1 - 0.13 * abs(k)),
-                l * 0.15,
+                length * (1 - 0.13 * abs(k)),
+                length * 0.15,
                 dim(hue((0.15, 0.31, 0.08)), deep(i, n)),
                 0.01 + i * 0.006 + (3 - abs(k)) * 0.0005,
                 "lance",
@@ -573,7 +585,7 @@ def draw(name, w, h, make):
     layer = me.color_attributes.new("Col", "FLOAT_COLOR", "CORNER")
     data = np.ones((len(me.loops), 4), np.float32)
     i = 0
-    for p, c in zip(me.polygons, s.c):
+    for p, c in zip(me.polygons, s.c, strict=False):
         data[i : i + p.loop_total, :3] = c
         i += p.loop_total
     layer.data.foreach_set("color", data.ravel())
@@ -636,10 +648,7 @@ taken = np.zeros((8, 8), bool)
 where = {}
 for name, (w, h, make) in sorted(FIELDS.items(), key=lambda q: -q[1][0] * q[1][1]):
     r, c = next(
-        (r, c)
-        for r in range(0, 9 - h)
-        for c in range(0, 9 - w)
-        if not taken[r : r + h, c : c + w].any() and (w < 2 or c % 2 == 0) and r % h == 0
+        (r, c) for r in range(9 - h) for c in range(9 - w) if not taken[r : r + h, c : c + w].any() and (w < 2 or c % 2 == 0) and r % h == 0
     )
     taken[r : r + h, c : c + w] = True
     sheet[r * UNIT : (r + h) * UNIT, c * UNIT : (c + w) * UNIT] = draw(name, w, h, make)
@@ -658,7 +667,7 @@ def save(px, path):
 
 os.makedirs(OUT, exist_ok=True)
 save(sheet, os.path.join(OUT, "T_Leaves_Idukki_Albedo.png"))
-json.dump(where, open(os.path.join(OUT, "leaves.json"), "w"), indent=1)
+Path(os.path.join(OUT, "leaves.json")).write_text(json.dumps(where, indent=1), encoding="utf-8")
 if REST:
     p = sheet[::3, ::3].copy()
     p[..., :3] = p[..., :3] * p[..., 3:] + 0.42 * (1 - p[..., 3:])

@@ -6,7 +6,8 @@ using UnityEngine;
 
 namespace Idukki.DevTools
 {
-    /// <summary>Writes a text file where the player finds it: on a phone in its Downloads (no permission is needed for that since Android 10), on a computer in the folder
+    /// <summary>Writes a text file where the player finds it: on a phone in its Downloads (no permission is needed for that since Android 10), on a computer in
+    /// the folder
     /// Logs beside the game, where the log of the run lies too: whoever reports something sends that one folder.</summary>
     public static class SavedFile
     {

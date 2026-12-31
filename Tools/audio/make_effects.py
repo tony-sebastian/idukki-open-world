@@ -1,26 +1,35 @@
 """Cut the game's short effects (steps by surface, splashes, crashes, glass, fire, explosions, doors) out of recordings.
 
 Run:  python3 Tools/audio/make_effects.py <folder of recordings named by Freesound number> Game/Assets/_Project/Audio/Effects
-Every footfall or hit in a recording is found from its loudness; the ones that stand clearest above the background are kept, trimmed, brought to
-the same strength and written as SFX_[Group]_[number].wav (48 kHz, mono). effect_sources.json beside them says which recording each came from.
+Every footfall or hit in a recording is found from its loudness; the ones that stand clearest above the background are kept, trimmed,
+brought to
+the same strength and written as SFX_[Group]_[number].wav (48 kHz, mono). effect_sources.json beside them says which recording each came
+from.
 """
 
-import glob, json, os, subprocess, sys
-import numpy as np, soundfile as sf
+import glob
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import numpy as np
+import soundfile as sf
 from scipy.signal import butter, sosfilt
 
 SRC, OUT = sys.argv[1], sys.argv[2]
 R = 48000
 # group: (recordings, how many, longest in seconds, loudness of the loudest 50 ms in dB, low cut in Hz)
-STEPS = dict(
-    Tarmac=([538949, 244310, 117318, 418490, 335178], 10),
-    Gravel=([398263, 342413, 520880], 10),
-    Soil=([545511, 474414, 486947], 10),
-    Leaves=([62974, 474113, 119765], 10),
-    Grass=([485487, 505833, 331167], 10),
-    Concrete=([205748, 554380, 412457], 10),
-    Water=([335179, 418373, 265582], 10),
-)
+STEPS = {
+    "Tarmac": ([538949, 244310, 117318, 418490, 335178], 10),
+    "Gravel": ([398263, 342413, 520880], 10),
+    "Soil": ([545511, 474414, 486947], 10),
+    "Leaves": ([62974, 474113, 119765], 10),
+    "Grass": ([485487, 505833, 331167], 10),
+    "Concrete": ([205748, 554380, 412457], 10),
+    "Water": ([335179, 418373, 265582], 10),
+}
 HITS = {
     "Splash_Big": ([530145, 530146, 530147], 3, 3.2, -14, 60),
     "Splash_Small": ([524524], 5, 1.4, -18, 90),
@@ -125,7 +134,7 @@ for surface, (recs, many) in STEPS.items():
         pool.append((np.median([s for s, _, _ in f[:many]]) if f else 0, n, x, f))
     pool.sort(key=lambda p: -p[0] * min(1, len(p[3]) / 5))
     k = 0  # one pair of shoes, or two, not five
-    for rank, (clear, n, x, f) in enumerate(pool[:2]):
+    for rank, (_clear, n, x, f) in enumerate(pool[:2]):
         for s, a, b in f[: many - k if rank else max(many - 4, 6) if len(pool) > 1 else many]:
             k += 1
             write("Step_" + surface, k, shape(x[a:b], -20), n, f"clear {s:.0f} dB")
@@ -139,7 +148,7 @@ for group, (recs, many, longest, loud, cut) in HITS.items():
             if k < many:
                 k += 1
                 write(group, k, shape(x[a:b], loud, 0.25 if longest > 1 else 0.06), n, f"clear {s:.0f} dB")
-for group, (recs, many, longest, loud, cut) in LOOPS.items():
+for group, (recs, _many, longest, loud, cut) in LOOPS.items():
     for k, n in enumerate(recs, 1):
         x = load(n, cut)
         w = min(len(x), int(longest * R))
@@ -149,7 +158,7 @@ for group, (recs, many, longest, loud, cut) in LOOPS.items():
         c = loop(x[best : best + w]) if w > R * 1.5 else x[:w]
         e, _ = level(c, 50)
         write(group, k, np.tanh(c * 10 ** ((loud - np.median(e)) / 20)), n, "loop")
-json.dump(sources, open(OUT + "/effect_sources.json", "w"), indent=1)
+Path(OUT + "/effect_sources.json").write_text(json.dumps(sources, indent=1), encoding="utf-8")
 for g in dict.fromkeys(r[0] for r in report):
     r = [x for x in report if x[0] == g]
     print(g, len(r), "|", "; ".join(f"{a[1]} {a[2]}s {a[3]}" for a in r))

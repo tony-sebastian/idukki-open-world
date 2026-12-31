@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using Idukki.Editor.Build;
 using Idukki.Vehicles;
@@ -7,6 +8,7 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using StringComparison = System.StringComparison;
 
 namespace Idukki.Tests
 {
@@ -27,7 +29,8 @@ namespace Idukki.Tests
 
         public WorldRulesTests(string place) => _place = place;
 
-        // How much there must be for a test to mean anything: the town's square, and the others, which have one road through forest. (The map was made small on 2026-12-31: docs/briefs/small-map.md.)
+        // How much there must be for a test to mean anything: the town's square, and the others, which have one road through forest. (The map was made small on
+        // 2026-12-31: docs/briefs/small-map.md.)
         int Enough(int inTheTown, int elsewhere) => Start ? inTheTown : elsewhere;
 
         // Elathottam and Vadakkumala lie on one road each, where no other meets it.
@@ -66,7 +69,8 @@ namespace Idukki.Tests
             return at.x < 3f || at.z < 3f || at.x > size - 3f || at.z > size - 3f;
         }
 
-        // A junction near the edge is built by one square and reaches up to 60 m into the next. What a test does not find here it looks for once more with the squares
+        // A junction near the edge is built by one square and reaches up to 60 m into the next. What a test does not find here it looks for once more with the
+        // squares
         // next to that point open too, one point after another: all eight round a town at once do not fit into 8 GB.
         void WithTheNeighbours(System.Collections.Generic.IEnumerable<Vector3> points, System.Action<Vector3> look)
         {
@@ -141,14 +145,14 @@ namespace Idukki.Tests
         [Test]
         public void RoadsSitOnTheGround()
         {
-            int points = 0,
-                floating = 0;
+            int points = 0;
+            int floating = 0;
             float deepest = 0f;
-            string where = "",
-                high = "";
+            string where = "";
+            string high = "";
             foreach (MeshFilter mf in GameObject.Find("Roads").GetComponentsInChildren<MeshFilter>())
             {
-                if (mf.name.StartsWith("Junction"))
+                if (mf.name.StartsWith("Junction", StringComparison.Ordinal))
                 {
                     continue;
                 }
@@ -188,13 +192,13 @@ namespace Idukki.Tests
         [Test]
         public void NoGroundShowsThroughAJunction()
         {
-            int points = 0,
-                through = 0;
+            int points = 0;
+            int through = 0;
             float worst = 0f;
             string where = "";
             foreach (MeshFilter mf in GameObject.Find("Roads").GetComponentsInChildren<MeshFilter>())
             {
-                if (!mf.name.StartsWith("Junction"))
+                if (!mf.name.StartsWith("Junction", StringComparison.Ordinal))
                 {
                     continue;
                 }
@@ -235,15 +239,15 @@ namespace Idukki.Tests
         [Test]
         public void NoGroundShowsThroughARoad()
         {
-            int points = 0,
-                through = 0;
+            int points = 0;
+            int through = 0;
             float worst = 0f;
-            string where = "",
-                places = "";
+            string where = "";
+            string places = "";
             Vector3 last = Vector3.one * -99f;
             foreach (MeshFilter mf in GameObject.Find("Roads").GetComponentsInChildren<MeshFilter>())
             {
-                if (mf.name.StartsWith("Junction"))
+                if (mf.name.StartsWith("Junction", StringComparison.Ordinal))
                 {
                     continue;
                 }
@@ -293,7 +297,7 @@ namespace Idukki.Tests
         {
             foreach (MeshFilter mf in GameObject.Find("Roads").GetComponentsInChildren<MeshFilter>())
             {
-                if (mf.name.StartsWith("Junction"))
+                if (mf.name.StartsWith("Junction", StringComparison.Ordinal))
                 {
                     continue;
                 }
@@ -313,8 +317,8 @@ namespace Idukki.Tests
             Assert.Greater(root.childCount, Enough(60, 2));
             foreach (Transform b in root)
             {
-                float min = float.MaxValue,
-                    max = float.MinValue;
+                float min = float.MaxValue;
+                float max = float.MinValue;
                 foreach (
                     Vector3 o in new[]
                     {
@@ -359,7 +363,9 @@ namespace Idukki.Tests
             Assert.GreaterOrEqual(
                 people
                     .Select(p =>
-                        p.GetComponentsInChildren<SkinnedMeshRenderer>(true).First(r => r.name.StartsWith("Clothes")).sharedMaterial
+                        p.GetComponentsInChildren<SkinnedMeshRenderer>(true)
+                            .First(r => r.name.StartsWith("Clothes", StringComparison.Ordinal))
+                            .sharedMaterial
                     )
                     .Distinct()
                     .Count(),
@@ -407,7 +413,8 @@ namespace Idukki.Tests
             }
         }
 
-        /// <summary>Every open shop has a counter one can stand at and a keeper, with a floor under both; no two doors side by side sell the same; neither a shop's steps nor what stands at a junction reaches onto the tar.</summary>
+        /// <summary>Every open shop has a counter one can stand at and a keeper, with a floor under both; no two doors side by side sell the same; neither a
+        /// shop's steps nor what stands at a junction reaches onto the tar.</summary>
         [Test]
         public void ShopsAreFittedOutAndNothingOfThemStandsOnTheRoad()
         {
@@ -429,9 +436,14 @@ namespace Idukki.Tests
                         || Mathf.Abs(floor.point.y - point.position.y) > 0.12f
                     )
                     {
-                        wrong.Add(
-                            $"{s.Trade} at {s.transform.position}: no floor at its {point.name} but {(floor.collider ? $"{floor.collider.name} of {floor.collider.transform.root.name} {floor.point.y - point.position.y:0.00} m up" : "nothing")}"
-                        );
+                        string instead = "nothing";
+                        if (floor.collider)
+                        {
+                            float up = floor.point.y - point.position.y;
+                            instead = $"{floor.collider.name} of {floor.collider.transform.root.name} {up:0.00} m up";
+                        }
+
+                        wrong.Add($"{s.Trade} at {s.transform.position}: no floor at its {point.name} but {instead}");
                     }
                 }
 
@@ -453,7 +465,7 @@ namespace Idukki.Tests
             foreach (Transform b in buildings)
             {
                 bool shop = b.name == "Shop";
-                if (!shop && !b.name.StartsWith("Landmark"))
+                if (!shop && !b.name.StartsWith("Landmark", StringComparison.Ordinal))
                 {
                     continue;
                 }
@@ -463,8 +475,8 @@ namespace Idukki.Tests
                     faces++;
                 }
 
-                float front = shop ? 4.2f : 1.6f,
-                    half = shop ? b.GetComponent<MeshFilter>().sharedMesh.bounds.extents.x - 0.4f : 1.9f;
+                float front = shop ? 4.2f : 1.6f;
+                float half = shop ? b.GetComponent<MeshFilter>().sharedMesh.bounds.extents.x - 0.4f : 1.9f;
                 for (float x = -half; x <= half; x += half)
                 {
                     Vector3 p = b.TransformPoint(new Vector3(x, 0f, front));
@@ -577,7 +589,8 @@ namespace Idukki.Tests
             }
         }
 
-        /// <summary>Only what grows in Idukki, and many kinds of it; every tree has its far picture, seen from above too, and its leaves on the one sheet.</summary>
+        /// <summary>Only what grows in Idukki, and many kinds of it; every tree has its far picture, seen from above too, and its leaves on the one
+        /// sheet.</summary>
         [Test]
         public void TheTreesAreThoseOfIdukki()
         {
@@ -608,7 +621,7 @@ namespace Idukki.Tests
             foreach (TreeInstance t in td.treeInstances)
             {
                 string n = kinds[t.prototypeIndex].prefab.name;
-                if (n.StartsWith("PF_Tree_"))
+                if (n.StartsWith("PF_Tree_", StringComparison.Ordinal))
                 {
                     seen.Add(n.Split('_')[2]);
                 }
@@ -621,7 +634,7 @@ namespace Idukki.Tests
             Assert.GreaterOrEqual(seen.Count, 10, string.Join(", ", seen));
             foreach (TreePrototype k in kinds)
             {
-                if (k.prefab.name.StartsWith("PF_Tree_"))
+                if (k.prefab.name.StartsWith("PF_Tree_", StringComparison.Ordinal))
                 {
                     LOD[] far = k.prefab.GetComponent<LODGroup>().GetLODs();
                     Assert.AreEqual(3, far.Length, k.prefab.name);
@@ -668,8 +681,8 @@ namespace Idukki.Tests
 
             Transform roads = GameObject.Find("Roads").transform;
             Physics.SyncTransforms();
-            int points = 0,
-                on = 0;
+            int points = 0;
+            int on = 0;
             string where = "";
             foreach (MeshFilter mf in side.GetComponentsInChildren<MeshFilter>())
             {
@@ -739,8 +752,8 @@ namespace Idukki.Tests
             foreach (Transform b in GameObject.Find("Bridges").transform)
             {
                 Bounds bounds = b.GetComponent<MeshRenderer>().bounds;
-                float nearest = float.MaxValue,
-                    level = 0f;
+                float nearest = float.MaxValue;
+                float level = 0f;
                 foreach (MeshFilter mf in water)
                 {
                     foreach (Vector3 p in WorldVertices(mf))
@@ -768,8 +781,8 @@ namespace Idukki.Tests
             var samples = roads.GetComponent<Idukki.World.RoadSamples>();
             Assert.IsNotNull(samples, "road samples");
             Assert.Greater(samples.Points.Length, Enough(2000, 700), "the roads' centre lines");
-            int holes = 0,
-                off = 0;
+            int holes = 0;
+            int off = 0;
             string first = "";
             var missing = new System.Collections.Generic.List<Vector3>();
             foreach (Vector3 p in samples.Points)
@@ -828,18 +841,18 @@ namespace Idukki.Tests
             // surface (a join); further apart they are separate levels (hairpin legs) and are not this test's business.
             Physics.SyncTransforms();
             Transform roads = GameObject.Find("Roads").transform;
-            int joins = 0,
-                steps = 0;
-            string worst = "",
-                places = "";
+            int joins = 0;
+            int steps = 0;
+            string worst = "";
+            string places = "";
             float worstGap = 0f;
             foreach (MeshFilter road in roads.GetComponentsInChildren<MeshFilter>())
             {
                 Vector3[] v = WorldVertices(road);
                 for (int i = 0; i < v.Length; i += 5)
                 {
-                    float lo = float.MaxValue,
-                        hi = float.MinValue;
+                    float lo = float.MaxValue;
+                    float hi = float.MinValue;
                     int surfaces = 0;
                     foreach (RaycastHit h in Physics.RaycastAll(v[i] + Vector3.up * 3f, Vector3.down, 6f))
                     {
@@ -881,13 +894,15 @@ namespace Idukki.Tests
                     }
                 }
             }
-            // Known and recorded (docs/BACKLOG.md, 10b): none where the game starts; in the towns, where many roads run close together, some are left. The limits hold the line; lower them as they go.
+            // Known and recorded (docs/BACKLOG.md, 10b): none where the game starts; in the towns, where many roads run close together, some are left. The
+            // limits hold the line; lower them as they go.
             int allowed = _place switch
             {
                 _ => 1,
             };
             Debug.Log(
-                $"IDUKKI_ROAD_STEPS {steps} of {joins} points where road surfaces overlap have a step over 15 cm; worst {worstGap:0.00} m, {worst}. All of them:{places}"
+                $"IDUKKI_ROAD_STEPS {steps} of {joins} points where road surfaces overlap have a step over 15 cm; worst {worstGap:0.00} "
+                    + $"m, {worst}. All of them:{places}"
             );
             Assert.Less(
                 steps,
@@ -904,13 +919,13 @@ namespace Idukki.Tests
                 {
                     junctions.Add(mf);
                 }
-                else if (!mf.name.StartsWith("Junction"))
+                else if (!mf.name.StartsWith("Junction", StringComparison.Ordinal))
                 {
                     strips.Add(mf);
                 }
             }
-            int ends = 0,
-                loose = 0;
+            int ends = 0;
+            int loose = 0;
             string where = "";
             foreach (MeshFilter strip in strips)
             {
@@ -922,8 +937,8 @@ namespace Idukki.Tests
 
                 foreach (int k in new[] { 0, 1, v.Length - 2, v.Length - 1 })
                 {
-                    bool near = false,
-                        met = false;
+                    bool near = false;
+                    bool met = false;
                     foreach (MeshFilter junction in junctions)
                     {
                         Bounds b = junction.sharedMesh.bounds;
@@ -983,8 +998,8 @@ namespace Idukki.Tests
             var bends = new System.Collections.Generic.List<(float bend, Vector3 at)>();
             float Top(Vector3 at)
             {
-                float best = float.NaN,
-                    near = 0.6f;
+                float best = float.NaN;
+                float near = 0.6f;
                 foreach (RaycastHit h in Physics.RaycastAll(at + Vector3.up * 3f, Vector3.down, 6f))
                 {
                     if (h.collider.transform.IsChildOf(roads) && Mathf.Abs(h.point.y - at.y) < near)
@@ -1005,13 +1020,14 @@ namespace Idukki.Tests
 
             for (int i = 1; i + 1 < p.Length; i++)
             {
-                float a = Flat(p[i - 1], p[i]),
-                    b = Flat(p[i], p[i + 1]);
+                float a = Flat(p[i - 1], p[i]);
+                float b = Flat(p[i], p[i + 1]);
                 if (a > 2.5f || b > 2.5f || a < 1.2f || b < 1.2f || float.IsNaN(y[i - 1]) || float.IsNaN(y[i]) || float.IsNaN(y[i + 1]))
                 {
                     continue;
                 }
-                // Straight ahead, as a wheel feels it: going round a sharp corner on a slope a road's own line turns from uphill to downhill without any crest in the tar.
+                // Straight ahead, as a wheel feels it: going round a sharp corner on a slope a road's own line turns from uphill to downhill without any crest
+                // in the tar.
                 float bend = Mathf.Abs((y[i + 1] - y[i]) / b - (y[i] - y[i - 1]) / a);
                 if (
                     bend > 0.06f
@@ -1024,8 +1040,8 @@ namespace Idukki.Tests
                     Vector3 ahead = p[i + 1] - p[i - 1];
                     ahead.y = 0f;
                     ahead = ahead.normalized * 2f;
-                    float before = Top(p[i] - ahead),
-                        after = Top(p[i] + ahead);
+                    float before = Top(p[i] - ahead);
+                    float after = Top(p[i] + ahead);
                     if (!float.IsNaN(before) && !float.IsNaN(after))
                     {
                         bend = Mathf.Abs(after + before - 2f * y[i]) / 2f;
@@ -1046,7 +1062,7 @@ namespace Idukki.Tests
                 string n = "";
                 foreach (RaycastHit h in Physics.RaycastAll(at + Vector3.up * 3f, Vector3.down, 6f))
                 {
-                    n += h.collider.name + " " + (h.point.y - at.y).ToString("0.00") + ",";
+                    n += h.collider.name + " " + (h.point.y - at.y).ToString("0.00", CultureInfo.InvariantCulture) + ",";
                 }
 
                 return n;

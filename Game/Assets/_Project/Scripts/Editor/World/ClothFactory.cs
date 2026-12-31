@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Idukki.People;
@@ -19,14 +20,15 @@ namespace Idukki.Editor.World
         const float LetDown = 0.12f;
 
         /// <summary>
-        /// What the cloth lies on: a thigh and a calf on each side, a little thicker than the leg. Unity's Cloth stops at nothing else (P-0070). They touch nothing but the cloth.
+        /// What the cloth lies on: a thigh and a calf on each side, a little thicker than the leg. Unity's Cloth stops at nothing else (P-0070). They touch
+        /// nothing but the cloth.
         /// </summary>
         static CapsuleCollider[] Legs(System.Func<string, Transform> bone)
         {
             CapsuleCollider Along(string from, string to, float radius)
             {
-                Vector3 a = bone(from).position,
-                    b = bone(to).position;
+                Vector3 a = bone(from).position;
+                Vector3 b = bone(to).position;
                 var go = new GameObject("Leg for the cloth") { layer = LayerMask.NameToLayer("Ignore Raycast") };
                 go.transform.SetParent(bone(from), true);
                 go.transform.SetPositionAndRotation((a + b) * 0.5f, Quaternion.FromToRotation(Vector3.up, b - a));
@@ -47,7 +49,8 @@ namespace Idukki.Editor.World
         }
 
         /// <summary>
-        /// And from leg to leg, at the knee, in the middle of the calf and at the ankle: between them the front and the back of the mundu would meet at every long step, and the far
+        /// And from leg to leg, at the knee, in the middle of the calf and at the ankle: between them the front and the back of the mundu would meet at every
+        /// long step, and the far
         /// one come through the near one.
         /// </summary>
         static ClothSphereColliderPair[] BetweenTheLegs(System.Func<string, Transform> bone)
@@ -71,17 +74,19 @@ namespace Idukki.Editor.World
 
         public static void Dress(GameObject person)
         {
-            Transform Bone(string name) => person.GetComponentsInChildren<Transform>(true).First(b => b.name.EndsWith(":" + name)); // bones only: parts of the body have names too
+            Transform Bone(string name) =>
+                // bones only: parts of the body have names too
+                person.GetComponentsInChildren<Transform>(true).First(b => b.name.EndsWith(":" + name, StringComparison.Ordinal));
             float Y(string bone) => person.transform.InverseTransformPoint(Bone(bone).position).y;
             float X(string bone) => Mathf.Abs(person.transform.InverseTransformPoint(Bone(bone).position).x);
-            float hips = Y("Hips"),
-                waist = hips + 0.11f,
-                knee = Y("LeftLeg"),
-                ankle = Y("LeftFoot"),
-                armpit = Y("LeftArm") - 0.08f,
-                neck = Y("Neck"),
-                shoulder = X("LeftArm"),
-                tail = hips - 0.095f;
+            float hips = Y("Hips");
+            float waist = hips + 0.11f;
+            float knee = Y("LeftLeg");
+            float ankle = Y("LeftFoot");
+            float armpit = Y("LeftArm") - 0.08f;
+            float neck = Y("Neck");
+            float shoulder = X("LeftArm");
+            float tail = hips - 0.095f;
             float Ramp(float from, float to, float y) => Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(from, to, y));
             float Sleeve(Vector3 p) =>
                 Mathf.Abs(p.x) > shoulder + 0.02f && p.y > armpit - 0.14f
@@ -89,7 +94,8 @@ namespace Idukki.Editor.World
                     : -1f; // -1: not on a sleeve
             var rules = new Dictionary<string, Free>
             {
-                // Folded up it is several layers in one place. Moved as cloth each goes its own way and they come through one another in every picture: a flicker (P-0071). So
+                // Folded up it is several layers in one place. Moved as cloth each goes its own way and they come through one another in every picture: a
+                // flicker (P-0071). So
                 // that one follows his legs and is no cloth.
                 // let down: held as far as the shirt's tail reaches, or it would come out through it; freest at the hem
                 ["MunduDown"] = p => LetDown * Ramp(tail - 0.03f, ankle + 0.05f, p.y),
@@ -142,7 +148,7 @@ namespace Idukki.Editor.World
                 float most = 0f;
                 // How far a point may sink in from where the skeleton holds it. A shirt hangs 6 mm off the mundu and the skin under its tail:
                 // let in 12 mm like the rest, its tail fell in on the forward hip as he stood and the mundu or the boxer came through it.
-                float inward = part.name.StartsWith("Clothes") ? 0.003f : 0.012f;
+                float inward = part.name.StartsWith("Clothes", StringComparison.Ordinal) ? 0.003f : 0.012f;
                 for (int i = 0; i < limits.Length; i++)
                 {
                     float d = Mathf.Max(0f, free(toPerson.MultiplyPoint3x4(places[i])));
@@ -158,8 +164,8 @@ namespace Idukki.Editor.World
                 cloth.friction = 0.3f;
                 cloth.worldVelocityScale = 0.6f;
                 cloth.worldAccelerationScale = 0.8f;
-                cloth.clothSolverFrequency = part.name.StartsWith("Mundu") ? 120f : 90f;
-                if (part.name.StartsWith("Mundu"))
+                cloth.clothSolverFrequency = part.name.StartsWith("Mundu", StringComparison.Ordinal) ? 120f : 90f;
+                if (part.name.StartsWith("Mundu", StringComparison.Ordinal))
                 {
                     cloth.bendingStiffness = 0.9f;
                 }
@@ -167,7 +173,7 @@ namespace Idukki.Editor.World
                 cloth.sleepThreshold = 0f;
                 cloth.useVirtualParticles = 0f;
                 made.Add(cloth);
-                if (part.name.StartsWith("Mundu"))
+                if (part.name.StartsWith("Mundu", StringComparison.Ordinal))
                 {
                     cloth.capsuleColliders = legs;
                     cloth.sphereColliders = between;

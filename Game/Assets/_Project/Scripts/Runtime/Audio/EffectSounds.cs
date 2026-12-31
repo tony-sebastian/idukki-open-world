@@ -1,3 +1,4 @@
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.Audio;
 
@@ -7,7 +8,7 @@ namespace Idukki.Audio
     /// Plays one-off sounds somewhere in the world (a crash, a splash, a door) from a small pool of sources, so nothing is created while playing.
     /// When all are busy the oldest gives way.
     /// </summary>
-    public sealed class EffectSounds : MonoBehaviour
+    public sealed partial class EffectSounds : MonoBehaviour
     {
         const int Voices = 14;
 
@@ -20,10 +21,12 @@ namespace Idukki.Audio
         AudioSource[] _pool;
         int _next;
 
+        [AutoStaticsCleanup]
         public static EffectSounds Instance { get; private set; }
         public SoundSet Sounds => _sounds;
 
         /// <summary>The last group asked for. For tests.</summary>
+        [AutoStaticsCleanup]
         public static string LastPlayed { get; private set; } = "";
 
         public void Configure(SoundSet sounds, AudioMixerGroup group)
@@ -58,7 +61,8 @@ namespace Idukki.Audio
             }
         }
 
-        /// <summary>Plays a recording of a group at a place. <paramref name="near"/> is the distance in metres up to which it is heard at full strength.</summary>
+        /// <summary>Plays a recording of a group at a place. <paramref name="near"/> is the distance in metres up to which it is heard at full
+        /// strength.</summary>
         public static void Play(string group, Vector3 at, float volume = 1f, float near = 4f, float pitchSpread = 0.06f)
         {
             LastPlayed = group;

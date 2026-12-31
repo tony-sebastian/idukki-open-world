@@ -40,3 +40,5 @@ credentials.json
 InitTestScene*.unity
 InitTestScene*.unity.meta
 .debs/
+
+Tools/lint/types/.out/

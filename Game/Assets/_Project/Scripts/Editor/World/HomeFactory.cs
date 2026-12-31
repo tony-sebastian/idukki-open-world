@@ -1,7 +1,7 @@
+using System;
 using System.Collections.Generic;
 using Idukki.Editor.Art;
 using Idukki.World;
-using UnityEditor;
 using UnityEngine;
 
 namespace Idukki.Editor.World
@@ -15,21 +15,21 @@ namespace Idukki.Editor.World
         const string Dir = "Assets/_Project/Art/Buildings/Home/";
 
         // The plot in the model's own space: the house stands at the origin, the gateway is this far in front, and the walls run this far out.
-        public const float Gate = 12.2f,
-            HalfWidth = 8f,
-            Back = 4.5f,
-            BesideRoad = 1.6f;
+        public const float Gate = 12.2f;
+        public const float HalfWidth = 8f;
+        public const float Back = 4.5f;
+        public const float BesideRoad = 1.6f;
 
         /// <summary>A house to place: near which spot, how far from it, its price in rupees (0: his own) and its colours.</summary>
         public readonly struct Wanted
         {
             public readonly string Name;
             public readonly Vector2 Near;
-            public readonly float From,
-                To;
+            public readonly float From;
+            public readonly float To;
             public readonly int Price;
-            public readonly Color Paint,
-                Band;
+            public readonly Color Paint;
+            public readonly Color Band;
 
             public Wanted(string name, Vector2 near, float from, float to, int price, Color paint, Color band)
             {
@@ -98,7 +98,7 @@ namespace Idukki.Editor.World
             };
             foreach (Building b in data.buildings)
             {
-                if (b.name != null && b.name.StartsWith("Vyjayanthy"))
+                if (b.name != null && b.name.StartsWith("Vyjayanthy", StringComparison.Ordinal))
                 {
                     wanted.Add(
                         new(
@@ -156,15 +156,15 @@ namespace Idukki.Editor.World
                         continue;
                     }
 
-                    Vector2 along = (r.P[i + 1] - r.P[i - 1]).normalized,
-                        across = new Vector2(-along.y, along.x);
+                    Vector2 along = (r.P[i + 1] - r.P[i - 1]).normalized;
+                    Vector2 across = new Vector2(-along.y, along.x);
                     foreach (float side in new[] { 1f, -1f })
                     {
-                        Vector2 toRoad = -across * side,
-                            p = r.P[i] - toRoad * (r.Way.width * 0.5f + BesideRoad + Gate),
-                            right = new Vector2(toRoad.y, -toRoad.x);
-                        float level = r.H[i] + 0.1f,
-                            moved = 0f;
+                        Vector2 toRoad = -across * side;
+                        Vector2 p = r.P[i] - toRoad * (r.Way.width * 0.5f + BesideRoad + Gate);
+                        Vector2 right = new Vector2(toRoad.y, -toRoad.x);
+                        float level = r.H[i] + 0.1f;
+                        float moved = 0f;
                         int n = 0;
                         bool clear = true;
                         for (float x = -HalfWidth; x <= HalfWidth && clear; x += 2f)
@@ -183,8 +183,8 @@ namespace Idukki.Editor.World
                                     clear = false;
                                     break;
                                 }
-                                int cx = Mathf.RoundToInt(q.x / ground.Cx),
-                                    cz = Mathf.RoundToInt(q.y / ground.Cz);
+                                int cx = Mathf.RoundToInt(q.x / ground.Cx);
+                                int cz = Mathf.RoundToInt(q.y / ground.Cz);
                                 if (z < Gate - 1.5f && road.Covers(cz, cx, 0.3f))
                                 {
                                     clear = false;
@@ -239,7 +239,7 @@ namespace Idukki.Editor.World
             }
         }
 
-        public static House Create(BuildingFactory.Site site, Transform parent, string gen)
+        public static House Create(BuildingFactory.Site site, Transform parent)
         {
             Wanted wanted = site.Home.Value;
             string tag = wanted.Name.Replace(" ", "");

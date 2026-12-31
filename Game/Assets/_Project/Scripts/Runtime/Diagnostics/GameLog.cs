@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using Idukki.Rules.Diagnostics;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using Debug = UnityEngine.Debug;
 
@@ -17,20 +18,30 @@ namespace Idukki.Diagnostics
     public static class GameLog
     {
         const string Option = "-idukki-log";
+
+        [NoAutoStaticsCleanup]
         static readonly object Door = new object();
+
+        [NoAutoStaticsCleanup]
         static readonly Stopwatch Clock = new Stopwatch();
+
+        [NoAutoStaticsCleanup]
         static StreamWriter _file;
 
         /// <summary>How much is written in this run.</summary>
+        [NoAutoStaticsCleanup]
         public static Detail Chosen { get; private set; } = LogDetail.Usual;
 
         /// <summary>The file of this run, or nothing if no folder could be written to (Unity's own log still has every line).</summary>
+        [NoAutoStaticsCleanup]
         public static string FilePath { get; private set; }
 
         /// <summary>Errors and exceptions since the game started.</summary>
+        [NoAutoStaticsCleanup]
         public static int Errors { get; private set; }
 
         /// <summary>Warnings since the game started.</summary>
+        [NoAutoStaticsCleanup]
         public static int Warnings { get; private set; }
 
         /// <summary>Seconds since the game started, by a clock that a paused or slowed world does not stop.</summary>
@@ -139,7 +150,10 @@ namespace Idukki.Diagnostics
                     File.Delete(Path.Combine(folder, old));
                 }
             }
-            catch (Exception) { }
+            catch (Exception)
+            {
+                // The log itself is not open yet, so there is nowhere to say it; the old files are tried again at the next start.
+            }
         }
 
         // Called from any thread, for every line Unity logs: ours, its own, and every warning, error and exception.

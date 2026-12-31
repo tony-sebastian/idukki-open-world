@@ -4,6 +4,7 @@ using Idukki.Player;
 using Idukki.Rules.Display;
 using Idukki.Vehicles;
 using Idukki.World;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -12,6 +13,7 @@ namespace Idukki.UI
     /// <summary>What stands on the large map: houses, places, roads and rivers by name, his vehicle, the marked spot, and himself.</summary>
     sealed class MapMarks
     {
+        [NoAutoStaticsCleanup]
         static readonly Dictionary<MapNames.Kind, MapMark> Kinds = new Dictionary<MapNames.Kind, MapMark>
         {
             { MapNames.Kind.Important, MapMark.Important },
@@ -23,11 +25,11 @@ namespace Idukki.UI
 
         sealed class Standing
         {
-            public VisualElement Mark;
-            public Label Name;
-            public MapMark What;
-            public System.Numerics.Vector2 At;
-            public float From;
+            public VisualElement Mark { get; set; }
+            public Label Name { get; set; }
+            public MapMark What { get; set; }
+            public System.Numerics.Vector2 At { get; set; }
+            public float From { get; set; }
         }
 
         readonly VisualElement _layer;

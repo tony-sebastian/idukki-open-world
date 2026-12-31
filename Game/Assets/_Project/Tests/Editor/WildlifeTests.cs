@@ -90,8 +90,8 @@ namespace Idukki.Tests
                 Assert.GreaterOrEqual(gaps.Min(), 5.9f, "one call at a time");
                 Assert.LessOrEqual(gaps.Max(), 180f, "the hills are not dead");
                 Assert.Greater(gaps.Count(g => g > 30f), 30, "real hushes");
-                float mean = gaps.Average(),
-                    spread = (float)System.Math.Sqrt(gaps.Average(g => (g - mean) * (g - mean)));
+                float mean = gaps.Average();
+                float spread = (float)System.Math.Sqrt(gaps.Average(g => (g - mean) * (g - mean)));
                 Assert.Greater(spread / mean, 0.6f, "no rhythm to learn");
             }
         }
@@ -108,11 +108,11 @@ namespace Idukki.Tests
         public void CricketsComeAndGo()
         {
             var crickets = NatureSound.Crickets(new WildlifeSchedule(WildlifeSpecies.All, _bank.Counts(), 5u));
-            float audible = 0f,
-                step = 0f,
-                before = 0f,
-                longest = 0f,
-                run = 0f;
+            float audible = 0f;
+            float step = 0f;
+            float before = 0f;
+            float longest = 0f;
+            float run = 0f;
             for (float t = 0f; t < 3 * 3600f; t += 0.1f)
             {
                 float x = crickets.Tick(0.1f);

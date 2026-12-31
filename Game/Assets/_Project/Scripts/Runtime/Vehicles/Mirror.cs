@@ -1,24 +1,29 @@
 using Idukki.Cameras;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace Idukki.Vehicles
 {
     /// <summary>
-    /// A mirror that shows what is behind: a small picture drawn by an eye of its own that stands where the driver's is behind the glass. Only while the player sits at this wheel and looks out
+    /// A mirror that shows what is behind: a small picture drawn by an eye of its own that stands where the driver's is behind the glass. Only while the player
+    /// sits at this wheel and looks out
     /// from the driver's seat, one mirror a frame in turn, and not on the lowest graphics levels, where the glass stays grey.
     /// </summary>
-    public sealed class Mirror : MonoBehaviour
+    public sealed partial class Mirror : MonoBehaviour
     {
         const int Tall = 144;
-        static int _turn,
-            _count;
+
+        [AutoStaticsCleanup]
+        static int _count;
 
         [SerializeField]
         MeshRenderer _glass;
 
         [SerializeField]
-        float _across = 0.2f,
-            _high = 0.06f;
+        float _across = 0.2f;
+
+        [SerializeField]
+        float _high = 0.06f;
         int _mine;
         Camera _eye;
         RenderTexture _picture;

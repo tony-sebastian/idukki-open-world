@@ -4,7 +4,8 @@ using NUnit.Framework;
 
 namespace Idukki.Tests
 {
-    /// <summary>The recorded vehicle sound: the shipped files are fit to loop, and the mixer turns engine speed, gears, start and switch-off into sound.</summary>
+    /// <summary>The recorded vehicle sound: the shipped files are fit to loop, and the mixer turns engine speed, gears, start and switch-off into
+    /// sound.</summary>
     [TestFixture("jeep")]
     [TestFixture("auto")]
     public sealed class VehicleSamplerTests
@@ -30,7 +31,7 @@ namespace Idukki.Tests
                 SpeedKmh = kmh,
             };
 
-        static float[] Take(VehicleVoice v, float seconds)
+        static float[] Take(VehicleSoundSampler v, float seconds)
         {
             var x = new float[(int)(seconds * Rate)];
             for (int i = 0; i < x.Length; i++)
@@ -127,8 +128,8 @@ namespace Idukki.Tests
             Take(a, 1f);
             Take(b, 1f);
             b.Gear = 2;
-            float[] x = Take(a, 0.4f),
-                y = Take(b, 0.4f);
+            float[] x = Take(a, 0.4f);
+            float[] y = Take(b, 0.4f);
             for (int i = 0; i < x.Length; i++)
             {
                 y[i] -= x[i];

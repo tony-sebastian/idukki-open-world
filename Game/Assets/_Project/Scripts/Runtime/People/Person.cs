@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Idukki.Rules.People;
 using Idukki.World;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace Idukki.People
@@ -13,8 +14,9 @@ namespace Idukki.People
     /// child is never harmed.
     /// </summary>
     [RequireComponent(typeof(Animator)), DisallowMultipleComponent]
-    public sealed class Person : MonoBehaviour
+    public sealed partial class Person : MonoBehaviour
     {
+        [AutoStaticsCleanup]
         static readonly List<Person> Everyone = new List<Person>();
 
         [SerializeField]
@@ -27,11 +29,13 @@ namespace Idukki.People
         Vector3 _beatEnd; // the far end of a walker's beat, in the world; the near end is where he starts
 
         [SerializeField]
-        float _pace = 1.3f,
-            _walkClipSpeed = 1.47f;
+        readonly float _pace = 1.3f;
 
         [SerializeField]
-        float _noticesWithin = 4.5f; // turns to the player inside this distance
+        float _walkClipSpeed = 1.47f;
+
+        [SerializeField]
+        readonly float _noticesWithin = 4.5f; // turns to the player inside this distance
 
         [SerializeField]
         float _drawnWithin = 110f; // beyond this he is not drawn or animated
@@ -85,7 +89,8 @@ namespace Idukki.People
         /// <summary>Everybody in the world who is switched on.</summary>
         public static IReadOnlyList<Person> All => Everyone;
 
-        /// <summary>Under age: no blade, vehicle or anything else in the game ever harms them. Set by the importer from the body, never from code that fights.</summary>
+        /// <summary>Under age: no blade, vehicle or anything else in the game ever harms them. Set by the importer from the body, never from code that
+        /// fights.</summary>
         public bool IsChild => _child;
 
         public bool IsWoman => _woman;

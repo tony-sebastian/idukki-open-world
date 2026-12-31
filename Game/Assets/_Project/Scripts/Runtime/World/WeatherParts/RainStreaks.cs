@@ -5,7 +5,8 @@ using UnityEngine.Rendering;
 
 namespace Idukki.World
 {
-    /// <summary>Falling rain round the one who looks: a sheet of streaks that the shader (IdukkiRain) lets fall, and drops that jump up from the ground.</summary>
+    /// <summary>Falling rain round the one who looks: a sheet of streaks that the shader (IdukkiRain) lets fall, and drops that jump up from the
+    /// ground.</summary>
     sealed class RainStreaks
     {
         const int Drops = 5200;
@@ -34,8 +35,8 @@ namespace Idukki.World
             float gust = Mathf.PerlinNoise(Time.time * 0.13f, 4.2f) - 0.4f;
             _fell = Mathf.Repeat(_fell + dt, StartsAgain);
             _rain.SetVector(Fall, new Vector4(gust * 3.2f, -RainFall.Speed(rain), gust * 1.4f, _fell));
-            float wide = Mathf.Lerp(0.0055f, 0.0075f, rain),
-                solid = Mathf.Lerp(0.42f, 0.60f, rain);
+            float wide = Mathf.Lerp(0.0055f, 0.0075f, rain);
+            float solid = Mathf.Lerp(0.42f, 0.60f, rain);
             _rain.SetVector(How, new Vector4(RainFall.Share(rain, level), Mathf.Lerp(0.05f, 0.075f, rain), wide, solid));
             _rain.SetVector(BoxSize, shelter.Half);
             Place(shelter);

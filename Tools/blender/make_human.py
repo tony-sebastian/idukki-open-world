@@ -1,6 +1,7 @@
 """Builds a realistic clothed, rigged adult from the MakeHuman base (CC0) with the MPFB2 add-on, and exports it for Unity.
 
-Run:  blender -b --python Tools/blender/make_human.py   (Blender 4.2 LTS with the MPFB2 extension installed) -- <mpfb user dir> <output dir> [preview.png]
+Run:  blender -b --python Tools/blender/make_human.py   (Blender 4.2 LTS with the MPFB2 extension installed) -- <mpfb user dir> <output dir>
+[preview.png]
 
 <mpfb user dir> holds the unpacked MakeHuman system assets (CC0) under data/ (skins, clothes, hair, eyes, teeth ...).
 See docs/CHARACTERS.md for where the add-on and the assets come from and how to install them.
@@ -10,7 +11,14 @@ a mundu folded up (madakki kuthu), both made as cloth by garments.py;
 a Mixamo-named skeleton (Unity's Humanoid maps it by itself); one FBX and its textures.
 """
 
-import bpy, addon_utils, os, sys, json, math
+import json
+import math
+import os
+import sys
+from pathlib import Path
+
+import addon_utils
+import bpy
 
 args = sys.argv[sys.argv.index("--") + 1 :]
 USER, OUT = os.path.abspath(args[0]), os.path.abspath(args[1])
@@ -25,8 +33,9 @@ from bl_ext.user_default.mpfb.services.targetservice import TargetService
 
 for o in list(bpy.data.objects):
     bpy.data.objects.remove(o, do_unlink=True)
-# Another face for him, as numbers: IDUKKI_FACE names a file with any of targets, macro, race, skin, tint, hair, brows, moustache, beard, grey (Tools/blender/data/faces/). Without it he is as he is in the game.
-FACE = json.load(open(os.environ["IDUKKI_FACE"])) if os.environ.get("IDUKKI_FACE") else {}
+# Another face for him, as numbers: IDUKKI_FACE names a file with any of targets, macro, race, skin, tint, hair, brows, moustache, beard,
+# grey (Tools/blender/data/faces/). Without it he is as he is in the game.
+FACE = json.loads(Path(os.environ["IDUKKI_FACE"]).read_text(encoding="utf-8")) if os.environ.get("IDUKKI_FACE") else {}
 
 # ---------------------------------------------------------------- body
 macro = TargetService.get_default_macro_info_dict()
@@ -144,7 +153,8 @@ if isinstance(FACE.get("hair"), dict):
     binding.object = rig
     parts.append(grown)
 
-# ---------------------------------------------------------------- his clothes: a half-sleeve shirt and a mundu folded up, made as cloth (garments.py)
+# ---------------------------------------------------------------- his clothes: a half-sleeve shirt and a mundu folded up, made as cloth
+# (garments.py)
 import garments
 from mathutils import Vector
 
@@ -165,7 +175,7 @@ arm_length = (E - S).length
 
 
 def hidden(p, m):
-    if m in ("Head", "Neck") or "Hand" in m or "ForeArm" in m or "Foot" in m or "Toe" in m or m.endswith("Leg") and "Up" not in m:
+    if m in ("Head", "Neck") or "Hand" in m or "ForeArm" in m or "Foot" in m or "Toe" in m or (m.endswith("Leg") and "Up" not in m):
         return False
     if m.endswith("Arm"):
         side = 1 if p[0] > 0 else -1
@@ -190,7 +200,8 @@ for o in (body, mundu, down, shirt):  # (the tucked shirt is copied from the shi
         o.modifiers.remove(m)
 # The shirt as two parts, one for each way of wearing the mundu: cloth that moves in the game (Unity's Cloth) starts from one shape, so
 # the tucked shirt is a part of its own and not a shape key. Its tail, which nobody can see under the mundu, is left out.
-import numpy as np, bmesh
+import bmesh
+import numpy as np
 
 tucked = shirt.copy()
 tucked.data = shirt.data.copy()
@@ -199,7 +210,7 @@ bpy.context.scene.collection.objects.link(tucked)
 lie = np.array([tuple(k.co) for k in tucked.data.shape_keys.key_blocks["Tucked"].data])
 tucked.shape_key_clear()
 shirt.shape_key_clear()
-for v, q in zip(tucked.data.vertices, lie):
+for v, q in zip(tucked.data.vertices, lie, strict=False):
     v.co = q
 bm = bmesh.new()
 bm.from_mesh(tucked.data)
@@ -226,7 +237,8 @@ for o in parts:
         elif w < 0.95:
             partial += 1
     print(
-        f"HUMAN weights {o.name}: {len(o.data.vertices)} vertices, {loose} follow no bone, {partial} only partly; groups that are not bones: {foreign[:6]}"
+        f"HUMAN weights {o.name}: {len(o.data.vertices)} vertices, {loose} follow no bone, {partial} only partly; groups that are not "
+        f"bones: {foreign[:6]}"
     )
 
 # The model is exported as MakeHuman poses it, arms lowered. Unity's Humanoid needs a T-pose to measure animations from, and
@@ -245,7 +257,7 @@ def export_texture(image, name, tint=None):
     image.scale(min(image.size[0], cap), min(image.size[1], cap))
     if tint:
         px = list(image.pixels[:])
-        n = len(px) // 4
+        len(px) // 4
         import array
 
         buf = array.array("f", px)
@@ -301,7 +313,7 @@ def beard_mask(size):
         pts = [co[i] for i in t.vertices]
         if min(abs(p.x) for p in pts) > 0.09 or max(p.z for p in pts) < nose.z - 0.14 or min(p.z for p in pts) > nose.z:
             continue
-        w = [(uv[l].uv.x * size, uv[l].uv.y * size) for l in t.loops]
+        w = [(uv[loop].uv.x * size, uv[loop].uv.y * size) for loop in t.loops]
         x0, x1 = int(min(p[0] for p in w)), int(max(p[0] for p in w)) + 1
         y0, y1 = int(min(p[1] for p in w)), int(max(p[1] for p in w)) + 1
         d = (w[1][1] - w[2][1]) * (w[0][0] - w[2][0]) + (w[2][0] - w[1][0]) * (w[0][1] - w[2][1])
@@ -441,7 +453,9 @@ for o in parts:
         images = {}
         for node in mat.node_tree.nodes:
             if node.type == "TEX_IMAGE" and node.image:
-                kind = "Normal" if any(l.to_node.type in ("NORMAL_MAP", "BUMP") for out in node.outputs for l in out.links) else "Albedo"
+                kind = (
+                    "Normal" if any(link.to_node.type in ("NORMAL_MAP", "BUMP") for out in node.outputs for link in out.links) else "Albedo"
+                )
                 if kind == "Albedo" or "Normal" not in images:
                     images.setdefault(kind, node)
         for kind, node in images.items():
@@ -463,14 +477,14 @@ for o in parts:
         materials[mat.name] = {k: f"T_Human_A_{part}_{k}.png" for k in images}
         if o.name == "Body":
             materials[mat.name]["Normal"] = "T_Human_A_Body_Normal.png"
-json.dump(materials, open(os.path.join(OUT, "materials.json"), "w"), indent=1)
+Path(os.path.join(OUT, "materials.json")).write_text(json.dumps(materials, indent=1), encoding="utf-8")
 
 # ---------------------------------------------------------------- report and export
 tris = sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in parts)
 height = max((o.matrix_world @ v.co).z for o in parts for v in o.data.vertices)
 print(f"HUMAN parts {[o.name for o in parts]} tris {tris} height {height:.3f} m bones {len(rig.data.bones)}")
 bpy.ops.object.select_all(action="DESELECT")
-for o in parts + [rig]:
+for o in [*parts, rig]:
     o.select_set(True)
 bpy.context.view_layer.objects.active = rig
 # Everything must leave here in one plain frame: the skeleton at the origin with no offset, turn or scale of its own, and every
@@ -485,7 +499,7 @@ for o in parts:
     o.parent = None
     o.matrix_world = world
 bpy.ops.object.select_all(action="DESELECT")
-for o in parts + [rig]:
+for o in [*parts, rig]:
     o.select_set(True)
 bpy.context.view_layer.objects.active = rig
 bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
@@ -496,12 +510,18 @@ for o in parts:
         if m.type == "ARMATURE":
             m.object = rig
 bpy.context.view_layer.update()
+
+
 # The skeleton must sit inside the body it drives. Checked here because a mismatch is invisible in the rest pose and only shows,
 # grotesquely, once the figure moves.
-at = lambda name: rig.matrix_world @ rig.data.bones[name].head_local
+def at(name):
+    return rig.matrix_world @ rig.data.bones[name].head_local
+
+
 top = max((o.matrix_world @ v.co).z for o in parts for v in o.data.vertices)
 print(
-    f"HUMAN skeleton: hips {at('mixamorig:Hips').z:.2f} m, head {at('mixamorig:Head').z:.2f} m, foot {at('mixamorig:LeftFoot').z:.2f} m, top of head {top:.2f} m"
+    f"HUMAN skeleton: hips {at('mixamorig:Hips').z:.2f} m, head {at('mixamorig:Head').z:.2f} m, foot {at('mixamorig:LeftFoot').z:.2f} m, "
+    f"top of head {top:.2f} m"
 )
 assert 0.50 * top < at("mixamorig:Hips").z < 0.62 * top, "the hips bone is not at the body's hips"
 assert 0.84 * top < at("mixamorig:Head").z < 0.95 * top, "the head bone is not in the body's head"
@@ -525,9 +545,9 @@ skeleton = [
     for b in rig.data.edit_bones
 ]
 bpy.ops.object.mode_set(mode="OBJECT")
-json.dump({"name": rig.name, "bones": skeleton}, open(os.path.join(OUT, "human_a_rig.json"), "w"), indent=0)
+Path(os.path.join(OUT, "human_a_rig.json")).write_text(json.dumps({"name": rig.name, "bones": skeleton}, indent=0), encoding="utf-8")
 bpy.ops.object.select_all(action="DESELECT")
-for o in parts + [rig]:
+for o in [*parts, rig]:
     o.select_set(True)
 bpy.context.view_layer.objects.active = rig
 bpy.ops.export_scene.fbx(

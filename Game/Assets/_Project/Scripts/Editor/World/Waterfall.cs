@@ -8,25 +8,26 @@ using UnityEngine.Rendering;
 namespace Idukki.Editor.World
 {
     /// <summary>
-    /// The waterfall: where the stream leaves the hill it drops over a wall of rock into a pool. The ground is cut to a true wall, a face of ledged rock stands before it, the water falls in
+    /// The waterfall: where the stream leaves the hill it drops over a wall of rock into a pool. The ground is cut to a true wall, a face of ledged rock stands
+    /// before it, the water falls in
     /// torn sheets that break up on the way down, and out of the pool stand spray and mist. Where it is, the world's data say (fall: lip and pool).
     /// </summary>
     public static class Waterfall
     {
-        const float PoolRadius = 10.5f,
-            Deep = 3.2f,
-            WallHalf = 38f,
-            Throw = 1.7f,
-            Gravity = 9.81f; // Throw: metres a second at the lip
+        const float PoolRadius = 10.5f;
+        const float Deep = 3.2f;
+        const float WallHalf = 38f;
+        const float Throw = 1.7f;
+        const float Gravity = 9.81f; // Throw: metres a second at the lip
 
         /// <summary>The fall in the window's own metres: its lip, the way it faces, the pool's middle and both waters' levels.</summary>
         readonly struct Place
         {
-            public readonly Vector2 Lip,
-                Way,
-                Pool;
-            public readonly float Top,
-                Level;
+            public readonly Vector2 Lip;
+            public readonly Vector2 Way;
+            public readonly Vector2 Pool;
+            public readonly float Top;
+            public readonly float Level;
             public Vector2 Side => new Vector2(-Way.y, Way.x);
             public float Tall => Top - Level;
 
@@ -57,8 +58,8 @@ namespace Idukki.Editor.World
                 return null;
             }
 
-            Vector2 lip = build.Local(new Vector2(world.fall[0], world.fall[1])),
-                foot = build.Local(new Vector2(world.fall[3], world.fall[4]));
+            Vector2 lip = build.Local(new Vector2(world.fall[0], world.fall[1]));
+            Vector2 foot = build.Local(new Vector2(world.fall[3], world.fall[4]));
             float size = build.Ground.SizeX;
             if (lip.x < 50f || lip.y < 50f || lip.x > size - 50f || lip.y > size - 50f)
             {
@@ -69,8 +70,8 @@ namespace Idukki.Editor.World
             Vector2 middle = lip + way * (PoolRadius + 2.5f);
             float Nearest(Vector2 p, float otherwise, float reach)
             {
-                float best = reach,
-                    h = otherwise;
+                float best = reach;
+                float h = otherwise;
                 foreach (Run w in build.Waters)
                 {
                     for (int i = 0; i < w.Count; i++)
@@ -86,8 +87,8 @@ namespace Idukki.Editor.World
 
                 return h;
             }
-            float top = Nearest(lip, world.fall[2], 6f),
-                level = Nearest(middle, world.fall[5], PoolRadius + 8f);
+            float top = Nearest(lip, world.fall[2], 6f);
+            float level = Nearest(middle, world.fall[5], PoolRadius + 8f);
             return new Place(lip, way, middle, top, level);
         }
 
@@ -123,12 +124,12 @@ namespace Idukki.Editor.World
                         continue;
                     }
 
-                    float wall = Bend(q.y) - 2.2f,
-                        before = build.Plan.Region.Ground(p.x + build.Shift.x, p.y + build.Shift.y);
+                    float wall = Bend(q.y) - 2.2f;
+                    float before = build.Plan.Region.Ground(p.x + build.Shift.x, p.y + build.Shift.y);
                     if (q.x <= wall) // the hill: not worn down towards the pool, only the stream's bed in it
                     {
-                        float bed = float.MaxValue,
-                            level = f.Top;
+                        float bed = float.MaxValue;
+                        float level = f.Top;
                         for (int i = 0; i < above.Count; i++)
                         {
                             float d = (above.P[i] - p).magnitude;
@@ -139,10 +140,10 @@ namespace Idukki.Editor.World
                             }
                         }
                         float whole = Mathf.Max(
-                                before,
-                                f.Top + 0.35f + Mathf.Max(0f, Mathf.Abs(q.y) - 6f) * 0.10f - Mathf.Max(0f, -q.x - 14f)
-                            ),
-                            sides = Mathf.Lerp(1f, 0f, Mathf.InverseLerp(34f, 44f, Mathf.Abs(q.y))) * Mathf.InverseLerp(-34f, -26f, q.x);
+                            before,
+                            f.Top + 0.35f + Mathf.Max(0f, Mathf.Abs(q.y) - 6f) * 0.10f - Mathf.Max(0f, -q.x - 14f)
+                        );
+                        float sides = Mathf.Lerp(1f, 0f, Mathf.InverseLerp(34f, 44f, Mathf.Abs(q.y))) * Mathf.InverseLerp(-34f, -26f, q.x);
                         float channel = level - 0.45f + Mathf.Max(0f, bed - half) * 0.7f;
                         g.H[z, x] = Mathf.Lerp(g.H[z, x], Mathf.Min(whole, channel), sides);
                         continue;
@@ -158,7 +159,8 @@ namespace Idukki.Editor.World
             }
 
             build.WaterNear.Stamp(f.Pool, 60f, PoolRadius + 6f);
-            build.SignNear.Stamp(f.Pool, PoolRadius + 8f); // nothing planted in the pool, in the spray or on the wall, and one sees the fall from down the stream
+            // nothing planted in the pool, in the spray or on the wall, and one sees the fall from down the stream
+            build.SignNear.Stamp(f.Pool, PoolRadius + 8f);
             for (float s = PoolRadius * 2f; s < 58f; s += 6f)
             {
                 build.SignNear.Stamp(f.Out(s, 0f), 12f);
@@ -208,8 +210,8 @@ namespace Idukki.Editor.World
             // The rock: ledges and cracks, wet and dark where the water keeps it so.
             float N(float x, float y) => Mathf.PerlinNoise(x + 57.3f, y + 11.9f) - 0.5f;
             const float Fine = 0.9f;
-            int wide = Mathf.RoundToInt(2f * WallHalf / Fine),
-                tall = Mathf.Max(8, Mathf.RoundToInt((f.Tall + 4f) / Fine));
+            int wide = Mathf.RoundToInt(2f * WallHalf / Fine);
+            int tall = Mathf.Max(8, Mathf.RoundToInt((f.Tall + 4f) / Fine));
             var v = new List<Vector3>();
             var uv = new List<Vector2>();
             var stone = new List<int>();
@@ -217,9 +219,9 @@ namespace Idukki.Editor.World
             {
                 for (int i = 0; i <= wide; i++)
                 {
-                    float side = -WallHalf + i * 2f * WallHalf / wide,
-                        up = j / (float)tall,
-                        back = Bend(side);
+                    float side = -WallHalf + i * 2f * WallHalf / wide;
+                    float up = j / (float)tall;
+                    float back = Bend(side);
                     Vector2 behind = f.Out(back - 5f, side);
                     float crest = Mathf.Max(f.Level, build.Ground.Sample(behind)) + 0.05f;
                     if (Mathf.Abs(side) < 3.2f)
@@ -227,10 +229,10 @@ namespace Idukki.Editor.World
                         crest = Mathf.Min(crest, f.Top - 0.18f);
                     }
 
-                    float y = Mathf.Lerp(f.Level - 3f, crest, up),
-                        layer = y / 5.5f + N(side * 0.05f, y * 0.04f) * 1.4f,
-                        step = layer - Mathf.Floor(layer),
-                        ledge = Mathf.SmoothStep(1f, 0f, step * 1.15f); // every five metres or so a bed of harder rock stands out
+                    float y = Mathf.Lerp(f.Level - 3f, crest, up);
+                    float layer = y / 5.5f + N(side * 0.05f, y * 0.04f) * 1.4f;
+                    float step = layer - Mathf.Floor(layer);
+                    float ledge = Mathf.SmoothStep(1f, 0f, step * 1.15f); // every five metres or so a bed of harder rock stands out
                     float bulge =
                         1.25f
                         + ledge * 1.0f
@@ -253,10 +255,10 @@ namespace Idukki.Editor.World
             {
                 for (int i = 0; i < wide; i++)
                 {
-                    int a = j * (wide + 1) + i,
-                        b = a + 1,
-                        c = a + wide + 1,
-                        d = c + 1;
+                    int a = j * (wide + 1) + i;
+                    int b = a + 1;
+                    int c = a + wide + 1;
+                    int d = c + 1;
                     stone.AddRange(new[] { a, b, c, b, d, c });
                 }
             }
@@ -276,19 +278,20 @@ namespace Idukki.Editor.World
             wall.RecalculateBounds();
             Material rock = MaterialLibrary.Pbr("M_Cliff", "RockFace", 1f, new Color(1.05f, 1.02f, 0.96f));
             Part("Rock Face", wall, rock, true);
-            // Dark and mossy where the water keeps it wet, running down in streaks and fading out into the dry stone: a film over the rock, not another rock beside it.
+            // Dark and mossy where the water keeps it wet, running down in streaks and fading out into the dry stone: a film over the rock, not another rock
+            // beside it.
             var damp = new Mesh { indexFormat = IndexFormat.UInt32 };
             var film = new List<Vector3>();
             var tint = new List<Color>();
             Vector3[] outward = wall.normals;
-            Color wet = new Color(0.36f, 0.38f, 0.35f),
-                moss = new Color(0.62f, 0.74f, 0.52f);
+            Color wet = new Color(0.36f, 0.38f, 0.35f);
+            Color moss = new Color(0.62f, 0.74f, 0.52f);
             for (int k = 0; k < v.Count; k++)
             {
-                float side = uv[k].x * 5f,
-                    y = uv[k].y * 5f,
-                    edge = 7f + N(side * 0.02f + 3f, y * 0.10f) * 5f + N(side * 0.9f, y * 0.06f) * 6f,
-                    much = Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(edge - 3.5f, edge + 4.5f, Mathf.Abs(side)));
+                float side = uv[k].x * 5f;
+                float y = uv[k].y * 5f;
+                float edge = 7f + N(side * 0.02f + 3f, y * 0.10f) * 5f + N(side * 0.9f, y * 0.06f) * 6f;
+                float much = Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(edge - 3.5f, edge + 4.5f, Mathf.Abs(side)));
                 if (k > v.Count - wide - 2)
                 {
                     much = 0f;
@@ -319,26 +322,27 @@ namespace Idukki.Editor.World
             float down = Mathf.Sqrt(2f * f.Tall / Gravity);
             for (int sheet = 0; sheet < 3; sheet++)
             {
-                const int Across = 11,
-                    Rows = 48;
+                const int Across = 11;
+                const int Rows = 48;
                 var sv = new List<Vector3>();
                 var suv = new List<Vector2>();
                 var sc = new List<Color>();
                 var st = new List<int>();
-                float thrown = 0.6f + Throw * (0.80f + 0.22f * sheet),
-                    half = 2.9f + 0.45f * sheet,
-                    off = sheet == 1 ? 0.5f
+                float thrown = 0.6f + Throw * (0.80f + 0.22f * sheet);
+                float half = 2.9f + 0.45f * sheet;
+                float off =
+                    sheet == 1 ? 0.5f
                     : sheet == 2 ? -0.7f
                     : 0f;
                 for (int r = 0; r <= Rows; r++)
                 {
-                    float time = down * r / Rows,
-                        fallen = 0.5f * Gravity * time * time,
-                        spread = 1f + 0.42f * fallen / f.Tall;
+                    float time = down * r / Rows;
+                    float fallen = 0.5f * Gravity * time * time;
+                    float spread = 1f + 0.42f * fallen / f.Tall;
                     for (int c = 0; c <= Across; c++)
                     {
-                        float u = c * 2f / Across - 1f,
-                            bow = (1f - u * u) * 0.5f + N(u * 1.7f + sheet * 9f, r * 0.05f) * 1.3f;
+                        float u = c * 2f / Across - 1f;
+                        float bow = (1f - u * u) * 0.5f + N(u * 1.7f + sheet * 9f, r * 0.05f) * 1.3f;
                         sv.Add(
                             At(
                                 -0.7f + thrown * time + bow * Mathf.Clamp01(fallen / 6f) + 0.25f * sheet,
@@ -372,16 +376,16 @@ namespace Idukki.Editor.World
             var puv = new List<Vector2>();
             var pt = new List<int>();
             Vector2 strike = f.Lip + f.Way * (Throw * down);
-            const int Spokes = 40,
-                Rings = 9;
+            const int Spokes = 40;
+            const int Rings = 9;
             pv.Clear();
             for (int r = 0; r <= Rings; r++)
             {
                 for (int s = 0; s < Spokes; s++)
                 {
                     float turn = s * 2f * Mathf.PI / Spokes;
-                    Vector2 p = f.Pool + new Vector2(Mathf.Cos(turn), Mathf.Sin(turn)) * ((PoolRadius + 2.2f) * r / Rings),
-                        from = p - strike;
+                    Vector2 p = f.Pool + new Vector2(Mathf.Cos(turn), Mathf.Sin(turn)) * ((PoolRadius + 2.2f) * r / Rings);
+                    Vector2 from = p - strike;
                     float d = from.magnitude;
                     pv.Add(new Vector3(p.x, f.Level, p.y));
                     float deep = Mathf.Max(0f, f.Level - build.Ground.Sample(p));
@@ -390,8 +394,8 @@ namespace Idukki.Editor.World
                     puv.Add(p);
                     if (r < Rings)
                     {
-                        int a = r * Spokes + s,
-                            b = r * Spokes + (s + 1) % Spokes;
+                        int a = r * Spokes + s;
+                        int b = r * Spokes + (s + 1) % Spokes;
                         pt.AddRange(new[] { a, b, a + Spokes, b, b + Spokes, a + Spokes });
                     }
                 }
@@ -451,10 +455,10 @@ namespace Idukki.Editor.World
             var stones = new List<Boulders.Boulder>();
             for (int i = 0; i < 46; i++)
             {
-                float turn = (float)rnd.NextDouble() * 2f * Mathf.PI,
-                    away_ = PoolRadius - 1.5f + (float)rnd.NextDouble() * 6f;
-                Vector2 p = f.Pool + new Vector2(Mathf.Cos(turn), Mathf.Sin(turn)) * away_,
-                    q = f.In(p);
+                float turn = (float)rnd.NextDouble() * 2f * Mathf.PI;
+                float away_ = PoolRadius - 1.5f + (float)rnd.NextDouble() * 6f;
+                Vector2 p = f.Pool + new Vector2(Mathf.Cos(turn), Mathf.Sin(turn)) * away_;
+                Vector2 q = f.In(p);
                 if (q.x < Bend(q.y) + 0.5f || q.x > PoolRadius * 2f && Mathf.Abs(q.y) < 4f)
                 {
                     continue;

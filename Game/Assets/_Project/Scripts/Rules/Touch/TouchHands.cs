@@ -44,12 +44,12 @@ namespace Idukki.Rules.Touch
 
         sealed class Held
         {
-            public Job Job;
-            public TouchControl Control;
-            public float X;
-            public float Y;
-            public float Angle;
-            public bool Seen;
+            public Job Job { get; set; }
+            public TouchControl Control { get; set; }
+            public float X { get; set; }
+            public float Y { get; set; }
+            public float Angle { get; set; }
+            public bool Seen { get; set; }
         }
 
         readonly Dictionary<int, Held> _held = new Dictionary<int, Held>();

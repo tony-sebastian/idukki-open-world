@@ -2,13 +2,22 @@
 
 Run:  blender -b -P Tools/blender/make_bus.py -- <output folder> [preview folder]
 Blender axes: +Y is the front, +Z up, origin on the ground midway between the axles. Arrives in Unity as make_auto.py's parts do.
-A front-engined bus with a body built in a local workshop, as they are here: open window bays with bars and roller shutters instead of glass, two folding doors on the left side, a carrier on the
-roof with a ladder at the back, two rows of seats with a gangway. Length 8.6 m, width 2.42 m, height 3.05 m without the carrier, wheelbase 4.40 m, tyres 0.47 m radius. The driver sits on the right.
-No maker's badge and no operator's name. Files: Body, Wheel (axis along X, centred, the outer one of the rear pair included), WheelRear, SteeringWheel (origin at its middle, axis along Y).
-Material slots: Paint, Trim (the light band), Stripe, Rubber, Rim, Metal, Glass, Seat, Dark, Floor, Lights, Amber, RedLight, Plate, Board (destination board; its own UVs, 0 to 1).
+A front-engined bus with a body built in a local workshop, as they are here: open window bays with bars and roller shutters instead of
+glass, two folding doors on the left side, a carrier on the
+roof with a ladder at the back, two rows of seats with a gangway. Length 8.6 m, width 2.42 m, height 3.05 m without the carrier, wheelbase
+4.40 m, tyres 0.47 m radius. The driver sits on the right.
+No maker's badge and no operator's name. Files: Body, Wheel (axis along X, centred, the outer one of the rear pair included), WheelRear,
+SteeringWheel (origin at its middle, axis along Y).
+Material slots: Paint, Trim (the light band), Stripe, Rubber, Rim, Metal, Glass, Seat, Dark, Floor, Lights, Amber, RedLight, Plate, Board
+(destination board; its own UVs, 0 to 1).
 """
 
-import bpy, bmesh, math, os, sys
+import itertools
+import math
+import sys
+
+import bmesh
+import bpy
 
 args = sys.argv[sys.argv.index("--") + 1 :]
 OUT = args[0]
@@ -17,7 +26,23 @@ PI = math.pi
 bpy.ops.wm.read_factory_settings(use_empty=True)
 M = {
     n: bpy.data.materials.new(n)
-    for n in "Paint Trim Stripe Rubber Rim Metal Glass Seat Dark Floor Lights Amber RedLight Plate Board".split()
+    for n in [
+        "Paint",
+        "Trim",
+        "Stripe",
+        "Rubber",
+        "Rim",
+        "Metal",
+        "Glass",
+        "Seat",
+        "Dark",
+        "Floor",
+        "Lights",
+        "Amber",
+        "RedLight",
+        "Plate",
+        "Board",
+    ]
 }
 parts = []
 R = 0.47
@@ -58,7 +83,7 @@ def tube(points, r, mat, res=1):
     curve.bevel_resolution = res
     s = curve.splines.new("POLY")
     s.points.add(len(points) - 1)
-    for p, q in zip(s.points, points):
+    for p, q in zip(s.points, points, strict=False):
         p.co = (*q, 1)
     o = bpy.data.objects.new("t", curve)
     bpy.context.scene.collection.objects.link(o)
@@ -71,7 +96,7 @@ def sheet(rows, mat, flat=False):
     mesh = bpy.data.meshes.new("s")
     bm = bmesh.new()
     grid = [[bm.verts.new(p) for p in row] for row in rows]
-    for a, b in zip(grid, grid[1:]):
+    for a, b in itertools.pairwise(grid):
         for i in range(len(a) - 1):
             bm.faces.new((a[i], a[i + 1], b[i + 1], b[i]))
     bm.normal_update()
@@ -106,7 +131,10 @@ def side(s):
     ys = sorted(
         {round(TAIL + 0.12 + k * 0.1, 3) for k in range(int((NOSE - 0.25 - TAIL) / 0.1))} | {y for d in doors for y in d} | {NOSE - 0.2}
     )
-    in_door = lambda y: any(a - 1e-6 <= y <= b + 1e-6 for a, b in doors)
+
+    def in_door(y):
+        return any(a - 1e-6 <= y <= b + 1e-6 for a, b in doors)
+
     run = []
     for y in ys:
         if in_door(y) and not any(abs(y - e) < 1e-6 for d in doors for e in d):
@@ -127,10 +155,10 @@ def side(s):
     box(x - s * 0.03, x, TAIL + 0.1, NOSE - 0.15, HEAD, 2.62, "Paint")
     box(x, x + s * 0.01, TAIL + 0.1, NOSE - 0.15, 2.47, 2.52, "Trim")
     # pillars between the bays, rails across them, rolled-up shutters under the head
-    bays = [y for y in [TAIL + 0.12 + k * (NOSE - 0.95 - TAIL - 0.12) / 8 for k in range(9)]] + [NOSE - 0.2]
+    bays = [TAIL + 0.12 + k * (NOSE - 0.95 - TAIL - 0.12) / 8 for k in range(9)] + [NOSE - 0.2]
     for y in bays:
         box(x - s * 0.045, x + s * 0.004, y - 0.035, y + 0.035, SILL - 0.05, HEAD + 0.02, "Paint")
-    for a, b in zip(bays, bays[1:]):
+    for a, b in itertools.pairwise(bays):
         if any(a < (d[0] + d[1]) / 2 < b for d in doors):
             continue
         for z in (SILL + 0.17, SILL + 0.31):
@@ -196,8 +224,12 @@ for x in (0.55, 0.85):
 for k in range(7):
     tube([(0.55, TAIL - 0.10, 1.2 + k * 0.29), (0.85, TAIL - 0.10, 1.2 + k * 0.29)], 0.012, "Metal")
 
+
 # ---- the face: a slightly bowed front with a split windscreen, a visor board, a grille, round lamps in square bezels, a steel bumper
-bow = lambda x, z: NOSE - 0.10 * (abs(x) / W) ** 2.4 - max(0, z - 1.55) * 0.075
+def bow(x, z):
+    return NOSE - 0.10 * (abs(x) / W) ** 2.4 - max(0, z - 1.55) * 0.075
+
+
 X = [-W + k * W / 8 for k in range(17)]
 
 
@@ -347,14 +379,14 @@ board = sheet([[(-0.80, bow(0, 2.5) + 0.056, z), (0.80, bow(0, 2.5) + 0.056, z)]
 uv = board.data.uv_layers.new(name="UVMap")
 [
     setattr(
-        uv.data[l],
+        uv.data[loop],
         "uv",
         (
-            (board.data.vertices[board.data.loops[l].vertex_index].co.x + 0.8) / 1.6,
-            (board.data.vertices[board.data.loops[l].vertex_index].co.z - 2.40) / 0.21,
+            (board.data.vertices[board.data.loops[loop].vertex_index].co.x + 0.8) / 1.6,
+            (board.data.vertices[board.data.loops[loop].vertex_index].co.z - 2.40) / 0.21,
         ),
     )
-    for l in range(len(board.data.loops))
+    for loop in range(len(board.data.loops))
 ]
 made_board = join("Board")
 
@@ -395,23 +427,23 @@ for o, n in (
 ):
     export(o, n)
 if PREVIEW:
-    look = dict(
-        Paint=(0.45, 0.03, 0.05),
-        Trim=(0.92, 0.86, 0.68),
-        Stripe=(0.95, 0.62, 0.08),
-        Rubber=(0.03, 0.03, 0.03),
-        Rim=(0.6, 0.6, 0.58),
-        Metal=(0.55, 0.56, 0.58),
-        Glass=(0.10, 0.14, 0.16),
-        Seat=(0.10, 0.22, 0.42),
-        Dark=(0.04, 0.04, 0.045),
-        Floor=(0.16, 0.14, 0.12),
-        Lights=(0.9, 0.9, 0.85),
-        Amber=(0.9, 0.4, 0.05),
-        RedLight=(0.6, 0.02, 0.02),
-        Plate=(0.95, 0.85, 0.1),
-        Board=(0.98, 0.9, 0.2),
-    )
+    look = {
+        "Paint": (0.45, 0.03, 0.05),
+        "Trim": (0.92, 0.86, 0.68),
+        "Stripe": (0.95, 0.62, 0.08),
+        "Rubber": (0.03, 0.03, 0.03),
+        "Rim": (0.6, 0.6, 0.58),
+        "Metal": (0.55, 0.56, 0.58),
+        "Glass": (0.10, 0.14, 0.16),
+        "Seat": (0.10, 0.22, 0.42),
+        "Dark": (0.04, 0.04, 0.045),
+        "Floor": (0.16, 0.14, 0.12),
+        "Lights": (0.9, 0.9, 0.85),
+        "Amber": (0.9, 0.4, 0.05),
+        "RedLight": (0.6, 0.02, 0.02),
+        "Plate": (0.95, 0.85, 0.1),
+        "Board": (0.98, 0.9, 0.2),
+    }
     for n, c in look.items():
         M[n].use_nodes = True
         b = M[n].node_tree.nodes["Principled BSDF"]

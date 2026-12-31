@@ -9,8 +9,8 @@ namespace Idukki.People
     /// </summary>
     public sealed class SeatedPose
     {
-        float _pedal,
-            _glance;
+        float _pedal;
+        float _glance;
 
         /// <summary>After the animation has run: the hands lie along the rim and close round it.</summary>
         public static void Hold(HandGrip left, HandGrip right, VehicleCabin cabin, float amount)
@@ -42,10 +42,10 @@ namespace Idukki.People
             {
                 // The right foot goes down with the accelerator.
                 bool left = side == 0;
-                AvatarIKGoal foot = left ? AvatarIKGoal.LeftFoot : AvatarIKGoal.RightFoot,
-                    hand = left ? AvatarIKGoal.LeftHand : AvatarIKGoal.RightHand;
-                AvatarIKHint knee = left ? AvatarIKHint.LeftKnee : AvatarIKHint.RightKnee,
-                    elbow = left ? AvatarIKHint.LeftElbow : AvatarIKHint.RightElbow;
+                AvatarIKGoal foot = left ? AvatarIKGoal.LeftFoot : AvatarIKGoal.RightFoot;
+                AvatarIKGoal hand = left ? AvatarIKGoal.LeftHand : AvatarIKGoal.RightHand;
+                AvatarIKHint knee = left ? AvatarIKHint.LeftKnee : AvatarIKHint.RightKnee;
+                AvatarIKHint elbow = left ? AvatarIKHint.LeftElbow : AvatarIKHint.RightElbow;
                 Vector3 ankle = cabin.Foot(left, out float toes);
                 if (!left)
                 {

@@ -8,8 +8,9 @@ namespace Idukki.Tests
     public sealed class StrokesTests
     {
         const float Picture = 0.02f;
+        private static readonly float[] lasts = new[] { 0.5f, 0.5f, 0.8f };
 
-        static Strokes Blade() => new Strokes(new[] { 0.5f, 0.5f, 0.8f });
+        static Strokes Blade() => new Strokes(lasts);
 
         static List<int> Begun(Strokes blade, int pictures, System.Func<int, bool> asked, System.Func<int, bool> down)
         {

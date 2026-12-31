@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Idukki.Core;
 using Idukki.Player;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace Idukki.World
@@ -10,13 +11,20 @@ namespace Idukki.World
     {
         const float AtCounter = 1.5f;
 
+        [NoAutoStaticsCleanup]
         public static readonly List<Shop> All = new List<Shop>();
 
         [SerializeField]
-        string _trade = "",
-            _sells = "",
-            _said = "",
-            _means = "";
+        string _trade = "";
+
+        [SerializeField]
+        string _sells = "";
+
+        [SerializeField]
+        string _said = "";
+
+        [SerializeField]
+        string _means = "";
 
         [SerializeField]
         int _price;
@@ -25,8 +33,10 @@ namespace Idukki.World
         float _heals;
 
         [SerializeField]
-        Transform _stand,
-            _keeper;
+        Transform _stand;
+
+        [SerializeField]
+        Transform _keeper;
 
         /// <summary>The words on its board, in English.</summary>
         public string Trade => _trade;

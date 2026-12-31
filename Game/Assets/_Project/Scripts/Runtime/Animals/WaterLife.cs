@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Idukki.Player;
 using Idukki.Rules.Water;
 using Idukki.World;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace Idukki.Animals
@@ -10,7 +11,7 @@ namespace Idukki.Animals
     /// Puts crocodiles into the quiet water near the player and takes them away behind him (Rules/Water/CrocodileWaters says where they live).
     /// Also tells the fish what to be afraid of.
     /// </summary>
-    public sealed class WaterLife : MonoBehaviour
+    public sealed partial class WaterLife : MonoBehaviour
     {
         [SerializeField]
         GameObject _crocodile;
@@ -23,6 +24,7 @@ namespace Idukki.Animals
         PlayerWalker _man;
 
         /// <summary>Tests switch them off, so that nobody is bitten by chance.</summary>
+        [AutoStaticsCleanup]
         public static bool On { get; set; } = true;
 
         public void Configure(GameObject crocodile) => _crocodile = crocodile;

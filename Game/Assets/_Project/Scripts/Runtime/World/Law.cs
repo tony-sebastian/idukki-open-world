@@ -6,6 +6,7 @@ using Idukki.Core;
 using Idukki.People;
 using Idukki.Player;
 using Idukki.Rules.People;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace Idukki.World
@@ -14,7 +15,7 @@ namespace Idukki.World
     /// The police: they hear of what he has done, look for him, take him in and let him go. When they are told, how long they look, when he is theirs and what
     /// it costs him is the rule's (Rules/People/Pursuit); the jeeps, the constables and the station are parts of their own (LawParts).
     /// </summary>
-    public sealed class Law : MonoBehaviour
+    public sealed partial class Law : MonoBehaviour
     {
         const float Head = 1.4f;
 
@@ -22,7 +23,7 @@ namespace Idukki.World
         GameObject _jeep;
 
         [SerializeField]
-        GameObject[] _constables = new GameObject[0];
+        GameObject[] _constables = System.Array.Empty<GameObject>();
 
         readonly Pursuit _pursuit = new Pursuit();
         Constables _men;
@@ -30,6 +31,7 @@ namespace Idukki.World
         float _look;
         bool _taking;
 
+        [AutoStaticsCleanup]
         public static Law Instance { get; private set; }
 
         /// <summary>0: nobody is looking for him; 1 to 3 otherwise.</summary>

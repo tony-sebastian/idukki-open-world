@@ -2,6 +2,7 @@ using Idukki.Audio;
 using Idukki.Core;
 using Idukki.Rendering;
 using Idukki.Rules.World;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.Audio;
 
@@ -13,7 +14,7 @@ namespace Idukki.World
     /// rain is are rules (<c>Rules/World</c>: <c>WeatherCourse</c>, <c>Lightning</c>, <c>RainFall</c>, <c>Overcast</c>). What it changes are parts of their
     /// own (WeatherParts): the light, the wet roads, the rain, its sound, and the roof over one's head. A scene without weather looks as on a clear day.
     /// </summary>
-    public sealed class Weather : MonoBehaviour
+    public sealed partial class Weather : MonoBehaviour
     {
         static readonly int SkyWeather = Shader.PropertyToID("_SkyWeather");
         static readonly int WetId = Shader.PropertyToID("_IdukkiWet");
@@ -23,7 +24,7 @@ namespace Idukki.World
         Material _rain;
 
         [SerializeField]
-        Material[] _roads = new Material[0];
+        Material[] _roads = System.Array.Empty<Material>();
 
         [SerializeField]
         AudioMixerGroup _group;
@@ -56,9 +57,11 @@ namespace Idukki.World
             Downpour,
         }
 
+        [AutoStaticsCleanup]
         public static Weather Instance { get; private set; }
 
         /// <summary>How much of its hold a wheel keeps: 1 on a dry road. For vehicles; 1 where there is no weather.</summary>
+        [AutoStaticsCleanup]
         public static float Hold { get; private set; } = 1f;
 
         public Kind Now => (Kind)(int)_course.Now;

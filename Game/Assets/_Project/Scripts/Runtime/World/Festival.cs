@@ -1,18 +1,23 @@
 using System.Collections.Generic;
 using Idukki.Player;
 using Idukki.Rules.World;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace Idukki.World
 {
     /// <summary>
-    /// The festival of a town: strings of paper flags over the road, a drum troupe beside it and people who have come to listen. One town in three has its festival at a time and the feast moves on after a while, but never
-    /// while the player is there to see it put up or taken down. The drummers play to the recording: its beats are found beforehand (Tools/audio/make_festival.py) and every stroke lands on one.
+    /// The festival of a town: strings of paper flags over the road, a drum troupe beside it and people who have come to listen. One town in three has its
+    /// festival at a time and the feast moves on after a while, but never
+    /// while the player is there to see it put up or taken down. The drummers play to the recording: its beats are found beforehand
+    /// (Tools/audio/make_festival.py) and every stroke lands on one.
     /// </summary>
     public sealed class Festival : MonoBehaviour
     {
-        const float NotNearerThan = 240f,
-            ToldWithin = 95f;
+        const float NotNearerThan = 240f;
+        const float ToldWithin = 95f;
+
+        [NoAutoStaticsCleanup]
         public static readonly List<Festival> All = new List<Festival>();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -28,14 +33,16 @@ namespace Idukki.World
         AudioSource _sound;
 
         [SerializeField]
-        float[] _beats = new float[0],
-            _strength = new float[0];
+        float[] _beats = System.Array.Empty<float>();
+
+        [SerializeField]
+        float[] _strength = System.Array.Empty<float>();
 
         [SerializeField]
         bool _first;
         float _wait;
-        bool _told,
-            _held;
+        bool _told;
+        bool _held;
 
         public string Town => _town;
         public bool On
@@ -128,7 +135,8 @@ namespace Idukki.World
             }
         }
 
-        /// <summary>For a hand that takes every n-th beat, from the given one: seconds since its last stroke, seconds to its next, and how hard that one is (0 to 1). False when nobody plays.</summary>
+        /// <summary>For a hand that takes every n-th beat, from the given one: seconds since its last stroke, seconds to its next, and how hard that one is (0
+        /// to 1). False when nobody plays.</summary>
         public bool Beat(int every, int from, float least, out float since, out float until, out float force)
         {
             since = until = force = 0f;

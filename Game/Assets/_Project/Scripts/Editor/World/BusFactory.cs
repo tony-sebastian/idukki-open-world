@@ -9,18 +9,22 @@ using UnityEngine;
 namespace Idukki.Editor.World
 {
     /// <summary>
-    /// The private bus of the hills (Tools/blender/make_bus.py): the same vehicle code as the jeep, with the weight, engine and gears of a bus, its places to sit, and a board that says where it goes.
+    /// The private bus of the hills (Tools/blender/make_bus.py): the same vehicle code as the jeep, with the weight, engine and gears of a bus, its places to
+    /// sit, and a board that says where it goes.
     /// Model axes as they arrive: x right, y up, z forward once turned round; the origin is on the ground midway between the axles.
     /// </summary>
     public static class BusFactory
     {
+        static readonly int[] BackWheels = { 2, 3 };
+
         const string Dir = "Assets/_Project/Art/Vehicles/Bus/";
-        const float Radius = 0.47f,
-            HalfTrack = 1.03f,
-            HalfBase = 2.20f,
-            Ride = 0.90f,
-            Travel = 0.24f,
-            Floor = 0.98f;
+        const float Radius = 0.47f;
+        const float HalfTrack = 1.03f;
+        const float HalfBase = 2.20f;
+        const float Ride = 0.90f;
+        const float Travel = 0.24f;
+        const float Floor = 0.98f;
+        private static readonly int[] steered = new[] { 0, 1 };
 
         /// <summary>Where the passengers sit, on the cushion, in the prefab's space: two rows of benches with a gangway.</summary>
         static IEnumerable<Vector3> Places()
@@ -131,8 +135,8 @@ namespace Idukki.Editor.World
                     damper = 19000f,
                     targetPosition = 0.5f,
                 };
-                WheelFrictionCurve f = w.forwardFriction,
-                    s = w.sidewaysFriction;
+                WheelFrictionCurve f = w.forwardFriction;
+                WheelFrictionCurve s = w.sidewaysFriction;
                 f.extremumSlip = 0.35f;
                 f.extremumValue = 1f;
                 f.asymptoteSlip = 0.8f;
@@ -158,8 +162,8 @@ namespace Idukki.Editor.World
                 wheels,
                 seen,
                 "Bus",
-                new[] { 0, 1 },
-                new[] { 2, 3 },
+                steered,
+                BackWheels,
                 9000f,
                 44f,
                 new Vector3(0f, -0.10f, -0.15f),

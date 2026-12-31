@@ -1,6 +1,8 @@
+using System;
 using System.Threading.Tasks;
 using Idukki.Rules.Dress;
 using Unity.Collections;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -11,11 +13,12 @@ namespace Idukki.People
     /// begins, how long it takes and what ends it is a rule (<see cref="Folding"/>); this only shows it.
     /// </summary>
     [DefaultExecutionOrder(40)] // after his clip and his feet have been placed for the frame
-    public sealed class MunduMovement : MonoBehaviour
+    public sealed partial class MunduMovement : MonoBehaviour
     {
         const float BlendSeconds = 0.20f;
         static readonly int s_cull = Shader.PropertyToID("_Cull");
 
+        [NoAutoStaticsCleanup] // read once from the disk, the same for every game
         static Task<ClothRecording> s_reading; // one recording for all men, unpacked beside the game while the world loads
 
         [SerializeField]
@@ -43,7 +46,8 @@ namespace Idukki.People
         Transform _hips;
         Vector3 _hipsAtRest;
 
-        /// <param name="recording">MunduMoves.bytes.</param><param name="likeThis">A mundu he has: the moving cloth is of the same stuff.</param><param name="body">His skin: it knows how his bones lie at rest.</param>
+        /// <param name="recording">MunduMoves.bytes.</param><param name="likeThis">A mundu he has: the moving cloth is of the same stuff.</param><param
+        /// name="body">His skin: it knows how his bones lie at rest.</param>
         public void Configure(TextAsset recording, SkinnedMeshRenderer likeThis, SkinnedMeshRenderer body)
         {
             _recording = recording;
@@ -142,8 +146,9 @@ namespace Idukki.People
                 _rest[i] = skin * bind[at].inverse.rotation;
             }
 
-            // The cloth was made round hips that stand straight over his feet. His own clips carry them a little to one side, and that hip came through all he wears.
-            int hips = System.Array.FindIndex(his, bone => bone && bone.name.EndsWith("Hips"));
+            // The cloth was made round hips that stand straight over his feet. His own clips carry them a little to one side, and that hip came through all he
+            // wears.
+            int hips = System.Array.FindIndex(his, bone => bone && bone.name.EndsWith("Hips", StringComparison.Ordinal));
             _hips = his[hips];
             _hipsAtRest = transform.InverseTransformPoint(_body.transform.TransformPoint(bind[hips].inverse.GetPosition()));
 

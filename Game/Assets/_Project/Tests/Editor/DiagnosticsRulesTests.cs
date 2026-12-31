@@ -160,6 +160,13 @@ namespace Idukki.Tests.Editor
             Assert.IsFalse(LogFiles.IsOurs("idukki-notes.txt"));
         }
 
+        private static readonly string[] expected = new[]
+        {
+            "idukki-20261201-090000.log",
+            "idukki-20261202-090000.log",
+            "idukki-20261203-090000.log",
+        };
+
         [Test]
         public void OnlyTheNewestRunsAreKeptAndNothingElseIsTouched()
         {
@@ -172,11 +179,7 @@ namespace Idukki.Tests.Editor
             names.Reverse();
 
             List<string> go = LogFiles.TooMany(names);
-            CollectionAssert.AreEqual(
-                new[] { "idukki-20261201-090000.log", "idukki-20261202-090000.log", "idukki-20261203-090000.log" },
-                go,
-                "the three oldest of thirteen"
-            );
+            CollectionAssert.AreEqual(expected, go, "the three oldest of thirteen");
             Assert.IsEmpty(LogFiles.TooMany(names.GetRange(0, 5)), "fewer than are kept: nothing goes");
             Assert.AreEqual(13, LogFiles.TooMany(names, 0).Count, "and never a file that is not ours");
         }

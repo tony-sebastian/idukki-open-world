@@ -8,50 +8,52 @@ namespace Idukki.Editor.World
     public sealed class Run
     {
         /// <summary>Metres of the road before this stretch begins, so that its texture runs on from tile to tile.</summary>
-        public float Gone;
-        public Way Way;
-        public List<Vector2> P = new();
-        public List<float> H = new();
-        public List<bool> Inside = new(),
-            IsNode = new();
+        public float Gone { get; set; }
+        public Way Way { get; set; }
+        public List<Vector2> P { get; set; } = new();
+        public List<float> H { get; set; } = new();
+        public List<bool> Inside { get; set; } = new();
+        public List<bool> IsNode { get; set; } = new();
 
         /// <summary>Half the width of a waterway's bed at each point (Rivers.Widen); null for a road.</summary>
-        public List<float> Bed;
+        public List<float> Bed { get; set; }
         public int Count => P.Count;
     }
 
     public struct Junction
     {
         public Vector2 P;
-        public float H,
-            Width;
+        public float H;
+        public float Width;
         public List<(int run, int idx)> Nodes;
     }
 
     /// <summary>The tarmac of one junction as a single surface (<see cref="JunctionBuilder"/>), with the ground it needs under it.</summary>
     public sealed class JunctionPatch
     {
-        public int Junction;
-        public Mesh Surface,
-            Skirt;
-        public Vector2 Centre;
-        public float Reach; // Reach: how far from the centre the surface extends
-        public readonly List<int> Members = new List<int>(); // the junctions it covers (several, when they are a few metres apart)
-        public readonly List<int> Roads = new List<int>(); // the roads that meet here (indices into the list of runs)
-        public SheetField Field;
-        public bool Tar,
-            Earth; // its height everywhere; whether tar and bare earth are parts of it (sub-meshes, tar first)
-        public readonly List<(Vector2 p, float h)> Ground = new List<(Vector2, float)>(); // points of the surface, close enough together to shape the terrain under it
+        public int Junction { get; set; }
+        public Mesh Surface { get; set; }
+        public Mesh Skirt { get; set; }
+        public Vector2 Centre { get; set; }
+        public float Reach { get; set; } // Reach: how far from the centre the surface extends
+        public List<int> Members { get; } = new List<int>(); // the junctions it covers (several, when they are a few metres apart)
+        public List<int> Roads { get; } = new List<int>(); // the roads that meet here (indices into the list of runs)
+        public SheetField Field { get; set; }
+        public bool Tar { get; set; }
+        public bool Earth { get; set; } // its height everywhere; whether tar and bare earth are parts of it (sub-meshes, tar first)
+
+        // points of the surface, close enough together to shape the terrain under it
+        public List<(Vector2 p, float h)> Ground { get; } = new List<(Vector2, float)>();
     }
 
     /// <summary>A stretch of road that passes over a river or stream: samples Start..End of road Run, bank to bank.</summary>
     public sealed class Crossing
     {
-        public int Run,
-            Start,
-            End;
-        public float WaterLevel;
-        public bool River;
+        public int Run { get; set; }
+        public int Start { get; set; }
+        public int End { get; set; }
+        public float WaterLevel { get; set; }
+        public bool River { get; set; }
     }
 
     public static class RoadNetwork
@@ -149,8 +151,8 @@ namespace Idukki.Editor.World
                     continue;
                 }
 
-                float avg = 0,
-                    width = 0;
+                float avg = 0;
+                float width = 0;
                 foreach (var (run, idx) in list)
                 {
                     avg += runs[run].H[idx];
@@ -204,8 +206,8 @@ namespace Idukki.Editor.World
                     }
                     else
                     {
-                        int a = idxs[hi - 1],
-                            b = idxs[hi];
+                        int a = idxs[hi - 1];
+                        int b = idxs[hi];
                         delta[i] =
                             a == b ? kv.Value[a] : Mathf.Lerp(kv.Value[a], kv.Value[b], Mathf.SmoothStep(0, 1, (i - a) / (float)(b - a)));
                     }
@@ -329,11 +331,11 @@ namespace Idukki.Editor.World
                 }
                 return h;
             }
-            float[][] below = Envelope(1f),
-                above = Envelope(-1f);
+            float[][] below = Envelope(1f);
+            float[][] above = Envelope(-1f);
             float largest = 0f;
-            int points = 0,
-                far = 0;
+            int points = 0;
+            int far = 0;
             for (int r = 0; r < runs.Count; r++)
             {
                 for (int i = 0; i < runs[r].Count; i++)
@@ -360,9 +362,9 @@ namespace Idukki.Editor.World
         /// </summary>
         public static List<Crossing> FindCrossings(List<Run> roads, List<Run> waters, System.Func<Run, int, float> channelHalfWidth)
         {
-            const int MaxStreamSamples = 20,
-                MaxRiverSamples = 46,
-                Gap = 3;
+            const int MaxStreamSamples = 20;
+            const int MaxRiverSamples = 46;
+            const int Gap = 3;
             const float Cell = 32f;
             var found = new List<Crossing>();
             // The water in squares of 32 metres (no channel is wider), so that a road asks only the water beside it.
@@ -384,16 +386,16 @@ namespace Idukki.Editor.World
             for (int ri = 0; ri < roads.Count; ri++)
             {
                 Run r = roads[ri];
-                int start = -1,
-                    last = -1;
+                int start = -1;
+                int last = -1;
                 float level = float.MinValue;
                 bool river = false;
                 void Close()
                 {
                     if (start >= 0)
                     {
-                        int a = Mathf.Max(0, start - 1),
-                            b = Mathf.Min(r.Count - 1, last + 1);
+                        int a = Mathf.Max(0, start - 1);
+                        int b = Mathf.Min(r.Count - 1, last + 1);
                         if (b - a >= 1 && b - a <= (river ? MaxRiverSamples : MaxStreamSamples))
                         {
                             found.Add(
@@ -426,11 +428,11 @@ namespace Idukki.Editor.World
                         continue;
                     }
 
-                    float best = float.MaxValue,
-                        bestLevel = 0f;
+                    float best = float.MaxValue;
+                    float bestLevel = 0f;
                     bool bestRiver = false;
-                    int cx = Mathf.FloorToInt(r.P[i].x / Cell),
-                        cz = Mathf.FloorToInt(r.P[i].y / Cell);
+                    int cx = Mathf.FloorToInt(r.P[i].x / Cell);
+                    int cz = Mathf.FloorToInt(r.P[i].y / Cell);
                     for (int dx = -1; dx <= 1; dx++)
                     {
                         for (int dz = -1; dz <= 1; dz++)
@@ -485,8 +487,8 @@ namespace Idukki.Editor.World
             foreach (Crossing c in crossings)
             {
                 Run r = roads[c.Run];
-                float deckMin = c.WaterLevel + DeckHeightAboveWater(c),
-                    lift = 0f;
+                float deckMin = c.WaterLevel + DeckHeightAboveWater(c);
+                float lift = 0f;
                 for (int i = c.Start; i <= c.End; i++)
                 {
                     lift = Mathf.Max(lift, deckMin - r.H[i]);
@@ -504,8 +506,8 @@ namespace Idukki.Editor.World
                     }
                 }
 
-                float ha = r.H[c.Start],
-                    hb = r.H[c.End];
+                float ha = r.H[c.Start];
+                float hb = r.H[c.End];
                 for (int i = c.Start; i <= c.End; i++)
                 {
                     r.H[i] = Mathf.Max(deckMin, Mathf.Lerp(ha, hb, (i - c.Start) / (float)(c.End - c.Start)));
@@ -712,8 +714,8 @@ namespace Idukki.Editor.World
         /// </summary>
         public static void ConformOverlaps(List<Run> runs, List<Crossing> crossings, int ease = 10)
         {
-            const float Cell = 8f,
-                SeparateLevels = 1f; // further apart than this in height, two roads are not one surface (the legs of a hairpin)
+            const float Cell = 8f;
+            const float SeparateLevels = 1f; // further apart than this in height, two roads are not one surface (the legs of a hairpin)
             int n = runs.Count;
             var rank = new float[n];
             for (int r = 0; r < n; r++)
@@ -747,8 +749,8 @@ namespace Idukki.Editor.World
                 bool any = false;
                 for (int i = 0; i < run.Count; i++)
                 {
-                    int cx = Mathf.FloorToInt(run.P[i].x / Cell),
-                        cy = Mathf.FloorToInt(run.P[i].y / Cell);
+                    int cx = Mathf.FloorToInt(run.P[i].x / Cell);
+                    int cy = Mathf.FloorToInt(run.P[i].y / Cell);
                     float best = float.MaxValue;
                     for (int dx = -1; dx <= 1; dx++)
                     {
@@ -758,8 +760,8 @@ namespace Idukki.Editor.World
                             {
                                 foreach ((int other, int idx) in list)
                                 {
-                                    float reach = (half + runs[other].Way.width * 0.5f) * 0.9f,
-                                        d = (runs[other].P[idx] - run.P[i]).sqrMagnitude;
+                                    float reach = (half + runs[other].Way.width * 0.5f) * 0.9f;
+                                    float d = (runs[other].P[idx] - run.P[i]).sqrMagnitude;
                                     if (d < reach * reach && d < best && Mathf.Abs(runs[other].H[idx] - run.H[i]) < SeparateLevels)
                                     {
                                         best = d;
@@ -834,8 +836,8 @@ namespace Idukki.Editor.World
                     System.Array.Clear(rolls[r], 0, a.Count);
                     for (int i = 1; i + 1 < a.Count; i++)
                     {
-                        float before = Mathf.Max(0.5f, Vector2.Distance(a.P[i], a.P[i - 1])),
-                            after = Mathf.Max(0.5f, Vector2.Distance(a.P[i], a.P[i + 1]));
+                        float before = Mathf.Max(0.5f, Vector2.Distance(a.P[i], a.P[i - 1]));
+                        float after = Mathf.Max(0.5f, Vector2.Distance(a.P[i], a.P[i + 1]));
                         if (Mathf.Abs((a.H[i + 1] - a.H[i]) / after - (a.H[i] - a.H[i - 1]) / before) > only)
                         {
                             for (int k = Mathf.Max(0, i - Around); k <= Mathf.Min(a.Count - 1, i + Around); k++)
@@ -869,8 +871,8 @@ namespace Idukki.Editor.World
             var least = new Dictionary<(int, int), float>();
             foreach (Crossing c in crossings)
             {
-                float ends = Mathf.Min(runs[c.Run].H[c.Start], runs[c.Run].H[c.End]),
-                    low = Mathf.Max(c.WaterLevel + DeckHeightAboveWater(c), ends - 0.5f);
+                float ends = Mathf.Min(runs[c.Run].H[c.Start], runs[c.Run].H[c.End]);
+                float low = Mathf.Max(c.WaterLevel + DeckHeightAboveWater(c), ends - 0.5f);
                 for (int i = c.Start; i <= c.End; i++)
                 {
                     fixedAt[c.Run][i] = true;
@@ -927,8 +929,8 @@ namespace Idukki.Editor.World
                             continue;
                         }
 
-                        float before = Mathf.Max(0.05f, Vector2.Distance(a.P[i], a.P[i - 1])),
-                            after = Mathf.Max(0.05f, Vector2.Distance(a.P[i], a.P[i + 1]));
+                        float before = Mathf.Max(0.05f, Vector2.Distance(a.P[i], a.P[i - 1]));
+                        float after = Mathf.Max(0.05f, Vector2.Distance(a.P[i], a.P[i + 1]));
                         next[r][i] = Mathf.Lerp(a.H[i], (a.H[i - 1] * after + a.H[i + 1] * before) / (before + after), 0.5f);
                         if (fixedAt[r][i])
                         {
@@ -943,10 +945,10 @@ namespace Idukki.Editor.World
                         continue;
                     }
 
-                    float sum = 0f,
-                        weight = 0f,
-                        now = 0f,
-                        floor = float.MinValue;
+                    float sum = 0f;
+                    float weight = 0f;
+                    float now = 0f;
+                    float floor = float.MinValue;
                     foreach (var (r, i) in meet)
                     {
                         Run a = runs[r];
@@ -982,12 +984,12 @@ namespace Idukki.Editor.World
             }
         }
 
+        const int Hairpin = 48;
+
         /// <summary>
         /// The map gives a road as straight lines between points; a road is built in curves. Every point moves towards the middle of its neighbours, at most
         /// <paramref name="most"/> metres from where the map has it; points shared by several roads move together, and the ends of a road stay.
         /// </summary>
-        const int Hairpin = 48;
-
         public static void RoundBends(List<Run> runs, int passes = 24, float most = 1.6f)
         {
             static (int, int) Key(Vector2 p) => (Mathf.RoundToInt(p.x * 4f), Mathf.RoundToInt(p.y * 4f));
@@ -1091,11 +1093,11 @@ namespace Idukki.Editor.World
                 // Where roads meet, the bigger road's curve decides; a road that only ends there follows.
                 foreach (var meet in meets)
                 {
-                    Vector2 sum = Vector2.zero,
-                        first = from[meet[0].run][meet[0].idx],
-                        now = runs[meet[0].run].P[meet[0].idx];
-                    float weight = 0f,
-                        widest = 0f;
+                    Vector2 sum = Vector2.zero;
+                    Vector2 first = from[meet[0].run][meet[0].idx];
+                    Vector2 now = runs[meet[0].run].P[meet[0].idx];
+                    float weight = 0f;
+                    float widest = 0f;
                     foreach (var (r, _) in meet)
                     {
                         widest = Mathf.Max(widest, runs[r].Way.width);
@@ -1162,15 +1164,15 @@ namespace Idukki.Editor.World
         /// <param name="solid">For the physics: the rails of a river bridge as one closed wall, so that nothing thin has to stop a jeep.</param>
         public static Mesh Bridge(Run r, Crossing c, HeightField hf, bool solid = false)
         {
-            const float SlabThickness = 0.5f,
-                DeckOverhang = 0.45f,
-                ParapetThickness = 0.24f,
-                PierSpacing = 9f,
-                PierThickness = 0.9f,
-                AbutmentLength = 1.4f,
-                AbutmentDepth = 2.8f;
-            float parapet = c.River ? 1.0f : 0.9f,
-                halfRoad = r.Way.width * 0.5f;
+            const float SlabThickness = 0.5f;
+            const float DeckOverhang = 0.45f;
+            const float ParapetThickness = 0.24f;
+            const float PierSpacing = 9f;
+            const float PierThickness = 0.9f;
+            const float AbutmentLength = 1.4f;
+            const float AbutmentDepth = 2.8f;
+            float parapet = c.River ? 1.0f : 0.9f;
+            float halfRoad = r.Way.width * 0.5f;
             var v = new List<Vector3>();
             var uv = new List<Vector2>();
             var tri = new List<int>();
@@ -1270,8 +1272,8 @@ namespace Idukki.Editor.World
                     Bar(path, sides, off, 0.05f, i => path[i].y + rail + 0.055f, i => path[i].y + rail - 0.055f);
                 }
 
-                float total = 0f,
-                    run = 0f;
+                float total = 0f;
+                float run = 0f;
                 for (int i = 1; i < path.Count; i++)
                 {
                     total += Vector3.Distance(path[i], path[i - 1]);
@@ -1288,12 +1290,12 @@ namespace Idukki.Editor.World
                         at++;
                     }
                     float t = Mathf.Clamp01((want - run) / Mathf.Max(0.01f, Vector3.Distance(path[at], path[at + 1])));
-                    Vector3 p = Vector3.Lerp(path[at], path[at + 1], t),
-                        along = (path[at + 1] - path[at]).normalized,
-                        side = Vector3.Slerp(sides[at], sides[at + 1], t);
+                    Vector3 p = Vector3.Lerp(path[at], path[at + 1], t);
+                    Vector3 along = (path[at + 1] - path[at]).normalized;
+                    Vector3 side = Vector3.Slerp(sides[at], sides[at + 1], t);
                     bool last = k == 0 || k == posts;
-                    float thick = last ? 0.17f : 0.10f,
-                        high = last ? 1.12f : 1.02f;
+                    float thick = last ? 0.17f : 0.10f;
+                    float high = last ? 1.12f : 1.02f;
                     Vector3 set = last ? along * (k == 0 ? thick : -thick) : Vector3.zero;
                     Bar(
                         new List<Vector3> { p + set - along * thick, p + set + along * thick },
@@ -1308,8 +1310,8 @@ namespace Idukki.Editor.World
 
             foreach (int end in new[] { c.Start, c.End }) // abutments: blocks under each end of the deck, set back into the bank
             {
-                Vector3 p = At(end),
-                    outwards = Along(end) * (end == c.Start ? -1f : 1f);
+                Vector3 p = At(end);
+                Vector3 outwards = Along(end) * (end == c.Start ? -1f : 1f);
                 var two = new List<Vector3> { p, p + outwards * AbutmentLength };
                 var twoSides = new List<Vector3> { Side(end), Side(end) };
                 Bar(two, twoSides, 0f, halfRoad + DeckOverhang + 0.15f, _ => p.y - SlabThickness, _ => p.y - AbutmentDepth);
@@ -1326,8 +1328,8 @@ namespace Idukki.Editor.World
                     }
 
                     since = 0f;
-                    Vector3 p = At(i),
-                        along = Along(i);
+                    Vector3 p = At(i);
+                    Vector3 along = Along(i);
                     float bed = hf.Sample(r.P[i]) - 0.6f;
                     var two = new List<Vector3> { p - along * (PierThickness * 0.5f), p + along * (PierThickness * 0.5f) };
                     var twoSides = new List<Vector3> { Side(i), Side(i) };
@@ -1344,16 +1346,17 @@ namespace Idukki.Editor.World
             return m;
         }
 
-        /// <summary>The joints of a river bridge: strips of dark rubber across the tar at both ends of the deck and over every pier, where the slabs may move.</summary>
+        /// <summary>The joints of a river bridge: strips of dark rubber across the tar at both ends of the deck and over every pier, where the slabs may
+        /// move.</summary>
         public static Mesh BridgeJoints(Run r, Crossing c)
         {
-            const float PierSpacing = 9f,
-                Half = 0.045f;
+            const float PierSpacing = 9f;
+            const float Half = 0.045f;
             var v = new List<Vector3>();
             var uv = new List<Vector2>();
             var t = new List<int>();
-            float halfRoad = r.Way.width * 0.5f + 0.18f,
-                since = 0f;
+            float halfRoad = r.Way.width * 0.5f + 0.18f;
+            float since = 0f;
             for (int i = c.Start; i <= c.End; i++)
             {
                 if (i > c.Start)
@@ -1372,10 +1375,10 @@ namespace Idukki.Editor.World
                     continue;
                 }
 
-                int a = Mathf.Max(0, i - 1),
-                    b = Mathf.Min(r.Count - 1, i + 1);
-                Vector2 d = (r.P[b] - r.P[a]).normalized,
-                    s = new Vector2(-d.y, d.x);
+                int a = Mathf.Max(0, i - 1);
+                int b = Mathf.Min(r.Count - 1, i + 1);
+                Vector2 d = (r.P[b] - r.P[a]).normalized;
+                Vector2 s = new Vector2(-d.y, d.x);
                 float slope = (r.H[b] - r.H[a]) / Mathf.Max(0.1f, Vector2.Distance(r.P[a], r.P[b]));
                 int o = v.Count;
                 foreach ((float x, float z) in new[] { (-1f, -1f), (-1f, 1f), (1f, 1f), (1f, -1f) })
@@ -1405,8 +1408,8 @@ namespace Idukki.Editor.World
             }
 
             int k = Mathf.Max(1, r.Count / 10);
-            float head = 0,
-                tail = 0;
+            float head = 0;
+            float tail = 0;
             for (int i = 0; i < k; i++)
             {
                 head += r.H[i];
@@ -1454,7 +1457,8 @@ namespace Idukki.Editor.World
         }
 
         /// <summary>
-        /// The course of a road between two samples, drawn finely where it bends: four points for one along a smooth curve through the samples, which keep their
+        /// The course of a road between two samples, drawn finely where it bends: four points for one along a smooth curve through the samples, which keep
+        /// their
         /// places. The first and last pieces stay straight, because a junction's sheet meets them square. <paramref name="at"/>: where each sample is in it.
         /// </summary>
         public static Run Fine(Run r, int start, int end, out int[] at)
@@ -1486,12 +1490,12 @@ namespace Idukki.Editor.World
 
                 for (int k = 1; k < 4; k++)
                 {
-                    float t = k * 0.25f,
-                        u = 1f - t;
-                    Vector2 a = r.P[i - 1],
-                        b = r.P[i],
-                        c = r.P[i + 1],
-                        d = r.P[i + 2];
+                    float t = k * 0.25f;
+                    float u = 1f - t;
+                    Vector2 a = r.P[i - 1];
+                    Vector2 b = r.P[i];
+                    Vector2 c = r.P[i + 1];
+                    Vector2 d = r.P[i + 2];
                     Vector2 p = b + 0.5f * t * (c - a + t * (2f * a - 5f * b + 4f * c - d + t * (3f * (b - c) + d - a)));
                     Put(p, r.H[i] * u + r.H[i + 1] * t, false);
                 }
@@ -1520,9 +1524,9 @@ namespace Idukki.Editor.World
             var v = new List<Vector3>();
             var uv = new List<Vector2>();
             var tri = new List<int>();
-            float period = dash + gap,
-                travelled = r.Gone,
-                half = r.Way.width * 0.5f;
+            float period = dash + gap;
+            float travelled = r.Gone;
+            float half = r.Way.width * 0.5f;
             // Across the road exactly as the tarmac strip is built (Ribbon): square to the road at each sample, straight between samples.
             Vector2 Left(int i)
             {
@@ -1537,25 +1541,25 @@ namespace Idukki.Editor.World
             // steep hairpin), so the paint takes its height from the triangle it lies on.
             Vector3 On(int s, Vector2 p)
             {
-                Vector2 l0 = r.P[s] + Left(s) * half,
-                    r0 = r.P[s] - Left(s) * half,
-                    l1 = r.P[s + 1] + Left(s + 1) * half,
-                    r1 = r.P[s + 1] - Left(s + 1) * half;
+                Vector2 l0 = r.P[s] + Left(s) * half;
+                Vector2 r0 = r.P[s] - Left(s) * half;
+                Vector2 l1 = r.P[s + 1] + Left(s + 1) * half;
+                Vector2 r1 = r.P[s + 1] - Left(s + 1) * half;
                 bool first = Cross(l1 - r0, p - r0) * Cross(l1 - r0, l0 - r0) >= 0f; // on the same side of the fold as this sample's left edge
-                Vector2 a = first ? l0 : r1,
-                    b = r0,
-                    c = l1;
-                float area = Cross(b - a, c - a),
-                    w; // a is the corner off the fold; b is at this sample's height, c at the next one's
+                Vector2 a = first ? l0 : r1;
+                Vector2 b = r0;
+                Vector2 c = l1;
+                float area = Cross(b - a, c - a);
+                float w; // a is the corner off the fold; b is at this sample's height, c at the next one's
                 if (Mathf.Abs(area) < 1e-6f)
                 {
                     w = 0.5f;
                 }
                 else
                 {
-                    float wb = Cross(c - p, a - p) / area,
-                        wc = Cross(a - p, b - p) / area,
-                        wa = 1f - wb - wc;
+                    float wb = Cross(c - p, a - p) / area;
+                    float wc = Cross(a - p, b - p) / area;
+                    float wa = 1f - wb - wc;
                     w = first ? wc : wc + wa;
                 }
                 return new Vector3(p.x, Mathf.LerpUnclamped(r.H[s], r.H[s + 1], Mathf.Clamp01(w)) + lift, p.y);
@@ -1563,10 +1567,10 @@ namespace Idukki.Editor.World
             // Where along the segment the line at this lateral offset crosses the fold (-1 if it does not).
             float Fold(int s, float side)
             {
-                Vector2 r0 = r.P[s] - Left(s) * half,
-                    l1 = r.P[s + 1] + Left(s + 1) * half;
-                float f0 = Cross(l1 - r0, Flat(s, 0f, side) - r0),
-                    f1 = Cross(l1 - r0, Flat(s, 1f, side) - r0);
+                Vector2 r0 = r.P[s] - Left(s) * half;
+                Vector2 l1 = r.P[s + 1] + Left(s + 1) * half;
+                float f0 = Cross(l1 - r0, Flat(s, 0f, side) - r0);
+                float f1 = Cross(l1 - r0, Flat(s, 1f, side) - r0);
                 return f0 * f1 < 0f ? f0 / (f0 - f1) : -1f;
             }
             for (int s = start; s < end; s++)
@@ -1597,8 +1601,8 @@ namespace Idukki.Editor.World
                     Vector2 middle = Vector2.Lerp(r.P[s], r.P[s + 1], (from + to) * 0.5f / length);
                     if (skip == null || !skip(middle))
                     {
-                        float t0 = from / length,
-                            t1 = to / length;
+                        float t0 = from / length;
+                        float t1 = to / length;
                         // One piece, or two that meet on the fold.
                         for (int piece = 0; piece < 2; piece++)
                         {
@@ -1608,8 +1612,8 @@ namespace Idukki.Editor.World
                                 break;
                             }
 
-                            float a = piece == 0 ? t0 : fold,
-                                b = piece == 0 && split ? fold : t1;
+                            float a = piece == 0 ? t0 : fold;
+                            float b = piece == 0 && split ? fold : t1;
                             int at = v.Count;
                             v.Add(On(s, Flat(s, a, width * 0.5f)));
                             v.Add(On(s, Flat(s, a, -width * 0.5f)));
@@ -1645,7 +1649,8 @@ namespace Idukki.Editor.World
             return m;
         }
 
-        /// <param name="spanStart">The strip this is a piece of (when a tile's edge cuts it) runs from here to <paramref name="spanEnd"/>: its cut ends then match the neighbour's exactly.</param>
+        /// <param name="spanStart">The strip this is a piece of (when a tile's edge cuts it) runs from here to <paramref name="spanEnd"/>: its cut ends then
+        /// match the neighbour's exactly.</param>
         public static Mesh Ribbon(
             Run r,
             int start,
@@ -1682,8 +1687,8 @@ namespace Idukki.Editor.World
                 int s = start + i;
                 Vector2 dir = (r.P[Mathf.Min(spanEnd, s + 1)] - r.P[Mathf.Max(spanStart, s - 1)]).normalized;
                 var side = new Vector2(-dir.y, dir.x) * (width * 0.5f);
-                Vector2 l = r.P[s] + side,
-                    rr = r.P[s] - side;
+                Vector2 l = r.P[s] + side;
+                Vector2 rr = r.P[s] - side;
                 float y = r.H[s] + lift;
                 v[i * 2] = new Vector3(l.x, y, l.y);
                 v[i * 2 + 1] = new Vector3(rr.x, y, rr.y);
@@ -1704,8 +1709,8 @@ namespace Idukki.Editor.World
                 }
                 if (i < n - 1)
                 {
-                    int t = i * 6,
-                        a = i * 2;
+                    int t = i * 6;
+                    int a = i * 2;
                     tri[t] = a;
                     tri[t + 1] = a + 2;
                     tri[t + 2] = a + 1;
@@ -1751,11 +1756,12 @@ namespace Idukki.Editor.World
             }
         }
 
-        /// <summary>The height of the nearest of a junction's own roads at a point: along each road through one of its nodes, <paramref name="along"/> samples either way.</summary>
+        /// <summary>The height of the nearest of a junction's own roads at a point: along each road through one of its nodes, <paramref name="along"/> samples
+        /// either way.</summary>
         public static float HeightOnRoads(List<Run> runs, List<(int run, int idx)> nodes, Vector2 p, float otherwise, int along = 8)
         {
-            float best = float.MaxValue,
-                h = otherwise;
+            float best = float.MaxValue;
+            float h = otherwise;
             if (nodes == null)
             {
                 return h;
@@ -1766,10 +1772,10 @@ namespace Idukki.Editor.World
                 Run r = runs[run];
                 for (int s = Mathf.Max(0, idx - along); s < Mathf.Min(r.Count - 1, idx + along); s++)
                 {
-                    Vector2 a = r.P[s],
-                        ab = r.P[s + 1] - a;
-                    float t = ab.sqrMagnitude < 1e-6f ? 0f : Mathf.Clamp01(Vector2.Dot(p - a, ab) / ab.sqrMagnitude),
-                        d = (a + ab * t - p).sqrMagnitude;
+                    Vector2 a = r.P[s];
+                    Vector2 ab = r.P[s + 1] - a;
+                    float t = ab.sqrMagnitude < 1e-6f ? 0f : Mathf.Clamp01(Vector2.Dot(p - a, ab) / ab.sqrMagnitude);
+                    float d = (a + ab * t - p).sqrMagnitude;
                     if (d < best)
                     {
                         best = d;
@@ -1790,8 +1796,8 @@ namespace Idukki.Editor.World
         public static Mesh Disc(Junction j, List<Run> runs, float lift, int segments = 24)
         {
             const int Along = 8; // samples (16 m) of each road either side of the junction: further than the patch reaches
-            float radius = j.Width * 0.60f,
-                centre = 0f;
+            float radius = j.Width * 0.60f;
+            float centre = 0f;
             int count = 0;
             if (j.Nodes != null)
             {

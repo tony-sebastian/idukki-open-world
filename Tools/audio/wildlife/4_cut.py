@@ -1,16 +1,22 @@
 """Step 4: cuts the clearest calls out of the background and checks that each is still the same bird."""
 
-import numpy as np, json, soundfile as sf, onnxruntime as o
-from scipy.signal import stft, istft, resample_poly
-from scipy.ndimage import uniform_filter, gaussian_filter, uniform_filter1d
+import json
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import onnxruntime as o
+import soundfile as sf
+from scipy.ndimage import gaussian_filter, uniform_filter, uniform_filter1d
+from scipy.signal import istft, resample_poly, stft
 
 SR = 48000
-R = json.load(open("scores.json"))
-M = json.load(open("meta.json"))
-L = [l.strip() for l in open("/tmp/perch/labels.txt")][1:]
+R = json.loads(Path("scores.json").read_text(encoding="utf-8"))
+M = json.loads(Path("meta.json").read_text(encoding="utf-8"))
+L = [line.strip() for line in Path("/tmp/perch/labels.txt").read_text(encoding="utf-8").splitlines()][1:]
 ix = {n: i for i, n in enumerate(L)}
 S = o.InferenceSession("/tmp/perch/m.onnx")
-src = open(__import__("os").path.join(__import__("os").path.dirname(__file__), "1_find.py")).read()
+src = Path(__import__("os").path.join(__import__("os").path.dirname(__file__), "1_find.py")).read_text(encoding="utf-8")
 B = eval(src[src.index("B={") + 2 : src.index("}\nout") + 1])
 BAND = {
     "koel": (600, 3200),
@@ -51,8 +57,7 @@ def label(x):
     y = resample_poly(x, 2, 3).astype(np.float32)
     y = y[:160000]
     y = np.pad(y, (0, 160000 - len(y)))
-    v = S.run(["label"], {"inputs": (y / abs(y).max() * 0.25)[None]})[0][0]
-    return v
+    return np.asarray(S.run(["label"], {"inputs": (y / abs(y).max() * 0.25)[None]})[0])[0]
 
 
 out = []
@@ -62,7 +67,7 @@ for k, (lo, hi) in BAND.items():
     c = [r for r in R if r["k"] == k and r["score"] > 7 and (r["top"] == n or r["score"] > r["topv"] - 1) and r["humv"] < r["score"] - 5]
     c.sort(key=lambda r: -r["score"])
     got = {}
-    kept = []
+    kept: list[dict[str, Any]] = []
     for r in c:
         if got.get(r["f"], 0) >= 2 or len(kept) >= 9:
             continue
@@ -124,19 +129,19 @@ for k, (lo, hi) in BAND.items():
         )
         clip = (abs(x) > 0.985).mean()
         kept.append(
-            dict(
-                k=k,
-                f=r["f"],
-                at=round(a / SR + u / SR, 2),
-                len=round(len(y) / SR, 2),
-                snr=round(raw - noise, 1),
-                rank=rank,
-                after=round(float(z[t]), 1),
-                before=round(r["score"], 1),
-                hum=round(float(h), 1),
-                clipped=round(float(clip), 4),
-                y=y,
-            )
+            {
+                "k": k,
+                "f": r["f"],
+                "at": round(a / SR + u / SR, 2),
+                "len": round(len(y) / SR, 2),
+                "snr": round(raw - noise, 1),
+                "rank": rank,
+                "after": round(float(z[t]), 1),
+                "before": round(r["score"], 1),
+                "hum": round(float(h), 1),
+                "clipped": round(float(clip), 4),
+                "y": y,
+            }
         )
         got[r["f"]] = got.get(r["f"], 0) + 1
     ok = [q for q in kept if q["snr"] >= 9 and q["rank"] <= 1 and q["after"] > 6 and q["hum"] < q["after"] - 4 and q["clipped"] < 0.002]
@@ -161,5 +166,5 @@ for k, (lo, hi) in BAND.items():
         + "  ".join(f"{q['len']}s/{q['snr']}dB/{q['after']}{'c' if q['lic'] == 'cc0' else ''}" for q in final),
         flush=True,
     )
-json.dump(out, open("cut.json", "w"), indent=1)
+Path("cut.json").write_text(json.dumps(out, indent=1), encoding="utf-8")
 print(len(out))

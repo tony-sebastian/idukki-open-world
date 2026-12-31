@@ -32,8 +32,8 @@ namespace Idukki.Tests
             {
                 Brawler man = Ready();
                 man.Step(Him(), Picture, 0f);
-                int arrived = 0,
-                    met = 0;
+                int arrived = 0;
+                int met = 0;
                 FightMove now = FightMove.Striking;
                 for (int i = 0; i < 100 && now == FightMove.Striking; i++)
                 {

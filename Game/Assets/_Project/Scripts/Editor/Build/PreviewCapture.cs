@@ -1,30 +1,31 @@
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using Idukki.Vehicles;
 using Idukki.World;
 using UnityEditor;
-using UnityEditor.SceneManagement;
 using UnityEngine;
+using StringComparison = System.StringComparison;
 
 namespace Idukki.Editor.Build
 {
     /// <summary>Renders still previews of the build scene to &lt;repo&gt;/Builds/Previews so changes can be judged without running the game.</summary>
     public static class PreviewCapture
     {
-        const int Width = 1280,
-            Height = 720;
+        const int Width = 1280;
+        const int Height = 720;
 
         static int _framesToWait;
         static bool _approve;
 
         /// <summary>Things of one kind in an order that is the same every time: Unity gives them in any order.</summary>
-        static IEnumerable<T> InOrder<T>(T[] found)
+        static T[] InOrder<T>(T[] found)
             where T : Component
         {
             System.Array.Sort(found, (a, b) =>
             {
-                Vector3 p = a.transform.position,
-                    q = b.transform.position;
+                Vector3 p = a.transform.position;
+                Vector3 q = b.transform.position;
                 int c = string.CompareOrdinal(a.name, b.name);
                 if (c == 0)
                 {
@@ -46,7 +47,8 @@ namespace Idukki.Editor.Build
             EditorApplication.update += WaitThenCapture;
         }
 
-        /// <summary>An sRGB colour target, like the game's screen. A linear or HDR target would save linear values, which look much darker and harsher than the game.</summary>
+        /// <summary>An sRGB colour target, like the game's screen. A linear or HDR target would save linear values, which look much darker and harsher than the
+        /// game.</summary>
         static RenderTexture NewTarget() => new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
 
         static void WaitThenCapture()
@@ -81,8 +83,8 @@ namespace Idukki.Editor.Build
 
         /// <summary>The views the picture test compares, and the size it renders them at.</summary>
         public static readonly string[] CheckedViews = { "driver", "chase", "street", "home", "valley", "aerial" };
-        public const int CheckWidth = 640,
-            CheckHeight = 360;
+        public const int CheckWidth = 640;
+        public const int CheckHeight = 360;
 
         /// <summary>
         /// Draws the standard views of the open scene (all of them, or only those named) with the game's camera, light and post-processing.
@@ -101,7 +103,7 @@ namespace Idukki.Editor.Build
 
             foreach (var behaviour in cam.GetComponents<MonoBehaviour>())
             {
-                if (behaviour.GetType().Namespace != null && behaviour.GetType().Namespace.StartsWith("Idukki"))
+                if (behaviour.GetType().Namespace != null && behaviour.GetType().Namespace.StartsWith("Idukki", StringComparison.Ordinal))
                 {
                     behaviour.enabled = false;
                 }
@@ -141,7 +143,9 @@ namespace Idukki.Editor.Build
                     continue;
                 }
 
-                var home = s.name.StartsWith("home") ? System.Array.Find(Object.FindObjectsByType<House>(), h => h.Price == 0) : null;
+                var home = s.name.StartsWith("home", StringComparison.Ordinal)
+                    ? System.Array.Find(Object.FindObjectsByType<House>(), h => h.Price == 0)
+                    : null;
                 Transform about = home ? home.transform : car;
                 Vector3 p = about.position + about.rotation * s.off;
                 float ground = Ground.Height(p, p.y - 2f) + 1.2f;
@@ -158,7 +162,8 @@ namespace Idukki.Editor.Build
                 {
                     foreach (Renderer part in body.GetComponentsInChildren<Renderer>())
                     {
-                        part.enabled = s.name != "driver"; // through his own eyes his head is not there; a pose cannot be changed between two pictures of one frame
+                        // through his own eyes his head is not there; a pose cannot be changed between two pictures of one frame
+                        part.enabled = s.name != "driver";
                     }
                 }
 
@@ -217,7 +222,8 @@ namespace Idukki.Editor.Build
             }
         }
 
-        /// <summary>Towns, villages and lakes all over the world, each from the road and from the air: Builds/Previews/place_*.png. For a look after a change to the importer.</summary>
+        /// <summary>Towns, villages and lakes all over the world, each from the road and from the air: Builds/Previews/place_*.png. For a look after a change
+        /// to the importer.</summary>
         [MenuItem("Idukki/Build/Capture Places")]
         public static void CapturePlaces()
         {
@@ -231,14 +237,14 @@ namespace Idukki.Editor.Build
             int n = 0;
             foreach (MeshCollider bridge in InOrder(Object.FindObjectsByType<MeshCollider>()))
             {
-                if (!bridge.name.StartsWith("Bridge ") || n >= 4)
+                if (!bridge.name.StartsWith("Bridge ", StringComparison.Ordinal) || n >= 4)
                 {
                     continue;
                 }
 
-                Vector3 mid = bridge.bounds.center,
-                    on = mid,
-                    along = Vector3.forward;
+                Vector3 mid = bridge.bounds.center;
+                Vector3 on = mid;
+                Vector3 along = Vector3.forward;
                 float best = 1e9f;
                 foreach (WaterMap m in Object.FindObjectsByType<WaterMap>())
                 {
@@ -340,7 +346,7 @@ namespace Idukki.Editor.Build
                 Camera cam = Camera.main;
                 foreach (var behaviour in cam.GetComponents<MonoBehaviour>())
                 {
-                    if (behaviour.GetType().Namespace?.StartsWith("Idukki") == true)
+                    if (behaviour.GetType().Namespace?.StartsWith("Idukki", StringComparison.Ordinal) == true)
                     {
                         behaviour.enabled = false;
                     }
@@ -395,11 +401,14 @@ namespace Idukki.Editor.Build
                     {
                         int k = 0;
                         TrailSurface[] all = Object.FindObjectsByType<TrailSurface>();
-                        System.Array.Sort(all, (u, w) => int.Parse(u.name.Substring(6)).CompareTo(int.Parse(w.name.Substring(6))));
+                        System.Array.Sort(all, (u, w) =>
+                            int.Parse(u.name.Substring(6), CultureInfo.InvariantCulture)
+                                .CompareTo(int.Parse(w.name.Substring(6), CultureInfo.InvariantCulture))
+                        );
                         foreach (TrailSurface t in all)
                         {
-                            Vector3 from = t.Point(2),
-                                to = t.Point(Mathf.Min(t.Count - 1, 30));
+                            Vector3 from = t.Point(2);
+                            Vector3 to = t.Point(Mathf.Min(t.Count - 1, 30));
                             Draw(
                                 from + Vector3.up * 2.1f,
                                 Quaternion.LookRotation(to + Vector3.up * 0.2f - from - Vector3.up * 2.1f),
@@ -420,15 +429,15 @@ namespace Idukki.Editor.Build
                         int k = 0;
                         foreach (MeshFilter thing in InOrder(Object.FindObjectsByType<MeshFilter>()))
                         {
-                            if (thing.name != q[0] || !thing.sharedMesh || k >= int.Parse(q[1]))
+                            if (thing.name != q[0] || !thing.sharedMesh || k >= int.Parse(q[1], CultureInfo.InvariantCulture))
                             {
                                 continue;
                             }
 
                             Vector3[] v = thing.sharedMesh.vertices;
-                            Vector3 first = thing.transform.TransformPoint(v[0]),
-                                mid = thing.transform.TransformPoint(v[v.Length / 2]),
-                                road = mid;
+                            Vector3 first = thing.transform.TransformPoint(v[0]);
+                            Vector3 mid = thing.transform.TransformPoint(v[v.Length / 2]);
+                            Vector3 road = mid;
                             float least = 1e9f;
                             if ((first - mid).magnitude < 9f)
                             {
@@ -489,7 +498,9 @@ namespace Idukki.Editor.Build
                             }
                         }
                         var faces = new List<LODGroup>(
-                            System.Array.FindAll(Object.FindObjectsByType<LODGroup>(), g => g.name.StartsWith("Landmark"))
+                            System.Array.FindAll(Object.FindObjectsByType<LODGroup>(), g =>
+                                g.name.StartsWith("Landmark", StringComparison.Ordinal)
+                            )
                         );
                         faces.Sort(
                             (u, w) => (u.transform.position - middle).sqrMagnitude.CompareTo((w.transform.position - middle).sqrMagnitude)
@@ -507,9 +518,10 @@ namespace Idukki.Editor.Build
                         }
                         continue;
                     }
-                    if (name[0] == '@') // @x;height above ground;z;heading;pitch;field of view: any view in the scene; with ;w at the end the height is above the water
+                    // @x;height above ground;z;heading;pitch;field of view: any view in the scene; with ;w at the end the height is above the water
+                    if (name[0] == '@')
                     {
-                        bool wet = name.EndsWith(";w");
+                        bool wet = name.EndsWith(";w", StringComparison.Ordinal);
                         float[] n = System.Array.ConvertAll((wet ? name.Substring(1, name.Length - 3) : name.Substring(1)).Split(';'), t =>
                             float.Parse(t, System.Globalization.CultureInfo.InvariantCulture)
                         );
@@ -521,11 +533,13 @@ namespace Idukki.Editor.Build
                             spot,
                             Quaternion.Euler(n[4], n[3], 0f),
                             n[5],
-                            $"view_{n[0]:0}_{n[2]:0}{(wet ? "_w" + n[1].ToString("0.0") : "")}"
+                            $"view_{n[0]:0}_{n[2]:0}{(wet ? "_w" + n[1].ToString("0.0", CultureInfo.InvariantCulture) : "")}"
                         );
                         continue;
                     }
-                    WorldPlace place = System.Array.Find(Object.FindObjectsByType<WorldPlace>(), w => w.DisplayName.StartsWith(name));
+                    WorldPlace place = System.Array.Find(Object.FindObjectsByType<WorldPlace>(), w =>
+                        w.DisplayName.StartsWith(name, StringComparison.Ordinal)
+                    );
                     if (!place)
                     {
                         Debug.LogWarning("IDUKKI_WARN no place " + name);
@@ -534,8 +548,8 @@ namespace Idukki.Editor.Build
                     Vector3 at = place.transform.position;
                     Idukki.Editor.World.WorldScenes.Around(at, 600f);
                     Physics.SyncTransforms();
-                    Vector3 best = at,
-                        next = at + Vector3.forward;
+                    Vector3 best = at;
+                    Vector3 next = at + Vector3.forward;
                     float near = float.MaxValue;
                     foreach (RoadSamples roads in Object.FindObjectsByType<RoadSamples>())
                     {
@@ -624,7 +638,10 @@ namespace Idukki.Editor.Build
                 Transform car = Object.FindAnyObjectByType<Idukki.Player.PlayerSession>().Vehicle.transform;
                 foreach (var behaviour in cam.GetComponents<MonoBehaviour>())
                 {
-                    if (behaviour.GetType().Namespace != null && behaviour.GetType().Namespace.StartsWith("Idukki"))
+                    if (
+                        behaviour.GetType().Namespace != null
+                        && behaviour.GetType().Namespace.StartsWith("Idukki", StringComparison.Ordinal)
+                    )
                     {
                         behaviour.enabled = false;
                     }
@@ -673,7 +690,7 @@ namespace Idukki.Editor.Build
                 var points = new System.Collections.Generic.List<(Vector3 p, Vector3 fwd)>();
                 foreach (MeshFilter mf in GameObject.Find("Roads").GetComponentsInChildren<MeshFilter>())
                 {
-                    if (mf.name.StartsWith("Junction"))
+                    if (mf.name.StartsWith("Junction", StringComparison.Ordinal))
                     {
                         continue;
                     }
@@ -681,8 +698,8 @@ namespace Idukki.Editor.Build
                     Vector3[] v = mf.sharedMesh.vertices; // junctions are fans, not strips
                     for (int i = 0; i + 3 < v.Length; i += 2)
                     {
-                        Vector3 a = mf.transform.TransformPoint((v[i] + v[i + 1]) * 0.5f),
-                            b = mf.transform.TransformPoint((v[i + 2] + v[i + 3]) * 0.5f);
+                        Vector3 a = mf.transform.TransformPoint((v[i] + v[i + 1]) * 0.5f);
+                        Vector3 b = mf.transform.TransformPoint((v[i + 2] + v[i + 3]) * 0.5f);
                         if ((b - a).sqrMagnitude > 0.01f)
                         {
                             points.Add((a, (b - a).normalized));
@@ -715,8 +732,8 @@ namespace Idukki.Editor.Build
                         continue;
                     }
 
-                    Vector3 fwd = taken % 2 == 0 ? pt.fwd : -pt.fwd,
-                        left = Vector3.Cross(fwd, Vector3.up);
+                    Vector3 fwd = taken % 2 == 0 ? pt.fwd : -pt.fwd;
+                    Vector3 left = Vector3.Cross(fwd, Vector3.up);
                     Vector3 eye = pt.p + Vector3.up * 1.65f + left * 1.1f; // standing on the left side of the road, where traffic drives in India
                     views.Add((eye, eye + fwd * 40f + Vector3.down * 1.5f, 62f));
                     taken++;
@@ -787,7 +804,10 @@ namespace Idukki.Editor.Build
                 var cam = Camera.main;
                 foreach (var behaviour in cam.GetComponents<MonoBehaviour>())
                 {
-                    if (behaviour.GetType().Namespace != null && behaviour.GetType().Namespace.StartsWith("Idukki"))
+                    if (
+                        behaviour.GetType().Namespace != null
+                        && behaviour.GetType().Namespace.StartsWith("Idukki", StringComparison.Ordinal)
+                    )
                     {
                         behaviour.enabled = false;
                     }
@@ -808,7 +828,7 @@ namespace Idukki.Editor.Build
                     {
                         surfaces.Add(r.bounds);
                     }
-                    else if (r.name.StartsWith("Junction"))
+                    else if (r.name.StartsWith("Junction", StringComparison.Ordinal))
                     {
                         patches.Add(r.bounds);
                     }
@@ -847,7 +867,8 @@ namespace Idukki.Editor.Build
                     cam.targetTexture = null;
                     RenderTexture.active = null;
                     Debug.Log(
-                        $"IDUKKI_JUNCTION_PICTURE {i + 1:00} {(i < surfaces.Count - patches.Count ? "surface" : "round patch")} at east {b.center.x:0}, north {b.center.z:0}"
+                        $"IDUKKI_JUNCTION_PICTURE {i + 1:00} {(i < surfaces.Count - patches.Count ? "surface" : "round patch")} at east "
+                            + $"{b.center.x:0}, north {b.center.z:0}"
                     );
                 }
                 Debug.Log("IDUKKI_JUNCTION_PICTURES_OK " + surfaces.Count);

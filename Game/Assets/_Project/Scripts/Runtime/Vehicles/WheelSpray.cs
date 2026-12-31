@@ -8,8 +8,10 @@ namespace Idukki.Vehicles
     public sealed class WheelSpray : MonoBehaviour
     {
         [SerializeField]
-        ParticleSystem _mud,
-            _dust;
+        ParticleSystem _mud;
+
+        [SerializeField]
+        ParticleSystem _dust;
         VehicleController _vehicle;
         WheelCollider[] _wheels;
         Rigidbody _body;
@@ -49,8 +51,8 @@ namespace Idukki.Vehicles
                     continue;
                 }
 
-                float wet,
-                    spin = Mathf.Abs(hit.forwardSlip);
+                float wet;
+                float spin = Mathf.Abs(hit.forwardSlip);
                 if (hit.collider.TryGetComponent(out TrailSurface trail))
                 {
                     trail.At(hit.point, out _, out _, out wet);

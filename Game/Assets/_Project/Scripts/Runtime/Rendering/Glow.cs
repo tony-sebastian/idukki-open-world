@@ -5,7 +5,8 @@ using UnityEngine.Rendering.Universal;
 
 namespace Idukki.Rendering
 {
-    /// <summary>The glow round what is very bright (bloom), as the graphics level wants it: on a phone it is made from a quarter of the picture, or left out.</summary>
+    /// <summary>The glow round what is very bright (bloom), as the graphics level wants it: on a phone it is made from a quarter of the picture, or left
+    /// out.</summary>
     public static class Glow
     {
         public static void Set(PictureLevel level)

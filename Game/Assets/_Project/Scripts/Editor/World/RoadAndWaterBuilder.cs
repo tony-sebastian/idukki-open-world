@@ -9,8 +9,8 @@ namespace Idukki.Editor.World
     /// <summary>Import step: puts the roads, junctions, road paint, water and bridges into the scene.</summary>
     public static class RoadAndWaterBuilder
     {
-        const float PaintLift = 0.02f,
-            PaintWidth = 0.10f;
+        const float PaintLift = 0.02f;
+        const float PaintWidth = 0.10f;
 
         public static void Create(WorldBuild build)
         {
@@ -139,7 +139,8 @@ namespace Idukki.Editor.World
         }
 
         /// <summary>
-        /// The shoulder: a strip of beaten earth from the edge of the tar down to the ground beside it (which lies twelve centimetres lower, so that it never shows through the tar). A jeep that has slipped off
+        /// The shoulder: a strip of beaten earth from the edge of the tar down to the ground beside it (which lies twelve centimetres lower, so that it never
+        /// shows through the tar). A jeep that has slipped off
         /// rolls up it again; before, its wheels stood against a step. (The owner, 2026-12-31: "it needs to blend".)
         /// </summary>
         static void CreateShoulders(WorldBuild build)
@@ -147,8 +148,8 @@ namespace Idukki.Editor.World
             Material earth = MaterialLibrary.Pbr("M_Road_Bank", "Laterite", 3f, new Color(0.52f, 0.50f, 0.47f));
             Transform root = new GameObject("Road Shoulders").transform;
             var others = new RoadPointGrid(build.Roads);
-            float[] out_ =  { -0.07f, 0.30f, 0.80f, 1.35f },
-                down =  { 0f, 0.10f, 0.55f, 1f };
+            float[] out_ = { -0.07f, 0.30f, 0.80f, 1.35f };
+            float[] down = { 0f, 0.10f, 0.55f, 1f };
             int made = 0;
             for (int r = 0; r < build.Roads.Count; r++)
             {
@@ -172,9 +173,9 @@ namespace Idukki.Editor.World
                             int last = -1;
                             for (int i = start; i <= end; i++)
                             {
-                                Vector2 along = (road.P[Mathf.Min(road.Count - 1, i + 1)] - road.P[Mathf.Max(0, i - 1)]).normalized,
-                                    across = new Vector2(-along.y, along.x) * side,
-                                    rim = road.P[i] + across * (half + out_[3]);
+                                Vector2 along = (road.P[Mathf.Min(road.Count - 1, i + 1)] - road.P[Mathf.Max(0, i - 1)]).normalized;
+                                Vector2 across = new Vector2(-along.y, along.x) * side;
+                                Vector2 rim = road.P[i] + across * (half + out_[3]);
                                 if (build.OverWater[r][i] || InJunction(build, rim) || others.AnotherRoadNear(rim, self))
                                 {
                                     last = -1;
@@ -206,8 +207,8 @@ namespace Idukki.Editor.World
                                 {
                                     for (int k = 0; k + 1 < out_.Length; k++)
                                     {
-                                        int a = last + k,
-                                            b = row + k;
+                                        int a = last + k;
+                                        int b = row + k;
                                         t.AddRange(
                                             side > 0f ? new[] { a, a + 1, b, b, a + 1, b + 1 } : new[] { a, b, a + 1, b, b + 1, a + 1 }
                                         );
@@ -272,8 +273,8 @@ namespace Idukki.Editor.World
                 foreach (var (from, to) in RoadNetwork.Spans(road, build.InJunction[r]))
                 {
                     Run fine = RoadNetwork.Fine(road, from, to, out _);
-                    int start = 0,
-                        end = fine.Count - 1;
+                    int start = 0;
+                    int end = fine.Count - 1;
                     var stripes = new[]
                     {
                         RoadNetwork.Stripe(fine, start, end, 0f, PaintWidth, 3f, 4.5f, PaintLift, NoPaint, build.Owns),
@@ -395,8 +396,8 @@ namespace Idukki.Editor.World
         /// <summary>Every point of every road in a grid of eight-metre cells, to find quickly whether another road passes close by.</summary>
         sealed class RoadPointGrid
         {
-            const float Cell = 8f,
-                Margin = 4f;
+            const float Cell = 8f;
+            const float Margin = 4f;
             readonly Dictionary<(int, int), List<(Vector2 p, int road, float half)>> _cells =
                 new Dictionary<(int, int), List<(Vector2, int, float)>>();
 
@@ -421,8 +422,8 @@ namespace Idukki.Editor.World
 
             public bool AnotherRoadNear(Vector2 p, int self)
             {
-                int cx = Index(p.x),
-                    cy = Index(p.y);
+                int cx = Index(p.x);
+                int cy = Index(p.y);
                 for (int dx = -1; dx <= 1; dx++)
                 {
                     for (int dy = -1; dy <= 1; dy++)

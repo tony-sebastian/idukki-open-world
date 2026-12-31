@@ -1,20 +1,34 @@
 #!/usr/bin/env python3
-"""Build the data of the whole playable world, which Unity imports in tiles, and of the far hills round it. Open data only (docs/WORLD_DATA.md).
+"""Build the data of the whole playable world, which Unity imports in tiles, and of the far hills round it. Open data only
+(docs/WORLD_DATA.md).
 
-  python3 Tools/geo/build_world.py --osm-dir <folder of .osm extracts> --dem <Copernicus GLO-30 tiles...> --landcover <ESA WorldCover tile> \
+  python3 Tools/geo/build_world.py --osm-dir <folder of .osm extracts> --dem <Copernicus GLO-30 tiles...> --landcover <ESA WorldCover tile>
+  \
       --out WorldData/idukki --tiles-x 8 --tiles-z 12 --tile 2048 --south 9.73 --west 77.024
 
 Writes heights_r16.raw (unsigned 16 bit, one height every --spacing metres, row 0 = south), landcover_u8.raw (same grid at 10 m),
-world.json (roads, waterways, buildings, places in metres from the south-west corner), and far_r16.raw / far_u8.raw: a coarser sheet reaching
---around metres beyond on every side. Heights run from minHeight to maxHeight; the world reaches --margin metres past its edge so that tiles at the rim have
+world.json (roads, waterways, buildings, places in metres from the south-west corner), and far_r16.raw / far_u8.raw: a coarser sheet
+reaching
+--around metres beyond on every side. Heights run from minHeight to maxHeight; the world reaches --margin metres past its edge so that tiles
+at the rim have
 ground under their margins too.
 """
 
-import argparse, glob, json, math, os, re, xml.etree.ElementTree as ET
-import numpy as np, tifffile
-from scipy import ndimage
-from PIL import Image, ImageDraw
+import argparse
+import glob
+import json
+import math
+import os
+import re
+import xml.etree.ElementTree as ET
+from pathlib import Path
+from typing import Any
+
 import dams as damlib
+import numpy as np
+import tifffile
+from PIL import Image, ImageDraw
+from scipy import ndimage
 
 ROAD_WIDTH = {
     "trunk": 7.0,
@@ -47,6 +61,8 @@ def dem_sampler(files):
     tiles = {}
     for f in files:
         m = re.search(r"_N(\d+)_00_E(\d+)_00", f)
+        if m is None:
+            raise SystemExit(f"its name does not say where it lies: {f}")
         tiles[(int(m[1]), int(m[2]))] = tifffile.imread(f).astype(np.float32)
     n = next(iter(tiles.values())).shape[0]
     la = sorted({k[0] for k in tiles})
@@ -71,6 +87,7 @@ def rings(parts):
         r = parts.pop()
         while r[0] != r[-1]:
             for k, q in enumerate(parts):
+                taken = k
                 if q[0] == r[-1]:
                     r += q[1:]
                     break
@@ -85,7 +102,7 @@ def rings(parts):
                     break
             else:
                 break
-            parts.pop(k)
+            parts.pop(taken)
         if len(r) > 3:
             done.append(r)
     return done
@@ -116,8 +133,13 @@ def main():
     S, W = a.south, a.west
     sx, sz = a.tiles_x * a.tile, a.tiles_z * a.tile
     mx = 111320.0 * math.cos(math.radians(a.middle or S + sz / 2 / METRES_LAT))
-    lon = lambda x: W + x / mx
-    lat = lambda z: S + z / METRES_LAT
+
+    def lon(x):
+        return W + x / mx
+
+    def lat(z):
+        return S + z / METRES_LAT
+
     dem = dem_sampler(a.dem)
 
     def heights(x, z, order, sigma):
@@ -140,21 +162,21 @@ def main():
     m = re.search(r"N(\d+)E(\d+)", a.landcover)
     clat, clon = (int(m[1]), int(m[2])) if m else (9, 75)
 
-    def cover(x, z):
+    def cover(lc, x, z):
         r = np.clip(((clat + span - lat(z)) / span * lc.shape[0]).astype(int), 0, lc.shape[0] - 1)
         c = np.clip(((lon(x) - clon) / span * lc.shape[1]).astype(int), 0, lc.shape[1] - 1)
         return lc[np.ix_(r, c)].astype(np.uint8)
 
     cx = np.arange(-a.margin + 5, sx + a.margin, 10)
     cz = np.arange(-a.margin + 5, sz + a.margin, 10)
-    land = cover(cx, cz)
-    far_land = cover(fx, fz)
+    land = cover(lc, cx, cz)
+    far_land = cover(lc, fx, fz)
     del lc  # over a gigabyte in memory
     nodes, ways, named, multi = {}, {}, {}, {}
     for file in sorted(glob.glob(a.osm_dir + "/*.osm")):  # overlapping extracts: by OSM id, each once
         for e in ET.parse(file).getroot():
             if e.tag == "node":
-                nodes[e.get("id")] = (float(e.get("lat")), float(e.get("lon")))
+                nodes[e.get("id")] = (float(e.attrib["lat"]), float(e.attrib["lon"]))
                 t = {k.get("k"): k.get("v") for k in e}
                 if "name" in t:
                     named[e.get("id")] = t
@@ -167,9 +189,11 @@ def main():
         la_, lo_ = nodes[n]
         return [round((lo_ - W) * mx, 2), round((la_ - S) * METRES_LAT, 2)]
 
-    # The reservoirs behind the dams, as the map draws them: narrow ones are lost in the land cover's ten metres, and all of them must reach their walls.
+    # The reservoirs behind the dams, as the map draws them: narrow ones are lost in the land cover's ten metres, and all of them must reach
+    # their walls.
     dams = []
-    for d in damlib.DAMS:
+    all_dams: list[dict[str, Any]] = damlib.DAMS
+    for d in all_dams:
         if "way" in d and str(d["way"]) not in ways:
             continue
         pts = (
@@ -179,10 +203,16 @@ def main():
         )
         if (int(pts[0][0] // a.tile), int(pts[0][1] // a.tile)) in squares:
             dams.append(damlib.Dam(d, pts))
-    measured = lambda x, z: dem(lat(np.asarray(z)), lon(np.asarray(x)), 1)
+
+    def measured(x, z):
+        return dem(lat(np.asarray(z)), lon(np.asarray(x)), 1)
+
     lakes = Image.new("L", (len(cx), len(cz)))
     draw = ImageDraw.Draw(lakes)
-    cell = lambda refs: [((x + a.margin) / 10 - 0.5, (z + a.margin) / 10 - 0.5) for x, z in (xz(r) for r in refs if r in nodes)]
+
+    def cell(refs):
+        return [((x + a.margin) / 10 - 0.5, (z + a.margin) / 10 - 0.5) for x, z in (xz(r) for r in refs if r in nodes)]
+
     for wanted in RESERVOIRS:
         if wanted in ways:
             draw.polygon(cell(ways[wanted][1]), fill=1)
@@ -190,14 +220,17 @@ def main():
             for ring in rings([ways[r][1] for ro, r in multi.get(wanted, []) if ro == role and r in ways]):
                 draw.polygon(cell(ring), fill=fill)
     lakes = np.asarray(lakes, bool)
-    at_cell = lambda x, z: lakes[
-        np.clip(((np.asarray(z) + a.margin) / 10).astype(int), 0, len(cz) - 1),
-        np.clip(((np.asarray(x) + a.margin) / 10).astype(int), 0, len(cx) - 1),
-    ]
+
+    def at_cell(x, z):
+        return lakes[
+            np.clip(((np.asarray(z) + a.margin) / 10).astype(int), 0, len(cz) - 1),
+            np.clip(((np.asarray(x) + a.margin) / 10).astype(int), 0, len(cx) - 1),
+        ]
+
     dam_list = damlib.carve(dams, xs, zs, h, measured, at_cell)
     zz, xx = np.meshgrid(cz, cx, indexing="ij")
     hz, hx = np.meshgrid(zs, xs, indexing="ij")
-    for dam, made in zip(dams, dam_list):
+    for dam, made in zip(dams, dam_list, strict=False):
         L, reach = dam.at[-1], 1800 if made["name"].split()[0] in ("Kallarkutty", "Kallar", "Erattayar") else 170
         mid = dam.point(np.array([L / 2]), np.array([-45.0]))
         level = made["lake"]
@@ -225,8 +258,13 @@ def main():
     land.tofile(f"{a.out}/landcover_u8.raw")
     far_land.tofile(f"{a.out}/far_u8.raw")
     M = a.margin
-    inside = lambda p: any((int((p[0] + ox) // a.tile), int((p[1] + oz) // a.tile)) in squares for ox in (-M, 0, M) for oz in (-M, 0, M))
-    english = lambda t: t.get("name:en") or t.get("name", "")
+
+    def inside(p):
+        return any((int((p[0] + ox) // a.tile), int((p[1] + oz) // a.tile)) in squares for ox in (-M, 0, M) for oz in (-M, 0, M))
+
+    def english(t):
+        return t.get("name:en") or t.get("name", "")
+
     roads, waters, buildings, places = [], [], [], []
     for i in sorted(ways, key=int):
         t, refs = ways[i]
@@ -312,9 +350,11 @@ def main():
         "minHeight": lo,
         "maxHeight": hi,
         "sources": [
-            "Copernicus DEM GLO-30 (c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA",
+            "Copernicus DEM GLO-30 (c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by "
+            "the European Union and ESA",
             "(c) OpenStreetMap contributors, ODbL 1.0",
-            "(c) ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium, CC BY 4.0",
+            "(c) ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium, "
+            "CC BY 4.0",
         ],
         "roads": roads,
         "waterways": waters,
@@ -323,10 +363,11 @@ def main():
         "dams": dam_list,
         "squares": sorted(z * a.tiles_x + x for x, z in squares),
     }
-    json.dump(meta, open(f"{a.out}/world.json", "w"), ensure_ascii=False, separators=(",", ":"))
+    Path(f"{a.out}/world.json").write_text(json.dumps(meta, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     km = sum(math.dist(r["pts"][k : k + 2], r["pts"][k + 2 : k + 4]) for r in roads for k in range(0, len(r["pts"]) - 2, 2)) / 1000
     print(
-        f"{sx / 1000:.1f} x {sz / 1000:.1f} km, {lo:.0f}-{hi:.0f} m, grid {len(xs)} x {len(zs)}, {len(roads)} roads ({km:.0f} km), {len(waters)} waterways, {len(buildings)} buildings, {len(places)} places"
+        f"{sx / 1000:.1f} x {sz / 1000:.1f} km, {lo:.0f}-{hi:.0f} m, grid {len(xs)} x {len(zs)}, {len(roads)} roads ({km:.0f} km), "
+        f"{len(waters)} waterways, {len(buildings)} buildings, {len(places)} places"
     )
 
 

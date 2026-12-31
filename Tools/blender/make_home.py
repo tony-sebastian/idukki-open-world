@@ -9,15 +9,36 @@ UVs are in metres (box projection), as for the generated buildings.
 Real sizes: rooms 8.8 x 6.8 m, floor 0.45 m above the yard, ceiling 2.9 m, door 1.0 x 2.1 m, veranda 2 m deep behind a half wall.
 """
 
-import bpy, math, sys
-from mathutils import Vector
+import math
+import sys
+
+import bpy
 
 OUT = sys.argv[sys.argv.index("--") + 1]
 PI = math.pi
 bpy.ops.wm.read_factory_settings(use_empty=True)
-NAMES = (
-    "Paint Band Inside Floor Roof Wood Glass Concrete Laterite Iron Steel Sheet Pillow Plastic Dark White Screen Cloth Green Brass".split()
-)
+NAMES = [
+    "Paint",
+    "Band",
+    "Inside",
+    "Floor",
+    "Roof",
+    "Wood",
+    "Glass",
+    "Concrete",
+    "Laterite",
+    "Iron",
+    "Steel",
+    "Sheet",
+    "Pillow",
+    "Plastic",
+    "Dark",
+    "White",
+    "Screen",
+    "Cloth",
+    "Green",
+    "Brass",
+]
 M = {n: bpy.data.materials.new(n) for n in NAMES}
 parts = []
 
@@ -104,8 +125,8 @@ def window(axis, at, c, sill, head, w, out):
 def uv_metres(o):
     me = o.data
     lay = me.uv_layers.new(name="UVMap") if not me.uv_layers else me.uv_layers[0]
-    for l in list(me.uv_layers)[1:]:
-        me.uv_layers.remove(l)
+    for loop in list(me.uv_layers)[1:]:
+        me.uv_layers.remove(loop)
     lay = me.uv_layers[0]
     roof = [m.name for m in me.materials].index("Roof") if "Roof" in [m.name for m in me.materials] else -1
     for p in me.polygons:
@@ -113,7 +134,7 @@ def uv_metres(o):
         for li in p.loop_indices:
             v = me.vertices[me.loops[li].vertex_index].co
             if p.material_index == roof and abs(n.z) > 0.3:
-                slope = math.hypot(n.x, n.y) or 1e-6
+                math.hypot(n.x, n.y) or 1e-6
                 uv = (v.x, v.y / max(0.3, abs(n.z)))
             elif abs(n.x) >= abs(n.y) and abs(n.x) >= abs(n.z):
                 uv = (v.y, v.z)
@@ -164,7 +185,7 @@ DOOR = (-2.2, -1.2)
 # ================================================================ plinth, floors, steps
 box(-HW - 0.12, HW + 0.12, -HD - 0.12, V + 0.05, -1.2, F - 0.03, "Laterite", 0.02)
 box(-HW - 0.05, HW + 0.05, -HD - 0.05, V, F - 0.03, F, "Floor")
-for i, (d, h) in enumerate(((0.9, 0.15), (0.6, 0.30), (0.3, 0.44))):
+for d, h in ((0.9, 0.15), (0.6, 0.30), (0.3, 0.44)):
     box(DOOR[0] - 0.4, DOOR[1] + 0.4, V, V + d, -0.6, h, "Floor", 0.015)
 # ================================================================ walls: bright outside with a dark band at the foot, pale inside
 W1, W2 = (-3.75, -2.55, 1.25, 2.45), (2.1, 3.3, 1.25, 2.45)

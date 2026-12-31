@@ -5,6 +5,7 @@ using Idukki.Player;
 using Idukki.Rendering;
 using Idukki.Rules.Vehicles;
 using Idukki.World;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace Idukki.Vehicles
@@ -17,6 +18,7 @@ namespace Idukki.Vehicles
     [RequireComponent(typeof(VehicleController))]
     public sealed class Headlamps : MonoBehaviour
     {
+        [NoAutoStaticsCleanup]
         public static readonly List<Headlamps> All = new List<Headlamps>();
 
         const float FullBeam = 1500f;
@@ -25,7 +27,7 @@ namespace Idukki.Vehicles
         static readonly Vector3 OverTheGlass = new Vector3(0f, 0.55f, 0.35f);
 
         [SerializeField]
-        Glass[] _glass = new Glass[0];
+        Glass[] _glass = Array.Empty<Glass>();
 
         [SerializeField]
         Vector3 _at;

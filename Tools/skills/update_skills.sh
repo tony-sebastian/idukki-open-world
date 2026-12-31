@@ -13,3 +13,5 @@ for dir in "$EXT"/*/; do
   if [ "$before" = "$after" ]; then echo "current $name @ $after"
   else echo "UPDATED $name $before -> $after : $(git -C "$dir" log -1 --format=%s | cut -c1-90)"; fi
 done
+echo; echo "Newer versions of what the game is made with (docs/UPGRADE.md says what to do with one):"
+python3 -I Tools/dev/versions.py

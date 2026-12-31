@@ -1,17 +1,22 @@
 using System.Collections.Generic;
 using Idukki.Rules.World;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace Idukki.World
 {
-    /// <summary>The spot he has marked on the map, and the way there by road, which is kept up as he goes. What becomes of it is a rule (<see cref="MarkedWay"/>).</summary>
-    public static class MarkedSpot
+    /// <summary>The spot he has marked on the map, and the way there by road, which is kept up as he goes. What becomes of it is a rule (<see
+    /// cref="MarkedWay"/>).</summary>
+    public static partial class MarkedSpot
     {
+        [AutoStaticsCleanup]
         public static Vector3? Goal { get; private set; }
 
+        [AutoStaticsCleanup]
         public static readonly List<Vector3> Way = new List<Vector3>();
 
         /// <summary>Goes up each time the way changes, so that whoever draws it knows.</summary>
+        [AutoStaticsCleanup]
         public static int Version { get; private set; }
 
         public static void Mark(Vector3 at, Vector3 me)

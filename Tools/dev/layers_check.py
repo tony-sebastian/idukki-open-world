@@ -1,18 +1,21 @@
 #!/usr/bin/env python3
 """The layers test (the owner, 2026-12-31 02:38): counts and marks where a layer of his clothes is seen that should be covered.
 
-Unity's LayersPreview.Run photographs him in flat colours, once dressed and once without the mundu (so it is known where the shirt would be seen). Here:
+Unity's LayersPreview.Run photographs him in flat colours, once dressed and once without the mundu (so it is known where the shirt would be
+seen). Here:
   1. the mundu's first part anywhere over the shirt        - never
   2. the boxer seen anywhere                               - never
   3. small islands of the first part inside the fold       - it comes through the fold
   4. small islands of the shirt inside the fold            - the shirt comes through the fold
-  5. a patch of any other layer inside another             - (the owner, 03:10: "other colours showing up in other places") the fold's outside in its inside,
+  5. a patch of any other layer inside another             - (the owner, 03:10: "other colours showing up in other places") the fold's
+  outside in its inside,
                                                              the fold in the first part, the shirt's inside anywhere
 Writes a heat map of the faults, the worst places enlarged, and one line for each moment and side. Ends with 1 when something is wrong.
 Usage: layers_check.py [folder with layers_*.png] [folder for the results] [moments]"""
 
 import os
 import sys
+
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage as nd
@@ -22,18 +25,18 @@ moments = int(moments)
 VIEWS = 8
 NAMES_OF = os.environ.get("LAYERS_OF", "up,down").split(",")  # LAYERS_OF=down_way,up_way: standing, walking, running (16 moments)
 SIDES = ["front", "front, his right", "his right", "back, his right", "back", "back, his left", "his left", "front, his left"]
-COLOURS = dict(
-    shirt=(60, 110, 230),
-    shirt_in=(60, 220, 230),
-    first_out=(230, 40, 40),
-    first_in=(250, 140, 200),
-    fold_out=(250, 160, 40),
-    fold_in=(250, 235, 90),
-    boxer=(0, 0, 0),
-    skin=(130, 90, 60),
-    other=(90, 160, 90),
-    air=(200, 205, 210),
-)
+COLOURS = {
+    "shirt": (60, 110, 230),
+    "shirt_in": (60, 220, 230),
+    "first_out": (230, 40, 40),
+    "first_in": (250, 140, 200),
+    "fold_out": (250, 160, 40),
+    "fold_in": (250, 235, 90),
+    "boxer": (0, 0, 0),
+    "skin": (130, 90, 60),
+    "other": (90, 160, 90),
+    "air": (200, 205, 210),
+}
 NAMES = list(COLOURS)
 TABLE = np.array([COLOURS[k] for k in NAMES], float)
 IS = {k: i for i, k in enumerate(NAMES)}
@@ -59,10 +62,10 @@ def layers(path):
 
 def islands(of, inside, largest):
     """The small patches of `of` that are surrounded by `inside`."""
-    marked, n = nd.label(of)
+    marked, _n = nd.label(of)
     found = np.zeros(of.shape, bool)
-    for i, box in enumerate(nd.find_objects(marked), 1):
-        box = tuple(slice(max(0, s.start - 2), s.stop + 2) for s in box)
+    for i, found_in in enumerate(nd.find_objects(marked), 1):
+        box = tuple(slice(max(0, s.start - 2), s.stop + 2) for s in found_in)
         one = marked[box] == i
         if one.sum() > largest:
             continue
@@ -96,10 +99,12 @@ for name in NAMES_OF:
             ]
             cuffs = nd.binary_dilation(s == IS["skin"], iterations=14)
             bad[6] = bad[6] & ~cuffs  # down a sleeve and round an arm one sees the inside of any shirt
-            bad = (
-                [bad[0] & nd.binary_opening(bad[0], np.ones((3, 3)))] + bad[1:6] + [bad[6] & nd.binary_opening(bad[6], np.ones((3, 3)))]
-            )  # a line one point wide is the edge of the hem in the picture
-            for what, b in zip(FAULTS, bad):
+            bad = [
+                bad[0] & nd.binary_opening(bad[0], np.ones((3, 3))),
+                *bad[1:6],
+                bad[6] & nd.binary_opening(bad[6], np.ones((3, 3))),
+            ]  # a line one point wide is the edge of the hem in the picture
+            for what, b in zip(FAULTS, bad, strict=False):
                 n = int(b.sum())
                 if n < ENOUGH:
                     continue
@@ -128,7 +133,7 @@ if worst:
         h, w = pic.height // VIEWS, pic.width // moments
         one = pic.crop((m * w, v * h, (m + 1) * w, (v + 1) * h))
         x0, y0 = min(max(0, x - cut // 2), w - cut), min(max(0, y - cut // 2), h - cut)
-        sheet.paste(one.crop((x0, y0, x0 + cut, y0 + cut)).resize((356, 356), Image.NEAREST), (i % 4 * 360, i // 4 * 380 + 22))
+        sheet.paste(one.crop((x0, y0, x0 + cut, y0 + cut)).resize((356, 356), Image.Resampling.NEAREST), (i % 4 * 360, i // 4 * 380 + 22))
         d.text((i % 4 * 360 + 4, i // 4 * 380 + 5), f"{name} {m + 1}/{moments} {SIDES[v]}: {what} ({n})", fill=(0, 0, 0))
     sheet.save(f"{out}/worst.png")
 sys.exit(1 if total else 0)

@@ -1,15 +1,19 @@
 #!/usr/bin/env python3
 """Numbers for a movement film made by the play test FilmOfHowHeMoves (Tests/Play/MovementFilmTests.cs).
 Usage: measure_motion.py <folder of a film, e.g. Game/Builds/Previews/move/baseline> [another to compare with]
-For every scene: how far a planted foot slides, how deep it sinks, steps a minute against speed, how much the clip was stretched in time, the largest sudden change of any joint, and how much fingers, thumbs, head and chest move on their own.
+For every scene: how far a planted foot slides, how deep it sinks, steps a minute against speed, how much the clip was stretched in time,
+the largest sudden change of any joint, and how much fingers, thumbs, head and chest move on their own.
 What the numbers should be: docs/CHARACTERS.md, "What to aim for"."""
 
-import os, sys
+import os
+import sys
+from pathlib import Path
+
 import numpy as np
 
 
 def load(scene):
-    names = open(scene + "/bones.txt").read().split()
+    names = Path(scene + "/bones.txt").read_text(encoding="utf-8").split()
     a = np.fromfile(scene + "/bones.f32", np.float32)
     bones = names[15:]
     a = a.reshape(-1, 15 + 7 * len(bones))
@@ -26,11 +30,12 @@ def angle(p, q):
 
 def runs(mask):
     edge = np.flatnonzero(np.diff(np.r_[0, mask.astype(int), 0]))
-    return [(s, e) for s, e in zip(edge[::2], edge[1::2])]
+    return [(s, e) for s, e in zip(edge[::2], edge[1::2], strict=False)]
 
 
 def contacts(foot, toe, floor, dt, rest):
-    """A foot is planted while its heel or toe is within 2.5 cm of where it rests and moves over the ground slower than 0.7 m/s (a foot swinging through close to the floor goes at three; one that should stand but slides goes slower)."""
+    """A foot is planted while its heel or toe is within 2.5 cm of where it rests and moves over the ground slower than 0.7 m/s (a foot
+    swinging through close to the floor goes at three; one that should stand but slides goes slower)."""
     out = []
     for p, r in ((foot, rest[0]), (toe, rest[1])):
         fast = np.hypot(np.gradient(p[:, 0]), np.gradient(p[:, 2])) / dt
@@ -63,7 +68,7 @@ def measure(folder, rest):
     moving = speed > 0.6
     if slides:
         r["slide cm mean"], r["slide cm worst"] = np.mean(slides), np.max(slides)
-    r["sinks cm"] = -min(0, min(sinks))
+    r["sinks cm"] = -min(0, *sinks)
     steps = np.sort([t for t in strikes if moving[min(n - 1, int(t / dt))]])
     if len(steps) > 4:
         gaps = np.diff(steps)
@@ -73,7 +78,8 @@ def measure(folder, rest):
         r["step length m"] = r["speed m/s"] * np.median(gaps)
     play = head["play"][moving] if moving.any() else head["play"]
     r["time stretch %"] = np.abs(play - 1).max() * 100
-    # Sudden changes: how much the turning speed of a joint changes from one frame to the next, in degrees a frame; a cross-fade or a snap shows, a smooth fast movement does not.
+    # Sudden changes: how much the turning speed of a joint changes from one frame to the next, in degrees a frame; a cross-fade or a snap
+    # shows, a smooth fast movement does not.
     body = [b for b in there if not any(f in b for f in ("Thumb", "Index", "Middle", "Ring", "Little", "Eye", "Jaw", "Hips"))]
     worst = (0, "", 0)
     for b in body:

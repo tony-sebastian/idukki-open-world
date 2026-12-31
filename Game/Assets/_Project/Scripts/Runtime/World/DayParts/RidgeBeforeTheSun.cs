@@ -2,7 +2,8 @@ using UnityEngine;
 
 namespace Idukki.World
 {
-    /// <summary>The hills before the sun: how high the ridge stands there, in degrees, from where the player looks. The sun goes behind it before it sets.</summary>
+    /// <summary>The hills before the sun: how high the ridge stands there, in degrees, from where the player looks. The sun goes behind it before it
+    /// sets.</summary>
     sealed class RidgeBeforeTheSun
     {
         const float None = -90f;

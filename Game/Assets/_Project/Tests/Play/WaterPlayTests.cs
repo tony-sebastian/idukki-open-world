@@ -1,5 +1,4 @@
 using System.Collections;
-using System.Linq;
 using Idukki.Player;
 using Idukki.Rendering;
 using Idukki.Rules.OnFoot;
@@ -18,8 +17,8 @@ namespace Idukki.Tests.Play
     /// </summary>
     public sealed partial class DrivingPlayTests
     {
-        GameObject _tank,
-            _tankFloor;
+        GameObject _tank;
+        GameObject _tankFloor;
         Vector3 _tankTop;
 
         // A straight channel 100 m long and 40 m wide with a level floor, its water falling by so much a metre along +z.
@@ -120,8 +119,8 @@ namespace Idukki.Tests.Play
             var him = _player.GetComponent<PlayerWalker>();
             Tank(12f);
             him.Teleport(_tankTop + Vector3.up * 8f, 0f);
-            float deepest = 0f,
-                spray = 0f;
+            float deepest = 0f;
+            float spray = 0f;
             for (int i = 0; i < 300; i++)
             {
                 yield return Frame();

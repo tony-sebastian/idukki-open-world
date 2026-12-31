@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Idukki.Rules.Nature;
 using Idukki.World;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace Idukki.Nature
@@ -12,26 +13,29 @@ namespace Idukki.Nature
     /// at tree-top height (<see cref="BirdParties"/>), and some stand about on the ground (<see cref="BirdFlocks"/>). Nothing here is scripted to a place:
     /// parties appear at the edge of sight, fly over and are gone, so there are always a few birds about and never the same ones.
     /// </summary>
-    public sealed class BirdLife : MonoBehaviour
+    public sealed partial class BirdLife : MonoBehaviour
     {
         [SerializeField]
         List<Kind> _kinds = new List<Kind>();
 
         [SerializeField]
-        int _most = 24; // birds in the air at once
+        readonly int _most = 24; // birds in the air at once
 
         [SerializeField]
-        float _sight = 230f; // parties appear and vanish this far from the camera
+        readonly float _sight = 230f; // parties appear and vanish this far from the camera
 
         [SerializeField]
-        float _quietMin = 4f,
-            _quietMax = 16f; // seconds between one party setting off and the next
+        readonly float _quietMin = 4f;
+
+        [SerializeField]
+        readonly float _quietMax = 16f; // seconds between one party setting off and the next
 
         readonly System.Random _dice = new System.Random(0x1234567);
         BirdParties _sky;
         BirdFlocks _ground;
         float _wait = 1f;
 
+        [AutoStaticsCleanup]
         public static BirdLife Instance { get; private set; }
 
         public IReadOnlyList<Kind> Kinds => _kinds;
@@ -97,10 +101,10 @@ namespace Idukki.Nature
             }
 
             Vector3 here = eye.transform.position;
-            float dt = Time.deltaTime,
-                now = Time.time;
-            bool pours = Weather.Instance && Weather.Instance.Raining >= 0.4f,
-                night = Daylight.Instance && Daylight.Elevation(Daylight.Instance.Hour) < -1f;
+            float dt = Time.deltaTime;
+            float now = Time.time;
+            bool pours = Weather.Instance && Weather.Instance.Raining >= 0.4f;
+            bool night = Daylight.Instance && Daylight.Elevation(Daylight.Instance.Hour) < -1f;
             bool fair = !pours && !night;
             _ground.Step(_kinds, here, fair, now, dt);
             _sky.Step(here, _sight, now, dt);
@@ -146,18 +150,18 @@ namespace Idukki.Nature
             public GameObject Prefab;
             public bool Soars; // circles on still wings instead of flying across
             public float Speed = 9f; // metres per second
-            public float BeatsPerSecond = 4f,
-                BeatDegrees = 38f;
+            public float BeatsPerSecond = 4f;
+            public float BeatDegrees = 38f;
             public float Glides; // share of the time spent gliding between bursts of wing-beats, 0..1
-            public int PartyMin = 1,
-                PartyMax = 3;
-            public float HeightMin = 15f,
-                HeightMax = 35f; // metres above the ground
+            public int PartyMin = 1;
+            public int PartyMax = 3;
+            public float HeightMin = 15f;
+            public float HeightMax = 35f; // metres above the ground
             public float Commonness = 1f;
-            public float Legs,
-                Lands; // length of leg, and how often it is met on the ground; 0: never
-            public bool LandsByWater,
-                NeedsWater; // settles in wet grass by preference; is only seen along water
+            public float Legs;
+            public float Lands; // length of leg, and how often it is met on the ground; 0: never
+            public bool LandsByWater;
+            public bool NeedsWater; // settles in wet grass by preference; is only seen along water
 
             /// <summary>Whether it may be seen crossing the sky here.</summary>
             public bool CrossesHere(bool water) => !Soars && Prefab && (water || !NeedsWater);

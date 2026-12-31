@@ -2,6 +2,7 @@ using Idukki.Core;
 using Idukki.Rendering;
 using Idukki.Rules.World;
 using Idukki.Vehicles;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -13,7 +14,7 @@ namespace Idukki.World
     /// hills is shown. If the player gets somewhere before its square is there (he was put there), the world stands still for the moment it takes.
     /// </summary>
     [DefaultExecutionOrder(-200)]
-    public sealed class WorldStreamer : MonoBehaviour
+    public sealed partial class WorldStreamer : MonoBehaviour
     {
         [SerializeField]
         Vector2 _corner;
@@ -22,14 +23,16 @@ namespace Idukki.World
         float _size = 2048f;
 
         [SerializeField]
-        int _across,
-            _along;
+        int _across;
 
         [SerializeField]
-        bool[] _exists = new bool[0];
+        int _along;
 
         [SerializeField]
-        GameObject[] _farAway = new GameObject[0];
+        bool[] _exists = System.Array.Empty<bool>();
+
+        [SerializeField]
+        GameObject[] _farAway = System.Array.Empty<GameObject>();
 
         readonly VehiclesOfSquares _vehicles = new VehiclesOfSquares();
         Squares _squares;
@@ -37,6 +40,7 @@ namespace Idukki.World
         int _coming = -1;
         bool _holding;
 
+        [AutoStaticsCleanup]
         public static WorldStreamer Instance { get; private set; }
 
         /// <summary>True when the ground under the player is there.</summary>

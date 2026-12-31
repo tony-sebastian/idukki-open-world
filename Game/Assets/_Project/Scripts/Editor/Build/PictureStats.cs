@@ -9,20 +9,20 @@ namespace Idukki.Editor.Build
     /// </summary>
     public readonly struct PictureStats
     {
-        public const int GridWidth = 16,
-            GridHeight = 9;
-        public readonly float Brightness,
-            Contrast,
-            Magenta,
-            Black;
+        public const int GridWidth = 16;
+        public const int GridHeight = 9;
+        public readonly float Brightness;
+        public readonly float Contrast;
+        public readonly float Magenta;
+        public readonly float Black;
         public readonly float[] Grid;
 
         public PictureStats(Color32[] pixels, int width, int height)
         {
-            double sum = 0,
-                sumSquares = 0;
-            int magenta = 0,
-                black = 0;
+            double sum = 0;
+            double sumSquares = 0;
+            int magenta = 0;
+            int black = 0;
             Grid = new float[GridWidth * GridHeight];
             var counts = new int[GridWidth * GridHeight];
             for (int y = 0; y < height; y++)
@@ -67,8 +67,8 @@ namespace Idukki.Editor.Build
         /// <summary>How alike two pictures are laid out: 1 when light and dark fall in the same places, 0 when unrelated, negative when inverted.</summary>
         public static float LayoutMatch(PictureStats a, PictureStats b)
         {
-            float ma = 0,
-                mb = 0;
+            float ma = 0;
+            float mb = 0;
             int n = a.Grid.Length;
             for (int i = 0; i < n; i++)
             {
@@ -77,13 +77,13 @@ namespace Idukki.Editor.Build
             }
             ma /= n;
             mb /= n;
-            float ab = 0,
-                aa = 0,
-                bb = 0;
+            float ab = 0;
+            float aa = 0;
+            float bb = 0;
             for (int i = 0; i < n; i++)
             {
-                float da = a.Grid[i] - ma,
-                    db = b.Grid[i] - mb;
+                float da = a.Grid[i] - ma;
+                float db = b.Grid[i] - mb;
                 ab += da * db;
                 aa += da * da;
                 bb += db * db;

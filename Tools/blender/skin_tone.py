@@ -1,6 +1,7 @@
 """Skin pictures of a Rocketbox body, repainted for a man or woman of Kerala.
 
-    python3 Tools/blender/skin_tone.py <rocketbox textures folder> <regions.json from make_man.py> <out folder> [tone.json] [--shirt <textures folder of the man whose shirt is worn>]
+    python3 Tools/blender/skin_tone.py <rocketbox textures folder> <regions.json from make_man.py> <out folder> [tone.json] [--shirt
+    <textures folder of the man whose shirt is worn>]
 
 The Microsoft Rocketbox people (MIT) are photographed skin on an artist's body, which is why they read as real. Their skin is
 European. This keeps every pore, vein and knuckle and changes only what melanin changes: how much of each colour the skin gives
@@ -10,12 +11,17 @@ trunks (which carry lettering) become a plain boxer.
 Runs in ordinary Python (numpy, Pillow, scipy), not in Blender: it is pictures only.
 """
 
-import json, os, sys, glob
+import glob
+import json
+import os
+import sys
+from pathlib import Path
+
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy.ndimage import gaussian_filter
 
-SRC, REGIONS, OUT = sys.argv[1], json.load(open(sys.argv[2])), sys.argv[3]
+SRC, REGIONS, OUT = sys.argv[1], json.loads(Path(sys.argv[2]).read_text(encoding="utf-8")), sys.argv[3]
 TONE = {
     "skin": [150, 103, 74],  # the body's average colour afterwards, sRGB: a medium Kerala brown
     "palm": 0.42,  # how far palms and soles go towards the tone (1 would be as dark as the rest)
@@ -27,7 +33,7 @@ TONE = {
 }  # 1 where the library's hair is fair (the woman): found by colour and made black
 SHIRT = sys.argv[sys.argv.index("--shirt") + 1] if "--shirt" in sys.argv else None
 if len(sys.argv) > 4 and not sys.argv[4].startswith("--"):
-    TONE.update(json.load(open(sys.argv[4])))
+    TONE.update(json.loads(Path(sys.argv[4]).read_text(encoding="utf-8")))
 os.makedirs(OUT, exist_ok=True)
 
 
@@ -74,7 +80,7 @@ def unstrapped(before, after, where):
     clear = (~grown & ~strap & where).astype(np.float32)
     beside = gaussian_filter(after * clear[..., None], (9, 9, 0)) / np.maximum(gaussian_filter(clear, 9), 1e-3)[..., None]
     soft = np.clip(gaussian_filter(grown.astype(np.float32), 1.5) * 1.6, 0, 1)[..., None]
-    print("SKIN straps painted over: %.2f%% of the picture" % (100 * float(grown.mean())))
+    print(f"SKIN straps painted over: {100 * float(grown.mean()):.2f}% of the picture")
     return after * (1 - soft) + beside * soft
 
 
@@ -109,10 +115,14 @@ def unsuited(before, after, where):
     near = gaussian_filter(clear, 40)[..., None]
     beside = gaussian_filter(after * clear[..., None], (40, 40, 0)) / np.maximum(near, 1e-3)
     beside = np.where(
-        near > 0.05, beside, after[clear > 0.5].mean(0)
-    )  # a patch that is swimsuit all over has no skin beside it: it takes her skin's own colour (left to the division, it went black: the strings up her neck)
+        near > 0.05,
+        beside,
+        after[clear > 0.5].mean(0),
+        # a patch that is swimsuit all over has no skin beside it: it takes her skin's own colour (left to the division, it went black: the
+        # strings up her neck)
+    )
     soft = np.clip(gaussian_filter(grown.astype(np.float32), 3.0) * 1.5, 0, 1)[..., None]
-    print("SKIN swimsuit painted over: %.2f%% of the picture" % (100 * float(grown.mean())))
+    print(f"SKIN swimsuit painted over: {100 * float(grown.mean()):.2f}% of the picture")
     return after * (1 - soft) + beside * soft, soft
 
 
@@ -143,7 +153,10 @@ if TONE.get("fair"):
     out = out * (1 - np.clip(top * 2.5, 0, 1)) + plain * np.clip(top * 2.5, 0, 1)
     Image.fromarray((np.clip(gaussian_filter(top[..., 0], 2.0) * 4.0, 0, 1) * 255).astype(np.uint8)).save(
         os.path.join(OUT, "body_suit.png")
-    )  # where the swimsuit's top was painted in its own patch: womens_wear.unstring paints only there (round its strings the patch is her skin already)
+        # where the swimsuit's top was painted in its own patch: womens_wear.unstring paints only there (round its strings the patch is her
+        # skin
+        # already)
+    )
     out, SUIT = unsuited(body, out, inside)
 save(srgb(out), "body.png")
 
@@ -179,7 +192,7 @@ if TONE.get("fair"):
         + np.clip(grey / max(mean, 1e-3), 0.55, 1.5) * 0.36 * np.array([1.0, 0.99, 0.97], np.float32) * TONE["grey"]
     )
     out = out * (1 - fair) + strands * fair
-    print("SKIN fair hair made black over %.0f%% of the head's picture" % (100 * float(fair.mean())))
+    print(f"SKIN fair hair made black over {100 * float(fair.mean()):.0f}% of the head's picture")
 # Irises: in the eye's own patch, what is neither the white nor the red flesh round it.
 iris = eye & (value < 0.80) & (head[..., 0] < 1.22 * head[..., 1])
 soft = gaussian_filter(iris.astype(np.float32), 1.0)[..., None]
@@ -201,7 +214,10 @@ for part in ("body", "head"):
             128,
             128,
             255,
-        )  # and the whole patch of the swimsuit's top: its cups, knot, strings and band were pressed into the relief there (P-0032)          # the swimsuit's edge was pressed into her skin's relief too
+            # and the whole patch of the swimsuit's top: its cups, knot, strings and band were pressed into the relief there (P-0032)
+            # #
+            # the swimsuit's edge was pressed into her skin's relief too
+        )
     Image.fromarray(np.clip(relief + 0.5, 0, 255).astype(np.uint8)).save(os.path.join(OUT, part + "_normal.png"))
     print("SKIN", part + "_normal.png")
 
@@ -211,7 +227,7 @@ for part in ("body", "head"):
 if SHIRT:
     # The top of the shirt (yoke and collar) is drawn on that man's head picture; make_man.py moved those triangles to a free corner of
     # the body's picture and says here which patch goes where (boxes as u0, v0, u1, v1).
-    atlas = json.load(open(sys.argv[sys.argv.index("--atlas") + 1])) if "--atlas" in sys.argv else None
+    atlas = json.loads(Path(sys.argv[sys.argv.index("--atlas") + 1]).read_text(encoding="utf-8")) if "--atlas" in sys.argv else None
 
     def whole(kind):
         base = Image.open(glob.glob(os.path.join(SHIRT, f"*_body_{kind}.tga"))[0]).convert("RGB")
@@ -221,7 +237,7 @@ if SHIRT:
             w, h = top.size
             a, b = atlas["from"], atlas["to"]
             patch = top.crop((int(a[0] * w), int((1 - a[3]) * h), int(a[2] * w), int((1 - a[1]) * h))).resize(
-                (int(b[2] * W) - int(b[0] * W), int((1 - b[1]) * H) - int((1 - b[3]) * H)), Image.LANCZOS
+                (int(b[2] * W) - int(b[0] * W), int((1 - b[1]) * H) - int((1 - b[3]) * H)), Image.Resampling.LANCZOS
             )
             base.paste(patch, (int(b[0] * W), int((1 - b[3]) * H)))
         return base

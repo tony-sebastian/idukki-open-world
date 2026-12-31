@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using Idukki.World;
 using UnityEditor;
@@ -68,7 +69,7 @@ namespace Idukki.Editor.World
                 }
 
                 closed++;
-                world.ShowStandIn(int.Parse(p[1]), int.Parse(p[2]), true);
+                world.ShowStandIn(int.Parse(p[1], CultureInfo.InvariantCulture), int.Parse(p[2], CultureInfo.InvariantCulture), true);
                 EditorSceneManager.CloseScene(scene, true);
             }
             // A town square weighs half a gigabyte with its meshes and what the physics makes of them: out of memory at once, not some time later.

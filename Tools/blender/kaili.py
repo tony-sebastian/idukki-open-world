@@ -1,48 +1,90 @@
 """Kailis (lungis) for the men of the village: the same cloth as the mundu, other pictures. Made here, so they need no licence.
 
-A check is not painted but woven: a row of coloured threads one way (warp), a row the other way (weft), and what is seen is one over the other.
+A check is not painted but woven: a row of coloured threads one way (warp), a row the other way (weft), and what is seen is one over the
+other.
 The picture is the whole cloth spread out: 1.9 m round him across, 1.0 m from the waist (top) to the hem (bottom).
 
     python3 Tools/blender/kaili.py OUTFOLDER        writes T_Kaili_<name>.jpg
 """
 
-import os, sys
+import os
+import sys
+
 import numpy as np
 
 ACROSS, DOWN = 1.9, 1.0  # metres
 SIZE = 1024
-K = lambda h: tuple(int(h[i : i + 2], 16) / 255.0 for i in (0, 2, 4))
 
-# name: (repeat of the pattern in metres, threads as (share of the repeat, colour) one way, the same the other way or None for the same, band at the hem)
+
+def kaili_line(h):
+    return tuple(int(h[i : i + 2], 16) / 255.0 for i in (0, 2, 4))
+
+
+# name: (repeat of the pattern in metres, threads as (share of the repeat, colour) one way, the same the other way or None for the same,
+# band at the hem)
 CLOTHS = {
     "Blue_Check": (
         0.075,
-        [(0.42, K("24457f")), (0.06, K("e8e4d6")), (0.10, K("172a52")), (0.06, K("e8e4d6")), (0.36, K("5b83b8"))],
+        [
+            (0.42, kaili_line("24457f")),
+            (0.06, kaili_line("e8e4d6")),
+            (0.10, kaili_line("172a52")),
+            (0.06, kaili_line("e8e4d6")),
+            (0.36, kaili_line("5b83b8")),
+        ],
         None,
         None,
     ),
-    "Maroon_Check": (0.050, [(0.40, K("6c1a22")), (0.08, K("d9b24a")), (0.44, K("3b0f16")), (0.08, K("d8cdb4"))], None, None),
+    "Maroon_Check": (
+        0.050,
+        [(0.40, kaili_line("6c1a22")), (0.08, kaili_line("d9b24a")), (0.44, kaili_line("3b0f16")), (0.08, kaili_line("d8cdb4"))],
+        None,
+        None,
+    ),
     "Green_Check": (
         0.095,
-        [(0.34, K("1f4a33")), (0.05, K("e2c65a")), (0.12, K("10271c")), (0.05, K("e2c65a")), (0.44, K("3c6b4c"))],
+        [
+            (0.34, kaili_line("1f4a33")),
+            (0.05, kaili_line("e2c65a")),
+            (0.12, kaili_line("10271c")),
+            (0.05, kaili_line("e2c65a")),
+            (0.44, kaili_line("3c6b4c")),
+        ],
         None,
         None,
     ),
-    "White_Blue_Lines": (0.032, [(0.72, K("e9e7de")), (0.10, K("35528c")), (0.08, K("e9e7de")), (0.10, K("8a3040"))], None, None),
+    "White_Blue_Lines": (
+        0.032,
+        [(0.72, kaili_line("e9e7de")), (0.10, kaili_line("35528c")), (0.08, kaili_line("e9e7de")), (0.10, kaili_line("8a3040"))],
+        None,
+        None,
+    ),
     "Violet_Check": (
         0.080,
-        [(0.30, K("4a2f5e")), (0.10, K("b9a7c4")), (0.30, K("2a1c3a")), (0.05, K("d97b3a")), (0.25, K("6a4a80"))],
+        [
+            (0.30, kaili_line("4a2f5e")),
+            (0.10, kaili_line("b9a7c4")),
+            (0.30, kaili_line("2a1c3a")),
+            (0.05, kaili_line("d97b3a")),
+            (0.25, kaili_line("6a4a80")),
+        ],
         None,
         None,
     ),
     "Brown_Stripe": (
         0.060,
-        [(0.45, K("5a3320")), (0.08, K("d59a4c")), (0.14, K("2e1a12")), (0.08, K("d59a4c")), (0.25, K("7b4a2c"))],
-        [(1.0, K("5e3a26"))],
+        [
+            (0.45, kaili_line("5a3320")),
+            (0.08, kaili_line("d59a4c")),
+            (0.14, kaili_line("2e1a12")),
+            (0.08, kaili_line("d59a4c")),
+            (0.25, kaili_line("7b4a2c")),
+        ],
+        [(1.0, kaili_line("5e3a26"))],
         None,
     ),
-    "Plain_Navy": (0.1, [(1.0, K("1d2740"))], None, K("9a8a4c")),
-    "Plain_Kavi": (0.1, [(1.0, K("c4622a"))], None, None),
+    "Plain_Navy": (0.1, [(1.0, kaili_line("1d2740"))], None, kaili_line("9a8a4c")),
+    "Plain_Kavi": (0.1, [(1.0, kaili_line("c4622a"))], None, None),
 }
 
 

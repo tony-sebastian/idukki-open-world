@@ -27,7 +27,8 @@ namespace Idukki.Tests.Play
                 }
             }
 
-            Object.FindAnyObjectByType<PlayerBody>().GetComponent<Mundu>().Wear(false); // folded up it is no cloth (P-0071), and another test may have left it so
+            // folded up it is no cloth (P-0071), and another test may have left it so
+            Object.FindAnyObjectByType<PlayerBody>().GetComponent<Mundu>().Wear(false);
             Weather.Instance.Set(Weather.Kind.Downpour, true, true);
             yield return Seconds(2f);
             Cloth[] worn = wind.Cloth.Where(c => c && c.enabled && c.gameObject.activeInHierarchy).ToArray();
@@ -56,11 +57,11 @@ namespace Idukki.Tests.Play
                         high[i] = Vector3.Max(high[i], now[i]);
                     }
                 }
-                float free = 0f,
-                    held = 0f,
-                    far = 0f;
-                int frees = 0,
-                    helds = 0;
+                float free = 0f;
+                float held = 0f;
+                float far = 0f;
+                int frees = 0;
+                int helds = 0;
                 for (int i = 0; i < n; i++)
                 {
                     float went = (high[i] - low[i]).magnitude;
@@ -79,7 +80,8 @@ namespace Idukki.Tests.Play
                 free /= Mathf.Max(1, frees);
                 held /= Mathf.Max(1, helds);
                 Debug.Log(
-                    $"IDUKKI_CLOTH_MOVES {cloth.name}: free points went {free * 1000f:0.0} mm on average, held points {held * 1000f:0.0} mm, the farthest {far * 1000f:0} mm"
+                    $"IDUKKI_CLOTH_MOVES {cloth.name}: free points went {free * 1000f:0.0} mm on average, held points {held * 1000f:0.0} mm, "
+                        + $"the farthest {far * 1000f:0} mm"
                 );
                 Assert.Less(far, 0.45f, cloth.name + ": cloth has flown off him");
                 if (frees > 50)

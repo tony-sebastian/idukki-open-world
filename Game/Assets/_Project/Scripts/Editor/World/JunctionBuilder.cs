@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Globalization;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -26,37 +27,37 @@ namespace Idukki.Editor.World
 
         sealed class Arm
         {
-            public int Junction,
-                Run,
-                Node,
-                Step,
-                Most,
-                Cut,
-                FarJunction = -1;
-            public bool Shared,
-                Inner;
-            public float Half,
-                Metres;
+            public int Junction { get; set; }
+            public int Run { get; set; }
+            public int Node { get; set; }
+            public int Step { get; set; }
+            public int Most { get; set; }
+            public int Cut { get; set; }
+            public int FarJunction { get; set; } = -1;
+            public bool Shared { get; set; }
+            public bool Inner { get; set; }
+            public float Half { get; set; }
+            public float Metres { get; set; }
         }
 
         // One road as the sheet sees it: its course from the node outwards, a little past the cut.
         sealed class Leg
         {
-            public Vector2[] P;
-            public float[] H;
-            public bool[] Wet;
-            public float Half,
-                Weight;
-            public bool Out,
-                Paved;
-            public int Run,
-                CutAt;
-            public Vector2 Cut,
-                Along;
-            public float CutH;
-            public Vector3 Normal;
-            public Vector2 Min,
-                Max;
+            public Vector2[] P { get; set; }
+            public float[] H { get; set; }
+            public bool[] Wet { get; set; }
+            public float Half { get; set; }
+            public float Weight { get; set; }
+            public bool Out { get; set; }
+            public bool Paved { get; set; }
+            public int Run { get; set; }
+            public int CutAt { get; set; }
+            public Vector2 Cut { get; set; }
+            public Vector2 Along { get; set; }
+            public float CutH { get; set; }
+            public Vector3 Normal { get; set; }
+            public Vector2 Min { get; set; }
+            public Vector2 Max { get; set; }
 
             public void Nearest(Vector2 p, out float dist, out float h, out int seg, out float t)
             {
@@ -66,9 +67,9 @@ namespace Idukki.Editor.World
                 for (int i = 0; i + 1 < P.Length; i++)
                 {
                     Vector2 ab = P[i + 1] - P[i];
-                    float l = ab.sqrMagnitude,
-                        u = l < 1e-6f ? 0f : Mathf.Clamp01(Vector2.Dot(p - P[i], ab) / l),
-                        d = (P[i] + ab * u - p).sqrMagnitude;
+                    float l = ab.sqrMagnitude;
+                    float u = l < 1e-6f ? 0f : Mathf.Clamp01(Vector2.Dot(p - P[i], ab) / l);
+                    float d = (P[i] + ab * u - p).sqrMagnitude;
                     if (d < best)
                     {
                         best = d;
@@ -89,8 +90,8 @@ namespace Idukki.Editor.World
             float best = (r.P[from] - p).sqrMagnitude;
             for (int k = 0; k < count; k++)
             {
-                Vector2 a = r.P[from + step * k],
-                    ab = r.P[from + step * (k + 1)] - a;
+                Vector2 a = r.P[from + step * k];
+                Vector2 ab = r.P[from + step * (k + 1)] - a;
                 float t = ab.sqrMagnitude < 1e-6f ? 0f : Mathf.Clamp01(Vector2.Dot(p - a, ab) / ab.sqrMagnitude);
                 best = Mathf.Min(best, (a + ab * t - p).sqrMagnitude);
             }
@@ -313,8 +314,8 @@ namespace Idukki.Editor.World
                     continue;
                 }
                 var patch = new JunctionPatch { Junction = entry.Key };
-                float narrow = float.MaxValue,
-                    wide = 0f;
+                float narrow = float.MaxValue;
+                float wide = 0f;
                 for (int j = 0; j < junctions.Count; j++)
                 {
                     if (Find(j) == entry.Key)
@@ -343,12 +344,13 @@ namespace Idukki.Editor.World
 
                     legs.Add(MakeLeg(runs, a, overWater));
                 }
-                if (!string.IsNullOrEmpty(Trace) && legs.Exists(l => runs[l.Run].Way.id.ToString() == Trace))
+                if (!string.IsNullOrEmpty(Trace) && legs.Exists(l => runs[l.Run].Way.id.ToString(CultureInfo.InvariantCulture) == Trace))
                 {
                     foreach (Leg l in legs)
                     {
                         Debug.Log(
-                            $"IDUKKI_LEG run {l.Run} way {runs[l.Run].Way.id} out {l.Out} cut {l.CutAt} of {l.P.Length} half {l.Half} from {l.P[0]} h {l.H[0]:0.00} to {l.P[l.P.Length - 1]} h {l.H[l.H.Length - 1]:0.00} at {l.Cut}"
+                            $"IDUKKI_LEG run {l.Run} way {runs[l.Run].Way.id} out {l.Out} cut {l.CutAt} of {l.P.Length} half {l.Half} from {l.P[0]} h "
+                                + $"{l.H[0]:0.00} to {l.P[l.P.Length - 1]} h {l.H[l.H.Length - 1]:0.00} at {l.Cut}"
                         );
                     }
                 }
@@ -472,7 +474,8 @@ namespace Idukki.Editor.World
             {
                 return leg;
             }
-            // The end edge exactly as the strip that begins there has it (RoadNetwork.Ribbon): square to its first piece, or, where two junctions share it, to both.
+            // The end edge exactly as the strip that begins there has it (RoadNetwork.Ribbon): square to its first piece, or, where two junctions share it, to
+            // both.
             int c = a.Node + a.Step * a.Cut,
                 before = Mathf.Clamp(
                     a.Shared ? c - 1
@@ -500,8 +503,8 @@ namespace Idukki.Editor.World
                 }
             }
             Vector2 d = r.P[after] - r.P[before];
-            float run = Mathf.Max(0.01f, d.magnitude),
-                slope = (r.H[after] - r.H[before]) / run;
+            float run = Mathf.Max(0.01f, d.magnitude);
+            float slope = (r.H[after] - r.H[before]) / run;
             d /= run;
             leg.Normal = new Vector3(-d.x * slope, 1f, -d.y * slope).normalized;
             leg.Cut = r.P[c];
@@ -518,8 +521,8 @@ namespace Idukki.Editor.World
 
         static System.Action Sheet(JunctionPatch patch, List<Leg> legs, float radius)
         {
-            Vector2 min = Vector2.one * float.MaxValue,
-                max = Vector2.one * float.MinValue;
+            Vector2 min = Vector2.one * float.MaxValue;
+            Vector2 max = Vector2.one * float.MinValue;
             float widest = 0f;
             foreach (Leg l in legs)
             {
@@ -530,8 +533,8 @@ namespace Idukki.Editor.World
             float rim = widest + 2.5f;
             min -= Vector2.one * rim;
             max += Vector2.one * rim;
-            int nx = Mathf.CeilToInt((max.x - min.x) / Cell) + 1,
-                nz = Mathf.CeilToInt((max.y - min.y) / Cell) + 1;
+            int nx = Mathf.CeilToInt((max.x - min.x) / Cell) + 1;
+            int nz = Mathf.CeilToInt((max.y - min.y) / Cell) + 1;
             Vector2 At(int i) => min + new Vector2(i % nx, i / nx) * Cell;
 
             // Distance to the edge of the nearest road, negative on a road; a road stops square at its cut.
@@ -551,11 +554,12 @@ namespace Idukki.Editor.World
                 }
                 return best;
             }
-            // Closing: a corner is filled wherever a wheel of this radius, rolled along the roads' edges outside, cannot reach. Its path is the line a radius away from every road.
+            // Closing: a corner is filled wherever a wheel of this radius, rolled along the roads' edges outside, cannot reach. Its path is the line a radius
+            // away from every road.
             float wide = radius + Cell;
-            int border = Mathf.CeilToInt(wide / Cell) + 1,
-                bx = nx + 2 * border,
-                bz = nz + 2 * border;
+            int border = Mathf.CeilToInt(wide / Cell) + 1;
+            int bx = nx + 2 * border;
+            int bz = nz + 2 * border;
             Vector2 bmin = min - Vector2.one * (border * Cell);
             var far = new float[bx * bz];
             for (int i = 0; i < far.Length; i++)
@@ -578,15 +582,15 @@ namespace Idukki.Editor.World
                     Edge(i + bx, i);
                     void Edge(int u, int v)
                     {
-                        float a = far[u] - radius,
-                            b = far[v] - radius;
+                        float a = far[u] - radius;
+                        float b = far[v] - radius;
                         if (a < 0f == b < 0f)
                         {
                             return;
                         }
 
-                        Vector2 pu = bmin + new Vector2(u % bx, u / bx) * Cell,
-                            pv = bmin + new Vector2(v % bx, v / bx) * Cell;
+                        Vector2 pu = bmin + new Vector2(u % bx, u / bx) * Cell;
+                        Vector2 pv = bmin + new Vector2(v % bx, v / bx) * Cell;
                         hit.Add(Vector2.Lerp(pu, pv, a / (a - b)));
                     }
                     for (int k = 0; k + 1 < hit.Count; k += 2)
@@ -605,9 +609,9 @@ namespace Idukki.Editor.World
 
             float ToPath(Vector2 p)
             {
-                int cx = Mathf.FloorToInt(p.x / Bin),
-                    cz = Mathf.FloorToInt(p.y / Bin),
-                    reach = Mathf.CeilToInt((radius + 1f) / Bin);
+                int cx = Mathf.FloorToInt(p.x / Bin);
+                int cz = Mathf.FloorToInt(p.y / Bin);
+                int reach = Mathf.CeilToInt((radius + 1f) / Bin);
                 float best = (radius + 1f) * (radius + 1f);
                 for (int dx = -reach; dx <= reach; dx++)
                 {
@@ -618,8 +622,8 @@ namespace Idukki.Editor.World
                             foreach (var (a, b) in list)
                             {
                                 Vector2 ab = b - a;
-                                float l = ab.sqrMagnitude,
-                                    t = l < 1e-8f ? 0f : Mathf.Clamp01(Vector2.Dot(p - a, ab) / l);
+                                float l = ab.sqrMagnitude;
+                                float t = l < 1e-8f ? 0f : Mathf.Clamp01(Vector2.Dot(p - a, ab) / l);
                                 best = Mathf.Min(best, (a + ab * t - p).sqrMagnitude);
                             }
                         }
@@ -656,8 +660,8 @@ namespace Idukki.Editor.World
             // How far apart in height the two roads on either side of a corner are: tar is not laid down a bank.
             float Apart(Vector2 p)
             {
-                float lo = float.MaxValue,
-                    hi = float.MinValue;
+                float lo = float.MaxValue;
+                float hi = float.MinValue;
                 foreach (Leg l in legs)
                 {
                     l.Nearest(p, out float d, out float height, out _, out _);
@@ -686,8 +690,8 @@ namespace Idukki.Editor.World
             var h = new float[nx * nz];
             var hold = new float[nx * nz];
             var wet = new bool[nx * nz];
-            bool anyPaved = legs.Exists(l => l.Paved),
-                anyBare = legs.Exists(l => !l.Paved);
+            bool anyPaved = legs.Exists(l => l.Paved);
+            bool anyBare = legs.Exists(l => !l.Paved);
             for (int i = 0; i < f.Length; i++)
             {
                 Vector2 p = At(i);
@@ -697,10 +701,10 @@ namespace Idukki.Editor.World
                     h[i] = float.NaN;
                     continue;
                 }
-                float sum = 0f,
-                    weight = 0f,
-                    nearest = float.MaxValue,
-                    nearestH = 0f;
+                float sum = 0f;
+                float weight = 0f;
+                float nearest = float.MaxValue;
+                float nearestH = 0f;
                 foreach (Leg l in legs)
                 {
                     l.Nearest(p, out float d, out float height, out _, out _);
@@ -733,14 +737,14 @@ namespace Idukki.Editor.World
                         continue;
                     }
 
-                    float u = off / Blend,
-                        w =
-                            l.Weight
-                            * (1f - u)
-                            * (1f - u)
-                            * (1f + 2f * u)
-                            * (1f - AtEnd(p, l.Run))
-                            * (1f - Smooth01((Mathf.Abs(height - own) - 0.25f) / 1.1f));
+                    float u = off / Blend;
+                    float w =
+                        l.Weight
+                        * (1f - u)
+                        * (1f - u)
+                        * (1f + 2f * u)
+                        * (1f - AtEnd(p, l.Run))
+                        * (1f - Smooth01((Mathf.Abs(height - own) - 0.25f) / 1.1f));
                     sum += w * height;
                     weight += w;
                 }
@@ -784,9 +788,9 @@ namespace Idukki.Editor.World
                 bool open = false;
                 for (int q = 0; q < island.Count; q++)
                 {
-                    int i = island[q],
-                        x = i % nx,
-                        z = i / nx;
+                    int i = island[q];
+                    int x = i % nx;
+                    int z = i / nx;
                     if (x == 0 || z == 0 || x == nx - 1 || z == nz - 1)
                     {
                         open = true;
@@ -806,8 +810,8 @@ namespace Idukki.Editor.World
                     continue;
                 }
 
-                float lo = float.MaxValue,
-                    hi = float.MinValue;
+                float lo = float.MaxValue;
+                float hi = float.MinValue;
                 foreach (int i in island)
                 {
                     if (float.IsNaN(h[i]))
@@ -947,14 +951,14 @@ namespace Idukki.Editor.World
                     return k;
                 }
 
-                int inside = f[a] < 0f ? a : b,
-                    outside = inside == a ? b : a;
-                Vector2 pi = Where(inside),
-                    po = Where(outside);
-                float lo = 0f,
-                    hi = 1f;
-                float straight = Mathf.Clamp(f[inside] / (f[inside] - f[outside]), 0.02f, 0.98f),
-                    at = straight;
+                int inside = f[a] < 0f ? a : b;
+                int outside = inside == a ? b : a;
+                Vector2 pi = Where(inside);
+                Vector2 po = Where(outside);
+                float lo = 0f;
+                float hi = 1f;
+                float straight = Mathf.Clamp(f[inside] / (f[inside] - f[outside]), 0.02f, 0.98f);
+                float at = straight;
                 float end = Mathf.Max(hold[inside], hold[outside]);
                 if (end > 0.02f || moved.ContainsKey(inside) || moved.ContainsKey(outside))
                 {
@@ -1007,8 +1011,8 @@ namespace Idukki.Editor.World
             }
             void Triangle(List<int> into, int a, int b, int c)
             {
-                Vector3 ab = v[b] - v[a],
-                    ac = v[c] - v[a];
+                Vector3 ab = v[b] - v[a];
+                Vector3 ac = v[c] - v[a];
                 if (Mathf.Abs(ab.x * ac.z - ab.z * ac.x) < 1e-5f)
                 {
                     return;
@@ -1026,9 +1030,9 @@ namespace Idukki.Editor.World
                     return;
                 }
                 int[] t = { a, b, c };
-                float ea = Earthy(a),
-                    eb = Earthy(b),
-                    ec = Earthy(c);
+                float ea = Earthy(a);
+                float eb = Earthy(b);
+                float ec = Earthy(c);
                 float[] e = { ea, eb, ec };
                 if (ea < 0f == eb < 0f && eb < 0f == ec < 0f)
                 {
@@ -1094,8 +1098,8 @@ namespace Idukki.Editor.World
 
                     for (int e = 0; e < 4; e++)
                     {
-                        int a = q[e],
-                            b = q[(e + 1) % 4];
+                        int a = q[e];
+                        int b = q[(e + 1) % 4];
                         if (f[a] < 0f)
                         {
                             polygon.Add(Node(a));
@@ -1117,10 +1121,10 @@ namespace Idukki.Editor.World
                                 continue;
                             }
 
-                            Vector3 a = v[polygon[k]],
-                                b = v[polygon[m]];
-                            Leg one = OnCut(new Vector2(a.x, a.z)),
-                                two = OnCut(new Vector2(b.x, b.z));
+                            Vector3 a = v[polygon[k]];
+                            Vector3 b = v[polygon[m]];
+                            Leg one = OnCut(new Vector2(a.x, a.z));
+                            Leg two = OnCut(new Vector2(b.x, b.z));
                             if (one != null && one == two)
                             {
                                 continue;
@@ -1191,13 +1195,14 @@ namespace Idukki.Editor.World
                     patch.Reach = Mathf.Max(patch.Reach, (new Vector2(p.x, p.z) - centre).magnitude);
                 }
 
-                // Beaten earth sloping down from the outline to the ground beside it, so that a wheel rolls on and off, and under its foot a curtain, so that no daylight shows where the ground falls away.
+                // Beaten earth sloping down from the outline to the ground beside it, so that a wheel rolls on and off, and under its foot a curtain, so that
+                // no daylight shows where the ground falls away.
                 var sv = new List<Vector3>();
                 var st = new List<int>();
                 var suv = new List<Vector2>();
                 var away = new Dictionary<int, Vector3>();
-                float[] reach =  { -0.05f, 0.30f, 0.80f, 1.35f, 1.35f },
-                    down =  { 0.015f, 0.03f, 0.08f, 0.15f, 2.5f };
+                float[] reach = { -0.05f, 0.30f, 0.80f, 1.35f, 1.35f };
+                float[] down = { 0.015f, 0.03f, 0.08f, 0.15f, 2.5f };
                 foreach (var (ia, ib, over) in outline)
                 {
                     if (over)
@@ -1205,8 +1210,8 @@ namespace Idukki.Editor.World
                         continue;
                     }
 
-                    Vector3 d = v[ib] - v[ia],
-                        left = new Vector3(-d.z, 0f, d.x).normalized;
+                    Vector3 d = v[ib] - v[ia];
+                    Vector3 left = new Vector3(-d.z, 0f, d.x).normalized;
                     foreach (int k in new[] { ia, ib })
                     {
                         away[k] = away.TryGetValue(k, out Vector3 was) ? was + left : left;
@@ -1219,8 +1224,8 @@ namespace Idukki.Editor.World
                         continue;
                     }
 
-                    int s = sv.Count,
-                        rows = reach.Length;
+                    int s = sv.Count;
+                    int rows = reach.Length;
                     foreach (int k in new[] { ia, ib })
                     {
                         for (int row = 0; row < rows; row++)
@@ -1233,10 +1238,10 @@ namespace Idukki.Editor.World
 
                     for (int row = 0; row + 1 < rows; row++)
                     {
-                        int a = s + row,
-                            b = a + 1,
-                            c = a + rows,
-                            e = c + 1;
+                        int a = s + row;
+                        int b = a + 1;
+                        int c = a + rows;
+                        int e = c + 1;
                         st.AddRange(new[] { a, b, c, c, b, e });
                         if (row == rows - 2)
                         {
@@ -1281,10 +1286,10 @@ namespace Idukki.Editor.World
     {
         readonly Vector2 _min;
         readonly float _cell;
-        readonly int _nx,
-            _nz;
-        readonly float[] _f,
-            _h;
+        readonly int _nx;
+        readonly int _nz;
+        readonly float[] _f;
+        readonly float[] _h;
         readonly bool[] _wet;
 
         public SheetField(Vector2 min, float cell, int nx, int nz, float[] f, float[] h, bool[] wet)
@@ -1301,14 +1306,14 @@ namespace Idukki.Editor.World
         /// <summary>Over water, or right beside such a point: the outermost ring of the grid has no say of its own.</summary>
         public bool Wet(Vector2 p)
         {
-            int x = Mathf.RoundToInt((p.x - _min.x) / _cell),
-                z = Mathf.RoundToInt((p.y - _min.y) / _cell);
+            int x = Mathf.RoundToInt((p.x - _min.x) / _cell);
+            int z = Mathf.RoundToInt((p.y - _min.y) / _cell);
             for (int dz = -1; dz <= 1; dz++)
             {
                 for (int dx = -1; dx <= 1; dx++)
                 {
-                    int u = x + dx,
-                        w = z + dz;
+                    int u = x + dx;
+                    int w = z + dz;
                     if (u >= 0 && w >= 0 && u < _nx && w < _nz && _wet[w * _nx + u])
                     {
                         return true;
@@ -1323,20 +1328,20 @@ namespace Idukki.Editor.World
         public bool Height(Vector2 p, float beyond, out float height)
         {
             height = 0f;
-            float gx = (p.x - _min.x) / _cell,
-                gz = (p.y - _min.y) / _cell;
-            int x = Mathf.FloorToInt(gx),
-                z = Mathf.FloorToInt(gz);
+            float gx = (p.x - _min.x) / _cell;
+            float gz = (p.y - _min.y) / _cell;
+            int x = Mathf.FloorToInt(gx);
+            int z = Mathf.FloorToInt(gz);
             if (x < 0 || z < 0 || x + 1 >= _nx || z + 1 >= _nz)
             {
                 return false;
             }
 
-            float tx = gx - x,
-                tz = gz - z,
-                sum = 0f,
-                weight = 0f,
-                edge = 0f;
+            float tx = gx - x;
+            float tz = gz - z;
+            float sum = 0f;
+            float weight = 0f;
+            float edge = 0f;
             for (int dz = 0; dz < 2; dz++)
             {
                 for (int dx = 0; dx < 2; dx++)

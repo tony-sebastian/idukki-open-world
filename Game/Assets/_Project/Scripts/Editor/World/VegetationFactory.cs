@@ -14,14 +14,14 @@ namespace Idukki.Editor.World
     {
         public sealed class Prototype
         {
-            public string Name;
-            public GameObject Prefab,
-                SolidPrefab;
-            public float Height;
+            public string Name { get; set; }
+            public GameObject Prefab { get; set; }
+            public GameObject SolidPrefab { get; set; }
+            public float Height { get; set; }
         }
 
-        const string Models = "Assets/_Project/Art/Vegetation/Models/",
-            Textures = "Assets/_Project/Art/Vegetation/Textures/";
+        const string Models = "Assets/_Project/Art/Vegetation/Models/";
+        const string Textures = "Assets/_Project/Art/Vegetation/Textures/";
 
         public static List<Prototype> Build(string gen)
         {
@@ -34,11 +34,11 @@ namespace Idukki.Editor.World
 
             AssetDatabase.CreateFolder(gen, "Vegetation");
             Material Bark(string name, string set, Color tint) => MaterialLibrary.Bark("M_Bark_" + name, set, tint);
-            Material bark = Bark("Brown", "BarkBrown", new Color(0.80f, 0.74f, 0.68f)),
-                grey = Bark("Grey", "BarkBrown", new Color(1.05f, 1.04f, 0.98f)),
-                pale = Bark("Pale", "BarkBrown", new Color(1.65f, 1.55f, 1.38f)),
-                palmBark = Bark("Palm", "BarkPalm", new Color(0.85f, 0.82f, 0.76f)),
-                culm = Bark("Bamboo", null, new Color(0.30f, 0.36f, 0.12f));
+            Material bark = Bark("Brown", "BarkBrown", new Color(0.80f, 0.74f, 0.68f));
+            Material grey = Bark("Grey", "BarkBrown", new Color(1.05f, 1.04f, 0.98f));
+            Material pale = Bark("Pale", "BarkBrown", new Color(1.65f, 1.55f, 1.38f));
+            Material palmBark = Bark("Palm", "BarkPalm", new Color(0.85f, 0.82f, 0.76f));
+            Material culm = Bark("Bamboo", null, new Color(0.30f, 0.36f, 0.12f));
             // Every tree has its leaves on one sheet and so one material: Tools/blender/make_leaf_sheet.py, make_trees.py.
             Material leaf = MaterialLibrary.Foliage(
                 "M_Leaves_Idukki",

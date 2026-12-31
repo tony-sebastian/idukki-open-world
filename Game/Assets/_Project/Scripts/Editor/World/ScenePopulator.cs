@@ -15,6 +15,7 @@ using Idukki.World;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
+using StringComparison = System.StringComparison;
 
 namespace Idukki.Editor.World
 {
@@ -71,7 +72,7 @@ namespace Idukki.Editor.World
             BuildingFactory.NextTile("World");
             foreach ((BuildingFactory.Site site, Vector3 offset) in plan.Homes)
             {
-                HomeFactory.Create(site, homes, Gen).transform.position += offset;
+                HomeFactory.Create(site, homes).transform.position += offset;
             }
 
             Transform places = new GameObject("Places").transform;
@@ -134,8 +135,8 @@ namespace Idukki.Editor.World
             List<Run> roads = build.Roads;
             const float WalkFromHamlet = 170f;
             float best = float.MaxValue;
-            Vector3 position = new Vector3(hamlet.x, 0, hamlet.y),
-                direction = Vector3.forward;
+            Vector3 position = new Vector3(hamlet.x, 0, hamlet.y);
+            Vector3 direction = Vector3.forward;
             foreach (Run road in roads)
             {
                 for (int i = 3; i < road.Count - 3; i++)
@@ -149,7 +150,8 @@ namespace Idukki.Editor.World
                     float score =
                         Mathf.Abs(distance - WalkFromHamlet)
                         - road.Way.width * 60f
-                        + Mathf.Abs(road.H[i + 3] - road.H[i - 3]) / Mathf.Max(1f, Vector2.Distance(road.P[i + 3], road.P[i - 3])) * 900f; // on the level, if there is any
+                        // on the level, if there is any
+                        + Mathf.Abs(road.H[i + 3] - road.H[i - 3]) / Mathf.Max(1f, Vector2.Distance(road.P[i + 3], road.P[i - 3])) * 900f;
                     if (score >= best + 60f)
                     {
                         continue;
@@ -182,8 +184,8 @@ namespace Idukki.Editor.World
             Vector2 along = (road.P[from + 2] - road.P[from - 2]).normalized;
             int step = Vector2.Dot(along, towards - road.P[from]) < 0 ? -1 : 1;
             along *= step;
-            float most = 0f,
-                gone = 0f;
+            float most = 0f;
+            float gone = 0f;
             for (int i = from; gone < 80f; i += step)
             {
                 if (i + step < 1 || i + step >= road.Count - 1)
@@ -278,11 +280,14 @@ namespace Idukki.Editor.World
                 .gameObject.AddComponent<Wardrobe>()
                 .Configure(
                     PeopleFactory.Outfits(Gen, person),
-                    person.GetComponentsInChildren<SkinnedMeshRenderer>(true).Where(r => r.name.StartsWith("Clothes")).ToArray()
+                    person
+                        .GetComponentsInChildren<SkinnedMeshRenderer>(true)
+                        .Where(r => r.name.StartsWith("Clothes", StringComparison.Ordinal))
+                        .ToArray()
                 );
-            Material steel = MaterialLibrary.Plain("M_Urumi_Steel", new Color(0.72f, 0.74f, 0.76f), 0.86f, 1f),
-                grip = MaterialLibrary.Plain("M_Urumi_Grip", new Color(0.30f, 0.11f, 0.05f), 0.35f),
-                flesh = MaterialLibrary.Plain("M_Gore_Flesh", new Color(0.30f, 0.015f, 0.015f), 0.80f);
+            Material steel = MaterialLibrary.Plain("M_Urumi_Steel", new Color(0.72f, 0.74f, 0.76f), 0.86f, 1f);
+            Material grip = MaterialLibrary.Plain("M_Urumi_Grip", new Color(0.30f, 0.11f, 0.05f), 0.35f);
+            Material flesh = MaterialLibrary.Plain("M_Gore_Flesh", new Color(0.30f, 0.015f, 0.015f), 0.80f);
             steel.SetFloat("_Cull", 0f);
             Material stain = MaterialLibrary.Character(
                 "M_Gore_Stain",

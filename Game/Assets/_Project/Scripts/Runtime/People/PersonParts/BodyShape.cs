@@ -7,7 +7,8 @@ using UnityEngine;
 namespace Idukki.People
 {
     /// <summary>
-    /// Somebody's body as a blade or a fist meets it: a capsule for the head, the neck, the chest, the belly and each piece of arm and leg, between the bones as
+    /// Somebody's body as a blade or a fist meets it: a capsule for the head, the neck, the chest, the belly and each piece of arm and leg, between the bones
+    /// as
     /// they are in this picture. Other games hang a collider on every bone for this; here the capsules are worked out only for whoever stands within reach, and
     /// cost nothing for everybody else.
     /// </summary>

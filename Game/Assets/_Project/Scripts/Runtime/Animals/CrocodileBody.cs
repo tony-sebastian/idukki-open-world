@@ -88,8 +88,8 @@ namespace Idukki.Animals
 
         void Leg(int i, float go, float dry)
         {
-            float left = LegBones[i].EndsWith("Left") ? 1f : -1f,
-                swim = 1f - dry;
+            float left = LegBones[i].EndsWith("Left", StringComparison.Ordinal) ? 1f : -1f;
+            float swim = 1f - dry;
             float at = _stroke + (i % 2 == 0 ? 0f : Mathf.PI) + (i > 1 ? Mathf.PI : 0f);
             float lift = Mathf.Max(0f, Mathf.Cos(at));
             Yaw(_upper[i], left * (-62f * swim * Mathf.Lerp(0.45f, 1f, go) + dry * go * 26f * Mathf.Sin(at)));

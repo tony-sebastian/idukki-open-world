@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace Idukki.World
@@ -6,6 +7,7 @@ namespace Idukki.World
     /// <summary>A lamp on a pole by the road. Its head glows with the rest (World/NightLights), and the nearest ones really give light.</summary>
     public sealed class StreetLamp : MonoBehaviour
     {
+        [NoAutoStaticsCleanup]
         public static readonly List<StreetLamp> All = new List<StreetLamp>();
 
         [SerializeField]

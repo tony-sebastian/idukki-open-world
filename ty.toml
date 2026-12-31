@@ -1,0 +1,22 @@
+# Types of the Python tools, Blender's included (fake-bpy-module). Run by Tools/lint/lint.sh.
+[environment]
+python-version = "3.13"
+root = ["./Tools/blender", "./Tools/assets", "./Tools/geo", "./Tools/audio", "./Tools/dev", "./Tools/lint", "."]
+
+[analysis]
+# Only inside Blender with MakeHuman's add-on, or in the sound models' own surroundings (Tools/audio/moss_sfx.py says how they are made).
+allowed-unresolved-imports = ["bl_ext.**", "moss_soundeffect_v2.**", "accelerate.**"]
+
+[[overrides]]
+# Blender says of almost everything that it may be missing or one of fourteen kinds of thing, and its description is of the newest version, not of ours. What is
+# left on finds a wrong name, a missing or unknown argument, a module or function that is not there.
+include = ["Tools/blender/**"]
+[overrides.rules]
+missing-union-attribute = "ignore"
+missing-attribute = "ignore"
+invalid-assignment = "ignore"
+invalid-argument-type = "ignore"
+unsupported-operator = "ignore"
+not-subscriptable = "ignore"
+not-iterable = "ignore"
+no-matching-overload = "ignore"

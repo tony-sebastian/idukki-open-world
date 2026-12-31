@@ -9,26 +9,28 @@ namespace Idukki.Editor.World
 {
     /// <summary>
     /// Which shop is which. Every junction and village has its own order of trades, drawn from the place itself, so no two are alike: a tea shop, a bakery, a
-    /// barber and a stationery shop are never far (one of the first two doors at any junction is a tea shop, and these four are always open), what else there is depends on whether it is a town or a hamlet, and each place has something it has more of.
-    /// Where the map knows what a shop is, that is what stands there. The rooms are made by Tools/blender/make_shops.py; the boards by Tools/assets/make_shop_boards.py.
+    /// barber and a stationery shop are never far (one of the first two doors at any junction is a tea shop, and these four are always open), what else there
+    /// is depends on whether it is a town or a hamlet, and each place has something it has more of.
+    /// Where the map knows what a shop is, that is what stands there. The rooms are made by Tools/blender/make_shops.py; the boards by
+    /// Tools/assets/make_shop_boards.py.
     /// </summary>
     public static class Bazaar
     {
         const string Dir = "Assets/_Project/Art/Buildings/Shops/";
         const int MostOpen = 60;
-        const float NearJunction = 90f,
-            OnTheMap = 16f;
+        const float NearJunction = 90f;
+        const float OnTheMap = 16f;
 
         /// <summary>A trade: its place on the picture of boards is its number here.</summary>
         sealed class Trade
         {
-            public string Name,
-                Room,
-                Sells = "",
-                Said = "",
-                Means = "";
-            public int Price;
-            public float Heals;
+            public string Name { get; set; }
+            public string Room { get; set; }
+            public string Sells { get; set; } = "";
+            public string Said { get; set; } = "";
+            public string Means { get; set; } = "";
+            public int Price { get; set; }
+            public float Heals { get; set; }
         }
 
         static Trade T(string name, string room, string sells = "", int price = 0, float heals = 0f, string said = "", string means = "") =>
@@ -86,11 +88,11 @@ namespace Idukki.Editor.World
             T("Sweets and snacks", "Bakery", "Banana chips", 60, 15f, "Ippo varuthatha.", "Fried just now."),
             T("Mobile service", "Counter"),
         };
-        static readonly int[] Always =  { 0, 1, 4, 3 },
-            Often =  { 2, 12, 6, 7, 20, 13, 10, 22, 15, 5, 31, 30 },
-            InTowns =  { 19, 11, 23, 26, 27, 28, 21, 29, 14, 6, 5, 31 },
-            InVillages =  { 8, 9, 18, 25, 16, 24, 17, 21 },
-            More =  { 8, 9, 18, 13, 28, 22, 5, 25, 12, 30 };
+        static readonly int[] Always = { 0, 1, 4, 3 };
+        static readonly int[] Often = { 2, 12, 6, 7, 20, 13, 10, 22, 15, 5, 31, 30 };
+        static readonly int[] InTowns = { 19, 11, 23, 26, 27, 28, 21, 29, 14, 6, 5, 31 };
+        static readonly int[] InVillages = { 8, 9, 18, 25, 16, 24, 17, 21 };
+        static readonly int[] More = { 8, 9, 18, 13, 28, 22, 5, 25, 12, 30 };
 
         /// <summary>What a kind of place in OpenStreetMap sells. Only the kind is used, never the name of the business.</summary>
         static int Known(string kind) =>
@@ -125,8 +127,8 @@ namespace Idukki.Editor.World
                 _ => -1,
             };
 
-        static Material _things,
-            _glass;
+        static Material _things;
+        static Material _glass;
 
         public static void Begin()
         {
@@ -198,8 +200,8 @@ namespace Idukki.Editor.World
                 List<int> Shuffled(IEnumerable<int> of) => of.OrderBy(_ => rnd.Next()).ToList();
                 List<int> Deal()
                 {
-                    List<int> first = Shuffled(Always),
-                        rest = Shuffled(Often.Concat(town ? InTowns : InVillages).Distinct());
+                    List<int> first = Shuffled(Always);
+                    List<int> rest = Shuffled(Often.Concat(town ? InTowns : InVillages).Distinct());
                     first.Remove(0);
                     first.InsertRange(rnd.Next(1, 3), rest.Take(2));
                     first.Insert(rnd.Next(2), 0);
@@ -209,8 +211,8 @@ namespace Idukki.Editor.World
                     return first.Concat(rest).ToList();
                 }
                 List<int> deck = Deal();
-                int next = 0,
-                    last = -1;
+                int next = 0;
+                int last = -1;
                 foreach (int i in place.OrderBy(i => Vector2.Distance(build.Sites[i].P + build.Shift, place.Key)))
                 {
                     BuildingFactory.Site s = build.Sites[i];
@@ -307,7 +309,8 @@ namespace Idukki.Editor.World
             return go;
         }
 
-        // The places to sit in each room and on each landmark: x, how far out from the front, how high, and the way one looks. The measures are those of make_shops.py.
+        // The places to sit in each room and on each landmark: x, how far out from the front, how high, and the way one looks. The measures are those of
+        // make_shops.py.
         static readonly Dictionary<string, (float x, float z, float high, float yaw)[]> Sits = new Dictionary<
             string,
             (float, float, float, float)[]

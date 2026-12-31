@@ -1,20 +1,21 @@
 using System;
 using System.Collections.Generic;
-using Idukki.Editor.Art;
 using UnityEngine;
 
 namespace Idukki.Editor.World
 {
     /// <summary>
-    /// A marijuana plantation somewhere in the forest (the owner's wish): a clearing far from every road, rows of plants, a camp under a tarpaulin. It is scenery to be come upon. No sign
-    /// points to it, and the map does not show it to the player. There is one, always at the same place, found from the map itself: deep in trees, away from roads and water, on ground that is not too steep.
+    /// A marijuana plantation somewhere in the forest (the owner's wish): a clearing far from every road, rows of plants, a camp under a tarpaulin. It is
+    /// scenery to be come upon. No sign
+    /// points to it, and the map does not show it to the player. There is one, always at the same place, found from the map itself: deep in trees, away from
+    /// roads and water, on ground that is not too steep.
     /// </summary>
     public static class HiddenPlantation
     {
         public const float Clearing = 24f;
-        const float Step = 96f,
-            FromRoads = 240f,
-            Furthest = 9000f;
+        const float Step = 96f;
+        const float FromRoads = 240f;
+        const float Furthest = 9000f;
 
         /// <summary>Its middle, in metres of the world.</summary>
         public static Vector2? Find(WorldPlan plan)
@@ -31,9 +32,9 @@ namespace Idukki.Editor.World
 
             bool RoadWithin(Vector2 p, float reach)
             {
-                int n = Mathf.CeilToInt(reach / 60f),
-                    x = (int)(p.x / 60f),
-                    z = (int)(p.y / 60f);
+                int n = Mathf.CeilToInt(reach / 60f);
+                int x = (int)(p.x / 60f);
+                int z = (int)(p.y / 60f);
                 for (int i = -n; i <= n; i++)
                 {
                     for (int j = -n; j <= n; j++)
@@ -60,8 +61,8 @@ namespace Idukki.Editor.World
                         continue;
                     }
 
-                    int tx = (int)(x / r.tile),
-                        tz = (int)(z / r.tile);
+                    int tx = (int)(x / r.tile);
+                    int tz = (int)(z / r.tile);
                     if (
                         !r.Has(tx, tz)
                         || Mathf.Min(x - tx * r.tile, z - tz * r.tile) < 60f

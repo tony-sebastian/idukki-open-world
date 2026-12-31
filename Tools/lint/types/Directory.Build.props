@@ -15,13 +15,13 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <Nullable>disable</Nullable>
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
-    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <EnableNETAnalyzers>true</EnableNETAnalyzers>
     <AnalysisLevel>latest</AnalysisLevel>
-    <AnalysisMode>Default</AnalysisMode>
+    <AnalysisMode>Recommended</AnalysisMode>
     <ProduceReferenceAssembly>false</ProduceReferenceAssembly>
     <DebugType>none</DebugType>
-    <NoWarn>$(NoWarn);CS1591;CS0649;CS0169;NU1701</NoWarn>
+    <NoWarn>$(NoWarn);CS1591;CS1573;CS1572;CS1574;CS1580;CS1584;CS1587;CS1658;CS0419;CS0649;CS0169;NU1701</NoWarn>
   </PropertyGroup>
 </Project>

@@ -12,33 +12,33 @@ namespace Idukki.Audio
         /// <summary>A steady engine recording and the pitch of its firing note as recorded, in Hz.</summary>
         public sealed class Loop
         {
-            public float[] Data;
-            public float Note;
-            public double At;
+            public float[] Data { get; set; }
+            public float Note { get; set; }
+            public double At { get; set; }
         }
 
         /// <summary>The recordings, mono at <see cref="SampleRate"/>. Loops are seamless and all have the same loudness (RMS 0.125).</summary>
         public sealed class Bank
         {
-            public int SampleRate = 48000;
-            public Loop[] Pulling,
-                Coasting; // engine under load and with the pedal up, lowest note first
-            public float[] Tyres,
-                Gravel,
-                Mud,
-                Rattle,
-                Horn; // loops
-            public float[] Start,
-                Stop,
-                Lever; // played once
-            public float StartFiresAt; // seconds into Start at which the engine is running
+            public int SampleRate { get; set; } = 48000;
+            public Loop[] Pulling { get; set; }
+            public Loop[] Coasting { get; set; } // engine under load and with the pedal up, lowest note first
+            public float[] Tyres { get; set; }
+            public float[] Gravel { get; set; }
+            public float[] Mud { get; set; }
+            public float[] Rattle { get; set; }
+            public float[] Horn { get; set; } // loops
+            public float[] Start { get; set; }
+            public float[] Stop { get; set; }
+            public float[] Lever { get; set; } // played once
+            public float StartFiresAt { get; set; } // seconds into Start at which the engine is running
 
             // The loops are played at IdleNote (Hz) at IdleRpm, rising a little slower than the revs. Rising exactly with the revs
             // stretches a loop so far from its own pitch that it stops sounding like metal. RevRange above idle it is at its loudest.
-            public float IdleRpm = 850f,
-                IdleNote = 45f,
-                NoteRise = 0.75f,
-                RevRange = 2000f;
+            public float IdleRpm { get; set; } = 850f;
+            public float IdleNote { get; set; } = 45f;
+            public float NoteRise { get; set; } = 0.75f;
+            public float RevRange { get; set; } = 2000f;
         }
 
         struct Shot
@@ -48,37 +48,37 @@ namespace Idukki.Audio
             public float Gain;
         }
 
-        readonly float _dt,
-            _rate;
+        readonly float _dt;
+        readonly float _rate;
         readonly Bank _bank;
         readonly Shot[] _shots = new Shot[3];
-        const int StartShot = 0,
-            StopShot = 1,
-            LeverShot = 2;
-        float _rpm,
-            _load,
-            _speed,
-            _slip,
-            _shake,
-            _horn,
-            _engine,
-            _inside,
-            _sinceStart;
+        const int StartShot = 0;
+        const int StopShot = 1;
+        const int LeverShot = 2;
+        float _rpm;
+        float _load;
+        float _speed;
+        float _slip;
+        float _shake;
+        float _horn;
+        float _engine;
+        float _inside;
+        float _sinceStart;
         bool _on;
         int _gear;
         uint _noise;
-        double _tyresAt,
-            _gravelAt,
-            _mudAt;
-        float _rough,
-            _mud,
-            _wet;
-        double _rattleAt,
-            _hornAt;
+        double _tyresAt;
+        double _gravelAt;
+        double _mudAt;
+        float _rough;
+        float _mud;
+        float _wet;
+        double _rattleAt;
+        double _hornAt;
         OnePole _cabin;
-        Resonator _wind,
-            _squeal,
-            _spray;
+        Resonator _wind;
+        Resonator _squeal;
+        Resonator _spray;
 
         /// <param name="running">True when the engine is already turning over; false to hear it start.</param>
         public VehicleSoundSampler(int outputRate, Bank bank, uint seed = 1u, bool running = false)
@@ -163,15 +163,15 @@ namespace Idukki.Audio
 
         static float Read(float[] data, ref double at, double step)
         {
-            int i = (int)at,
-                j = i + 1;
+            int i = (int)at;
+            int j = i + 1;
             if (j >= data.Length)
             {
                 j = 0;
             }
 
-            float f = (float)(at - i),
-                s = data[i] + (data[j] - data[i]) * f;
+            float f = (float)(at - i);
+            float s = data[i] + (data[j] - data[i]) * f;
             at += step;
             if (at >= data.Length)
             {
@@ -195,8 +195,8 @@ namespace Idukki.Audio
                 shot.Data = null;
                 return 0f;
             }
-            float f = (float)(shot.At - i),
-                s = shot.Data[i] + (shot.Data[i + 1] - shot.Data[i]) * f;
+            float f = (float)(shot.At - i);
+            float s = shot.Data[i] + (shot.Data[i + 1] - shot.Data[i]) * f;
             shot.At += _rate;
             return s * shot.Gain;
         }
@@ -226,7 +226,9 @@ namespace Idukki.Audio
                     w = Clamp01(1f - Position(l.Note, loops[i + 1].Note, note));
                 }
 
-                float s = Read(l.Data, ref l.At, _rate * note / l.Note);
+                double at = l.At;
+                float s = Read(l.Data, ref at, _rate * note / l.Note);
+                l.At = at;
                 if (w > 0f)
                 {
                     sum += s * (float)Math.Sqrt(w);
@@ -292,8 +294,9 @@ namespace Idukki.Audio
             // --- Engine. Two families: pulling, and holding the vehicle back with the pedal up. The pedal fades between them.
             float rev01 = Clamp01((_rpm - _bank.IdleRpm) / _bank.RevRange),
                 note = _bank.IdleNote * (float)Math.Pow(Math.Max(_rpm, 500f) / _bank.IdleRpm, _bank.NoteRise);
-            float pull = Clamp01(_load * 2.5f),
-                engine = Engine(_bank.Pulling, note) * (float)Math.Sqrt(pull) + Engine(_bank.Coasting, note) * (float)Math.Sqrt(1f - pull);
+            float pull = Clamp01(_load * 2.5f);
+            float engine =
+                Engine(_bank.Pulling, note) * (float)Math.Sqrt(pull) + Engine(_bank.Coasting, note) * (float)Math.Sqrt(1f - pull);
             engine *= (0.80f + 0.45f * rev01 + 1.00f * _load) * _engine;
             engine += Once(StartShot) * (1f - 0.6f * _engine) + Once(StopShot);
 
@@ -307,17 +310,17 @@ namespace Idukki.Audio
                 tyres = tyres * (1f - 0.7f * _rough) + Ground(v) * 0.95f * _rough * (float)Math.Pow(Clamp01(_speed / 45f), 0.7f);
             }
 
-            float rattle = Read(_bank.Rattle, ref _rattleAt, _rate) * (0.9f * _shake + 0.10f * v),
-                lever = Once(LeverShot);
-            float wind = _wind.Run(Noise(), 300f + 500f * v, 0.7f) * 0.14f * v * v,
-                squeal =
-                    _squeal.Run(Noise(), 1050f + 380f * _slip, 14f)
-                    * 0.05f
-                    * _slip
-                    * _slip
-                    * Clamp01(_speed / 15f)
-                    * (1f - 0.8f * _wet)
-                    * (1f - _rough);
+            float rattle = Read(_bank.Rattle, ref _rattleAt, _rate) * (0.9f * _shake + 0.10f * v);
+            float lever = Once(LeverShot);
+            float wind = _wind.Run(Noise(), 300f + 500f * v, 0.7f) * 0.14f * v * v;
+            float squeal =
+                _squeal.Run(Noise(), 1050f + 380f * _slip, 14f)
+                * 0.05f
+                * _slip
+                * _slip
+                * Clamp01(_speed / 15f)
+                * (1f - 0.8f * _wet)
+                * (1f - _rough);
             // Water thrown up by the tread: a broad hiss that grows with speed.
             _wet += (Wet - _wet) * _dt * 4f;
             if (_wet > 0.01f)

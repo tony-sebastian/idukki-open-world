@@ -55,8 +55,8 @@ namespace Idukki.Tests
         [Test]
         public void ATownSpeedCrashHurtsAndAHighwayCrashKills()
         {
-            float at50 = PlayerHealth.DamageForImpact(50f / 3.6f),
-                at100 = PlayerHealth.DamageForImpact(100f / 3.6f);
+            float at50 = PlayerHealth.DamageForImpact(50f / 3.6f);
+            float at100 = PlayerHealth.DamageForImpact(100f / 3.6f);
             Assert.That(at50, Is.InRange(30f, 60f));
             Assert.GreaterOrEqual(at100, PlayerHealth.Max);
         }

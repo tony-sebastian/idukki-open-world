@@ -1,4 +1,5 @@
 using System;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace Idukki.Audio
@@ -7,7 +8,7 @@ namespace Idukki.Audio
     /// Named groups of short recordings (steps on tarmac, splashes, crashes), several of each. <see cref="Pick"/> never gives the same one twice
     /// running, because the ear notices at once. Built from the files in Audio/Effects by the importer.
     /// </summary>
-    public sealed class SoundSet : ScriptableObject
+    public sealed partial class SoundSet : ScriptableObject
     {
         [Serializable]
         public sealed class Group
@@ -19,8 +20,9 @@ namespace Idukki.Audio
             public int Last = -1;
         }
 
-        public Group[] Groups = new Group[0];
+        public Group[] Groups = Array.Empty<Group>();
 
+        [AutoStaticsCleanup]
         public static SoundSet Instance { get; internal set; }
 
         public Group Find(string name)

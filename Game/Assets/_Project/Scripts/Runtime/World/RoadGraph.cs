@@ -2,18 +2,21 @@ using System;
 using System.Collections.Generic;
 using Idukki.Core;
 using Idukki.Rules.World;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace Idukki.World
 {
-    /// <summary>The roads of the world as they are driven (Rules/World/RoadNet), read from the file the importer made from the same roads the tarmac is made from.</summary>
-    public sealed class RoadGraph : MonoBehaviour
+    /// <summary>The roads of the world as they are driven (Rules/World/RoadNet), read from the file the importer made from the same roads the tarmac is made
+    /// from.</summary>
+    public sealed partial class RoadGraph : MonoBehaviour
     {
         [SerializeField]
         TextAsset _file; // see Pack
 
         RoadNet _net;
 
+        [AutoStaticsCleanup]
         public static RoadGraph Instance { get; private set; }
 
         public int Count => _net?.Count ?? 0;

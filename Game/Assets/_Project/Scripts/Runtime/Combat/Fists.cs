@@ -7,6 +7,7 @@ using Idukki.Player;
 using Idukki.Rules.Combat;
 using Idukki.Rules.OnFoot;
 using Idukki.Rules.People;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace Idukki.Combat
@@ -15,10 +16,11 @@ namespace Idukki.Combat
     /// The strike button with the urumi put away. Which blow comes when is the rule's (Rules/Combat/Blows); here it is seen who stands before him
     /// within an arm's length, and he is hit. A child never is.
     /// </summary>
-    public sealed class Fists : MonoBehaviour
+    public sealed partial class Fists : MonoBehaviour
     {
         const float ChestHigh = 1.25f;
 
+        [NoAutoStaticsCleanup]
         static readonly Collider[] Near = new Collider[24];
 
         readonly Blows _blows = new Blows();
@@ -28,8 +30,10 @@ namespace Idukki.Combat
         HandGrip _hand;
 
         /// <summary>Somebody was hit, and whether it knocked him down.</summary>
+        [AutoStaticsCleanup]
         public static event Action<Person, bool> Hit;
 
+        [AutoStaticsCleanup]
         public static Fists Instance { get; private set; }
 
         /// <summary>The clip the body should play now, or null.</summary>

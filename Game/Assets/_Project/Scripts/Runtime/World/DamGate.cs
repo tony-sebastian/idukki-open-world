@@ -2,11 +2,12 @@ using UnityEngine;
 
 namespace Idukki.World
 {
-    /// <summary>One radial gate of a spillway. The first always lets a little water through; the others are raised one after another when it rains long enough, and let down again once it is dry.</summary>
+    /// <summary>One radial gate of a spillway. The first always lets a little water through; the others are raised one after another when it rains long enough,
+    /// and let down again once it is dry.</summary>
     public sealed class DamGate : MonoBehaviour
     {
-        const float DegreesPerSecond = 0.55f,
-            Raised = 7f;
+        const float DegreesPerSecond = 0.55f;
+        const float Raised = 7f;
 
         [SerializeField]
         int _turn;
@@ -49,14 +50,13 @@ namespace Idukki.World
 
         void Update()
         {
-            float rain = Weather.Instance ? Weather.Instance.Raining * Weather.Instance.Wet : 0f,
-                want =
-                    _told
-                    ?? (
-                        _turn == 0 ? 1f
-                        : rain > 0.18f * _turn + 0.12f ? 1f
-                        : 0f
-                    );
+            float rain = Weather.Instance ? Weather.Instance.Raining * Weather.Instance.Wet : 0f;
+            float want = _told
+                ?? (
+                    _turn == 0 ? 1f
+                    : rain > 0.18f * _turn + 0.12f ? 1f
+                    : 0f
+                );
             if (!_started)
             {
                 _started = true;

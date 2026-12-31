@@ -30,10 +30,10 @@ namespace Idukki.Tests
         [Test]
         public void TheSpringIsTheEnginesOwn()
         {
-            float mine = 350f,
-                his = 350f,
-                mySpeed = 0f,
-                hisSpeed = 0f;
+            float mine = 350f;
+            float his = 350f;
+            float mySpeed = 0f;
+            float hisSpeed = 0f;
             for (int i = 0; i < 60; i++)
             {
                 mine = Maths.SmoothDampAngle(mine, 80f, ref mySpeed, 0.13f, 720f, Picture);

@@ -7,18 +7,19 @@ using UnityEngine.Rendering;
 namespace Idukki.Editor.World
 {
     /// <summary>
-    /// Two small things in the hills: the hut of the winds (Kattumadam) at the end of the off-road track, a rest house of laterite pillars and a tiled roof, open to the wind on all sides, and the stone
+    /// Two small things in the hills: the hut of the winds (Kattumadam) at the end of the off-road track, a rest house of laterite pillars and a tiled roof,
+    /// open to the wind on all sides, and the stone
     /// tank at the spring (Thenurava) from which the river takes its beginning.
     /// </summary>
     public static class HillPlaces
     {
-        const float HutLong = 5.4f,
-            HutWide = 4.4f,
-            Plinth = 0.45f,
-            Eaves = 2.55f,
-            Ridge = 4.05f,
-            Over = 0.75f,
-            PastTheTrack = 8f;
+        const float HutLong = 5.4f;
+        const float HutWide = 4.4f;
+        const float Plinth = 0.45f;
+        const float Eaves = 2.55f;
+        const float Ridge = 4.05f;
+        const float Over = 0.75f;
+        const float PastTheTrack = 8f;
 
         static (Vector2 at, float yaw)? Hut(WorldBuild build)
         {
@@ -28,9 +29,9 @@ namespace Idukki.Editor.World
                 return null;
             }
 
-            Vector2 end = track[^1],
-                way = (end - track[^6]).normalized,
-                at = build.Local(end + way * PastTheTrack);
+            Vector2 end = track[^1];
+            Vector2 way = (end - track[^6]).normalized;
+            Vector2 at = build.Local(end + way * PastTheTrack);
             return build.Owns(at) ? (at, Mathf.Atan2(-way.x, -way.y) * Mathf.Rad2Deg) : ((Vector2, float)?)null; // its steps towards him who comes
         }
 
@@ -43,8 +44,8 @@ namespace Idukki.Editor.World
                     continue;
                 }
 
-                Vector2 way = (water.P[8] - water.P[0]).normalized,
-                    at = water.P[0] - way * 1.3f;
+                Vector2 way = (water.P[8] - water.P[0]).normalized;
+                Vector2 at = water.P[0] - way * 1.3f;
                 Place spring = System.Array.Find(build.Plan.Region.places, p => p.name == "Thenurava");
                 if (spring == null || (build.Local(new Vector2(spring.x, spring.z)) - water.P[0]).magnitude > 12f || !build.Owns(at))
                 {
@@ -95,8 +96,8 @@ namespace Idukki.Editor.World
         {
             var root = new GameObject("Kattumadam Hut") { isStatic = true }.transform;
             root.SetPositionAndRotation(new Vector3(at.x, build.Ground.Sample(at) - 0.05f, at.y), Quaternion.Euler(0f, yaw, 0f));
-            float x = HutLong * 0.5f,
-                z = HutWide * 0.5f;
+            float x = HutLong * 0.5f;
+            float z = HutWide * 0.5f;
             var stone = new Bricks();
             stone.Box(new Vector3(0f, Plinth * 0.5f - 0.3f, 0f), new Vector3(HutLong, Plinth + 0.6f, HutWide));
             stone.Box(new Vector3(0f, Plinth * 0.33f - 0.15f, z + 0.3f), new Vector3(1.7f, Plinth * 0.66f + 0.3f, 0.6f));
@@ -131,16 +132,16 @@ namespace Idukki.Editor.World
 
             wood.Box(new Vector3(0f, (Eaves + Ridge) * 0.5f, 0f), new Vector3(0.14f, Ridge - Eaves - 0.1f, 0.14f));
             var tiles = new Bricks();
-            float ox = x + Over,
-                oz = z + Over,
-                low = Eaves - 0.12f,
-                half = 0.95f;
-            Vector3 a = new Vector3(-ox, low, -oz),
-                b = new Vector3(ox, low, -oz),
-                c = new Vector3(ox, low, oz),
-                d = new Vector3(-ox, low, oz),
-                r0 = new Vector3(-half, Ridge, 0f),
-                r1 = new Vector3(half, Ridge, 0f);
+            float ox = x + Over;
+            float oz = z + Over;
+            float low = Eaves - 0.12f;
+            float half = 0.95f;
+            Vector3 a = new Vector3(-ox, low, -oz);
+            Vector3 b = new Vector3(ox, low, -oz);
+            Vector3 c = new Vector3(ox, low, oz);
+            Vector3 d = new Vector3(-ox, low, oz);
+            Vector3 r0 = new Vector3(-half, Ridge, 0f);
+            Vector3 r1 = new Vector3(half, Ridge, 0f);
             foreach (float drop in new[] { 0f, -0.07f })
             {
                 Vector3 o = Vector3.up * drop;
@@ -180,9 +181,9 @@ namespace Idukki.Editor.World
 
         static void CreateTank(WorldBuild build, Vector2 at, float yaw)
         {
-            const float Half = 1.05f,
-                Thick = 0.34f,
-                High = 0.62f;
+            const float Half = 1.05f;
+            const float Thick = 0.34f;
+            const float High = 0.62f;
             var root = new GameObject("Thenurava Tank") { isStatic = true }.transform;
             float ground = build.Ground.Sample(at);
             root.SetPositionAndRotation(new Vector3(at.x, ground, at.y), Quaternion.Euler(0f, yaw, 0f));
@@ -204,7 +205,8 @@ namespace Idukki.Editor.World
                 );
             }
 
-            stone.Box(new Vector3(0f, High * 0.5f - 0.52f, Half + Thick * 0.5f), new Vector3(0.70f, High + 0.45f, Thick + 0.12f)); // the lip over which it runs out
+            // the lip over which it runs out
+            stone.Box(new Vector3(0f, High * 0.5f - 0.52f, Half + Thick * 0.5f), new Vector3(0.70f, High + 0.45f, Thick + 0.12f));
             stone.Box(new Vector3(0f, High * 0.95f, -Half + 0.05f), new Vector3(0.30f, 0.16f, 0.55f)); // the spout it comes from
             Put(
                 build,
@@ -261,11 +263,11 @@ namespace Idukki.Editor.World
             {
                 foreach (Vector3 n in new[] { Vector3.up, Vector3.down, Vector3.left, Vector3.right, Vector3.forward, Vector3.back })
                 {
-                    Vector3 u = Mathf.Abs(n.y) > 0.5f ? Vector3.right : Vector3.Cross(Vector3.up, n),
-                        w = Vector3.Cross(n, u);
-                    float hu = Mathf.Abs(Vector3.Dot(u, size)) * 0.5f,
-                        hw = Mathf.Abs(Vector3.Dot(w, size)) * 0.5f,
-                        hn = Mathf.Abs(Vector3.Dot(n, size)) * 0.5f;
+                    Vector3 u = Mathf.Abs(n.y) > 0.5f ? Vector3.right : Vector3.Cross(Vector3.up, n);
+                    Vector3 w = Vector3.Cross(n, u);
+                    float hu = Mathf.Abs(Vector3.Dot(u, size)) * 0.5f;
+                    float hw = Mathf.Abs(Vector3.Dot(w, size)) * 0.5f;
+                    float hn = Mathf.Abs(Vector3.Dot(n, size)) * 0.5f;
                     int i = _v.Count;
                     foreach ((float a, float b) in new[] { (-1f, -1f), (1f, -1f), (1f, 1f), (-1f, 1f) })
                     {
@@ -287,9 +289,9 @@ namespace Idukki.Editor.World
             public void Slope(bool under, params Vector3[] p)
             {
                 int i = _v.Count;
-                Vector3 along = (p[1] - p[0]).normalized,
-                    n = Vector3.Cross(p[1] - p[0], p[2] - p[0]).normalized,
-                    up = Vector3.Cross(n, along);
+                Vector3 along = (p[1] - p[0]).normalized;
+                Vector3 n = Vector3.Cross(p[1] - p[0], p[2] - p[0]).normalized;
+                Vector3 up = Vector3.Cross(n, along);
                 foreach (Vector3 q in p)
                 {
                     _v.Add(q);

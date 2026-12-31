@@ -23,8 +23,10 @@ namespace Idukki.Vehicles
         float _doorSide = 1.45f;
 
         [SerializeField]
-        float _chaseDistance = 7.5f,
-            _chasePivotHeight = 1.3f;
+        float _chaseDistance = 7.5f;
+
+        [SerializeField]
+        float _chasePivotHeight = 1.3f;
 
         [SerializeField]
         SteeringWheel _steering;
@@ -34,13 +36,20 @@ namespace Idukki.Vehicles
 
         [Header("Feet: ankles on the floor and pedals, and the height of the floor")]
         [SerializeField]
-        Vector3 _leftFoot = new Vector3(0.20f, 0.155f, 0.22f),
-            _rightFoot = new Vector3(0.50f, 0.165f, 0.26f);
+        Vector3 _leftFoot = new Vector3(0.20f, 0.155f, 0.22f);
+
+        [Header("Feet: ankles on the floor and pedals, and the height of the floor")]
+        [SerializeField]
+        Vector3 _rightFoot = new Vector3(0.50f, 0.165f, 0.26f);
 
         [SerializeField]
-        float _leftToesUp = 12f,
-            _rightToesUp = 32f,
-            _floor = 0.06f;
+        float _leftToesUp = 12f;
+
+        [SerializeField]
+        float _rightToesUp = 32f;
+
+        [SerializeField]
+        float _floor = 0.06f;
 
         /// <summary>Where the player "is" while driving: the middle of the driver's chest, more or less.</summary>
         public Vector3 SeatPoint => _seatPoint;

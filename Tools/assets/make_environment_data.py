@@ -8,14 +8,22 @@
 Usage: make_environment_data.py <sky .hdr> <sky json out> <texture out dir>
 """
 
-import json, math, sys
-import numpy as np, cv2
+import json
+import math
+import sys
+from pathlib import Path
+
+import cv2
+import numpy as np
 from PIL import Image
 from scipy import ndimage
 
 
 def sky(hdr_path, out):
-    img = cv2.cvtColor(cv2.imread(hdr_path, cv2.IMREAD_ANYDEPTH | cv2.IMREAD_COLOR), cv2.COLOR_BGR2RGB).astype(np.float64)
+    read = cv2.imread(hdr_path, cv2.IMREAD_ANYDEPTH | cv2.IMREAD_COLOR)
+    if read is None:
+        raise SystemExit(f"not a picture: {hdr_path}")
+    img = cv2.cvtColor(read, cv2.COLOR_BGR2RGB).astype(np.float64)
     h, w, _ = img.shape
     lum = img @ np.array([0.2126, 0.7152, 0.0722])
     blur = cv2.GaussianBlur(lum, (0, 0), w / 400)
@@ -38,19 +46,21 @@ def sky(hdr_path, out):
     small = cv2.resize(nosun, (64, 32), interpolation=cv2.INTER_AREA)
     horizon = nosun[int(h * 0.47) : int(h * 0.50)].mean(axis=(0, 1))
     zenith = nosun[: h // 8].mean(axis=(0, 1))
-    json.dump(
-        {
-            "sunDirection": sun_dir,
-            "sunColor": sun_rgb.tolist(),
-            "gridWidth": 64,
-            "gridHeight": 32,
-            "radiance": [round(float(v), 4) for v in small.reshape(-1)],
-            "horizonColor": horizon.tolist(),
-            "zenithColor": zenith.tolist(),
-        },
-        open(out, "w"),
+    Path(out).write_text(
+        json.dumps(
+            {
+                "sunDirection": sun_dir,
+                "sunColor": sun_rgb.tolist(),
+                "gridWidth": 64,
+                "gridHeight": 32,
+                "radiance": [round(float(v), 4) for v in small.reshape(-1)],
+                "horizonColor": horizon.tolist(),
+                "zenithColor": zenith.tolist(),
+            }
+        ),
+        encoding="utf-8",
     )
-    print("sky: sun elevation %.1f deg, horizon %s" % (math.degrees(math.asin(sun_dir[1])), np.round(horizon, 2)))
+    print(f"sky: sun elevation {math.degrees(math.asin(sun_dir[1])):.1f} deg, horizon {np.round(horizon, 2)}")
 
 
 def normal_from_height(hgt, strength):
@@ -81,10 +91,10 @@ def canopy(out, n=1024, crowns=260, seed=4):
     shade = 0.45 + 0.75 * np.clip(hgt, 0, 1)
     gaps = hgt < 0.08
     col[gaps] = [16, 30, 14]
-    Image.fromarray(np.clip(col * shade[..., None], 0, 255).astype(np.uint8), "RGB").resize((512, 512), Image.LANCZOS).save(
+    Image.fromarray(np.clip(col * shade[..., None], 0, 255).astype(np.uint8), "RGB").resize((512, 512), Image.Resampling.LANCZOS).save(
         out + "/T_Canopy_Aerial_Albedo.png"
     )
-    normal_from_height(ndimage.gaussian_filter(hgt, 1.0, mode="wrap"), 22).resize((512, 512), Image.LANCZOS).save(
+    normal_from_height(ndimage.gaussian_filter(hgt, 1.0, mode="wrap"), 22).resize((512, 512), Image.Resampling.LANCZOS).save(
         out + "/T_Canopy_Aerial_Normal.png"
     )
 

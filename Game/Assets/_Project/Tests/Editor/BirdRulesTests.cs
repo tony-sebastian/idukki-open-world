@@ -8,13 +8,15 @@ namespace Idukki.Tests
     /// <summary>How birds fly, soar and stand about (Rules/Nature).</summary>
     public sealed class BirdRulesTests
     {
+        private static readonly float[] commonness = new[] { 3f, 0f, 1f };
+
         [Test]
         public void TheCommonOnesAreSeenMoreOften()
         {
             var seen = new int[3];
             for (int i = 0; i < 1000; i++)
             {
-                seen[Flight.Pick(new[] { 3f, 0f, 1f }, i / 1000f)]++;
+                seen[Flight.Pick(commonness, i / 1000f)]++;
             }
 
             Assert.That(seen[0], Is.InRange(740, 760));
@@ -25,8 +27,8 @@ namespace Idukki.Tests
         [Test]
         public void APartyClimbsToItsHeightAndNeverIntoAHill()
         {
-            float rise = 0f,
-                time = 0f;
+            float rise = 0f;
+            float time = 0f;
             for (; rise < 1f && time < 60f; time += 0.1f)
             {
                 rise = Flight.Risen(rise, 16f, 0.1f);
@@ -41,8 +43,8 @@ namespace Idukki.Tests
         public void TheyFlyInARaggedVBehindTheFirst()
         {
             Assert.AreEqual(Vector3.Zero, Flight.PlaceInTheParty(0, 0.5f, 0.5f, 0.5f));
-            Vector3 left = Flight.PlaceInTheParty(1, 0.5f, 0.5f, 0.5f),
-                right = Flight.PlaceInTheParty(2, 0.5f, 0.5f, 0.5f);
+            Vector3 left = Flight.PlaceInTheParty(1, 0.5f, 0.5f, 0.5f);
+            Vector3 right = Flight.PlaceInTheParty(2, 0.5f, 0.5f, 0.5f);
             Assert.Less(left.X, 0f);
             Assert.Greater(right.X, 0f);
             Assert.Less(right.Z, left.Z, "further back");

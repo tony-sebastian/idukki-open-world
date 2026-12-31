@@ -17,9 +17,9 @@ namespace Idukki.Rendering
 
         [SerializeField]
         Texture2D _patterns;
-        static readonly int Patterns = Shader.PropertyToID("_WaterPatterns"),
-            Level = Shader.PropertyToID("_WaterLevel"),
-            Deep = Shader.PropertyToID("_WaterDeep");
+        static readonly int Patterns = Shader.PropertyToID("_WaterPatterns");
+        static readonly int Level = Shader.PropertyToID("_WaterLevel");
+        static readonly int Deep = Shader.PropertyToID("_WaterDeep");
         Camera _camera;
         GameObject _sheet;
         AudioLowPassFilter _dull;

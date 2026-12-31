@@ -20,10 +20,10 @@ namespace Idukki.UI
                 return;
             }
 
-            Vector2 tip = new Vector2(r.center.x, r.yMin + 1f),
-                left = new Vector2(r.xMin + 2f, r.yMax - 2f),
-                right = new Vector2(r.xMax - 2f, r.yMax - 2f),
-                notch = new Vector2(r.center.x, r.yMax - r.height * 0.28f);
+            Vector2 tip = new Vector2(r.center.x, r.yMin + 1f);
+            Vector2 left = new Vector2(r.xMin + 2f, r.yMax - 2f);
+            Vector2 right = new Vector2(r.xMax - 2f, r.yMax - 2f);
+            Vector2 notch = new Vector2(r.center.x, r.yMax - r.height * 0.28f);
             Painter2D p = context.painter2D;
             p.fillColor = resolvedStyle.color;
             p.strokeColor = new Color(0.05f, 0.08f, 0.06f, 1f);

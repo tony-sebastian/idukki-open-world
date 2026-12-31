@@ -16,38 +16,38 @@ namespace Idukki.Editor.World
         public struct Site
         {
             public Vector2 P;
-            public float Yaw,
-                PadHeight,
-                Width,
-                Depth;
+            public float Yaw;
+            public float PadHeight;
+            public float Width;
+            public float Depth;
             public bool Shop;
             public string Landmark;
             public int[] Trades;
             public int Open;
-            public int Seed,
-                Storeys;
+            public int Seed;
+            public int Storeys;
             public HomeFactory.Wanted? Home;
         }
 
-        const int Plaster = 0,
-            Roof = 1,
-            Wood = 2,
-            Glass = 3,
-            Concrete = 4,
-            Iron = 5,
-            Trim = 6,
-            Board = 7,
-            Goods = 8,
-            Parts = 9;
-        static Material[] _plaster,
-            _trim;
-        static Material _tiles,
-            _wood,
-            _glass,
-            _concrete,
-            _iron,
-            _boards,
-            _goods;
+        const int Plaster = 0;
+        const int Roof = 1;
+        const int Wood = 2;
+        const int Glass = 3;
+        const int Concrete = 4;
+        const int Iron = 5;
+        const int Trim = 6;
+        const int Board = 7;
+        const int Goods = 8;
+        const int Parts = 9;
+        static Material[] _plaster;
+        static Material[] _trim;
+        static Material _tiles;
+        static Material _wood;
+        static Material _glass;
+        static Material _concrete;
+        static Material _iron;
+        static Material _boards;
+        static Material _goods;
         public static Material Boards => _boards;
         static Object _meshHost;
         static string _gen;
@@ -127,8 +127,8 @@ namespace Idukki.Editor.World
             const float FromSeam = 26f; // a pad shapes the ground round it, and the next tile knows nothing of it
             List<Run> roads = build.Roads;
             HeightField hf = build.Ground;
-            float[,] roadDist = build.Road.Distance,
-                roadFlat = build.Road.Flat;
+            float[,] roadDist = build.Road.Distance;
+            float[,] roadFlat = build.Road.Flat;
             ProximityGrid water = build.WaterNear;
             Rect core = build.Core;
             var villages = new List<(Vector2 at, float reach)>();
@@ -139,8 +139,8 @@ namespace Idukki.Editor.World
             // Floors: a town builds upwards, most of all in its middle; elsewhere one house in five has an upper floor.
             int Storeys(Vector2 p, bool shop, int n)
             {
-                float town = 99f,
-                    village = 99f;
+                float town = 99f;
+                float village = 99f;
                 foreach (var (at, reach) in villages)
                 {
                     float d = Vector2.Distance(at, p) / reach;
@@ -198,8 +198,8 @@ namespace Idukki.Editor.World
                     return false;
                 }
 
-                int x = Mathf.RoundToInt(p.x / hf.Cx),
-                    z = Mathf.RoundToInt(p.y / hf.Cz);
+                int x = Mathf.RoundToInt(p.x / hf.Cx);
+                int z = Mathf.RoundToInt(p.y / hf.Cz);
                 if (roadDist[z, x] != float.MaxValue && roadDist[z, x] < roadFlat[z, x] + 1.5f)
                 {
                     return false;
@@ -276,16 +276,16 @@ namespace Idukki.Editor.World
             // Buildings the map has: where they really stand and about as large, facing the nearest road.
             foreach (Building b in build.Plan.Region.buildings)
             {
-                Vector2 low = new Vector2(float.MaxValue, float.MaxValue),
-                    high = -low;
+                Vector2 low = new Vector2(float.MaxValue, float.MaxValue);
+                Vector2 high = -low;
                 for (int k = 0; k + 1 < b.pts.Length; k += 2)
                 {
                     var c = build.Local(new Vector2(b.pts[k], b.pts[k + 1]));
                     low = Vector2.Min(low, c);
                     high = Vector2.Max(high, c);
                 }
-                Vector2 p = (low + high) * 0.5f,
-                    size = high - low;
+                Vector2 p = (low + high) * 0.5f;
+                Vector2 size = high - low;
                 if (size.x < 3.5f || size.y < 3.5f || !Free(p, 7f + Mathf.Max(size.x, size.y) * 0.5f))
                 {
                     continue;
@@ -319,15 +319,15 @@ namespace Idukki.Editor.World
                     p += toRoad * (nearest - 4.9f);
                     nearest = 4.9f;
                 } // a bazaar stands at the road, not behind a yard
-                float ground = hf.Sample(p),
-                    pad = nearest < 45f ? roadHeight + Mathf.Clamp(ground - roadHeight, -1.5f, 2.5f) : ground;
+                float ground = hf.Sample(p);
+                float pad = nearest < 45f ? roadHeight + Mathf.Clamp(ground - roadHeight, -1.5f, 2.5f) : ground;
                 if (nearest < 14f && Mathf.Abs(ground - roadHeight) > 4f)
                 {
                     continue;
                 }
 
-                float w = Mathf.Clamp(Mathf.Max(size.x, size.y), 6.5f, 13f),
-                    depth = shop ? 5f : Mathf.Clamp(Mathf.Min(size.x, size.y), 6f, 9f);
+                float w = Mathf.Clamp(Mathf.Max(size.x, size.y), 6.5f, 13f);
+                float depth = shop ? 5f : Mathf.Clamp(Mathf.Min(size.x, size.y), 6f, 9f);
                 float yaw = Mathf.Atan2(toRoad.x, toRoad.y) * Mathf.Rad2Deg;
                 if (shop)
                 {
@@ -404,8 +404,8 @@ namespace Idukki.Editor.World
                             continue;
                         }
 
-                        Vector2 dir = (r.P[i + 1] - r.P[i - 1]).normalized,
-                            normal = new Vector2(-dir.y, dir.x);
+                        Vector2 dir = (r.P[i + 1] - r.P[i - 1]).normalized;
+                        Vector2 normal = new Vector2(-dir.y, dir.x);
                         foreach (float side in new[] { 1f, -1f })
                         {
                             Vector2 p = r.P[i] + normal * side * (r.Way.width * 0.5f + 3.1f);
@@ -443,10 +443,10 @@ namespace Idukki.Editor.World
                     }
                 }
             }
-            int tried = 0,
-                full = 0,
-                steep = 0,
-                road = 0;
+            int tried = 0;
+            int full = 0;
+            int steep = 0;
+            int road = 0;
             foreach (Run r in roads)
             {
                 if (r.Way.bridge || r.Way.cls is "path" or "steps" or "track")
@@ -454,8 +454,8 @@ namespace Idukki.Editor.World
                     continue;
                 }
 
-                float next = R(10, 40),
-                    dist = 0;
+                float next = R(10, 40);
+                float dist = 0;
                 for (int i = 2; i < r.Count - 2; i++)
                 {
                     dist += RoadNetwork.Step;
@@ -466,14 +466,14 @@ namespace Idukki.Editor.World
 
                     float outside = Outside(r.P[i]);
                     bool shop = outside < 1f && r.Way.width >= 4.5f;
-                    Vector2 dir = (r.P[i + 1] - r.P[i - 1]).normalized,
-                        normal = new Vector2(-dir.y, dir.x);
+                    Vector2 dir = (r.P[i + 1] - r.P[i - 1]).normalized;
+                    Vector2 normal = new Vector2(-dir.y, dir.x);
                     for (int sideIndex = 0; sideIndex < (shop ? 2 : 1); sideIndex++)
                     {
                         float side = shop ? (sideIndex == 0 ? 1 : -1) : (rnd.Next(2) == 0 ? 1 : -1);
-                        float width = shop ? R(6.5f, 10.5f) : R(7.5f, 11f),
-                            depth = shop ? 5f : R(6f, 8f),
-                            setback = r.Way.width * 0.5f + (shop ? 2.2f : R(6f, 12f)) + depth * 0.5f + (shop ? 0f : 2.4f);
+                        float width = shop ? R(6.5f, 10.5f) : R(7.5f, 11f);
+                        float depth = shop ? 5f : R(6f, 8f);
+                        float setback = r.Way.width * 0.5f + (shop ? 2.2f : R(6f, 12f)) + depth * 0.5f + (shop ? 0f : 2.4f);
                         Vector2 p = r.P[i] + normal * side * setback;
                         float ground = hf.Sample(p);
                         if (shop)
@@ -531,7 +531,8 @@ namespace Idukki.Editor.World
             if (tried > 0)
             {
                 Debug.Log(
-                    $"IDUKKI_SHOPS {build.SceneName}: {sites.FindAll(s => s.Shop).Count} chosen; of {tried} places along the roads {full} not free, {steep} too steep, {road} looked at against the road"
+                    $"IDUKKI_SHOPS {build.SceneName}: {sites.FindAll(s => s.Shop).Count} chosen; of {tried} places along the roads {full} not "
+                        + $"free, {steep} too steep, {road} looked at against the road"
                 );
             }
 
@@ -631,7 +632,8 @@ namespace Idukki.Editor.World
             return go;
         }
 
-        // One plain shape casts the shadow of the whole house: its walls and roofs, in one draw. With ten paints and stuffs a house was ten draws in every step of the shadow.
+        // One plain shape casts the shadow of the whole house: its walls and roofs, in one draw. With ten paints and stuffs a house was ten draws in every step
+        // of the shadow.
         static void Shadow(Transform house, Mesh far)
         {
             Mesh shape = Object.Instantiate(far);
@@ -652,14 +654,14 @@ namespace Idukki.Editor.World
 
         static void House(MeshBuilder mb, float W, float D, System.Random rnd, bool detail)
         {
-            const float y0 = 0.5f,
-                wallH = 3.0f,
-                over = 0.65f,
-                vd = 2.3f;
-            float y1 = y0 + wallH,
-                hw = W / 2,
-                hd = D / 2,
-                pitch = Mathf.Tan(27f * Mathf.Deg2Rad);
+            const float y0 = 0.5f;
+            const float wallH = 3.0f;
+            const float over = 0.65f;
+            const float vd = 2.3f;
+            float y1 = y0 + wallH;
+            float hw = W / 2;
+            float hd = D / 2;
+            float pitch = Mathf.Tan(27f * Mathf.Deg2Rad);
             mb.Box(Concrete, new Vector3(0, y0 - 0.9f, 0), new Vector3(W + 0.5f, 1.8f, D + 0.5f));
             mb.Box(Concrete, new Vector3(0, y0 - 0.9f, hd + vd / 2), new Vector3(W + 0.5f, 1.8f, vd));
             mb.Box(Concrete, new Vector3(0, y0 - 1.1f, hd + vd + 0.35f), new Vector3(1.6f, 1.4f, 0.5f)); // front step
@@ -667,16 +669,16 @@ namespace Idukki.Editor.World
             Wall(mb, Plaster, new Vector3(-hw, y0, -hd), new Vector3(hw, y0, -hd), wallH);
             Wall(mb, Plaster, new Vector3(hw, y0, -hd), new Vector3(hw, y0, hd), wallH);
             Wall(mb, Plaster, new Vector3(-hw, y0, hd), new Vector3(-hw, y0, -hd), wallH);
-            float eave = y1 - over * pitch,
-                ridge = y1 + hd * pitch,
-                ex = hw + 0.45f,
-                ez = hd + over;
-            Vector3 fa = new(ex, eave, ez),
-                fb = new(-ex, eave, ez),
-                fc = new(-ex, ridge, 0),
-                fd = new(ex, ridge, 0),
-                ba = new(-ex, eave, -ez),
-                bb = new(ex, eave, -ez);
+            float eave = y1 - over * pitch;
+            float ridge = y1 + hd * pitch;
+            float ex = hw + 0.45f;
+            float ez = hd + over;
+            Vector3 fa = new(ex, eave, ez);
+            Vector3 fb = new(-ex, eave, ez);
+            Vector3 fc = new(-ex, ridge, 0);
+            Vector3 fd = new(ex, ridge, 0);
+            Vector3 ba = new(-ex, eave, -ez);
+            Vector3 bb = new(ex, eave, -ez);
             mb.Quad(Roof, fa, fb, fc, fd);
             mb.Quad(Roof, ba, bb, fd, fc);
             Vector3 dn = Vector3.down * 0.09f;
@@ -703,10 +705,10 @@ namespace Idukki.Editor.World
             float vh = y1 - 0.25f,
                 vl = vh - 0.80f,
                 vz = hd + vd + 0.45f;
-            Vector3 va = new(ex, vl, vz),
-                vb = new(-ex, vl, vz),
-                vc = new(-ex, vh, hd),
-                vdd = new(ex, vh, hd);
+            Vector3 va = new(ex, vl, vz);
+            Vector3 vb = new(-ex, vl, vz);
+            Vector3 vc = new(-ex, vh, hd);
+            Vector3 vdd = new(ex, vh, hd);
             mb.Quad(Roof, va, vb, vc, vdd);
             mb.Quad(Wood, vb + dn, va + dn, vdd + dn, vc + dn);
             if (!detail)
@@ -715,8 +717,8 @@ namespace Idukki.Editor.World
             }
 
             int pillars = W > 9f ? 4 : 3;
-            float pz = hd + vd - 0.2f,
-                ptop = Mathf.Lerp(vh, vl, (pz - hd) / (vz - hd)) - 0.08f;
+            float pz = hd + vd - 0.2f;
+            float ptop = Mathf.Lerp(vh, vl, (pz - hd) / (vz - hd)) - 0.08f;
             for (int i = 0; i < pillars; i++)
             {
                 float x = Mathf.Lerp(-hw + 0.25f, hw - 0.25f, i / (float)(pillars - 1));
@@ -742,19 +744,20 @@ namespace Idukki.Editor.World
             }
         }
 
-        /// <summary>The newer kind of house: concrete, two floors, a balcony over the porch, sunshades over the windows, and as many colours as the owner likes.</summary>
+        /// <summary>The newer kind of house: concrete, two floors, a balcony over the porch, sunshades over the windows, and as many colours as the owner
+        /// likes.</summary>
         static void TerraceHouse(MeshBuilder mb, float W, float D, System.Random rnd, bool detail)
         {
-            const float y0 = 0.5f,
-                H = 3.0f;
-            float hw = W / 2,
-                hd = D / 2,
-                y1 = y0 + H,
-                y2 = y1 + 0.14f + H,
-                porch = 2.4f,
-                side = rnd.Next(2) == 0 ? 1f : -1f,
-                boxW = W * 0.42f,
-                boxX = side * (hw - boxW * 0.5f); // one bay stands forward in the second colour
+            const float y0 = 0.5f;
+            const float H = 3.0f;
+            float hw = W / 2;
+            float hd = D / 2;
+            float y1 = y0 + H;
+            float y2 = y1 + 0.14f + H;
+            float porch = 2.4f;
+            float side = rnd.Next(2) == 0 ? 1f : -1f;
+            float boxW = W * 0.42f;
+            float boxX = side * (hw - boxW * 0.5f); // one bay stands forward in the second colour
             mb.Box(Concrete, new Vector3(0, y0 - 0.9f, porch * 0.5f), new Vector3(W + 0.5f, 1.8f, D + 0.5f + porch));
             if (detail)
             {
@@ -787,16 +790,16 @@ namespace Idukki.Editor.World
 
             if (rnd.Next(2) == 0)
             {
-                float e = hd + 1.5f,
-                    rise = 1.5f,
-                    ry = y2 + 0.62f;
-                Vector3 a = new(hw + 0.7f, ry - 0.5f, e),
-                    b = new(-hw - 0.7f, ry - 0.5f, e),
-                    c = new(-hw - 0.7f, ry + rise, 0f),
-                    d = new(hw + 0.7f, ry + rise, 0f),
-                    a2 = new(-hw - 0.7f, ry - 0.5f, -e + 0.6f),
-                    b2 = new(hw + 0.7f, ry - 0.5f, -e + 0.6f),
-                    dn = Vector3.down * 0.08f;
+                float e = hd + 1.5f;
+                float rise = 1.5f;
+                float ry = y2 + 0.62f;
+                Vector3 a = new(hw + 0.7f, ry - 0.5f, e);
+                Vector3 b = new(-hw - 0.7f, ry - 0.5f, e);
+                Vector3 c = new(-hw - 0.7f, ry + rise, 0f);
+                Vector3 d = new(hw + 0.7f, ry + rise, 0f);
+                Vector3 a2 = new(-hw - 0.7f, ry - 0.5f, -e + 0.6f);
+                Vector3 b2 = new(hw + 0.7f, ry - 0.5f, -e + 0.6f);
+                Vector3 dn = Vector3.down * 0.08f;
                 mb.Quad(Roof, a, b, c, d);
                 mb.Quad(Roof, a2, b2, d, c);
                 mb.Quad(Iron, b + dn, a + dn, d + dn, c + dn);
@@ -818,8 +821,8 @@ namespace Idukki.Editor.World
                 float x = -side * hw + side * (0.2f + i * (clear - 0.4f));
                 mb.Box(Trim, new Vector3(x, (y0 + y1) * 0.5f, hd + porch - 0.15f), new Vector3(0.3f, H, 0.3f));
             } // porch pillars
-            float railX = -side * (hw - clear * 0.5f),
-                railZ = hd + porch + 0.1f;
+            float railX = -side * (hw - clear * 0.5f);
+            float railZ = hd + porch + 0.1f;
             mb.Box(Trim, new Vector3(railX, y1 + 1.12f, railZ), new Vector3(clear, 0.1f, 0.12f));
             mb.Box(Plaster, new Vector3(railX, y1 + 0.3f, railZ), new Vector3(clear, 0.32f, 0.1f));
             for (int i = 0; i <= 8; i++)
@@ -869,14 +872,14 @@ namespace Idukki.Editor.World
         /// <summary>A shop row: shutters and a painted name board below, in a town one or two floors with windows above.</summary>
         static void Shop(MeshBuilder mb, Site site, int storeys, System.Random rnd, bool detail)
         {
-            const float y0 = ShopFloor,
-                wallH = 3.2f,
-                upperH = 2.9f;
-            float W = site.Width,
-                D = site.Depth,
-                hw = W / 2,
-                hd = D / 2,
-                y1 = y0 + wallH;
+            const float y0 = ShopFloor;
+            const float wallH = 3.2f;
+            const float upperH = 2.9f;
+            float W = site.Width;
+            float D = site.Depth;
+            float hw = W / 2;
+            float hd = D / 2;
+            float y1 = y0 + wallH;
             mb.Box(Concrete, new Vector3(0, y0 - 0.9f, 0.6f), new Vector3(W + 0.4f, 1.8f, D + 1.6f));
             Wall(mb, Plaster, new Vector3(-hw, y0, -hd), new Vector3(hw, y0, -hd), wallH);
             Wall(mb, Plaster, new Vector3(hw, y0, -hd), new Vector3(hw, y0, hd), wallH);
@@ -896,10 +899,10 @@ namespace Idukki.Editor.World
             for (int i = 0; i < bays; i++)
             {
                 bool open = (site.Open >> i & 1) != 0;
-                float xc = -hw + (i + 0.5f) * bw,
-                    sh = open ? 0.24f : 2.64f,
-                    half = bw * 0.5f - 0.05f,
-                    back = hd - 3.55f;
+                float xc = -hw + (i + 0.5f) * bw;
+                float sh = open ? 0.24f : 2.64f;
+                float half = bw * 0.5f - 0.05f;
+                float back = hd - 3.55f;
                 mb.Box(Iron, new Vector3(xc, y1 - 0.56f - sh / 2, hd - 0.06f), new Vector3(bw - 0.3f, sh, 0.05f));
                 if (i > 0)
                 {
@@ -936,9 +939,9 @@ namespace Idukki.Editor.World
                 by = y1 + 0.16f,
                 bz = hd + 0.36f;
             int boards = bays;
-            float full = W / boards - 0.3f,
-                tall = Mathf.Min(1.05f, full / 4f),
-                wide = tall * 4f;
+            float full = W / boards - 0.3f;
+            float tall = Mathf.Min(1.05f, full / 4f);
+            float wide = tall * 4f;
             for (int k = 0; k < boards; k++)
             {
                 int t = site.Trades[k];
@@ -958,9 +961,9 @@ namespace Idukki.Editor.World
             }
             for (int f = 1; f < storeys; f++)
             {
-                float low = y1 + 0.18f + (f - 1) * (upperH + 0.18f),
-                    high = low + upperH,
-                    back = f == 1 ? 0f : 0f;
+                float low = y1 + 0.18f + (f - 1) * (upperH + 0.18f);
+                float high = low + upperH;
+                float back = f == 1 ? 0f : 0f;
                 Wall(mb, Plaster, new Vector3(hw, low, hd - back), new Vector3(-hw, low, hd - back), upperH);
                 Wall(mb, Plaster, new Vector3(-hw, low, -hd), new Vector3(hw, low, -hd), upperH);
                 Wall(mb, Plaster, new Vector3(hw, low, -hd), new Vector3(hw, low, hd), upperH);
@@ -973,9 +976,9 @@ namespace Idukki.Editor.World
 
                 for (int i = 0; i < bays; i++)
                 {
-                    float xc = -hw + (i + 0.5f) * bw,
-                        wy = low + (f == 1 ? 1.95f : 1.5f),
-                        wh = f == 1 ? 1.1f : 1.3f;
+                    float xc = -hw + (i + 0.5f) * bw;
+                    float wy = low + (f == 1 ? 1.95f : 1.5f);
+                    float wh = f == 1 ? 1.1f : 1.3f;
                     mb.Box(Trim, new Vector3(xc, wy, hd + 0.02f), new Vector3(1.5f, wh + 0.2f, 0.06f));
                     mb.Box(Glass, new Vector3(xc, wy, hd + 0.04f), new Vector3(1.28f, wh, 0.06f));
                     mb.Box(Concrete, new Vector3(xc, wy + wh * 0.5f + 0.2f, hd + 0.28f), new Vector3(1.9f, 0.08f, 0.5f));
@@ -1003,11 +1006,11 @@ namespace Idukki.Editor.World
                     }
                 }
             }
-            Vector3 a = new(hw + 0.2f, ya - 0.5f, za),
-                b = new(-hw - 0.2f, ya - 0.5f, za),
-                c0 = new(-hw - 0.2f, ya, hd),
-                d = new(hw + 0.2f, ya, hd),
-                dn = Vector3.down * 0.03f;
+            Vector3 a = new(hw + 0.2f, ya - 0.5f, za);
+            Vector3 b = new(-hw - 0.2f, ya - 0.5f, za);
+            Vector3 c0 = new(-hw - 0.2f, ya, hd);
+            Vector3 d = new(hw + 0.2f, ya, hd);
+            Vector3 dn = Vector3.down * 0.03f;
             mb.Quad(Iron, a, b, c0, d);
             if (!detail)
             {

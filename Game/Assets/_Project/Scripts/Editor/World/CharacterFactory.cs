@@ -1,10 +1,12 @@
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using Idukki.Editor.Art;
 using UnityEditor;
 using UnityEditor.Animations;
 using UnityEngine;
+using StringComparison = System.StringComparison;
 
 namespace Idukki.Editor.World
 {
@@ -21,8 +23,8 @@ namespace Idukki.Editor.World
         /// <summary>Clip speeds in metres per second, as captured: the game matches its walking and running to these so feet do not slide.</summary>
         public struct Gait
         {
-            public float Walk,
-                Run;
+            public float Walk;
+            public float Run;
         }
 
         /// <summary>Farthest any part of a person gets from their hips, in metres: an arm stretched overhead, with room to spare.</summary>
@@ -87,8 +89,8 @@ namespace Idukki.Editor.World
                 "LimpWalk" or "ArmWalk" => "Walk",
                 "LimpRun" or "ArmRun" => "Run",
                 "LimpIdle" or "ArmIdle" => "Idle",
-                _ when Harms.Contains(movement) => movement.StartsWith("Hit") ? "Struck"
-                : movement.StartsWith("Rise") ? "Rise"
+                _ when Harms.Contains(movement) => movement.StartsWith("Hit", StringComparison.Ordinal) ? "Struck"
+                : movement.StartsWith("Rise", StringComparison.Ordinal) ? "Rise"
                 : "Death",
                 _ => movement,
             };
@@ -121,20 +123,21 @@ namespace Idukki.Editor.World
                     : Dir + "Animations/ANIM_Human_" + StandIn(name) + ".fbx";
                 if (file == licensed)
                 {
-                    AssetDatabase.ImportAsset(licensed, ImportAssetOptions.ForceUpdate); // always by the import rules as they are now (its lift, AssetImportRules)
+                    // always by the import rules as they are now (its lift, AssetImportRules)
+                    AssetDatabase.ImportAsset(licensed, ImportAssetOptions.ForceUpdate);
                 }
 
                 AnimationClip clip = AssetDatabase
                     .LoadAllAssetsAtPath(file)
                     .OfType<AnimationClip>()
-                    .FirstOrDefault(c => !c.name.StartsWith("__preview__"));
+                    .FirstOrDefault(c => !c.name.StartsWith("__preview__", StringComparison.Ordinal));
                 if (file == licensed)
                 {
                     Debug.Log(
                         "IDUKKI_HUMAN the movement "
                             + name
                             + " is the licensed one ("
-                            + (clip ? clip.length.ToString("0.00") + " s" : "NOT READ")
+                            + (clip ? clip.length.ToString("0.00", CultureInfo.InvariantCulture) + " s" : "NOT READ")
                             + ")"
                     );
                 }
@@ -151,11 +154,11 @@ namespace Idukki.Editor.World
 
                 return clip;
             }
-            AnimationClip idle = Clip("Idle"),
-                walk = Clip("Walk"),
-                jog = Clip("Jog"),
-                run = Clip("Run"),
-                drive = Clip("Drive");
+            AnimationClip idle = Clip("Idle");
+            AnimationClip walk = Clip("Walk");
+            AnimationClip jog = Clip("Jog");
+            AnimationClip run = Clip("Run");
+            AnimationClip drive = Clip("Drive");
             gait = new Gait
             {
                 Walk = walk.averageSpeed.magnitude > 0.3f ? walk.averageSpeed.magnitude : 1.35f,
@@ -178,8 +181,8 @@ namespace Idukki.Editor.World
                     }
                 }
 
-                controller.layers = new AnimatorControllerLayer[0];
-                controller.parameters = new AnimatorControllerParameter[0];
+                controller.layers = System.Array.Empty<AnimatorControllerLayer>();
+                controller.parameters = System.Array.Empty<AnimatorControllerParameter>();
                 controller.AddLayer("Base Layer");
             }
             else
@@ -235,8 +238,8 @@ namespace Idukki.Editor.World
                 AnimatorState state = controller.CreateBlendTreeInController(how.ToString(), out BlendTree by, 0);
                 by.blendParameter = "Speed";
                 by.useAutomaticThresholds = false;
-                float w = Mathf.Max(0.5f, walks.averageSpeed.magnitude),
-                    r = Mathf.Max(w + 0.4f, runs.averageSpeed.magnitude);
+                float w = Mathf.Max(0.5f, walks.averageSpeed.magnitude);
+                float r = Mathf.Max(w + 0.4f, runs.averageSpeed.magnitude);
                 by.AddChild(stands, 0f);
                 by.AddChild(walks, w);
                 by.AddChild(runs, r);
@@ -268,7 +271,7 @@ namespace Idukki.Editor.World
             };
             foreach (SkinnedMeshRenderer part in person.GetComponentsInChildren<SkinnedMeshRenderer>())
             {
-                string key = look.Keys.FirstOrDefault(k => part.name.StartsWith(k));
+                string key = look.Keys.FirstOrDefault(k => part.name.StartsWith(k, StringComparison.Ordinal));
                 if (key == null)
                 {
                     Debug.LogWarning("IDUKKI_WARN character part with no material rule: " + part.name);
@@ -280,7 +283,8 @@ namespace Idukki.Editor.World
                 {
                     throw new FileNotFoundException("Missing texture for " + picture);
                 }
-                // The mundu as his hands leave it has two sides in one place, each lit for itself: seen from its own side only, or both are drawn over each other.
+                // The mundu as his hands leave it has two sides in one place, each lit for itself: seen from its own side only, or both are drawn over each
+                // other.
                 bool twoSided = part.name is "Mundu" or "MunduOverShirt";
                 part.sharedMaterial = MaterialLibrary.Character(
                     "M_Human_A_" + picture + (twoSided ? "Tied" : ""),
@@ -351,14 +355,18 @@ namespace Idukki.Editor.World
                 if ((bone.localScale - Vector3.one).sqrMagnitude > 1e-4f)
                 {
                     throw new System.InvalidOperationException(
-                        $"'{bone.name}' in the character has scale {bone.localScale}: apply all transforms before exporting, or Humanoid animation will stretch it."
+                        $"'{bone.name}' in the character has scale {bone.localScale}: apply all transforms before exporting, or Humanoid "
+                            + $"animation will stretch it."
                     );
                 }
             }
             // Culling box. The importer's box is the rest pose in the mesh's own frame, which is wrong the moment the figure sits, bends
             // or is seen from inside (the driver's arms vanished from the driver's own view). No part of a person is ever more than
             // an arm's reach from the hips, so every part gets one generous box that travels with the hips.
-            Transform hips = person.GetComponentsInChildren<Transform>().FirstOrDefault(b => b.name.EndsWith(":Hips")); // the bone, by its whole name: a part of the body may be called anything
+            Transform hips = person
+                .GetComponentsInChildren<Transform>()
+                // the bone, by its whole name: a part of the body may be called anything
+                .FirstOrDefault(b => b.name.EndsWith(":Hips", StringComparison.Ordinal));
             if (!hips)
             {
                 throw new System.InvalidOperationException("The character has no hips bone to hang its culling box on.");
@@ -396,7 +404,8 @@ namespace Idukki.Editor.World
                 float ribs = person.transform.InverseTransformPoint(hips.position).y + 0.20f;
                 clothes.Shirt.sharedMesh = CoveredSkin.OneLayer(person, clothes.Shirt, ribs, covered);
 
-                // There is one of him and he is always near: no simpler shapes, for layers that lie on one another are not made simpler alike and come through (P-0071).
+                // There is one of him and he is always near: no simpler shapes, for layers that lie on one another are not made simpler alike and come through
+                // (P-0071).
                 foreach (SkinnedMeshRenderer part in person.GetComponentsInChildren<SkinnedMeshRenderer>(true))
                 {
                     part.forceMeshLod = 0;
@@ -422,7 +431,8 @@ namespace Idukki.Editor.World
             var prefab = PrefabUtility.SaveAsPrefabAsset(person, gen + "/Characters/PF_Character_Human_A.prefab");
             Object.DestroyImmediate(person);
             Debug.Log(
-                $"IDUKKI_HUMAN avatar ok, walk {gait.Walk:0.00} m/s, jog {jog.averageSpeed.magnitude:0.00} m/s, run {gait.Run:0.00} m/s, clips {idle.length:0.0}/{walk.length:0.00}/{run.length:0.00}/{drive.length:0.0} s"
+                $"IDUKKI_HUMAN avatar ok, walk {gait.Walk:0.00} m/s, jog {jog.averageSpeed.magnitude:0.00} m/s, run {gait.Run:0.00} m/s, "
+                    + $"clips {idle.length:0.0}/{walk.length:0.00}/{run.length:0.00}/{drive.length:0.0} s"
             );
             return prefab;
         }
@@ -446,8 +456,8 @@ namespace Idukki.Editor.World
         /// <summary>One of the people of Tools/blender/make_people.py: the same movements as the player's character on a body of his or her own.</summary>
         public static GameObject CreatePerson(string gen, string name, string look, Color dye)
         {
-            string dir = PeopleDir + name + "/",
-                file = dir + "SM_Character_" + name + ".fbx";
+            string dir = PeopleDir + name + "/";
+            string file = dir + "SM_Character_" + name + ".fbx";
             var person = (GameObject)Object.Instantiate(MaterialLibrary.Load<GameObject>(file));
             person.name = "PF_Person_" + look;
             Avatar avatar = AssetDatabase.LoadAllAssetsAtPath(file).OfType<Avatar>().FirstOrDefault();
@@ -457,12 +467,12 @@ namespace Idukki.Editor.World
             }
 
             var list = JsonUtility.FromJson<PartList>(File.ReadAllText(dir + "materials.json"));
-            Transform hips = person.GetComponentsInChildren<Transform>().First(b => b.name.EndsWith(":Hips"));
+            Transform hips = person.GetComponentsInChildren<Transform>().First(b => b.name.EndsWith(":Hips", StringComparison.Ordinal));
             foreach (SkinnedMeshRenderer skin in person.GetComponentsInChildren<SkinnedMeshRenderer>())
             {
-                Part part = list.parts.First(p => skin.name.StartsWith(p.part));
-                bool cloth = part.part == "Clothes",
-                    hair = part.part is "Hair" or "Eyebrows";
+                Part part = list.parts.First(p => skin.name.StartsWith(p.part, StringComparison.Ordinal));
+                bool cloth = part.part == "Clothes";
+                bool hair = part.part is "Hair" or "Eyebrows";
                 if (part.textures.Length != skin.sharedMesh.subMeshCount)
                 {
                     throw new System.InvalidOperationException(

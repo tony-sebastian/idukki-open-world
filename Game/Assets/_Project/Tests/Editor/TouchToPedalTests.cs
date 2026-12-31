@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Idukki.Controls;
 using Idukki.Rules.Touch;
@@ -5,12 +6,14 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
+using Object = UnityEngine.Object;
 using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 
 namespace Idukki.Tests
 {
-    /// <summary>From the thumb on the glass to the pedal: what a phone's screen reports, what the rules make of it, and what the game's controls then read.</summary>
-    public sealed class TouchToPedalTests
+    /// <summary>From the thumb on the glass to the pedal: what a phone's screen reports, what the rules make of it, and what the game's controls then
+    /// read.</summary>
+    public sealed class TouchToPedalTests : IDisposable
     {
         const float Wide = 4f / 3f;
 

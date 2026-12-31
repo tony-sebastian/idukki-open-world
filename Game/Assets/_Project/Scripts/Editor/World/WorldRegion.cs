@@ -12,34 +12,35 @@ namespace Idukki.Editor.World
     public sealed class WorldRegion
     {
         public string region;
-        public double south,
-            west;
-        public float tile,
-            margin,
-            spacing,
-            around,
-            minHeight,
-            maxHeight;
-        public int tilesX,
-            tilesZ,
-            nx,
-            nz,
-            coverNx,
-            coverNz,
-            farRes;
+        public double south;
+        public double west;
+        public float tile;
+        public float margin;
+        public float spacing;
+        public float around;
+        public float minHeight;
+        public float maxHeight;
+        public int tilesX;
+        public int tilesZ;
+        public int nx;
+        public int nz;
+        public int coverNx;
+        public int coverNz;
+        public int farRes;
 
         /// <summary>The village where the game begins.</summary>
         public string start;
 
-        /// <summary>The end of the world, once round it (x, z, x, z ...); the off-road track from the road to its end; the waterfall: lip x, z, height, pool x, z, height.</summary>
-        public float[] edge,
-            track,
-            fall;
+        /// <summary>The end of the world, once round it (x, z, x, z ...); the off-road track from the road to its end; the waterfall: lip x, z, height, pool x,
+        /// z, height.</summary>
+        public float[] edge;
+        public float[] track;
+        public float[] fall;
 
         /// <summary>Fields that are planted: a cardamom estate, a pepper garden.</summary>
         public Field[] fields;
-        public Way[] roads,
-            waterways;
+        public Way[] roads;
+        public Way[] waterways;
         public Building[] buildings;
         public Place[] places;
         public Dam[] dams;
@@ -106,7 +107,8 @@ namespace Idukki.Editor.World
             return w;
         }
 
-        /// <summary>Names a traveller would use: towns down to junctions and places worth seeing, but no businesses (their names are theirs) and none of the housing colonies the map names by caste.</summary>
+        /// <summary>Names a traveller would use: towns down to junctions and places worth seeing, but no businesses (their names are theirs) and none of the
+        /// housing colonies the map names by caste.</summary>
         public static bool IsPlaceName(Place p)
         {
             string n = p.name.ToLowerInvariant();
@@ -117,7 +119,9 @@ namespace Idukki.Editor.World
 
             return p.kind is "town" or "village" or "hamlet" or "suburb" or "locality" or "neighbourhood"
                 || (p.kind == "attraction" && !n.Contains("resort"))
-                || (p.kind == "poi" && (n.EndsWith(" junction") || n.EndsWith("kavala")));
+                || (
+                    p.kind == "poi" && (n.EndsWith(" junction", StringComparison.Ordinal) || n.EndsWith("kavala", StringComparison.Ordinal))
+                );
         }
 
         float[] Read(string file, int count)
@@ -163,12 +167,12 @@ namespace Idukki.Editor.World
 
         public float Smooth(double x, double z)
         {
-            double fx = Math.Clamp((x + margin) / spacing, 1.0, nx - 3.0),
-                fz = Math.Clamp((z + margin) / spacing, 1.0, nz - 3.0);
-            int ix = (int)fx,
-                iz = (int)fz;
-            float tx = (float)(fx - ix),
-                tz = (float)(fz - iz);
+            double fx = Math.Clamp((x + margin) / spacing, 1.0, nx - 3.0);
+            double fz = Math.Clamp((z + margin) / spacing, 1.0, nz - 3.0);
+            int ix = (int)fx;
+            int iz = (int)fz;
+            float tx = (float)(fx - ix);
+            float tz = (float)(fz - iz);
             float Row(int r)
             {
                 int o = r * nx + ix;
@@ -180,21 +184,22 @@ namespace Idukki.Editor.World
         public float SlopeDegrees(double x, double z)
         {
             const float d = 6f;
-            float dx = (Smooth(x + d, z) - Smooth(x - d, z)) / (2f * d),
-                dz = (Smooth(x, z + d) - Smooth(x, z - d)) / (2f * d);
+            float dx = (Smooth(x + d, z) - Smooth(x - d, z)) / (2f * d);
+            float dz = (Smooth(x, z + d) - Smooth(x, z - d)) / (2f * d);
             return Mathf.Atan(Mathf.Sqrt(dx * dx + dz * dz)) * Mathf.Rad2Deg;
         }
 
-        /// <summary>The ground before anything is built on it: the satellite's thirty-metre heights with the fine relief real hillsides have, stronger on steep ground. The same everywhere it is asked for, so tiles agree.</summary>
+        /// <summary>The ground before anything is built on it: the satellite's thirty-metre heights with the fine relief real hillsides have, stronger on steep
+        /// ground. The same everywhere it is asked for, so tiles agree.</summary>
         public float Ground(double x, double z)
         {
-            float wx = (float)(x % 65536.0) + 700f,
-                wz = (float)(z % 65536.0) + 700f,
-                relief =
-                    (Mathf.PerlinNoise(wx / 90f + 13.1f, wz / 90f + 7.7f) - 0.5f) * 2f
-                    + (Mathf.PerlinNoise(wx / 37f + 3.3f, wz / 37f + 51.2f) - 0.5f)
-                    + (Mathf.PerlinNoise(wx / 15f + 81.4f, wz / 15f + 2.9f) - 0.5f) * 0.5f
-                    + (Mathf.PerlinNoise(wx / 6f + 9.5f, wz / 6f + 33.8f) - 0.5f) * 0.22f;
+            float wx = (float)(x % 65536.0) + 700f;
+            float wz = (float)(z % 65536.0) + 700f;
+            float relief =
+                (Mathf.PerlinNoise(wx / 90f + 13.1f, wz / 90f + 7.7f) - 0.5f) * 2f
+                + (Mathf.PerlinNoise(wx / 37f + 3.3f, wz / 37f + 51.2f) - 0.5f)
+                + (Mathf.PerlinNoise(wx / 15f + 81.4f, wz / 15f + 2.9f) - 0.5f) * 0.5f
+                + (Mathf.PerlinNoise(wx / 6f + 9.5f, wz / 6f + 33.8f) - 0.5f) * 0.22f;
             return Smooth(x, z) + relief * Mathf.Lerp(0.22f, 2.0f, Mathf.InverseLerp(8f, 40f, SlopeDegrees(x, z)));
         }
 

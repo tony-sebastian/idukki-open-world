@@ -21,14 +21,14 @@ namespace Idukki.DevTools
     /// </summary>
     public sealed class CostProbe : MonoBehaviour
     {
-        const float Settles = 0.4f,
-            Looks = 1f;
+        const float Settles = 0.4f;
+        const float Looks = 1f;
 
         readonly StringBuilder _table = new StringBuilder();
         readonly FrameTiming[] _timing = new FrameTiming[1];
-        ProfilerRecorder _triangles,
-            _draws,
-            _garbage;
+        ProfilerRecorder _triangles;
+        ProfilerRecorder _draws;
+        ProfilerRecorder _garbage;
         List<int> _levels;
         PictureCost _last;
         float _wasted;
@@ -65,7 +65,8 @@ namespace Idukki.DevTools
             QualityLevels levels = QualityLevels.Instance;
             int had = levels.Automatic ? -1 : (int)levels.Current;
             Say(
-                $"{System.DateTime.Now:yyyy-MM-dd HH:mm}, version {Application.version}, {SystemInfo.operatingSystem}, {SystemInfo.systemMemorySize} MB, {SystemInfo.graphicsMemorySize} MB for pictures"
+                $"{System.DateTime.Now:yyyy-MM-dd HH:mm}, version {Application.version}, {SystemInfo.operatingSystem}, "
+                    + $"{SystemInfo.systemMemorySize} MB, {SystemInfo.graphicsMemorySize} MB for pictures"
             );
             Say($"{SystemInfo.processorType}, {SystemInfo.processorCount} cores");
             Say(
@@ -298,12 +299,12 @@ namespace Idukki.DevTools
         static string Kind(Renderer r)
         {
             Transform t = r.transform;
-            while (t.parent && t.parent.parent && !t.parent.name.StartsWith("Square"))
+            while (t.parent && t.parent.parent && !t.parent.name.StartsWith("Square", StringComparison.Ordinal))
             {
                 t = t.parent;
             }
 
-            string name = t.parent && t.parent.name.StartsWith("Square") ? t.name : t.root.name;
+            string name = t.parent && t.parent.name.StartsWith("Square", StringComparison.Ordinal) ? t.name : t.root.name;
             return name.Split('(')[0].TrimEnd(' ', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9');
         }
     }

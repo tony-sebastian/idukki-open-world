@@ -5,6 +5,7 @@ using Idukki.Core;
 using Idukki.Player;
 using Idukki.Rules.Display;
 using Idukki.World;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -15,7 +16,7 @@ namespace Idukki.UI
     /// fingers to zoom, a short press to mark a spot; the way there by road is then drawn here and on the small map. The game waits while it is open.
     /// </summary>
     [RequireComponent(typeof(UIDocument))]
-    public sealed class WorldMap : MonoBehaviour
+    public sealed partial class WorldMap : MonoBehaviour
     {
         const float ZoomAtFirst = 0.3f;
         const float SameSpot = 14f; // points: a press so near to the mark takes it away
@@ -41,6 +42,7 @@ namespace Idukki.UI
         MapHands _hands;
         float _check;
 
+        [AutoStaticsCleanup]
         public static WorldMap Instance { get; private set; }
 
         /// <summary>The spot the player has marked, and the way to it.</summary>
@@ -48,6 +50,7 @@ namespace Idukki.UI
 
         public static List<Vector3> Way => MarkedSpot.Way;
 
+        [AutoStaticsCleanup]
         public static int ClosedOnFrame { get; private set; } = -1;
 
         public bool Open { get; private set; }

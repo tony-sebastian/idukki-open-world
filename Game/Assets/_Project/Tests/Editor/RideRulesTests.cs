@@ -277,19 +277,19 @@ namespace Idukki.Tests
         /// <summary>A world that does nothing but remember what it was asked.</summary>
         sealed class World : IRideWorld
         {
-            public bool SomebodyWaits = true;
-            public bool SomewhereToGo = true;
-            public float MetresToGo = 2000f;
-            public int Looked;
-            public int CalledToTheDoor;
-            public int ToldToWait;
-            public int Paid;
-            public bool Seated;
-            public bool Forgotten;
-            public bool LetGoNow;
-            public bool SetDownNow;
-            public RideStage WayShownTo;
-            public readonly List<RideNews> Told = new List<RideNews>();
+            public bool SomebodyWaits { get; set; } = true;
+            public bool SomewhereToGo { get; set; } = true;
+            public float MetresToGo { get; set; } = 2000f;
+            public int Looked { get; set; }
+            public int CalledToTheDoor { get; set; }
+            public int ToldToWait { get; set; }
+            public int Paid { get; set; }
+            public bool Seated { get; set; }
+            public bool Forgotten { get; set; }
+            public bool LetGoNow { get; set; }
+            public bool SetDownNow { get; set; }
+            public RideStage WayShownTo { get; set; }
+            public List<RideNews> Told { get; } = new List<RideNews>();
 
             public bool FindPassenger()
             {

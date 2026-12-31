@@ -5,17 +5,26 @@
 
 Loops: the steadiest stretch is cut out, slow swells are levelled, the end is faded into the beginning, and the loudness set to
 RMS 0.125 so the game can fade between them. One-shots: trimmed to their event. Writes Game/Assets/_Project/Audio/Vehicles/<Vehicle>/
-SFX_<Vehicle>_*.wav (48 kHz mono) and <vehicle>_sounds.json: the pitch of each engine loop and how pitch follows the revs. Needs numpy, scipy and soundfile."""
+SFX_<Vehicle>_*.wav (48 kHz mono) and <vehicle>_sounds.json: the pitch of each engine loop and how pitch follows the revs. Needs numpy,
+scipy and soundfile."""
 
-import json, os, sys
-import numpy as np, soundfile as sf
+import json
+import os
+import sys
+from pathlib import Path
+
+import numpy as np
+import soundfile as sf
 from scipy.signal import butter, sosfiltfilt
 
 raw, vehicle = sys.argv[1], sys.argv[2]
 Name = vehicle.capitalize()
 SR = 48000
 OUT = os.path.join(os.path.dirname(__file__), "../../Game/Assets/_Project/Audio/Vehicles", Name)
-rms = lambda x: float(np.sqrt(np.mean(x**2)))
+
+
+def rms(x):
+    return float(np.sqrt(np.mean(x**2)))
 
 
 def read(name):
@@ -97,7 +106,7 @@ if vehicle == "jeep":
         ("Hill", "moss_jeep_hill", 0, 99, 12, 90.0),
     ]
     COASTING = [PULLING[0], ("Overrun", "j_overrun", 0, 99, 9, 72.0)]
-    SCALE = dict(startFiresAt=0.55, idleRpm=850, idleNote=45, noteRise=0.75, revRange=2000)
+    SCALE = {"startFiresAt": 0.55, "idleRpm": 850, "idleNote": 45, "noteRise": 0.75, "revRange": 2000}
     RATTLE, HORN = "j_rattle", ("j_horn", 2.62, 3.78, 0.9)
     START = settle(once(read("moss_jeep_start"), 1.37, 4.37, gain=0.36, end=0.03), 1.1)
     STOP = once(read("j_stop"), 4.22, 5.8, gain=0.45, start=0.02, end=0.3)
@@ -110,7 +119,7 @@ else:
         ("High", "fs_261050", 6.9, 10, 2.4, 45.0),
     ]
     COASTING = [PULLING[0], ("Overrun", "fs_261050", 11.5, 17.8, 5.4, 49.5)]
-    SCALE = dict(startFiresAt=0.5, idleRpm=1300, idleNote=10.4, noteRise=1.0, revRange=3000)
+    SCALE = {"startFiresAt": 0.5, "idleRpm": 1300, "idleNote": 10.4, "noteRise": 1.0, "revRange": 3000}
     RATTLE, HORN = "a_rattle", ("a_horn", 1.6, 4.2, 2.2)
     s = read("fs_261055")
     START = settle(once(s, 1.45, 4.4, gain=0.12 / rms(s[int(2.4 * SR) : int(4.4 * SR)]), end=0.03), 1.1)
@@ -133,5 +142,12 @@ save("Horn", loop(read(HORN[0])[int(HORN[1] * SR) : int(HORN[2] * SR)], HORN[3],
 save("Start", START)
 save("Stop", STOP)
 save("Lever", LEVER)
-rows = lambda family: [{"file": f"SFX_{Name}_{r[0]}", "note": r[5]} for r in family]
-json.dump({"pulling": rows(PULLING), "coasting": rows(COASTING), **SCALE}, open(os.path.join(OUT, vehicle + "_sounds.json"), "w"), indent=1)
+
+
+def rows(family):
+    return [{"file": f"SFX_{Name}_{r[0]}", "note": r[5]} for r in family]
+
+
+Path(os.path.join(OUT, vehicle + "_sounds.json")).write_text(
+    json.dumps({"pulling": rows(PULLING), "coasting": rows(COASTING), **SCALE}, indent=1), encoding="utf-8"
+)

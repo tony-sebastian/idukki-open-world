@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace Idukki.Core
@@ -12,8 +14,8 @@ namespace Idukki.Core
     [Serializable]
     public sealed class SaveGame
     {
-        public const int CurrentVersion = 1,
-            StartingMoney = 500000;
+        public const int CurrentVersion = 1;
+        public const int StartingMoney = 500000;
 
         public int Version = CurrentVersion;
         public int Money = StartingMoney; // rupees
@@ -34,12 +36,17 @@ namespace Idukki.Core
                 _current = null;
             }
         }
+
+        [NoAutoStaticsCleanup]
         static string _path;
+
+        [NoAutoStaticsCleanup]
         static SaveGame _current;
 
         /// <summary>The game being played; loaded on first use, new if there is none.</summary>
         public static SaveGame Current => _current ??= Load();
 
+        [NoAutoStaticsCleanup]
         public static event Action Saved;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -85,7 +92,11 @@ namespace Idukki.Core
                 {
                     File.Copy(FilePath, Path.ChangeExtension(FilePath, ".unreadable.json"), true);
                 }
-                catch (IOException) { }
+                catch (IOException copying)
+                {
+                    Debug.LogWarning($"The old file could not be kept either: {copying.Message}");
+                }
+
                 return new SaveGame();
             }
         }
@@ -120,9 +131,9 @@ namespace Idukki.Core
         /// <summary>1,50,000: rupees as they are written in India.</summary>
         public static string Rupees(int amount)
         {
-            string digits = Mathf.Abs(amount).ToString(),
-                tail = digits.Length > 3 ? digits[^3..] : digits,
-                head = digits.Length > 3 ? digits[..^3] : "";
+            string digits = Mathf.Abs(amount).ToString(CultureInfo.InvariantCulture);
+            string tail = digits.Length > 3 ? digits[^3..] : digits;
+            string head = digits.Length > 3 ? digits[..^3] : "";
             while (head.Length > 2)
             {
                 tail = head[^2..] + "," + tail;

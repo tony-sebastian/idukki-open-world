@@ -1,24 +1,27 @@
 using System.Collections.Generic;
 using Idukki.Rules.Vehicles;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
+using StringComparison = System.StringComparison;
 
 namespace Idukki.Vehicles
 {
     /// <summary>The metal and the glass of one vehicle: dented, broken, charred, and made as new again. How deep a dent goes is the rules' (Dent).</summary>
-    public sealed class Bodywork
+    public sealed partial class Bodywork
     {
-        const string GlassEnding = "_Glass",
-            BrokenGlass = "Broken Glass";
+        const string GlassEnding = "_Glass";
+        const string BrokenGlass = "Broken Glass";
 
+        [AutoStaticsCleanup]
         static Material _nothing;
 
         readonly Component _vehicle;
         readonly MeshFilter _metal;
         readonly Dictionary<Renderer, Material[]> _were = new Dictionary<Renderer, Material[]>();
-        Mesh _mine,
-            _original;
-        Vector3[] _shape,
-            _bent;
+        Mesh _mine;
+        Mesh _original;
+        Vector3[] _shape;
+        Vector3[] _bent;
 
         public Bodywork(Component vehicle, MeshFilter metal)
         {
@@ -72,8 +75,8 @@ namespace Idukki.Vehicles
                 return;
             }
 
-            Vector3 centre = _metal.transform.InverseTransformPoint(at),
-                way = _metal.transform.InverseTransformDirection(push).normalized;
+            Vector3 centre = _metal.transform.InverseTransformPoint(at);
+            Vector3 way = _metal.transform.InverseTransformDirection(push).normalized;
             for (int i = 0; i < _bent.Length; i++)
             {
                 float away = (_bent[i] - centre).magnitude;
@@ -102,7 +105,7 @@ namespace Idukki.Vehicles
             }
 
             GlassGone = true;
-            Change(null, slot => slot && slot.name.EndsWith(GlassEnding), Nothing);
+            Change(null, slot => slot && slot.name.EndsWith(GlassEnding, StringComparison.Ordinal), Nothing);
         }
 
         /// <summary>Burnt all over, but for what is not the vehicle's own (<paramref name="but"/>).</summary>

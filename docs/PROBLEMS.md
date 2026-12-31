@@ -755,6 +755,12 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 - **Guard:** `docs/CHARACTERS.md`, "Licensed movements"; the cookie file never goes into the repository and its values are never
   printed.
 
+### P-0076 A small function made in a loop used the loop's last value (2026-12-31)
+- **Seen:** by the new check, not by eye: in the vessel shop five rows of pots should have five sizes; all had the last one.
+- **Cause:** Python looks a loop's variable up when the function is called, not when it is made (`[lambda: pot(size) for size in ...]`).
+- **Fix:** the value is bound as it is made (`lambda *q, size=size: ...`). The model in the game still has the old pots; it changes when the shops are next made.
+- **Guard:** Ruff's rule B023, before every push.
+
 ### P-0075 The river could not be swum in, and he never dived (2026-12-31)
 - **Seen:** the owner, 19:58: "there is no way to swim in that ... and I didn't see any dive animation".
 - **Cause:** the river was 14 m wide on paper, a road beside it squeezed it further, and the bed was cut 1 to 2 m deep: he stood everywhere. A dive asked for a run-up and for

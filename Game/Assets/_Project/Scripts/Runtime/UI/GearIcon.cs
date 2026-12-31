@@ -24,24 +24,24 @@ namespace Idukki.UI
             }
 
             Vector2 c = r.center;
-            float outer = size * 0.5f,
-                root = outer * 0.74f,
-                hole = outer * 0.30f;
+            float outer = size * 0.5f;
+            float root = outer * 0.74f;
+            float hole = outer * 0.30f;
             Painter2D p = context.painter2D;
             p.fillColor = resolvedStyle.color;
 
             // Outline: each tooth is four points (rise, across the tip, fall, along the root to the next tooth).
             p.BeginPath();
-            float step = Mathf.PI * 2f / Teeth,
-                tip = step * 0.20f,
-                foot = step * 0.32f;
+            float step = Mathf.PI * 2f / Teeth;
+            float tip = step * 0.20f;
+            float foot = step * 0.32f;
             for (int i = 0; i < Teeth; i++)
             {
                 float a = i * step;
-                Vector2 p0 = Point(c, root, a - foot),
-                    p1 = Point(c, outer, a - tip),
-                    p2 = Point(c, outer, a + tip),
-                    p3 = Point(c, root, a + foot);
+                Vector2 p0 = Point(c, root, a - foot);
+                Vector2 p1 = Point(c, outer, a - tip);
+                Vector2 p2 = Point(c, outer, a + tip);
+                Vector2 p3 = Point(c, root, a + foot);
                 if (i == 0)
                 {
                     p.MoveTo(p0);

@@ -1,11 +1,15 @@
-"""Cloth does not follow a body into its hollows: it spans them. So the layers of his clothes are measured not from his skin but from the tightest band that
-goes round him at each height (the convex outline of the slice). Used by make_man.py for the shirt and by the recording of the mundu's movements."""
+"""Cloth does not follow a body into its hollows: it spans them. So the layers of his clothes are measured not from his skin but from the
+tightest band that
+goes round him at each height (the convex outline of the slice). Used by make_man.py for the shirt and by the recording of the mundu's
+movements."""
 
 import numpy as np
 
-LAYERS = dict(
-    shirt=0.0080, lifted=0.0125, lifted_free=0.0180
-)  # metres outside the band round his body and boxer; the mundu's first part lies in the first 3.5 mm
+LAYERS = {
+    "shirt": 0.0080,
+    "lifted": 0.0125,
+    "lifted_free": 0.0180,
+}  # metres outside the band round his body and boxer; the mundu's first part lies in the first 3.5 mm
 
 
 def outline(points):
@@ -26,14 +30,16 @@ def outline(points):
 
 
 def trunk(points):
-    """His hips and thighs out of all the points of his body. Never his hands: hanging at his sides, the fingers lie nearer than a hand's breadth to the hip, and
+    """His hips and thighs out of all the points of his body. Never his hands: hanging at his sides, the fingers lie nearer than a hand's
+    breadth to the hip, and
     counted as hip they push every layer out round them (P-0039). Between 0.70 and 0.93 m his boxer says how wide he is."""
     x, z = np.abs(points[:, 0]), points[:, 2]
     return points[((z > 0.93) & (z < 1.10) & (x < 0.158)) | ((z > 0.40) & (z < 0.70) & (x < 0.165))]
 
 
 class Bands:
-    """The tightest band round a body at each height. Its reach is kept for 180 directions (support function), softened a little from height to height."""
+    """The tightest band round a body at each height. Its reach is kept for 180 directions (support function), softened a little from height
+    to height."""
 
     N = 180
 
@@ -50,12 +56,13 @@ class Bands:
         r = np.array(rows)
         for _ in range(2):
             r[1:-1] = 0.25 * r[:-2] + 0.5 * r[1:-1] + 0.25 * r[2:]
-        # Downwards, too, cloth hangs straight over what is under it: from the hip past the boxer's leg to the thigh, without a dent between them or a bump where the leg ends.
+        # Downwards, too, cloth hangs straight over what is under it: from the hip past the boxer's leg to the thigh, without a dent between
+        # them or a bump where the leg ends.
         z = low + np.arange(len(r)) * step
         hang = z >= 0.62
         for k in range(self.N):
             top = []
-            for q in zip(z[hang], r[hang, k]):
+            for q in zip(z[hang], r[hang, k], strict=False):
                 while len(top) > 1 and (top[-1][1] - top[-2][1]) * (q[0] - top[-2][0]) <= (q[1] - top[-2][1]) * (top[-1][0] - top[-2][0]):
                     top.pop()
                 top.append(q)

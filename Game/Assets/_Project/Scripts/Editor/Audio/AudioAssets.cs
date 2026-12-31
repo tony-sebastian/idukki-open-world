@@ -4,7 +4,6 @@ using System.IO;
 using System.Reflection;
 using Idukki.Audio;
 using Idukki.Rules.Vehicles;
-using Idukki.Vehicles;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Audio;
@@ -46,13 +45,13 @@ namespace Idukki.Editor.Audio
         [Serializable]
         sealed class SoundSheet
         {
-            public EngineRow[] pulling,
-                coasting;
-            public float startFiresAt,
-                idleRpm,
-                idleNote,
-                noteRise,
-                revRange;
+            public EngineRow[] pulling;
+            public EngineRow[] coasting;
+            public float startFiresAt;
+            public float idleRpm;
+            public float idleNote;
+            public float noteRise;
+            public float revRange;
         }
 
         [Serializable]
@@ -87,7 +86,8 @@ namespace Idukki.Editor.Audio
             return bank;
         }
 
-        /// <summary>A vehicle's recordings as one asset, rebuilt from the files and the sheet that Tools/audio/make_vehicle_sounds.py writes beside them.</summary>
+        /// <summary>A vehicle's recordings as one asset, rebuilt from the files and the sheet that Tools/audio/make_vehicle_sounds.py writes beside
+        /// them.</summary>
         static VehicleSoundBank VehicleSounds(string vehicle)
         {
             string folder = "Assets/_Project/Audio/Vehicles/" + vehicle + "/";
@@ -139,8 +139,8 @@ namespace Idukki.Editor.Audio
             var groups = new SortedDictionary<string, List<AudioClip>>();
             foreach (string guid in AssetDatabase.FindAssets("t:AudioClip", new[] { folder }))
             {
-                string path = AssetDatabase.GUIDToAssetPath(guid),
-                    name = Path.GetFileNameWithoutExtension(path).Substring(4);
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                string name = Path.GetFileNameWithoutExtension(path).Substring(4);
                 name = name.Substring(0, name.LastIndexOf('_'));
                 if (!groups.TryGetValue(name, out var list))
                 {
@@ -183,8 +183,8 @@ namespace Idukki.Editor.Audio
         static void Build()
         {
             Assembly editor = typeof(UnityEditor.Editor).Assembly;
-            Type controllerType = editor.GetType("UnityEditor.Audio.AudioMixerController", true),
-                groupType = editor.GetType("UnityEditor.Audio.AudioMixerGroupController", true);
+            Type controllerType = editor.GetType("UnityEditor.Audio.AudioMixerController", true);
+            Type groupType = editor.GetType("UnityEditor.Audio.AudioMixerGroupController", true);
             Type pathType = editor.GetType("UnityEditor.Audio.AudioGroupParameterPath", true);
             object controller = controllerType.GetMethod("CreateMixerControllerAtPath", Any).Invoke(null, new object[] { MixerPath });
             object master = controllerType.GetProperty("masterGroup", Any).GetValue(controller);
@@ -238,12 +238,12 @@ namespace Idukki.Editor.Audio
         static void Drive(string vehicle, VehicleSpec spec, VehicleSoundBank sounds)
         {
             const int rate = 48000;
-            VehicleVoice voice = new VehicleSoundSampler(rate, sounds.Load(), 7u) { EngineOn = false };
+            var voice = new VehicleSoundSampler(rate, sounds.Load(), 7u) { EngineOn = false };
             var samples = new List<float>();
-            float v = 0f,
-                pause = 0f,
-                slope = 0f,
-                rpm = 0f;
+            float v = 0f;
+            float pause = 0f;
+            float slope = 0f;
+            float rpm = 0f;
             int gear = 0;
             const float step = 1f / rate;
             string log = "";
@@ -334,7 +334,8 @@ namespace Idukki.Editor.Audio
                 }
             }
             Debug.Log(
-                $"IDUKKI_SOUND_OK {file} seconds={samples.Count / (float)rate:0.0} peak={peak:0.000} rms={Math.Sqrt(sum / samples.Count):0.000} idleSamples={idleEnd} parts:{log}"
+                $"IDUKKI_SOUND_OK {file} seconds={samples.Count / (float)rate:0.0} peak={peak:0.000} "
+                    + $"rms={Math.Sqrt(sum / samples.Count):0.000} idleSamples={idleEnd} parts:{log}"
             );
         }
     }

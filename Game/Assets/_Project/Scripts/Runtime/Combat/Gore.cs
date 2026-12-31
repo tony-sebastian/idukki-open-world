@@ -1,16 +1,28 @@
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace Idukki.Combat
 {
-    /// <summary>Blood and what a blade takes off. For adults only, as the whole game is; nothing here is ever used on a child (<see cref="People.Person.IsChild"/>).</summary>
-    public static class Gore
+    /// <summary>Blood and what a blade takes off. For adults only, as the whole game is; nothing here is ever used on a child (<see
+    /// cref="People.Person.IsChild"/>).</summary>
+    public static partial class Gore
     {
         const int MostStains = 40;
+
+        [AutoStaticsCleanup]
         static GameObject _spray;
-        static Material _stain,
-            _flesh;
+
+        [AutoStaticsCleanup]
+        static Material _stain;
+
+        [AutoStaticsCleanup]
+        static Material _flesh;
+
+        [AutoStaticsCleanup]
         static readonly Queue<GameObject> Stains = new Queue<GameObject>();
+
+        [AutoStaticsCleanup]
         static Mesh _quad;
 
         public static void Use(GameObject spray, Material stain, Material flesh)
@@ -106,8 +118,8 @@ namespace Idukki.Combat
         /// </summary>
         public static GameObject Behead(Animator person, Vector3 way)
         {
-            Transform head = person.GetBoneTransform(HumanBodyBones.Head),
-                neck = person.GetBoneTransform(HumanBodyBones.Neck);
+            Transform head = person.GetBoneTransform(HumanBodyBones.Head);
+            Transform neck = person.GetBoneTransform(HumanBodyBones.Neck);
             if (!head)
             {
                 return null;
@@ -134,8 +146,8 @@ namespace Idukki.Combat
                 BoneWeight[] weights = source.boneWeights;
                 var now = new Mesh();
                 skin.BakeMesh(now, true);
-                Vector3[] v = now.vertices,
-                    n = now.normals;
+                Vector3[] v = now.vertices;
+                Vector3[] n = now.normals;
                 Vector2[] uv = source.uv;
                 Matrix4x4 to = root.transform.worldToLocalMatrix * skin.transform.localToWorldMatrix;
                 for (int part = 0; part < source.subMeshCount; part++)

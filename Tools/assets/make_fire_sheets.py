@@ -1,13 +1,15 @@
 """Fire, smoke and explosion pictures for the game, from a small two-dimensional gas simulation (no source images, so no licence).
 
 Run:  python3 Tools/assets/make_fire_sheets.py Game/Assets/_Project/Art/Effects
-Writes T_FX_Flame.png and T_FX_Blast.png (8 x 8 moments, 128 px each, colour with alpha) and T_FX_Smoke.png (white puffs, 4 x 4 different ones).
+Writes T_FX_Flame.png and T_FX_Blast.png (8 x 8 moments, 128 px each, colour with alpha) and T_FX_Smoke.png (white puffs, 4 x 4 different
+ones).
 """
 
 import sys
+
 import numpy as np
 from PIL import Image
-from scipy.ndimage import map_coordinates, gaussian_filter
+from scipy.ndimage import gaussian_filter, map_coordinates
 
 OUT = sys.argv[1]
 rng = np.random.default_rng(7)
@@ -44,15 +46,14 @@ def swirl(u, v, k):
 
 def ramp(t):
     """Temperature to the colours of a petrol fire: dark red, orange, yellow, near white."""
-    c = np.stack(
+    return np.stack(
         [np.interp(t, [0, 0.15, 0.4, 0.7, 1], a) for a in ([0, 0.55, 1, 1, 1], [0, 0.06, 0.36, 0.74, 0.96], [0, 0.01, 0.04, 0.22, 0.72])],
         -1,
     )
-    return c
 
 
 def frame(rgb, a):
-    return Image.fromarray((np.clip(np.dstack([rgb, a]), 0, 1) * 255).astype(np.uint8)).resize((128, 128), Image.LANCZOS)
+    return Image.fromarray((np.clip(np.dstack([rgb, a]), 0, 1) * 255).astype(np.uint8)).resize((128, 128), Image.Resampling.LANCZOS)
 
 
 def edge():
@@ -119,7 +120,7 @@ def smoke():
     for k in range(16):
         f = sum(noise(b, n) * w for b, w in ((34, 1.0), (15, 0.6), (7, 0.32), (3, 0.14)))
         d = np.clip(1.02 - np.hypot(x, y) * 1.12 + f * 0.16, 0, 1) ** 1.25
-        gy, gx = np.gradient(gaussian_filter(f, 2))
+        gy, _gx = np.gradient(gaussian_filter(f, 2))
         light = np.clip(0.84 - gy * 2.2 - y * 0.12, 0.6, 1)
         im = Image.fromarray(
             (np.dstack([light, light, light, np.clip(d * 1.25, 0, 1) * np.clip((1 - np.hypot(x, y)) * 6, 0, 1)]) * 255).astype(np.uint8)

@@ -3,6 +3,7 @@ using System.Linq;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Playables;
+using StringComparison = System.StringComparison;
 
 namespace Idukki.Editor.World
 {
@@ -12,8 +13,12 @@ namespace Idukki.Editor.World
     /// </summary>
     public static class CharacterPreview
     {
-        const int W = 240,
-            H = 440;
+        // How far a bone is before his hips, in metres.
+        static float Ahead(Animator of, HumanBodyBones bone) =>
+            of.GetBoneTransform(bone).position.z - of.GetBoneTransform(HumanBodyBones.Hips).position.z;
+
+        const int W = 240;
+        const int H = 440;
 
         // How many moments of each clip the sheet of clips shows: IDUKKI_MOMENTS=30 lays one clip out finely, to find where a stroke repeats.
         static int Moments =>
@@ -69,7 +74,8 @@ namespace Idukki.Editor.World
             }
         }
 
-        /// <summary>Writes Builds/Previews/person_round.png: standing, seen from the front, the front quarter, the side, the back quarter and the back, for judging his build and stance.</summary>
+        /// <summary>Writes Builds/Previews/person_round.png: standing, seen from the front, the front quarter, the side, the back quarter and the back, for
+        /// judging his build and stance.</summary>
         public static void Round()
         {
             Stage(out GameObject person, out Camera eye);
@@ -80,9 +86,9 @@ namespace Idukki.Editor.World
             animator.Update(1f);
             person.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
             Freeze(person);
-            const int w = 420,
-                h = 900,
-                views = 5;
+            const int w = 420;
+            const int h = 900;
+            const int views = 5;
             var target = new RenderTexture(w, h, 24) { antiAliasing = 4 };
             eye.targetTexture = target;
             eye.aspect = w / (float)h;
@@ -125,12 +131,13 @@ namespace Idukki.Editor.World
             Debug.Log("IDUKKI_PERSON round");
         }
 
-        /// <summary>Writes Builds/Previews/person_clips.png: every clip in the character's folder, one row each, eight moments from the side. Logs the order.</summary>
+        /// <summary>Writes Builds/Previews/person_clips.png: every clip in the character's folder, one row each, eight moments from the side. Logs the
+        /// order.</summary>
         public static void Clips()
         {
             Stage(out GameObject person, out Camera eye);
-            const string folder = "Assets/_Project/Art/Characters/Human_A/Animations",
-                licensed = "Assets/_Project/Art/Characters/Licensed/Animations";
+            const string folder = "Assets/_Project/Art/Characters/Human_A/Animations";
+            const string licensed = "Assets/_Project/Art/Characters/Licensed/Animations";
             string[] files = Directory.GetFiles(folder, "*.fbx");
             System.Array.Sort(files);
             // IDUKKI_CLIPS=Swim,Tread shows only those; a licensed clip (docs/CHARACTERS.md) is shown in the row under our own of the same name.
@@ -151,15 +158,15 @@ namespace Idukki.Editor.World
                     .ToArray();
             }
 
-            const int w = 200,
-                h = 200;
+            const int w = 200;
+            const int h = 200;
             var target = new RenderTexture(w, h, 24) { antiAliasing = 4 };
             eye.targetTexture = target;
             eye.aspect = 1f;
             eye.fieldOfView = 28f;
             var sheet = new Texture2D(w * Moments, h * files.Length, TextureFormat.RGB24, false);
-            string order = "",
-                trace = "";
+            string order = "";
+            string trace = "";
             // IDUKKI_FOLDED=1: with the mundu folded up, as he always has it when he does more than walk.
             if (System.Environment.GetEnvironmentVariable("IDUKKI_FOLDED") == "1")
             {
@@ -175,14 +182,14 @@ namespace Idukki.Editor.World
                 AnimationClip clip = null;
                 foreach (Object o in AssetDatabase.LoadAllAssetsAtPath(files[f].Replace('\\', '/')))
                 {
-                    if (o is AnimationClip c && !c.name.StartsWith("__"))
+                    if (o is AnimationClip c && !c.name.StartsWith("__", StringComparison.Ordinal))
                     {
                         clip = c;
                     }
                 }
                 // In the water his feet hang this far under the surface (Rules/Water/Swimming): a line there shows whether his head is out.
                 float surface = clip.name == "Tread" ? Idukki.Rules.Water.Swimming.FloatUpright
-                    : clip.name.StartsWith("Swim") ? Idukki.Rules.Water.Swimming.FloatFlat
+                    : clip.name.StartsWith("Swim", StringComparison.Ordinal) ? Idukki.Rules.Water.Swimming.FloatFlat
                     : 0f,
                     lowest = 9f,
                     highest = 0f;
@@ -212,7 +219,8 @@ namespace Idukki.Editor.World
                     if (Moments > 8)
                     {
                         trace +=
-                            $"{clip.length * (i + 0.5f) / Moments:0.00}s head {head.position.y:0.00} hand {animator.GetBoneTransform(HumanBodyBones.RightHand).position.z - animator.GetBoneTransform(HumanBodyBones.Hips).position.z:0.00} foot {animator.GetBoneTransform(HumanBodyBones.RightFoot).position.z - animator.GetBoneTransform(HumanBodyBones.Hips).position.z:0.00} | ";
+                            $"{clip.length * (i + 0.5f) / Moments:0.00}s head {head.position.y:0.00} hand "
+                            + $"{Ahead(animator, HumanBodyBones.RightHand):0.00} foot {Ahead(animator, HumanBodyBones.RightFoot):0.00} | ";
                     }
 
                     eye.transform.position = new Vector3(4.6f, 1.1f, 0.6f);
@@ -229,7 +237,8 @@ namespace Idukki.Editor.World
                 }
 
                 order +=
-                    $"{f + 1} {clip.name}{(files[f].Contains("/Licensed/") ? " (licensed)" : "")} {clip.length:0.00}s head {lowest:0.00}-{highest:0.00} m{(surface > 0f ? $" water {surface:0.00}" : "")}; ";
+                    $"{f + 1} {clip.name}{(files[f].Contains("/Licensed/") ? " (licensed)" : "")} {clip.length:0.00}s head "
+                    + $"{lowest:0.00}-{highest:0.00} m{(surface > 0f ? $" water {surface:0.00}" : "")}; ";
             }
             if (trace.Length > 0)
             {
@@ -257,8 +266,8 @@ namespace Idukki.Editor.World
             Idukki.Editor.Art.MaterialLibrary.Begin(WorldBuild.Gen);
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Generated/Characters/PF_Character_Human_A.prefab");
             Object.DestroyImmediate(player);
-            const int w = 300,
-                h = 660;
+            const int w = 300;
+            const int h = 660;
             var target = new RenderTexture(w, h, 24) { antiAliasing = 4 };
             eye.targetTexture = target;
             eye.aspect = w / (float)h;
@@ -319,7 +328,8 @@ namespace Idukki.Editor.World
             eye.fieldOfView = 24f;
         }
 
-        /// <summary>Writes Builds/Previews/person_folding.png and person_letdown.png: the mundu folded up and let down by hand, from the front and from behind.</summary>
+        /// <summary>Writes Builds/Previews/person_folding.png and person_letdown.png: the mundu folded up and let down by hand, from the front and from
+        /// behind.</summary>
         public static void Folding()
         {
             bool close = System.Environment.GetEnvironmentVariable("IDUKKI_CLOSE") == "1"; // his waist and hands only: that is where the faults are
@@ -380,15 +390,16 @@ namespace Idukki.Editor.World
             Debug.Log("IDUKKI_PERSON folding");
         }
 
-        /// <summary>Writes Builds/Previews/film/0000.jpg...: standing, walking, jogging and running past the camera at the speed the feet move, 30 frames a second.</summary>
+        /// <summary>Writes Builds/Previews/film/0000.jpg...: standing, walking, jogging and running past the camera at the speed the feet move, 30 frames a
+        /// second.</summary>
         public static void Film()
         {
             Stage(out GameObject person, out Camera eye);
             var animator = person.GetComponent<Animator>();
             animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
             animator.Rebind();
-            const int w = 960,
-                h = 540;
+            const int w = 960;
+            const int h = 540;
             var target = new RenderTexture(w, h, 24) { antiAliasing = 4 };
             eye.targetTexture = target;
             eye.aspect = w / (float)h;
@@ -407,8 +418,8 @@ namespace Idukki.Editor.World
             }
 
             Directory.CreateDirectory(folder);
-            float z = 0f,
-                speed = 0f;
+            float z = 0f;
+            float speed = 0f;
             int n = 0;
             foreach ((float seconds, float wanted) in new[] { (2.5f, 0f), (4.5f, 1.45f), (3f, 2.7f), (3.5f, 4f), (1.5f, 0f) })
             {

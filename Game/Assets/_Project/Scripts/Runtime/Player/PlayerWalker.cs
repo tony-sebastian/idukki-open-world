@@ -18,22 +18,32 @@ namespace Idukki.Player
         public const float EyeHeight = 1.62f;
 
         /// <summary>What a person gets up on or over without a run-up: from a step too high to walk up, to a wall they can just reach the top of.</summary>
-        public const float LowestClimb = ClimbOver.Lowest,
-            HighestClimb = ClimbOver.Highest;
+        public const float LowestClimb = ClimbOver.Lowest;
+        public const float HighestClimb = ClimbOver.Highest;
 
         /// <summary>Deeper than this he floats and swims.</summary>
         public const float SwimDepth = Wading.SwimDepth;
 
         [SerializeField]
-        float _walkSpeed = 1.45f,
-            _runSpeed = 4.0f,
-            _acceleration = 7f,
-            _airControl = 2f;
+        readonly float _walkSpeed = 1.45f;
 
         [SerializeField]
-        float _jumpHeight = 0.42f,
-            _runningJumpHeight = 0.62f,
-            _gravity = 9.81f;
+        readonly float _runSpeed = 4.0f;
+
+        [SerializeField]
+        readonly float _acceleration = 7f;
+
+        [SerializeField]
+        readonly float _airControl = 2f;
+
+        [SerializeField]
+        readonly float _jumpHeight = 0.42f;
+
+        [SerializeField]
+        readonly float _runningJumpHeight = 0.62f;
+
+        [SerializeField]
+        readonly float _gravity = 9.81f;
 
         readonly Afoot _course = new Afoot();
         readonly Lungs _lungs = new Lungs();

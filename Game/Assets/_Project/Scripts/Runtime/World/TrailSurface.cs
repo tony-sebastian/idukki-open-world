@@ -3,18 +3,23 @@ using UnityEngine;
 namespace Idukki.World
 {
     /// <summary>
-    /// A piece of the off-road track: what is under a wheel at each half metre of it. Grip is a share of what dry tarmac gives; soft is how hard the ground holds a
+    /// A piece of the off-road track: what is under a wheel at each half metre of it. Grip is a share of what dry tarmac gives; soft is how hard the ground
+    /// holds a
     /// wheel back, as a share of the weight on it; wet decides whether mud or dust flies.
     /// </summary>
     public sealed class TrailSurface : MonoBehaviour
     {
         [SerializeField]
-        Vector3[] _line = new Vector3[0];
+        Vector3[] _line = System.Array.Empty<Vector3>();
 
         [SerializeField]
-        float[] _grip = new float[0],
-            _soft = new float[0],
-            _wet = new float[0];
+        float[] _grip = System.Array.Empty<float>();
+
+        [SerializeField]
+        float[] _soft = System.Array.Empty<float>();
+
+        [SerializeField]
+        float[] _wet = System.Array.Empty<float>();
 
         public void Configure(Vector3[] line, float[] grip, float[] soft, float[] wet)
         {

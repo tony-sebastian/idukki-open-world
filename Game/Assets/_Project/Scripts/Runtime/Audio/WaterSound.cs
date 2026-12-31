@@ -18,12 +18,12 @@ namespace Idukki.Audio
             Falls,
         }
 
-        static readonly float[] ReachOf =  { 32f, 95f, 150f },
-            Loudness =  { 0.30f, 0.50f, 0.70f };
-        const float BrookHalfWidth = 1.6f,
-            LakeHalfWidth = 18f,
-            FallsSlope = 0.38f,
-            LookEvery = 0.35f;
+        static readonly float[] ReachOf = { 32f, 95f, 150f };
+        static readonly float[] Loudness = { 0.30f, 0.50f, 0.70f };
+        const float BrookHalfWidth = 1.6f;
+        const float LakeHalfWidth = 18f;
+        const float FallsSlope = 0.38f;
+        const float LookEvery = 0.35f;
 
         [SerializeField]
         AudioClip[] _clips;
@@ -131,9 +131,9 @@ namespace Idukki.Audio
 
         void Look(Vector3 me)
         {
-            float near0 = float.MaxValue,
-                near1 = float.MaxValue,
-                near2 = float.MaxValue;
+            float near0 = float.MaxValue;
+            float near1 = float.MaxValue;
+            float near2 = float.MaxValue;
             _want[0] = _want[1] = _want[2] = 0f;
             foreach (WaterMap map in WaterMap.All)
             {

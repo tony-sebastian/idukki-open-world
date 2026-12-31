@@ -29,11 +29,12 @@ namespace Idukki.Editor.World
             life.AddComponent<WaterLife>().Configure(Crocodile(folder));
         }
 
-        // The outline is the one Tools/assets/make_fish_skin.py draws: one metre long, head at +z, as thick as half its height. The fins are part of a flat sheet through the middle.
+        // The outline is the one Tools/assets/make_fish_skin.py draws: one metre long, head at +z, as thick as half its height. The fins are part of a flat
+        // sheet through the middle.
         static Mesh Fish()
         {
-            const int Rows = 22,
-                Round = 12;
+            const int Rows = 22;
+            const int Round = 12;
             var v = new List<Vector3>();
             var uv = new List<Vector2>();
             var t = new List<int>();
@@ -47,12 +48,13 @@ namespace Idukki.Editor.World
             {
                 for (int k = 0; k <= Round; k++)
                 {
-                    float u = Mathf.Lerp(0.032f, 0.812f, (float)r / Rows),
-                        a = 2f * Mathf.PI * k / Round,
-                        up = 0.40f * Shape(u),
-                        down = 0.34f * Shape(u),
-                        y = Mathf.Cos(a) * (Mathf.Cos(a) > 0f ? up : down),
-                        thick = Mathf.Sin(a) * (up + down) * 0.5f * Tall * 0.52f * Mathf.Lerp(1f, 0.35f, Mathf.Clamp01((u - 0.5f) / 0.31f));
+                    float u = Mathf.Lerp(0.032f, 0.812f, (float)r / Rows);
+                    float a = 2f * Mathf.PI * k / Round;
+                    float up = 0.40f * Shape(u);
+                    float down = 0.34f * Shape(u);
+                    float y = Mathf.Cos(a) * (Mathf.Cos(a) > 0f ? up : down);
+                    float thick =
+                        Mathf.Sin(a) * (up + down) * 0.5f * Tall * 0.52f * Mathf.Lerp(1f, 0.35f, Mathf.Clamp01((u - 0.5f) / 0.31f));
                     v.Add(new Vector3(thick, y * Tall, 0.5f - u));
                     uv.Add(new Vector2(u, y * 0.5f + 0.5f));
                     if (r < Rows && k < Round)

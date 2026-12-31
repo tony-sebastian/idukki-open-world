@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using Idukki.Core;
 using Idukki.Player;
@@ -13,6 +14,7 @@ using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UIElements;
+using StringComparison = System.StringComparison;
 
 namespace Idukki.Tests.Play
 {
@@ -25,12 +27,12 @@ namespace Idukki.Tests.Play
     {
         const int FramesPerSecond = 50;
         static bool _loaded;
-        static Vector3 _startPosition,
-            _autoPosition;
-        static Quaternion _startRotation,
-            _autoRotation;
-        static VehicleController _jeep,
-            _auto;
+        static Vector3 _startPosition;
+        static Vector3 _autoPosition;
+        static Quaternion _startRotation;
+        static Quaternion _autoRotation;
+        static VehicleController _jeep;
+        static VehicleController _auto;
 
         // The Input System's own test harness: without it the editor gives the game no input unless its window has the keyboard's
         // attention, which a build machine never has. One harness for the whole class, set up before the scene creates its controls.
@@ -64,7 +66,8 @@ namespace Idukki.Tests.Play
                 Idukki.Core.SaveGame.FilePath = System.IO.Path.Combine(Application.temporaryCachePath, "test-save.json");
                 System.IO.File.Delete(Idukki.Core.SaveGame.FilePath); // never the player's own game
                 yield return SceneManager.LoadSceneAsync(0, LoadSceneMode.Single);
-                Idukki.Rendering.QualityLevels.Instance.Choose((int)Idukki.Rendering.QualityLevels.Level.Medium); // one level, whatever the machine: Auto steps down on a slow one, and the lowest level has fewer vehicles on the road
+                // one level, whatever the machine: Auto steps down on a slow one, and the lowest level has fewer vehicles on the road
+                Idukki.Rendering.QualityLevels.Instance.Choose((int)Idukki.Rendering.QualityLevels.Level.Medium);
             }
             Time.captureFramerate = FramesPerSecond;
             // Without a graphics card the pictures lie in the main memory, twice; half their size leaves room on an 8 GB machine.
@@ -146,7 +149,8 @@ namespace Idukki.Tests.Play
                 }
 
                 _vehicle.Teleport(_startPosition + Vector3.up * 0.15f, _startRotation);
-                // A test far away may have ended while this square was on its way out; people and the auto would vanish in the middle of the next one. So wait until the squares have come to rest.
+                // A test far away may have ended while this square was on its way out; people and the auto would vanish in the middle of the next one. So wait
+                // until the squares have come to rest.
                 yield return Settled();
                 _vehicle.Teleport(_startPosition + Vector3.up * 0.15f, _startRotation);
                 yield return Seconds(1.5f);
@@ -327,10 +331,10 @@ namespace Idukki.Tests.Play
             var gone = new Dictionary<TrafficDriver, float>();
             var was = new Dictionary<TrafficDriver, Vector3>();
             float worst = 0f;
-            int samples = 0,
-                off = 0,
-                over = 0,
-                stuck = 0;
+            int samples = 0;
+            int off = 0;
+            int over = 0;
+            int stuck = 0;
             string log = "";
             for (int i = 0; i < 60 * FramesPerSecond; i++)
             {
@@ -381,7 +385,7 @@ namespace Idukki.Tests.Play
             }
             traffic.On = false;
             string told = $"{samples} looks, worst {worst:0.0} m off its line, {off} off, {over} overturned, {stuck} stuck; {log}";
-            Debug.Log("TRAFFIC " + told + string.Join(" ", gone.Values.Select(g => g.ToString("0"))));
+            Debug.Log("TRAFFIC " + told + string.Join(" ", gone.Values.Select(g => g.ToString("0", CultureInfo.InvariantCulture))));
             Assert.Greater(gone.Values.Average(), 200f, "they get about: metres in a minute, on average. " + told);
             Assert.Less(over / (float)samples, 0.01f, told);
             Assert.Less(off / (float)samples, 0.08f, told);
@@ -528,8 +532,8 @@ namespace Idukki.Tests.Play
             var sale = Idukki.World.House.All.Where(h => h.Price > 0).OrderBy(h => h.Price).First();
             map.Mark(sale.transform.position);
             Assert.Greater(WorldMap.Way.Count, 10, "a way by road");
-            float straight = Vector3.Distance(_player.transform.position, sale.transform.position),
-                way = Idukki.World.Route.Length(WorldMap.Way);
+            float straight = Vector3.Distance(_player.transform.position, sale.transform.position);
+            float way = Idukki.World.Route.Length(WorldMap.Way);
             Assert.That(way, Is.InRange(straight * 0.8f, straight * 8f + 200f), "of a sensible length");
             for (int i = 1; i < WorldMap.Way.Count; i++)
             {
@@ -680,7 +684,8 @@ namespace Idukki.Tests.Play
         }
 
         /// <summary>
-        /// A vehicle he has driven goes with him out of its square of the world. When that square is loaded again it must not bring the same vehicle a second time
+        /// A vehicle he has driven goes with him out of its square of the world. When that square is loaded again it must not bring the same vehicle a second
+        /// time
         /// (two autos stood inside each other at the start, and on GitHub both blew up and were gone).
         /// </summary>
         [UnityTest, Timeout(600000)]
@@ -726,10 +731,12 @@ namespace Idukki.Tests.Play
         [UnityTest]
         public IEnumerator PeopleWalkTurnToThePlayerAndAnswerWhenSpokenTo()
         {
-            Idukki.People.Person walker = null,
-                driver = null;
-            // The walker nearest the start. He may still be in another square of the world, and going to him can send the start's square away with everybody in it:
-            // so the driver by the start is looked for only once the player is back there. (Taking "the first walker" and the driver together broke as soon as another test changed the order the squares were loaded in.)
+            Idukki.People.Person walker = null;
+            Idukki.People.Person driver = null;
+            // The walker nearest the start. He may still be in another square of the world, and going to him can send the start's square away with everybody in
+            // it:
+            // so the driver by the start is looked for only once the player is back there. (Taking "the first walker" and the driver together broke as soon as
+            // another test changed the order the squares were loaded in.)
             foreach (Idukki.People.Person p in Idukki.People.Person.All)
             {
                 if (
@@ -847,8 +854,8 @@ namespace Idukki.Tests.Play
                 }
             }
 
-            float beat = 0f,
-                flown = 0f;
+            float beat = 0f;
+            float flown = 0f;
             for (int i = 0; i < 400 && beat <= 8f; i++)
             {
                 yield return Frame();
@@ -916,7 +923,9 @@ namespace Idukki.Tests.Play
             Assert.That(
                 auto.SpeedKmh,
                 Is.InRange(18f, 70f),
-                $"it pulls away and stays within what an auto can do (gear {auto.Gear}, {auto.EngineRpm:0} rpm, nose {auto.transform.forward.y:+0.00;-0.00}, throttle {auto.Throttle01:0.0}; km/h, gear, rpm, place, heading every half second: {log})"
+                $"it pulls away and stays within what an auto can do (gear {auto.Gear}, {auto.EngineRpm:0} rpm, nose "
+                    + $"{auto.transform.forward.y:+0.00;-0.00}, throttle {auto.Throttle01:0.0}; km/h, gear, rpm, place, heading every half "
+                    + $"second: {log})"
             );
             Assert.Greater(auto.transform.up.y, 0.9f, "upright");
             Assert.Less(
@@ -940,8 +949,8 @@ namespace Idukki.Tests.Play
             yield return Seconds(1f);
             Hold(Key.W);
             yield return Seconds(9f);
-            float fast = auto.SpeedKmh,
-                lean = 1f;
+            float fast = auto.SpeedKmh;
+            float lean = 1f;
             Hold(Key.W, Key.D);
             for (int i = 0; i < 200; i++)
             {
@@ -1087,7 +1096,7 @@ namespace Idukki.Tests.Play
             }
         }
 
-        GameObject Platform(Vector3 at, Vector3 size)
+        static GameObject Platform(Vector3 at, Vector3 size)
         {
             var g = GameObject.CreatePrimitive(PrimitiveType.Cube);
             g.transform.localScale = size;
@@ -1102,13 +1111,13 @@ namespace Idukki.Tests.Play
             yield return OnFoot();
             var walker = _player.GetComponent<PlayerWalker>();
             Vector3 high = _startPosition + Vector3.up * 60f;
-            GameObject floor = Platform(high, new Vector3(30f, 1f, 30f)),
-                wall = Platform(high + new Vector3(0f, 1.5f, 4f), new Vector3(4f, 1.5f, 3f)),
-                rail = Platform(high + new Vector3(8f, 0.95f, 4f), new Vector3(4f, 0.95f, 0.24f));
+            GameObject floor = Platform(high, new Vector3(30f, 1f, 30f));
+            GameObject wall = Platform(high + new Vector3(0f, 1.5f, 4f), new Vector3(4f, 1.5f, 3f));
+            GameObject rail = Platform(high + new Vector3(8f, 0.95f, 4f), new Vector3(4f, 0.95f, 0.24f));
             walker.Teleport(high + Vector3.up * 0.1f, 0f);
             yield return Seconds(0.5f);
-            float ground = _player.transform.position.y,
-                top = ground;
+            float ground = _player.transform.position.y;
+            float top = ground;
             Press(Key.Space);
             for (int i = 0; i < 45; i++)
             {
@@ -1152,9 +1161,7 @@ namespace Idukki.Tests.Play
             MunduUp();
             var walker = _player.GetComponent<PlayerWalker>();
             Vector3 high = _startPosition + Vector3.up * 60f;
-            GameObject floor = Platform(high, new Vector3(60f, 1f, 60f)),
-                wall = null,
-                beam = null;
+            GameObject floor = Platform(high, new Vector3(60f, 1f, 60f));
             Press();
             walker.Teleport(high + new Vector3(0f, 0.1f, -20f), 0f);
             yield return Seconds(0.4f);
@@ -1162,8 +1169,8 @@ namespace Idukki.Tests.Play
             yield return Tap(Key.Space);
             yield return Seconds(0.24f);
             yield return Tap(Key.Space);
-            float round = 0f,
-                top = 0f;
+            float round = 0f;
+            float top = 0f;
             bool flipped = false;
             for (int i = 0; i < 80; i++)
             {
@@ -1184,7 +1191,7 @@ namespace Idukki.Tests.Play
             yield return Tap(Key.LeftCtrl);
             Assert.AreEqual(Doing.Rolling, walker.Now, "rolls");
             yield return Seconds(1.2f);
-            beam = Platform(high + new Vector3(0f, 1.6f, -9f), new Vector3(4f, 0.4f, 0.4f));
+            GameObject beam = Platform(high + new Vector3(0f, 1.6f, -9f), new Vector3(4f, 0.4f, 0.4f));
             walker.Teleport(high + new Vector3(0f, 0.1f, -16f), 0f);
             yield return Seconds(0.3f);
             Hold(Key.W, Key.LeftShift);
@@ -1202,7 +1209,7 @@ namespace Idukki.Tests.Play
             Assert.Greater(_player.transform.position.z, high.z - 8.6f, "under the beam and through");
             Assert.AreEqual(Doing.Walking, walker.Now, "up again");
             // Along a wall: at a run, a jump beside it, and he is carried on by it longer than the jump alone would last.
-            wall = Platform(high + new Vector3(0.95f, 4f, 0f), new Vector3(0.3f, 4f, 40f));
+            GameObject wall = Platform(high + new Vector3(0.95f, 4f, 0f), new Vector3(0.3f, 4f, 40f));
             walker.Teleport(high + new Vector3(0.3f, 0.1f, -16f), 0f);
             yield return Seconds(0.3f);
             Hold(Key.W, Key.LeftShift);
@@ -1324,7 +1331,8 @@ namespace Idukki.Tests.Play
         public IEnumerator TheUrumiCutsMenAndTakesAHeadButNeverHarmsAChild()
         {
             yield return OnFoot();
-            Object.FindAnyObjectByType<PlayerBody>().GetComponent<Animator>().cullingMode = AnimatorCullingMode.AlwaysAnimate; // the test's own camera shows nothing, and an unseen body is not posed
+            // the test's own camera shows nothing, and an unseen body is not posed
+            Object.FindAnyObjectByType<PlayerBody>().GetComponent<Animator>().cullingMode = AnimatorCullingMode.AlwaysAnimate;
             var walker = _player.GetComponent<PlayerWalker>();
             var urumi = Idukki.Combat.Urumi.Instance;
             Assert.IsNotNull(urumi);
@@ -1333,7 +1341,8 @@ namespace Idukki.Tests.Play
             GameObject floor = Platform(high, new Vector3(30f, 1f, 30f));
             walker.Teleport(high + Vector3.up * 0.1f, 0f);
             yield return Seconds(0.4f);
-            Idukki.People.Person model = Idukki.People.Person.All.First(p => !p.IsChild && p.Is == Idukki.People.Person.Role.AutoDriver); // the player's own model in khaki; the ten others go through the same code
+            // the player's own model in khaki; the ten others go through the same code
+            Idukki.People.Person model = Idukki.People.Person.All.First(p => !p.IsChild && p.Is == Idukki.People.Person.Role.AutoDriver);
             Idukki.People.Person Stand(string name, Vector3 at, bool child)
             {
                 var p = Object.Instantiate(model, high + at, Quaternion.Euler(0f, 180f, 0f));
@@ -1501,7 +1510,8 @@ namespace Idukki.Tests.Play
             walker.Teleport(_startPosition + Vector3.up * 0.3f, 0f);
         }
 
-        /// <summary>The map shows the important places, says nothing of the plantation and has no way to jump to a place: one marks it and goes there. The plantation stands in the forest, far from any road.</summary>
+        /// <summary>The map shows the important places, says nothing of the plantation and has no way to jump to a place: one marks it and goes there. The
+        /// plantation stands in the forest, far from any road.</summary>
         [UnityTest, Timeout(900000)]
         public IEnumerator TheMapShowsThePlacesJumpsNowhereAndKeepsTheSecret()
         {
@@ -1522,7 +1532,7 @@ namespace Idukki.Tests.Play
             Assert.IsFalse(
                 map.Root.Query<UnityEngine.UIElements.Label>(className: "mark__name")
                     .ToList()
-                    .Any(l => l.text.ToLower().Contains("plantation")),
+                    .Any(l => l.text.Contains("plantation", System.StringComparison.CurrentCultureIgnoreCase)),
                 "the map keeps the secret"
             );
             Assert.IsNull(map.Root.Q(className: "check"), "no panel to jump from");
@@ -1550,7 +1560,8 @@ namespace Idukki.Tests.Play
             Assert.AreEqual(
                 Doing.Walking,
                 _player.GetComponent<PlayerWalker>().Now,
-                $"at {_player.transform.position}, terrain {Terrain.activeTerrains.Select(t => t.SampleHeight(_player.transform.position) + t.transform.position.y).Max():0.0}"
+                $"at {_player.transform.position}, terrain "
+                    + $"{Terrain.activeTerrains.Select(t => t.SampleHeight(_player.transform.position) + t.transform.position.y).Max():0.0}"
             );
             float health = _health.Current;
             int plants = 0;
@@ -1622,7 +1633,8 @@ namespace Idukki.Tests.Play
             yield return null;
         }
 
-        /// <summary>Every open shop round the start has somebody in it behind the counter, one can walk up to the counter from the road, and what is sold is paid for and does him good.</summary>
+        /// <summary>Every open shop round the start has somebody in it behind the counter, one can walk up to the counter from the road, and what is sold is
+        /// paid for and does him good.</summary>
         [UnityTest, Timeout(600000)]
         public IEnumerator HeBuysTeaAtAShopAndThereIsSomebodyInEveryOne()
         {
@@ -1688,14 +1700,15 @@ namespace Idukki.Tests.Play
             Assert.AreEqual(selling.Length, walked, blocked);
         }
 
-        /// <summary>The graphics level holds for squares of the world that arrive after it was chosen (they did not get it once, and Extra Low drew trees to five kilometres).</summary>
+        /// <summary>The graphics level holds for squares of the world that arrive after it was chosen (they did not get it once, and Extra Low drew trees to
+        /// five kilometres).</summary>
         [UnityTest, Timeout(600000)]
         public IEnumerator TheGraphicsLevelReachesSquaresThatComeLater()
         {
             var levels = Idukki.Rendering.QualityLevels.Instance;
             Assert.IsTrue(levels, "the levels are at work");
-            int before = (int)levels.Current,
-                saved = PlayerPrefs.GetInt("Idukki.Quality", -1);
+            int before = (int)levels.Current;
+            int saved = PlayerPrefs.GetInt("Idukki.Quality", -1);
             var world = Idukki.World.WorldStreamer.Instance;
             void All(string when)
             {
@@ -1737,7 +1750,8 @@ namespace Idukki.Tests.Play
             } // the tests after this one count on the level they started with
         }
 
-        /// <summary>He stands; the player turns the mouse. The view goes round to his face and he does not turn away from it. As soon as he walks he goes the way that is looked.</summary>
+        /// <summary>He stands; the player turns the mouse. The view goes round to his face and he does not turn away from it. As soon as he walks he goes the
+        /// way that is looked.</summary>
         [UnityTest]
         public IEnumerator StandingStillHeLetsTheViewGoRoundToHisFace()
         {
@@ -1745,9 +1759,9 @@ namespace Idukki.Tests.Play
             yield return Seconds(0.5f);
             var body = Object.FindAnyObjectByType<PlayerBody>().transform;
             Mouse mouse = Mouse.current ?? InputSystem.AddDevice<Mouse>();
-            float stood = body.eulerAngles.y,
-                view = _player.transform.eulerAngles.y;
-            Vector3 at = body.position;
+            float stood = body.eulerAngles.y;
+            float view = _player.transform.eulerAngles.y;
+            _ = body.position;
             for (int i = 0; i < 400 && Mathf.Abs(Mathf.DeltaAngle(view, _player.transform.eulerAngles.y)) < 172f; i++)
             {
                 InputSystem.QueueStateEvent(mouse, new MouseState { delta = new Vector2(14f, 0f) });
@@ -1779,13 +1793,13 @@ namespace Idukki.Tests.Play
             MunduUp();
             var walker = _player.GetComponent<PlayerWalker>();
             Vector3 high = _startPosition + Vector3.up * 60f;
-            GameObject step = Platform(high + Vector3.up * 3.2f, new Vector3(4f, 1f, 8f)),
-                floor = Platform(high, new Vector3(20f, 1f, 60f));
+            GameObject step = Platform(high + Vector3.up * 3.2f, new Vector3(4f, 1f, 8f));
+            GameObject floor = Platform(high, new Vector3(20f, 1f, 60f));
             walker.Teleport(high + new Vector3(0f, 3.3f, -2f), 0f);
             yield return Seconds(0.4f);
             Hold(Key.W, Key.LeftShift);
-            bool fell = false,
-                rolled = false;
+            bool fell = false;
+            bool rolled = false;
             for (int i = 0; i < 180; i++)
             {
                 yield return Frame();
@@ -1816,7 +1830,7 @@ namespace Idukki.Tests.Play
             int tried = 0;
             foreach (MeshCollider bridge in Object.FindObjectsByType<MeshCollider>())
             {
-                if (!bridge.name.StartsWith("Bridge "))
+                if (!bridge.name.StartsWith("Bridge ", StringComparison.Ordinal))
                 {
                     continue;
                 }
@@ -1841,7 +1855,8 @@ namespace Idukki.Tests.Play
                     other = p[at - 1];
                 }
 
-                Vector3 flow = new Vector3(other.x - nearest.x, 0f, other.z - nearest.z).normalized; // the river runs across the road: downstream is over the side
+                // the river runs across the road: downstream is over the side
+                Vector3 flow = new Vector3(other.x - nearest.x, 0f, other.z - nearest.z).normalized;
                 if (
                     !Physics.Raycast(
                         new Vector3(nearest.x, bridge.bounds.max.y + 3f, nearest.z),
@@ -1879,7 +1894,13 @@ namespace Idukki.Tests.Play
                     yield return Frame();
                     swam = walker.Now == Doing.Swimming;
                 }
-                Assert.IsTrue(swam, bridge.name + ": he is in the river, swimming (depth " + walker.WaterDepth.ToString("0.0") + " m)");
+                Assert.IsTrue(
+                    swam,
+                    bridge.name
+                        + ": he is in the river, swimming (depth "
+                        + walker.WaterDepth.ToString("0.0", CultureInfo.InvariantCulture)
+                        + " m)"
+                );
                 Assert.AreEqual(PlayerHealth.Max, _health.Current, 0.01f, "the water broke his fall");
                 yield return Seconds(6f);
                 Assert.That(walker.WaterDepth, Is.InRange(1.1f, 1.6f), bridge.name + ": up from the plunge and afloat with his head out");
@@ -1913,7 +1934,8 @@ namespace Idukki.Tests.Play
                 Assert.Less(
                     walker.WaterDepth,
                     0.31f,
-                    $"{bridge.name}: he gets out on the bank ({walker.Now} at {_player.transform.position}, bed slopes {Vector3.Angle(under.normal, Vector3.up):0}, on {(under.collider ? under.collider.name : "nothing")})"
+                    $"{bridge.name}: he gets out on the bank ({walker.Now} at {_player.transform.position}, bed slopes "
+                        + $"{Vector3.Angle(under.normal, Vector3.up):0}, on {(under.collider ? under.collider.name : "nothing")})"
                 );
                 Assert.AreEqual(Doing.Walking, walker.Now);
                 break;
@@ -1933,8 +1955,8 @@ namespace Idukki.Tests.Play
             damage.Repair();
             Rigidbody body = _vehicle.GetComponent<Rigidbody>();
             Vector3 high = _startPosition + Vector3.up * 60f;
-            GameObject floor = Platform(high, new Vector3(40f, 1f, 120f)),
-                wall = Platform(high + new Vector3(0f, 4f, 40f), new Vector3(30f, 4f, 2f));
+            GameObject floor = Platform(high, new Vector3(40f, 1f, 120f));
+            GameObject wall = Platform(high + new Vector3(0f, 4f, 40f), new Vector3(30f, 4f, 2f));
             // Settings: off means nothing happens to it.
             Idukki.Core.GameSettings.VehicleDamage = false;
             _vehicle.Teleport(high + new Vector3(0f, 0.6f, 35f), Quaternion.identity);
@@ -2050,8 +2072,8 @@ namespace Idukki.Tests.Play
         {
             var eye = new GameObject("Eye").AddComponent<Camera>();
             eye.farClipPlane = 900f;
-            const int w = 1280,
-                h = 720;
+            const int w = 1280;
+            const int h = 720;
             var target = new RenderTexture(w, h, 24);
             eye.targetTexture = target;
             eye.fieldOfView = 45f;
@@ -2059,7 +2081,7 @@ namespace Idukki.Tests.Play
             eye.transform.position =
                 at
                 + (
-                    what.StartsWith("dent")
+                    what.StartsWith("dent", StringComparison.Ordinal)
                         ? vehicle.transform.right * 3.2f + vehicle.transform.forward * 4.2f + Vector3.up * 1.3f
                         : vehicle.transform.right * 7f + vehicle.transform.forward * 5f + Vector3.up * 1.8f
                 );
@@ -2337,14 +2359,14 @@ namespace Idukki.Tests.Play
                 VehicleController vehicle = threeWheels ? auto : _vehicle;
                 foreach (var c in chosen)
                 {
-                    Vector3 bottom = p[c.at],
-                        next = p[c.at + c.way * 3],
-                        up = (next - bottom).normalized;
+                    Vector3 bottom = p[c.at];
+                    Vector3 next = p[c.at + c.way * 3];
+                    Vector3 up = (next - bottom).normalized;
                     _player.GetInto(vehicle);
                     vehicle.Teleport(bottom + Vector3.up * 0.6f, Quaternion.LookRotation(up));
                     yield return Seconds(1.5f);
-                    int changes = 0,
-                        gear = vehicle.Gear;
+                    int changes = 0;
+                    int gear = vehicle.Gear;
                     Vector3 target = p[c.at + c.way * Run];
                     float nearest = 99f;
                     Hold(Key.W);
@@ -2392,7 +2414,8 @@ namespace Idukki.Tests.Play
                     if (nearest > 6f || changes > 2)
                     {
                         failed +=
-                            $"{vehicle.Spec.Name} on {c.grade * 100f:0}% at {bottom}: stopped {nearest:0.0} m short, {changes} gear changes, gear {vehicle.Gear}, {vehicle.EngineRpm:0} rpm, {vehicle.SpeedKmh:0} km/h; ";
+                            $"{vehicle.Spec.Name} on {c.grade * 100f:0}% at {bottom}: stopped {nearest:0.0} m short, {changes} gear changes, gear "
+                            + $"{vehicle.Gear}, {vehicle.EngineRpm:0} rpm, {vehicle.SpeedKmh:0} km/h; ";
                     }
                 }
                 vehicle.Teleport(home + Vector3.up * 0.4f + (vehicle == auto ? Vector3.forward * 14f : Vector3.zero), _startRotation);
@@ -2425,8 +2448,8 @@ namespace Idukki.Tests.Play
                     ? p.y - hit.point.y
                     : 9f;
             }
-            float left = Above(HumanBodyBones.LeftFoot),
-                right = Above(HumanBodyBones.RightFoot);
+            float left = Above(HumanBodyBones.LeftFoot);
+            float right = Above(HumanBodyBones.RightFoot);
             float step = Mathf.Abs(
                 animator.GetBoneTransform(HumanBodyBones.LeftFoot).position.y
                     - animator.GetBoneTransform(HumanBodyBones.RightFoot).position.y
@@ -2547,8 +2570,8 @@ namespace Idukki.Tests.Play
             eye.clearFlags = CameraClearFlags.SolidColor;
             eye.backgroundColor = new Color(0.62f, 0.68f, 0.74f);
             eye.farClipPlane = 25f;
-            const int w = 640,
-                h = 480;
+            const int w = 640;
+            const int h = 480;
             var target = new RenderTexture(w, h, 24);
             eye.targetTexture = target;
             var sheet = new Texture2D(w * 3, h * 2, TextureFormat.RGB24, false);
@@ -2597,8 +2620,8 @@ namespace Idukki.Tests.Play
             Assert.That(In(HumanBodyBones.Hips).y, Is.InRange(0.15f, 0.6f), "the hips are on the seat");
             Assert.That(In(HumanBodyBones.Hips).x, Is.InRange(0.15f, 0.6f), "on the right-hand seat");
             Transform column = _vehicle.GetComponent<VehicleCabin>().Steering.transform.parent;
-            Vector3 left = column.InverseTransformPoint(animator.GetBoneTransform(HumanBodyBones.LeftHand).position),
-                right = column.InverseTransformPoint(animator.GetBoneTransform(HumanBodyBones.RightHand).position);
+            Vector3 left = column.InverseTransformPoint(animator.GetBoneTransform(HumanBodyBones.LeftHand).position);
+            Vector3 right = column.InverseTransformPoint(animator.GetBoneTransform(HumanBodyBones.RightHand).position);
             Assert.That(new Vector2(left.x, left.y).magnitude, Is.InRange(0.12f, 0.30f), "left wrist at the rim");
             Assert.That(new Vector2(right.x, right.y).magnitude, Is.InRange(0.12f, 0.30f), "right wrist at the rim");
             Assert.Less(left.x, -0.08f, "left hand on the left of the wheel");
@@ -2635,8 +2658,8 @@ namespace Idukki.Tests.Play
                 );
             }
 
-            float closedLeft = Reach(HumanBodyBones.LeftIndexDistal, HumanBodyBones.LeftHand),
-                closedRight = Reach(HumanBodyBones.RightMiddleDistal, HumanBodyBones.RightHand);
+            float closedLeft = Reach(HumanBodyBones.LeftIndexDistal, HumanBodyBones.LeftHand);
+            float closedRight = Reach(HumanBodyBones.RightMiddleDistal, HumanBodyBones.RightHand);
             Hold(Key.W);
             yield return Seconds(3f);
             Hold();

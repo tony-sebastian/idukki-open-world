@@ -7,7 +7,11 @@ Leaves are the CC0 ambientCG scans of make_foliage_textures.py; flowers are draw
 Usage: make_flower_textures.py <LeafSet022 dir> <Foliage008 dir> <out dir>
 """
 
-import math, os, random, sys
+import math
+import os
+import random
+import sys
+
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
@@ -34,17 +38,17 @@ def flower(size, petals, base, tip, rnd, width=0.5, streak=None, heart=None, ope
     im = Image.new("RGBA", (size * 2, size * 2), (0, 0, 0, 0))
     L = int(size * 0.98)
     for k in range(petals):
-        l = int(L * rnd.uniform(0.86, 1.0) * open_)
-        p = petal(max(6, int(l * width)), l, base, tip, rnd, streak if k == 0 else None)
+        length = int(L * rnd.uniform(0.86, 1.0) * open_)
+        p = petal(max(6, int(length * width)), length, base, tip, rnd, streak if k == 0 else None)
         q = Image.new("RGBA", im.size, (0, 0, 0, 0))
         q.alpha_composite(p, (size - p.width // 2, size - p.height))
-        im.alpha_composite(q.rotate(-360 / petals * k + rnd.uniform(-9, 9), center=(size, size), resample=Image.BICUBIC))
+        im.alpha_composite(q.rotate(-360 / petals * k + rnd.uniform(-9, 9), center=(size, size), resample=Image.Resampling.BICUBIC))
     if heart:
         d = ImageDraw.Draw(im)
         [
             d.line(
                 [(size, size), (size + math.cos(a) * L * 0.42, size + math.sin(a) * L * 0.42)],
-                fill=heart + (255,),
+                fill=(*heart, 255),
                 width=max(2, size // 22),
             )
             for a in (rnd.uniform(0, 6.3) for _ in range(7))
@@ -78,18 +82,20 @@ def cluster(
     ]
     rnd.shuffle(spots)
 
-    def put(l, cx, cy):
-        im.alpha_composite(l, (int(max(0, min(n - l.width, cx - l.width / 2))), int(max(0, min(n - l.height, cy - l.height / 2)))))
+    def put(length, cx, cy):
+        im.alpha_composite(
+            length, (int(max(0, min(n - length.width, cx - length.width / 2))), int(max(0, min(n - length.height, cy - length.height / 2))))
+        )
 
     for i, (x, y, ang) in enumerate(spots[: int(len(spots) * leaf_share)]):
         leaf = rnd.choice(leaves)
         L = rnd.uniform(*leaf_size) * n
         s = L / leaf.height
-        l = tint(
-            leaf.resize((max(2, int(leaf.width * s)), int(L)), Image.LANCZOS),
+        leaf_one = tint(
+            leaf.resize((max(2, int(leaf.width * s)), int(L)), Image.Resampling.LANCZOS),
             np.array(leaf_colour) * (0.6 + 0.4 * i / len(spots)) * rnd.uniform(0.9, 1.1),
-        ).rotate(ang - 90, expand=True, resample=Image.BICUBIC)
-        put(l, x + math.cos(math.radians(ang)) * L * 0.45, y - math.sin(math.radians(ang)) * L * 0.45)
+        ).rotate(ang - 90, expand=True, resample=Image.Resampling.BICUBIC)
+        put(leaf_one, x + math.cos(math.radians(ang)) * L * 0.45, y - math.sin(math.radians(ang)) * L * 0.45)
     ends = [(b[0], b[1]) for _, b in twigs]
     for i in range(flowers):
         shade = 0.68 + 0.32 * i / flowers
@@ -133,7 +139,7 @@ def croton(leaves, out, n=1024):
     """Leaves of one shrub in all its colours: green when young, then yellow veins, orange, crimson and near black."""
     rnd = random.Random(8)
     painted = []
-    leaves = [l.rotate(90, expand=True) if l.width > l.height else l for l in leaves]
+    leaves = [leaf.rotate(90, expand=True) if leaf.width > leaf.height else leaf for leaf in leaves]
     for main, vein in (
         ((206, 34, 28), (250, 190, 40)),
         ((240, 176, 30), (60, 120, 30)),

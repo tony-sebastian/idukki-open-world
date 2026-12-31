@@ -2,7 +2,8 @@ using UnityEngine;
 
 namespace Idukki.People
 {
-    /// <summary>A long broom in both hands of somebody who sweeps: it lies along the line from the upper hand to the lower, and its ribs reach the ground. Its model hangs from the lower hand.</summary>
+    /// <summary>A long broom in both hands of somebody who sweeps: it lies along the line from the upper hand to the lower, and its ribs reach the ground. Its
+    /// model hangs from the lower hand.</summary>
     public sealed class Broom : MonoBehaviour
     {
         const float Reach = 0.80f; // from the lower hand to the tips of the ribs
@@ -12,8 +13,8 @@ namespace Idukki.People
 
         [SerializeField]
         Person _person;
-        HandGrip _left,
-            _right;
+        HandGrip _left;
+        HandGrip _right;
         Renderer _look;
 
         public void Configure(Animator whose, Person person)
@@ -48,11 +49,11 @@ namespace Idukki.People
 
             _left.Close(0.85f);
             _right.Close(0.85f);
-            Vector3 a = _left.Fist,
-                b = _right.Fist,
-                up = a.y > b.y ? a : b,
-                low = a.y > b.y ? b : a,
-                way = low - up;
+            Vector3 a = _left.Fist;
+            Vector3 b = _right.Fist;
+            Vector3 up = a.y > b.y ? a : b;
+            Vector3 low = a.y > b.y ? b : a;
+            Vector3 way = low - up;
             if (way.sqrMagnitude < 0.01f)
             {
                 return;
@@ -64,8 +65,8 @@ namespace Idukki.People
                 way = new Vector3(way.x, -0.35f, way.z).normalized;
             }
 
-            float floor = _person.transform.position.y + 0.01f,
-                far = Mathf.Clamp((floor - low.y) / way.y, 0.45f, 1.05f);
+            float floor = _person.transform.position.y + 0.01f;
+            float far = Mathf.Clamp((floor - low.y) / way.y, 0.45f, 1.05f);
             transform.SetPositionAndRotation(
                 low + way * (far - Reach),
                 Quaternion.FromToRotation(Vector3.down, way) * Quaternion.Euler(0f, _person.transform.eulerAngles.y, 0f)

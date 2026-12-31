@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
-"""Draws the skin of the fish of the reservoirs, seen from the side: head on the left, tail on the right (Art/Animals/Fish/T_Fish_Albedo.png, alpha cuts the fins).
-Two rows: a carp (rohu, mahseer: big scales with dark edges, reddish fins) and a tilapia (small scales, upright bars). Unity gives each fish its own tint and size.
+"""Draws the skin of the fish of the reservoirs, seen from the side: head on the left, tail on the right
+(Art/Animals/Fish/T_Fish_Albedo.png, alpha cuts the fins).
+Two rows: a carp (rohu, mahseer: big scales with dark edges, reddish fins) and a tilapia (small scales, upright bars). Unity gives each fish
+its own tint and size.
 The outline here and the mesh made in Editor/World/FishFactory use the same curves. Needs numpy and Pillow."""
 
 import numpy as np

@@ -1,0 +1,12 @@
+id: no-mono-only-calls
+language: csharp
+severity: error
+message: Gone or different in Unity 7 (CoreCLR). See docs/UPGRADE.md for what to use.
+rule:
+  any:
+    - kind: identifier
+      regex: ^(BinaryFormatter|SoapFormatter|NetDataContractSerializer|TouchScreenKeyboard)$
+    - pattern: $X.Abort()
+    - pattern: AppDomain.CurrentDomain.GetAssemblies()
+    - pattern: Assembly.LoadFrom($$$)
+    - pattern: Assembly.LoadFile($$$)

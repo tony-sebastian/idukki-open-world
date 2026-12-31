@@ -5,7 +5,8 @@ using UnityEngine;
 
 namespace Idukki.Vehicles
 {
-    /// <summary>What a tank that goes up does to what stands near: other vehicles are thrown and struck, and the player is hurt (Rules/Vehicles/Condition).</summary>
+    /// <summary>What a tank that goes up does to what stands near: other vehicles are thrown and struck, and the player is hurt
+    /// (Rules/Vehicles/Condition).</summary>
     static class Blast
     {
         public static void Of(VehicleController vehicle, Vector3 middle)

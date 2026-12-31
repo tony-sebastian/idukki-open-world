@@ -1,0 +1,18 @@
+id: no-search-every-frame
+language: csharp
+severity: error
+message: The whole scene is searched every frame. Look once and keep what was found, or let the thing report itself.
+files: ["Game/Assets/_Project/Scripts/Runtime/**"]
+rule:
+  any:
+    - pattern: Object.FindObjectsByType<$T>($$$)
+    - pattern: FindObjectsByType<$T>($$$)
+    - pattern: Object.FindAnyObjectByType<$T>($$$)
+    - pattern: FindAnyObjectByType<$T>($$$)
+    - pattern: GameObject.Find($$$)
+  inside:
+    kind: method_declaration
+    stopBy: end
+    has:
+      field: name
+      regex: ^(Update|LateUpdate|FixedUpdate|OnGUI)$

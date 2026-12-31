@@ -4,6 +4,7 @@ using Idukki.Controls;
 using Idukki.Core;
 using Idukki.Rendering;
 using Idukki.World;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -19,6 +20,7 @@ namespace Idukki.UI
     {
         const float StatusEvery = 0.5f;
 
+        [NoAutoStaticsCleanup]
         static readonly Dictionary<Page, string> Pages = new Dictionary<Page, string>
         {
             { Page.Pause, "page-pause" },
@@ -29,6 +31,7 @@ namespace Idukki.UI
             { Page.Credits, "page-credits" },
         };
 
+        [NoAutoStaticsCleanup]
         static readonly Dictionary<Page, string> Tabs = new Dictionary<Page, string>
         {
             { Page.Graphics, "graphics" },

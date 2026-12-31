@@ -1,10 +1,15 @@
 """Cuts the festival's drum music into a loop and finds its beats, so that the drummers in the game strike with it.
 
 Recording: "Chenda melam at temple 02.ogg" by Vis M, CC BY 4.0, https://commons.wikimedia.org/wiki/File:Chenda_melam_at_temple_02.ogg
-Run:  python3 Tools/audio/make_festival.py <recording> <output folder> [seconds from the start]      writes AMB_Festival_Melam.ogg and AMB_Festival_Melam.json (beats: seconds and strength 0 to 1)
+Run:  python3 Tools/audio/make_festival.py <recording> <output folder> [seconds from the start]      writes AMB_Festival_Melam.ogg and
+AMB_Festival_Melam.json (beats: seconds and strength 0 to 1)
 """
 
-import json, subprocess, sys
+import json
+import subprocess
+import sys
+from pathlib import Path
+
 import numpy as np
 from scipy.ndimage import maximum_filter1d, uniform_filter1d
 from scipy.signal import butter, sosfiltfilt, stft
@@ -85,11 +90,11 @@ subprocess.run(
     ],
     check=True,
 )
-json.dump(
-    {"at": [round(float(t), 3) for t in at], "strength": [round(float(t), 2) for t in s]},
-    open(f"{out}/AMB_Festival_Melam.json", "w"),
-    separators=(",", ":"),
+Path(f"{out}/AMB_Festival_Melam.json").write_text(
+    json.dumps({"at": [round(float(t), 3) for t in at], "strength": [round(float(t), 2) for t in s]}, separators=(",", ":")),
+    encoding="utf-8",
 )
 print(
-    f"from {start / fr:.1f} s, {len(y) / RATE:.2f} s, the same figure again {max(score):.2f}, {len(at)} beats, {len(at) / (len(y) / RATE):.1f} a second"
+    f"from {start / fr:.1f} s, {len(y) / RATE:.2f} s, the same figure again {max(score):.2f}, {len(at)} beats, "
+    f"{len(at) / (len(y) / RATE):.1f} a second"
 )

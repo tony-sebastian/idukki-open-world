@@ -1,0 +1,15 @@
+# Every morning: is there a newer Unity, Blender, Python library, linter or GitHub step, and does it fit? Only says so, on the run's own page; it changes nothing (docs/UPGRADE.md).
+name: Versions
+on:
+  schedule:
+    - cron: "17 1 * * *" # 06:47 in India
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  versions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 -I Tools/dev/versions.py --github >> "$GITHUB_STEP_SUMMARY"

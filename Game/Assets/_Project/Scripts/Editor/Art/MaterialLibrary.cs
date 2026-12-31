@@ -53,7 +53,8 @@ namespace Idukki.Editor.Art
         // GPU instancing on every material: the terrain draws its 180,000 trees in batches only when their materials allow it.
         static Material NewLit() => new Material(Shader.Find("Universal Render Pipeline/Lit")) { enableInstancing = true };
 
-        /// <summary>Photo-scanned surface: albedo, normal and mask (metallic R, occlusion G, smoothness A). metresPerTile is applied through UVs in metres.</summary>
+        /// <summary>Photo-scanned surface: albedo, normal and mask (metallic R, occlusion G, smoothness A). metresPerTile is applied through UVs in
+        /// metres.</summary>
         public static Material Pbr(
             string name,
             string set,
@@ -110,7 +111,8 @@ namespace Idukki.Editor.Art
             return Save(m, name);
         }
 
-        /// <summary>A person's skin, cloth, hair or eyes from a texture (and normal map if there is one). Cut-out is for hair cards, brows and lashes.</summary>
+        /// <summary>A person's skin, cloth, hair or eyes from a texture (and normal map if there is one). Cut-out is for hair cards, brows and
+        /// lashes.</summary>
         public static Material Character(
             string name,
             Texture2D albedo,
@@ -147,7 +149,8 @@ namespace Idukki.Editor.Art
             return Save(m, name);
         }
 
-        /// <summary>Leaves on cards (Idukki/Foliage): alpha-tested, two-sided, light comes through, moved by the wind. Far pictures of trees stand still.</summary>
+        /// <summary>Leaves on cards (Idukki/Foliage): alpha-tested, two-sided, light comes through, moved by the wind. Far pictures of trees stand
+        /// still.</summary>
         public static Material Foliage(string name, Texture2D albedo, Color tint, float wind = 1f)
         {
             var m = new Material(Load<Shader>("Assets/_Project/Art/Shaders/IdukkiFoliage.shader")) { enableInstancing = true };

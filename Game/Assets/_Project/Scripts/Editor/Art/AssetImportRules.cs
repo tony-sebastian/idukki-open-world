@@ -1,6 +1,7 @@
 using System.IO;
 using UnityEditor;
 using UnityEngine;
+using StringComparison = System.StringComparison;
 
 namespace Idukki.Editor.Art
 {
@@ -14,7 +15,7 @@ namespace Idukki.Editor.Art
 
         void OnPreprocessTexture()
         {
-            if (!assetPath.StartsWith(Root))
+            if (!assetPath.StartsWith(Root, StringComparison.Ordinal))
             {
                 return;
             }
@@ -26,17 +27,17 @@ namespace Idukki.Editor.Art
         {
             string n = Path.GetFileNameWithoutExtension(path);
             bool changed = false;
-            if (n.EndsWith("_Normal") && ti.textureType != TextureImporterType.NormalMap)
+            if (n.EndsWith("_Normal", StringComparison.Ordinal) && ti.textureType != TextureImporterType.NormalMap)
             {
                 ti.textureType = TextureImporterType.NormalMap;
                 changed = true;
             }
-            if (n.EndsWith("_Mask") && ti.sRGBTexture)
+            if (n.EndsWith("_Mask", StringComparison.Ordinal) && ti.sRGBTexture)
             {
                 ti.sRGBTexture = false;
                 changed = true;
             }
-            if (n.StartsWith("HDRCube_") && ti.textureShape != TextureImporterShape.TextureCube)
+            if (n.StartsWith("HDRCube_", StringComparison.Ordinal) && ti.textureShape != TextureImporterShape.TextureCube)
             {
                 ti.textureShape = TextureImporterShape.TextureCube;
                 ti.maxTextureSize = 512;
@@ -47,7 +48,7 @@ namespace Idukki.Editor.Art
                 ti.SetTextureSettings(s);
                 changed = true;
             }
-            if (n.StartsWith("T_FX_") && (!ti.alphaIsTransparency || ti.wrapMode != TextureWrapMode.Clamp))
+            if (n.StartsWith("T_FX_", StringComparison.Ordinal) && (!ti.alphaIsTransparency || ti.wrapMode != TextureWrapMode.Clamp))
             {
                 ti.alphaIsTransparency = true;
                 ti.wrapMode = TextureWrapMode.Clamp;
@@ -65,20 +66,20 @@ namespace Idukki.Editor.Art
                 ti.anisoLevel = 4;
                 changed = true;
             } // everything in every shop is on this one picture
-            if (n.StartsWith("T_Sign_") && ti.anisoLevel != 8)
+            if (n.StartsWith("T_Sign_", StringComparison.Ordinal) && ti.anisoLevel != 8)
             {
                 ti.anisoLevel = 8;
                 ti.wrapMode = TextureWrapMode.Clamp;
                 changed = true;
             } // read from the road, at a slant
-            if (n.StartsWith("HDR_") && ti.maxTextureSize != 4096)
+            if (n.StartsWith("HDR_", StringComparison.Ordinal) && ti.maxTextureSize != 4096)
             {
                 ti.maxTextureSize = 4096;
                 ti.wrapModeU = TextureWrapMode.Repeat;
                 ti.wrapModeV = TextureWrapMode.Clamp;
                 changed = true;
             }
-            if (n.EndsWith("_Far_Facing") && (ti.sRGBTexture || ti.wrapMode != TextureWrapMode.Clamp))
+            if (n.EndsWith("_Far_Facing", StringComparison.Ordinal) && (ti.sRGBTexture || ti.wrapMode != TextureWrapMode.Clamp))
             {
                 ti.sRGBTexture = false;
                 ti.alphaIsTransparency = false;
@@ -86,7 +87,9 @@ namespace Idukki.Editor.Art
                 ti.textureCompression = TextureImporterCompression.CompressedHQ;
                 changed = true;
             } // which way each leaf faces, and how deep it lies
-            bool foliage = (path.Contains("/Vegetation/") && n.EndsWith("_Albedo")) || n.EndsWith("_Far_Colour");
+            bool foliage =
+                (path.Contains("/Vegetation/") && n.EndsWith("_Albedo", StringComparison.Ordinal))
+                || n.EndsWith("_Far_Colour", StringComparison.Ordinal);
             if (foliage && !ti.mipMapsPreserveCoverage)
             {
                 ti.alphaIsTransparency = true;
@@ -108,9 +111,9 @@ namespace Idukki.Editor.Art
         // nature recordings are many, long and played one or two at a time, so they stay compressed.
         void OnPreprocessAudio()
         {
-            bool vehicle = assetPath.StartsWith(Root + "Audio/Vehicles/"),
-                nature = assetPath.StartsWith(Root + "Audio/Nature/"),
-                effect = assetPath.StartsWith(Root + "Audio/Effects/");
+            bool vehicle = assetPath.StartsWith(Root + "Audio/Vehicles/", StringComparison.Ordinal);
+            bool nature = assetPath.StartsWith(Root + "Audio/Nature/", StringComparison.Ordinal);
+            bool effect = assetPath.StartsWith(Root + "Audio/Effects/", StringComparison.Ordinal);
             if (!vehicle && !nature && !effect)
             {
                 return;
@@ -134,7 +137,7 @@ namespace Idukki.Editor.Art
 
         void OnPreprocessModel()
         {
-            if (!assetPath.StartsWith(Root))
+            if (!assetPath.StartsWith(Root, StringComparison.Ordinal))
             {
                 return;
             }
@@ -144,8 +147,10 @@ namespace Idukki.Editor.Art
             mi.importLights = false;
             mi.importBlendShapes = assetPath.Contains("/Characters/") && !assetPath.Contains("/Animations/"); // faces that blink and speak (People/Face)
             mi.importNormals = ModelImporterNormals.Import;
-            mi.isReadable = assetPath.Contains("/Vehicles/") || (assetPath.Contains("/Characters/") && !assetPath.Contains("/Animations/")); // vehicles are dented at run time (VehicleDamage)
-            // People, vehicles and what stands in the shops each carry simpler shapes of themselves for further off (Unity's Mesh LOD): a hundred people in the town were 650,000 triangles.
+            // vehicles are dented at run time (VehicleDamage)
+            mi.isReadable = assetPath.Contains("/Vehicles/") || (assetPath.Contains("/Characters/") && !assetPath.Contains("/Animations/"));
+            // People, vehicles and what stands in the shops each carry simpler shapes of themselves for further off (Unity's Mesh LOD): a hundred people in the
+            // town were 650,000 triangles.
             // The player's too: the men of the village wear his body. Not what has such shapes from Blender: plants and the jeep.
             mi.generateMeshLods =
                 (assetPath.Contains("/Characters/") && !assetPath.Contains("/Animations/"))
@@ -176,14 +181,14 @@ namespace Idukki.Editor.Art
             // longer has, and the avatar then fails to build ("Transform 'Hips' for human bone 'Hips' not found").
             mi.autoGenerateAvatarMappingIfUnspecified = true;
             HumanDescription none = mi.humanDescription;
-            none.human = new HumanBone[0];
-            none.skeleton = new SkeletonBone[0];
+            none.human = System.Array.Empty<HumanBone>();
+            none.skeleton = System.Array.Empty<SkeletonBone>();
             mi.humanDescription = none;
             if (assetPath.Contains("/Animations/"))
             {
                 // A clip is measured against the character's own avatar. Left to itself Unity guesses a neutral pose for every file, and guesses
                 // differently each time: one clip had the right foot turned on its side, and all had the feet in the air.
-                string folder = assetPath.Substring(0, assetPath.IndexOf("/Animations/")),
+                string folder = assetPath.Substring(0, assetPath.IndexOf("/Animations/", StringComparison.Ordinal)),
                     name = Path.GetFileName(folder),
                     character = folder + "/SM_Character_" + name + ".fbx";
                 mi.preserveHierarchy = true; // a file holding one skeleton would otherwise lose its top node and no longer match the character's
@@ -207,7 +212,8 @@ namespace Idukki.Editor.Art
             mi.importAnimation = assetPath.Contains("/Animations/");
         }
 
-        // Of a licensed movement, the pictures (30 a second) that are used: not the waiting before a blow, nor the standing about after it. Seen in CharacterPreview.Clips.
+        // Of a licensed movement, the pictures (30 a second) that are used: not the waiting before a blow, nor the standing about after it. Seen in
+        // CharacterPreview.Clips.
         static readonly System.Collections.Generic.Dictionary<string, (int from, int to)> Kept = new System.Collections.Generic.Dictionary<
             string,
             (int from, int to)
@@ -233,12 +239,17 @@ namespace Idukki.Editor.Art
             ["RiseBack"] = (72, 186),
             ["RiseFront"] = (62, 194),
         };
+        private static readonly string[] searchInFolders = new[] { "Assets/_Project" };
 
         // A clip is named after its file (ANIM_Human_Walk -> Walk). Everything loops and has its heading and height baked into the pose;
         // forward travel is left as root motion, which the game ignores, so walking and running play on the spot and the game moves the body.
         void OnPreprocessAnimation()
         {
-            if (!assetPath.StartsWith(Root) || !assetPath.Contains("/Characters/") || !assetPath.Contains("/Animations/"))
+            if (
+                !assetPath.StartsWith(Root, StringComparison.Ordinal)
+                || !assetPath.Contains("/Characters/")
+                || !assetPath.Contains("/Animations/")
+            )
             {
                 return;
             }
@@ -280,16 +291,18 @@ namespace Idukki.Editor.Art
                         or "Rise"
                         or "SwimOut"
                         or "Dive"
-                || name.StartsWith("Thrown")
-                || name.StartsWith("Hit")
-                || name.StartsWith("Die")
-                || name.StartsWith("Rise")
-                || (name.StartsWith("Fall") && name != "Fall");
+                || name.StartsWith("Thrown", StringComparison.Ordinal)
+                || name.StartsWith("Hit", StringComparison.Ordinal)
+                || name.StartsWith("Die", StringComparison.Ordinal)
+                || name.StartsWith("Rise", StringComparison.Ordinal)
+                || (name.StartsWith("Fall", StringComparison.Ordinal) && name != "Fall");
             clip.loopTime = !once;
             clip.loopPose = !once;
             clip.lockRootRotation = true;
             clip.keepOriginalOrientation = false;
-            clip.lockRootHeightY = name is not ("Climb" or "Dive" or "Jump" or "Leap"); // a dive's rise and fall are the game's too: he is thrown by the jump, not by the clip clip.keepOriginalPositionY = true; clip.heightFromFeet = false;
+            // a dive's rise and fall are the game's too: he is thrown by the jump, not by the clip clip.keepOriginalPositionY = true; clip.heightFromFeet =
+            // false;
+            clip.lockRootHeightY = name is not ("Climb" or "Dive" or "Jump" or "Leap");
             bool steps = name == "Sweep";
             clip.lockRootPositionXZ = steps;
             clip.keepOriginalPositionXZ = steps; // who sweeps steps about on his place
@@ -337,7 +350,7 @@ namespace Idukki.Editor.Art
         /// <summary>Re-imports any texture whose settings do not match the rules (covers assets imported before this class compiled).</summary>
         public static void EnsureAll()
         {
-            foreach (string guid in AssetDatabase.FindAssets("t:Texture", new[] { "Assets/_Project" }))
+            foreach (string guid in AssetDatabase.FindAssets("t:Texture", searchInFolders))
             {
                 string path = AssetDatabase.GUIDToAssetPath(guid);
                 if (AssetImporter.GetAtPath(path) is TextureImporter ti && Apply(ti, path))

@@ -11,8 +11,8 @@ namespace Idukki.People
         Animator _animator;
         VehicleController _vehicle;
         VehicleCabin _cabin;
-        HandGrip _left,
-            _right;
+        HandGrip _left;
+        HandGrip _right;
         Renderer _seen;
 
         void Awake()

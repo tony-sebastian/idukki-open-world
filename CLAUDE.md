@@ -39,3 +39,6 @@ This file is for any AI coding agent (Claude Code, Codex, Cursor, Copilot and ot
     at rest: every layer in a flat test colour of its own, both sides of a cloth in two, everything worn, eight sides, all moments, in Unity. Innerwear seen anywhere, or
     a lower layer over a higher one, is a fault; and so is a patch of **any** colour inside another. Find and mend them **all** yourself, round after round, until none is left:
     the owner never marks a picture twice, and is never sent one with a fault that is not named. How, and the table of colours: `docs/ANIMATION.md` step 6b.
+14. **No warnings (owner's rule, 2026-12-31).** `Tools/dev/setup.sh` once on a machine; `Tools/lint/lint.sh` before every push (the hook runs it) must say "clean", for C# and Python alike. A
+    warning is mended at its cause, never silenced in the code. Methods have at most 60 lines, files 400; `Tools/lint/known-too-long.txt` only gets shorter. How and why:
+    [docs/standards/CHECKS.md](docs/standards/CHECKS.md). Newer versions are looked for every working day and follow [docs/UPGRADE.md](docs/UPGRADE.md).

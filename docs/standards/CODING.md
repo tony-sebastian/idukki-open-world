@@ -57,7 +57,8 @@ This comes before everything else in this file. It is checked by the compiler an
 Units go in the name when not metres, seconds or degrees: `SpeedKmh`, `_topSpeedKmh`.
 
 ## Shape
-- One statement a line, one job a method. A method that needs section comments wants to be several methods.
+- One statement a line, one variable a declaration, braces always (CSharpier writes it so). One job a method: at most 60 lines, a file at most 400
+  ([CHECKS](CHECKS.md)). A method that needs section comments wants to be several methods.
 - A long condition gets a name (`bool byWater = ...`). A line longer than about 160 characters is split.
 
 ## Unity rules
@@ -71,7 +72,7 @@ Units go in the name when not metres, seconds or degrees: `SpeedKmh`, `_topSpeed
 - Dev-only features (`DevTools/`, `DevHud`) must be removable: nothing in gameplay code may depend on them.
 
 ## Quality gates
-- Zero compiler errors and no new warnings.
+- `Tools/lint/lint.sh` says "clean" ([CHECKS](CHECKS.md)): no errors and no warnings, the compiler's or any analyser's.
 - Every rule has edit-mode tests in `Assets/_Project/Tests/Editor`, written with the rule. Play tests are for what needs the
   engine running.
 - `ArchitectureTests` pass: the rules cannot see the engine, are written one statement to a line, and no new component holds rules.

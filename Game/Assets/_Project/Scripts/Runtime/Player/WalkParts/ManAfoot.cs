@@ -6,12 +6,15 @@ namespace Idukki.Player
     /// <summary>What the parts of the man on foot share: his body in the world, what he is about, and how fast he goes.</summary>
     sealed class ManAfoot
     {
-        public readonly CharacterController Body;
-        public readonly Transform It;
-        public readonly Afoot Course;
+        public CharacterController Body { get; }
+        public Transform It { get; }
+        public Afoot Course { get; }
 
         /// <summary>Metres a second, by what he did and what stood in his way.</summary>
-        public Vector3 Velocity;
+        public Vector3 Velocity { get; set; }
+
+        /// <summary>From now on he goes up at this speed, in metres a second; along the ground as before.</summary>
+        public void Rises(float speed) => Velocity = new Vector3(Velocity.x, speed, Velocity.z);
 
         public ManAfoot(CharacterController body, Afoot course)
         {

@@ -1,11 +1,19 @@
 #!/usr/bin/env python3
-"""One set of pictures for everything that stands in the shops: the scanned models of fetch_shop_models.py, each in its own field, and what is drawn here (packets, cartons, notebooks,
+"""One set of pictures for everything that stands in the shops: the scanned models of fetch_shop_models.py, each in its own field, and what
+is drawn here (packets, cartons, notebooks,
 cloth, newspapers, tiles, sacks, plain colours). No brand and no real business is on any of it.
 
-    python3 Tools/assets/make_shop_atlas.py /tmp/shop-models        # writes Art/Buildings/Shops/T_Shop_Things_{Albedo,Normal,Mask}.png and /tmp/shop-models/fields.json for make_shops.py
+    python3 Tools/assets/make_shop_atlas.py /tmp/shop-models        # writes Art/Buildings/Shops/T_Shop_Things_{Albedo,Normal,Mask}.png and
+    /tmp/shop-models/fields.json for make_shops.py
 """
 
-import json, os, random, subprocess, sys
+import json
+import os
+import random
+import subprocess
+import sys
+from pathlib import Path
+
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
@@ -22,7 +30,27 @@ normal = Image.new("RGB", (N, N), (128, 128, 255))
 mask = Image.new("RGBA", (N, N), (0, 255, 0, 90))
 fields = {}
 rnd = random.Random(4)
-BIG = "BarberShopChair_01 bananas ceiling_fan plastic_monobloc_chair_01 painted_wooden_bench wooden_table_02 painted_wooden_table steel_frame_shelves_01 strawberry_chocolate_cake stationery_supplies office_notepads plastic_crate_01 plastic_crate_02 cardboard_box_01 cement_bag wooden_display_shelves_01 tool_cart Barrel_01 Television_01".split()
+BIG = [
+    "BarberShopChair_01",
+    "bananas",
+    "ceiling_fan",
+    "plastic_monobloc_chair_01",
+    "painted_wooden_bench",
+    "wooden_table_02",
+    "painted_wooden_table",
+    "steel_frame_shelves_01",
+    "strawberry_chocolate_cake",
+    "stationery_supplies",
+    "office_notepads",
+    "plastic_crate_01",
+    "plastic_crate_02",
+    "cardboard_box_01",
+    "cement_bag",
+    "wooden_display_shelves_01",
+    "tool_cart",
+    "Barrel_01",
+    "Television_01",
+]
 free = [(x * 512, y * 512, 512) for y in range(8) for x in range(8)]
 taken = set()
 
@@ -59,7 +87,7 @@ def font(size):
 
 def drawn(name, size, picture, smooth, metal=0, bumps=None):
     x, y = field(name, size)
-    albedo.paste(picture.convert("RGB").resize((size, size), Image.LANCZOS), (x, y))
+    albedo.paste(picture.convert("RGB").resize((size, size), Image.Resampling.LANCZOS), (x, y))
     a = smooth if isinstance(smooth, Image.Image) else Image.new("L", (size, size), smooth)
     m = metal if isinstance(metal, Image.Image) else Image.new("L", (size, size), metal)
     mask.paste(Image.merge("RGBA", (m, Image.new("L", (size, size), 255), Image.new("L", (size, size), 0), a)), (x, y))
@@ -85,7 +113,10 @@ C = [
     (225, 80, 130),
     (120, 170, 50),
 ]
-shade = lambda c, k: tuple(int(max(0, min(255, v * k))) for v in c)
+
+
+def shade(c, k):
+    return tuple(int(max(0, min(255, v * k))) for v in c)
 
 
 def grid(cells, size, paint):
@@ -98,9 +129,32 @@ def grid(cells, size, paint):
     return im
 
 
-WORDS = (
-    "TEA SOAP SALT RICE CHIPS RUSK GHEE DAL COFFEE FLOUR SUGAR SPICE SOAP PAPAD OIL NUTS MILK SEVA OATS RAGI WASH BATHS JAM HONEY".split()
-)
+WORDS = [
+    "TEA",
+    "SOAP",
+    "SALT",
+    "RICE",
+    "CHIPS",
+    "RUSK",
+    "GHEE",
+    "DAL",
+    "COFFEE",
+    "FLOUR",
+    "SUGAR",
+    "SPICE",
+    "SOAP",
+    "PAPAD",
+    "OIL",
+    "NUTS",
+    "MILK",
+    "SEVA",
+    "OATS",
+    "RAGI",
+    "WASH",
+    "BATHS",
+    "JAM",
+    "HONEY",
+]
 
 
 def packet(d, s, i, t):
@@ -230,7 +284,7 @@ for j in range(8):
         d.rectangle((i * 64 + 2, j * 64 + 2, i * 64 + 61, j * 64 + 61), shade((226, 230, 226), k))
         db.rounded_rectangle((i * 64 + 2, j * 64 + 2, i * 64 + 61, j * 64 + 61), 4, 255)
 drawn("tiles", 512, im, 205, 0, b)
-a = np.zeros((512, 512, 3), np.float32) + (188, 164, 118)
+a = (*np.zeros((512, 512, 3), np.float32), 188, 164, 118)
 y, x = np.mgrid[0:512, 0:512]
 w = 0.5 + 0.25 * np.sin(x * np.pi / 3) + 0.25 * np.sin(y * np.pi / 3)
 a *= (0.72 + 0.3 * w)[..., None] * (0.9 + 0.1 * np.random.default_rng(2).random((512, 512)))[..., None]
@@ -240,10 +294,18 @@ drawn("jute", 512, im, 20, 0, Image.fromarray((w * 255).astype(np.uint8)))
 
 def wood(ground, seed):
     r = np.random.default_rng(seed)
-    y, x = np.mgrid[0:512, 0:512] / 512
-    g = np.asarray(Image.fromarray((r.random((6, 90)) * 255).astype(np.uint8)).resize((512, 512), Image.BICUBIC)).astype(np.float32) / 255
+    _y, x = np.mgrid[0:512, 0:512] / 512
+    g = (
+        np.asarray(Image.fromarray((r.random((6, 90)) * 255).astype(np.uint8)).resize((512, 512), Image.Resampling.BICUBIC)).astype(
+            np.float32
+        )
+        / 255
+    )
     fine = (
-        np.asarray(Image.fromarray((r.random((20, 512)) * 255).astype(np.uint8)).resize((512, 512), Image.BICUBIC)).astype(np.float32) / 255
+        np.asarray(Image.fromarray((r.random((20, 512)) * 255).astype(np.uint8)).resize((512, 512), Image.Resampling.BICUBIC)).astype(
+            np.float32
+        )
+        / 255
     )
     k = 0.66 + 0.32 * g + 0.16 * fine
     k *= np.where((x * 4 % 1) < 0.012, 0.45, 1)
@@ -315,7 +377,7 @@ for name, colours, size, count in (
 ):
     im, b = heap(colours, size, count, 7)
     x, y = field(name, 256)
-    albedo.paste(im.resize((256, 256), Image.LANCZOS), (x, y))
+    albedo.paste(im.resize((256, 256), Image.Resampling.LANCZOS), (x, y))
     mask.paste((0, 255, 0, 60), (x, y, x + 256, y + 256))
     h = np.asarray(b.resize((256, 256)).filter(ImageFilter.GaussianBlur(1))).astype(np.float32) / 255
     n = np.dstack([-np.gradient(h, axis=1) * 5, np.gradient(h, axis=0) * 5, np.ones_like(h)])
@@ -324,14 +386,17 @@ for name, colours, size, count in (
 # The scanned models.
 for i in IDS:
     size = 512 if i in BIG else 256
-    g = json.load(open(f"{SRC}/{i}/model.gltf"))
+    g = json.loads(Path(f"{SRC}/{i}/model.gltf").read_text(encoding="utf-8"))
     m = g["materials"][0]
     p = m["pbrMetallicRoughness"]
-    image = lambda t: (
-        Image.open(f"{SRC}/{i}/" + g["images"][g["textures"][t["index"]]["source"]]["uri"])
-        .convert("RGB")
-        .resize((size, size), Image.LANCZOS)
-    )
+
+    def image(t, i=i, g=g, size=size):
+        return (
+            Image.open(f"{SRC}/{i}/" + g["images"][g["textures"][t["index"]]["source"]]["uri"])
+            .convert("RGB")
+            .resize((size, size), Image.Resampling.LANCZOS)
+        )
+
     x, y = field(i, size)
     albedo.paste(
         image(p["baseColorTexture"])
@@ -345,7 +410,7 @@ for i in IDS:
         r = image(p["metallicRoughnessTexture"]).split()
         mask.paste(Image.merge("RGBA", (r[2], r[0], Image.new("L", (size, size)), r[1].point(lambda v: 255 - v))), (x, y))
 albedo.save(f"{OUT}/T_Shop_Things_Albedo.png")
-normal.resize((2048, 2048), Image.LANCZOS).save(f"{OUT}/T_Shop_Things_Normal.png")
-mask.resize((2048, 2048), Image.BILINEAR).save(f"{OUT}/T_Shop_Things_Mask.png")
-json.dump(fields, open(f"{SRC}/fields.json", "w"))
+normal.resize((2048, 2048), Image.Resampling.LANCZOS).save(f"{OUT}/T_Shop_Things_Normal.png")
+mask.resize((2048, 2048), Image.Resampling.BILINEAR).save(f"{OUT}/T_Shop_Things_Mask.png")
+Path(f"{SRC}/fields.json").write_text(json.dumps(fields), encoding="utf-8")
 print(len(fields), "fields", len(taken), "of 64")

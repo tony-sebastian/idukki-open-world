@@ -9,7 +9,7 @@ namespace Idukki.World
     public sealed class RoadSamples : MonoBehaviour
     {
         [SerializeField]
-        Vector3[] _points = new Vector3[0];
+        Vector3[] _points = System.Array.Empty<Vector3>();
 
         /// <summary>In the scene, wherever the square of the world they belong to has been put.</summary>
         public Vector3[] Points

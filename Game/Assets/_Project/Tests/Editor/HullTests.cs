@@ -114,7 +114,7 @@ namespace Idukki.Tests
             Assert.IsTrue(splashes);
             Assert.IsTrue(entry.GoesIn(0.3f, 8f, Dt, out splashes));
             Assert.IsFalse(splashes, "not again at once");
-            Assert.IsFalse(entry.GoesIn(0.32f, 8f, 1f, out splashes));
+            Assert.IsFalse(entry.GoesIn(0.32f, 8f, 1f, out _));
             Assert.IsTrue(new IntoTheWater().GoesIn(0.1f, 0.5f, Dt, out splashes));
             Assert.IsFalse(splashes, "slowly");
         }

@@ -1,16 +1,20 @@
 using System.Collections.Generic;
 using Idukki.Rules.Touch;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace Idukki.UI
 {
-    /// <summary>How the touch controls look: round, see-through, with a drawn sign on each. Only drawing; where they lie and when they are there is <see cref="TouchLayout"/> and <see cref="TouchSight"/>.</summary>
+    /// <summary>How the touch controls look: round, see-through, with a drawn sign on each. Only drawing; where they lie and when they are there is <see
+    /// cref="TouchLayout"/> and <see cref="TouchSight"/>.</summary>
     public sealed class TouchFace : VisualElement
     {
-        static readonly Color Ink = new Color(1f, 0.98f, 0.92f),
-            Glass = new Color(0.05f, 0.08f, 0.06f),
-            Lit = new Color(1f, 0.77f, 0.18f);
+        static readonly Color Ink = new Color(1f, 0.98f, 0.92f);
+        static readonly Color Glass = new Color(0.05f, 0.08f, 0.06f);
+        static readonly Color Lit = new Color(1f, 0.77f, 0.18f);
+
+        [NoAutoStaticsCleanup]
         static readonly Dictionary<TouchControl, string> Words = new Dictionary<TouchControl, string>
         {
             { TouchControl.Jump, "Jump" },
@@ -37,8 +41,8 @@ namespace Idukki.UI
         readonly Label _word;
         bool _down;
         Vector2 _knob;
-        float _turn,
-            _solid = 0.55f;
+        float _turn;
+        float _solid = 0.55f;
         public TouchControl Control => _control;
 
         public TouchFace(TouchControl control)

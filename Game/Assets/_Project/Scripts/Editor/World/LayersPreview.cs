@@ -5,12 +5,15 @@ using Idukki.People;
 using Idukki.Rules.Dress;
 using UnityEngine;
 using UnityEngine.Playables;
+using StringComparison = System.StringComparison;
 
 namespace Idukki.Editor.World
 {
     /// <summary>
-    /// The layers test (asked for by the owner, 2026-12-31 02:38): every layer of his clothes in a flat colour of its own, the shirt among them, photographed from all sides
-    /// through the whole movement, and once more without the mundu. Where the mundu's first part covers the shirt, or his boxer is seen at all, something is wrong;
+    /// The layers test (asked for by the owner, 2026-12-31 02:38): every layer of his clothes in a flat colour of its own, the shirt among them, photographed
+    /// from all sides
+    /// through the whole movement, and once more without the mundu. Where the mundu's first part covers the shirt, or his boxer is seen at all, something is
+    /// wrong;
     /// Tools/dev/layers_check.py counts it and marks the places. The colours are for this test only.
     /// </summary>
     public static class LayersPreview
@@ -33,7 +36,8 @@ namespace Idukki.Editor.World
         static readonly Color32 s_skin = new(130, 90, 60, 255);
         static readonly Color32 s_other = new(90, 160, 90, 255);
 
-        /// <summary>Writes Builds/Previews/layers_up.png, layers_up_shirt.png and the same for letting down: a row for each side he is seen from, a column for each moment.</summary>
+        /// <summary>Writes Builds/Previews/layers_up.png, layers_up_shirt.png and the same for letting down: a row for each side he is seen from, a column for
+        /// each moment.</summary>
         public static void Run()
         {
             int moments = int.TryParse(System.Environment.GetEnvironmentVariable("IDUKKI_MOMENTS"), out int asked) ? asked : 14;
@@ -78,10 +82,11 @@ namespace Idukki.Editor.World
                     {
                         foreach (Transform bone in person.GetComponentsInChildren<Transform>())
                         {
-                            if (bone.name.EndsWith("Hips"))
+                            if (bone.name.EndsWith("Hips", StringComparison.Ordinal))
                             {
                                 Debug.Log(
-                                    $"IDUKKI_LAYERS {(up ? "up" : "down")} {i} {bone.name} at {bone.position.x:0.0000} {bone.position.y:0.0000} {bone.position.z:0.0000}"
+                                    $"IDUKKI_LAYERS {(up ? "up" : "down")} {i} {bone.name} at {bone.position.x:0.0000} {bone.position.y:0.0000} "
+                                        + $"{bone.position.z:0.0000}"
                                 );
                             }
                         }
@@ -106,7 +111,7 @@ namespace Idukki.Editor.World
                     cloth.gameObject.SetActive(false);
                     foreach (Renderer other in frozen.GetComponentsInChildren<Renderer>())
                     {
-                        if (other.name.StartsWith("Mundu"))
+                        if (other.name.StartsWith("Mundu", StringComparison.Ordinal))
                         {
                             other.enabled = false;
                         }
@@ -128,7 +133,8 @@ namespace Idukki.Editor.World
             Debug.Log("IDUKKI_PERSON layers");
         }
 
-        /// <summary>The same as he stands, walks, jogs and runs, let down (layers_down_way.png) and folded (layers_up_way.png): two moments of each and more of the faster ones.</summary>
+        /// <summary>The same as he stands, walks, jogs and runs, let down (layers_down_way.png) and folded (layers_up_way.png): two moments of each and more of
+        /// the faster ones.</summary>
         public static void Moving()
         {
             Directory.CreateDirectory("Builds/Previews");
@@ -138,7 +144,8 @@ namespace Idukki.Editor.World
                 "Assets/_Project/Art/Characters/Human_A/Animations/ANIM_Human_Drive.fbx"
             );
             AnimationClip drive =
-                System.Array.Find(sitting, asset => asset is AnimationClip clip && !clip.name.StartsWith("__")) as AnimationClip;
+                System.Array.Find(sitting, asset => asset is AnimationClip clip && !clip.name.StartsWith("__", StringComparison.Ordinal))
+                as AnimationClip;
             foreach (bool folded in new[] { false, true })
             {
                 CharacterPreview.Stage(out GameObject person, out Camera eye);
@@ -208,7 +215,7 @@ namespace Idukki.Editor.World
                     Photograph(eye, target, all, i);
                     foreach (Renderer other in frozen.GetComponentsInChildren<Renderer>())
                     {
-                        if (other.name.StartsWith("Mundu"))
+                        if (other.name.StartsWith("Mundu", StringComparison.Ordinal))
                         {
                             other.enabled = false;
                         }
@@ -230,8 +237,10 @@ namespace Idukki.Editor.World
         }
 
         /// <summary>
-        /// The six women in all they do in the game, a picture for each moment and side: Builds/Previews/women/(her name)/layer_(movement)_(moment)_(side).png, and the table of
-        /// colours beside them, for Tools/dev/layers_islands.py. Her clothes are one mesh with a material for each piece, in the order in which they are put on.
+        /// The six women in all they do in the game, a picture for each moment and side: Builds/Previews/women/(her name)/layer_(movement)_(moment)_(side).png,
+        /// and the table of
+        /// colours beside them, for Tools/dev/layers_islands.py. Her clothes are one mesh with a material for each piece, in the order in which they are put
+        /// on.
         /// </summary>
         public static void Women()
         {
@@ -253,7 +262,8 @@ namespace Idukki.Editor.World
                 ("Limps", 3, 2.2f),
                 ("HoldsHisArm", 2, 1.5f),
             };
-            does = does.Concat(System.Enum.GetNames(typeof(Idukki.Rules.People.Taken)).Select(taken => (taken, 4, 0f))).ToArray(); // struck, falling, dying, getting up
+            // struck, falling, dying, getting up
+            does = does.Concat(System.Enum.GetNames(typeof(Idukki.Rules.People.Taken)).Select(taken => (taken, 4, 0f))).ToArray();
             string only = System.Environment.GetEnvironmentVariable("IDUKKI_ONLY") ?? "";
             foreach (string who in PeopleFactory.LibraryWomenNames)
             {
@@ -313,8 +323,8 @@ namespace Idukki.Editor.World
                 }
 
                 File.WriteAllText(folder + "/layers.json", "{" + string.Join(", ", table) + "}");
-                const int wide = 420,
-                    high = 560;
+                const int wide = 420;
+                const int high = 560;
                 var target = new RenderTexture(wide, high, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB)
                 {
                     antiAliasing = 1,
@@ -348,10 +358,10 @@ namespace Idukki.Editor.World
                             for (int k = 0; k < flat.Length; k++)
                             {
                                 Color32 colour =
-                                    part.name.StartsWith("Clothes") ? colours[Mathf.Min(k, pieces.Length - 1)]
-                                    : part.name.StartsWith("Shoes") ? s_other
+                                    part.name.StartsWith("Clothes", StringComparison.Ordinal) ? colours[Mathf.Min(k, pieces.Length - 1)]
+                                    : part.name.StartsWith("Shoes", StringComparison.Ordinal) ? s_other
                                     : s_skin;
-                                flat[k] = Flat(colour, part.name.StartsWith("Clothes") ? 0f : OutsideOnly);
+                                flat[k] = Flat(colour, part.name.StartsWith("Clothes", StringComparison.Ordinal) ? 0f : OutsideOnly);
                             }
 
                             part.sharedMaterials = flat;
@@ -388,7 +398,8 @@ namespace Idukki.Editor.World
         }
 
         /// <summary>
-        /// The poses her clothes have to stand, as the game really makes them, for Blender: how every bone has carried the body from its rest, in Blender's axes and metres.
+        /// The poses her clothes have to stand, as the game really makes them, for Blender: how every bone has carried the body from its rest, in Blender's
+        /// axes and metres.
         /// Writes Tools/blender/data/game_poses.json; Tools/blender/garments.py tries every garment on in them.
         /// </summary>
         public static void Poses()
@@ -452,7 +463,7 @@ namespace Idukki.Editor.World
                 var bones = new List<string>();
                 foreach (Transform bone in her.GetComponentsInChildren<Transform>())
                 {
-                    if (!still.TryGetValue(bone.name, out Matrix4x4 before) || !bone.name.Contains(":"))
+                    if (!still.TryGetValue(bone.name, out Matrix4x4 before) || !bone.name.Contains(':'))
                     {
                         continue;
                     }
@@ -506,20 +517,21 @@ namespace Idukki.Editor.World
             foreach (MeshRenderer part in frozen.GetComponentsInChildren<MeshRenderer>())
             {
                 Color32 colour =
-                    part.name.StartsWith("Clothes") ? s_shirt
-                    : part.name.StartsWith("Boxer") ? s_boxer
-                    : part.name.StartsWith("MunduDown") ? s_firstOutside
-                    : part.name.StartsWith("Mundu") ? s_foldInside
-                    : part.name.StartsWith("Body") || part.name.StartsWith("Head") ? s_skin
+                    part.name.StartsWith("Clothes", StringComparison.Ordinal) ? s_shirt
+                    : part.name.StartsWith("Boxer", StringComparison.Ordinal) ? s_boxer
+                    : part.name.StartsWith("MunduDown", StringComparison.Ordinal) ? s_firstOutside
+                    : part.name.StartsWith("Mundu", StringComparison.Ordinal) ? s_foldInside
+                    : part.name.StartsWith("Body", StringComparison.Ordinal) || part.name.StartsWith("Head", StringComparison.Ordinal)
+                        ? s_skin
                     : s_other;
                 var flat = new Material[part.sharedMaterials.Length];
                 for (int i = 0; i < flat.Length; i++)
                 {
-                    flat[i] = Flat(colour, part.name.StartsWith("Mundu") ? 0f : OutsideOnly);
+                    flat[i] = Flat(colour, part.name.StartsWith("Mundu", StringComparison.Ordinal) ? 0f : OutsideOnly);
                 }
 
                 part.sharedMaterials = flat;
-                if (!part.name.StartsWith("Clothes"))
+                if (!part.name.StartsWith("Clothes", StringComparison.Ordinal))
                 {
                     continue;
                 }

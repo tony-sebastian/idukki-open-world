@@ -13,25 +13,25 @@ namespace Idukki.Rules.Vehicles
         const float Degrees = 57.29578f;
 
         /// <summary>The furthest the front wheels turn, in degrees.</summary>
-        public float MostDegrees = 34f;
+        public float MostDegrees { get; set; } = 34f;
 
         /// <summary>The lock shrinks towards this speed.</summary>
-        public float FadesByKmh = 100f;
+        public float FadesByKmh { get; set; } = 100f;
 
         /// <summary>Full locks a second, winding on.</summary>
-        public float WindsOn = 2.6f;
+        public float WindsOn { get; set; } = 2.6f;
 
         /// <summary>Full locks a second, running back.</summary>
-        public float RunsBack = 4.5f;
+        public float RunsBack { get; set; } = 4.5f;
 
         /// <summary>
         /// The lock is held to this much sideways acceleration, as a share of a fall: a three-wheeler tips before it slides. None leaves it unlimited (the
         /// jeep slides before it tips).
         /// </summary>
-        public float WithinG;
+        public float WithinG { get; set; }
 
         /// <summary>The distance between the axles, in metres.</summary>
-        public float Wheelbase = 2.1f;
+        public float Wheelbase { get; set; } = 2.1f;
 
         /// <summary>How far the wheel is turned: -1 full left to 1 full right.</summary>
         public float Taken { get; private set; }

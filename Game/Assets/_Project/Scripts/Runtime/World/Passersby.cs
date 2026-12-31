@@ -4,6 +4,7 @@ using Idukki.People;
 using Idukki.Player;
 using Idukki.Rendering;
 using Idukki.Rules.People;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace Idukki.World
@@ -13,19 +14,19 @@ namespace Idukki.World
     /// one left behind is set on the road again further on, where he is not seen to appear. More of them in a village than between villages. In the rain
     /// they put up umbrellas. How many, who stays and who is taken away are rules (Rules/People/RoadWalkers).
     /// </summary>
-    public sealed class Passersby : MonoBehaviour
+    public sealed partial class Passersby : MonoBehaviour
     {
         [SerializeField]
-        GameObject[] _prefabs = new GameObject[0];
+        GameObject[] _prefabs = System.Array.Empty<GameObject>();
 
         [SerializeField]
-        Material[] _umbrellas = new Material[0];
+        Material[] _umbrellas = System.Array.Empty<Material>();
 
         [SerializeField]
-        int _inVillage = 9;
+        readonly int _inVillage = 9;
 
         [SerializeField]
-        int _outside = 3;
+        readonly int _outside = 3;
 
         readonly List<WalkAlongARoad> _out = new List<WalkAlongARoad>();
         readonly List<int> _next = new List<int>();
@@ -35,6 +36,7 @@ namespace Idukki.World
         float _wait = 1f;
         bool _on = true;
 
+        [AutoStaticsCleanup]
         public static Passersby Instance { get; private set; }
 
         public int Count => _out.Count;

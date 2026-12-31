@@ -1,3 +1,5 @@
+using Unity.Scripting.LifecycleManagement;
+
 namespace Idukki.People
 {
     /// <summary>
@@ -6,6 +8,7 @@ namespace Idukki.People
     /// </summary>
     public static class Lines
     {
+        [NoAutoStaticsCleanup]
         static readonly (string, string)[] AutoDriver =
         {
             ("Evidekka, chetta?", "Where to, brother?"),
@@ -13,6 +16,8 @@ namespace Idukki.People
             ("Keri irikku, vegam pokam.", "Get in, we will go quickly."),
             ("Meter itte pokoo.", "I go only by the meter."),
         };
+
+        [NoAutoStaticsCleanup]
         static readonly (string, string)[] Shopkeeper =
         {
             ("Entha vende?", "What would you like?"),
@@ -20,12 +25,16 @@ namespace Idukki.People
             ("Nalla choodu parippuvada undu.", "There are good hot parippuvada."),
             ("Pinne kanam.", "See you later."),
         };
+
+        [NoAutoStaticsCleanup]
         static readonly (string, string)[] Police =
         {
             ("Evide pokunnu?", "Where are you going?"),
             ("License undo?", "Do you have a licence?"),
             ("Pathukke poyal mathi.", "Go slowly, that is enough."),
         };
+
+        [NoAutoStaticsCleanup]
         static readonly (string, string)[] Bystander =
         {
             ("Namaskaram.", "Hello."),

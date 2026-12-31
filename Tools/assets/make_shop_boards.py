@@ -1,14 +1,18 @@
 #!/usr/bin/env python3
 """Painted name boards for shops: ordinary trade words in Malayalam and English, no real business and no brand. One picture, 4 x 8 boards.
 
-    python3 Tools/assets/make_shop_boards.py        # Pillow with raqm; fonts (SIL OFL 1.1: Noto Sans Malayalam, Manjari, Chilanka, Baloo Chettan 2) are fetched to /tmp/fonts
+    python3 Tools/assets/make_shop_boards.py        # Pillow with raqm; fonts (SIL OFL 1.1: Noto Sans Malayalam, Manjari, Chilanka, Baloo
+    Chettan 2) are fetched to /tmp/fonts
 
 Writes Game/Assets/_Project/Art/Signs/T_Sign_Shops.png. BuildingFactory puts one on each shop: row and column are chosen by the shop's seed.
 """
 
-import math, os, random, subprocess
+import os
+import random
+import subprocess
+
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageDraw, ImageFont
 
 ROOT = subprocess.check_output(["git", "-C", os.path.dirname(os.path.abspath(__file__)), "rev-parse", "--show-toplevel"], text=True).strip()
 FONTS = "/tmp/fonts"
@@ -76,7 +80,7 @@ def font(name, size, weight=None):
     if weight and name.startswith("Baloo"):
         f.set_variation_by_axes([weight])  # its Malayalam does not join doubled letters: used for English only
     if name.startswith("Noto"):
-        f.set_variation_by_axes([900, 100] if f.get_variation_axes()[0]["maximum"] > 200 else [100, 900])
+        f.set_variation_by_axes([900, 100] if (f.get_variation_axes()[0]["maximum"] or 0) > 200 else [100, 900])
     return f
 
 
@@ -94,7 +98,7 @@ def text(im, words, box, name, colour, shade, size, language=None):
 
 
 def board(i):
-    rnd = random.Random(100 + i)
+    random.Random(100 + i)
     ground, main, second = SCHEMES[i * 7 % len(SCHEMES)]
     im = Image.new("RGB", (W, H), ground)
     d = ImageDraw.Draw(im)
@@ -132,7 +136,10 @@ def board(i):
     a = np.asarray(im).astype(np.float32)
     noise = np.random.default_rng(i)
     fade = (
-        np.asarray(Image.fromarray((noise.random((8, 24)) * 255).astype(np.uint8)).resize((W, H), Image.BICUBIC)).astype(np.float32) / 255
+        np.asarray(Image.fromarray((noise.random((8, 24)) * 255).astype(np.uint8)).resize((W, H), Image.Resampling.BICUBIC)).astype(
+            np.float32
+        )
+        / 255
     )  # sun and rain
     a = a * (0.86 + 0.14 * fade[..., None]) + 14 * (1 - fade[..., None])
     a *= 1 - 0.25 * np.clip(1 - np.arange(H)[:, None, None] / 10, 0, 1)

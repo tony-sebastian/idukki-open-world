@@ -6,8 +6,10 @@ using UnityEngine.Rendering;
 namespace Idukki.Editor.Art
 {
     /// <summary>
-    /// Makes a finished mesh of the world lighter without a difference one could see: directions and colours in 8 bits instead of 32 (a direction is off by less than half a degree), positions and picture coordinates as they are.
-    /// The importer calls it for everything it stores; what is packed is no longer kept a second time in ordinary memory while the game runs. Weigh it with Build/WorldWeight.
+    /// Makes a finished mesh of the world lighter without a difference one could see: directions and colours in 8 bits instead of 32 (a direction is off by
+    /// less than half a degree), positions and picture coordinates as they are.
+    /// The importer calls it for everything it stores; what is packed is no longer kept a second time in ordinary memory while the game runs. Weigh it with
+    /// Build/WorldWeight.
     /// </summary>
     public static class MeshPacker
     {
@@ -24,13 +26,13 @@ namespace Idukki.Editor.Art
                 return m;
             }
 
-            Vector3[] at = m.vertices,
-                facing = m.normals;
+            Vector3[] at = m.vertices;
+            Vector3[] facing = m.normals;
             Vector4[] along = m.tangents;
             Color[] colour = m.colors;
-            bool hasFacing = facing.Length == n,
-                hasAlong = along.Length == n,
-                hasColour = colour.Length == n;
+            bool hasFacing = facing.Length == n;
+            bool hasAlong = along.Length == n;
+            bool hasColour = colour.Length == n;
             if (!hasFacing && !hasColour)
             {
                 return m;
@@ -132,7 +134,8 @@ namespace Idukki.Editor.Art
             void Put(float f) => all[k++] = (uint)System.BitConverter.SingleToInt32Bits(f);
         }
 
-        /// <summary>Meshes of a finished square that nothing collides with are kept only on the graphics card while the game runs, not a second time in ordinary memory.</summary>
+        /// <summary>Meshes of a finished square that nothing collides with are kept only on the graphics card while the game runs, not a second time in
+        /// ordinary memory.</summary>
         public static void Release(GameObject square)
         {
             var solid = new System.Collections.Generic.HashSet<Mesh>();

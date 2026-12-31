@@ -1,10 +1,10 @@
 using System.Collections.Generic;
 using Idukki.Controls;
-using Idukki.Core;
 using Idukki.People;
 using Idukki.Player;
 using Idukki.Rules.OnFoot;
 using Idukki.Rules.Touch;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
@@ -15,7 +15,7 @@ namespace Idukki.UI
     /// The controls on a phone's screen. It reads the fingers, asks the rules (Rules/Touch) what they mean, hands that to the game as a gamepad would
     /// (<see cref="TouchDevices"/>), and draws the buttons that mean something now. On a computer it is there with the start option -idukki-touch.
     /// </summary>
-    public sealed class TouchScreen : MonoBehaviour
+    public sealed partial class TouchScreen : MonoBehaviour
     {
         const string LayoutKey = "Idukki.Touch.Layout";
         const string SteeringKey = "Idukki.Touch.Steering";
@@ -33,6 +33,7 @@ namespace Idukki.UI
         Combat.Urumi _urumi;
         Vector2 _laidFor;
 
+        [AutoStaticsCleanup]
         public static TouchScreen Instance { get; private set; }
         public TouchLayout Layout { get; private set; }
         public Steering Steering { get; private set; }
@@ -41,6 +42,7 @@ namespace Idukki.UI
         public bool Arranging { get; set; }
 
         /// <summary>Whether the game is played with the fingers: on a phone, or on a computer that is asked to play one.</summary>
+        [AutoStaticsCleanup]
         public static bool Asked { get; private set; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -195,7 +197,7 @@ namespace Idukki.UI
         }
 
         /// <summary>Lays the controls out again and shows those that <paramref name="there"/> says.</summary>
-        public void LayOut(System.Predicate<TouchControl> there)
+        public void ArrangeButtons(System.Predicate<TouchControl> there)
         {
             Rect panel = _root.contentRect;
             bool moved = panel.size != _laidFor;
@@ -213,7 +215,7 @@ namespace Idukki.UI
 
         void Draw(TouchSight sight)
         {
-            LayOut(sight.Shows);
+            ArrangeButtons(sight.Shows);
             foreach (TouchFace face in _faces.Values)
             {
                 face.Show(_hands.IsDown(face.Control), Vector2.zero, 0f);

@@ -3,10 +3,14 @@
   python3 Tools/audio/make_water_beds.py RAW [report]
 For each loop the steadiest stretch of the recording is found (no voices, birds, bumps), levelled, and its end faded into its start."""
 
-import os, subprocess, sys
+import itertools
+import os
+import subprocess
+import sys
+
 import numpy as np
-from scipy.signal import butter, sosfiltfilt
 from scipy.ndimage import uniform_filter1d
+from scipy.signal import butter, sosfiltfilt
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../Game/Assets/_Project/Audio")
 R = 48000
@@ -36,7 +40,7 @@ def bands(x):
     s = np.abs(np.fft.rfft(x[: m * n].reshape(m, n) * np.hanning(n), axis=1)) ** 2
     f = np.fft.rfftfreq(n, 1 / R)
     e = [90, 180, 360, 720, 1440, 2880, 5760, 11000]
-    return np.stack([10 * np.log10(s[:, (f >= a) & (f < b)].sum(1) + 1e-9) for a, b in zip(e, e[1:])], 1)
+    return np.stack([10 * np.log10(s[:, (f >= a) & (f < b)].sum(1) + 1e-9) for a, b in itertools.pairwise(e)], 1)
 
 
 def steadiest(x, seconds):

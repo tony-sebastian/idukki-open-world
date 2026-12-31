@@ -109,7 +109,7 @@ namespace Idukki.UI
             }
 
             var all = new TouchSight(_driving, true, true, false, false, false, true, true, true, false, _screen.Steering);
-            _screen.LayOut(all.Shows);
+            _screen.ArrangeButtons(all.Shows);
             float wide = Screen.width / (float)Screen.height;
             if (_screen.Fingers.Count == 0)
             {

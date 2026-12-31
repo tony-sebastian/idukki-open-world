@@ -91,10 +91,14 @@ namespace Idukki.Rules.Dress
             return mundu && down && shirt && skin;
         }
 
-        public override bool Equals(object other)
+        public override bool Equals(object obj)
         {
-            return other is Shown shown && Equals(shown);
+            return obj is Shown shown && Equals(shown);
         }
+
+        public static bool operator ==(Shown one, Shown other) => one.Equals(other);
+
+        public static bool operator !=(Shown one, Shown other) => !one.Equals(other);
 
         public override int GetHashCode()
         {

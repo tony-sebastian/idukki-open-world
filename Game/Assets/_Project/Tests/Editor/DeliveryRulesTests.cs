@@ -159,12 +159,12 @@ namespace Idukki.Tests
         /// <summary>A world that does nothing but remember what it was asked.</summary>
         sealed class World : IDeliveryWorld
         {
-            public bool SomewhereToSendIt = true;
-            public bool OnBoard;
-            public int Sacks;
-            public int Paid;
-            public int WayShown;
-            public readonly List<DeliveryNews> Told = new List<DeliveryNews>();
+            public bool SomewhereToSendIt { get; set; } = true;
+            public bool OnBoard { get; set; }
+            public int Sacks { get; set; }
+            public int Paid { get; set; }
+            public int WayShown { get; set; }
+            public List<DeliveryNews> Told { get; } = new List<DeliveryNews>();
 
             public bool FindDestination(out float metresByRoad, out bool byAuto)
             {

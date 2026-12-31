@@ -8,7 +8,11 @@
 Usage: make_foliage_textures.py <LeafSet022 dir> <Foliage008 dir> <Foliage001 dir> <out dir>
 """
 
-import glob, math, random, sys
+import glob
+import math
+import random
+import sys
+
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 from scipy import ndimage
@@ -17,7 +21,7 @@ from scipy import ndimage
 def cut_leaves(folder, min_px=4000):
     col = np.asarray(Image.open(glob.glob(folder + "/*Color.jpg")[0]).convert("RGB"))
     op = np.asarray(Image.open(glob.glob(folder + "/*Opacity.jpg")[0]).convert("L"))
-    lab, n = ndimage.label(op > 128)
+    lab, _n = ndimage.label(op > 128)
     out = []
     for i, sl in enumerate(ndimage.find_objects(lab)):
         m = lab[sl] == i + 1
@@ -60,22 +64,28 @@ def cluster(leaves, out, seed=3, n=1024):
         for s in range(steps):
             t = (s + 0.6) / steps
             ang = math.degrees(math.atan2(-(b[1] - a[1]), b[0] - a[0]))
-            for side in (-1, 1):
-                spots.append((a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, ang + side * rnd.uniform(35, 75)))
+            spots.extend((a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, ang + side * rnd.uniform(35, 75)) for side in (-1, 1))
     rnd.shuffle(spots)
     for i, (x, y, ang) in enumerate(spots):
         leaf = rnd.choice(leaves)
         L = rnd.uniform(0.15, 0.21) * n
         s = L / leaf.height
         shade = 0.55 + 0.45 * i / len(spots)
-        l = tint(
-            leaf.resize((max(2, int(leaf.width * s)), int(L)), Image.LANCZOS), np.array([0.62, 0.80, 0.50]) * shade * rnd.uniform(0.9, 1.1)
+        leaf_one = tint(
+            leaf.resize((max(2, int(leaf.width * s)), int(L)), Image.Resampling.LANCZOS),
+            np.array([0.62, 0.80, 0.50]) * shade * rnd.uniform(0.9, 1.1),
         )
         # leaf scans point up with the stem at the bottom: put the stem on the twig, tip pointing along `ang`
-        l = l.rotate(ang - 90, expand=True, resample=Image.BICUBIC)
+        leaf_one = leaf_one.rotate(ang - 90, expand=True, resample=Image.Resampling.BICUBIC)
         cx = x + math.cos(math.radians(ang)) * L * 0.45
         cy = y - math.sin(math.radians(ang)) * L * 0.45
-        im.alpha_composite(l, (int(max(0, min(n - l.width, cx - l.width / 2))), int(max(0, min(n - l.height, cy - l.height / 2)))))
+        im.alpha_composite(
+            leaf_one,
+            (
+                int(max(0, min(n - leaf_one.width, cx - leaf_one.width / 2))),
+                int(max(0, min(n - leaf_one.height, cy - leaf_one.height / 2))),
+            ),
+        )
     bleed(im, (40, 62, 26)).save(out)
 
 
@@ -93,16 +103,18 @@ def fan(
     """Leaves or blades fanned out from one point at the bottom centre of the image."""
     rnd = random.Random(seed)
     im = Image.new("RGBA", (n, n), (0, 0, 0, 0))
-    leaves = [l.rotate(90, expand=True) if l.width > l.height else l for l in leaves]
+    leaves = [leaf.rotate(90, expand=True) if leaf.width > leaf.height else leaf for leaf in leaves]
     order = sorted(range(len(angs)), key=lambda i: -abs(angs[i]))
     for j, i in enumerate(order):
         leaf = rnd.choice(leaves)
         L = n * rnd.uniform(*length) * (1 - abs(angs[i]) / 260)
         w = max(n // 26, int(L * width))
-        l = tint(leaf.resize((w, int(L)), Image.LANCZOS), np.array(colour) * (0.6 + 0.4 * j / len(angs)) * rnd.uniform(0.9, 1.08))
+        leaf_one = tint(
+            leaf.resize((w, int(L)), Image.Resampling.LANCZOS), np.array(colour) * (0.6 + 0.4 * j / len(angs)) * rnd.uniform(0.9, 1.08)
+        )
         canvas = Image.new("RGBA", (n * 2, n * 2), (0, 0, 0, 0))
-        canvas.alpha_composite(l, (n - w // 2, n - int(L)))  # base of the leaf at the pivot
-        canvas = canvas.rotate(-angs[i] + rnd.uniform(-3, 3), center=(n, n), resample=Image.BICUBIC)
+        canvas.alpha_composite(leaf_one, (n - w // 2, n - int(L)))  # base of the leaf at the pivot
+        canvas = canvas.rotate(-angs[i] + rnd.uniform(-3, 3), center=(n, n), resample=Image.Resampling.BICUBIC)
         im.alpha_composite(canvas.crop((n // 2, int(n * 0.02), n // 2 + n, int(n * 0.02) + n)))
     bleed(im, fill).save(out)
 
@@ -112,16 +124,19 @@ def strip(blades, out, seed=7, w=1024, h=512, count=84):
     rnd = random.Random(seed)
     im = Image.new("RGBA", (w * 2, h * 2), (0, 0, 0, 0))
     rows = sorted(rnd.random() for _ in range(count))
-    for k, depth in enumerate(rows):  # back rows first, darker and taller
+    for _k, depth in enumerate(rows):  # back rows first, darker and taller
         blade = rnd.choice(blades)
         L = h * (1.0 - 0.45 * depth) * rnd.uniform(0.55, 1.0)
         bw = max(9, int(L * rnd.uniform(0.035, 0.055)))
-        b = tint(blade.resize((bw, int(L)), Image.LANCZOS), np.array([1.05, 1.30, 0.78]) * (0.62 + 0.38 * depth) * rnd.uniform(0.9, 1.1))
+        b = tint(
+            blade.resize((bw, int(L)), Image.Resampling.LANCZOS),
+            np.array([1.05, 1.30, 0.78]) * (0.62 + 0.38 * depth) * rnd.uniform(0.9, 1.1),
+        )
         x = rnd.uniform(0.04, 0.96) * w
         canvas = Image.new("RGBA", (w * 2, h * 2), (0, 0, 0, 0))
         canvas.alpha_composite(b, (int(w / 2 + x - bw / 2), int(h * 1.5 - L)))
-        im.alpha_composite(canvas.rotate(rnd.uniform(-20, 20), center=(w / 2 + x, h * 1.5), resample=Image.BICUBIC))
-    bleed(im.crop((w // 2, h // 2, w // 2 + w, h // 2 + h)).resize((w // 2, h // 2), Image.LANCZOS), (70, 104, 40)).save(out)
+        im.alpha_composite(canvas.rotate(rnd.uniform(-20, 20), center=(w / 2 + x, h * 1.5), resample=Image.Resampling.BICUBIC))
+    bleed(im.crop((w // 2, h // 2, w // 2 + w, h // 2 + h)).resize((w // 2, h // 2), Image.Resampling.LANCZOS), (70, 104, 40)).save(out)
 
 
 def frond(out, w=256, h=1024):

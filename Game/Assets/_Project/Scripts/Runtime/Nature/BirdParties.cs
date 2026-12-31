@@ -6,7 +6,8 @@ using UnityEngine;
 
 namespace Idukki.Nature
 {
-    /// <summary>The birds in the air: parties that cross the sky, and those that circle on still wings. How they fly is the rules' (Rules/Nature/Flight).</summary>
+    /// <summary>The birds in the air: parties that cross the sky, and those that circle on still wings. How they fly is the rules'
+    /// (Rules/Nature/Flight).</summary>
     public sealed class BirdParties
     {
         const float Banks = 22f;
@@ -146,8 +147,8 @@ namespace Idukki.Nature
             Quaternion facing = Quaternion.LookRotation(party.Heading, Vector3.up);
             foreach (Flying b in party.Birds)
             {
-                Vector3 strays = Flight.Strays(now, b.Bird.Seed).ToEngine(),
-                    p = party.Position + facing * b.Offset + strays;
+                Vector3 strays = Flight.Strays(now, b.Bird.Seed).ToEngine();
+                Vector3 p = party.Position + facing * b.Offset + strays;
                 p.y = Flight.Height(BirdLife.Ground(p), ground, party.Height, b.Offset.y + strays.y, party.Rise);
                 bool beats = Flight.Beats(climbs, kind.Glides, Mathf.PerlinNoise(now * 0.35f, b.Bird.Seed));
                 float wings = Flight.Wings(beats, climbs, now, kind.BeatsPerSecond, b.Bird.Phase, kind.BeatDegrees);
@@ -164,20 +165,20 @@ namespace Idukki.Nature
 
         sealed class Flying
         {
-            public Bird Bird;
-            public Vector3 Offset;
-            public Soaring Soars;
+            public Bird Bird { get; set; }
+            public Vector3 Offset { get; set; }
+            public Soaring Soars { get; set; }
         }
 
         // Rise: 0 as it leaves the ground, 1 at its height.
         sealed class Party
         {
-            public readonly List<Flying> Birds = new List<Flying>();
-            public BirdLife.Kind Kind;
-            public Vector3 Position,
-                Heading;
-            public float Height,
-                Rise;
+            public List<Flying> Birds { get; } = new List<Flying>();
+            public BirdLife.Kind Kind { get; set; }
+            public Vector3 Position { get; set; }
+            public Vector3 Heading { get; set; }
+            public float Height { get; set; }
+            public float Rise { get; set; }
         }
     }
 }

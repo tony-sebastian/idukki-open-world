@@ -47,7 +47,8 @@ namespace Idukki.Audio
         public static PassingSound Crickets(WildlifeSchedule dice) => new PassingSound(dice, 100f, 280f, 12f, 40f, 14f);
 
         /// <summary>The breeze's level at a moment: slow swells of unequal length.</summary>
-        // (Unity's noise goes a hair under 0 now and then, and a power of that is not a number: the breeze was set to "NaN" 348 times in a round of play tests.)
+        // (Unity's noise goes a hair under 0 now and then, and a power of that is not a number: the breeze was set to "NaN" 348 times in a round of play
+        // tests.)
         public static float Breeze(float time)
         {
             return Mathf.Lerp(BreezeLow, BreezeHigh, Mathf.Pow(Mathf.Clamp01(Mathf.PerlinNoise(time * 0.045f, 3.7f)), 1.5f));

@@ -12,8 +12,8 @@ namespace Idukki.People
     [RequireComponent(typeof(PlayerSession))]
     public sealed class Talk : MonoBehaviour
     {
-        const float Within = 2.8f,
-            ShownFor = 4.5f;
+        const float Within = 2.8f;
+        const float ShownFor = 4.5f;
 
         PlayerSession _player;
         GameControls _controls;

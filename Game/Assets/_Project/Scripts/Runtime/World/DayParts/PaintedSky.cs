@@ -4,7 +4,8 @@ using UnityEngine;
 
 namespace Idukki.World
 {
-    /// <summary>What the sky's shader is told: the photograph alone while the sun is high, painted from its clouds when it is low, stars and a moon at night.</summary>
+    /// <summary>What the sky's shader is told: the photograph alone while the sun is high, painted from its clouds when it is low, stars and a moon at
+    /// night.</summary>
     static class PaintedSky
     {
         static readonly int SunId = Shader.PropertyToID("_SkySun");

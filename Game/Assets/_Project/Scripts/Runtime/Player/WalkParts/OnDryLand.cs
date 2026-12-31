@@ -111,7 +111,8 @@ namespace Idukki.Player
             float up = Stride.Falls(grounded, _he.Velocity.y, _gait.Gravity, dt);
             if (jump && grounded)
             {
-                TakeOff off = Stride.TakeOff(flat.ToRule(), _water.Depth, _gait.Gravity, _gait.Jump, _gait.RunningJump); // at a run the last step throws him forward
+                // at a run the last step throws him forward
+                TakeOff off = Stride.TakeOff(flat.ToRule(), _water.Depth, _gait.Gravity, _gait.Jump, _gait.RunningJump);
                 up = off.Up;
                 flat = off.Along.ToEngine();
                 _he.Course.Jumps();
@@ -184,7 +185,7 @@ namespace Idukki.Player
                     break;
                 case Trick.Flip:
                     _he.Course.Flips(Vector3.Dot(way, _he.It.forward));
-                    _he.Velocity.y = Acrobatics.FlipRise(_he.Velocity.y);
+                    _he.Rises(Acrobatics.FlipRise(_he.Velocity.y));
                     break;
                 case Trick.WallRun:
                     _wall.Find();

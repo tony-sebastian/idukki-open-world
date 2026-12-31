@@ -1,5 +1,6 @@
 using Idukki.Core;
 using Idukki.Rules.World;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace Idukki.World
@@ -11,7 +12,7 @@ namespace Idukki.World
     /// HourLight). Weather puts its clouds on top.
     /// </summary>
     [DefaultExecutionOrder(-60)]
-    public sealed class Daylight : MonoBehaviour
+    public sealed partial class Daylight : MonoBehaviour
     {
         public const float Latitude = SunAndMoon.Latitude;
         public const float SunSouth = SunAndMoon.SunSouth;
@@ -30,9 +31,11 @@ namespace Idukki.World
         MirroredSky _mirrored;
         Light _light;
 
+        [AutoStaticsCleanup]
         public static Daylight Instance { get; private set; }
 
         /// <summary>0 by day, 1 at night: how much the lamps are wanted. Dark weather brings it on early.</summary>
+        [AutoStaticsCleanup]
         public static float Dark { get; private set; }
 
         /// <summary>Hours since midnight, 0 to 24.</summary>

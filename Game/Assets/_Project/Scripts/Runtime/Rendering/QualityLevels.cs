@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using Idukki.Core;
 using Idukki.Diagnostics;
 using Idukki.Rules.Picture;
 using Idukki.World;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -16,7 +18,7 @@ namespace Idukki.Rendering
     /// Each level only changes how far and how densely things are drawn; nothing in the world itself changes. What each draws, on a
     /// computer and on a phone, and how Auto decides are rules (Rules/Picture); this only applies them.
     /// </summary>
-    public sealed class QualityLevels : MonoBehaviour
+    public sealed partial class QualityLevels : MonoBehaviour
     {
         public enum Level
         {
@@ -28,20 +30,24 @@ namespace Idukki.Rendering
         }
 
         const string PrefKey = "Idukki.Quality"; // -1 = Auto, otherwise a Level
-        const float MeasureSeconds = 3f,
-            SettleSeconds = 1.5f;
+        const float MeasureSeconds = 3f;
+        const float SettleSeconds = 1.5f;
 
         static readonly string[] s_names = { "Extra Low", "Low", "Medium", "High", "Ultra" };
+
+        [AutoStaticsCleanup]
         static readonly List<Terrain> s_terrains = new List<Terrain>();
 
         AutomaticLevel _auto;
-        float _clock,
-            _settle = SettleSeconds * 2f;
+        float _clock;
+        float _settle = SettleSeconds * 2f;
         int _frames;
 
+        [AutoStaticsCleanup]
         public static QualityLevels Instance { get; private set; }
 
         /// <summary>A phone or a tablet; on a computer the start option -idukki-phone shows what one draws.</summary>
+        [AutoStaticsCleanup]
         public static bool Phone { get; private set; }
 
         public Level Current { get; private set; } = Level.Medium;
@@ -64,7 +70,7 @@ namespace Idukki.Rendering
             {
                 ("Shadows", "to " + Mathf.RoundToInt(l.Shadows) + " m"),
                 ("Grass", l.Grass <= 0f ? "off" : "to " + Mathf.RoundToInt(l.Grass) + " m"),
-                ("Trees", "to " + (l.Trees / 1000f).ToString("0.0") + " km"),
+                ("Trees", "to " + (l.Trees / 1000f).ToString("0.0", CultureInfo.InvariantCulture) + " km"),
                 ("Picture", Mathf.RoundToInt(l.ScaleOn(Screen.height) * 100f) + "% sharp"),
             };
         }

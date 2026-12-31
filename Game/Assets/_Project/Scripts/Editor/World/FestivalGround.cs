@@ -8,24 +8,24 @@ using Idukki.World;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
-using Object = UnityEngine.Object;
 
 namespace Idukki.Editor.World
 {
     /// <summary>
-    /// The feast of a town (World/Festival): paper flags in strings from arecanut poles over its main road, and at one side of it, on level ground, a troupe of chenda and cymbals with people round them. One for every village
+    /// The feast of a town (World/Festival): paper flags in strings from arecanut poles over its main road, and at one side of it, on level ground, a troupe of
+    /// chenda and cymbals with people round them. One for every village
     /// that has room for it; it stands there switched off until its day comes.
     /// </summary>
     public static class FestivalGround
     {
-        const string Tune = "Assets/_Project/Audio/Nature/AMB_Festival_Melam.ogg",
-            Beats = "Assets/_Project/Audio/Nature/AMB_Festival_Melam.json",
-            FirstTown = "Kunnimanikkavu";
-        const float Reach = 130f,
-            StringEvery = 11f,
-            Pole = 6.6f,
-            Sag = 0.75f,
-            Step = 1.05f;
+        const string Tune = "Assets/_Project/Audio/Nature/AMB_Festival_Melam.ogg";
+        const string Beats = "Assets/_Project/Audio/Nature/AMB_Festival_Melam.json";
+        const string FirstTown = "Kunnimanikkavu";
+        const float Reach = 130f;
+        const float StringEvery = 11f;
+        const float Pole = 6.6f;
+        const float Sag = 0.75f;
+        const float Step = 1.05f;
 
         [Serializable]
         sealed class BeatList
@@ -104,8 +104,8 @@ namespace Idukki.Editor.World
             float left = Mathf.Abs(metres);
             for (int i = from; i + step >= 1 && i + step < road.Count - 1; i += step)
             {
-                Vector2 a = road.P[i],
-                    b = road.P[i + step];
+                Vector2 a = road.P[i];
+                Vector2 b = road.P[i + step];
                 float l = Vector2.Distance(a, b);
                 if (l < left)
                 {
@@ -220,12 +220,12 @@ namespace Idukki.Editor.World
                 CharacterFactory.Pose(go, "Locomotion");
                 return p;
             }
-            Material wood = MaterialLibrary.Pbr("M_Chenda_Wood", "WoodDoor", 1f, new Color(1f, 0.62f, 0.38f)),
-                hide = MaterialLibrary.Plain("M_Chenda_Hide", new Color(0.72f, 0.64f, 0.50f), 0.35f),
-                cord = MaterialLibrary.Plain("M_Chenda_Cord", new Color(0.80f, 0.74f, 0.62f), 0.2f),
-                stick = MaterialLibrary.Plain("M_Chenda_Stick", new Color(0.62f, 0.44f, 0.26f), 0.4f),
-                strap = MaterialLibrary.Plain("M_Chenda_Strap", new Color(0.62f, 0.08f, 0.07f), 0.1f),
-                bronze = MaterialLibrary.Plain("M_Ilathalam", new Color(0.62f, 0.45f, 0.20f), 0.72f, 1f);
+            Material wood = MaterialLibrary.Pbr("M_Chenda_Wood", "WoodDoor", 1f, new Color(1f, 0.62f, 0.38f));
+            Material hide = MaterialLibrary.Plain("M_Chenda_Hide", new Color(0.72f, 0.64f, 0.50f), 0.35f);
+            Material cord = MaterialLibrary.Plain("M_Chenda_Cord", new Color(0.80f, 0.74f, 0.62f), 0.2f);
+            Material stick = MaterialLibrary.Plain("M_Chenda_Stick", new Color(0.62f, 0.44f, 0.26f), 0.4f);
+            Material strap = MaterialLibrary.Plain("M_Chenda_Strap", new Color(0.62f, 0.08f, 0.07f), 0.1f);
+            Material bronze = MaterialLibrary.Plain("M_Ilathalam", new Color(0.62f, 0.45f, 0.20f), 0.72f, 1f);
             Transform Thing(Transform by, string model, string name)
             {
                 MeshFilter from = MaterialLibrary
@@ -237,10 +237,10 @@ namespace Idukki.Editor.World
                 go.AddComponent<MeshFilter>().sharedMesh = from.sharedMesh;
                 go.AddComponent<MeshRenderer>().sharedMaterials = from.GetComponent<MeshRenderer>()
                     .sharedMaterials.Select(m =>
-                        m.name.StartsWith("Wood") ? wood
-                        : m.name.StartsWith("Hide") ? hide
-                        : m.name.StartsWith("Cord") ? cord
-                        : m.name.StartsWith("Bronze") ? bronze
+                        m.name.StartsWith("Wood", StringComparison.Ordinal) ? wood
+                        : m.name.StartsWith("Hide", StringComparison.Ordinal) ? hide
+                        : m.name.StartsWith("Cord", StringComparison.Ordinal) ? cord
+                        : m.name.StartsWith("Bronze", StringComparison.Ordinal) ? bronze
                         : stick
                     )
                     .ToArray();
@@ -252,9 +252,9 @@ namespace Idukki.Editor.World
                 bool cymbals = i == 0 || i == places.Count - 1;
                 Person p = Stand(men[i % 3 == 1 ? 1 : 0], (cymbals ? "Cymbals " : "Chenda ") + (i + 1), places[i].at, -places[i].out_);
                 p.transform.localScale = Vector3.one * (0.96f + 0.02f * ((i * 5) % 4));
-                Transform drum = cymbals ? null : Thing(p.transform, "SM_Prop_Chenda", "Chenda"),
-                    right = Thing(p.transform, cymbals ? "SM_Prop_Ilathalam" : "SM_Prop_Chenda_Stick", "Right"),
-                    left = Thing(p.transform, cymbals ? "SM_Prop_Ilathalam" : "SM_Prop_Chenda_Stick", "Left");
+                Transform drum = cymbals ? null : Thing(p.transform, "SM_Prop_Chenda", "Chenda");
+                Transform right = Thing(p.transform, cymbals ? "SM_Prop_Ilathalam" : "SM_Prop_Chenda_Stick", "Right");
+                Transform left = Thing(p.transform, cymbals ? "SM_Prop_Ilathalam" : "SM_Prop_Chenda_Stick", "Left");
                 bool leads = i is 3 or 4;
                 p.gameObject.AddComponent<Drummer>()
                     .Configure(
@@ -337,8 +337,8 @@ namespace Idukki.Editor.World
         static List<(Vector3, Vector3)> Row(Run road, int middle, float off, int side, float out_, int many)
         {
             var row = new List<(Vector3, Vector3)>();
-            float low = float.MaxValue,
-                high = float.MinValue;
+            float low = float.MaxValue;
+            float high = float.MinValue;
             for (int i = 0; i < many; i++)
             {
                 if (!Along(road, middle, off + (i - (many - 1) * 0.5f) * Step, out Vector2 p, out float h, out Vector2 way))
@@ -395,15 +395,15 @@ namespace Idukki.Editor.World
             }
             void Tube(int m, Vector3 a, Vector3 b, float ra, float rb, int sides)
             {
-                Vector3 d = (b - a).normalized,
-                    x = Vector3.Cross(d, Mathf.Abs(d.y) > 0.9f ? Vector3.right : Vector3.up).normalized,
-                    y = Vector3.Cross(d, x);
+                Vector3 d = (b - a).normalized;
+                Vector3 x = Vector3.Cross(d, Mathf.Abs(d.y) > 0.9f ? Vector3.right : Vector3.up).normalized;
+                Vector3 y = Vector3.Cross(d, x);
                 for (int i = 0; i < sides; i++)
                 {
-                    float p = 2f * Mathf.PI * i / sides,
-                        q = 2f * Mathf.PI * (i + 1) / sides;
-                    Vector3 u = x * Mathf.Cos(p) + y * Mathf.Sin(p),
-                        w = x * Mathf.Cos(q) + y * Mathf.Sin(q);
+                    float p = 2f * Mathf.PI * i / sides;
+                    float q = 2f * Mathf.PI * (i + 1) / sides;
+                    Vector3 u = x * Mathf.Cos(p) + y * Mathf.Sin(p);
+                    Vector3 w = x * Mathf.Cos(q) + y * Mathf.Sin(q);
                     Quad(m, a + u * ra, b + u * rb, b + w * rb, a + w * ra);
                 }
             }
@@ -453,15 +453,15 @@ namespace Idukki.Editor.World
                 var rnd = new System.Random(k + 91);
                 for (int i = 0; i < Parts; i++)
                 {
-                    Vector3 a = On(i / (float)Parts),
-                        b = On((i + 1f) / Parts);
+                    Vector3 a = On(i / (float)Parts);
+                    Vector3 b = On((i + 1f) / Parts);
                     Tube(7, a, b, 0.006f, 0.006f, 3);
                     int m = (i + k + 6) % 6;
-                    Vector3 blow = new Vector3(way.x, 0f, way.y) * (0.03f + 0.10f * (float)rnd.NextDouble()),
-                        a1 = Vector3.Lerp(a, b, 0.08f),
-                        b1 = Vector3.Lerp(a, b, 0.92f),
-                        c = (a + b) * 0.5f + Vector3.down * 0.34f + blow,
-                        mid = (a1 + b1) * 0.5f + Vector3.down * 0.13f + blow * 0.9f;
+                    Vector3 blow = new Vector3(way.x, 0f, way.y) * (0.03f + 0.10f * (float)rnd.NextDouble());
+                    Vector3 a1 = Vector3.Lerp(a, b, 0.08f);
+                    Vector3 b1 = Vector3.Lerp(a, b, 0.92f);
+                    Vector3 c = (a + b) * 0.5f + Vector3.down * 0.34f + blow;
+                    Vector3 mid = (a1 + b1) * 0.5f + Vector3.down * 0.13f + blow * 0.9f;
                     foreach (bool back in new[] { false, true })
                     {
                         if (back)

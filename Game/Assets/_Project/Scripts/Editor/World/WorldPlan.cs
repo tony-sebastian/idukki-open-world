@@ -12,20 +12,21 @@ namespace Idukki.Editor.World
     {
         public const float Margin = 128f; // a tile is shaped together with this much of its neighbours, so both sides of a seam come out the same
 
-        public readonly WorldRegion Region;
-        public readonly List<Run> Roads = new List<Run>(),
-            Waters = new List<Run>();
-        public readonly List<Crossing> Crossings;
-        public readonly List<Junction> Junctions;
+        public WorldRegion Region { get; }
+        public List<Run> Roads { get; } = new List<Run>();
+        public List<Run> Waters { get; } = new List<Run>();
+        public List<Crossing> Crossings { get; }
+        public List<Junction> Junctions { get; }
 
-        /// <summary>Where Unity's origin lies in the world: by the first village, so that numbers stay small, and positions exact, where the game begins.</summary>
-        public readonly Vector2 Origin;
+        /// <summary>Where Unity's origin lies in the world: by the first village, so that numbers stay small, and positions exact, where the game
+        /// begins.</summary>
+        public Vector2 Origin { get; }
 
         /// <summary>The middle of the village where the game begins, in metres of the world.</summary>
-        public readonly Vector2 Start;
+        public Vector2 Start { get; }
 
         /// <summary>Villages and towns: where shops stand, and how far the bazaar reaches.</summary>
-        public readonly List<(Vector2 at, float reach, string name)> Villages = new List<(Vector2, float, string)>();
+        public List<(Vector2 at, float reach, string name)> Villages { get; } = new List<(Vector2, float, string)>();
 
         List<RoadSigns.Sign> _signs;
 
@@ -51,13 +52,13 @@ namespace Idukki.Editor.World
         }
 
         // Filled while the tiles are built, for the main scene.
-        public readonly Dictionary<(int, int), List<BuildingFactory.Site>> Houses =
+        public Dictionary<(int, int), List<BuildingFactory.Site>> Houses { get; } =
             new Dictionary<(int, int), List<BuildingFactory.Site>>(); // in metres of the world
-        public readonly List<(BuildingFactory.Site site, Vector3 offset)> Homes = new List<(BuildingFactory.Site, Vector3)>();
-        public (Vector3 at, Vector3 direction)? RoadStart;
+        public List<(BuildingFactory.Site site, Vector3 offset)> Homes { get; } = new List<(BuildingFactory.Site, Vector3)>();
+        public (Vector3 at, Vector3 direction)? RoadStart { get; set; }
 
-        readonly Dictionary<(int, int), List<int>> _roadsIn = new Dictionary<(int, int), List<int>>(),
-            _watersIn = new Dictionary<(int, int), List<int>>();
+        readonly Dictionary<(int, int), List<int>> _roadsIn = new Dictionary<(int, int), List<int>>();
+        readonly Dictionary<(int, int), List<int>> _watersIn = new Dictionary<(int, int), List<int>>();
         readonly Dictionary<(int, int), List<int>> _junctionsIn = new Dictionary<(int, int), List<int>>();
 
         public WorldPlan(WorldRegion region)
@@ -66,7 +67,8 @@ namespace Idukki.Editor.World
             float Height(Vector2 p) => region.Ground(p.x, p.y);
             bool Inside(Vector2 p) =>
                 p.x > -region.margin && p.y > -region.margin && p.x < region.SizeX + region.margin && p.y < region.SizeZ + region.margin;
-            float Dry(Vector2 p) => Mathf.Max(Height(p), (region.Lakes.Level(p.x, p.y) ?? -100f) + 1.1f); // a road beside a lake stays above it, and one across it is a causeway
+            // a road beside a lake stays above it, and one across it is a causeway
+            float Dry(Vector2 p) => Mathf.Max(Height(p), (region.Lakes.Level(p.x, p.y) ?? -100f) + 1.1f);
             float Wet(Vector2 p) => Mathf.Max(Height(p), (region.Lakes.Level(p.x, p.y) ?? -100f) - 0.06f); // a river ends at the lake's level, not on its bed
             foreach (Way way in region.roads)
             {
@@ -99,7 +101,9 @@ namespace Idukki.Editor.World
             Rivers.PoolsAndRapids(Waters);
             Rivers.Widen(Waters, Roads);
             Rivers.Mouths(Waters);
-            RoadPlanner.Heights(Roads, Waters, out Crossings, out Junctions);
+            RoadPlanner.Heights(Roads, Waters, out List<Crossing> crossings, out List<Junction> junctions);
+            Crossings = crossings;
+            Junctions = junctions;
             foreach (Place p in region.places)
             {
                 float reach = p.kind switch
@@ -177,12 +181,12 @@ namespace Idukki.Editor.World
         /// </summary>
         public WorldBuild Window(int tx, int tz)
         {
-            float tile = Region.tile,
-                size = tile + 2f * Margin;
-            int cells = Mathf.RoundToInt(tile / WorldBuild.CellSize),
-                res = cells + 2 * Mathf.RoundToInt(Margin / WorldBuild.CellSize) + 1;
-            double ox = tx * (double)tile - Margin,
-                oz = tz * (double)tile - Margin;
+            float tile = Region.tile;
+            float size = tile + 2f * Margin;
+            int cells = Mathf.RoundToInt(tile / WorldBuild.CellSize);
+            int res = cells + 2 * Mathf.RoundToInt(Margin / WorldBuild.CellSize) + 1;
+            double ox = tx * (double)tile - Margin;
+            double oz = tz * (double)tile - Margin;
             var h = new float[res, res];
             Strips.Rows(res, z =>
             {

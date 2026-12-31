@@ -53,16 +53,17 @@ namespace Idukki.Editor.World
         }
 
         /// <summary>
-        /// For the build machine: uses the world that lies there if nothing it depends on has changed (<see cref="WorldSignature"/>), and builds it anew otherwise, or whenever
+        /// For the build machine: uses the world that lies there if nothing it depends on has changed (<see cref="WorldSignature"/>), and builds it anew
+        /// otherwise, or whenever
         /// IDUKKI_REBUILD is set. Either way the build list names every square.
         /// </summary>
         public static void ImportIfChanged()
         {
             try
             {
-                string now = null,
-                    why = "asked for",
-                    parts = "";
+                string now = null;
+                string why = "asked for";
+                string parts = "";
                 bool good = false;
                 try
                 {
@@ -118,7 +119,8 @@ namespace Idukki.Editor.World
                 string t = $"{clock.Elapsed.TotalSeconds:0} s";
                 return t;
             }
-            string signature = squaresRoundStart == null ? WorldSignature.Compute(out _) : null; // taken before anything is touched, as the next build machine will find it
+            // taken before anything is touched, as the next build machine will find it
+            string signature = squaresRoundStart == null ? WorldSignature.Compute(out _) : null;
             AssetImportRules.EnsureAll();
             if (AssetDatabase.IsValidFolder(WorldBuild.Gen))
             {
@@ -147,17 +149,18 @@ namespace Idukki.Editor.World
             var plan = new WorldPlan(WorldRegion.Load(region));
             WorldRegion world = plan.Region;
             Debug.Log(
-                $"IDUKKI_PLAN {plan.Roads.Count} roads, {plan.Waters.Count} waters, {plan.Crossings.Count} crossings, {plan.Junctions.Count} junctions at {Took()}"
+                $"IDUKKI_PLAN {plan.Roads.Count} roads, {plan.Waters.Count} waters, {plan.Crossings.Count} crossings, "
+                    + $"{plan.Junctions.Count} junctions at {Took()}"
             );
             Vector2 middle = plan.Start;
-            int sx = Mathf.FloorToInt(middle.x / world.tile),
-                sz = Mathf.FloorToInt(middle.y / world.tile);
+            int sx = Mathf.FloorToInt(middle.x / world.tile);
+            int sz = Mathf.FloorToInt(middle.y / world.tile);
             var exists = new bool[world.tilesX * world.tilesZ];
             var far = new GameObject[exists.Length];
             var scenes = new List<EditorBuildSettingsScene> { new EditorBuildSettingsScene(MainScene, true) };
-            int plants = 0,
-                buildings = 0,
-                made = 0;
+            int plants = 0;
+            int buildings = 0;
+            int made = 0;
             string[] also = (System.Environment.GetEnvironmentVariable("IDUKKI_SQUARES") ?? "").Split(' '); // with ImportNear: more squares to build, "4,1 6,5"
             for (int tz = 0; tz < world.tilesZ; tz++)
             {
@@ -223,7 +226,8 @@ namespace Idukki.Editor.World
             StepClock.Lap("main scene");
             Debug.Log("IDUKKI_CLOCK " + StepClock.Report());
             Debug.Log(
-                $"IDUKKI_IMPORT_OK {region}: {made} of {exists.Length} squares, {plan.Junctions.Count} junctions, {buildings} buildings, {plants} plants, spawn {spawn}, {Took()}"
+                $"IDUKKI_IMPORT_OK {region}: {made} of {exists.Length} squares, {plan.Junctions.Count} junctions, {buildings} buildings, "
+                    + $"{plants} plants, spawn {spawn}, {Took()}"
             );
         }
 

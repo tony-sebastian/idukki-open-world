@@ -27,11 +27,13 @@ namespace Idukki.Tests
         static string[] Burning(LightRound<string> round) =>
             round.Places.Where(p => p.Lamp != null).Select(p => p.Lamp).OrderBy(l => l).ToArray();
 
+        private static readonly string[] expected = new[] { "near", "nearer" };
+
         [Test]
         public void TheNearestHaveThemAndNoneOutOfReach()
         {
             LightRound<string> round = Round(2, ("far", 90f), ("near", 10f), ("nearer", 5f), ("beyond", 500f));
-            CollectionAssert.AreEqual(new[] { "near", "nearer" }, Burning(round));
+            CollectionAssert.AreEqual(expected, Burning(round));
             Look(round, 5, ("beyond", 500f));
             round.Step(10f);
             Assert.IsEmpty(Burning(round));

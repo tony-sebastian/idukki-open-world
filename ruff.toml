@@ -1,4 +1,24 @@
-# The Python tools: Blender, sounds, map data, checks. Run by Tools/lint/lint.sh; the reasons are in docs/standards/PYTHON.md.
+# The Python tools: Blender, sounds, map data, checks. Run by Tools/lint/lint.sh; the reasons are in docs/standards/CHECKS.md.
 line-length = 140
-target-version = "py311"
+target-version = "py311" # Blender's own Python; the rest runs on a newer one
 extend-exclude = ["external", "Game/Library"]
+
+[lint]
+select = ["E", "F", "W", "I", "B", "C4", "SIM", "UP", "PL", "RUF", "PERF", "PIE", "RET", "N", "NPY"]
+ignore = [
+  "PLR2004", # a number in a shape is a measure in metres, not a riddle; what it measures stands beside it
+  "PLR0911", # how long and how tangled a function may be: Tools/lint/size.py, one limit for both languages
+  "PLR0912",
+  "PLR0913", # the measures of a garment are its arguments
+  "PLR0915",
+  "PLR0917",
+  "N803", # A, B, N, M for points, counts and matrices, as in the books
+  "N806",
+  "PLC0415", # bpy exists only inside Blender: some imports wait until it is known where the script runs
+  "RUF001", # the degree sign, the multiplication sign and Malayalam are meant
+  "RUF002",
+  "RUF003",
+]
+
+[lint.per-file-ignores]
+"Tools/blender/make_human.py" = ["E402"] # MakeHuman's add-on has to be switched on in Blender before it can be imported

@@ -1,11 +1,17 @@
 """Draws the destination boards of the buses: Malayalam above English, black on yellow.
-Run:  python3 Tools/assets/make_bus_boards.py <Noto Sans Malayalam, bold or semibold> <output folder>     (Pillow with raqm, which joins the letters)"""
+Run:  python3 Tools/assets/make_bus_boards.py <Noto Sans Malayalam, bold or semibold> <output folder>     (Pillow with raqm, which joins the
+letters)"""
 
 import sys
+
 from PIL import Image, ImageDraw, ImageFont
 
 W, H = 1024, 136
-BOARDS = dict(Kunnimanikkavu=("കുന്നിമണിക്കാവ്", "KUNNIMANIKKAVU"), Elathottam=("ഏലത്തോട്ടം", "ELATHOTTAM"), Vadakkumala=("വടക്കുമല", "VADAKKUMALA"))
+BOARDS = {
+    "Kunnimanikkavu": ("കുന്നിമണിക്കാവ്", "KUNNIMANIKKAVU"),
+    "Elathottam": ("ഏലത്തോട്ടം", "ELATHOTTAM"),
+    "Vadakkumala": ("വടക്കുമല", "VADAKKUMALA"),
+}
 for name, (ml, en) in BOARDS.items():
     size = 84
     while True:  # as large as fits

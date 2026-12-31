@@ -1,14 +1,21 @@
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace Idukki.World
 {
     /// <summary>Spray and foam: a splash where something hits the water, the wake of something that moves in it, bubbles under it.</summary>
-    public sealed class WaterEffects : MonoBehaviour
+    public sealed partial class WaterEffects : MonoBehaviour
     {
         [SerializeField]
-        ParticleSystem _spray,
-            _foam,
-            _bubbles;
+        ParticleSystem _spray;
+
+        [SerializeField]
+        ParticleSystem _foam;
+
+        [SerializeField]
+        ParticleSystem _bubbles;
+
+        [AutoStaticsCleanup]
         static WaterEffects _one;
         float _wake;
 
@@ -54,8 +61,8 @@ namespace Idukki.World
             int drops = Mathf.RoundToInt(Mathf.Lerp(8f, 90f, strength));
             for (int i = 0; i < drops; i++)
             {
-                float a = Random.value * Mathf.PI * 2f,
-                    r = Mathf.Sqrt(Random.value);
+                float a = Random.value * Mathf.PI * 2f;
+                float r = Mathf.Sqrt(Random.value);
                 var side = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
                 p.position = at + side * (r * Mathf.Lerp(0.15f, 1.1f, strength));
                 p.velocity =

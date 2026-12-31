@@ -7,7 +7,8 @@ using UnityEngine;
 namespace Idukki.Editor.Build
 {
     /// <summary>
-    /// Every tree beside its far picture, from five sides, high above the world: Builds/Previews/far_trees_[n].png. Above the real tree, below the card that stands for it. Look at this after any change to a tree or to World/FarTreeBaker.
+    /// Every tree beside its far picture, from five sides, high above the world: Builds/Previews/far_trees_[n].png. Above the real tree, below the card that
+    /// stands for it. Look at this after any change to a tree or to World/FarTreeBaker.
     /// IDUKKI_TREES="Mango,Coconut" takes only these, and takes their pictures afresh first.
     /// </summary>
     public static class FarTreeView
@@ -44,9 +45,9 @@ namespace Idukki.Editor.Build
 
         static void Take(string wanted)
         {
-            const int tile = 240,
-                sides = 5,
-                rows = 4;
+            const int tile = 240;
+            const int sides = 5;
+            const int rows = 4;
             string dir = WorldBuild.Gen + "/Vegetation/";
             string[] names = string.IsNullOrEmpty(wanted) ? null : wanted.Split(',');
             GameObject[] trees = Directory
@@ -77,8 +78,8 @@ namespace Idukki.Editor.Build
                     var near = levels[0].renderers[0];
                     var far = levels[2].renderers[0];
                     Mesh card = far.GetComponent<MeshFilter>().sharedMesh;
-                    Material look = far.sharedMaterial,
-                        fresh = null;
+                    Material look = far.sharedMaterial;
+                    Material fresh = null;
                     Mesh model = near.GetComponent<MeshFilter>().sharedMesh;
                     if (names != null)
                     {
@@ -106,8 +107,8 @@ namespace Idukki.Editor.Build
                         float size = model.bounds.extents.magnitude;
                         for (int side = 0; side < sides; side++)
                         {
-                            float round = new[] { 10f, 62f, 201f, 128f, 300f }[side],
-                                up = new[] { 2f, 9f, 5f, 35f, 72f }[side];
+                            float round = new[] { 10f, 62f, 201f, 128f, 300f }[side];
+                            float up = new[] { 2f, 9f, 5f, 35f, 72f }[side];
                             eye.transform.position = middle + Quaternion.Euler(up, round, 0f) * Vector3.back * size * 6.2f;
                             eye.transform.LookAt(middle);
                             eye.Render();

@@ -1,5 +1,4 @@
 using Idukki.Core;
-using Idukki.Rendering;
 using Idukki.Rules.Look;
 using Idukki.Vehicles;
 using Idukki.World;
@@ -27,35 +26,53 @@ namespace Idukki.Cameras
 
         [Header("Look (mouse and right stick)")]
         [SerializeField]
-        float _mouseDegreesPerPixel = 0.11f;
+        readonly float _mouseDegreesPerPixel = 0.11f;
 
         [SerializeField]
-        float _stickDegreesPerSecond = 140f;
+        readonly float _stickDegreesPerSecond = 140f;
 
         [Header("Chase view")]
         [SerializeField]
-        float _distance = 7.5f,
-            _pivotHeight = 1.3f;
+        float _distance = 7.5f;
+
+        [Header("Chase view")]
+        [SerializeField]
+        float _pivotHeight = 1.3f;
 
         [SerializeField]
-        float _positionSmoothing = 6f,
-            _lookAhead = 4f,
-            _collisionRadius = 0.3f,
-            _minDistance = 1.4f;
+        readonly float _positionSmoothing = 6f;
+
+        [SerializeField]
+        readonly float _lookAhead = 4f;
+
+        [SerializeField]
+        readonly float _collisionRadius = 0.3f;
+
+        [SerializeField]
+        readonly float _minDistance = 1.4f;
 
         [Header("Driver view (right-hand drive)")]
         [SerializeField]
         Vector3 _driverEye = new Vector3(0.36f, 0.88f, -0.22f);
 
         [SerializeField]
-        float _headSmoothing = 14f;
+        readonly float _headSmoothing = 14f;
 
         [Header("Field of view")]
         [SerializeField]
-        float _chaseFov = 58f,
-            _driverFov = 70f,
-            _speedFovGain = 9f,
-            _speedForFullGainKmh = 80f;
+        readonly float _chaseFov = 58f;
+
+        [Header("Field of view")]
+        [SerializeField]
+        readonly float _driverFov = 70f;
+
+        [Header("Field of view")]
+        [SerializeField]
+        readonly float _speedFovGain = 9f;
+
+        [Header("Field of view")]
+        [SerializeField]
+        readonly float _speedForFullGainKmh = 80f;
 
         readonly RaycastHit[] _hits = new RaycastHit[16];
         readonly EyesOnTheRoad _eyes = new EyesOnTheRoad();
@@ -102,7 +119,7 @@ namespace Idukki.Cameras
             }
         }
 
-        void OnDisable()
+        static void OnDisable()
         {
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;

@@ -1,13 +1,20 @@
 #!/usr/bin/env python3
-"""Road sign lettering: one picture with every place name (Malayalam over English), arrows and figures, white on the green of a state highway board.
+"""Road sign lettering: one picture with every place name (Malayalam over English), arrows and figures, white on the green of a state
+highway board.
 
-    python3 Tools/assets/make_sign_atlas.py            # needs Pillow with raqm (Malayalam letters join and stack) and the two Noto fonts, fetched below
+    python3 Tools/assets/make_sign_atlas.py            # needs Pillow with raqm (Malayalam letters join and stack) and the two Noto fonts,
+    fetched below
 
-Reads WorldData/kunnimanikkavu/world.json (names of our own), writes Game/Assets/_Project/Art/Signs/T_Sign_Names.png and SignNames.json (where each name
+Reads WorldData/kunnimanikkavu/world.json (names of our own), writes Game/Assets/_Project/Art/Signs/T_Sign_Names.png and SignNames.json
+(where each name
 is in the picture). Run it again when the world gets new places. Fonts: Noto Sans and Noto Sans Malayalam, SIL Open Font License 1.1.
 """
 
-import json, os, subprocess
+import json
+import os
+import subprocess
+from pathlib import Path
+
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = subprocess.check_output(["git", "-C", os.path.dirname(os.path.abspath(__file__)), "rev-parse", "--show-toplevel"], text=True).strip()
@@ -26,7 +33,7 @@ def font(file, size, weight):
         os.makedirs(FONTS, exist_ok=True)
         subprocess.check_call(["curl", "-fsSL", "-o", path, URL + FILES[file]])
     f = ImageFont.truetype(path, size, layout_engine=ImageFont.Layout.RAQM)
-    f.set_variation_by_axes([weight, 100] if f.get_variation_axes()[0]["maximum"] > 200 else [100, weight])
+    f.set_variation_by_axes([weight, 100] if (f.get_variation_axes()[0]["maximum"] or 0) > 200 else [100, weight])
     return f
 
 
@@ -42,7 +49,7 @@ def write(d, text, box, file, size, weight, language=None):
 
 
 def main():
-    world = json.load(open(f"{ROOT}/WorldData/kunnimanikkavu/world.json"))
+    world = json.loads(Path(f"{ROOT}/WorldData/kunnimanikkavu/world.json").read_text(encoding="utf-8"))
     best = {}
     for p in world["places"]:
         if p["kind"] in ("town", "village", "hamlet") and p["ml"] and "colony" not in p["name"].lower():
@@ -69,7 +76,7 @@ def main():
     ):
         big = Image.new("RGB", (c * 4, c * 4), GREEN)
         ImageDraw.Draw(big).polygon([(px * 4, py * 4) for px, py in points], fill=WHITE)
-        im.paste(big.resize((c, c), Image.LANCZOS), (k * c, top))
+        im.paste(big.resize((c, c), Image.Resampling.LANCZOS), (k * c, top))
         entries.append({"name": "#" + name, "x": k * c, "y": top, "w": c, "h": c})
     for k, figure in enumerate("0123456789."):
         x, y = k * 44, top + c
@@ -88,7 +95,7 @@ def main():
     ]
     os.makedirs(OUT, exist_ok=True)
     im.save(f"{OUT}/T_Sign_Names.png")
-    json.dump({"size": SIZE, "entries": entries}, open(f"{OUT}/SignNames.json", "w"), ensure_ascii=False, indent=0)
+    Path(f"{OUT}/SignNames.json").write_text(json.dumps({"size": SIZE, "entries": entries}, ensure_ascii=False, indent=0), encoding="utf-8")
     print(len(best), "names, used to row", top + 2 * c)
 
 

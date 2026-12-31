@@ -12,10 +12,10 @@ namespace Idukki.Vehicles
     public sealed class VehicleInput : MonoBehaviour
     {
         GameControls _controls;
-        float _throttle,
-            _steer;
-        bool _handbrake,
-            _horn;
+        float _throttle;
+        float _steer;
+        bool _handbrake;
+        bool _horn;
 
         public float Throttle => enabled ? _throttle : 0f;
         public float Steer => enabled ? _steer : 0f;

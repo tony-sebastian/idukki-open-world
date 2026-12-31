@@ -10,11 +10,11 @@ namespace Idukki.People
     /// </summary>
     public sealed class ClothInWind : MonoBehaviour
     {
-        const float Push = 11f,
-            Flutter = 5f; // metres a second squared for a wind of 1: enough to lift a shirt tail, not to tear it off
+        const float Push = 11f;
+        const float Flutter = 5f; // metres a second squared for a wind of 1: enough to lift a shirt tail, not to tear it off
 
         [SerializeField]
-        Cloth[] _cloth = new Cloth[0];
+        Cloth[] _cloth = System.Array.Empty<Cloth>();
         Vector3 _was;
         bool _started;
 

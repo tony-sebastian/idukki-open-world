@@ -132,12 +132,12 @@ namespace Idukki.People
         {
             Quaternion sole = foot.rotation;
             Vector3 to = foot.position + Vector3.down * by;
-            float a = Vector3.Distance(hip.position, knee.position),
-                b = Vector3.Distance(knee.position, foot.position);
+            float a = Vector3.Distance(hip.position, knee.position);
+            float b = Vector3.Distance(knee.position, foot.position);
             float d = Mathf.Clamp(Vector3.Distance(hip.position, to), 0.05f, a + b - 0.002f);
-            Vector3 up = hip.position - knee.position,
-                down = foot.position - knee.position,
-                axis = Vector3.Cross(up, down);
+            Vector3 up = hip.position - knee.position;
+            Vector3 down = foot.position - knee.position;
+            Vector3 axis = Vector3.Cross(up, down);
             if (axis.sqrMagnitude < 1e-8f)
             {
                 return;

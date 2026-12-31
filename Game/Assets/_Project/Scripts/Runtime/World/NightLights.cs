@@ -4,6 +4,7 @@ using System.Linq;
 using Idukki.Rendering;
 using Idukki.Rules.World;
 using Idukki.Vehicles;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace Idukki.World
@@ -14,7 +15,7 @@ namespace Idukki.World
     /// is the rule's (Rules/World: LightRound, EveningLamps). The same lamps are handed to the shaders of leaves and grass.
     /// </summary>
     [DefaultExecutionOrder(200)]
-    public sealed class NightLights : MonoBehaviour
+    public sealed partial class NightLights : MonoBehaviour
     {
         const int ToShaders = 10;
         const float HeadlampRange = 60f; // a light that reaches further than this is a head lamp
@@ -26,7 +27,7 @@ namespace Idukki.World
         static readonly int CountId = Shader.PropertyToID("_LampCount");
 
         [SerializeField]
-        Glowing[] _glowing = new Glowing[0];
+        Glowing[] _glowing = Array.Empty<Glowing>();
 
         readonly LightRound<Component> _round = new LightRound<Component>();
         readonly List<Light> _lights = new List<Light>();
@@ -40,6 +41,7 @@ namespace Idukki.World
         float _wait;
         float _shown = -1f;
 
+        [AutoStaticsCleanup]
         public static NightLights Instance { get; private set; }
 
         /// <summary>Lights burning at street lamps and shops now.</summary>
@@ -216,11 +218,11 @@ namespace Idukki.World
 
         void Describe(Light l, int n)
         {
-            Vector3 p = l.transform.position,
-                w = l.transform.forward;
+            Vector3 p = l.transform.position;
+            Vector3 w = l.transform.forward;
             Color c = l.color.linear * (l.range > HeadlampRange ? l.intensity * 0.55f : l.intensity);
-            float outer = Mathf.Cos(l.spotAngle * 0.5f * Mathf.Deg2Rad),
-                inner = Mathf.Cos(l.innerSpotAngle * 0.5f * Mathf.Deg2Rad);
+            float outer = Mathf.Cos(l.spotAngle * 0.5f * Mathf.Deg2Rad);
+            float inner = Mathf.Cos(l.innerSpotAngle * 0.5f * Mathf.Deg2Rad);
             _at[n] = new Vector4(p.x, p.y, p.z, 1f / (l.range * l.range));
             _way[n] = new Vector4(w.x, w.y, w.z, l.type == LightType.Spot ? outer : -2f);
             _glow[n] = new Vector4(c.r, c.g, c.b, 1f / Mathf.Max(0.001f, inner - outer));

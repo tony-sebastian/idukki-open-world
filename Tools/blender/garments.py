@@ -7,7 +7,13 @@ Blender space: Z up, the man faces -Y, his left is +X, metres. The body is in it
 Nothing here needs MPFB.  docs/CHARACTERS.md says how the result is judged.
 """
 
-import os, bpy, bmesh, math, os
+import itertools
+import math
+import os
+from pathlib import Path
+
+import bmesh
+import bpy
 import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
@@ -39,6 +45,7 @@ def aim(rig, name, child, target):
     pb = rig.pose.bones[name]
     pb.matrix = R.inverted() @ (Matrix.Translation(h) @ q.to_matrix().to_4x4() @ Matrix.Translation(-h) @ (R @ pb.matrix))
     bpy.context.view_layer.update()
+    return None
 
 
 def stand(rig, arms=None):
@@ -101,7 +108,7 @@ def weigh(ob, weights, share):
     W = ob.matrix_world
     pts = np.array([W @ v.co for v in ob.data.vertices])
     new = weights(pts)
-    for v, q, w in zip(ob.data.vertices, pts, new):
+    for v, q, w in zip(ob.data.vertices, pts, new, strict=False):
         k = float(share(q))
         if k <= 0:
             continue
@@ -119,7 +126,8 @@ def weigh(ob, weights, share):
 
 
 def halves(ob):
-    """A cloth folded over itself (a mundu folded up) as two: the half that hangs, and the half lifted over it. Each knows its points' numbers in the whole."""
+    """A cloth folded over itself (a mundu folded up) as two: the half that hangs, and the half lifted over it. Each knows its points'
+    numbers in the whole."""
     base = int(ob["lifted_from"])
     two = []
     for name, wanted in (("hanging half", lambda i: i < base), ("lifted half", lambda i: i >= base)):
@@ -172,7 +180,8 @@ def hidden_under(ob, cloth, rig, margin=0.015):
 
 
 def close_inside(ob, like, height, wide, spokes=40):
-    """Closes a skirt inside, at a height, with its own cloth: who looks up from her hem (she lies on the ground) sees petticoat with her legs in it, and
+    """Closes a skirt inside, at a height, with its own cloth: who looks up from her hem (she lies on the ground) sees petticoat with her
+    legs in it, and
     never her innerwear. `like`: the skirt whose shape and movement it takes, whole; the faces are added to `ob`."""
     at = [like.matrix_world @ v.co for v in like.data.vertices]
     band = [i for i, q in enumerate(at) if abs(q.z - height) < 0.03]
@@ -215,21 +224,23 @@ def close_inside(ob, like, height, wide, spokes=40):
 
     rim = [point(q, w) for q, w in ring]
     heart = point(Vector((mid.x, mid.y, height)), centre)
-    for a, b in zip(rim, rim[1:] + rim[:1]):
+    for a, b in zip(rim, rim[1:] + rim[:1], strict=False):
         f = bm.faces.new((b, a, heart))
         f.smooth = True  # it looks down, to where one can look in
         if uv:
-            for l in f.loops:
-                l[uv].uv = one
+            for loop in f.loops:
+                loop[uv].uv = one
     bm.to_mesh(ob.data)
     bm.free()
     ob.data.update()
-    print("GARMENT %s is closed inside at %.2f m" % (ob.name, height))
+    print(f"GARMENT {ob.name} is closed inside at {height:.2f} m")
 
 
 def leave_out_unseen(ob, cloth, rig, margin=None, hem=0.0, round_her=False):
-    """Takes away what of a garment (or of her skin) is covered for good by the one over it: what is never seen can only come through (P-0059).
-    Two kinds of faces go. With a `margin`: all that is covered as she stands and lies further than that (never nearer than 12 mm) from any edge of the upper cloth
+    """Takes away what of a garment (or of her skin) is covered for good by the one over it: what is never seen can only come through
+    (P-0059).
+    Two kinds of faces go. With a `margin`: all that is covered as she stands and lies further than that (never nearer than 12 mm) from any
+    edge of the upper cloth
     that is seen itself (the end of a saree that lies under its own next round is none). And always: what comes through in one of MOVES
     and is covered as she stands. Of a skirt the lowest `hem` metres stay, for whoever sees in there. `round_her`: the upper cloth
     goes round her without an opening, so all of the skirt above its hem goes, but for the two centimetres at the waist."""
@@ -275,7 +286,9 @@ def leave_out_unseen(ob, cloth, rig, margin=None, hem=0.0, round_her=False):
     [edge.insert(q, i) for i, q in enumerate(ends)]
     edge.balance()
     low = min(q.z for q in at)
-    under = np.array([q.z > low + hem and covered(q, n if n.dot(out_from(q)) > 0 else -n, -0.006) for q, n in zip(at, facing)])
+    under = np.array(
+        [q.z > low + hem and covered(q, n if n.dot(out_from(q)) > 0 else -n, -0.006) for q, n in zip(at, facing, strict=False)]
+    )
     inside = np.array([edge.find(q)[2] if ends else 9.0 for q in at])
     deep = under & (margin is not None and inside > margin)
     under &= inside > 0.012
@@ -287,7 +300,7 @@ def leave_out_unseen(ob, cloth, rig, margin=None, hem=0.0, round_her=False):
         sit(rig, float(move == "sitting"))
         now, _, _, over, _ = stand()
         for i in np.nonzero(under & ~deep & ~through)[0]:
-            loc, no, _, far = over.find_nearest(now[i], 0.06)
+            loc, no, _, _far = over.find_nearest(now[i], 0.06)
             if loc is not None and (now[i] - loc).dot(no) > -0.0015:
                 through[i] = True
     rest(rig)
@@ -320,8 +333,8 @@ def leave_out_unseen(ob, cloth, rig, margin=None, hem=0.0, round_her=False):
     bm.to_mesh(ob.data)
     bm.free()
     print(
-        "GARMENT %s under %s: %d of %d faces are never seen and are left out (%d points came through)"
-        % (ob.name, cloth.name, len(gone), had, through.sum())
+        f"GARMENT {ob.name} under {cloth.name}: {len(gone)} of {int(had)} faces are never seen and are left out ({int(through.sum())} "
+        "points came through)"
     )
 
 
@@ -362,7 +375,7 @@ def lay_over_lap(at, now, stood, first, lap, joint, faces):
             ):
                 hull.pop()
             hull.append(q)
-        for a, b in zip(hull, hull[1:]):
+        for a, b in itertools.pairwise(hull):
             long = math.hypot(b[0] - a[0], b[1] - a[1])
             if far <= long:
                 break
@@ -373,7 +386,8 @@ def lay_over_lap(at, now, stood, first, lap, joint, faces):
         to = np.array([x, start[1] - (a[0] + (b[0] - a[0]) * t + n[0] * off), a[1] + (b[1] - a[1]) * t + n[1] * off])
         at[i] = to
         done[i] = True
-    # Round the outside of his thighs there is no lap to measure: the cloth there goes the way its neighbours nearer the middle go, less and less.
+    # Round the outside of his thighs there is no lap to measure: the cloth there goes the way its neighbours nearer the middle go, less and
+    # less.
     shift = at - now
     for i in np.nonzero((front > 0) & ~known)[0]:
         near = np.nonzero(
@@ -394,7 +408,8 @@ def rises_as_he_sits(ob, unders, rig, points=None, gap=0.004, most=0.06, name="S
     n = len(me.vertices)
     may = np.zeros(n, bool)
     may[list(points) if points is not None else slice(None)] = True
-    # Only in front, where the lap meets the belly: beside and behind him the lap does not rise, and there is always something "over" a point.
+    # Only in front, where the lap meets the belly: beside and behind him the lap does not rise, and there is always something "over" a
+    # point.
     rest0 = np.array([ob.matrix_world @ v.co for v in me.vertices])
     joint = np.array(rig.matrix_world @ rig.data.bones[P + "LeftUpLeg"].head_local)
     near_lap = np.array(
@@ -431,7 +446,7 @@ def rises_as_he_sits(ob, unders, rig, points=None, gap=0.004, most=0.06, name="S
         for i in np.nonzero(may)[0]:
             q = Vector(at[i])
             for t in trees:  # what is over him there: the highest thing found looking down on the point from in front and above
-                hit, no, _, far = t.ray_cast(q + up * most, -up, most + gap)
+                hit, no, _, _far = t.ray_cast(q + up * most, -up, most + gap)
                 if hit is not None and no.dot(up) > -0.2 and (hit + up * gap - q).dot(up) > 1e-4:
                     want[i] += np.array(hit + up * gap - q)
                     q = hit + up * gap
@@ -463,7 +478,7 @@ def rises_as_he_sits(ob, unders, rig, points=None, gap=0.004, most=0.06, name="S
         key.data[v.index].co = v.co + Vector(Wi @ np.linalg.solve(M + 1e-3 * np.eye(3), d))
     key.value = 0.0
     rest(rig)
-    print("GARMENT %s rises over the lap as he sits: up to %.0f mm" % (ob.name, 1000 * np.linalg.norm(at - now, axis=1).max()))
+    print(f"GARMENT {ob.name} rises over the lap as he sits: up to {1000 * np.linalg.norm(at - now, axis=1).max():.0f} mm")
     return key
 
 
@@ -473,7 +488,10 @@ def press_layers(rig, layers, deep=()):
     may be pressed as the skin is: under a mundu nobody sees its cloth close). Then the skin is pressed in by all of them, until nothing
     comes through. A shape "Sits" that a garment already has is kept."""
     still = [m for m in MOVES if m != "sitting"]
-    has = lambda o: bool(o.data.shape_keys and "Sits" in o.data.shape_keys.key_blocks)
+
+    def has(o):
+        return bool(o.data.shape_keys and "Sits" in o.data.shape_keys.key_blocks)
+
     for ob in layers[1:]:
         if "lifted_from" in ob and not has(ob):
             (low, ids), (up, _) = halves(ob)
@@ -504,7 +522,8 @@ def press_layers(rig, layers, deep=()):
 
 
 def as_in_the_game(rig, bones):
-    """The whole skeleton as Unity poses it (data/game_poses.json, written by LayersPreview.Poses): each bone carries the body from its rest by a matrix."""
+    """The whole skeleton as Unity poses it (data/game_poses.json, written by LayersPreview.Poses): each bone carries the body from its rest
+    by a matrix."""
     from mathutils import Matrix
 
     R = rig.matrix_world
@@ -524,10 +543,13 @@ def as_in_the_game(rig, bones):
 
 
 def moves_of_the_game():
-    """Her clothes are tried on in the poses the game really puts her in, besides our own: seated on a bench with her knees apart, two layers parted that never did here (P-0057)."""
+    """Her clothes are tried on in the poses the game really puts her in, besides our own: seated on a bench with her knees apart, two
+    layers parted that never did here (P-0057)."""
     import json
 
-    for name, bones in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "game_poses.json"))).items():
+    for name, bones in json.loads(
+        Path(os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "game_poses.json")).read_text(encoding="utf-8")
+    ).items():
         MOVES[name] = [("*", "", bones)]
 
 
@@ -563,7 +585,7 @@ def go_with_skin(cloth, body, rig, reach=0.045, angle=35.0, keep=None):
     for v in me.vertices:
         q = W @ v.co
         loc, no, f, d = tree.find_nearest(q)
-        for i, x in zip(bf[f], poly_3d_calc([bv[i] for i in bf[f]], loc)):
+        for i, x in zip(bf[f], poly_3d_calc([bv[i] for i in bf[f]], loc), strict=False):
             for g in body.data.vertices[i].groups:
                 if g.group in hers:
                     M[v.index, hers[g.group]] += g.weight * x
@@ -599,7 +621,7 @@ def go_with_skin(cloth, body, rig, reach=0.045, angle=35.0, keep=None):
                 groups.setdefault(j, cloth.vertex_groups.get(bones[j]) or cloth.vertex_groups.new(name=bones[j])).add(
                     [i], float(M[i, j] / whole), "REPLACE"
                 )
-    print("GARMENT %s goes with the skin: %d of %d points copied, %d filled between them" % (cloth.name, len(held), len(reps), len(free)))
+    print(f"GARMENT {cloth.name} goes with the skin: {len(held)} of {len(reps)} points copied, {len(free)} filled between them")
     return len(free)
 
 
@@ -646,7 +668,8 @@ def lining(ob, me):
 
 
 def between(me):
-    """The middles of every edge and every face, as sets of points: skin can come out between a cloth's points and leave each of them clear (P-0045)."""
+    """The middles of every edge and every face, as sets of points: skin can come out between a cloth's points and leave each of them clear
+    (P-0045)."""
     return [tuple(e.vertices) for e in me.edges] + [tuple(p.vertices) for p in me.polygons]
 
 
@@ -655,7 +678,8 @@ def middle(points, sets):
 
 
 def hands(ob):
-    """Which points of a body are its hands (and fingers). Cloth never presses a hand in: a hand that touches a skirt is before it, not under it (P-0045)."""
+    """Which points of a body are its hands (and fingers). Cloth never presses a hand in: a hand that touches a skirt is before it, not
+    under it (P-0045)."""
     named = {g.index for g in ob.vertex_groups if "Hand" in g.name or "Finger" in g.name}
     out = np.zeros(len(ob.data.vertices), bool)
     for v in ob.data.vertices:
@@ -669,7 +693,8 @@ def facing(me):
 
 
 def unfold(me, before, rounds=40):
-    """No face of a skin that is pressed may turn over (P-0045: in the hollow between her breasts points were pushed past each other, and a flap of skin turned inside out came out through
+    """No face of a skin that is pressed may turn over (P-0045: in the hollow between her breasts points were pushed past each other, and a
+    flap of skin turned inside out came out through
     two garments). Points of faces that have turned against `before` are drawn to the middle of their neighbours until none is turned."""
     near = [[] for _ in me.vertices]
     keys = me.shape_keys.key_blocks if me.shape_keys else []
@@ -680,7 +705,7 @@ def unfold(me, before, rounds=40):
         near[c].append(a)
     for r in range(rounds):
         me.update()
-        bad = {i for p, n in zip(me.polygons, before) if p.normal.dot(n) < 0.15 for i in p.vertices}
+        bad = {i for p, n in zip(me.polygons, before, strict=False) if p.normal.dot(n) < 0.15 for i in p.vertices}
         first = len(bad) if first is None else first
         if not bad:
             break
@@ -693,8 +718,8 @@ def unfold(me, before, rounds=40):
                 k.data[i].co += d * 0.6
     if first:
         print(
-            "GARMENT %d points of %s had folded over and were laid flat, in %d rounds%s"
-            % (first, me.name, r, "" if not bad else ", %d are left" % len(bad))
+            f"GARMENT {int(first)} points of {me.name} had folded over and were laid flat, in {int(r)} "
+            f"rounds{f', {len(bad)} are left' if bad else ''}"
         )
 
 
@@ -738,7 +763,7 @@ def press_under(under, cloth, deep=0.006, begins=0.002, full=0.018, reach=0.020,
     way = {}
     at = [B @ v.co for v in seen.vertices]
     no = [(R @ v.normal).normalized() for v in seen.vertices]
-    for i, (q, n) in enumerate(zip(at, no)):
+    for i, (q, n) in enumerate(zip(at, no, strict=False)):
         hit, cn, _, _ = tree.find_nearest(q, reach)
         if hit is not None and cn.dot(n) < -0.3 and (q - hit).length < reach:
             cn = -cn  # (loose cloth may face either way)
@@ -774,14 +799,15 @@ def press_under(under, cloth, deep=0.006, begins=0.002, full=0.018, reach=0.020,
     elif not pairs:
         unfold(me, before)
     me.update()
-    say = "%d points of %s pressed in under %s, up to %.0f mm" % (int((go > 0).sum()), under.name, cloth.name, 1000 * go.max())
+    say = f"{int((go > 0).sum())} points of {under.name} pressed in under {cloth.name}, up to {1000 * go.max():.0f} mm"
     print("GARMENT " + say)
     return int((go > 0).sum())
 
 
 def press_until_clear(under, cloth, rig, rounds=8, most=0.028, spare=0.002, edge_free=0.004, moves=None, only=None):
     """After press_under: the cloth is tried on in every one of MOVES, and wherever skin still comes through, that skin is pressed in
-    by what was missing (and the skin round it a little less, so no dent), until none does or `most` is reached. The cloth is never moved: moved
+    by what was missing (and the skin round it a little less, so no dent), until none does or `most` is reached. The cloth is never moved:
+    moved
     cloth stands off as a frill (P-0031)."""
     from mathutils import kdtree
 
@@ -818,7 +844,9 @@ def press_until_clear(under, cloth, rig, rounds=8, most=0.028, spare=0.002, edge
     [edge.insert(q, i) for i, q in enumerate(ends)]
     edge.balance()
     before = facing(me)
-    for r in range(rounds):
+    tried = 0
+    while tried < rounds:
+        tried += 1
         need = np.zeros(len(me.vertices))
         rest(rig)
         dg.update()
@@ -849,9 +877,9 @@ def press_until_clear(under, cloth, rig, rounds=8, most=0.028, spare=0.002, edge
                 if loc is None or (q - loc).dot(no) >= 0.0008:
                     continue
                 if not closed:
-                    if dist > 0.003 and beyond(loc) or tree.ray_cast(loc + no * 0.0008, no, 0.03)[0] is not None:
+                    if (dist > 0.003 and beyond(loc)) or tree.ray_cast(loc + no * 0.0008, no, 0.03)[0] is not None:
                         continue  # (beside it; or in the crease of his hip as he sits: pressed for that, the boxer crumpled, 22 mm deep)
-                    if dist < 0.03 and abs((q - loc).normalized().dot(no)) > 0.5 or dist < 0.0008:
+                    if (dist < 0.03 and abs((q - loc).normalized().dot(no)) > 0.5) or dist < 0.0008:
                         for j in f0[f]:
                             need[j] = max(need[j], -(q - loc).dot(no) + spare)
                     continue
@@ -873,8 +901,7 @@ def press_until_clear(under, cloth, rig, rounds=8, most=0.028, spare=0.002, edge
                     hit is None
                     or abs(cn.dot(no)) < 0.4
                     or tree.ray_cast(q + no * 0.0008, no, 0.03)[0] is not None
-                    or closed
-                    and not inside(tree, (q + hit) / 2)
+                    or (closed and not inside(tree, (q + hit) / 2))
                 ):
                     continue
                 need[j] = max(need[j], far + spare)
@@ -909,15 +936,15 @@ def press_until_clear(under, cloth, rig, rounds=8, most=0.028, spare=0.002, edge
         if not pairs:
             unfold(me, before)
         me.update()
-    print("GARMENT %s pressed until clear of %s: %d rounds, at most %.0f mm" % (under.name, cloth.name, r + 1, 1000 * total.max()))
+    print(f"GARMENT {under.name} pressed until clear of {cloth.name}: {tried} rounds, at most {1000 * total.max():.0f} mm")
 
 
 def inside(tree, q):
     """Is the point inside this closed surface? Counted by how many times a line out of it crosses the surface, in three
     directions, two of which must agree. (The side of the nearest face, used before, is wrong at a sharp fold.)"""
     odd = 0
-    for d in (Vector((0.21, 0.93, 0.30)), Vector((-0.55, -0.80, 0.24)), Vector((0.88, -0.35, 0.33))):
-        n, at, d = 0, q, d.normalized()
+    for way in (Vector((0.21, 0.93, 0.30)), Vector((-0.55, -0.80, 0.24)), Vector((0.88, -0.35, 0.33))):
+        n, at, d = 0, q, way.normalized()
         while n < 40:
             hit = tree.ray_cast(at, d)[0]
             if hit is None:
@@ -944,12 +971,12 @@ def pressed(tree, verts, place, q, polys, stood):
     from mathutils.interpolate import poly_3d_calc
 
     ids, w, home = place
-    own = sum((verts[i] * x for i, x in zip(ids, w)), Vector())
+    own = sum((verts[i] * x for i, x in zip(ids, w, strict=False)), Vector())
     no = tree.find_nearest(own)[1]
     if inside(tree, own + no * 0.001):
         return True
     loc, _, f, _ = tree.find_nearest(q)
-    there = sum((stood[i] * x for i, x in zip(polys[f], poly_3d_calc([verts[i] for i in polys[f]], loc))), Vector())
+    there = sum((stood[i] * x for i, x in zip(polys[f], poly_3d_calc([verts[i] for i in polys[f]], loc), strict=False)), Vector())
     return (there - home).length > 0.02
 
 
@@ -967,7 +994,7 @@ def through(rig, body, layers, least=0.0005, say=print):
         if not folded:
             split.append((name, obs))
             continue
-        low, up = zip(*[[h[0] for h in halves(o)] for o in folded])
+        low, up = zip(*[[h[0] for h in halves(o)] for o in folded], strict=False)
         made += low + up
         split += [(name, [o for o in obs if o not in folded] + list(low)), (name + "'s lifted half", list(up))]
     layers = split
@@ -996,7 +1023,7 @@ def through(rig, body, layers, least=0.0005, say=print):
         dg = bpy.context.evaluated_depsgraph_get()
         dg.update()
 
-        def shape(ob):
+        def shape(ob, dg=dg):
             ev = ob.evaluated_get(dg)
             W = ob.matrix_world
             R = W.to_3x3().normalized()
@@ -1016,22 +1043,22 @@ def through(rig, body, layers, least=0.0005, say=print):
             n = 0
             deep = 0.0
 
-            def bad(q, d, how):
+            def bad(q, d, how, move=move, name=name):
                 nonlocal n, deep
                 n += 1
                 deep = max(deep, d)
                 if os.environ.get("IDUKKI_THROUGH") and (n % 8 == 1 or os.environ["IDUKKI_THROUGH"] == "all"):
-                    say("  through: %s, %s, %s at (%.3f, %.3f, %.3f), %.1f mm" % (move, name, how, q.x, q.y, q.z, 1000 * d))
+                    say(f"  through: {move}, {name}, {how} at ({q.x:.3f}, {q.y:.3f}, {q.z:.3f}), {1000 * d:.1f} mm")
 
             for below, shapes in under:
                 for verts, tree, normals, beyond in shapes:
                     hers = below == "her body"
-                    for (pts, cloth, faces, _), place, o in zip(mine, places[name], obs):
+                    for (pts, cloth, faces, _), place, o in zip(mine, places[name], obs, strict=False):
                         sets = gaps[o.name]
                         ways = [
                             None if any(faces[i] is None for i in k) else sum((faces[i] for i in k), Vector()).normalized() for k in sets
                         ]
-                        for q, home, way in zip(pts + middle(pts, sets), place, faces + ways):
+                        for q, home, way in zip(pts + middle(pts, sets), place, faces + ways, strict=False):
                             loc, no, f, dist = tree.find_nearest(q, 0.05)
                             if loc is None or way is None:
                                 continue  # (nothing near; or a point of its lining, which is not seen)
@@ -1042,25 +1069,28 @@ def through(rig, body, layers, least=0.0005, say=print):
                             d = (q - loc).dot(no)
                             if not hers and d < 0 and dist > 0.0008 and abs((q - loc).normalized().dot(no)) < 0.5:
                                 continue  # past the edge of an open piece: beside it, not under it
-                            if hers:
-                                if d < least and dist >= least:
-                                    d = -dist if inside(tree, q) else dist
+                            if hers and d < least and dist >= least:
+                                d = -dist if inside(tree, q) else dist
                             if d >= least or tree.ray_cast(loc + no * 0.0008, no, 0.03)[0] is not None:
-                                continue  # (under a fold of what is below, the crease of her hip as she sits: nobody can see in there, and no cloth could lie anywhere else)
+                                # (under a fold of what is below, the crease of her hip as she sits: nobody can see in there, and no cloth
+                                # could lie anywhere else)
+                                continue
                             if hers and d < 0 and pressed(tree, verts, home, q, f0, v0):
                                 continue
                             if hers and palm[f0[f][0]]:
                                 touched[(name, move)] = max(touched.get((name, move), 0.0), -d)
                                 continue
                             bad(q, -d, "under " + below)
-                        for at, (q, no) in enumerate(zip(verts, normals)):
-                            if no is None or hers and palm[at]:
+                        for at, (q, no) in enumerate(zip(verts, normals, strict=False)):
+                            if no is None or (hers and palm[at]):
                                 continue
                             hit, cn, _, far = cloth.ray_cast(q - no * 0.0002, -no, 0.012)
                             if hit is None or abs(cn.dot(no)) < 0.4 or tree.ray_cast(q + no * 0.0008, no, 0.03)[0] is not None:
                                 continue
                             if hers and not inside(tree, (q + hit) / 2):
-                                continue  # (between a point that stands out and the cloth under it there is flesh; if there is none, the point only faces the wrong way, in a fold)
+                                # (between a point that stands out and the cloth under it there is flesh; if there is none, the point only
+                                # faces the wrong way, in a fold)
+                                continue
                             bad(q, far, below + " standing out through it")
             found[(name, move)] = (n, deep)
             under.append((name, mine))
@@ -1070,22 +1100,24 @@ def through(rig, body, layers, least=0.0005, say=print):
     [bpy.data.objects.remove(o) for o in made]
     for (name, move), (n, deep) in found.items():
         if n:
-            worst.setdefault(name, []).append("%s %d (%.0f mm)" % (move, n, 1000 * deep))
+            worst.setdefault(name, []).append(f"{move} {int(n)} ({1000 * deep:.0f} mm)")
     for name, _ in layers:
         say(
-            "GARMENT through: %s: %s"
-            % (name, "; ".join(worst[name]) if name in worst else "nothing comes through it, in any of %d moves" % len(MOVES))
+            "GARMENT through: {}: {}".format(
+                name, "; ".join(worst[name]) if name in worst else f"nothing comes through it, in any of {len(MOVES)} moves"
+            )
         )
     for (name, move), deep in touched.items():
         say(
-            "GARMENT through: her hand goes %.0f mm into the %s, %s (a matter of how the arm is held, not of the cloth)"
-            % (1000 * deep, name, move)
+            f"GARMENT through: her hand goes {1000 * deep:.0f} mm into the {name}, {move} (a matter of how the arm is held, not of the "
+            "cloth)"
         )
     return found
 
 
 def layers_pictures(rig, layers, folder, size=(300, 560), high=0.80, span=1.75):
-    """Everything she wears in a flat colour of its own, from eight sides in every one of MOVES: what `Tools/dev/layers_islands.py` reads. through() counts points and
+    """Everything she wears in a flat colour of its own, from eight sides in every one of MOVES: what `Tools/dev/layers_islands.py` reads.
+    through() counts points and
     can be led astray by skin that has folded over itself; a picture cannot. `layers`: (name, objects), her body first."""
     import json
 
@@ -1102,7 +1134,7 @@ def layers_pictures(rig, layers, folder, size=(300, 560), high=0.80, span=1.75):
     table = {"air": (0.5, 0.5, 0.5)}
     os.makedirs(folder, exist_ok=True)
     was = {}
-    for (name, obs), tint in zip(layers, tints):
+    for (name, obs), tint in zip(layers, tints, strict=False):
         table[name] = tint
         m = bpy.data.materials.new("Flat " + name)
         m.use_nodes = True
@@ -1114,7 +1146,9 @@ def layers_pictures(rig, layers, folder, size=(300, 560), high=0.80, span=1.75):
         for o in obs:
             was[o] = [x.material for x in o.material_slots]
             [setattr(x, "material", m) for x in o.material_slots]
-    json.dump({k: [round(255 * c) for c in v] for k, v in table.items()}, open(os.path.join(folder, "layers.json"), "w"))
+    Path(os.path.join(folder, "layers.json")).write_text(
+        json.dumps({k: [round(255 * c) for c in v] for k, v in table.items()}), encoding="utf-8"
+    )
     scene = bpy.context.scene
     hidden = [o for o in scene.objects if o.type == "MESH" and o not in was and not o.hide_render]
     [setattr(o, "hide_render", True) for o in hidden]
@@ -1146,7 +1180,7 @@ def layers_pictures(rig, layers, folder, size=(300, 560), high=0.80, span=1.75):
             tilt = -0.12 if k % 2 else 0.12
             cam.location = (math.sin(turn) * 6 * math.cos(tilt), -math.cos(turn) * 6 * math.cos(tilt), high + 6 * math.sin(tilt))
             cam.rotation_euler = (math.pi / 2 - tilt, 0, turn)
-            scene.render.filepath = os.path.join(folder, "layer_%s_%d.png" % (move.replace(",", "").replace(" ", "_"), k))
+            scene.render.filepath = os.path.join(folder, f"layer_{move.replace(',', '').replace(' ', '_')}_{int(k)}.png")
             bpy.ops.render.render(write_still=True)
     rest(rig)
     sit(rig, 0.0)
@@ -1157,12 +1191,13 @@ def layers_pictures(rig, layers, folder, size=(300, 560), high=0.80, span=1.75):
     scene.view_settings.view_transform = "Standard"
     [setattr(o, "hide_render", False) for o in hidden]
     for o, old in was.items():
-        [setattr(x, "material", m) for x, m in zip(o.material_slots, old)]
+        [setattr(x, "material", m) for x, m in zip(o.material_slots, old, strict=False)]
 
 
 def bare(man, hidden):
-    """Removes skin that clothes cover for good: `hidden(point, bone)` says which. Skin left under cloth pokes through it the moment he moves."""
-    gone = np.array([bool(hidden(p, m)) for p, m in zip(man.co, man.main)])
+    """Removes skin that clothes cover for good: `hidden(point, bone)` says which. Skin left under cloth pokes through it the moment he
+    moves."""
+    gone = np.array([bool(hidden(p, m)) for p, m in zip(man.co, man.main, strict=False)])
     bm = bmesh.new()
     bm.from_mesh(man.body.data)
     bm.verts.ensure_lookup_table()
@@ -1180,7 +1215,7 @@ def bare(man, hidden):
 def part(man, name, belongs):
     """Takes the skin for which `belongs(point, bone)` holds out of the body into a part of its own, bound like the body."""
     body = man.body
-    take = np.array([bool(belongs(p, m)) for p, m in zip(man.co, man.main)])
+    take = np.array([bool(belongs(p, m)) for p, m in zip(man.co, man.main, strict=False)])
 
     def keep(me, wanted):
         bm = bmesh.new()
@@ -1233,7 +1268,10 @@ class Man:
             v[born] = v.index
         bm.to_mesh(me)
         bm.free()
-        at = lambda n: rig.matrix_world @ rig.pose.bones[P + n].head
+
+        def at(n):
+            return rig.matrix_world @ rig.pose.bones[P + n].head
+
         R = rig.matrix_world
         self.moved = {
             b.name.replace(P, ""): np.array(R @ rig.pose.bones[b.name].matrix @ b.matrix_local.inverted() @ R.inverted())
@@ -1246,17 +1284,22 @@ class Man:
         self.shoulder = at("LeftArm")
         self.elbow = at("LeftForeArm")
         trunk = self.co[~self.arm & ~self.head]
-        band = lambda z: trunk[np.abs(trunk[:, 2] - z) < 0.012]
+
+        def band(z):
+            return trunk[np.abs(trunk[:, 2] - z) < 0.012]
+
         zs = np.arange(self.hips + 0.03, self.hips + 0.22, 0.01)
         widths = [np.ptp(band(z)[:, 0]) if len(band(z)) else 9 for z in zs]
         self.waist = float(zs[int(np.argmin(widths))])  # where the trunk is narrowest
         self.tree = BVHTree.FromObject(body, bpy.context.evaluated_depsgraph_get())
         print(
-            f"GARMENT man: height {self.H:.3f}, hips {self.hips - self.floor:.3f}, waist {self.waist - self.floor:.3f}, knee {self.knee - self.floor:.3f} above the floor"
+            f"GARMENT man: height {self.H:.3f}, hips {self.hips - self.floor:.3f}, waist {self.waist - self.floor:.3f}, knee "
+            f"{self.knee - self.floor:.3f} above the floor"
         )
 
     def outline(self, z, keep, angles, half=0.012):
-        """How far the body reaches from its middle line at height z, in each direction: its convex outline, so cloth bridges the hollows."""
+        """How far the body reaches from its middle line at height z, in each direction: its convex outline, so cloth bridges the
+        hollows."""
         pts = self.co[keep & (np.abs(self.co[:, 2] - z) < half)][:, :2]
         if len(pts) < 6:
             return None, None
@@ -1343,12 +1386,12 @@ def settle(
     if flat is not None:
         table = ob.shape_key_add(name="table", from_mix=False)
         table.value = 0.0
-        for d, q in zip(table.data, flat):
+        for d, q in zip(table.data, flat, strict=False):
             d.co = Vector([float(x) for x in q])
     for f0, f1, idx, offs in carried or []:  # what is held is carried somewhere between two frames, as a hand carries the end of a cloth
         k_ = ob.shape_key_add(name="carry", from_mix=False)
         k_.value = 0.0  # (from the cloth as it lies, not from what the keys before it add up to: that carried it twice as far)
-        for i, o in zip(idx, offs):
+        for i, o in zip(idx, offs, strict=False):
             k_.data[int(i)].co = k_.data[int(i)].co + Vector([float(x) for x in o])
         k_.keyframe_insert("value", frame=f0)
         k_.value = 1.0
@@ -1357,7 +1400,7 @@ def settle(
     if moves:
         key = ob.shape_key_add(name="pull")
         for idx, off in moves:
-            for i, o in zip(idx, off if np.ndim(off) == 2 else [off] * len(idx)):
+            for i, o in zip(idx, off if np.ndim(off) == 2 else [off] * len(idx), strict=False):
                 key.data[int(i)].co = key.data[int(i)].co + Vector([float(x) for x in o])
         key.value = 0.0
         key.keyframe_insert("value", frame=1)
@@ -1409,7 +1452,7 @@ def settle(
             ob.data.shape_keys.animation_data_clear()
         ob.shape_key_clear()
     ob.vertex_groups.remove(g)
-    for v, p in zip(ob.data.vertices, out):
+    for v, p in zip(ob.data.vertices, out, strict=False):
         v.co = ob.matrix_world.inverted() @ Vector(p)
     ob.data.update()
     return out
@@ -1422,7 +1465,7 @@ def new_object(name, verts, faces, uvs=None):
     if uvs is not None:
         layer = me.uv_layers.new(name="UVMap")
         for poly in me.polygons:
-            for li, vi in zip(poly.loop_indices, poly.vertices):
+            for li, vi in zip(poly.loop_indices, poly.vertices, strict=False):
                 layer.data[li].uv = (float(uvs[vi][0]), float(uvs[vi][1]))
     for p in me.polygons:
         p.use_smooth = True
@@ -1499,7 +1542,7 @@ def skin_weights(man, pts, allow, blur=2):
         poly = me.polygons[fi]
         local = inv @ loc
         d = [1.0 / ((me.vertices[v].co - local).length + 1e-4) for v in poly.vertices]
-        for v, dv in zip(poly.vertices, d):
+        for v, dv in zip(poly.vertices, d, strict=False):
             for g in me.vertices[v].groups:
                 n = allow.get(names.get(g.group, ""))
                 if n:
@@ -1538,7 +1581,7 @@ def mundu(man, image, folded=True, name="Mundu", step=0.0085, lap=0.10, gather=0
         return mundu_folded(man, image, name)
     top = man.hips + WAIST
     low = man.knee + 0.020 if folded else man.floor + 0.065
-    rows = int(round((top - low) / 0.0105))
+    rows = round((top - low) / 0.0105)
     angles = np.linspace(-math.pi, math.pi, 240, endpoint=False)
     keep = ~man.arm
     zs = np.linspace(top, low, rows + 1)
@@ -1559,12 +1602,12 @@ def mundu(man, image, folded=True, name="Mundu", step=0.0085, lap=0.10, gather=0
         -math.pi / 2 + 0.75
     )  # the cloth begins on his left at the front, goes round by his right and his back, and ends past a full turn on his right
     lines = [curve(hang[k], centres[k], angles, start) for k in range(rows + 1)]
-    girths = [l[1][-1] for l in lines]
-    girth = max(g for g, z in zip(girths, zs) if z > man.hips - 0.13)
+    girths = [length[1][-1] for length in lines]
+    girth = max(g for g, z in zip(girths, zs, strict=False) if z > man.hips - 0.13)
     # A mundu is a rectangle: every row is the same length (the girth of the seat, the lap, and what is gathered into the pleats).
     # Where the body is narrower the cloth laps further over itself.
-    n = int(round((girth + lap + gather) / step))
-    G = int(round((gather + 0.06) / step))
+    n = round((girth + lap + gather) / step)
+    G = round((gather + 0.06) / step)
     rng = np.random.default_rng(5)
     col = np.arange(n)
     wave = np.cumsum(rng.normal(0, 1, n))
@@ -1579,12 +1622,11 @@ def mundu(man, image, folded=True, name="Mundu", step=0.0085, lap=0.10, gather=0
         lift = (
             0.0075 * smooth(turn - 12, turn + 2, col) - 0.002 * (1 - smooth(6, 20, col)) + wave * smooth(0.03, 0.15, top - z)
         )  # the outer end lies on top of the start; cloth is never dead flat
-        for i in range(n):
-            verts.append((xy[i, 0] + out[i, 0] * lift[i], xy[i, 1] + out[i, 1] * lift[i], z))
+        verts.extend((xy[i, 0] + out[i, 0] * lift[i], xy[i, 1] + out[i, 1] * lift[i], z) for i in range(n))
     faces = [(k * n + i, k * n + i + 1, (k + 1) * n + i + 1, (k + 1) * n + i) for k in range(rows) for i in range(n - 1)]
     ob = new_object(name, verts, faces, None)
     V = np.array(verts)
-    pinned = list(range(0, 3 * n))
+    pinned = list(range(3 * n))
     tight = []
     for i in pinned:
         # Tied at the waist: a hand's width is held to the body. The last stretch of the cloth is the njurukku: gathered into a third of
@@ -1608,7 +1650,8 @@ def mundu(man, image, folded=True, name="Mundu", step=0.0085, lap=0.10, gather=0
     )
     out = calm(ob, n, rows + 1, V, turns, passes=3 if folded else 1)
     print(
-        f"GARMENT mundu ({'folded up' if folded else 'let down'}): {len(verts)} points ({n} x {rows + 1}), girth {min(girths):.3f} to {girth:.3f}, top {top - man.floor:.3f} low {low - man.floor:.3f} above the floor; moved {np.abs(out - V).max():.3f} at most"
+        f"GARMENT mundu ({'folded up' if folded else 'let down'}): {len(verts)} points ({n} x {rows + 1}), girth {min(girths):.3f} to "
+        f"{girth:.3f}, top {top - man.floor:.3f} low {low - man.floor:.3f} above the floor; moved {np.abs(out - V).max():.3f} at most"
     )
     return finish_mundu(ob, man, n, rows, image, folded)
 
@@ -1641,7 +1684,7 @@ def calm(ob, n, rows, before, turns, passes=3):
                 P_[k, i, :2] = c[:2] + out[:2] * need
     flat = P_.reshape(-1, 3)
     inv = ob.matrix_world.inverted()
-    for v, q in zip(me.vertices, flat):
+    for v, q in zip(me.vertices, flat, strict=False):
         v.co = inv @ Vector(q)
     me.update()
     return flat
@@ -1651,8 +1694,8 @@ def finish_mundu(ob, man, n, rows, image, folded):
     me = ob.data
     W = ob.matrix_world
     P_ = np.array([W @ v.co for v in me.vertices]).reshape(rows + 1, n, 3)
-    ks = sorted(set(list(range(0, rows + 1, 2)) + [rows]))
-    cs = sorted(set(list(range(0, n, 2)) + [n - 1]))
+    ks = sorted({*list(range(0, rows + 1, 2)), rows})
+    cs = sorted({*list(range(0, n, 2)), n - 1})
     P_ = P_[ks][:, cs]
     rows, n = len(ks) - 1, len(cs)  # the solver needed twice as many points as the eye does
     top, low = P_[0, :, 2].mean(), P_[rows, :, 2].mean()
@@ -1710,15 +1753,13 @@ def finish_mundu(ob, man, n, rows, image, folded):
         eb = len(verts)
         verts.extend(edge)
         uvs.extend([(i / (n - 1), 0.0) for i in range(n)])  # the hem has a thickness
-        for i in range(n - 1):
-            faces.append((base + R * n + i, eb + i, eb + i + 1, base + R * n + i + 1))
+        faces.extend((base + R * n + i, eb + i, eb + i + 1, base + R * n + i + 1) for i in range(n - 1))
     else:
         hem = [tuple(P_[rows, i] - outward(rows, i) * 0.003 + np.array([0, 0, 0.012])) for i in range(n)]
         hb = len(verts)
         verts.extend(hem)
         uvs.extend([(i / (n - 1), 0.0) for i in range(n)])
-        for i in range(n - 1):
-            faces.append((rows * n + i + 1, hb + i + 1, hb + i, rows * n + i))
+        faces.extend((rows * n + i + 1, hb + i + 1, hb + i, rows * n + i) for i in range(n - 1))
     made = new_object(ob.name + "_", verts, faces, uvs)
     name = ob.name
     bpy.data.objects.remove(ob, do_unlink=True)
@@ -1737,7 +1778,9 @@ def finish_mundu(ob, man, n, rows, image, folded):
     V = np.array(verts)
     weights = []
     knee = man.knee
-    for p in V:  # the waist follows the hips; below the seat the cloth goes with the thighs, below the knee with the shins; each leg by the side it hangs on
+    # the waist follows the hips; below the seat the cloth goes with the thighs, below the knee with the shins; each leg by the side it
+    # hangs on
+    for p in V:
         left = float(smooth(-0.075, 0.075, p[0]))
         hips = 1.0 - 0.96 * float(smooth(0.095, 0.215, top - p[2]))
         shin = float(smooth(knee + 0.04, knee - 0.12, p[2]))
@@ -1775,7 +1818,7 @@ def mundu_folded(man, image, name="Mundu", around=84):
     the shirt, which is tucked under it."""
     top = man.hips + WAIST
     low = man.knee + 0.020
-    rows = int(round((top - low) / 0.017))
+    rows = round((top - low) / 0.017)
     angles = np.linspace(-math.pi, math.pi, 240, endpoint=False)
     zs = np.linspace(top, low, rows + 1)
     raw = [man.outline(z, ~man.arm, angles, half=0.02) for z in zs]
@@ -1881,9 +1924,11 @@ def mundu_folded(man, image, name="Mundu", around=84):
 
 
 def mundu_tied(man, image, cloth, name="Mundu", keep=0.34, borne_as=None):
-    """The mundu folded up exactly as the folding movement leaves it (docs/ANIMATION.md): `cloth` is its last picture, columns round him by rows from
+    """The mundu folded up exactly as the folding movement leaves it (docs/ANIMATION.md): `cloth` is its last picture, columns round him by
+    rows from
     waist to hem, as he stands. So nothing jumps when the movement is over. Fewer points where it lies flat, all of them where it is
-    folded; then the same again turned inside out, because a sheet is lit on one side only. `borne_as`: the same cloth as he stands in it, whose bones it goes by:
+    folded; then the same again turned inside out, because a sheet is lit on one side only. `borne_as`: the same cloth as he stands in it,
+    whose bones it goes by:
     for the cloth worked out on him sitting and carried back to standing (sit_cloth.py)."""
     n, m = cloth.shape[:2]
     pts = cloth.reshape(-1, 3)
@@ -1900,8 +1945,8 @@ def mundu_tied(man, image, cloth, name="Mundu", keep=0.34, borne_as=None):
     one = [tuple(v.co) for v in me.vertices]
     tris = [tuple(p.vertices) for p in me.polygons]
     uv = [None] * len(one)
-    for l in me.loops:
-        uv[l.vertex_index] = tuple(me.uv_layers.active.data[l.index].uv)
+    for loop in me.loops:
+        uv[loop.vertex_index] = tuple(me.uv_layers.active.data[loop.index].uv)
     c = len(one)
     bpy.data.objects.remove(ob, do_unlink=True)
     # which way is out: at the back, where nothing is folded, away from him
@@ -1924,7 +1969,7 @@ def mundu_tied(man, image, cloth, name="Mundu", keep=0.34, borne_as=None):
     follow(
         made, man, mundu_weights(man, np.array(one + one) if borne_as is None else on_cloth(borne_as, np.array(uv + uv)), man.hips + WAIST)
     )
-    print("GARMENT %s: %d points a side, as the folding leaves it" % (name, c))
+    print(f"GARMENT {name}: {int(c)} points a side, as the folding leaves it")
     return made
 
 
@@ -1942,7 +1987,8 @@ def on_cloth(cloth, uv):
 
 def mundu_weights(man, V, top):
     """The waist and what is tucked at it stay with the hips down to where the thigh bends (its joint lies 16 cm below the cloth's top;
-    begun at 4 cm, the lap came up over the tuck and its kara as he sat, 2026-12-30); below the seat the cloth goes with the thighs, below the knee with the shins; each leg by the side it hangs on."""
+    begun at 4 cm, the lap came up over the tuck and its kara as he sat, 2026-12-30); below the seat the cloth goes with the thighs, below
+    the knee with the shins; each leg by the side it hangs on."""
     weights = []
     for p in V:
         left = float(smooth(-0.075, 0.075, p[0]))
@@ -2032,7 +2078,9 @@ def shirt(man, image, over=(), name="Shirt", sleeve=0.60, open_neck=0.085, tile=
     armpit = man.shoulder.z - 0.080
     collar = (
         man.neck + 0.012
-    )  # the tail covers the seat; below `split` the body is two legs, so the cloth there is drawn straight down instead of taken from the skin
+        # the tail covers the seat; below `split` the body is two legs, so the cloth there is drawn straight down instead of taken from the
+        # skin
+    )
     armw = np.array(
         [
             sum(g.weight for g in v.groups if names.get(g.group, "").endswith(("Arm", "ForeArm")) or "Hand" in names.get(g.group, ""))
@@ -2051,7 +2099,7 @@ def shirt(man, image, over=(), name="Shirt", sleeve=0.60, open_neck=0.085, tile=
         return s, d, L, t
 
     inside = np.zeros(len(co), bool)
-    for i, (p, m) in enumerate(zip(co, man.main)):
+    for i, (p, m) in enumerate(zip(co, man.main, strict=False)):
         if "Hand" in m or m == "Head" or p[2] < split - 0.03:
             continue  # a little more than the shirt: it is trimmed square after it has fallen
         if m.endswith("Arm"):
@@ -2145,7 +2193,7 @@ def shirt(man, image, over=(), name="Shirt", sleeve=0.60, open_neck=0.085, tile=
     near = [[] for _ in used]
     for p in faces:
         ids = [number[v] for v in p.vertices]
-        for a_, b_ in zip(ids, ids[1:] + ids[:1]):
+        for a_, b_ in zip(ids, ids[1:] + ids[:1], strict=False):
             near[a_].append(b_)
             near[b_].append(a_)
     for sx in (1, -1):
@@ -2228,11 +2276,8 @@ def shirt(man, image, over=(), name="Shirt", sleeve=0.60, open_neck=0.085, tile=
     # held at the collar and along the top of the shoulders; the rest falls
     def seam(p):  # the sleeves keep the shape they were cut in: between arm and ribs the solver only crumples them
         s_, d_, L_, t_ = along_arm(p)
-        return (
-            t_ > 0.03
-            and np.linalg.norm(p - S[s_] - d_ * t_ * L_) < 0.125
-            and abs(p[0]) > abs(S[1][0]) - 0.035
-            or (abs(p[0]) > abs(S[1][0]) - 0.065 and p[2] > armpit - 0.07)
+        return (t_ > 0.03 and np.linalg.norm(p - S[s_] - d_ * t_ * L_) < 0.125 and abs(p[0]) > abs(S[1][0]) - 0.035) or (
+            abs(p[0]) > abs(S[1][0]) - 0.065 and p[2] > armpit - 0.07
         )
 
     pinned = [
@@ -2280,7 +2325,8 @@ def shirt(man, image, over=(), name="Shirt", sleeve=0.60, open_neck=0.085, tile=
     bm.free()
     me2.update()
     print(
-        f"GARMENT shirt: {len(me2.vertices)} points, hem {hem - man.floor:.3f} armpit {armpit - man.floor:.3f} collar {collar - man.floor:.3f} above the floor; {len(pinned)} held; moved {np.abs(out - V).max():.3f} at most"
+        f"GARMENT shirt: {len(me2.vertices)} points, hem {hem - man.floor:.3f} armpit {armpit - man.floor:.3f} collar "
+        f"{collar - man.floor:.3f} above the floor; {len(pinned)} held; moved {np.abs(out - V).max():.3f} at most"
     )
     dress_shirt(ob, man, image, collar, open_neck, hem, tile, S, E)
     return ob
@@ -2291,9 +2337,12 @@ def dress_shirt(ob, man, image, collar, open_neck, hem, tile, S, E):
     bm = bmesh.new()
     bm.from_mesh(me)
     bm.normal_update()
-    extra = bm.loops.layers.uv.new("UVMap")
+    bm.loops.layers.uv.new("UVMap")
     rings = loops_of(bm)
-    mid = lambda ring: sum((v.co for v in ring), Vector()) / len(ring)
+
+    def mid(ring):
+        return sum((v.co for v in ring), Vector()) / len(ring)
+
     neck = max(rings, key=lambda r: mid(r).z)
     bottom = min(rings, key=lambda r: mid(r).z)
     sleeves = [r for r in rings if r is not neck and r is not bottom and len(r) >= 12]
@@ -2321,7 +2370,7 @@ def dress_shirt(ob, man, image, collar, open_neck, hem, tile, S, E):
                     pass
             a = b
 
-    for r in [bottom] + sleeves:
+    for r in [bottom, *sleeves]:
         turn_in(r)
     bm.normal_update()
     # the collar: a band standing up the neck, turned over and falling outside it, longer toward its points at the open front
@@ -2333,7 +2382,8 @@ def dress_shirt(ob, man, image, collar, open_neck, hem, tile, S, E):
     n = len(line)
     rows = []  # from the front on his right, round the back, to the front on his left
     print(
-        f"GARMENT collar: {len(rings)} open edges of {[len(r) for r in rings]} points at heights {[round(mid(r).z, 2) for r in rings]}; neck ring {len(neck)}, collar line {len(line)}, centre {tuple(round(x, 3) for x in c)}, top {high:.3f}"
+        f"GARMENT collar: {len(rings)} open edges of {[len(r) for r in rings]} points at heights {[round(mid(r).z, 2) for r in rings]}; "
+        f"neck ring {len(neck)}, collar line {len(line)}, centre {tuple(round(x, 3) for x in c)}, top {high:.3f}"
     )
     for v in line:
         out = Vector((v.co.x - c.x, v.co.y - c.y, 0)).normalized()
@@ -2378,15 +2428,16 @@ def dress_shirt(ob, man, image, collar, open_neck, hem, tile, S, E):
         if any(g is None for row in grid for g in row):
             return
         base = len(add_v)
-        edge = lambda i, j: i in (0, len(zs) - 1) or j in (0, len(xs) - 1)
+
+        def edge(i, j):
+            return i in (0, len(zs) - 1) or j in (0, len(xs) - 1)
+
         for i, row in enumerate(grid):
             for j, g in enumerate(row):
                 add_v.append(g - (np.array([0, -1, 0]) * (lift * 0.9) if edge(i, j) else 0))
-        for i in range(len(zs) - 1):
-            for j in range(len(xs) - 1):
-                add_f.append(
-                    (base + i * len(xs) + j, base + i * len(xs) + j + 1, base + (i + 1) * len(xs) + j + 1, base + (i + 1) * len(xs) + j)
-                )
+        wide = len(xs)
+        corners = [base + i * wide + j for i in range(len(zs) - 1) for j in range(wide - 1)]
+        add_f.extend((c, c + 1, c + wide + 1, c + wide) for c in corners)
 
     top = collar - open_neck - 0.004
     patch(np.linspace(-0.016, 0.016, 5), np.arange(top, hem + 0.004, -0.02), 0.0016)
@@ -2401,8 +2452,7 @@ def dress_shirt(ob, man, image, collar, open_neck, hem, tile, S, E):
         for k in range(10):
             a = k * math.pi / 5
             add_v.append(g + np.array([math.cos(a) * 0.0055, 0, math.sin(a) * 0.0055]))
-        for k in range(10):
-            add_f.append((base, base + 1 + k, base + 1 + (k + 1) % 10))
+        add_f.extend((base, base + 1 + k, base + 1 + (k + 1) % 10) for k in range(10))
     if add_v:
         bm = bmesh.new()
         bm.from_mesh(me)
@@ -2435,7 +2485,7 @@ def dress_shirt(ob, man, image, collar, open_neck, hem, tile, S, E):
             e1 = np.cross(d, [0, 1, 0])
             e1 /= np.linalg.norm(e1)
             e2 = np.cross(d, e1)
-        for li, vi in zip(poly.loop_indices, poly.vertices):
+        for li, vi in zip(poly.loop_indices, poly.vertices, strict=False):
             p = V[vi]
             if sleeve:
                 r = p - S[sx]
@@ -2480,7 +2530,10 @@ def dress_shirt(ob, man, image, collar, open_neck, hem, tile, S, E):
     rings = [man.outline(z, ~man.arm, angles, half=0.02) for z in heights]
     for i, q in enumerate(
         V
-    ):  # closer to him from the ribs down, a little full above the waist, flat against him at it; what is below the waist is gathered up under the mundu, where the thighs cannot push it out
+        # closer to him from the ribs down, a little full above the waist, flat against him at it; what is below the waist is gathered up
+        # under
+        # the mundu, where the thighs cannot push it out
+    ):
         if q[2] > line + 0.22:
             continue
         k = int(np.clip(round((line + 0.24 - q[2]) / 0.01), 0, len(heights) - 1))
@@ -2507,14 +2560,15 @@ def soft_noise(rng, size, cell):
 
 
 def shirting(name, ground=(0.78, 0.84, 0.90), lines=((0.30, 0.42, 0.62), (0.95, 0.96, 0.97)), size=512, check=32):
-    """Woven cotton in small checks, the shirt of every second man in Kerala; it repeats. Threads a little uneven, so it is cloth and not paint."""
+    """Woven cotton in small checks, the shirt of every second man in Kerala; it repeats. Threads a little uneven, so it is cloth and not
+    paint."""
     rng = np.random.default_rng(3)
     warp = 0.985 + 0.03 * rng.random(size)[None, :]
     weft = 0.985 + 0.03 * rng.random(size)[:, None]
     y, x = np.mgrid[0:size, 0:size]
     px = np.ones((size, size, 4), np.float32)
     px[..., :3] = np.array(ground)
-    for k, (colour, at, wide) in enumerate(((lines[0], 0, 3), (lines[1], check // 2, 2), (lines[0], 6, 1))):
+    for _k, (colour, at, wide) in enumerate(((lines[0], 0, 3), (lines[1], check // 2, 2), (lines[0], 6, 1))):
         on = ((x - at) % check < wide) | ((y - at) % check < wide)
         both = ((x - at) % check < wide) & ((y - at) % check < wide)
         px[..., :3] = np.where(on[..., None], px[..., :3] * 0.45 + np.array(colour) * 0.55, px[..., :3])
@@ -2540,7 +2594,8 @@ def weave(name, size=512, threads=170):
 # ------------------------------------------------------------------------------------------------ chappals
 def chappals(man, name="Shoes", sole=0.013, colour=(0.10, 0.17, 0.42), top=(0.90, 0.89, 0.84)):
     """Rubber chappals: a flat sole the shape of the foot, a post between the first two toes and a strap from it to each side."""
-    # Left half of the picture: what the foot stands on. Right half: the rubber; its upper part is the tread, a sole's length of it, worn pale at
+    # Left half of the picture: what the foot stands on. Right half: the rubber; its upper part is the tread, a sole's length of it, worn
+    # pale at
     # heel and ball where he treads. Kept small: nobody sees it but from behind a lifted heel.
     N = 512
     px = np.ones((N, N, 4), np.float32)
@@ -2581,23 +2636,26 @@ def chappals(man, name="Shoes", sole=0.013, colour=(0.10, 0.17, 0.42), top=(0.90
         front = hull[:, 1].min()
         back = hull[:, 1].max()
         n = len(hull)
-        bone = lambda y: {
-            side + "ToeBase": float(smooth(toe_y + 0.015, toe_y - 0.015, y)),
-            side + "Foot": 1.0 - float(smooth(toe_y + 0.015, toe_y - 0.015, y)),
-        }
+
+        def bone(y, side=side, toe_y=toe_y):
+            return {
+                side + "ToeBase": float(smooth(toe_y + 0.015, toe_y - 0.015, y)),
+                side + "Foot": 1.0 - float(smooth(toe_y + 0.015, toe_y - 0.015, y)),
+            }
+
         ring_top = [(p[0], p[1], floor - 0.0006) for p in hull]
         ring_low = [(p[0], p[1], floor - sole) for p in hull]
         mid_top = (centre[0], centre[1], floor - 0.0006)
         mid_low = (centre[0], centre[1], floor - sole)
         wide = max(1e-6, np.ptp(hull[:, 0]))
         under = [
-            (0.51 + 0.48 * (p[0] - hull[:, 0].min()) / wide, 0.11 + 0.88 * (back - p[1]) / (back - front)) for p in ring_low + [mid_low]
+            (0.51 + 0.48 * (p[0] - hull[:, 0].min()) / wide, 0.11 + 0.88 * (back - p[1]) / (back - front)) for p in [*ring_low, mid_low]
         ]
         add(
-            ring_top + [mid_top], [(i, (i + 1) % n, n) for i in range(n)], UT, [bone(p[1]) for p in ring_top] + [bone(centre[1])]
+            [*ring_top, mid_top], [(i, (i + 1) % n, n) for i in range(n)], UT, [bone(p[1]) for p in ring_top] + [bone(centre[1])]
         )  # what the foot stands on
         add(
-            ring_low + [mid_low], [((i + 1) % n, i, n) for i in range(n)], under, [bone(p[1]) for p in ring_low] + [bone(centre[1])]
+            [*ring_low, mid_low], [((i + 1) % n, i, n) for i in range(n)], under, [bone(p[1]) for p in ring_low] + [bone(centre[1])]
         )  # what the road sees
         add(
             ring_top + ring_low, [((i + 1) % n, i, n + i, n + (i + 1) % n) for i in range(n)], UC, [bone(p[1]) for p in ring_top + ring_low]
@@ -2608,11 +2666,11 @@ def chappals(man, name="Shoes", sole=0.013, colour=(0.10, 0.17, 0.42), top=(0.90
         post = np.array([inner + 0.30 * (outer - inner), front + 0.050])
         at_y = front + 0.56 * (back - front)
 
-        def edge(y, s_):
+        def edge(y, s_, hull=hull, centre=centre):
             row = hull[np.abs(hull[:, 1] - y) < 0.03]
             return np.array([(row[:, 0].max() if s_ > 0 else row[:, 0].min()), y]) if len(row) else np.array([centre[0] + s_ * 0.04, y])
 
-        def on_foot(xy):
+        def on_foot(xy, floor=floor):
             hit = man.tree.ray_cast(Vector((xy[0], xy[1], floor + 0.20)), Vector((0, 0, -1)))
             return (hit[0].z if hit[0] is not None else floor) + 0.0035
 
@@ -2624,7 +2682,7 @@ def chappals(man, name="Shoes", sole=0.013, colour=(0.10, 0.17, 0.42), top=(0.90
             tangent = (post - a) / np.linalg.norm(post - a)
             across = np.array([-tangent[1], tangent[0]]) * 0.0065
             strip = []
-            for q, h in zip(pts, hs):
+            for q, h in zip(pts, hs, strict=False):
                 strip += [(q[0] + across[0], q[1] + across[1], h), (q[0] - across[0], q[1] - across[1], h)]
             quads = [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(8)]
             add(strip, quads + [q[::-1] for q in quads], UC, [bone(p[1]) for p in strip])

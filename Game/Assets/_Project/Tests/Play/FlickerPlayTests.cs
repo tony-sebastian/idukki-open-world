@@ -7,28 +7,31 @@ using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.TestTools;
+using StringComparison = System.StringComparison;
 
 namespace Idukki.Tests.Play
 {
     /// <summary>
-    /// Flicker found by measuring. The world stands still and the camera creeps along, a centimetre or two a picture. What belongs to the scene then changes slowly in one direction; a point that jumps there and back is flicker: two surfaces in
-    /// one place, a shadow that cannot decide, leaves thinner than a point of the picture, the dots of a fade. Each place gives a share of the picture that flickers, and a map of where (Builds/Previews/flicker_*.png).
+    /// Flicker found by measuring. The world stands still and the camera creeps along, a centimetre or two a picture. What belongs to the scene then changes
+    /// slowly in one direction; a point that jumps there and back is flicker: two surfaces in
+    /// one place, a shadow that cannot decide, leaves thinner than a point of the picture, the dots of a fade. Each place gives a share of the picture that
+    /// flickers, and a map of where (Builds/Previews/flicker_*.png).
     /// </summary>
     public sealed partial class DrivingPlayTests
     {
-        const int FlickWide = 800,
-            FlickHigh = 450,
-            FlickFrames = 10;
+        const int FlickWide = 800;
+        const int FlickHigh = 450;
+        const int FlickFrames = 10;
         static Color32[] _lastSeen;
         static Color32[] _flickMap;
 
         // The share of points, in thousandths, that jump there and back by more than a tenth of the brightness at least twice in the run.
-        IEnumerator Creep(Camera eye, RenderTexture target, Vector3 from, Quaternion facing, Vector3 step, System.Action<float> tell)
+        static IEnumerator Creep(Camera eye, RenderTexture target, Vector3 from, Quaternion facing, Vector3 step, System.Action<float> tell)
         {
             var shot = new Texture2D(FlickWide, FlickHigh, TextureFormat.RGB24, false);
             var back = new byte[FlickWide * FlickHigh];
-            float[] one = null,
-                two = null;
+            float[] one = null;
+            float[] two = null;
             for (int f = 0; f < FlickFrames + 2; f++)
             {
                 eye.transform.SetPositionAndRotation(from + facing * step * f, facing);
@@ -51,8 +54,8 @@ namespace Idukki.Tests.Play
                         continue;
                     }
 
-                    float a = two[i] - one[i],
-                        b = three[i] - two[i];
+                    float a = two[i] - one[i];
+                    float b = three[i] - two[i];
                     if (
                         a * b < 0f
                         && Mathf.Min(Mathf.Abs(a), Mathf.Abs(b)) > 24f
@@ -96,7 +99,8 @@ namespace Idukki.Tests.Play
             Object.DestroyImmediate(t);
         }
 
-        /// <summary>The hunt: every place at two levels, then with one suspect after the other switched off, to see whose fault it is. Runs only when asked for by name; read the IDUKKI_FLICKER lines.</summary>
+        /// <summary>The hunt: every place at two levels, then with one suspect after the other switched off, to see whose fault it is. Runs only when asked for
+        /// by name; read the IDUKKI_FLICKER lines.</summary>
         [UnityTest, Explicit, Timeout(3000000)]
         public IEnumerator HuntForFlicker()
         {
@@ -105,7 +109,7 @@ namespace Idukki.Tests.Play
             var data = eye.GetComponent<UniversalAdditionalCameraData>();
             foreach (MonoBehaviour m in eye.GetComponents<MonoBehaviour>())
             {
-                if (m.GetType().Namespace != null && m.GetType().Namespace.StartsWith("Idukki"))
+                if (m.GetType().Namespace != null && m.GetType().Namespace.StartsWith("Idukki", StringComparison.Ordinal))
                 {
                     m.enabled = false;
                 }
@@ -144,8 +148,8 @@ namespace Idukki.Tests.Play
                     new Vector3(0.05f, 0f, 0.05f)
                 ),
             };
-            float was = Time.timeScale,
-                bias = 0f;
+            float was = Time.timeScale;
+            float bias = 0f;
             string Say(System.Collections.Generic.List<float> v) => string.Join("  ", v.Select(x => $"{x, 6:0.00}"));
             Debug.Log("IDUKKI_FLICKER thousandths of the picture: " + string.Join("  ", places.Select(p => p.name)));
             foreach (int level in new[] { 1, 3 })
@@ -157,8 +161,8 @@ namespace Idukki.Tests.Play
                 eye.nearClipPlane = 0.3f;
                 int renderer = level == 3 ? 0 : 1;
                 AntialiasingMode aa = data.antialiasing;
-                float shadows = urp.shadowDistance,
-                    scale = urp.renderScale;
+                float shadows = urp.shadowDistance;
+                float scale = urp.renderScale;
                 foreach (string without in new[] { "as it is", "no smoothing" })
                 {
                     QualitySettings.enableLODCrossFade = without != "no fading of levels";
@@ -211,7 +215,8 @@ namespace Idukki.Tests.Play
             QualitySettings.enableLODCrossFade = true;
         }
 
-        /// <summary>A film of a drive as the player sees it from behind, for the eye: no trails behind what moves, nothing that twinkles. Builds/Previews/drive/*.jpg, 15 a second. Only when asked for by name.</summary>
+        /// <summary>A film of a drive as the player sees it from behind, for the eye: no trails behind what moves, nothing that twinkles.
+        /// Builds/Previews/drive/*.jpg, 15 a second. Only when asked for by name.</summary>
         [UnityTest, Explicit, Timeout(1800000)]
         public IEnumerator FilmOfADrive()
         {

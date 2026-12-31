@@ -11,14 +11,37 @@ Material slots: Paint (black body), Yellow (the cream-yellow band), Rubber, Rim,
 Amber, RedLight, Plate, Dial (meter and speedometer faces). Unity assigns the real materials by these names.
 """
 
-import bpy, bmesh, math, sys
+import itertools
+import math
+import sys
+
+import bmesh
+import bpy
 
 args = sys.argv[sys.argv.index("--") + 1 :]
 OUT = args[0]
 PREVIEW = args[1] if len(args) > 1 else None
 PI = math.pi
 bpy.ops.wm.read_factory_settings(use_empty=True)
-M = {n: bpy.data.materials.new(n) for n in "Paint Yellow Rubber Rim Metal Glass Canvas Seat Dark Lights Amber RedLight Plate Dial".split()}
+M = {
+    n: bpy.data.materials.new(n)
+    for n in [
+        "Paint",
+        "Yellow",
+        "Rubber",
+        "Rim",
+        "Metal",
+        "Glass",
+        "Canvas",
+        "Seat",
+        "Dark",
+        "Lights",
+        "Amber",
+        "RedLight",
+        "Plate",
+        "Dial",
+    ]
+}
 parts = []
 R = 0.205
 HALF_TRACK = 0.575
@@ -60,7 +83,7 @@ def tube(points, r, mat, verts=10):
     curve.use_fill_caps = True
     s = curve.splines.new("POLY")
     s.points.add(len(points) - 1)
-    for p, q in zip(s.points, points):
+    for p, q in zip(s.points, points, strict=False):
         p.co = (*q, 1)
     o = bpy.data.objects.new("t", curve)
     bpy.context.scene.collection.objects.link(o)
@@ -75,7 +98,7 @@ def skin(rows, mat, thickness=0.012, close=False, smooth=1):
     mesh = bpy.data.meshes.new("s")
     bm = bmesh.new()
     grid = [[bm.verts.new(p) for p in row] for row in rows]
-    for a, b in zip(grid, grid[1:]):
+    for a, b in itertools.pairwise(grid):
         n = len(a)
         for i in range(n if close else n - 1):
             bm.faces.new((a[i], a[(i + 1) % n], b[(i + 1) % n], b[i]))
@@ -228,9 +251,6 @@ box(1.14, 0.10, 0.50, 0, -1.08, 0.90, "Seat", 0.04, rot=(-0.20, 0, 0))
 
 # the tub: side panels from behind the driver to the tail, rounded tail panel, wheel-arch bulges
 def tub_row(z, half, tail):
-    pts = [(half, -0.30, z)] + [
-        (half * math.cos(a) if a < PI / 2 else half * math.cos(a), tail + 0.22 - 0.22 * math.sin(a) if True else 0, z) for a in ()
-    ]
     corner = [(half - 0.18 + 0.18 * math.cos(a), tail + 0.18 - 0.18 * math.sin(a), z) for a in arc(6, 0, PI / 2)]
     return (
         [(half, -0.30, z), (half, -0.75, z)]
@@ -247,7 +267,7 @@ skin(
     smooth=1,
 )
 skin([tub_row(SILL - 0.075, W + 0.012, -1.312), tub_row(SILL + 0.002, W + 0.006, -1.305)], "Yellow", 0.006, smooth=1)
-tube([p for p in tub_row(SILL + 0.01, W, -1.30)], 0.014, "Dark")  # rolled top edge of the tub
+tube(list(tub_row(SILL + 0.01, W, -1.30)), 0.014, "Dark")  # rolled top edge of the tub
 # low side walls beside the driver, front of the tub down to the floor
 for s in (-1, 1):
     skin(
@@ -421,7 +441,7 @@ if PREVIEW:
         if n == "Glass":
             b.inputs["Alpha"].default_value = 0.25
             m.blend_method = "BLEND"
-    for o, at in ((wheel, None),):
+    for o, _at in ((wheel, None),):
         for x, y in ((0, FRONT), (-HALF_TRACK, REAR), (HALF_TRACK, REAR)):
             c = o.copy()
             bpy.context.scene.collection.objects.link(c)
@@ -451,7 +471,7 @@ if PREVIEW:
     for i, (loc, look) in enumerate((((3.4, 3.6, 1.7), (0, 0, 0.85)), ((-3.2, -3.8, 1.8), (0, 0, 0.85)), ((4.6, -0.2, 1.3), (0, 0, 0.85)))):
         bpy.ops.object.camera_add(location=loc)
         cam = bpy.context.object
-        d = [l - c for l, c in zip(look, loc)]
+        d = [length - c for length, c in zip(look, loc, strict=False)]
         from mathutils import Vector
 
         cam.rotation_euler = Vector(d).to_track_quat("-Z", "Y").to_euler()

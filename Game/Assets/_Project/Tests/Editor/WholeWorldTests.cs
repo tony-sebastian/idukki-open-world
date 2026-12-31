@@ -8,7 +8,8 @@ using UnityEngine;
 
 namespace Idukki.Tests
 {
-    /// <summary>What must hold for the world as a whole, which no single square can show: rivers, roads from place to place, and squares that meet without a seam.</summary>
+    /// <summary>What must hold for the world as a whole, which no single square can show: rivers, roads from place to place, and squares that meet without a
+    /// seam.</summary>
     public sealed class WholeWorldTests
     {
         /// <summary>The places of the small map (docs/briefs/small-map.md).</summary>
@@ -22,8 +23,8 @@ namespace Idukki.Tests
             roads.Read();
             Vector3 start = GameObject.Find("Road Start").transform.position;
             var way = new List<Vector3>();
-            string lost = "",
-                list = "";
+            string lost = "";
+            string list = "";
             WorldPlace[] places = Object.FindObjectsByType<WorldPlace>();
             foreach (string name in Wanted)
             {
@@ -53,30 +54,30 @@ namespace Idukki.Tests
             var world = Object.FindAnyObjectByType<WorldStreamer>();
             Vector3 start = GameObject.Find("Road Start").transform.position;
             float size = world.Size;
-            int x = Mathf.FloorToInt((start.x - world.Corner.x) / size),
-                z = Mathf.FloorToInt((start.z - world.Corner.y) / size);
+            int x = Mathf.FloorToInt((start.x - world.Corner.x) / size);
+            int z = Mathf.FloorToInt((start.z - world.Corner.y) / size);
             WorldScenes.Around(new Vector3(world.Corner.x + (x + 0.5f) * size, 0f, world.Corner.y + (z + 0.5f) * size), size * 0.6f);
             WorldTile[] tiles = WorldTile.Loaded.Count > 0 ? WorldTile.Loaded.ToArray() : Object.FindObjectsByType<WorldTile>();
             Assert.GreaterOrEqual(tiles.Length, 4, "neighbours");
             Physics.SyncTransforms();
             float worst = 0f;
-            int crossings = 0,
-                holes = 0;
-            string where = "",
-                hole = "";
+            int crossings = 0;
+            int holes = 0;
+            string where = "";
+            string hole = "";
             foreach (WorldTile a in tiles)
             {
                 foreach (WorldTile b in tiles)
                 {
-                    bool east = b.X == a.X + 1 && b.Z == a.Z,
-                        north = b.X == a.X && b.Z == a.Z + 1;
+                    bool east = b.X == a.X + 1 && b.Z == a.Z;
+                    bool north = b.X == a.X && b.Z == a.Z + 1;
                     if (!east && !north)
                     {
                         continue;
                     }
 
-                    Terrain ta = a.GetComponentInChildren<Terrain>(),
-                        tb = b.GetComponentInChildren<Terrain>();
+                    Terrain ta = a.GetComponentInChildren<Terrain>();
+                    Terrain tb = b.GetComponentInChildren<Terrain>();
                     for (float s = 1f; s < size; s += 2f)
                     {
                         var p = east ? new Vector3(b.Corner.x, 0f, a.Corner.y + s) : new Vector3(a.Corner.x + s, 0f, b.Corner.y);
@@ -137,7 +138,8 @@ namespace Idukki.Tests
                 .ToArray();
     }
 
-    /// <summary>What is checked on the plan of the whole district. On its own, and last by its name: the plan takes two gigabytes, which must not be there while nine squares of the world are open.</summary>
+    /// <summary>What is checked on the plan of the whole district. On its own, and last by its name: the plan takes two gigabytes, which must not be there
+    /// while nine squares of the world are open.</summary>
     public sealed class WorldZPlanTests
     {
         [Test]

@@ -1,14 +1,16 @@
+using Unity.Scripting.LifecycleManagement;
+
 namespace Idukki.Audio
 {
     /// <summary>A bird of the Idukki hills that can be heard: how loud it is, how far it carries, how often it is chosen, where it calls from.</summary>
     public sealed class WildlifeSpecies
     {
-        public readonly string Key,
-            Name;
-        public readonly float Loudness,
-            ReachMetres,
-            Commonness;
-        public readonly bool Soars;
+        public string Key { get; }
+        public string Name { get; }
+        public float Loudness { get; }
+        public float ReachMetres { get; }
+        public float Commonness { get; }
+        public bool Soars { get; }
 
         /// <summary>Where it lives: in forest, about houses, by water, or anywhere. It is seldom heard elsewhere.</summary>
         public enum Home
@@ -51,6 +53,7 @@ namespace Idukki.Audio
         /// Key is the middle of the recording's file name (SFX_Bird_[Key]_[n]). Pleasant voices are common; insistent ones (the
         /// hawk-cuckoo, the lapwing, the coppersmith's hammering) and loud ones are rare and usually far away.
         /// </summary>
+        [NoAutoStaticsCleanup]
         public static readonly WildlifeSpecies[] All =
         {
             new WildlifeSpecies("whistling_thrush", "Malabar whistling thrush", 0.70f, 220f, 1.8f).In(Home.Water),

@@ -7,11 +7,13 @@ namespace Idukki.Editor.Build
     /// <summary>How many simpler shapes each person and vehicle has, and of how many triangles (Unity's Mesh LOD), as IDUKKI_LODS lines.</summary>
     public static class LodList
     {
+        private static readonly string[] searchInFolders = new[] { "Assets/_Project/Art/Characters", "Assets/_Project/Art/Vehicles" };
+
         public static void Print()
         {
             foreach (
                 string path in AssetDatabase
-                    .FindAssets("t:Model", new[] { "Assets/_Project/Art/Characters", "Assets/_Project/Art/Vehicles" })
+                    .FindAssets("t:Model", searchInFolders)
                     .Select(AssetDatabase.GUIDToAssetPath)
                     .Where(p => !p.Contains("/Animations/"))
             )

@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using Idukki.Editor.Art;
-using UnityEditor;
 using UnityEngine;
 
 namespace Idukki.Editor.World
@@ -13,12 +13,12 @@ namespace Idukki.Editor.World
     /// </summary>
     public static class RoadSigns
     {
-        const float Before = 28f,
-            NextTooClose = 50f,
-            SignedRoad = 4.4f; // metres before the junction; a stretch shorter than this has its sign at the junction before; narrower roads get none
-        const float RowHeight = 0.36f,
-            Border = 0.05f,
-            Underside = 2.0f;
+        const float Before = 28f;
+        const float NextTooClose = 50f;
+        const float SignedRoad = 4.4f; // metres before the junction; a stretch shorter than this has its sign at the junction before; narrower roads get none
+        const float RowHeight = 0.36f;
+        const float Border = 0.05f;
+        const float Underside = 2.0f;
         const string Folder = "Assets/_Project/Art/Signs/";
 
         public enum Turn
@@ -37,30 +37,30 @@ namespace Idukki.Editor.World
 
         public sealed class Sign
         {
-            public Vector2 At,
-                Way;
-            public float HalfRoad;
-            public List<Row> Rows = new List<Row>();
+            public Vector2 At { get; set; }
+            public Vector2 Way { get; set; }
+            public float HalfRoad { get; set; }
+            public List<Row> Rows { get; set; } = new List<Row>();
         }
 
         // One way out of a junction: along a road, up or down its samples, to the next junction (or -1: the road ends).
         sealed class Arm
         {
-            public int From,
-                To = -1,
-                Run,
-                Sample,
-                Step;
-            public float Length;
+            public int From { get; set; }
+            public int To { get; set; } = -1;
+            public int Run { get; set; }
+            public int Sample { get; set; }
+            public int Step { get; set; }
+            public float Length { get; set; }
         }
 
         sealed class Goal
         {
-            public string Name;
-            public int Rank;
-            public float Reach;
-            public int[] Out;
-            public float[] Far;
+            public string Name { get; set; }
+            public int Rank { get; set; }
+            public float Reach { get; set; }
+            public int[] Out { get; set; }
+            public float[] Far { get; set; }
         }
 
         /// <summary>Every sign of the world, in metres from its south-west corner.</summary>
@@ -172,7 +172,8 @@ namespace Idukki.Editor.World
                 }
             }
 
-            // For every place: the way to it from every junction, found outwards from the place. A narrow lane counts for more than its length, so signs keep to good roads.
+            // For every place: the way to it from every junction, found outwards from the place. A narrow lane counts for more than its length, so signs keep
+            // to good roads.
             float Effort(Arm a) =>
                 a.Length
                 * (
@@ -230,8 +231,8 @@ namespace Idukki.Editor.World
                     var at = new Vector2(p.x, p.z);
                     var open = new SortedSet<(float, int)>();
                     float nearest = float.MaxValue;
-                    int run = -1,
-                        sample = 0;
+                    int run = -1;
+                    int sample = 0;
                     for (int r = 0; r < roads.Count; r++)
                     {
                         if (roads[r].Way.width < 3.9f)
@@ -340,8 +341,8 @@ namespace Idukki.Editor.World
                         continue;
                     }
 
-                    Vector2 way = (r.P[s - by.Step] - r.P[s + by.Step]).normalized,
-                        enter = Direction(r, by.Sample, by.Step) * -1f;
+                    Vector2 way = (r.P[s - by.Step] - r.P[s + by.Step]).normalized;
+                    Vector2 enter = Direction(r, by.Sample, by.Step) * -1f;
                     var sign = new Sign
                     {
                         At = r.P[s] + new Vector2(-way.y, way.x) * (r.Way.width * 0.5f + 1.7f),
@@ -350,8 +351,8 @@ namespace Idukki.Editor.World
                     };
                     foreach (Turn turn in new[] { Turn.Ahead, Turn.Left, Turn.Right })
                     {
-                        Goal near = null,
-                            town = null;
+                        Goal near = null;
+                        Goal town = null;
                         foreach (Goal g in goals)
                         {
                             int o = g.Out[j];
@@ -480,10 +481,10 @@ namespace Idukki.Editor.World
         sealed class Entry
         {
             public string name;
-            public int x,
-                y,
-                w,
-                h;
+            public int x;
+            public int y;
+            public int w;
+            public int h;
         }
 
         static Atlas ReadAtlas() =>
@@ -528,8 +529,8 @@ namespace Idukki.Editor.World
                     continue;
                 }
 
-                int cx = Mathf.RoundToInt(at.x / build.Ground.Cx),
-                    cz = Mathf.RoundToInt(at.y / build.Ground.Cz);
+                int cx = Mathf.RoundToInt(at.x / build.Ground.Cx);
+                int cz = Mathf.RoundToInt(at.y / build.Ground.Cz);
                 if (build.Road.Covers(cz, cx, -0.9f) || build.WaterNear.Distance(at) < 3f || build.HouseNear.Distance(at) < 5f)
                 {
                     continue; // never on another road, in a stream or in a wall
@@ -542,8 +543,8 @@ namespace Idukki.Editor.World
 
                 float ground = build.Ground.Sample(at);
                 var facing = new Vector3(-sign.Way.x, 0f, -sign.Way.y);
-                Vector3 right = Vector3.Cross(facing, Vector3.up),
-                    foot = new Vector3(at.x, ground, at.y); // right: as the driver sees the board
+                Vector3 right = Vector3.Cross(facing, Vector3.up);
+                Vector3 foot = new Vector3(at.x, ground, at.y); // right: as the driver sees the board
                 float width = 0f;
                 foreach (Row row in sign.Rows)
                 {
@@ -583,14 +584,14 @@ namespace Idukki.Editor.World
                 for (int i = 0; i < sign.Rows.Count; i++)
                 {
                     Row row = sign.Rows[i];
-                    float y = height - Border - (i + 1) * RowHeight,
-                        x = Border + 0.05f;
-                    Rect arrow = where["#" + row.Turn.ToString().ToLowerInvariant()],
-                        name = where[row.Name];
+                    float y = height - Border - (i + 1) * RowHeight;
+                    float x = Border + 0.05f;
+                    Rect arrow = where["#" + row.Turn.ToString().ToLowerInvariant()];
+                    Rect name = where[row.Name];
                     const float A = 0.30f;
-                    float tall = RowHeight * 0.86f,
-                        wide = tall * name.width / name.height,
-                        dy = (RowHeight - tall) * 0.5f;
+                    float tall = RowHeight * 0.86f;
+                    float wide = tall * name.width / name.height;
+                    float dy = (RowHeight - tall) * 0.5f;
                     if (row.Turn != Turn.Right)
                     {
                         Plate(x, y + (RowHeight - A) * 0.5f, A, A, 0.038f, arrow);
@@ -608,8 +609,8 @@ namespace Idukki.Editor.World
                     for (int k = far.Length - 1; k >= 0; k--)
                     {
                         Rect f = where["#" + far[k]];
-                        float fh = 0.27f,
-                            fw = fh * f.width / f.height;
+                        float fh = 0.27f;
+                        float fw = fh * f.width / f.height;
                         end -= fw;
                         Plate(end, y + (RowHeight - fh) * 0.5f, fw, fh, 0.038f, f);
                     }
@@ -681,11 +682,11 @@ namespace Idukki.Editor.World
             float km = metres / 1000f;
             if (km >= 3f)
             {
-                return Mathf.RoundToInt(km).ToString();
+                return Mathf.RoundToInt(km).ToString(CultureInfo.InvariantCulture);
             }
 
             float half = Mathf.Max(0.5f, Mathf.Round(km * 2f) / 2f);
-            return half == Mathf.Floor(half) ? ((int)half).ToString() : $"{(int)half}.5";
+            return half == Mathf.Floor(half) ? ((int)half).ToString(CultureInfo.InvariantCulture) : $"{(int)half}.5";
         }
     }
 }

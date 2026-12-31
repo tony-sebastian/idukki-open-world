@@ -9,8 +9,8 @@ namespace Idukki.Editor.World
     public static class WorldEdge
     {
         public const string Name = "World Edge";
-        const float Above = 400f,
-            Below = 80f;
+        const float Above = 400f;
+        const float Below = 80f;
 
         public static void Create(WorldPlan plan)
         {
@@ -27,8 +27,8 @@ namespace Idukki.Editor.World
                 float ground = plan.Region.Smooth(line[i].x, line[i].y);
                 v.Add(plan.ToScene(line[i], ground - Below));
                 v.Add(plan.ToScene(line[i], ground + Above));
-                int a = i * 2,
-                    b = (i + 1) % line.Length * 2;
+                int a = i * 2;
+                int b = (i + 1) % line.Length * 2;
                 t.AddRange(new[] { a, a + 1, b, b, a + 1, b + 1, a, b, a + 1, b, b + 1, a + 1 });
             } // from both sides
             var mesh = new Mesh { name = "SM_World_Edge" };
@@ -48,9 +48,9 @@ namespace Idukki.Editor.World
             float near = float.MaxValue;
             for (int i = 0, j = line.Length - 1; i < line.Length; j = i++)
             {
-                Vector2 a = line[i],
-                    b = line[j],
-                    ab = b - a;
+                Vector2 a = line[i];
+                Vector2 b = line[j];
+                Vector2 ab = b - a;
                 if (a.y > p.y != b.y > p.y && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x)
                 {
                     within = !within;

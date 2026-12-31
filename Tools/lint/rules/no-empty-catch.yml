@@ -1,0 +1,9 @@
+id: no-empty-catch
+language: csharp
+severity: error
+message: A fault is swallowed without a word. Say in the log what went wrong, or in a comment inside the braces why it does not matter.
+rule:
+  kind: catch_clause
+  has:
+    kind: block
+    regex: ^\{\s*\}$

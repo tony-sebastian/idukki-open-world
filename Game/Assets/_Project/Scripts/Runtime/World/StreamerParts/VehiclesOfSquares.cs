@@ -8,7 +8,8 @@ namespace Idukki.World
 {
     /// <summary>
     /// The vehicles that come and go with the squares of the world. One he has driven is moved out of its square and stays in the world for good
-    /// (PlayerSession.Take). The square's file still holds it, so each time the square came back it brought the same vehicle again: a second auto standing inside
+    /// (PlayerSession.Take). The square's file still holds it, so each time the square came back it brought the same vehicle again: a second auto standing
+    /// inside
     /// the first. Every vehicle is therefore known by its place in the square's file, and one that was taken is left out when the square is loaded again.
     /// </summary>
     sealed class VehiclesOfSquares

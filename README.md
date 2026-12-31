@@ -61,7 +61,7 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) before your first change. Coding agents 
 - [Vision](docs/VISION.md) and [Roadmap](docs/ROADMAP.md)
 - [Architecture](docs/ARCHITECTURE.md), [World data pipeline](docs/WORLD_DATA.md), [Build and release](docs/BUILD.md),
   [Vehicles](docs/VEHICLES.md), [Characters](docs/CHARACTERS.md), [Animations](docs/ANIMATION.md), [Houses, traffic, saving](docs/WORLD_LIFE.md)
-- Standards: [code](docs/standards/CODING.md), [art](docs/standards/ART.md), [audio](docs/standards/AUDIO.md), [git](docs/standards/GIT.md)
+- Standards: [code](docs/standards/CODING.md), [art](docs/standards/ART.md), [audio](docs/standards/AUDIO.md), [git](docs/standards/GIT.md), [checks](docs/standards/CHECKS.md); [newer versions](docs/UPGRADE.md)
 - [Decision records](docs/decisions/) and [Changelog](CHANGELOG.md)
 - [Data and asset attribution](docs/ATTRIBUTION.md)
 

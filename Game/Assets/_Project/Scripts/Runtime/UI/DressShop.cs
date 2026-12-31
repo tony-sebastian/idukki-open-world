@@ -4,6 +4,7 @@ using Idukki.Core;
 using Idukki.Player;
 using Idukki.Rules.Home;
 using Idukki.World;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -14,7 +15,7 @@ namespace Idukki.UI
     /// is said is a rule (Rules/Home/ClothesWords).
     /// </summary>
     [RequireComponent(typeof(UIDocument))]
-    public sealed class DressShop : MonoBehaviour
+    public sealed partial class DressShop : MonoBehaviour
     {
         VisualElement _screen;
         ClothesList _list;
@@ -26,8 +27,10 @@ namespace Idukki.UI
         PlayerSession _player;
         bool _dragging;
 
+        [AutoStaticsCleanup]
         public static DressShop Instance { get; private set; }
 
+        [AutoStaticsCleanup]
         public static int ClosedOnFrame { get; private set; } = -1;
 
         public bool Open { get; private set; }

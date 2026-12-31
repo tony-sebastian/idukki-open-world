@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -8,9 +9,10 @@ namespace Idukki.Animals
     /// Schools of fish in the deeper water near the player: reservoirs and the pools of rivers (<see cref="FishSchool"/>). They exist only near him; none is
     /// a game object, all are drawn in one call.
     /// </summary>
-    public sealed class FishSchools : MonoBehaviour
+    public sealed partial class FishSchools : MonoBehaviour
     {
         /// <summary>Things fish flee from this frame: a swimmer, crocodiles.</summary>
+        [AutoStaticsCleanup]
         public static readonly List<Vector3> Feared = new List<Vector3>();
 
         const int Schools = 5;
@@ -34,6 +36,7 @@ namespace Idukki.Animals
         MaterialPropertyBlock _block;
         float _wait;
 
+        [AutoStaticsCleanup]
         public static FishSchools Instance { get; private set; }
 
         public int Count

@@ -7,14 +7,15 @@ using UnityEngine.Rendering;
 
 namespace Idukki.Editor.World
 {
-    /// <summary>Street lamps: a concrete pole, an arm over the road and a flat lamp at its end, along the main road through every village and town and one at each larger junction near it. World/NightLights makes them burn.</summary>
+    /// <summary>Street lamps: a concrete pole, an arm over the road and a flat lamp at its end, along the main road through every village and town and one at
+    /// each larger junction near it. World/NightLights makes them burn.</summary>
     public static class StreetLamps
     {
-        const float High = 6.4f,
-            Out = 1.05f,
-            Arm = 1.5f,
-            Apart = 32f,
-            VillageReach = 150f;
+        const float High = 6.4f;
+        const float Out = 1.05f;
+        const float Arm = 1.5f;
+        const float Apart = 32f;
+        const float VillageReach = 150f;
 
         /// <summary>The glass of the lamps, one material for all.</summary>
         public static Material Glass() => MaterialLibrary.Plain("M_Street_Lamp", new Color(0.80f, 0.80f, 0.76f), 0.6f, 0f, Color.black);
@@ -122,8 +123,8 @@ namespace Idukki.Editor.World
                 way = -way;
             }
 
-            Vector2 o = new Vector2(way.y, -way.x) * side,
-                q = p + o * (road.Way.width * 0.5f + Out);
+            Vector2 o = new Vector2(way.y, -way.x) * side;
+            Vector2 q = p + o * (road.Way.width * 0.5f + Out);
             if (!build.Owns(q) || places.Any(k => (new Vector2(k.foot.x, k.foot.z) - q).sqrMagnitude < 23f * 23f))
             {
                 return false;
@@ -146,7 +147,8 @@ namespace Idukki.Editor.World
             return true;
         }
 
-        /// <summary>Whether a place is before the gateway of a house with a yard, where a vehicle comes out. (One stood in the middle of his own: PROBLEMS P-0050.)</summary>
+        /// <summary>Whether a place is before the gateway of a house with a yard, where a vehicle comes out. (One stood in the middle of his own: PROBLEMS
+        /// P-0050.)</summary>
         static bool InAGateway(WorldBuild build, Vector2 q)
         {
             foreach (BuildingFactory.Site site in build.Sites)
@@ -175,8 +177,8 @@ namespace Idukki.Editor.World
             {
                 int o = v.Count;
                 v.AddRange(new[] { a, b, c, d });
-                float w = Vector3.Distance(a, d),
-                    h = Vector3.Distance(a, b);
+                float w = Vector3.Distance(a, d);
+                float h = Vector3.Distance(a, b);
                 uv.AddRange(new[] { Vector2.zero, new Vector2(0f, h), new Vector2(w, h), new Vector2(w, 0f) });
                 t[m]
                     .AddRange(
@@ -187,15 +189,15 @@ namespace Idukki.Editor.World
             }
             void Tube(int m, Vector3 a, Vector3 b, float ra, float rb, int sides)
             {
-                Vector3 d = (b - a).normalized,
-                    x = Vector3.Cross(d, Mathf.Abs(d.y) > 0.9f ? Vector3.right : Vector3.up).normalized,
-                    y = Vector3.Cross(d, x);
+                Vector3 d = (b - a).normalized;
+                Vector3 x = Vector3.Cross(d, Mathf.Abs(d.y) > 0.9f ? Vector3.right : Vector3.up).normalized;
+                Vector3 y = Vector3.Cross(d, x);
                 for (int i = 0; i < sides; i++)
                 {
-                    float p = 2f * Mathf.PI * i / sides,
-                        q = 2f * Mathf.PI * (i + 1) / sides;
-                    Vector3 u = x * Mathf.Cos(p) + y * Mathf.Sin(p),
-                        w = x * Mathf.Cos(q) + y * Mathf.Sin(q);
+                    float p = 2f * Mathf.PI * i / sides;
+                    float q = 2f * Mathf.PI * (i + 1) / sides;
+                    Vector3 u = x * Mathf.Cos(p) + y * Mathf.Sin(p);
+                    Vector3 w = x * Mathf.Cos(q) + y * Mathf.Sin(q);
                     Quad(m, a + u * ra, b + u * rb, b + w * rb, a + w * ra, u + w);
                 }
             }

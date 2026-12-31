@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Idukki.Controls;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
@@ -10,6 +11,7 @@ namespace Idukki.UI
     /// <summary>Settings, Controls: every key and gamepad button the player can change. A press on one waits for the new one.</summary>
     sealed class MenuKeys
     {
+        [NoAutoStaticsCleanup]
         static readonly Dictionary<ControlContext, string> Groups = new Dictionary<ControlContext, string>
         {
             { ControlContext.Driving, "At the wheel" },

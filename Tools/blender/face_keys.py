@@ -1,11 +1,15 @@
-"""Faces that move: blinking, speaking, a smile, a frown, as shape keys of the body (Unity: blend shapes "Blink", "Speak", "Smile", "Frown", driven by People/Face).
+"""Faces that move: blinking, speaking, a smile, a frown, as shape keys of the body (Unity: blend shapes "Blink", "Speak", "Smile", "Frown",
+driven by People/Face).
 
-The movements are MakeHuman's own expression units (CC0, makehuman/data/targets/expression/units/asian). They count on the numbers of MakeHuman's points, which are only right on the fresh body,
-while shape keys cannot be there when parts of the body are cut away. So they are first written on the points (remember) and made into shape keys at the end (keys).
+The movements are MakeHuman's own expression units (CC0, makehuman/data/targets/expression/units/asian). They count on the numbers of
+MakeHuman's points, which are only right on the fresh body,
+while shape keys cannot be there when parts of the body are cut away. So they are first written on the points (remember) and made into shape
+keys at the end (keys).
 """
 
 import os
-import bpy
+from pathlib import Path
+
 import numpy as np
 
 UNITS = os.environ.get("MH_UNITS", "/tmp/human/mh/makehuman/data/targets/expression/units/asian")
@@ -22,7 +26,7 @@ def remember(body):
     for key, units in FACES.items():
         move = np.zeros((len(me.vertices), 3), np.float32)
         for unit, share in units:
-            for line in open(os.path.join(UNITS, unit + ".target")):
+            for line in Path(os.path.join(UNITS, unit + ".target")).read_text(encoding="utf-8").splitlines():
                 p = line.split()
                 if len(p) == 4 and p[0].isdigit() and int(p[0]) < len(move):
                     x, y, z = (float(v) for v in p[1:])

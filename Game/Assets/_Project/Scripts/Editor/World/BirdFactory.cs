@@ -23,13 +23,13 @@ namespace Idukki.Editor.World
 
             var bodyModel = MaterialLibrary.Load<GameObject>(Dir + "SM_Bird_A_Body.fbx");
             var wingModel = MaterialLibrary.Load<GameObject>(Dir + "SM_Bird_A_Wing.fbx");
-            Mesh bodyMesh = bodyModel.GetComponentInChildren<MeshFilter>().sharedMesh,
-                wingMesh = wingModel.GetComponentInChildren<MeshFilter>().sharedMesh;
-            string[] bodySlots = Slots(bodyModel),
-                wingSlots = Slots(wingModel);
-            Color black = new Color(0.03f, 0.03f, 0.035f),
-                white = new Color(0.90f, 0.89f, 0.85f),
-                yellow = new Color(0.90f, 0.66f, 0.10f);
+            Mesh bodyMesh = bodyModel.GetComponentInChildren<MeshFilter>().sharedMesh;
+            Mesh wingMesh = wingModel.GetComponentInChildren<MeshFilter>().sharedMesh;
+            string[] bodySlots = Slots(bodyModel);
+            string[] wingSlots = Slots(wingModel);
+            Color black = new Color(0.03f, 0.03f, 0.035f);
+            Color white = new Color(0.90f, 0.89f, 0.85f);
+            Color yellow = new Color(0.90f, 0.66f, 0.10f);
 
             GameObject Make(
                 string name,
@@ -109,10 +109,10 @@ namespace Idukki.Editor.World
                     ["WingTip"] = tip,
                     ["Tail"] = tail,
                 };
-            Color chestnut = new Color(0.42f, 0.17f, 0.07f),
-                brown = new Color(0.27f, 0.18f, 0.12f),
-                green = new Color(0.24f, 0.52f, 0.14f),
-                darkBrown = new Color(0.16f, 0.11f, 0.08f);
+            Color chestnut = new Color(0.42f, 0.17f, 0.07f);
+            Color brown = new Color(0.27f, 0.18f, 0.12f);
+            Color green = new Color(0.24f, 0.52f, 0.14f);
+            Color darkBrown = new Color(0.16f, 0.11f, 0.08f);
 
             var kinds = new List<BirdLife.Kind>
             {
@@ -204,7 +204,8 @@ namespace Idukki.Editor.World
                     HeightMax = 20f,
                     Commonness = 1.6f,
                 },
-                // Swifts over the ridges: long narrow wings, never still. Bee-eaters hawk insects low over the road; the kingfisher follows the water in a straight line.
+                // Swifts over the ridges: long narrow wings, never still. Bee-eaters hawk insects low over the road; the kingfisher follows the water in a
+                // straight line.
                 new BirdLife.Kind
                 {
                     Name = "Indian swiftlet",

@@ -11,7 +11,8 @@ using UnityEngine.TestTools;
 namespace Idukki.Tests.Play
 {
     /// <summary>
-    /// Films of how he moves, always the same list of things done with the real keys, on a floor with a line every metre, in the village and through his own eyes, and with them where every bone was in every frame. For judging by eye and by
+    /// Films of how he moves, always the same list of things done with the real keys, on a floor with a line every metre, in the village and through his own
+    /// eyes, and with them where every bone was in every frame. For judging by eye and by
     /// Tools/dev/measure_motion.py (docs/CHARACTERS.md, "Measuring a movement"). The first of them is the baseline that every later one is shown beside.
     /// </summary>
     public sealed partial class DrivingPlayTests
@@ -29,14 +30,15 @@ namespace Idukki.Tests.Play
             public float Floor;
             Transform[] _bones;
             readonly List<float> _all = new List<float>();
-            int _frame,
-                _pictures;
+            int _frame;
+            int _pictures;
             RenderTexture _target;
             Texture2D _shot;
             public static readonly HumanBodyBones[] Bones = Enumerable
                 .Range(0, (int)HumanBodyBones.LastBone)
                 .Select(i => (HumanBodyBones)i)
                 .ToArray();
+            private static readonly float[] collection = new[] { 0f, 0f, 0f, 0f, 0f, 0f, 0f };
 
             public void Begin(string folder)
             {
@@ -62,9 +64,9 @@ namespace Idukki.Tests.Play
                     return;
                 }
 
-                Vector3 body = Body.transform.position,
-                    walker = Walker.transform.position,
-                    v = Walker.Velocity;
+                Vector3 body = Body.transform.position;
+                Vector3 walker = Walker.transform.position;
+                Vector3 v = Walker.Velocity;
                 _all.AddRange(
                     new[]
                     {
@@ -89,7 +91,7 @@ namespace Idukki.Tests.Play
                 {
                     if (!b)
                     {
-                        _all.AddRange(new[] { 0f, 0f, 0f, 0f, 0f, 0f, 0f });
+                        _all.AddRange(collection);
                         continue;
                     }
                     Vector3 p = b.position;
@@ -141,11 +143,8 @@ namespace Idukki.Tests.Play
             string sky = System.Environment.GetEnvironmentVariable("IDUKKI_WEATHER");
             if (!string.IsNullOrEmpty(sky) && Idukki.World.Weather.Instance)
             {
-                Idukki.World.Weather.Instance.Set(
-                    (Idukki.World.Weather.Kind)System.Enum.Parse(typeof(Idukki.World.Weather.Kind), sky),
-                    true,
-                    true
-                ); // filmed in that weather, for the wind in his clothes
+                // filmed in that weather, for the wind in his clothes
+                Idukki.World.Weather.Instance.Set(System.Enum.Parse<World.Weather.Kind>(sky), true, true);
             }
 
             string label = System.Environment.GetEnvironmentVariable("IDUKKI_FILM");
@@ -154,8 +153,8 @@ namespace Idukki.Tests.Play
                 label = "now";
             }
 
-            string only = System.Environment.GetEnvironmentVariable("IDUKKI_SCENES"),
-                folder = $"Builds/Previews/move/{label}/";
+            string only = System.Environment.GetEnvironmentVariable("IDUKKI_SCENES");
+            string folder = $"Builds/Previews/move/{label}/";
             bool Wanted(string scene) => string.IsNullOrEmpty(only) || only.Split(',').Contains(scene);
             yield return OnFoot();
             var walker = _player.GetComponent<PlayerWalker>();
@@ -163,7 +162,8 @@ namespace Idukki.Tests.Play
             var body = Object.FindAnyObjectByType<PlayerBody>().GetComponent<Animator>();
             body.cullingMode = AnimatorCullingMode.AlwaysAnimate;
             view.ThirdPerson = true;
-            // The floor: high above everything, grey, with a line every metre and a darker one every five; a block to climb, a stage to fall from, a slope and stairs.
+            // The floor: high above everything, grey, with a line every metre and a darker one every five; a block to climb, a stage to fall from, a slope and
+            // stairs.
             Vector3 o = _startPosition + Vector3.up * 260f;
             var stage = new GameObject("Film floor");
             Material Paint(float g)
@@ -173,10 +173,10 @@ namespace Idukki.Tests.Play
                 m.SetFloat("_Smoothness", 0.1f);
                 return m;
             }
-            Material ground = Paint(0.42f),
-                thin = Paint(0.62f),
-                thick = Paint(0.16f),
-                block = Paint(0.5f);
+            Material ground = Paint(0.42f);
+            Material thin = Paint(0.62f);
+            Material thick = Paint(0.16f);
+            Material block = Paint(0.5f);
             GameObject Box(Vector3 at, Vector3 size, Material m, bool solid = true, Quaternion? turn = null)
             {
                 var g = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -264,9 +264,9 @@ namespace Idukki.Tests.Play
                     yield return Seconds(seconds);
                 }
             }
-            Key[] none =  { },
-                w =  { Key.W },
-                run =  { Key.W, Key.LeftShift };
+            Key[] none = System.Array.Empty<Key>();
+            Key[] w = { Key.W };
+            Key[] run = { Key.W, Key.LeftShift };
 
             yield return Scene("stand", Vector3.zero, 0f, Front, Do((14f, none)));
             // His clothes by his keys: shirt off, mundu off, and both on again.
@@ -479,7 +479,8 @@ namespace Idukki.Tests.Play
                 Debug.Log("IDUKKI_FILM swim");
                 yield return Drained();
             }
-            // From a jetty a metre over deep water he runs and jumps: a dive. Then he swims on to a shelf a metre under the surface and gets his feet under him.
+            // From a jetty a metre over deep water he runs and jumps: a dive. Then he swims on to a shelf a metre under the surface and gets his feet under
+            // him.
             if (Wanted("dive"))
             {
                 void Diver(Camera c)
@@ -490,8 +491,8 @@ namespace Idukki.Tests.Play
                     c.transform.LookAt(seen + Vector3.up * 0.6f);
                 }
                 Tank(9f);
-                GameObject jetty = Platform(_tankTop + new Vector3(0f, 1f, -5f), new Vector3(3f, 0.4f, 10f)),
-                    shelf = Platform(_tankTop + new Vector3(0f, -1f, 22f), new Vector3(12f, 1f, 16f));
+                GameObject jetty = Platform(_tankTop + new Vector3(0f, 1f, -5f), new Vector3(3f, 0.4f, 10f));
+                GameObject shelf = Platform(_tankTop + new Vector3(0f, -1f, 22f), new Vector3(12f, 1f, 16f));
                 // The tank is water to swim in, with no surface to see: a sheet over it for the film, or from above he would seem to swim in the air.
                 GameObject sheet = GameObject.CreatePrimitive(PrimitiveType.Plane);
                 Object.Destroy(sheet.GetComponent<Collider>());

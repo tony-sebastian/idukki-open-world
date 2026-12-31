@@ -1,11 +1,19 @@
-"""Builds the mugger (marsh crocodile, Crocodylus palustris) of the reservoirs: 3.2 m, to the proportions of a grown animal (head a seventh of the length, broad snout,
-four big neck scutes, rows of keeled scutes along the back, a flattened tail with a double crest that becomes one), skin drawn in code, a skeleton for swimming, walking and biting.
+"""Builds the mugger (marsh crocodile, Crocodylus palustris) of the reservoirs: 3.2 m, to the proportions of a grown animal (head a seventh
+of the length, broad snout,
+four big neck scutes, rows of keeled scutes along the back, a flattened tail with a double crest that becomes one), skin drawn in code, a
+skeleton for swimming, walking and biting.
 
   blender -b -P Tools/blender/make_crocodile.py -- <output folder> [picture.png]
 Faces -Y in Blender (+Z in Unity), belly line at z = 0 when it lies on the ground... the origin is on the ground under the hips."""
 
-import math, os, sys
-import bpy, numpy as np
+import itertools
+import math
+import os
+import sys
+
+import bmesh
+import bpy
+import numpy as np
 from mathutils import Vector
 
 OUT = sys.argv[sys.argv.index("--") + 1]
@@ -85,7 +93,7 @@ def add(points, faces, uvs, s, part="", out=None):
     """out: a point inside the piece; its faces are turned away from it. Closed tubes are turned by Blender instead."""
     if out is not None:
         turned = []
-        for f, u in zip(faces, uvs):
+        for f, u in zip(faces, uvs, strict=False):
             a, b, c = (np.array(points[i]) for i in f[:3])
             n = np.cross(b - a, c - a)
             back = np.dot(n, np.mean([points[i] for i in f], 0) - np.array(out)) < 0
@@ -96,7 +104,7 @@ def add(points, faces, uvs, s, part="", out=None):
     V.extend(points)
     S.extend(s)
     PART.extend([part] * len(points))
-    for f, u in zip(faces, uvs):
+    for f, u in zip(faces, uvs, strict=False):
         F.append([o + i for i in f])
         UV.append(u)
 
@@ -121,7 +129,10 @@ def loft(table, start, end, rows, around, v0, v1, part=""):
             faces.append((r * around + k, r * around + n, (r + 1) * around + n, (r + 1) * around + k))
             u0, u1 = stations[r] / 3.2, stations[r + 1] / 3.2
             a0, a1 = k / around, (k + 1) / around
-            f = lambda q: v0 + (v1 - v0) * q
+
+            def f(q):
+                return v0 + (v1 - v0) * q
+
             uvs.append(((u0, f(a0)), (u0, f(a1)), (u1, f(a1)), (u1, f(a0))))
     for r, flip in ((0, True), (rows - 1, False)):
         ring = [r * around + k for k in range(around)]
@@ -133,8 +144,14 @@ def loft(table, start, end, rows, around, v0, v1, part=""):
 
 loft(BODY, 0, 3.2, 190, 36, 0.0, 0.60)
 loft(JAW, 0.012, 0.50, 40, 24, 0.62, 0.74, "Jaw")
-TOP = lambda s: curve(BODY, s)[1]
-WIDTH = lambda s: curve(BODY, s)[0]
+
+
+def top_(s):
+    return curve(BODY, s)[1]
+
+
+def width_(s):
+    return curve(BODY, s)[0]
 
 
 def height(s, x):
@@ -147,38 +164,48 @@ def height(s, x):
 
 def scute(s, x, length, width, high, lean=0.35):
     """One keeled scale: a low ridge that rises towards its back end."""
-    z = lambda ds, dx: height(min(3.19, s + ds), x + dx) - 0.004
-    l, w = length / 2, width / 2
+
+    def z(ds, dx):
+        return height(min(3.19, s + ds), x + dx) - 0.004
+
+    length_one, w = length / 2, width / 2
     p = [
-        (x - w, s - l, z(-l, -w)),
-        (x + w, s - l, z(-l, w)),
-        (x + w, s + l, z(l, w)),
-        (x - w, s + l, z(l, -w)),
-        (x, s - l * 0.6, z(-l * 0.6, 0) + high * 0.25),
-        (x, s + l * lean, z(l * lean, 0) + high),
-        (x, s + l, z(l, 0) + high * 0.45),
+        (x - w, s - length_one, z(-length_one, -w)),
+        (x + w, s - length_one, z(-length_one, w)),
+        (x + w, s + length_one, z(length_one, w)),
+        (x - w, s + length_one, z(length_one, -w)),
+        (x, s - length_one * 0.6, z(-length_one * 0.6, 0) + high * 0.25),
+        (x, s + length_one * lean, z(length_one * lean, 0) + high),
+        (x, s + length_one, z(length_one, 0) + high * 0.45),
     ]
     f = [(0, 1, 4), (1, 2, 6, 5, 4), (3, 0, 4, 5, 6), (2, 3, 6)]
-    u = lambda i: ((p[i][1]) / 3.2, 0.15 + 0.1 * (p[i][0] / 0.26))
+
+    def u(i):
+        return ((p[i][1]) / 3.2, 0.15 + 0.1 * (p[i][0] / 0.26))
+
     add(p, [tuple(g) for g in f], [[u(i) for i in g] for g in f], [q[1] for q in p], "", (x, s, z(0, 0) - 0.03))
 
 
 for s in np.arange(0.70, 1.72, 0.062):  # the back: six rows, the middle ones widest
-    w = WIDTH(s)
+    w = width_(s)
     for k, q in enumerate((0.12, 0.37, 0.62)):
         if q > 0.5 and (s < 0.80 or s > 1.62):
             continue
         for side in (-1, 1):
             scute(s + (0.012 if k % 2 else 0), side * q * w, 0.058, w * 0.235, 0.015 - 0.002 * k)
-for s, x, l, w in ((0.560, 0.036, 0.062, 0.058), (0.560, 0.092, 0.052, 0.046), (0.615, 0.042, 0.060, 0.056)):  # the big ones on the neck
+for s, x, length_one, w in (
+    (0.560, 0.036, 0.062, 0.058),
+    (0.560, 0.092, 0.052, 0.046),
+    (0.615, 0.042, 0.060, 0.056),
+):  # the big ones on the neck
     for side in (-1, 1):
-        scute(s, side * x, l, w, 0.021)
+        scute(s, side * x, length_one, w, 0.021)
 for s in (0.505, 0.515):
     for side in (-1, 1):
         scute(s, side * (0.030 if s == 0.505 else 0.078), 0.030, 0.032, 0.012)
 for s in np.arange(1.74, 2.42, 0.060):  # the tail's double crest
     k = (s - 1.74) / 0.68
-    x = WIDTH(s) * (0.62 - 0.5 * k)
+    x = width_(s) * (0.62 - 0.5 * k)
     for side in (-1, 1):
         scute(s, side * x, 0.066, 0.022, 0.030 + 0.024 * k, 0.9)
 for s in np.arange(2.42, 3.13, 0.056):
@@ -214,10 +241,10 @@ for side in (-1, 1):
     ball((side * 0.021, 0.034, 0.044), 0.013, (1, 1.4, 0.62), "Head")
 
 
-def tooth(s, x, z, l, down, part):
-    r = l * 0.30
+def tooth(s, x, z, length, down, part):
+    r = length * 0.30
     pts = [(x + r * math.cos(a), s + r * math.sin(a), z) for a in np.arange(5) * 2 * math.pi / 5] + [
-        (x * 0.985, s + l * 0.15, z - l if down else z + l)
+        (x * 0.985, s + length * 0.15, z - length if down else z + length)
     ]
     f = [((i + 1) % 5, i, 5) if down else (i, (i + 1) % 5, 5) for i in range(5)]
     add(pts, f, [[(0.955, 0.985)] * 3] * 5, [s] * 6, part, (x, s, z))
@@ -241,7 +268,7 @@ for i, s in enumerate(np.linspace(0.022, 0.36, 19)):  # teeth show when the mout
 def tube(path, radii, part, around=12, v0=0.76, v1=0.93, flat=1.0):
     pts, ss = [], []
     path = [Vector(p) for p in path]
-    for i, (p, r) in enumerate(zip(path, radii)):
+    for i, (p, r) in enumerate(zip(path, radii, strict=False)):
         d = (path[min(i + 1, len(path) - 1)] - path[max(i - 1, 0)]).normalized()
         a = d.cross(Vector((0, 0, 1)))
         a = a.normalized() if a.length > 0.1 else Vector((0, 1, 0))
@@ -257,8 +284,11 @@ def tube(path, radii, part, around=12, v0=0.76, v1=0.93, flat=1.0):
         for r in range(n - 1)
         for k in range(around)
     ]
-    long = np.concatenate([[0], np.cumsum([(b - a).length for a, b in zip(path, path[1:])])]) / 3.2 + 0.12
-    at_ = lambda r_, k_: (long[r_], v0 + (v1 - v0) * k_ / around)
+    long = np.concatenate([[0], np.cumsum([(b - a).length for a, b in itertools.pairwise(path)])]) / 3.2 + 0.12
+
+    def at_(r_, k_):
+        return (long[r_], v0 + (v1 - v0) * k_ / around)
+
     u = [
         (
             at_(i // around, i % around),
@@ -270,7 +300,7 @@ def tube(path, radii, part, around=12, v0=0.76, v1=0.93, flat=1.0):
     ]
     f.append([(n - 1) * around + k for k in range(around)])
     u.append([(0.6, v0)] * around)
-    f.append([k for k in range(around)][::-1])
+    f.append(list(range(around))[::-1])
     u.append([(0.1, v0)] * around)
     add(pts, f, u, ss, part)
 
@@ -288,7 +318,10 @@ for name, s, side, size in (
     knee = Vector((side * (w * 0.70 + 0.150 * size), s + (0.050 if front else -0.070), -0.050))
     ankle = Vector((side * (w * 0.70 + 0.175 * size), s + (-0.040 if front else 0.050), -0.128))
     LEGS[name] = (hip, knee, ankle)
-    mid = lambda a, b, t: tuple(a.lerp(b, t))
+
+    def mid(a, b, t):
+        return tuple(a.lerp(b, t))
+
     r = size
     tube(
         [mid(hip, knee, t) for t in (0, 0.3, 0.65, 1)] + [mid(knee, ankle, t) for t in (0.3, 0.7, 1)],
@@ -299,10 +332,10 @@ for name, s, side, size in (
     for k in range(toes):
         a = (k - (toes - 1) / 2) * 0.36 + side * 0.25
         d = Vector((math.sin(a), -math.cos(a), 0))
-        l = 0.095 * size * (1 - 0.12 * abs(k - (toes - 1) / 2)) * (1 if front else 1.35)
+        length_one = 0.095 * size * (1 - 0.12 * abs(k - (toes - 1) / 2)) * (1 if front else 1.35)
         o = ankle + Vector((0, 0, -0.012))
         tube(
-            [o + d * l * t + Vector((0, 0, -0.006 * t)) for t in (0, 0.4, 0.8, 1.0)],
+            [o + d * length_one * t + Vector((0, 0, -0.006 * t)) for t in (0, 0.4, 0.8, 1.0)],
             [0.018 * size, 0.013 * size, 0.010 * size, 0.003],
             name + "Foot",
             7,
@@ -331,8 +364,6 @@ for u in UV:
         i += 1
 body = bpy.data.objects.new("SM_Animal_Mugger", mesh)
 bpy.context.collection.objects.link(body)
-import bmesh
-
 bm = bmesh.new()
 bm.from_mesh(mesh)
 bm.faces.ensure_lookup_table()
@@ -360,21 +391,27 @@ def bone(name, a, b, parent=None):
     bones[name] = (Vector(a), Vector(b))
 
 
-P = lambda s, z=0.03: (0, s - HIP, z + LIFT)
-bone("Hips", P(1.56), P(1.70))
+def patch_of(s, z=0.03):
+    return (0, s - HIP, z + LIFT)
+
+
+bone("Hips", patch_of(1.56), patch_of(1.70))
 chain = [("Spine1", 1.56, 1.30), ("Spine2", 1.30, 1.04), ("Chest", 1.04, 0.78), ("Neck", 0.78, 0.52), ("Head", 0.52, 0.02)]
 last = "Hips"
 for n, a, b in chain:
-    bone(n, P(a), P(b, 0.03 if n != "Head" else 0.02), last)
+    bone(n, patch_of(a), patch_of(b, 0.03 if n != "Head" else 0.02), last)
     last = n
-bone("Jaw", P(0.47, -0.03), P(0.03, -0.02), "Head")
+bone("Jaw", patch_of(0.47, -0.03), patch_of(0.03, -0.02), "Head")
 last = "Hips"
 TAIL = np.linspace(1.70, 3.20, 9)
 for k in range(8):
-    bone(f"Tail{k + 1}", P(TAIL[k]), P(TAIL[k + 1]), last)
+    bone(f"Tail{k + 1}", patch_of(TAIL[k]), patch_of(TAIL[k + 1]), last)
     last = f"Tail{k + 1}"
 for n, (h, k, a) in LEGS.items():
-    up = lambda q: (q.x, q.y - HIP, q.z + LIFT)
+
+    def up(q):
+        return (q.x, q.y - HIP, q.z + LIFT)
+
     bone(n + "Upper", up(h), up(k), "Chest" if n.startswith("Front") else "Hips")
     bone(n + "Lower", up(k), up(a), n + "Upper")
     bone(n + "Foot", up(a), up(a + Vector((0, -0.12, -0.01))), n + "Lower")
@@ -407,7 +444,7 @@ def spine(s):
     return [(n, w / t) for n, w in out]
 
 
-for i, (s, part, p) in enumerate(zip(S, PART, V)):
+for i, (s, part, p) in enumerate(zip(S, PART, V, strict=False)):
     if part in ("Jaw", "Head"):
         groups[part].add([i], 1, "REPLACE")
         continue
@@ -417,7 +454,10 @@ for i, (s, part, p) in enumerate(zip(S, PART, V)):
     if part in LEGS:
         h, k, a = LEGS[part]
         q = Vector(p)
-        d = lambda u, v: (q - (u + (v - u) * max(0, min(1, (q - u).dot(v - u) / (v - u).length_squared)))).length
+
+        def d(u, v, q=q):
+            return (q - (u + (v - u) * max(0, min(1, (q - u).dot(v - u) / (v - u).length_squared)))).length
+
         du, dl, df = d(h, k), d(k, a), (q - a).length
         t = (q - h).length / (k - h).length
         if t < 0.45 and du < dl:
@@ -520,7 +560,7 @@ def save(a, name, colour=True):
     im = bpy.data.images.new(name, W, H, alpha=a.shape[-1] == 4)
     im.colorspace_settings.name = "sRGB" if colour else "Non-Color"
     px = np.ones((H, W, 4), np.float32)
-    px[..., : a.shape[-1]] = np.clip(a[::-1], 0, 1) if not colour else np.clip(a[::-1], 0, 1)
+    px[..., : a.shape[-1]] = np.clip(a[::-1], 0, 1)
     im.pixels.foreach_set(px.ravel())
     im.filepath_raw = os.path.join(OUT, name)
     im.file_format = "PNG"
@@ -528,7 +568,10 @@ def save(a, name, colour=True):
     return im
 
 
-to_srgb = lambda x: np.where(x < 0.0031308, x * 12.92, 1.055 * np.clip(x, 0, 1) ** (1 / 2.4) - 0.055)
+def to_srgb(x):
+    return np.where(x < 0.0031308, x * 12.92, 1.055 * np.clip(x, 0, 1) ** (1 / 2.4) - 0.055)
+
+
 albedo = save(to_srgb(c), "T_Mugger_Albedo.png")
 hgt = np.clip(seam * 2.4, 0, 1) * (1 + 1.2 * on_back) + 0.06 * noise(400, 260, 11, 0.3)
 gx = (np.roll(hgt, -1, 1) - np.roll(hgt, 1, 1)) * 0.9

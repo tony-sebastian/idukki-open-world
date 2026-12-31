@@ -8,7 +8,8 @@ using UnityEngine;
 namespace Idukki.Editor.World
 {
     /// <summary>
-    /// A film of the urumi without running the game: rest, the three strokes, the whirl, rest again. Batch: -executeMethod Idukki.Editor.World.UrumiPreview.Film
+    /// A film of the urumi without running the game: rest, the three strokes, the whirl, rest again. Batch: -executeMethod
+    /// Idukki.Editor.World.UrumiPreview.Film
     /// Output: Game/Builds/Previews/urumi/0000.jpg..., 30 pictures a second, the physics at 60.
     /// </summary>
     public static class UrumiPreview
@@ -33,13 +34,13 @@ namespace Idukki.Editor.World
             animator.Update(0f);
             animator.Update(0.4f);
             person.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
-            Material steel = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Generated/Materials/M_Urumi_Steel.mat"),
-                sheen = VehicleEffects.Sheen();
+            Material steel = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Generated/Materials/M_Urumi_Steel.mat");
+            Material sheen = VehicleEffects.Sheen();
             var rig = new UrumiRig(animator, person.transform);
             var blade = new SteelRibbon();
             var look = new BladeLook(steel, sheen);
-            const int w = 960,
-                h = 720;
+            const int w = 960;
+            const int h = 720;
             var target = new RenderTexture(w, h, 24) { antiAliasing = 4 };
             eye.targetTexture = target;
             eye.aspect = w / (float)h;
@@ -62,10 +63,10 @@ namespace Idukki.Editor.World
                 (3, 3.2f),
                 (-1, 1.4f),
             };
-            float now = 0f,
-                much = 0f;
-            int n = 0,
-                shot = 0;
+            float now = 0f;
+            float much = 0f;
+            int n = 0;
+            int shot = 0;
             bool begun = false;
             UrumiPose last = UrumiForm.Stroke(0, 0f);
             string log = "";
@@ -74,8 +75,8 @@ namespace Idukki.Editor.World
             foreach ((int what, float seconds) in steps)
             {
                 UrumiPose from = last;
-                float top = 0f,
-                    far = 0f;
+                float top = 0f;
+                float far = 0f;
                 if (what >= 0 != guard)
                 {
                     guard = what >= 0;
@@ -161,11 +162,11 @@ namespace Idukki.Editor.World
             {
                 var blade = new SteelRibbon();
                 bool begun = false;
-                float open = 0f,
-                    speed = 0f,
-                    least = 9f;
-                int n = 0,
-                    touch = 0;
+                float open = 0f;
+                float speed = 0f;
+                float least = 9f;
+                int n = 0;
+                int touch = 0;
                 const float dt = 1f / 60f;
                 for (float t = 0f; t < 4f; t += dt)
                 {
@@ -196,8 +197,8 @@ namespace Idukki.Editor.World
                     {
                         for (int i = 4; i < SteelRibbon.Nodes; i++)
                         {
-                            Vector3 ab = (p.B - p.A).ToEngine(),
-                                off = (blade.At[i] - p.A).ToEngine();
+                            Vector3 ab = (p.B - p.A).ToEngine();
+                            Vector3 off = (blade.At[i] - p.A).ToEngine();
                             if ((off - ab * Mathf.Clamp01(Vector3.Dot(off, ab) / ab.sqrMagnitude)).magnitude < p.Radius + 0.004f)
                             {
                                 touch++;
@@ -257,7 +258,8 @@ namespace Idukki.Editor.World
             {
                 var (score, say, w) = all[i];
                 Debug.Log(
-                    $"IDUKKI_WHIRL {score:0.00} {say} | {w.Lean:0.00}f, {w.Right:0.00}f, {w.Left:0.00}f, {w.High:0.00}f, {w.Ahead:0.00}f, {w.Radius:0.00}f, {w.Lead:0.00}f, {w.Way:0}f, {w.Rate:0.00}f"
+                    $"IDUKKI_WHIRL {score:0.00} {say} | {w.Lean:0.00}f, {w.Right:0.00}f, {w.Left:0.00}f, {w.High:0.00}f, {w.Ahead:0.00}f, "
+                        + $"{w.Radius:0.00}f, {w.Lead:0.00}f, {w.Way:0}f, {w.Rate:0.00}f"
                 );
             }
             Debug.Log($"IDUKKI_WHIRL {all.Count} tried");

@@ -1,0 +1,9 @@
+id: no-async-void
+language: csharp
+severity: error
+message: Nobody hears of a fault in an async void method. Return Awaitable or Task.
+rule:
+  kind: method_declaration
+  all:
+    - has: { kind: modifier, regex: ^async$ }
+    - has: { field: returns, regex: ^void$ }

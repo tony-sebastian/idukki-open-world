@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -173,13 +174,13 @@ namespace Idukki.Tests
             foreach (string line in File.ReadAllLines(ListOfOldComponents))
             {
                 string entry = line.Trim();
-                if (entry.Length == 0 || entry.StartsWith("#"))
+                if (entry.Length == 0 || entry.StartsWith('#'))
                 {
                     continue;
                 }
 
                 string[] parts = entry.Split(' ');
-                listed[parts[0]] = int.Parse(parts[1]);
+                listed[parts[0]] = int.Parse(parts[1], CultureInfo.InvariantCulture);
             }
 
             return listed;

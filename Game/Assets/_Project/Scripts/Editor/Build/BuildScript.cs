@@ -34,11 +34,12 @@ namespace Idukki.Editor.Build
             Build(BuildTarget.Android, "Android", "IdukkiOpenWorld.apk");
         }
 
-        // Which commit a build was made from and when, for the first line of the game's log (Diagnostics/StartReport). Under Generated, which is never committed.
+        // Which commit a build was made from and when, for the first line of the game's log (Diagnostics/StartReport). Under Generated, which is never
+        // committed.
         static void Stamp()
         {
-            string commit = System.Environment.GetEnvironmentVariable("GITHUB_SHA"),
-                state = "";
+            string commit = System.Environment.GetEnvironmentVariable("GITHUB_SHA");
+            string state = "";
             if (string.IsNullOrEmpty(commit))
             {
                 commit = Git("rev-parse HEAD");
@@ -89,7 +90,8 @@ namespace Idukki.Editor.Build
             PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;
             PlayerSettings.defaultIsNativeResolution = true;
             PlayerSettings.resizableWindow = true;
-            // One graphics API per platform: DirectX 11 runs on every Windows PC this game targets, and each extra API doubles shader compile time and build size.
+            // One graphics API per platform: DirectX 11 runs on every Windows PC this game targets, and each extra API doubles shader compile time and build
+            // size.
             if (target == BuildTarget.StandaloneWindows64)
             {
                 PlayerSettings.SetUseDefaultGraphicsAPIs(target, false);

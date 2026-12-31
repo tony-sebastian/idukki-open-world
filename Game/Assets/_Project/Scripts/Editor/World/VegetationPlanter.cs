@@ -1,5 +1,5 @@
+using System;
 using System.Collections.Generic;
-using Idukki.Editor.Art;
 using UnityEditor;
 using UnityEngine;
 
@@ -11,11 +11,11 @@ namespace Idukki.Editor.World
         /// <summary>Forest: closed canopy on tree-cover cells, coconut palms near homes, cardamom undergrowth along the roads. Returns how many.</summary>
         public static int PlantTrees(WorldBuild build, List<VegetationFactory.Prototype> vegetation)
         {
-            const float TreeCell = 7.5f,
-                ShrubCell = 3.6f;
+            const float TreeCell = 7.5f;
+            const float ShrubCell = 3.6f;
             HeightField ground = build.Ground;
             var planter = new TreeList(build, vegetation);
-            Field[] fields = build.Plan.Region.fields ?? new Field[0];
+            Field[] fields = build.Plan.Region.fields ?? System.Array.Empty<Field>();
             bool InField(Vector2 p)
             {
                 foreach (Field f in fields)
@@ -65,8 +65,8 @@ namespace Idukki.Editor.World
             {
                 for (float x = build.Core.xMin - TreeCell * 0.5f; x < build.Core.xMax + TreeCell; x += TreeCell)
                 {
-                    float px = x + (planter.Chance() - 0.5f) * TreeCell * 0.9f,
-                        pz = z + (planter.Chance() - 0.5f) * TreeCell * 0.9f;
+                    float px = x + (planter.Chance() - 0.5f) * TreeCell * 0.9f;
+                    float pz = z + (planter.Chance() - 0.5f) * TreeCell * 0.9f;
                     var p = new Vector2(px, pz);
                     byte cover = build.CoverAt(p);
                     float density =
@@ -101,7 +101,14 @@ namespace Idukki.Editor.World
 
                     string kind = Kind(build, planter, p, house, cover, ground.Sample(p) + build.Plan.Region.minHeight);
                     bool solid = build.RoadNear.Distance(p) < 16f; // only trees a vehicle can reach need a collider
-                    planter.Add(solid && !kind.StartsWith("Plant") && !kind.StartsWith("Shrub") ? kind + "_Solid" : kind, p, 0.80f, 1.30f);
+                    planter.Add(
+                        solid && !kind.StartsWith("Plant", StringComparison.Ordinal) && !kind.StartsWith("Shrub", StringComparison.Ordinal)
+                            ? kind + "_Solid"
+                            : kind,
+                        p,
+                        0.80f,
+                        1.30f
+                    );
                 }
             }
 
@@ -109,8 +116,8 @@ namespace Idukki.Editor.World
             {
                 for (float x = build.Core.xMin - ShrubCell * 0.5f; x < build.Core.xMax + ShrubCell; x += ShrubCell)
                 {
-                    float px = x + (planter.Chance() - 0.5f) * ShrubCell,
-                        pz = z + (planter.Chance() - 0.5f) * ShrubCell;
+                    float px = x + (planter.Chance() - 0.5f) * ShrubCell;
+                    float pz = z + (planter.Chance() - 0.5f) * ShrubCell;
                     var p = new Vector2(px, pz);
                     if (build.RoadNear.Distance(p) > 34f || planter.Chance() > 0.55f || InField(p) || InGarden(p, 1f))
                     {
@@ -163,8 +170,8 @@ namespace Idukki.Editor.World
                 }
 
                 var turn = Quaternion.Euler(0f, site.Yaw, 0f);
-                float w = site.Width * 0.5f,
-                    d = site.Depth * 0.5f;
+                float w = site.Width * 0.5f;
+                float d = site.Depth * 0.5f;
                 if (site.Home.HasValue)
                 {
                     continue;
@@ -205,18 +212,20 @@ namespace Idukki.Editor.World
         }
 
         /// <summary>
-        /// Which tree stands at a point: only kinds that grow in Idukki, and each where it does. Round the houses coconut (not in the cold), arecanut, jackfruit, mango, banana, cocoa and murikku with pepper;
-        /// along roads the trees planted for their flowers; on the cardamom hills karuna, red cedar, jackfruit, silver oak with pepper, anjili and fishtail palm; bamboo by the water; eucalyptus in blocks high up;
+        /// Which tree stands at a point: only kinds that grow in Idukki, and each where it does. Round the houses coconut (not in the cold), arecanut,
+        /// jackfruit, mango, banana, cocoa and murikku with pepper;
+        /// along roads the trees planted for their flowers; on the cardamom hills karuna, red cedar, jackfruit, silver oak with pepper, anjili and fishtail
+        /// palm; bamboo by the water; eucalyptus in blocks high up;
         /// rubber and teak in blocks low down.
         /// </summary>
         static string Kind(WorldBuild build, TreeList planter, Vector2 p, float house, byte cover, float height)
         {
-            float pick = planter.Chance(),
-                special = planter.Chance(),
-                road = build.RoadNear.Distance(p),
-                x = p.x + build.Shift.x + 700f,
-                z = p.y + build.Shift.y + 700f,
-                block = TerrainBuilder.Noise(x, z, 210f, 17f);
+            float pick = planter.Chance();
+            float special = planter.Chance();
+            float road = build.RoadNear.Distance(p);
+            float x = p.x + build.Shift.x + 700f;
+            float z = p.y + build.Shift.y + 700f;
+            float block = TerrainBuilder.Noise(x, z, 210f, 17f);
             bool high = height > 850f;
             string One(params (float share, string kind)[] of)
             {
@@ -292,8 +301,8 @@ namespace Idukki.Editor.World
             );
         }
 
-        const float GardenHalf = 8f,
-            GardenLong = 15f;
+        const float GardenHalf = 8f;
+        const float GardenLong = 15f;
 
         // A plant may stand here: on no road, in no water, in nobody's yard.
         static bool Free(WorldBuild build, TreeList planter, Vector2 p, float house) =>
@@ -303,12 +312,13 @@ namespace Idukki.Editor.World
             && build.HouseNear.Distance(p) > house
             && build.Ground.SlopeDegrees(p) < 40f;
 
-        /// <summary>The holding behind a house: pepper climbing its murikku trees in rows of three metres, or cardamom clumps two metres apart with a tree or two for shade.</summary>
+        /// <summary>The holding behind a house: pepper climbing its murikku trees in rows of three metres, or cardamom clumps two metres apart with a tree or
+        /// two for shade.</summary>
         static void KitchenGarden(WorldBuild build, TreeList planter, BuildingFactory.Site site, bool pepper)
         {
             Quaternion turn = Quaternion.Euler(0f, site.Yaw, 0f);
-            float each = pepper ? 3.1f : 2.0f,
-                back = -site.Depth * 0.5f - 5f;
+            float each = pepper ? 3.1f : 2.0f;
+            float back = -site.Depth * 0.5f - 5f;
             for (float z = 0f; z < GardenLong; z += each)
             {
                 for (float x = -GardenHalf; x <= GardenHalf; x += each)
@@ -344,9 +354,9 @@ namespace Idukki.Editor.World
             }
 
             bool pepper = field.kind == "pepper";
-            float row = pepper ? 3.0f : 2.1f,
-                along = pepper ? 3.0f : 1.8f,
-                a = field.turn * Mathf.Deg2Rad;
+            float row = pepper ? 3.0f : 2.1f;
+            float along = pepper ? 3.0f : 1.8f;
+            float a = field.turn * Mathf.Deg2Rad;
             var u = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
             var v = new Vector2(-u.y, u.x);
             int n = 0;
@@ -437,13 +447,14 @@ namespace Idukki.Editor.World
         }
 
         /// <summary>
-        /// Grass as clumps of leaning cards (Tools/blender/make_grass.py), so that bare ground is not what the player looks at up close, from the side or from above. Thick on sunlit verges and
+        /// Grass as clumps of leaning cards (Tools/blender/make_grass.py), so that bare ground is not what the player looks at up close, from the side or from
+        /// above. Thick on sunlit verges and
         /// open land; tall guinea grass in stands; ferns under the trees, on cut banks and by the water; none on roads, yards, water or very steep ground.
         /// </summary>
         public static void PlantGrass(WorldBuild build)
         {
-            const int Cells = 1024,
-                Seed = 977;
+            const int Cells = 1024;
+            const int Seed = 977;
             const float Thinnest = 0.20f; // grass grows in patches; a lone tuft on bare ground looks planted
             TerrainData terrain = build.Terrain;
             DescribeGrass(terrain, Cells);
@@ -459,12 +470,12 @@ namespace Idukki.Editor.World
             {
                 for (int x = 0; x < Cells; x++)
                 {
-                    float wx = build.Core.x + (x + 0.5f) * build.Core.width / Cells,
-                        wz = build.Core.y + (z + 0.5f) * build.Core.height / Cells,
-                        nx = wx + build.Shift.x + 700f,
-                        nz = wz + build.Shift.y + 700f;
-                    int hx = Mathf.Min(ground.Res - 1, (int)(wx / ground.Cx + 0.5f)),
-                        hz = Mathf.Min(ground.Res - 1, (int)(wz / ground.Cz + 0.5f));
+                    float wx = build.Core.x + (x + 0.5f) * build.Core.width / Cells;
+                    float wz = build.Core.y + (z + 0.5f) * build.Core.height / Cells;
+                    float nx = wx + build.Shift.x + 700f;
+                    float nz = wz + build.Shift.y + 700f;
+                    int hx = Mathf.Min(ground.Res - 1, (int)(wx / ground.Cx + 0.5f));
+                    int hz = Mathf.Min(ground.Res - 1, (int)(wz / ground.Cz + 0.5f));
                     if (
                         build.Road.Covers(hz, hx, 0.9f)
                         || build.Pad.Covers(hz, hx, 1.2f)
@@ -487,13 +498,13 @@ namespace Idukki.Editor.World
                         float flat = build.Road.Flat[hz, hx];
                         verge = Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(flat + 2f, flat + 10f, build.Road.Distance[hz, hx]));
                     }
-                    float open = WorldBuild.Openness(build.CoverAt(new Vector2(wx, wz))),
-                        patches = Mathf.SmoothStep(0.48f, 0.68f, TerrainBuilder.Noise(nx, nz, 31f, 5f)) * 0.8f;
+                    float open = WorldBuild.Openness(build.CoverAt(new Vector2(wx, wz)));
+                    float patches = Mathf.SmoothStep(0.48f, 0.68f, TerrainBuilder.Noise(nx, nz, 31f, 5f)) * 0.8f;
                     float thickness =
                         Mathf.Clamp01(Mathf.Max(open * 0.85f, verge * 0.9f) + patches)
                         * Mathf.Lerp(0.55f, 1f, TerrainBuilder.Noise(nx, nz, 3.1f, 88f));
-                    float chance = (float)random.NextDouble(),
-                        other = (float)random.NextDouble();
+                    float chance = (float)random.NextDouble();
+                    float other = (float)random.NextDouble();
                     void Grow(int kind, float clumps)
                     {
                         int whole = (int)clumps;
@@ -516,10 +527,10 @@ namespace Idukki.Editor.World
                         continue; // Tall, thick grass in stands: on open slopes, back from the road on its verges, and along the water.
                     }
 
-                    float bank = Mathf.InverseLerp(20f, 6f, build.WaterNear.Distance(new Vector2(wx, wz))),
-                        tall =
-                            Mathf.SmoothStep(0.50f, 0.64f, TerrainBuilder.Noise(nx, nz, 23f, 29f))
-                            * Mathf.Max(open, Mathf.Max(verge * 0.75f, bank * 0.9f));
+                    float bank = Mathf.InverseLerp(20f, 6f, build.WaterNear.Distance(new Vector2(wx, wz)));
+                    float tall =
+                        Mathf.SmoothStep(0.50f, 0.64f, TerrainBuilder.Noise(nx, nz, 23f, 29f))
+                        * Mathf.Max(open, Mathf.Max(verge * 0.75f, bank * 0.9f));
                     if (tall > 0.25f)
                     {
                         Grow(2, Mathf.Max(thickness, bank * 0.8f) * tall * 7f);

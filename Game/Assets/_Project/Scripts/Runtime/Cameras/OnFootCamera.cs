@@ -17,20 +17,34 @@ namespace Idukki.Cameras
         PlayerWalker _walker;
 
         [SerializeField]
-        float _mouseDegreesPerPixel = 0.11f,
-            _stickDegreesPerSecond = 150f,
-            _pitchLimit = 82f,
-            _fieldOfView = 64f;
+        readonly float _mouseDegreesPerPixel = 0.11f;
 
         [SerializeField]
-        float _swayHeight = 0.028f,
-            _swaySide = 0.016f;
+        readonly float _stickDegreesPerSecond = 150f;
 
         [SerializeField]
-        float _behind = 3.1f,
-            _shoulderHeight = 1.5f,
-            _shoulderSide = 0.38f,
-            _collisionRadius = 0.22f;
+        readonly float _pitchLimit = 82f;
+
+        [SerializeField]
+        readonly float _fieldOfView = 64f;
+
+        [SerializeField]
+        readonly float _swayHeight = 0.028f;
+
+        [SerializeField]
+        readonly float _swaySide = 0.016f;
+
+        [SerializeField]
+        readonly float _behind = 3.1f;
+
+        [SerializeField]
+        readonly float _shoulderHeight = 1.5f;
+
+        [SerializeField]
+        readonly float _shoulderSide = 0.38f;
+
+        [SerializeField]
+        readonly float _collisionRadius = 0.22f;
 
         /// <summary>True when the player is seen from behind; false when the view is through their eyes.</summary>
         public bool ThirdPerson { get; set; } = true;
@@ -41,8 +55,8 @@ namespace Idukki.Cameras
 
         Camera _camera;
         GameControls _controls;
-        float _pitch,
-            _sway;
+        float _pitch;
+        float _sway;
 
         public void Configure(PlayerWalker walker) => _walker = walker;
 
@@ -57,7 +71,7 @@ namespace Idukki.Cameras
             _pitch = 0f;
         }
 
-        void OnDisable()
+        static void OnDisable()
         {
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
@@ -89,9 +103,9 @@ namespace Idukki.Cameras
             }
             if (FromInFront)
             {
-                Vector3 feet = _walker.transform.position,
-                    away = Quaternion.Euler(0f, TurnRound, 0f) * _walker.transform.forward,
-                    middle = feet + Vector3.up * 0.95f;
+                Vector3 feet = _walker.transform.position;
+                Vector3 away = Quaternion.Euler(0f, TurnRound, 0f) * _walker.transform.forward;
+                Vector3 middle = feet + Vector3.up * 0.95f;
                 float room = 3.1f;
                 if (
                     Physics.SphereCast(middle, 0.2f, away, out RaycastHit wall, room, ~0, QueryTriggerInteraction.Ignore)
@@ -118,8 +132,8 @@ namespace Idukki.Cameras
             Quaternion view = _walker.transform.rotation * Quaternion.Euler(_pitch, 0f, 0f);
             if (ThirdPerson)
             {
-                Vector3 pivot = _walker.transform.position + Vector3.up * _shoulderHeight + _walker.transform.right * _shoulderSide,
-                    back = -(view * Vector3.forward);
+                Vector3 pivot = _walker.transform.position + Vector3.up * _shoulderHeight + _walker.transform.right * _shoulderSide;
+                Vector3 back = -(view * Vector3.forward);
                 float distance = _behind;
                 if (
                     Physics.SphereCast(pivot, _collisionRadius, back, out RaycastHit hit, _behind, ~0, QueryTriggerInteraction.Ignore)

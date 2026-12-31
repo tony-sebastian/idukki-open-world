@@ -49,8 +49,8 @@ namespace Idukki.Tests
         [Test]
         public void PeakTorqueMatchesThePublishedFigure() // 176.5 Nm at 1500 rpm
         {
-            float best = 0f,
-                at = 0f;
+            float best = 0f;
+            float at = 0f;
             for (float rpm = 800f; rpm < 3600f; rpm += 50f)
             {
                 if (Jeep.TorqueAt(rpm) > best)
@@ -108,7 +108,8 @@ namespace Idukki.Tests
             Assert.AreEqual(gear - 1, changes, $"up {grade * 100f:0}% it goes up through the gears once and stays in {gear}");
         }
 
-        /// <summary>Up a steep road every vehicle pulls 30% harder and goes at least 20% faster than its engine alone would take it; on the level and on gentle slopes nothing has changed.</summary>
+        /// <summary>Up a steep road every vehicle pulls 30% harder and goes at least 20% faster than its engine alone would take it; on the level and on gentle
+        /// slopes nothing has changed.</summary>
         [Test]
         public void OnSteepClimbsItPullsAThirdHarderAndGoesAFifthFaster(
             [Values("MahindraMajor", "BajajRE")] string model,

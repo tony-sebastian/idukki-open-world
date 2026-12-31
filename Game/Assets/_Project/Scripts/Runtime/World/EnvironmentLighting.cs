@@ -12,9 +12,13 @@ namespace Idukki.World
     public sealed class EnvironmentLighting : MonoBehaviour
     {
         [SerializeField, ColorUsage(false, true)]
-        Color _sky = Color.white,
-            _horizon = Color.gray,
-            _ground = Color.black;
+        Color _sky = Color.white;
+
+        [SerializeField, ColorUsage(false, true)]
+        Color _horizon = Color.gray;
+
+        [SerializeField, ColorUsage(false, true)]
+        Color _ground = Color.black;
 
         public void Configure(Color sky, Color horizon, Color ground)
         {

@@ -8,31 +8,33 @@ using UnityEngine.Rendering;
 namespace Idukki.Editor.World
 {
     /// <summary>
-    /// The far tree: 256 pictures of the real one (16 x 16, from all round and above) in two textures, colour with cover and facing with depth, and the one card that shows them (Art/Shaders/IdukkiFarTree.shader).
-    /// Nothing of the light is in the pictures, so a far hill is lit by the same sun as the trees one stands under. From the owner's video of 2026-12-29 (owner-videos.md, number 7).
+    /// The far tree: 256 pictures of the real one (16 x 16, from all round and above) in two textures, colour with cover and facing with depth, and the one
+    /// card that shows them (Art/Shaders/IdukkiFarTree.shader).
+    /// Nothing of the light is in the pictures, so a far hill is lit by the same sun as the trees one stands under. From the owner's video of 2026-12-29
+    /// (owner-videos.md, number 7).
     /// </summary>
     public static class FarTreeBaker
     {
-        public const int Views = 16,
-            Cell = 128;
+        public const int Views = 16;
+        public const int Cell = 128;
         const int Finer = 2; // views a side; points a side of one view; drawn this much larger, then made smaller
 
         /// <summary>The direction a view was taken from: the upper half of all directions unfolded from a square. The same sum as in the shader.</summary>
         public static Vector3 From(int across, int up)
         {
-            float ex = across / (Views - 1f) * 2f - 1f,
-                ey = up / (Views - 1f) * 2f - 1f,
-                px = (ex + ey) * 0.5f,
-                py = (ex - ey) * 0.5f;
+            float ex = across / (Views - 1f) * 2f - 1f;
+            float ey = up / (Views - 1f) * 2f - 1f;
+            float px = (ex + ey) * 0.5f;
+            float py = (ex - ey) * 0.5f;
             return new Vector3(px, 1f - Mathf.Abs(px) - Mathf.Abs(py), py).normalized;
         }
 
         public static (Mesh card, Material look) Bake(string gen, string name, Mesh mesh, Material[] parts, Bounds b)
         {
             Vector3 middle = b.center;
-            float wide = 0f,
-                high = 0f,
-                radius = 0f;
+            float wide = 0f;
+            float high = 0f;
+            float radius = 0f;
             foreach (Vector3 v in mesh.vertices)
             {
                 Vector3 p = v - middle;
@@ -65,9 +67,9 @@ namespace Idukki.Editor.World
             {
                 for (int across = 0; across < Views; across++)
                 {
-                    Vector3 d = From(across, up),
-                        x = Vector3.Cross(Vector3.up, d).normalized,
-                        y = Vector3.Cross(d, x);
+                    Vector3 d = From(across, up);
+                    Vector3 x = Vector3.Cross(Vector3.up, d).normalized;
+                    Vector3 y = Vector3.Cross(d, x);
                     var look = new MaterialPropertyBlock();
                     look.SetVector("_Middle", new Vector4(middle.x, middle.y, middle.z, radius));
                     look.SetVector("_AxisX", x);
@@ -83,8 +85,8 @@ namespace Idukki.Editor.World
 
             Graphics.ExecuteCommandBuffer(draw);
             draw.Release();
-            Color32[] c = Read(colour),
-                f = Read(facing);
+            Color32[] c = Read(colour);
+            Color32[] f = Read(facing);
             foreach (Material m in mats)
             {
                 Object.DestroyImmediate(m);
@@ -94,8 +96,8 @@ namespace Idukki.Editor.World
             Object.DestroyImmediate(facing);
             Smaller(c, f, large, out Color32[] c1, out Color32[] f1);
             string path = gen + "/Vegetation/T_" + name;
-            Texture2D baseMap = Save(c1, Views * Cell, path + "_Far_Colour.png"),
-                facingMap = Save(f1, Views * Cell / 2, path + "_Far_Facing.png");
+            Texture2D baseMap = Save(c1, Views * Cell, path + "_Far_Colour.png");
+            Texture2D facingMap = Save(f1, Views * Cell / 2, path + "_Far_Facing.png");
             var paint = new Material(MaterialLibrary.Load<Shader>("Assets/_Project/Art/Shaders/IdukkiFarTree.shader"))
             {
                 enableInstancing = true,
@@ -134,7 +136,8 @@ namespace Idukki.Editor.World
             return MaterialLibrary.Load<Texture2D>(path);
         }
 
-        // Each view by itself: made smaller with the holes left out of the sums, darker in the depths of the crown (what the sky does not reach), and the holes filled with the colour of the leaves about them, so that nothing dark or grey shows at the edges.
+        // Each view by itself: made smaller with the holes left out of the sums, darker in the depths of the crown (what the sky does not reach), and the holes
+        // filled with the colour of the leaves about them, so that nothing dark or grey shows at the edges.
         static void Smaller(Color32[] c, Color32[] f, int large, out Color32[] colour, out Color32[] facing)
         {
             const int whole = Views * Cell;
@@ -142,9 +145,9 @@ namespace Idukki.Editor.World
             var f1 = new Color32[whole * whole / 4];
             Parallel.For(0, Views * Views, view =>
             {
-                int x0 = view % Views * Cell,
-                    y0 = view / Views * Cell,
-                    steps = 0;
+                int x0 = view % Views * Cell;
+                int y0 = view / Views * Cell;
+                int steps = 0;
                 while (1 << steps < Cell)
                 {
                     steps++;
@@ -198,12 +201,12 @@ namespace Idukki.Editor.World
                 float About(int s, float x, float y, int k) // the mean of what is there, smoothly between the points of a coarser step
                 {
                     int n = Cell >> s;
-                    float u = Mathf.Clamp((x + 0.5f) / (1 << s) - 0.5f, 0f, n - 1f),
-                        v = Mathf.Clamp((y + 0.5f) / (1 << s) - 0.5f, 0f, n - 1f);
-                    int i = (int)u,
-                        j = (int)v,
-                        i1 = Mathf.Min(i + 1, n - 1),
-                        j1 = Mathf.Min(j + 1, n - 1);
+                    float u = Mathf.Clamp((x + 0.5f) / (1 << s) - 0.5f, 0f, n - 1f);
+                    float v = Mathf.Clamp((y + 0.5f) / (1 << s) - 0.5f, 0f, n - 1f);
+                    int i = (int)u;
+                    int j = (int)v;
+                    int i1 = Mathf.Min(i + 1, n - 1);
+                    int j1 = Mathf.Min(j + 1, n - 1);
                     u -= i;
                     v -= j;
                     float[] l = level[s];
@@ -222,8 +225,8 @@ namespace Idukki.Editor.World
                     for (int x = 0; x < Cell; x++)
                     {
                         int at = (y * Cell + x) * 8;
-                        float cover = level[0][at + 7],
-                            shade = 1f;
+                        float cover = level[0][at + 7];
+                        float shade = 1f;
                         int s = 0;
                         if (cover > 0f)
                         {
@@ -232,10 +235,10 @@ namespace Idukki.Editor.World
                                 mean[k] = level[0][at + k] / cover;
                             }
 
-                            float leaf = About(2, x, y, 6) - mean[6],
-                                near = About(4, x, y, 6) - mean[6],
-                                wider = About(5, x, y, 6) - mean[6],
-                                deep = Mathf.Max(near, wider * 0.8f) / 255f;
+                            float leaf = About(2, x, y, 6) - mean[6];
+                            float near = About(4, x, y, 6) - mean[6];
+                            float wider = About(5, x, y, 6) - mean[6];
+                            float deep = Mathf.Max(near, wider * 0.8f) / 255f;
                             shade = 1.05f - 0.36f * Mathf.Clamp01(deep * 9f) - 0.30f * Mathf.Clamp01(leaf / 255f * 16f);
                         }
                         else

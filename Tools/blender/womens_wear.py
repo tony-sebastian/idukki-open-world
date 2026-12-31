@@ -15,11 +15,14 @@ was laid before it at that height and direction (`Laid`), and of her body.
 Blender space as in garments.py: Z up, she faces -Y, her left is +X, metres.
 """
 
-import bpy, math, os
-import numpy as np
-from mathutils import Vector
+import math
+import os
+
+import bpy
 import garments
-from garments import smooth, new_object, P
+import numpy as np
+from garments import P, new_object, smooth
+from mathutils import Vector
 
 TORSO = {
     "Hips": "Hips",
@@ -69,7 +72,10 @@ class Rings:
         i0 = int(w) % len(self.angles)
         i1 = (i0 + 1) % len(self.angles)
         g = w - int(w)
-        row = lambda kk: self.r[kk][i0] * (1 - g) + self.r[kk][i1] * g
+
+        def row(kk):
+            return self.r[kk][i0] * (1 - g) + self.r[kk][i1] * g
+
         return row(k0) * (1 - f) + row(k1) * f
 
 
@@ -117,7 +123,10 @@ def saree(man, image, name="Clothes", pleats=6, hand=0.115, across=37, two=False
     hem = floor + 0.018
     knee = man.knee
     front = -math.pi / 2
-    left = lambda deg: front + math.radians(deg)  # degrees round from her front towards her left
+
+    def left(deg):
+        return front + math.radians(deg)  # degrees round from her front towards her left
+
     trunk = ~np.array([any(k in m for k in ("Arm", "ForeArm", "Hand")) and "Shoulder" not in m for m in man.main]) & ~man.head
     lower = Rings(man, tie, floor, ~man.arm)
     upper = Rings(man, man.neck + 0.02, floor, trunk)
@@ -200,7 +209,7 @@ def saree(man, image, name="Clothes", pleats=6, hand=0.115, across=37, two=False
         round_ = math.radians(pin_at - begun[-1])
         r_body = upper.radius(hip_z, left(200))
         loop = math.hypot(round_ * (r_body + 0.02), hip_z - hem) * 1.03
-        n_loop = int(round(loop / step))
+        n_loop = round(loop / step)
 
         def tube(r_far):  # where the lines across the cloth stand, at one step of cloth from each other, for a tube of that radius
             a = left(begun[-1])
@@ -216,7 +225,10 @@ def saree(man, image, name="Clothes", pleats=6, hand=0.115, across=37, two=False
             mid_ = (lo + hi) / 2
             lo, hi = (lo, mid_) if tube(mid_)[-1][0] < left(pin_at) else (mid_, hi)  # (a wider tube turns less)
         stands = tube((lo + hi) / 2)
-        z_of = lambda v: hem + 0.004 + width * v
+
+        def z_of(v):
+            return hem + 0.004 + width * v
+
         for a, r in stands:
             rows.append([np.array([r * math.cos(a), cy + r * math.sin(a), z_of(v)]) for v in vs])
             kinds.append("back")
@@ -225,7 +237,10 @@ def saree(man, image, name="Clothes", pleats=6, hand=0.115, across=37, two=False
         along_ = np.array([-math.sin(a_end), math.cos(a_end)])
         # (The shoulder is looked for from just over her shoulders, not from over her head: from there the first thing met is her hair.)
         sx = float(man.at("LeftArm")[0]) * 0.70
-        top_of = lambda x, y: man.tree.ray_cast(Vector((x, y, man.neck + 0.09)), Vector((0, 0, -1)))[0]
+
+        def top_of(x, y):
+            return man.tree.ray_cast(Vector((x, y, man.neck + 0.09)), Vector((0, 0, -1)))[0]
+
         ridge = max((h for h in (top_of(sx, y) for y in np.arange(cy - 0.06, cy + 0.08, 0.01)) if h is not None), key=lambda h: h.z)
 
         def over(x, y, drop):  # a point on her from above (drop None), or from behind at a height
@@ -236,7 +251,9 @@ def saree(man, image, name="Clothes", pleats=6, hand=0.115, across=37, two=False
             return np.array([x, (h.y if h is not None else cy + 0.12) + 0.016, drop])
 
         def stacked(y, z):  # the folded cloth: a line across it lying on the shoulder (z None) or hanging against her back
-            pts = []  # the lower edge, whose border shows, lies on top and toward her arm; the upper edge is underneath, by her neck (so the videos show it)
+            # the lower edge, whose border shows, lies on top and toward her arm; the upper edge is underneath, by her neck (so the videos
+            # show it)
+            pts = []
             for v in vs:
                 w = v * width
                 layer = min(int(w / fold_ + 1e-6), layers - 1)
@@ -249,9 +266,9 @@ def saree(man, image, name="Clothes", pleats=6, hand=0.115, across=37, two=False
 
         bust_at = on(upper, float(man.at("LeftArm")[2]) - 0.12, left(292), 0.012)
         reach = float(np.linalg.norm(np.array([ridge.x, ridge.y - 0.05, ridge.z]) - bust_at)) * 1.18
-        n_reach = int(round(reach / step))
+        n_reach = round(reach / step)
         n_grip = 4
-        n_tail = int(round((back_of_knee(man, knee) + 0.10) / step))
+        n_tail = round((back_of_knee(man, knee) + 0.10) / step)
         for k in range(1, n_reach + n_grip + n_tail + 1):
             q = origin + along_ * k * step
             rows.append([np.array([q[0], q[1], z_of(v)]) for v in vs])
@@ -261,41 +278,50 @@ def saree(man, image, name="Clothes", pleats=6, hand=0.115, across=37, two=False
         grips = [j for j in range(n_all) if kinds[j] == "grip"]
         last = [n_all - 2, n_all - 1]
         back_z = over(sx, ridge.y + 0.06, None)[2]
-        K = lambda j, i: j * across + i
+
+        def keyed(j, i):
+            return j * across + i
+
         tucked = [i for i in range(across) if vs[i] > SHOWS - 0.04]
         holds = []
         bust_z = float(man.at("LeftArm")[2]) - 0.12
-        n_tuck = int(round(n_loop * (270 - begun[-1]) / (pin_at - begun[-1])))
-        # tucked in at her waist, from her left hip round her back to her right side; this pass is longer than her waist is round, and what is over gathers along it
+        n_tuck = round(n_loop * (270 - begun[-1]) / (pin_at - begun[-1]))
+        # tucked in at her waist, from her left hip round her back to her right side; this pass is longer than her waist is round, and what
+        # is over gathers along it
         idx, to = [], []
         for n, j in enumerate(
             list(loose)[:n_tuck]
         ):  # (to her right side; from there the upper edge leaves her waist and climbs to under her arm)
             a = left(begun[-1]) + (left(270) - left(begun[-1])) * (n + 1) / n_tuck
             for i in tucked:
-                idx.append(K(j, i))
+                idx.append(keyed(j, i))
                 to.append(on(upper, tie + 0.012 - max(0.0, vs[i] - SHOWS) * width, a, -0.003 if vs[i] > SHOWS else 0.012))
         holds.append((1, 40, idx, np.array(to)))
         # folded on the shoulder: first folded at arm's length in front of it, then laid on it
-        idx = [K(j, i) for j in grips for i in range(across)]
+        idx = [keyed(j, i) for j in grips for i in range(across)]
         onto = np.concatenate([stacked(ridge.y - 0.05 + g * step, None) for g in range(len(grips))])
         holds += [(1, 40, idx, onto + np.array([0.0, -0.22, 0.14])), (40, 80, idx, onto)]
         # pulled tight and pinned where her right thigh begins, the hip pleats gathered into the pin
         j_pin = loose[-1]
-        i_low, i_mid = int(round(0.04 * (across - 1))), int(round(0.42 * (across - 1)))
+        i_low, i_mid = round(0.04 * (across - 1)), round(0.42 * (across - 1))
         under_arm = on(
-            upper, bust_z, left(292), 0.012
-        )  # and its upper edge pulled up tight under her right arm, from where it goes over her bust to the shoulder (pinned to the blouse there, or held by its own pull)
+            upper,
+            bust_z,
+            left(292),
+            0.012,
+            # and its upper edge pulled up tight under her right arm, from where it goes over her bust to the shoulder (pinned to the blouse
+            # there, or held by its own pull)
+        )
         holds.append(
             (
                 80,
                 115,
-                [K(j_pin, i_low), K(j_pin, i_mid), K(j_pin, across - 1)],
+                [keyed(j_pin, i_low), keyed(j_pin, i_mid), keyed(j_pin, across - 1)],
                 np.array([on(upper, hip_z, left(pin_at), 0.016), on(upper, (hip_z + bust_z) / 2, left(304), 0.020), under_arm]),
             )
         )
         # the end: lifted in front, taken over the shoulder, let down behind, and let go
-        idx = [K(j, i) for j in last for i in range(across)]
+        idx = [keyed(j, i) for j in last for i in range(across)]
         down = np.concatenate([stacked(0, back_z - (n_tail - 1 + g) * step * 0.93) for g in range(2)])
         r3 = np.array(ridge)
         holds += [
@@ -303,7 +329,7 @@ def saree(man, image, name="Clothes", pleats=6, hand=0.115, across=37, two=False
             (40, 80, idx, down - down.mean(axis=0) + r3 + np.array([0.0, 0.42, 0.34])),
             (80, 120, idx, down),
         ]
-        thrown = dict(holds=holds, let_go=idx, width=width, fixed=[K(j, i) for j in range(first) for i in range(across)])
+        thrown = {"holds": holds, "let_go": idx, "width": width, "fixed": [keyed(j, i) for j in range(first) for i in range(across)]}
     else:
         # 3. On round her left hip and her back to her right side. It is no longer tucked: it lies on the first round, and its lower
         #    edge begins to leave the floor as it comes to her right, where the whole width is about to be lifted.
@@ -329,9 +355,11 @@ def saree(man, image, name="Clothes", pleats=6, hand=0.115, across=37, two=False
         #    and the width between them is gathered: by the shoulder a metre of cloth lies in a hand's width.
         # (Looked for from just over her shoulders, not from over her head: from there the first thing met is her hair.)
         sx = float(man.at("LeftArm")[0]) * 0.70
-        top_of = lambda x, y: man.tree.ray_cast(Vector((x, y, man.neck + 0.09)), Vector((0, 0, -1)))[0]
+
+        def top_of(x, y):
+            return man.tree.ray_cast(Vector((x, y, man.neck + 0.09)), Vector((0, 0, -1)))[0]
+
         ridge = max((h for h in (top_of(sx, y) for y in np.arange(cy - 0.06, cy + 0.08, 0.01)) if h is not None), key=lambda h: h.z)
-        gather = 0.11
         reach = math.degrees(math.atan2(ridge.y - cy, ridge.x)) + 90 + 360  # the shoulder's direction, in degrees round from her front
         # As the reference pictures show it (looked at 2026-12-30, after the owner said the first one left her front open): the cloth
         # covers her front. Its upper edge, where the border shows, runs straight from her right waist to her left shoulder; below
@@ -400,7 +428,7 @@ def saree(man, image, name="Clothes", pleats=6, hand=0.115, across=37, two=False
                     layer, f = folded(v)
                     back_ = -(1 - 2 * opened)
                     q = (
-                        sum(fold_ * (1 if l % 2 == 0 else back_) for l in range(layer))
+                        sum(fold_ * (1 if length % 2 == 0 else back_) for length in range(layer))
                         + f * fold_ * (1 if layer % 2 == 0 else back_)
                         - tucked
                     )
@@ -413,7 +441,7 @@ def saree(man, image, name="Clothes", pleats=6, hand=0.115, across=37, two=False
                 rows.append(pts)
                 kinds.append("chest")
             into = float(smooth(0.6, 1.0, t)) ** 1.5  # nearing the shoulder the folds turn onto it
-            rows[-1] = [np.array(p) * (1 - into) + q * into for p, q in zip(rows[-1], pallu[0])]
+            rows[-1] = [np.array(p) * (1 - into) + q * into for p, q in zip(rows[-1], pallu[0], strict=False)]
         laid.add([p for r in rows[first:] for p in r])
         first = len(rows)
         for pts in pallu:
@@ -433,12 +461,18 @@ def saree(man, image, name="Clothes", pleats=6, hand=0.115, across=37, two=False
     taut = np.linalg.norm(np.diff(V[:, across - 1], axis=0), axis=1) * 1.04
     steps = np.array(
         [taut[j] if kinds[j + 1] == "chest" and thrown is None else steps[j] for j in range(n_rows - 1)]
-    )  # across her chest the cloth is as long as its upper edge, which lies nearly taut from her waist to her shoulder; the rest of the width hangs under it
+        # across her chest the cloth is as long as its upper edge, which lies nearly taut from her waist to her shoulder; the rest of the
+        # width
+        # hangs under it
+    )
     along = np.concatenate([[0], np.cumsum(steps)])
     length = float(along[-1])
     verts = V.reshape(-1, 3)
     uvs = [(along[j] / 0.5, vs[i]) for j in range(n_rows) for i in range(across)]
-    joined = lambda j: not (two and kinds[j] == "pleats" and kinds[j + 1] == "chest")  # two cloths are two cloths
+
+    def joined(j):
+        return not (two and kinds[j] == "pleats" and kinds[j + 1] == "chest")  # two cloths are two cloths
+
     faces = [
         (j * across + i, (j + 1) * across + i, (j + 1) * across + i + 1, j * across + i + 1)
         for j in range(n_rows - 1)
@@ -460,8 +494,8 @@ def saree(man, image, name="Clothes", pleats=6, hand=0.115, across=37, two=False
     garments.follow(ob, man, garments.blur(ob, weights, 3))
     counts = {k: kinds.count(k) for k in ("round", "pleats", "back", "chest", "grip", "pallu")}
     print(
-        "WOMEN %s: %.2f m of cloth, %d stations %s, %d triangles; tied at %.2f m, %d pleats of %.0f cm"
-        % ("set-mundu, two cloths" if two else "saree, one cloth", length, n_rows, counts, 2 * len(faces), tie - floor, pleats, hand * 100)
+        f"WOMEN {'set-mundu, two cloths' if two else 'saree, one cloth'}: {length:.2f} m of cloth, {int(n_rows)} stations {counts}, "
+        f"{int(2 * len(faces))} triangles; tied at {tie - floor:.2f} m, {int(pleats)} pleats of {hand * 100:.0f} cm"
     )
     return ob, tie
 
@@ -485,10 +519,10 @@ def throw(ob, man, kinds, along, across, V, t):
         carried.append((f0, f1, idx, to - at[idx]))
         at[idx] = to
         held.update(int(i) for i in idx)
-    cloth = dict(weight=0.25, bend=0.30, stiff=22.0, squeeze=2.0, selfc=True, apart=0.0015, quality=12, flat=flat)
+    cloth = {"weight": 0.25, "bend": 0.30, "stiff": 22.0, "squeeze": 2.0, "selfc": True, "apart": 0.0015, "quality": 12, "flat": flat}
     frames = int(os.environ.get("IDUKKI_FALL_FRAMES", "160"))
     out = garments.settle(ob, man, sorted(held), frames=frames, carried=carried, **cloth)
-    held -= set(int(i) for i in t["let_go"])
+    held -= {int(i) for i in t["let_go"]}
     if frames >= 160:
         out = garments.settle(ob, man, sorted(held), frames=70, **cloth)  # the end is let go
     free = np.ones(len(out), bool)
@@ -502,9 +536,11 @@ def throw(ob, man, kinds, along, across, V, t):
         e = np.abs(now / np.maximum(rest, 1e-6) - 1)
         return 100 * e.mean(), 100 * np.percentile(e, 99)
 
+    along, along_most = strain(grid[:-1], grid[1:])
+    across, across_most = strain(grid[:, :-1], grid[:, 1:])
     print(
-        "WOMEN the saree was put on her and fell: %d of %d points free; off its own length by %.0f%% along (99 in 100 under %.0f%%) and %.0f%% across (under %.0f%%)"
-        % ((free.sum(), len(out)) + strain(grid[:-1], grid[1:]) + strain(grid[:, :-1], grid[:, 1:]))
+        f"WOMEN the saree was put on her and fell: {int(free.sum())} of {len(out)} points free; off its own length by "
+        f"{along:.0f}% along (99 in 100 under {along_most:.0f}%) and {across:.0f}% across (under {across_most:.0f}%)"
     )
     return out
 
@@ -518,28 +554,31 @@ def flush_strings(body):
     import bmesh
 
     me = body.data
-    own = [i for i, m in enumerate(body.material_slots) if "ody" in m.material.name][0]
+    own = next(i for i, m in enumerate(body.material_slots) if "ody" in m.material.name)
     W = body.matrix_world
     bm = bmesh.new()
     bm.from_mesh(me)
     bm.verts.ensure_lookup_table()
     uv = bm.loops.layers.uv.active
     at = [W @ v.co for v in bm.verts]
-    sheet = {f for f in bm.faces if f.material_index == own and all(0.25 < l[uv].uv.x < 0.75 and l[uv].uv.y < 0.25 for l in f.loops)}
+    sheet = {
+        f for f in bm.faces if f.material_index == own and all(0.25 < loop[uv].uv.x < 0.75 and loop[uv].uv.y < 0.25 for loop in f.loops)
+    }
     on = {v for f in sheet for v in f.verts}
     ys = [at[v.index].y for v in on]
     front = min(ys)
     cups = [at[v.index] for v in on if at[v.index].y < front + 0.05]
-    high = max(q.z for q in cups)
-    # a string is narrow: every point of it is near skin on both sides. Going over the sheet from the cups' tips, all that is above them or behind them.
+    max(q.z for q in cups)
+    # a string is narrow: every point of it is near skin on both sides. Going over the sheet from the cups' tips, all that is above them or
+    # behind them.
     tip = [min((q for q in cups if q.x * side > 0), key=lambda q: q.y) for side in (1, -1)]
     top = tip[0].z + 0.058
     string = {v for v in on if at[v.index].z > top or at[v.index].y > tip[0].y + 0.115}
     string |= {
         v for v in on if abs(at[v.index].x) < 0.024 and at[v.index].y < tip[0].y + 0.09
     }  # and the knot between the cups: laid as a hollow, from cup to cup
-    free = [v for v in string]
-    n = {v: i for i, v in enumerate(free)}
+    free = list(string)
+    {v: i for i, v in enumerate(free)}
     # even: the bend of the surface made as small as it can be over the strings, the skin round them held where it is
     rows = set(free) | {e.other_vert(v) for v in free for e in v.link_edges}
     everyone = {}
@@ -575,13 +614,12 @@ def flush_strings(body):
         )
     # the picture: each string face takes the place in her picture of the skin beside it
     strips = [f for f in sheet if sum(v in string for v in f.verts) >= 2]
-    strips_ = set(strips)
+    set(strips)
     side_uv = {}
     for v in string:
-        got = [l[uv].uv.copy() for l in v.link_loops if l.face not in sheet and l.face.material_index == own]
+        got = [loop[uv].uv.copy() for loop in v.link_loops if loop.face not in sheet and loop.face.material_index == own]
         if got:
             side_uv[v] = got[0]
-    far = 0
     for f in strips:
         c = f.calc_center_median()
         near = sorted(side_uv, key=lambda v: (v.co - c).length_squared)[:1]
@@ -599,17 +637,14 @@ def flush_strings(body):
         e1, e2 = a - o, d - o
         g11, g12, g22 = e1.dot(e1), e1.dot(e2), e2.dot(e2)
         det = g11 * g22 - g12 * g12
-        centre = sum((l[uv].uv for l in L), Vector((0, 0))) / len(L)
-        for l in f.loops:
-            q = l.vert.co + move.get(l.vert.index, Vector()) - o
+        centre = sum((loop[uv].uv for loop in L), Vector((0, 0))) / len(L)
+        for loop in f.loops:
+            q = loop.vert.co + move.get(loop.vert.index, Vector()) - o
             b1, b2 = q.dot(e1), q.dot(e2)
             s1, s2 = (g22 * b1 - g12 * b2) / det, (g11 * b2 - g12 * b1) / det
             to = uo + ua * s1 + ud * s2
-            if l.vert in side_uv and (side_uv[l.vert] - to).length < 0.03:
-                to = side_uv[l.vert]
-            else:
-                to = centre + (to - centre) * 0.6
-            l[uv].uv = to
+            to = side_uv[loop.vert] if loop.vert in side_uv and (side_uv[loop.vert] - to).length < 0.03 else centre + (to - centre) * 0.6
+            loop[uv].uv = to
     for f in sheet:
         f.smooth = True
         for e in f.edges:
@@ -626,8 +661,8 @@ def flush_strings(body):
         bpy.ops.mesh.customdata_custom_splitnormals_clear()
     me.update()
     print(
-        "WOMEN strings laid even with her skin: %d points, moved %.1f mm on the whole, %.1f at most"
-        % (len(move), 1000 * np.mean([d.length for d in move.values()]), 1000 * max(d.length for d in move.values()))
+        f"WOMEN strings laid even with her skin: {len(move)} points, moved {1000 * np.mean([d.length for d in move.values()]):.1f} mm on "
+        f"the whole, {1000 * max(d.length for d in move.values()):.1f} at most"
     )
 
 
@@ -650,7 +685,10 @@ def even_hips(body, rig, times=10):
     z = np.array([(W @ v.co).z for v in bm.verts])
     x = np.array([abs((W @ v.co).x) for v in bm.verts])
     share = np.array(
-        [float(smooth(hip.z - 0.10, hip.z - 0.02, a) * smooth(hip.z + 0.24, hip.z + 0.14, a)) if b_ < 0.21 else 0.0 for a, b_ in zip(z, x)]
+        [
+            float(smooth(hip.z - 0.10, hip.z - 0.02, a) * smooth(hip.z + 0.24, hip.z + 0.14, a)) if b_ < 0.21 else 0.0
+            for a, b_ in zip(z, x, strict=False)
+        ]
     )[:, None]
     hands = np.array(
         [
@@ -663,7 +701,7 @@ def even_hips(body, rig, times=10):
         ]
     )
     share[hands] = 0
-    kinds = sorted({g for v in bm.verts for g in v[deform].keys() if g in bones})
+    kinds = sorted({g for v in bm.verts for g in v[deform] if g in bones})
     col = {g: i for i, g in enumerate(kinds)}
     M = np.zeros((len(bm.verts), len(kinds)))
     for v in bm.verts:
@@ -683,7 +721,7 @@ def even_hips(body, rig, times=10):
         row = M[v.index]
         best = np.argsort(-row)[:4]
         whole = row[best].sum()  # (four bones to a point, as the game reads them)
-        for g in [g for g in v[deform].keys() if g in col]:
+        for g in [g for g in v[deform] if g in col]:
             del v[deform][g]
         for i in best:
             if row[i] > 0.004 * whole:
@@ -691,7 +729,7 @@ def even_hips(body, rig, times=10):
     bm.to_mesh(body.data)
     bm.free()
     body.data.update()
-    print("WOMEN hips evened: %d points" % int((share > 0).sum()))
+    print(f"WOMEN hips evened: {int((share > 0).sum())} points")
 
 
 def cloth_form(b, low, high, cell=0.0065, off=0.0032, pulls=40, reach=0.26, over=(), room=0.0030, taut=None):
@@ -764,10 +802,11 @@ def cloth_form(b, low, high, cell=0.0065, off=0.0032, pulls=40, reach=0.26, over
     ]
 
     def clear(Y):
-        """Clear of the outermost of her along the cloth's own outward direction. (Clear of the nearest of her was tried: in a fold of her surface the nearest side changes from point to point, and the cloth puckered there.)"""
+        """Clear of the outermost of her along the cloth's own outward direction. (Clear of the nearest of her was tried: in a fold of her
+        surface the nearest side changes from point to point, and the cloth puckered there.)"""
         n = outward(Y)
         need = np.zeros(len(Y))
-        for i, (q, d) in enumerate(zip(Y, n)):
+        for i, (q, d) in enumerate(zip(Y, n, strict=False)):
             hit, no, _, far = skin.ray_cast(Vector(q + d * 0.022), Vector(-d), 0.034)
             if hit is not None and no.dot(Vector(d)) > 0.15:
                 need[i] = off - (far - 0.022)
@@ -779,7 +818,7 @@ def cloth_form(b, low, high, cell=0.0065, off=0.0032, pulls=40, reach=0.26, over
 
     X = clear(X)
     held = X.copy()
-    for k in range(pulls):
+    for _ in range(pulls):
         X = even(X, 0.6)
         X[rim] = held[rim]
         X = clear(X)
@@ -787,17 +826,19 @@ def cloth_form(b, low, high, cell=0.0065, off=0.0032, pulls=40, reach=0.26, over
         X = even(X, 0.5)
         X[rim] = held[rim]
     X = clear(X)
-    if taut:  # (from height, to height, how far to either side, before which y): woven cloth is drawn straight across the hollow between her breasts, it does not go down into it
+    # (from height, to height, how far to either side, before which y): woven cloth is drawn straight across the hollow between her breasts,
+    # it does not go down into it
+    if taut:
         z0, z1, wide, y0 = taut
         mine = np.nonzero((X[:, 1] < y0) & (np.abs(X[:, 0]) < wide) & (X[:, 2] > z0 - 0.03) & (X[:, 2] < z1 + 0.03))[0]
         new = X.copy()
         for i in mine:
             x, _, z = X[i]
             row = mine[np.abs(X[mine, 2] - z) < 0.005]
-            l, r_ = row[X[row, 0] <= x], row[X[row, 0] > x]
-            if not len(l) or not len(r_):
+            length, r_ = row[X[row, 0] <= x], row[X[row, 0] > x]
+            if not len(length) or not len(r_):
                 continue
-            xl, yl, xr, yr = X[l, 0][:, None], X[l, 1][:, None], X[r_, 0][None], X[r_, 1][None]
+            xl, yl, xr, yr = X[length, 0][:, None], X[length, 1][:, None], X[r_, 0][None], X[r_, 1][None]
             line_ = yl + (yr - yl) * (x - xl) / np.maximum(xr - xl, 1e-6)
             share = 0.85 * float(smooth(z0 - 0.03, z0, z)) * float(smooth(z1 + 0.03, z1, z))
             new[i, 1] = min(X[i, 1], X[i, 1] + (float(line_.min()) - X[i, 1]) * share)
@@ -811,12 +852,12 @@ def cloth_form(b, low, high, cell=0.0065, off=0.0032, pulls=40, reach=0.26, over
             X = (
                 X + (even(X, 0.5) - X) * (soft * (np.abs(X[:, 0]) < (0.2 if k < 12 else 0.035)))[:, None]
             )  # (longest in the middle, where the squares had crowded together)
-    for v, q in zip(bm.verts, X):
+    for v, q in zip(bm.verts, X, strict=False):
         v.co = q
     bm.to_mesh(ob.data)
     bm.free()
     ob.hide_render = True
-    print("WOMEN form: %d points" % len(X))
+    print(f"WOMEN form: {len(X)} points")
     return ob, skin
 
 
@@ -840,7 +881,7 @@ def fits_in_every_move(body, rig, ob, least=0.0009, rounds=3, most=0.0008, say="
     )  # never more than `most` in all: cloth let out further stands off her as a frill (the brief's front, 2026-12-30)
     for r in range(rounds):
         need = np.zeros(len(ob.data.vertices))
-        for move, aims in garments.MOVES.items():
+        for aims in garments.MOVES.values():
             garments.rest(rig)
             for bone, child, to in aims:
                 garments.aim(rig, P + bone, P + child, to)
@@ -898,10 +939,10 @@ def fits_in_every_move(body, rig, ob, least=0.0009, rounds=3, most=0.0008, say="
         give = np.minimum(give, most - given)
         given += give
         no = [v.normal.copy() for v in me.vertices]
-        for v, g, n_ in zip(me.vertices, give, no):
+        for v, g, n_ in zip(me.vertices, give, no, strict=False):
             v.co += n_ * float(g)
         me.update()
-        print("WOMEN %s let out for her moves, round %d: %d points, up to %.1f mm" % (say, r + 1, int((need > 0).sum()), 1000 * need.max()))
+        print(f"WOMEN {say} let out for her moves, round {int(r + 1)}: {int((need > 0).sum())} points, up to {1000 * need.max():.1f} mm")
 
 
 def close_piece(tailor, b, form, name, title, colour, level, sewn, band=0.010, size=(2048, 768), arms=None, dyed=None):
@@ -912,7 +953,8 @@ def close_piece(tailor, b, form, name, title, colour, level, sewn, band=0.010, s
     Its picture is its own: laid round her (across: the direction round her upright line; up: height), and `sewn(P, rim)` says
     how light or dark every point of it is, from where the point is on her (P, metres) and how far it is from the piece's edge:
     that is where its seams, stitches and fastenings are drawn, tone on tone, in the one colour it is made of.
-    arms: (where her left and right arm begin, which way each goes, how far the sleeves reach): then each sleeve has a part of the picture of its own, below the
+    arms: (where her left and right arm begin, which way each goes, how far the sleeves reach): then each sleeve has a part of the picture
+    of its own, below the
     trunk's, laid round the arm (a sleeve and her side below it lie in the same direction from her middle and would share one place)."""
     import bmesh
     from mathutils import kdtree
@@ -939,15 +981,22 @@ def close_piece(tailor, b, form, name, title, colour, level, sewn, band=0.010, s
         f.index: names.get(max(((g, x) for v in f.verts for g, x in v[her_deform].items()), key=lambda kv: kv[1], default=(None, 0))[0], "")
         for f in her.faces
     }
-    skin_bone = lambda q: main[skin.find_nearest(q)[2]]
+
+    def skin_bone(q):
+        return main[skin.find_nearest(q)[2]]
+
     bm = bmesh.new()
     bm.from_mesh(form.data)
     bm.transform(inv)
     deform = bm.verts.layers.deform.verify()
-    value = lambda v: level(mw @ v.co, main[skin.find_nearest(v.co)[2]])
+
+    def value(v):
+        return level(mw @ v.co, main[skin.find_nearest(v.co)[2]])
+
     vals = {v: value(v) for v in bm.verts}
     bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if any(vals[v] > 0 for v in f.verts) and any(vals[v] <= 0 for v in f.verts)])
-    # Cut along the line where the level is nought, exactly: a point is set on every side the line crosses, and what lies beyond is taken off.
+    # Cut along the line where the level is nought, exactly: a point is set on every side the line crosses, and what lies beyond is taken
+    # off.
     for v in bm.verts:
         if abs(vals[v]) < 0.0006:
             vals[v] = 0.0
@@ -1001,7 +1050,7 @@ def close_piece(tailor, b, form, name, title, colour, level, sewn, band=0.010, s
         f = her.faces[fi]
         share = poly_3d_calc([q.co for q in f.verts], loc)
         w = {}
-        for q, s_ in zip(f.verts, share):
+        for q, s_ in zip(f.verts, share, strict=False):
             for g, x in q[her_deform].items():
                 w[g] = w.get(g, 0.0) + x * s_
         v[deform].clear()
@@ -1023,12 +1072,15 @@ def close_piece(tailor, b, form, name, title, colour, level, sewn, band=0.010, s
     zs = [q.z for q in pts.values()]
     z0, z1 = min(zs) - 0.004, max(zs) + 0.004
     cy = float(np.mean([q.y for q in pts.values()]))
-    U = lambda q: (math.atan2(q.x, -(q.y - cy)) / (2 * math.pi)) % 1.0  # 0 at her front, growing to her left, right round
+
+    def across_(q):
+        return (math.atan2(q.x, -(q.y - cy)) / (2 * math.pi)) % 1.0  # 0 at her front, growing to her left, right round
+
     uv = bm.loops.layers.uv.verify()
     P = np.full((H, W, 3), np.nan, np.float32)
     R = np.zeros((H, W), np.float32)
     for f in bm.faces:
-        us = [U(pts[l.vert]) for l in f.loops]
+        us = [across_(pts[loop.vert]) for loop in f.loops]
         if max(us) - min(us) > 0.5:
             us = [u + 1.0 if u < 0.5 else u for u in us]  # a face across the line at her front
         tri = []
@@ -1039,19 +1091,19 @@ def close_piece(tailor, b, form, name, title, colour, level, sewn, band=0.010, s
             over = (Vector((0, 0, 1)) - d * d.z).normalized()
             fore = d.cross(over)
             us = []
-            for l in f.loops:
-                q = pts[l.vert] - o
+            for loop in f.loops:
+                q = pts[loop.vert] - o
                 h = q.dot(d)
                 q = q - d * h
                 us.append((math.atan2(q.dot(fore), q.dot(over)) / (2 * math.pi) + 0.5) % 1.0)
-                high[l] = 0.01 + 0.25 * min(1.0, max(0.0, (h + 0.03) / (arms[2] + 0.04)))  # the seam is under the arm
+                high[loop] = 0.01 + 0.25 * min(1.0, max(0.0, (h + 0.03) / (arms[2] + 0.04)))  # the seam is under the arm
             if max(us) - min(us) > 0.5:
                 us = [u + 1.0 if u < 0.5 else u for u in us]
             us = [0.01 + 0.5 * k + 0.44 * u for u in us]
-        for l, u in zip(f.loops, us):
-            vv = high[l] if high else 1 - share_ + share_ * (pts[l.vert].z - z0) / (z1 - z0)
-            l[uv].uv = (u, vv)
-            tri.append((u * W, (1 - vv) * H, pts[l.vert], edge[l.vert]))
+        for loop, u in zip(f.loops, us, strict=False):
+            vv = high[loop] if high else 1 - share_ + share_ * (pts[loop.vert].z - z0) / (z1 - z0)
+            loop[uv].uv = (u, vv)
+            tri.append((u * W, (1 - vv) * H, pts[loop.vert], edge[loop.vert]))
         (x0, y0, p0, e0), (x1, y1, p1, e1), (x2, y2, p2, e2) = tri
         den = (y1 - y2) * (x0 - x2) + (x2 - x1) * (y0 - y2)
         if abs(den) < 1e-9:
@@ -1126,14 +1178,14 @@ def lined(ob, thick=0.0014, seen=0.030):
     for e in outer:
         a, c = e.verts
         f = e.link_faces[0]
-        first = next(l for l in f.loops if l.edge == e)
+        first = next(loop for loop in f.loops if loop.edge == e)
         a, c = first.vert, first.link_loop_next.vert
         ua, uc = first[uv].uv.copy(), first.link_loop_next[uv].uv.copy()
         q = bm.faces.new((c, a, twin[a], twin[c]))
         q.smooth = True
         q.material_index = f.material_index
-        for l, u in zip(q.loops, (uc, ua, ua, uc)):
-            l[uv].uv = u
+        for loop, u in zip(q.loops, (uc, ua, ua, uc), strict=False):
+            loop[uv].uv = u
         e.smooth = False
         for x in q.edges:
             if x.verts[0] in (twin[a], twin[c]) and x.verts[1] in (twin[a], twin[c]):
@@ -1148,7 +1200,8 @@ def lined(ob, thick=0.0014, seen=0.030):
 
 
 def knit(name="T_knit", size=256, wales=16, courses=22):
-    """The relief of knitted cotton (what innerwear is made of: cotton jersey with a little elastic yarn), as a normal map that repeats: upright rows of stitches, each a small V. One repeat is 16 mm of cloth."""
+    """The relief of knitted cotton (what innerwear is made of: cotton jersey with a little elastic yarn), as a normal map that repeats:
+    upright rows of stitches, each a small V. One repeat is 16 mm of cloth."""
     y, x = np.mgrid[0:size, 0:size].astype(np.float32) / size
     u = (x * wales) % 1.0
     arm = np.abs(u - 0.5) * 2
@@ -1203,7 +1256,8 @@ def unstring(body, rig):
     at her height and set so that its breastbone lies on hers and its breasts stand as far forward as the cups did), coming
     back to her own skin at the sheet's edge; its strings, band and knot are drawn as even as skin stretched between the skin
     on either side."""
-    import bmesh, addon_utils
+    import addon_utils
+    import bmesh
     from mathutils.bvhtree import BVHTree
 
     bm = bmesh.new()
@@ -1217,21 +1271,36 @@ def unstring(body, rig):
     SPARE = (
         0.262,
         0.125,
-    )  # a place in the swimsuit's patch of her picture that no face uses: faces made to close a hole, with no place of their own, are given it, and it is painted with their colour
-    own = [i for i, m in enumerate(body.material_slots) if "ody" in m.material.name][
-        0
-    ]  # faces of her body's own picture only: her head has a second picture laid out the same way, and its chin, neck and eyes were being taken for swimsuit (measured 2026-12-30: that is what tore every earlier attempt)
-    sheet = {f for f in bm.faces if f.material_index == own and all(0.25 < l[uv].uv.x < 0.75 and l[uv].uv.y < 0.25 for l in f.loops)}
+        # a place in the swimsuit's patch of her picture that no face uses: faces made to close a hole, with no place of their own, are
+        # given
+        # it, and it is painted with their colour
+    )
+    own = next(
+        i
+        for i, m in enumerate(body.material_slots)
+        if "ody" in m.material.name
+        # faces of her body's own picture only: her head has a second picture laid out the same way, and its chin, neck and eyes were being
+        # taken for swimsuit (measured 2026-12-30: that is what tore every earlier attempt)
+    )
+    sheet = {
+        f for f in bm.faces if f.material_index == own and all(0.25 < loop[uv].uv.x < 0.75 and loop[uv].uv.y < 0.25 for loop in f.loops)
+    }
     on_sheet = {v for f in sheet for v in f.verts}
-    at = lambda v: W @ v.co
+
+    def at(v):
+        return W @ v.co
+
     free = [v for v in on_sheet if all(f in sheet for f in v.link_faces)]
-    joined = [at(v).copy() for v in on_sheet if any(f not in sheet for f in v.link_faces)]  # where the sheet is her skin's own edge
+    [at(v).copy() for v in on_sheet if any(f not in sheet for f in v.link_faces)]  # where the sheet is her skin's own edge
     front = [at(v) for v in on_sheet if at(v).y < S.y - 0.03 and 0.05 < abs(at(v).x) < 0.13 and at(v).z < S.z - 0.08]
     tips = [min((q for q in front if q.x * side > 0), key=lambda q: q.y).copy() for side in (1, -1)]
     tip = tips[0]
+
     # The knot between the cups is a ring the cups are drawn through: a loop of surface with a way through it. No evening closes
     # a loop. It is cut out, and the two openings it leaves are closed flat.
-    in_knot = lambda q: abs(q.x) < 0.030 and q.y < S.y - 0.03 and tip.z - 0.050 < q.z < tip.z + 0.035
+    def in_knot(q):
+        return abs(q.x) < 0.030 and q.y < S.y - 0.03 and tip.z - 0.050 < q.z < tip.z + 0.035
+
     # The same holds for every part of the top that does not lie on her but stands off her skin with her own skin under it (a
     # string running free from a cup to her neck, the ends of the bow at her back): evened, such a piece shrinks to a fin. A
     # point of the sheet stands off her when her own skin is found within 3.5 cm straight under it, or straight over it for
@@ -1252,8 +1321,8 @@ def unstring(body, rig):
     knot = [f for f in sheet if all(in_knot(at(v)) for v in f.verts)]
     was = set(bm.faces)
     print(
-        "WOMEN pieces of the top standing off her skin: %d faces (heights %s)"
-        % (len(loose), sorted({round(at(v).z, 1) for f in loose for v in f.verts}))
+        f"WOMEN pieces of the top standing off her skin: {len(loose)} faces (heights "
+        f"{sorted({round(at(v).z, 1) for f in loose for v in f.verts})})"
     )
     knot += loose
     if knot:
@@ -1269,18 +1338,18 @@ def unstring(body, rig):
             f.smooth = True
             f.material_index = own
         for f in closed_:  # and a place in her picture between the places of the points round it
-            for l in f.loops:
+            for loop in f.loops:
                 round_it = [
                     m[uv].uv.copy()
-                    for m in l.vert.link_loops
+                    for m in loop.vert.link_loops
                     if m.face not in closed_ and m.face in was and 0.25 < m[uv].uv.x < 0.75 and m[uv].uv.y < 0.25
                 ]
-                l[uv].uv = round_it[0] if round_it else Vector(SPARE)
+                loop[uv].uv = round_it[0] if round_it else Vector(SPARE)
         for f in closed_:
-            given = [l[uv].uv.copy() for l in f.loops if tuple(l[uv].uv) != tuple(Vector(SPARE))]
-            for l in f.loops:
-                if tuple(l[uv].uv) == tuple(Vector(SPARE)) and given:
-                    l[uv].uv = sum(given, Vector((0, 0))) / len(given)
+            given = [loop[uv].uv.copy() for loop in f.loops if tuple(loop[uv].uv) != tuple(Vector(SPARE))]
+            for loop in f.loops:
+                if tuple(loop[uv].uv) == tuple(Vector(SPARE)) and given:
+                    loop[uv].uv = sum(given, Vector((0, 0))) / len(given)
         bmesh.ops.recalc_face_normals(bm, faces=closed_)
         bm.verts.ensure_lookup_table()
         bm.faces.ensure_lookup_table()
@@ -1289,10 +1358,10 @@ def unstring(body, rig):
         sheet = {f for f in sheet if f.is_valid} | set(closed_)
         on_sheet = {v for f in sheet for v in f.verts}
         free = [v for v in on_sheet if all(f in sheet for f in v.link_faces)]
-        joined = [at(v).copy() for v in on_sheet if any(f not in sheet for f in v.link_faces)]
+        [at(v).copy() for v in on_sheet if any(f not in sheet for f in v.link_faces)]
         print(
-            "WOMEN the knot's ring cut out: %d faces off, %d open edges closed with %d faces, %d edges still open in all"
-            % (len(knot), len(gaps), len(closed_), sum(1 for e in bm.edges if e.is_boundary))
+            f"WOMEN the knot's ring cut out: {len(knot)} faces off, {len(gaps)} open edges closed with {len(closed_)} faces, "
+            f"{sum(1 for e in bm.edges if e.is_boundary)} edges still open in all"
         )
     others = [f for f in bm.faces if f not in sheet]
     hers = BVHTree.FromPolygons([at(v) for v in bm.verts], [tuple(v.index for v in f.verts) for f in others])  # her skin without the sheet
@@ -1306,7 +1375,9 @@ def unstring(body, rig):
 
     def breastbone(
         tree,
-    ):  # how far forward the middle of the chest lies at the height of the breasts' points: taken from above and below them, where no breast is
+        # how far forward the middle of the chest lies at the height of the breasts' points: taken from above and below them, where no
+        # breast is
+    ):
         ys = [tree.ray_cast(Vector((0.0, -1.0, z)), Vector((0, 1, 0)))[0].y for z in (tip.z + 0.125, tip.z - 0.125)]
         return (ys[0] + ys[1]) / 2
 
@@ -1342,13 +1413,19 @@ def unstring(body, rig):
         if real_stands >= wanted:
             break
     print(
-        "WOMEN the real chest: cup size %.2f, its breasts stand %.1f cm before its breastbone (her cups stood %.1f cm, less the cloth %.1f)"
-        % (cupsize, 100 * real_stands, 100 * (mine_y - tip.y), 100 * wanted)
+        f"WOMEN the real chest: cup size {cupsize:.2f}, its breasts stand {100 * real_stands:.1f} cm before its breastbone (her cups stood "
+        f"{100 * (mine_y - tip.y):.1f} cm, less the cloth {100 * wanted:.1f})"
     )
-    cup = lambda q: q.y < S.y - 0.02 and min(math.hypot(q.x - t.x, q.z - t.z) for t in tips) < 0.105
-    in_patch = lambda f: f.material_index == own and all(0.25 < l[uv].uv.x < 0.75 and l[uv].uv.y < 0.25 for l in f.loops)
 
-    def sets():  # the sheet as it stands (its faces are made anew each time it is cut finer), and what of it may be moved: all that is not her skin's own edge, and round the cups the edge too (the ledge under them is points it shares with her skin)
+    def cup(q):
+        return q.y < S.y - 0.02 and min(math.hypot(q.x - t.x, q.z - t.z) for t in tips) < 0.105
+
+    def in_patch(f):
+        return f.material_index == own and all(0.25 < loop[uv].uv.x < 0.75 and loop[uv].uv.y < 0.25 for loop in f.loops)
+
+    # the sheet as it stands (its faces are made anew each time it is cut finer), and what of it may be moved: all that is not her skin's
+    # own edge, and round the cups the edge too (the ledge under them is points it shares with her skin)
+    def sets():
         sh = {f for f in bm.faces if in_patch(f)}
         on = {v for f in sh for v in f.verts}
         return sh, on, [v for v in on if all(f in sh for f in v.link_faces) or cup(at(v))]
@@ -1357,7 +1434,10 @@ def unstring(body, rig):
         for _ in range(times):
             bmesh.ops.smooth_vert(bm, verts=verts, factor=by, use_axis_x=True, use_axis_y=True, use_axis_z=True)
 
-    fall = lambda r, full, none: (lambda t: t * t * (3 - 2 * t))(min(max((none - r) / (none - full), 0.0), 1.0))
+    def fall(r, full, none):
+        t = min(max((none - r) / (none - full), 0.0), 1.0)
+        return t * t * (3 - 2 * t)
+
     # 1. COVERED WITH SKIN. The whole sheet is drawn as even as skin stretched between the skin it is joined to: cups, knot,
     # strings and band are gone, and a chest without breasts is left ("cover it with the skin first, smoothen it", the owner).
     sheet, on_sheet, free = sets()
@@ -1367,7 +1447,10 @@ def unstring(body, rig):
     # whole, skin and sheet together, arms left out.
     names_ = {g.index: g.name for g in body.vertex_groups}
     deform_ = bm.verts.layers.deform.verify()
-    on_arm = lambda v: "Arm" in names_.get(max(v[deform_].items(), key=lambda kv: kv[1])[0], "") if len(v[deform_]) else False
+
+    def on_arm(v):
+        return "Arm" in names_.get(max(v[deform_].items(), key=lambda kv: kv[1])[0], "") if len(v[deform_]) else False
+
     low_ = min(at(v).z for v in on_sheet) - 0.05
     band_ = [
         v
@@ -1417,7 +1500,10 @@ def unstring(body, rig):
             if on is not None and on.y < S.y + 0.02:
                 Yh[i, j] = on.y
                 M[i, j] = every[k] in sheet and min(math.hypot(x - t.x, z - t.z) for t in tips) < 0.105
-    around = lambda a: 0.25 * (np.roll(a, 1, 0) + np.roll(a, -1, 0) + np.roll(a, 1, 1) + np.roll(a, -1, 1))
+
+    def around(a):
+        return 0.25 * (np.roll(a, 1, 0) + np.roll(a, -1, 0) + np.roll(a, 1, 1) + np.roll(a, -1, 1))
+
     bad = ~(np.isfinite(Ym) & np.isfinite(Yh))
     bad[[0, -1], :] = True
     bad[:, [0, -1]] = True
@@ -1465,8 +1551,9 @@ def unstring(body, rig):
     stands_now = mine_y - float(new_y[M].min())
     gain = 1.0
     print(
-        "WOMEN breasts laid on her even skin: %d of %d cup points set (%d cells of her sheet seen from in front); the real form rises up to %.1f cm over its even skin; her breasts now stand %.1f cm before her breastbone (her cups stood %.1f)"
-        % (moved, len(cups), int(M.sum()), 100 * d.max(), 100 * stands_now, 100 * stood)
+        f"WOMEN breasts laid on her even skin: {int(moved)} of {len(cups)} cup points set ({int(M.sum())} cells of her sheet seen from in "
+        f"front); the real form rises up to {100 * d.max():.1f} cm over its even skin; her breasts now stand {100 * stands_now:.1f} cm "
+        f"before her breastbone (her cups stood {100 * stood:.1f})"
     )
     even(cups, 2, 0.25)
     # 4. NIPPLE AND AREOLA, as part of the breast's own form (owner, 2026-12-30: what a woman's body has, so that cloth worn on
@@ -1474,22 +1561,14 @@ def unstring(body, rig):
     # direction at its point.
     points = []
     print(
-        "WOMEN before the nipples: %d cup points, %d still there, x from %.3f to %.3f, y from %.3f to %.3f"
-        % (
-            len(cups),
-            sum(1 for v in cups if v.is_valid),
-            min(at(v).x for v in cups if v.is_valid),
-            max(at(v).x for v in cups if v.is_valid),
-            min(at(v).y for v in cups if v.is_valid),
-            max(at(v).y for v in cups if v.is_valid),
-        )
+        f"WOMEN before the nipples: {len(cups)} cup points, {sum(1 for v in cups if v.is_valid)} still there, x from "
+        f"{min(at(v).x for v in cups if v.is_valid):.3f} to {max(at(v).x for v in cups if v.is_valid):.3f}, y from "
+        f"{min(at(v).y for v in cups if v.is_valid):.3f} to {max(at(v).y for v in cups if v.is_valid):.3f}"
     )
     for side in (1, -1):
         sheet, on_sheet, free = sets()
         hers_ = [v for v in free if cup(at(v)) and at(v).x * side > 0]
-        print(
-            "WOMEN side %d: %d points (%d free, %d of them at the cups)" % (side, len(hers_), len(free), sum(1 for v in free if cup(at(v))))
-        )
+        print(f"WOMEN side {int(side)}: {len(hers_)} points ({len(free)} free, {sum(1 for v in free if cup(at(v)))} of them at the cups)")
         apex = min(hers_, key=lambda v: at(v).y)
         a_ = at(apex).copy()
         for reach in (0.024, 0.013):
@@ -1525,8 +1604,8 @@ def unstring(body, rig):
     for f in closed:
         f.smooth = True
         f.material_index = own
-        for l in f.loops:
-            l[uv].uv = SPARE  # within the sheet's own patch of the picture, which is coloured below
+        for loop in f.loops:
+            loop[uv].uv = SPARE  # within the sheet's own patch of the picture, which is coloured below
     if closed:
         bmesh.ops.recalc_face_normals(bm, faces=list(sheet))
     # The library marked the swimsuit's outline as an edge where the light breaks (measured 2026-12-30 in plain clay: the pale
@@ -1550,10 +1629,12 @@ def unstring(body, rig):
     image.pixels.foreach_get(px)
     px = px.reshape(Ht, Wd, 4)
     as_it_was = px.copy()
-    texel = lambda l: (min(int(l[uv].uv.y * Ht), Ht - 1), min(int(l[uv].uv.x * Wd), Wd - 1))
+
+    def texel(loop):
+        return (min(int(loop[uv].uv.y * Ht), Ht - 1), min(int(loop[uv].uv.x * Wd), Wd - 1))
 
     def skin_at(u):
-        return [as_it_was[texel(l)][:3] for l in u.link_loops if l.face not in sheet and l.face.material_index == own]
+        return [as_it_was[texel(loop)][:3] for loop in u.link_loops if loop.face not in sheet and loop.face.material_index == own]
 
     order = list(on_sheet)
     place = {v: k for k, v in enumerate(order)}
@@ -1590,7 +1671,7 @@ def unstring(body, rig):
         loops = list(f.loops)
         for k in range(1, len(loops) - 1):
             (x0, y0, c0), (x1, y1, c1), (x2, y2, c2) = [
-                (l[uv].uv.x * Wd, l[uv].uv.y * Ht, T[place[l.vert]]) for l in (loops[0], loops[k], loops[k + 1])
+                (loop[uv].uv.x * Wd, loop[uv].uv.y * Ht, T[place[loop.vert]]) for loop in (loops[0], loops[k], loops[k + 1])
             ]
             den = (y1 - y2) * (x0 - x2) + (x2 - x1) * (y0 - y2)
             if abs(den) < 1e-9:
@@ -1618,10 +1699,10 @@ def unstring(body, rig):
         q = at(v)
         if v in on_sheet or abs(q.x) > 0.09 or not (tip.z - 0.32 < q.z < tip.z - 0.10) or on_arm(v):
             continue
-        for l in v.link_loops:
-            if l.face.material_index != own or in_patch(l.face):
+        for loop in v.link_loops:
+            if loop.face.material_index != own or in_patch(loop.face):
                 continue
-            by, bx = texel(l)
+            by, bx = texel(loop)
             if not (r_ <= by < Ht - r_ and r_ <= bx < Wd - r_):
                 continue
             block = as_it_was[by - r_ : by + r_, bx - r_ : bx + r_, :3].astype(np.float64)
@@ -1638,7 +1719,7 @@ def unstring(body, rig):
     grain = np.concatenate([grain, grain[:, ::-1]], 1)
     tiles = np.tile(grain, (Ht // grain.shape[0] + 1, Wd // grain.shape[1] + 1, 1))[:Ht, :Wd]
     sy, sx = int(SPARE[1] * Ht), int(SPARE[0] * Wd)
-    lone = [f for f in sheet if all(abs(l[uv].uv.x - SPARE[0]) < 1e-5 and abs(l[uv].uv.y - SPARE[1]) < 1e-5 for l in f.loops)]
+    lone = [f for f in sheet if all(abs(loop[uv].uv.x - SPARE[0]) < 1e-5 and abs(loop[uv].uv.y - SPARE[1]) < 1e-5 for loop in f.loops)]
     if lone:
         px[sy - 6 : sy + 7, sx - 6 : sx + 7, :3] = np.mean([T[place[v]] for f in lone for v in f.verts], axis=0)
         px[sy - 6 : sy + 7, sx - 6 : sx + 7, 3] = 1.0
@@ -1648,25 +1729,28 @@ def unstring(body, rig):
     whole_ = os.path.join(os.path.dirname(bpy.path.abspath(image.filepath)), "body_whole.png")
     image.filepath_raw = whole_
     image.file_format = "PNG"
-    image.save()  # kept as a file: what is delivered is read from the file, and the picture changed only in memory was not the one she was drawn with
+    # kept as a file: what is delivered is read from the file, and the picture changed only in memory was not the one she was drawn with
+    image.save()
     fixed = known.nonzero()[0]
-    stands = -real_stands
     bm.to_mesh(body.data)
     bm.free()
     body.data.update()
-    if body.data.has_custom_normals:  # the library gave her surface its own directions for the light, point by point: with those she went on being lit as the swimsuit's folds and knot although her chest was even
+    # the library gave her surface its own directions for the light, point by point: with those she went on being lit as the swimsuit's
+    # folds and knot although her chest was even
+    if body.data.has_custom_normals:
         bpy.context.view_layer.objects.active = body
         bpy.ops.mesh.customdata_custom_splitnormals_clear()
         print("WOMEN the library's own light directions taken off her surface")
     for poly in body.data.polygons:
         poly.use_smooth = True
     print(
-        "WOMEN her chest's colour painted from the skin it joins (%d points of her own skin's colour, %d slits closed)"
-        % (len(fixed), len(closed))
+        f"WOMEN her chest's colour painted from the skin it joins ({len(fixed)} points of her own skin's colour, {len(closed)} slits "
+        "closed)"
     )
     print(
-        "WOMEN her chest made a body's: the swimsuit top's sheet (%d points now) covered with skin, then the breasts of a real chest laid on it (its breasts stand %.1f cm, her cups stood %.1f cm; x%.2f), nipples and areolas formed; %d points of strings and band evened into her skin"
-        % (len(on_sheet), 100 * real_stands, 100 * stood, gain, len(cords))
+        f"WOMEN her chest made a body's: the swimsuit top's sheet ({len(on_sheet)} points now) covered with skin, then the breasts of a "
+        f"real chest laid on it (its breasts stand {100 * real_stands:.1f} cm, her cups stood {100 * stood:.1f} cm; x{gain:.2f}), nipples "
+        f"and areolas formed; {len(cords)} points of strings and band evened into her skin"
     )
 
 
@@ -1765,20 +1849,21 @@ def inners(tailor, b, rig, colour=(0.87, 0.84, 0.79)):
         close_piece(tailor, b, form, "Clothes", "Brief", colour, brief, brief_sewn),
     ]
     bpy.data.objects.remove(form)
-    for o, what in zip(made, ("bra", "brief")):
+    for o, what in zip(made, ("bra", "brief"), strict=False):
         garments.press_under(b.ob, o)
         fits_in_every_move(b.ob, rig, o, say=what)
         garments.press_until_clear(b.ob, o, rig, rounds=3, most=0.002, spare=0.0009, edge_free=0.0)
         lined(o)
     print(
-        "WOMEN inners: brassiere from %.2f to %.2f m with straps, brief to %.2f m; %d and %d triangles"
-        % (under - b.co[:, 2].min(), cup - b.co[:, 2].min(), top - b.co[:, 2].min(), len(made[0].data.polygons), len(made[1].data.polygons))
+        f"WOMEN inners: brassiere from {under - b.co[:, 2].min():.2f} to {cup - b.co[:, 2].min():.2f} m with straps, brief to "
+        f"{top - b.co[:, 2].min():.2f} m; {len(made[0].data.polygons)} and {len(made[1].data.polygons)} triangles"
     )
     return made
 
 
 def neck_on_her(ob, b, from_z, S, wide=0.032, off=0.0030):
-    """A neckline lies on the skin: drawn tight across the hollow of the collar bone it stands off, and one looks in beside it, at a strap."""
+    """A neckline lies on the skin: drawn tight across the hollow of the collar bone it stands off, and one looks in beside it, at a
+    strap."""
     from mathutils import kdtree
     from mathutils.bvhtree import BVHTree
 
@@ -1797,14 +1882,14 @@ def neck_on_her(ob, b, from_z, S, wide=0.032, off=0.0030):
     tree = kdtree.KDTree(max(1, len(rim)))
     [tree.insert(q, i) for i, q in enumerate(rim)]
     tree.balance()
-    for v, q in zip(me.vertices, at):
+    for v, q in zip(me.vertices, at, strict=False):
         if not rim or q.z < from_z - wide or abs(q.x) > S.x:
             continue
         far = tree.find(q)[2]
         f = float(smooth(wide, wide * 0.45, far))
         if f <= 0:
             continue
-        loc, no, _, d = skin.find_nearest(q, 0.05)
+        loc, no, _, _d = skin.find_nearest(q, 0.05)
         here = 0.0007 + (off - 0.0007) * float(
             smooth(0.003, 0.014, far)
         )  # the very edge touches her: beside a gap of three millimetres one looks in at a strap, seen from the other side
@@ -1814,14 +1899,16 @@ def neck_on_her(ob, b, from_z, S, wide=0.032, off=0.0030):
 
 
 def blouse(tailor, b, rig, bra, colour):
-    """The blouse under a saree: short, close, ending a hand's breadth above the pavada; sewn as the real one is. Hooked down its front, the edge of the hook band
-    laid over; a dart up to each breast and one in from each side; sleeves set in at the shoulder, to the middle of the upper arm; a round neck in front, a
-    rounder one behind, piped; every edge turned under and stitched. Cut from an even form, like the inners (never from her own surface moved out), and wide enough at the neck to
+    """The blouse under a saree: short, close, ending a hand's breadth above the pavada; sewn as the real one is. Hooked down its front, the
+    edge of the hook band
+    laid over; a dart up to each breast and one in from each side; sleeves set in at the shoulder, to the middle of the upper arm; a round
+    neck in front, a
+    rounder one behind, piped; every edge turned under and stitched. Cut from an even form, like the inners (never from her own surface
+    moved out), and wide enough at the neck to
     hide the brassiere's straps and cups. What is under it is pressed in; it is not let out."""
     S, E = b.at("LeftArm"), b.at("LeftForeArm")
     mid = float(S.y)
     trunk = b.co[~b.limb & ~b.head]
-    ease = tailor.ease
     breast = trunk[
         (np.abs(np.abs(trunk[:, 0]) - 0.085) < 0.04) & (trunk[:, 2] > b.waist + 0.08) & (trunk[:, 2] < S.z - 0.03) & (trunk[:, 1] < S.y)
     ]
@@ -1833,7 +1920,9 @@ def blouse(tailor, b, rig, bra, colour):
     ways = [(Vector((s_ * S.x, S.y, S.z)), Vector((s_ * (E.x - S.x), E.y - S.y, E.z - S.z))) for s_ in (1, -1)]
     long_ = ways[0][1].length * 0.56
     origins, dirs = [w[0] for w in ways], [w[1].normalized() for w in ways]
-    along = lambda c: (Vector(c) - origins[0 if c[0] > 0 else 1]).dot(dirs[0 if c[0] > 0 else 1])
+
+    def along(c):
+        return (Vector(c) - origins[0 if c[0] > 0 else 1]).dot(dirs[0 if c[0] > 0 else 1])
 
     def level(c, m):
         if m == "Head" or "ForeArm" in m or "Hand" in m:
@@ -1864,8 +1953,7 @@ def blouse(tailor, b, rig, bra, colour):
         t = t * np.where(body & ~front & (z < apex + 0.01), line(x - 0.070), 1.0)  # the darts at her back
         t = t * np.where(body & (z < S.z - 0.075), line(y - (mid - 0.004), dark=0.86), 1.0)  # side seams
         t = t * np.where(body & (z > S.z - 0.01), line(y - (mid + 0.004), dark=0.86), 1.0)  # shoulder seams
-        t = t * np.where((x > 0.72 * S.x), line(down - 0.004, dark=0.76) * stitches(down + 0.003, y + z), 1.0)  # the sleeves, set in
-        return t
+        return t * np.where((x > 0.72 * S.x), line(down - 0.004, dark=0.76) * stitches(down + 0.003, y + z), 1.0)  # the sleeves, set in
 
     form, _ = cloth_form(
         b, low - 0.04, S.z + 0.12, off=0.0038, pulls=40, reach=E.x - 0.01, over=[bra], taut=(under + 0.012, apex + 0.012, 0.10, mid - 0.03)
@@ -1874,22 +1962,22 @@ def blouse(tailor, b, rig, bra, colour):
     bpy.data.objects.remove(form)
     neck_on_her(ob, b, cup - 0.03, S)
     garments.press_until_clear(
-        bra, ob, rig, most=0.004
-    )  # (cut with room for the brassiere: pressed in as deep as under a mundu, the brassiere pressed her skin, and that folded over itself in the hollow between her breasts and came out)
+        bra,
+        ob,
+        rig,
+        most=0.004,
+        # (cut with room for the brassiere: pressed in as deep as under a mundu, the brassiere pressed her skin, and that folded over itself
+        # in
+        # the hollow between her breasts and came out)
+    )
     garments.press_under(b.ob, ob, deep=0.006, through=0.010)
     garments.press_until_clear(b.ob, bra, rig, most=0.004)
     garments.press_until_clear(b.ob, ob, rig, most=0.010)
     lined(ob)
     print(
-        "WOMEN blouse: from %.2f to %.2f m, neck to %.2f in front and %.2f behind, sleeves %.2f m, %d triangles"
-        % (
-            low - b.co[:, 2].min(),
-            S.z - b.co[:, 2].min(),
-            front_low - b.co[:, 2].min(),
-            back_low - b.co[:, 2].min(),
-            long_,
-            sum(len(p_.vertices) - 2 for p_ in ob.data.polygons),
-        )
+        f"WOMEN blouse: from {low - b.co[:, 2].min():.2f} to {S.z - b.co[:, 2].min():.2f} m, neck to {front_low - b.co[:, 2].min():.2f} in "
+        f"front and {back_low - b.co[:, 2].min():.2f} behind, sleeves {long_:.2f} m, "
+        f"{sum(len(p_.vertices) - 2 for p_ in ob.data.polygons)} triangles"
     )
     return [ob]
 
@@ -1927,7 +2015,8 @@ def pavada(man, tie, image, name="Clothes", around=132, flare=0.085, bow_at=332.
     zs = np.concatenate([[tie, tie - band / 2, tie - band], np.arange(tie - band - 0.022, hem + 0.011, -0.022), [hem]])
     heights = np.arange(tie, man.knee, -0.01)
 
-    # Her form, evened round and up and down, and let out to where it clears her everywhere. (Taking the widest place for each direction on its own made it jump
+    # Her form, evened round and up and down, and let out to where it clears her everywhere. (Taking the widest place for each direction on
+    # its own made it jump
     # from her belly to her hip between two neighbours: corners at the hips and a hard crease down the front.)
     def even(t, ways):
         return sum(np.roll(t, k, axis=1) * w for k, w in ways) / sum(w for _, w in ways)
@@ -1957,7 +2046,7 @@ def pavada(man, tie, image, name="Clothes", around=132, flare=0.085, bow_at=332.
     ]  # the string's gathers, falling as soft folds, no two alike
     for i, a in enumerate(angs):
         for j, z in enumerate(zs):
-            k = min(len(heights) - 1, max(0, int(round((tie - z) / 0.01))))
+            k = min(len(heights) - 1, max(0, round((tie - z) / 0.01)))
             z_wide = float(past[-1, i])
             r = float(fall[k, i])
             r += (
@@ -1969,7 +2058,10 @@ def pavada(man, tie, image, name="Clothes", around=132, flare=0.085, bow_at=332.
             V[j, i] = (r * math.cos(a), cy + r * math.sin(a), z)
     girth = float(np.linalg.norm(np.diff(np.vstack([V[-1], V[-1][:1]]), axis=0), axis=1).sum())
     verts = V.reshape(-1, 3)
-    grid = lambda j, i: j * around + i % around
+
+    def grid(j, i):
+        return j * around + i % around
+
     faces = [(grid(j, i), grid(j, i + 1), grid(j + 1, i + 1), grid(j + 1, i)) for j in range(len(zs) - 1) for i in range(around)]
     uvs = [(i / around * round(girth / 0.5), (zs[j] - hem) / (tie - hem)) for j in range(len(zs)) for i in range(around)]
     ob = new_object(name, verts, faces, uvs)
@@ -2008,7 +2100,7 @@ def pavada(man, tie, image, name="Clothes", around=132, flare=0.085, bow_at=332.
     tight = garments.skin_weights(man, pts, {k: k for k in ("Hips", "Spine", "Spine1", "LeftUpLeg", "RightUpLeg")})
     seat = man.hips - 0.06
     weights = []
-    for q, h, t_ in zip(pts, hangs, tight):
+    for q, h, t_ in zip(pts, hangs, tight, strict=False):
         up = float(smooth(seat - 0.10, seat + 0.02, q[2]))
         total = sum(t_.values()) or 1.0
         w = {k: x * (1 - up) for k, x in h.items()}
@@ -2050,14 +2142,8 @@ def pavada(man, tie, image, name="Clothes", around=132, flare=0.085, bow_at=332.
     garments.follow(bow, man, [{"Hips": 1.0}] * len(bv))
     bow["laid"] = 1
     print(
-        "WOMEN pavada: tied at %.2f m, hem %.1f cm above the floor and %.2f m round, %d triangles; fell %.1f cm at most; a bow of %d triangles"
-        % (
-            tie - man.floor,
-            100 * (hem - man.floor),
-            girth,
-            2 * len(ob.data.polygons),
-            100 * float(np.linalg.norm(out - verts, axis=1).max()),
-            2 * len(bf),
-        )
+        f"WOMEN pavada: tied at {tie - man.floor:.2f} m, hem {100 * (hem - man.floor):.1f} cm above the floor and {girth:.2f} m round, "
+        f"{int(2 * len(ob.data.polygons))} triangles; fell {100 * float(np.linalg.norm(out - verts, axis=1).max()):.1f} cm at most; a bow "
+        f"of {int(2 * len(bf))} triangles"
     )
     return [ob, bow]

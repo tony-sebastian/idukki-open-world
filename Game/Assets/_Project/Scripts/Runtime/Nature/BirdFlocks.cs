@@ -70,12 +70,12 @@ namespace Idukki.Nature
         // Pecks, looks up, takes a few steps, turns.
         static void Potter(Standing b, Flock f, float now, float dt)
         {
-            float seed = b.Bird.Seed,
-                t = now * 0.45f + seed;
-            float pecks = OnTheGround.Pecks(Mathf.PerlinNoise(t, seed), now, seed),
-                steps = OnTheGround.Steps(Mathf.PerlinNoise(seed, t * 0.7f));
-            Vector3 p = b.Bird.Root.position,
-                way = Quaternion.Euler(0f, b.Heading, 0f) * Vector3.forward;
+            float seed = b.Bird.Seed;
+            float t = now * 0.45f + seed;
+            float pecks = OnTheGround.Pecks(Mathf.PerlinNoise(t, seed), now, seed);
+            float steps = OnTheGround.Steps(Mathf.PerlinNoise(seed, t * 0.7f));
+            Vector3 p = b.Bird.Root.position;
+            Vector3 way = Quaternion.Euler(0f, b.Heading, 0f) * Vector3.forward;
             bool strays = Flat(p + way - f.Centre) > OnTheGround.KeepsWithin;
             b.Heading += OnTheGround.Turns(Mathf.PerlinNoise(t * 0.5f, 7f + seed), steps, strays) * dt;
             p += way * (0.35f * steps * dt);
@@ -155,8 +155,8 @@ namespace Idukki.Nature
             BirdLife.Kind kind = kinds[which];
             for (int go = 1; go <= PlacesTried; go++)
             {
-                float a = Dice() * Mathf.PI * 2f,
-                    r = Mathf.Lerp(32f, 85f, Dice());
+                float a = Dice() * Mathf.PI * 2f;
+                float r = Mathf.Lerp(32f, 85f, Dice());
                 Vector3 at = watcher + new Vector3(Mathf.Cos(a) * r, 0f, Mathf.Sin(a) * r);
                 at.y = BirdLife.Ground(at);
                 if (
@@ -224,17 +224,17 @@ namespace Idukki.Nature
 
         sealed class Standing
         {
-            public Bird Bird;
-            public float Heading,
-                Ground;
+            public Bird Bird { get; set; }
+            public float Heading { get; set; }
+            public float Ground { get; set; }
         }
 
         sealed class Flock
         {
-            public readonly List<Standing> Birds = new List<Standing>();
-            public BirdLife.Kind Kind;
-            public Vector3 Centre;
-            public float Until;
+            public List<Standing> Birds { get; } = new List<Standing>();
+            public BirdLife.Kind Kind { get; set; }
+            public Vector3 Centre { get; set; }
+            public float Until { get; set; }
         }
     }
 }

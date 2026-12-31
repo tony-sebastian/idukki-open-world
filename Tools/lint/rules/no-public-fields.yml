@@ -1,0 +1,22 @@
+id: no-public-fields
+language: csharp
+severity: error
+message: A field that anybody can change. Make it a property ({ get; }, or with a private set), unless Unity itself fills it in (a [Serializable] type, a component or an asset).
+rule:
+  kind: field_declaration
+  all:
+    - has: { kind: modifier, regex: ^(public|internal|protected)$ }
+    - not: { has: { kind: modifier, regex: ^(const|static)$ } }
+    - not:
+        inside:
+          kind: class_declaration
+          stopBy: { kind: class_declaration }
+          has: { kind: attribute_list, regex: Serializable }
+    - not:
+        inside:
+          kind: class_declaration
+          stopBy: { kind: class_declaration }
+          has: { kind: base_list, regex: MonoBehaviour|ScriptableObject }
+    - inside:
+        kind: declaration_list
+        inside: { kind: class_declaration }

@@ -1,33 +1,37 @@
-"""What the younger women and the women at home wear (docs/briefs/womens-dress.md): the kameez over a churidar, with its dupatta, and the nightie.
+"""What the younger women and the women at home wear (docs/briefs/womens-dress.md): the kameez over a churidar, with its dupatta, and the
+nightie.
 
-A gown is one cut: a close top like the blouse, which goes over into a skirt that falls from where she is widest (the kameez, open at both sides from the hip
-down) or from under her bust (the nightie). It is cut from a form drawn tight over her and over a block of the shape the skirt falls in. The churidar is cut
+A gown is one cut: a close top like the blouse, which goes over into a skirt that falls from where she is widest (the kameez, open at both
+sides from the hip
+down) or from under her bust (the nightie). It is cut from a form drawn tight over her and over a block of the shape the skirt falls in. The
+churidar is cut
 close on the leg and longer than the leg: what is over lies in rings above the ankle."""
 
 import math
+
 import bpy
-import bmesh
-import numpy as np
-from mathutils import Vector
 import garments
+import numpy as np
 import saree
 import womens_wear
+from mathutils import Vector
 from womens_wear import close_piece, cloth_form, line, lined, smooth, stitches
 
 
 def trunk_of(b):
     """Her body without arms and head, to measure round."""
-    keep = [not (l or h) for l, h in zip(b.limb, b.head)]
+    keep = [not (length or h) for length, h in zip(b.limb, b.head, strict=False)]
     faces = [tuple(p.vertices) for p in b.ob.data.polygons if all(keep[i] for i in p.vertices)]
     return womens_wear.new_object("Trunk", [tuple(q) for q in b.co], faces)
 
 
 def falling(b, cy, top, hem, flare):
-    """The outline of a skirt that hangs from `top`: going down it never goes in again, and opens by `flare` for every metre below her widest."""
+    """The outline of a skirt that hangs from `top`: going down it never goes in again, and opens by `flare` for every metre below her
+    widest."""
     trunk = trunk_of(b)
     o = saree.Outline([trunk], cy, hem, top + 0.02, even=10)
     bpy.data.objects.remove(trunk)
-    base = np.arange(o.ways) * 2 * math.pi / o.ways
+    np.arange(o.ways) * 2 * math.pi / o.ways
     most = o.r[-1].copy()
     since = np.zeros(o.ways)
     for k in range(len(o.zs) - 1, -1, -1):
@@ -52,9 +56,9 @@ def print_of(tailor, ground, pattern, seed):
 
 
 def churidar(tailor, b, rig, brief, colour):
-    hip, ankle, knee = b.at("LeftUpLeg"), b.at("LeftFoot"), b.at("LeftLeg")
+    hip, ankle, _knee = b.at("LeftUpLeg"), b.at("LeftFoot"), b.at("LeftLeg")
     low, top = ankle.z + 0.012, hip.z + 0.070
-    mid = float(b.at("LeftArm").y)
+    float(b.at("LeftArm").y)
 
     def level(c, m):
         return (
@@ -92,7 +96,8 @@ def churidar(tailor, b, rig, brief, colour):
 
 
 def as_it_goes(under, points, man, near=6):
-    """The weights of the garment under it at each of these points: a kameez goes as the legs of the churidar go, or its lap would lie in her thighs when she sits."""
+    """The weights of the garment under it at each of these points: a kameez goes as the legs of the churidar go, or its lap would lie in
+    her thighs when she sits."""
     from mathutils import kdtree
 
     names = {g.index: g.name.replace("mixamorig:", "") for g in under.vertex_groups}
@@ -108,7 +113,7 @@ def as_it_goes(under, points, man, near=6):
         found = tree.find_n(Vector(q), near)
         share = [1 / max(d, 0.004) for _, _, d in found]
         w = {}
-        for (_, i, _), h in zip(found, share):
+        for (_, i, _), h in zip(found, share, strict=False):
             for bone, x in own[i].items():
                 w[bone] = w.get(bone, 0.0) + x * h / sum(share)
         said.append(w)
@@ -122,7 +127,6 @@ def gown(tailor, b, man, rig, under, cloth, home=False, second=None):
     S, E = b.at("LeftArm"), b.at("LeftForeArm")
     floor, mid = float(b.co[:, 2].min()), float(S.y)
     trunk = b.co[~b.limb & ~b.head]
-    ease = tailor.ease
     breast = trunk[
         (np.abs(np.abs(trunk[:, 0]) - 0.085) < 0.04) & (trunk[:, 2] > b.waist + 0.08) & (trunk[:, 2] < S.z - 0.03) & (trunk[:, 1] < S.y)
     ]
@@ -137,7 +141,9 @@ def gown(tailor, b, man, rig, under, cloth, home=False, second=None):
     long_ = ways[0][1].length * (0.80 if home else 0.92)
     origins, dirs = [w[0] for w in ways], [w[1].normalized() for w in ways]
     cy = float(np.mean(trunk[(trunk[:, 2] > hip - 0.02) & (trunk[:, 2] < hip + 0.1), 1]))
-    along = lambda c: (Vector(c) - origins[0 if c[0] > 0 else 1]).dot(dirs[0 if c[0] > 0 else 1])
+
+    def along(c):
+        return (Vector(c) - origins[0 if c[0] > 0 else 1]).dot(dirs[0 if c[0] > 0 else 1])
 
     def level(c, m):
         if m == "Head":
@@ -197,12 +203,11 @@ def gown(tailor, b, man, rig, under, cloth, home=False, second=None):
         if home:
             for h in np.arange(bust + 0.02, front_low - 0.01, 0.036):
                 t = t * np.where(body & front & (np.hypot(X, z - h) < 0.0052), 0.62, 1.0)
-        t = (
+        return (
             t
             * np.where(body & (z < S.z - 0.075), line(y - (cy if False else mid - 0.004), dark=0.88) * (z > b.waist) + (z <= b.waist), 1.0)
             * np.where(x > 0.72 * S.x, np.where(z > b.waist, line(down - 0.004, dark=0.78), 1.0), 1.0)
         )
-        return t
 
     fall = falling(b, cy, (bust + 0.010) if home else (b.waist + 0.01), hem - 0.03, 0.10 if home else 0.075)
     block = saree.solid(fall, hem - 0.028, fall.zs[-1] - 0.02)
@@ -212,7 +217,7 @@ def gown(tailor, b, man, rig, under, cloth, home=False, second=None):
     if shape.data.shape_keys:
         shape.shape_key_clear()
     form, bm, _ = saree.tight_form(
-        [shape, block] + list(under), hem - 0.02, S.z + 0.12, E.x + 0.01, b.waist, off=0.0058, cell=0.0085, pulls=26 if not home else 14
+        [shape, block, *list(under)], hem - 0.02, S.z + 0.12, E.x + 0.01, b.waist, off=0.0058, cell=0.0085, pulls=26 if not home else 14
     )
     bm.to_mesh(form.data)
     bm.free()
@@ -240,7 +245,7 @@ def gown(tailor, b, man, rig, under, cloth, home=False, second=None):
         new.append(
             inv @ Vector((q.x * (1 + w / r), cy + (q.y - cy) * (1 + w / r), q.z)) if q.z < begins and abs(q.x) < 0.45 else v.co.copy()
         )
-    for v, c in zip(ob.data.vertices, new):
+    for v, c in zip(ob.data.vertices, new, strict=False):
         v.co = c
     # Above her hip it goes as her skin goes; below, as a skirt.
     pts = np.array([W @ v.co for v in ob.data.vertices])
@@ -249,7 +254,7 @@ def gown(tailor, b, man, rig, under, cloth, home=False, second=None):
     hangs = garments.mundu_weights(man, pts, b.waist) if home else as_it_goes(under[-1], pts, man)
     seat = hip - 0.02
     weights = []
-    for q, h, t in zip(pts, hangs, own):
+    for q, h, t in zip(pts, hangs, own, strict=False):
         up = float(smooth(seat - 0.12, seat + 0.03, q[2]))
         w = {}
         for part, share in ((h, 1 - up), (t, up)):
@@ -268,12 +273,13 @@ def gown(tailor, b, man, rig, under, cloth, home=False, second=None):
     garments.press_under(b.ob, ob, deep=0.006, through=0.010)
     garments.press_until_clear(b.ob, ob, rig, most=0.030)
     lined(ob)
-    print("WOMEN %s: hem %.2f m, sleeves %.2f m, %d faces" % ("nightie" if home else "kameez", hem - floor, long_, len(ob.data.polygons)))
+    print(f"WOMEN {'nightie' if home else 'kameez'}: hem {hem - floor:.2f} m, sleeves {long_:.2f} m, {len(ob.data.polygons)} faces")
     return ob
 
 
 def off_her(ob, over, mid, top, room=0.006):
-    """Between its own points the shawl is flat, and her breast is round: wherever a point of the gown comes nearer to it than room, the face over it is raised."""
+    """Between its own points the shawl is flat, and her breast is round: wherever a point of the gown comes nearer to it than room, the
+    face over it is raised."""
     from mathutils.bvhtree import BVHTree
 
     raised = 0
@@ -304,7 +310,8 @@ def off_her(ob, over, mid, top, room=0.006):
 
 
 def dupatta(tailor, b, man, over, colour, edge):
-    """The long shawl of the churidar, folded lengthwise and laid over her left shoulder: it lies on the shoulder and from there hangs straight down by its weight,
+    """The long shawl of the churidar, folded lengthwise and laid over her left shoulder: it lies on the shoulder and from there hangs
+    straight down by its weight,
     in front from her breast to her hip, behind from her shoulder blade to below the seat."""
     from mathutils.bvhtree import BVHTree
 
@@ -368,7 +375,7 @@ def dupatta(tailor, b, man, over, colour, edge):
             [rows[0]]
             + [
                 [
-                    tuple((np.array(rows[k - 1][i]) * 0.2 + np.array(rows[k][i]) * 0.6 + np.array(rows[k + 1][i]) * 0.2))
+                    tuple(np.array(rows[k - 1][i]) * 0.2 + np.array(rows[k][i]) * 0.6 + np.array(rows[k + 1][i]) * 0.2)
                     for i in range(len(rows[k]))
                 ]
                 for k in range(1, len(rows) - 1)
@@ -388,10 +395,11 @@ def dupatta(tailor, b, man, over, colour, edge):
     )
     front = [q for q in ob.data.polygons if q.center.y < mid and q.center.z < up_f - 0.05]
     if sum(q.normal.y * q.area for q in front) > 0:
-        ob.data.flip_normals()  # its outer side looks away from her: Blender lights both sides alike, the game does not, and it was dark there
-    print("WOMEN dupatta raised over %d points of the gown" % off_her(ob, over, mid, up_f))
+        # its outer side looks away from her: Blender lights both sides alike, the game does not, and it was dark there
+        ob.data.flip_normals()
+    print(f"WOMEN dupatta raised over {int(off_her(ob, over, mid, up_f))} points of the gown")
     pts = np.array([v.co for v in ob.data.vertices])
     garments.follow(ob, man, garments.blur(ob, garments.skin_weights(man, pts, womens_wear.TORSO), 3))
     ob["laid"] = 1
-    print("WOMEN dupatta: %d faces" % len(ob.data.polygons))
+    print(f"WOMEN dupatta: {len(ob.data.polygons)} faces")
     return ob

@@ -1,6 +1,8 @@
 using System.Collections.Generic;
+using System.Globalization;
 using System.Text;
 using Idukki.Rules.Diagnostics;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -11,14 +13,21 @@ namespace Idukki.Diagnostics
     /// and every text that is drawn, with where it lies and how large it is, and the names of the panels that are hidden. A report
     /// of a broken screen read beside one of a good screen shows what differs. It only reads; it changes nothing.
     /// </summary>
-    public static class UiReport
+    public static partial class UiReport
     {
         const string Area = "ui";
         const int MostLines = 400; // a screen has far fewer; a fault that draws thousands of things must not fill the disk
 
+        [AutoStaticsCleanup]
         static readonly List<string> Hidden = new List<string>();
+
+        [AutoStaticsCleanup]
         static readonly List<StyleSheet> Sheets = new List<StyleSheet>();
+
+        [AutoStaticsCleanup]
         static readonly StringBuilder Line = new StringBuilder();
+
+        [AutoStaticsCleanup]
         static int _lines;
 
         /// <summary>The whole report. <paramref name="why"/> says what asked for it: the start, the menu, a new window size, F8.</summary>
@@ -208,6 +217,14 @@ namespace Idukki.Diagnostics
 
         // Left, top, then width x height, in the panel's own units (the 1920x1080 the screens are designed for).
         static string Box(Rect box) =>
-            "[" + box.x.ToString("0") + "," + box.y.ToString("0") + " " + box.width.ToString("0") + "x" + box.height.ToString("0") + "]";
+            "["
+            + box.x.ToString("0", CultureInfo.InvariantCulture)
+            + ","
+            + box.y.ToString("0", CultureInfo.InvariantCulture)
+            + " "
+            + box.width.ToString("0", CultureInfo.InvariantCulture)
+            + "x"
+            + box.height.ToString("0", CultureInfo.InvariantCulture)
+            + "]";
     }
 }

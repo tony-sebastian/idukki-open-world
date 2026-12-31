@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Idukki.Rules.Water;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace Idukki.World
@@ -9,13 +10,14 @@ namespace Idukki.World
     /// Where the water is: a point on the middle of every river and stream every two metres, with the height of its surface and how wide it is. Anything
     /// that can get wet asks here (a person wading or swimming, a vehicle in a ford). What lies between the points is the rule's (Rules/Water/WaterCourse).
     /// </summary>
-    public sealed class WaterMap : MonoBehaviour
+    public sealed partial class WaterMap : MonoBehaviour
     {
+        [AutoStaticsCleanup]
         static readonly List<WaterMap> Loaded = new List<WaterMap>();
 
         /// <summary>x, surface height, z, half the width of the water.</summary>
         [SerializeField]
-        Vector4[] _points = new Vector4[0];
+        Vector4[] _points = Array.Empty<Vector4>();
 
         [SerializeField]
         bool _lake;
@@ -75,7 +77,8 @@ namespace Idukki.World
             Course.Around(at.x, at.z, within, i => found(_points[i], Course.Slope(i)));
         }
 
-        /// <summary>The height of the water's surface at a point on the map, if there is water there. The bed may still be above it: compare with the ground.</summary>
+        /// <summary>The height of the water's surface at a point on the map, if there is water there. The bed may still be above it: compare with the
+        /// ground.</summary>
         public bool SurfaceAt(Vector3 at, out float height)
         {
             bool found = At(at, out Water water);

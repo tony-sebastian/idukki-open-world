@@ -9,6 +9,34 @@ indent_style = space
 indent_size = 4
 max_line_length = 140
 csharp_prefer_braces = true:warning
+# Every rule of Microsoft's recommended set is a warning, and a warning stops a push (Tools/lint). What is switched off stands below with its reason.
+dotnet_diagnostic.IDE0005.severity = warning
+dotnet_diagnostic.IDE0011.severity = warning
+dotnet_diagnostic.IDE0044.severity = warning
+dotnet_diagnostic.IDE0051.severity = warning
+dotnet_diagnostic.IDE0052.severity = warning
+dotnet_diagnostic.IDE0059.severity = warning
+dotnet_diagnostic.IDE0060.severity = warning
+dotnet_diagnostic.IDE0035.severity = warning
+dotnet_diagnostic.CA1823.severity = warning
+dotnet_diagnostic.CA1851.severity = warning
+dotnet_diagnostic.CA1854.severity = warning
+dotnet_diagnostic.CA1868.severity = warning
+dotnet_diagnostic.CA2211.severity = warning
+# Fields that anybody can change: our own rule no-public-fields (Tools/lint/rules) does this, because it knows which fields Unity has to fill in.
+dotnet_diagnostic.CA1051.severity = none
+# "Loop", "Next", "Call", "Char" are words of Visual Basic and of other languages; nobody but us uses these assemblies.
+dotnet_diagnostic.CA1716.severity = none
+dotnet_diagnostic.CA1720.severity = none
+# A component lets go of what it holds in OnDisable or OnDestroy, which this rule does not know.
+dotnet_diagnostic.CA1001.severity = none
+# The version of the game is Unity's setting, not an attribute.
+dotnet_diagnostic.CA1016.severity = none
+[Game/Assets/_Project/Tests/**.cs]
+# Names of tests may have underscores; an array in a test is written where it is read.
+dotnet_diagnostic.CA1707.severity = none
+dotnet_diagnostic.CA1861.severity = none
+[*.cs]
 dotnet_naming_rule.private_fields.severity = suggestion
 [*.{json,yml,yaml,md}]
 indent_style = space

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Globalization;
 using Idukki.Editor.Art;
 using Idukki.Vehicles;
 using UnityEditor;
@@ -8,7 +9,8 @@ using UnityEngine.Rendering;
 namespace Idukki.Editor.World
 {
     /// <summary>
-    /// The round instruments of a dashboard. Everything of one that stands still and has one colour is one shape, and from further off than a few metres nothing of it is drawn: a jeep
+    /// The round instruments of a dashboard. Everything of one that stands still and has one colour is one shape, and from further off than a few metres
+    /// nothing of it is drawn: a jeep
     /// had 60 such pieces, each drawn by itself for every jeep in the picture, from across the street too.
     /// </summary>
     public static class GaugeFactory
@@ -41,7 +43,7 @@ namespace Idukki.Editor.World
         {
             bool speed = reads == Dial.Reading.Speed;
             float sweep = speed ? SweepOfASpeedometer : SweepOfAGauge;
-            string figures = speed ? fullScale.ToString() : reads.ToString();
+            string figures = speed ? fullScale.ToString(CultureInfo.InvariantCulture) : reads.ToString();
             var dial = new GameObject(speed ? "Speedometer" : reads + " Gauge");
             dial.transform.SetParent(parent, false);
             dial.transform.localPosition = at;
@@ -91,7 +93,7 @@ namespace Idukki.Editor.World
             return component;
         }
 
-        static Renderer Piece(string name, Mesh mesh, Material material, Transform under)
+        static MeshRenderer Piece(string name, Mesh mesh, Material material, Transform under)
         {
             var go = new GameObject(name);
             go.transform.SetParent(under, false);

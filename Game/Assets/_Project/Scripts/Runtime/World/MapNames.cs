@@ -26,7 +26,7 @@ namespace Idukki.World
         }
 
         [SerializeField]
-        Entry[] _entries = new Entry[0];
+        Entry[] _entries = Array.Empty<Entry>();
         public Entry[] Entries => _entries;
 
         public void Configure(Entry[] entries) => _entries = entries;

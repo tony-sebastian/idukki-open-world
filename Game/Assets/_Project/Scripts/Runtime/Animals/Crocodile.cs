@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Idukki.Audio;
 using Idukki.Rules.Water;
 using Idukki.World;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace Idukki.Animals
@@ -11,8 +12,9 @@ namespace Idukki.Animals
     /// (Rules/Water/CrocodileMind), and so are how it gets about (CrocodileGait) and which places suit it (CrocodilePlaces); how its body moves is
     /// <see cref="CrocodileBody"/>'s. It goes for the player only.
     /// </summary>
-    public sealed class Crocodile : MonoBehaviour
+    public sealed partial class Crocodile : MonoBehaviour
     {
+        [AutoStaticsCleanup]
         public static readonly List<Crocodile> All = new List<Crocodile>();
 
         CrocodileMind _mind;

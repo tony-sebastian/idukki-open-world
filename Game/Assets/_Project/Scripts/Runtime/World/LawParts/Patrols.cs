@@ -7,7 +7,8 @@ using UnityEngine;
 
 namespace Idukki.World
 {
-    /// <summary>The patrol's jeeps: they set out on a road where he does not see them appear, drive to him, and stand empty once the constables are down.</summary>
+    /// <summary>The patrol's jeeps: they set out on a road where he does not see them appear, drive to him, and stand empty once the constables are
+    /// down.</summary>
     sealed class Patrols
     {
         const float RoadWideEnough = 2f;

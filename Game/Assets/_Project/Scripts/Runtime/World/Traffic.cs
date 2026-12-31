@@ -3,6 +3,7 @@ using Idukki.Player;
 using Idukki.Rendering;
 using Idukki.Rules.Vehicles;
 using Idukki.Vehicles;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace Idukki.World
@@ -11,20 +12,23 @@ namespace Idukki.World
     /// The other vehicles on the roads round the player: makes them, and puts them on the road where the rule wants them
     /// (Rules/Vehicles/RoadTraffic says how many, which are sent again, and where one may appear).
     /// </summary>
-    public sealed class Traffic : MonoBehaviour
+    public sealed partial class Traffic : MonoBehaviour
     {
         [SerializeField]
-        GameObject[] _prefabs = new GameObject[0];
+        GameObject[] _prefabs = System.Array.Empty<GameObject>();
 
         [SerializeField]
-        int _most = 7,
-            _fewest = 3;
+        readonly int _most = 7;
+
+        [SerializeField]
+        readonly int _fewest = 3;
 
         readonly List<TrafficDriver> _out = new List<TrafficDriver>();
         readonly PlaceOnTheRoad _places = new PlaceOnTheRoad(20261228);
         float _wait = 0.5f;
         bool _on = true;
 
+        [AutoStaticsCleanup]
         public static Traffic Instance { get; private set; }
 
         public IReadOnlyList<TrafficDriver> Vehicles => _out;

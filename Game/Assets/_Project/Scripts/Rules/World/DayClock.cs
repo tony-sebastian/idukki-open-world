@@ -1,5 +1,3 @@
-using System;
-
 namespace Idukki.Rules.World
 {
     /// <summary>

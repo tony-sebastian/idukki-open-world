@@ -8,12 +8,18 @@ Nobody's password is typed anywhere, and no login is taken out of a browser by u
     python3 Tools/dev/mixamo_fetch.py search "climb" "pool"                                    # names and descriptions, as text
     python3 Tools/dev/mixamo_fetch.py get "Treading Water" "Swimming|Swimming Underwater"      # name, or name|its description
 
-Files go to /tmp/mixamo/dl as "FBX for Unity", with skin (MIXAMO_SKIN="Without Skin" leaves it out: a quarter of the size), 30 frames a second, no keyframe reduction. From there a file is copied to
+Files go to /tmp/mixamo/dl as "FBX for Unity", with skin (MIXAMO_SKIN="Without Skin" leaves it out: a quarter of the size), 30 frames a
+second, no keyframe reduction. From there a file is copied to
 Game/Assets/_Project/Art/Characters/Licensed/Animations/ANIM_Human_<Name>.fbx (git never sees that folder) and locked for the
 repository with Tools/dev/licensed.sh lock. Mixamo's terms allow the animations in a game and forbid handing out the files:
 docs/CHARACTERS.md, "Licensed movements". Needs: pip install playwright; /usr/bin/google-chrome."""
 
-import sys, os, re, time, json
+import json
+import os
+import re
+import sys
+from pathlib import Path
+
 from playwright.sync_api import sync_playwright
 
 COOKIES = "/tmp/mixamo/session/adobe_cookies.txt"
@@ -23,7 +29,7 @@ PROFILE = "/tmp/mixamo/session/profile"
 
 def cookies():
     got = []
-    for line in open(COOKIES):
+    for line in Path(COOKIES).read_text(encoding="utf-8").splitlines():
         p = line.rstrip("\n").split("\t")
         if len(p) != 7:
             continue

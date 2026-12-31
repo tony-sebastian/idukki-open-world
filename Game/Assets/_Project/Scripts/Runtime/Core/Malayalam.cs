@@ -1,14 +1,17 @@
 using System;
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 
 namespace Idukki.Core
 {
     /// <summary>
-    /// What people say, in Malayalam letters. Everywhere else in the code a line is written in Latin letters, so that it can be read and searched in any editor; this is the one table that turns
+    /// What people say, in Malayalam letters. Everywhere else in the code a line is written in Latin letters, so that it can be read and searched in any
+    /// editor; this is the one table that turns
     /// it into the script the subtitle shows. A line that is missing here is shown as written. Every line is the owner's to correct.
     /// </summary>
     public static class Malayalam
     {
+        [NoAutoStaticsCleanup]
         static readonly Dictionary<string, string> Lines = new Dictionary<string, string>
         {
             // Auto drivers
@@ -47,6 +50,7 @@ namespace Idukki.Core
         };
 
         // Lines with a place in them: the place stands where {0} is.
+        [NoAutoStaticsCleanup]
         static readonly (string latin, string script)[] WithPlace =
         {
             ("{0} vare pokanam.", "{0} വരെ പോകണം."),
@@ -54,6 +58,7 @@ namespace Idukki.Core
             ("{0}, pathukke poyal mathi.", "{0}, പതുക്കെ പോയാൽ മതി."),
         };
 
+        [NoAutoStaticsCleanup]
         static readonly Dictionary<string, string> Places = new Dictionary<string, string>
         {
             { "Kunnimanikkavu", "കുന്നിമണിക്കാവ്" },

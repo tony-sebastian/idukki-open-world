@@ -1,21 +1,26 @@
 #!/usr/bin/env python3
-"""The layers test for one person fresh from Blender (docs/ANIMATION.md step 6b; garments.layers_pictures makes the pictures, IDUKKI_LAYERS=1).
+"""The layers test for one person fresh from Blender (docs/ANIMATION.md step 6b; garments.layers_pictures makes the pictures,
+IDUKKI_LAYERS=1).
 
-Every layer has a flat colour of its own. Wrong is: a small patch of any colour that another colour surrounds (skin in a blouse, a brief in a pavada);
-nothing else: the layers are named from her skin outwards, and only an inner one in an outer one is a fault. Marks the places on the pictures and prints one line for each.
+Every layer has a flat colour of its own. Wrong is: a small patch of any colour that another colour surrounds (skin in a blouse, a brief in
+a pavada);
+nothing else: the layers are named from her skin outwards, and only an inner one in an outer one is a fault. Marks the places on the
+pictures and prints one line for each.
 Usage: layers_islands.py <folder> [largest patch in points]     Ends with 1 when something is wrong."""
 
 import glob
 import json
 import os
 import sys
+from pathlib import Path
+
 import numpy as np
 from PIL import Image
 from scipy import ndimage as nd
 
 folder = sys.argv[1]
 largest = int(sys.argv[2]) if len(sys.argv) > 2 else 400
-table = json.load(open(f"{folder}/layers.json"))
+table = json.loads(Path(f"{folder}/layers.json").read_text(encoding="utf-8"))
 names, colours = list(table), np.array([table[k] for k in table], np.float32)
 total, sheet = 0, []
 for path in sorted(glob.glob(f"{folder}/layer_*.png")):
@@ -24,8 +29,8 @@ for path in sorted(glob.glob(f"{folder}/layer_*.png")):
     heat, said = np.zeros(near.shape, bool), []
     for k, name in enumerate(names):
         marked, _ = nd.label(near == k, np.ones((3, 3)))
-        for i, box in enumerate(nd.find_objects(marked), 1):
-            box = tuple(slice(max(0, s.start - 2), s.stop + 2) for s in box)
+        for i, found_in in enumerate(nd.find_objects(marked), 1):
+            box = tuple(slice(max(0, s.start - 2), s.stop + 2) for s in found_in)
             one = marked[box] == i
             if one.sum() > largest or one.sum() < 3:
                 continue

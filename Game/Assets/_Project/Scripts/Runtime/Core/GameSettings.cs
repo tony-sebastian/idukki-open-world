@@ -1,4 +1,5 @@
 using System;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace Idukki.Core
@@ -9,21 +10,39 @@ namespace Idukki.Core
     /// </summary>
     public static class GameSettings
     {
-        public const float MinMouseSensitivity = 0.2f,
-            MaxMouseSensitivity = 3f;
+        public const float MinMouseSensitivity = 0.2f;
+        public const float MaxMouseSensitivity = 3f;
         const string Prefix = "Idukki.Settings.";
 
-        static float _mouse = 1f,
-            _master = 0.8f,
-            _vehicles = 0.85f,
-            _nature = 0.8f,
-            _music = 0.6f;
-        static bool _invertY,
-            _showFps,
-            _loaded,
-            _damage = true;
+        [NoAutoStaticsCleanup]
+        static float _mouse = 1f;
+
+        [NoAutoStaticsCleanup]
+        static float _master = 0.8f;
+
+        [NoAutoStaticsCleanup]
+        static float _vehicles = 0.85f;
+
+        [NoAutoStaticsCleanup]
+        static float _nature = 0.8f;
+
+        [NoAutoStaticsCleanup]
+        static float _music = 0.6f;
+
+        [NoAutoStaticsCleanup]
+        static bool _invertY;
+
+        [NoAutoStaticsCleanup]
+        static bool _showFps;
+
+        [NoAutoStaticsCleanup]
+        static bool _loaded;
+
+        [NoAutoStaticsCleanup]
+        static bool _damage = true;
 
         /// <summary>Raised after any value changes, so sound and cameras can follow without polling.</summary>
+        [NoAutoStaticsCleanup]
         public static event Action Changed;
 
         /// <summary>Multiplier on mouse look speed; 1 is the designed feel.</summary>
@@ -66,6 +85,8 @@ namespace Idukki.Core
             }
             set => Set(ref _gore, value, "Gore");
         }
+
+        [NoAutoStaticsCleanup]
         static bool _gore = true;
 
         /// <summary>Subtitles in Malayalam letters; off, the same words in Latin letters. What they mean in English is shown either way.</summary>
@@ -78,6 +99,8 @@ namespace Idukki.Core
             }
             set => Set(ref _letters, value, "MalayalamLetters");
         }
+
+        [NoAutoStaticsCleanup]
         static bool _letters = true;
         public static bool VehicleDamage
         {
@@ -189,6 +212,7 @@ namespace Idukki.Core
     /// <summary>What the whole game needs to know about the moment: is a menu on screen (the pointer is free and the world is paused).</summary>
     public static class GameState
     {
+        [NoAutoStaticsCleanup]
         public static bool MenuOpen { get; set; }
 
         /// <summary>Nothing moves: a menu is open, or the world waits for its ground.</summary>

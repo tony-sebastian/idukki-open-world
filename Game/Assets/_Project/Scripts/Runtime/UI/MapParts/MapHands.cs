@@ -9,7 +9,8 @@ using UnityEngine.UIElements;
 
 namespace Idukki.UI
 {
-    /// <summary>Hands on the large map: a mouse or a finger drags it, the wheel or two fingers zoom, a short press marks. Keys and a gamepad do the same.</summary>
+    /// <summary>Hands on the large map: a mouse or a finger drags it, the wheel or two fingers zoom, a short press marks. Keys and a gamepad do the
+    /// same.</summary>
     sealed class MapHands
     {
         const float WheelStep = 1.18f;

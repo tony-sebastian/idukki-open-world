@@ -7,20 +7,22 @@ using UnityEngine.Rendering;
 namespace Idukki.Editor.World
 {
     /// <summary>
-    /// What stands beside the roads of the hills: a breast wall of rubble masonry with a coping and weep holes where the road is cut into the slope, painted guard stones where the ground falls away on
-    /// the valley side, and the slabs of a covered drain before the shops of a village. Only beside the roads that would have them, and never within reach of a junction, a house or a bridge.
+    /// What stands beside the roads of the hills: a breast wall of rubble masonry with a coping and weep holes where the road is cut into the slope, painted
+    /// guard stones where the ground falls away on
+    /// the valley side, and the slabs of a covered drain before the shops of a village. Only beside the roads that would have them, and never within reach of a
+    /// junction, a house or a bridge.
     /// </summary>
     public static class Roadside
     {
-        const float WallOut = 1.05f,
-            Tallest = 2.3f,
-            Foot = 0.6f,
-            Piece = 44f,
-            StoneOut = 0.80f,
-            StoneEvery = 2.6f,
-            SlabFrom = 0.14f,
-            SlabTo = 0.74f,
-            Tile = 2.4f;
+        const float WallOut = 1.05f;
+        const float Tallest = 2.3f;
+        const float Foot = 0.6f;
+        const float Piece = 44f;
+        const float StoneOut = 0.80f;
+        const float StoneEvery = 2.6f;
+        const float SlabFrom = 0.14f;
+        const float SlabTo = 0.74f;
+        const float Tile = 2.4f;
 
         sealed class Shape
         {
@@ -86,11 +88,11 @@ namespace Idukki.Editor.World
 
         public static void Create(WorldBuild build)
         {
-            Material rubble = MaterialLibrary.Pbr("M_Rubble_Wall", "RubbleMasonry", 1f, new Color(0.80f, 0.78f, 0.74f)),
-                cement = MaterialLibrary.Pbr("M_Roadside_Cement", "WornConcrete", 1f, new Color(0.62f, 0.61f, 0.58f)),
-                hole = MaterialLibrary.Plain("M_Weep_Hole", new Color(0.03f, 0.03f, 0.03f), 0.1f),
-                white = MaterialLibrary.Plain("M_Guard_White", new Color(0.72f, 0.71f, 0.67f), 0.25f),
-                black = MaterialLibrary.Plain("M_Guard_Black", new Color(0.045f, 0.045f, 0.048f), 0.3f);
+            Material rubble = MaterialLibrary.Pbr("M_Rubble_Wall", "RubbleMasonry", 1f, new Color(0.80f, 0.78f, 0.74f));
+            Material cement = MaterialLibrary.Pbr("M_Roadside_Cement", "WornConcrete", 1f, new Color(0.62f, 0.61f, 0.58f));
+            Material hole = MaterialLibrary.Plain("M_Weep_Hole", new Color(0.03f, 0.03f, 0.03f), 0.1f);
+            Material white = MaterialLibrary.Plain("M_Guard_White", new Color(0.72f, 0.71f, 0.67f), 0.25f);
+            Material black = MaterialLibrary.Plain("M_Guard_Black", new Color(0.045f, 0.045f, 0.048f), 0.3f);
             Transform root = new GameObject("Roadside").transform;
             float walls = 0f;
             int stones = 0;
@@ -99,7 +101,7 @@ namespace Idukki.Editor.World
             Vector2[] trail =
                 OffRoadTrail.Laid.Length > 1
                     ? new[] { OffRoadTrail.Laid[0] - build.Shift, OffRoadTrail.Laid[^1] - build.Shift }
-                    : new Vector2[0];
+                    : System.Array.Empty<Vector2>();
             for (int r = 0; r < build.Roads.Count; r++)
             {
                 Run road = build.Roads[r];
@@ -167,7 +169,6 @@ namespace Idukki.Editor.World
                                     walls += Wall(
                                         build,
                                         root,
-                                        road,
                                         a,
                                         b,
                                         high,
@@ -196,19 +197,7 @@ namespace Idukki.Editor.World
 
                                 foreach ((int a, int b) in Stretches(drops, way, 7f))
                                 {
-                                    stones += Stones(
-                                        build,
-                                        root,
-                                        road,
-                                        a,
-                                        b,
-                                        way,
-                                        k => Out(k, StoneOut),
-                                        k => side[k] * s,
-                                        Up,
-                                        white,
-                                        black
-                                    );
+                                    stones += Stones(build, root, a, b, way, k => Out(k, StoneOut), k => side[k] * s, Up, white, black);
                                 }
                             }
                             if (shops.Count > 0)
@@ -230,7 +219,7 @@ namespace Idukki.Editor.World
                                 }
                                 foreach ((int a, int b) in Stretches(near, way, 5f))
                                 {
-                                    slabs += Slabs(build, root, road, a, b, way, k => Out(k, 0f), k => side[k] * s, Up, cement, hole);
+                                    slabs += Slabs(build, root, a, b, way, k => Out(k, 0f), k => side[k] * s, Up, cement, hole);
                                 }
                             }
                         }
@@ -339,7 +328,6 @@ namespace Idukki.Editor.World
         static float Wall(
             WorldBuild build,
             Transform root,
-            Run road,
             int a,
             int b,
             float[] high,
@@ -379,12 +367,12 @@ namespace Idukki.Editor.World
             for (int k = a; k < b; k++)
             {
                 int m = k + 1;
-                float t0 = Top(k),
-                    t1 = Top(m),
-                    f0 = up(k) - Foot,
-                    f1 = up(m) - Foot,
-                    u0 = way[k] / Tile,
-                    u1 = way[m] / Tile;
+                float t0 = Top(k);
+                float t1 = Top(m);
+                float f0 = up(k) - Foot;
+                float f1 = up(m) - Foot;
+                float u0 = way[k] / Tile;
+                float u1 = way[m] / Tile;
                 Vector3 to = Back(k);
                 shape.Facing(
                     0,
@@ -440,8 +428,8 @@ namespace Idukki.Editor.World
             }
             foreach (int k in new[] { a, b })
             {
-                Vector2 o = outward(k),
-                    d = new Vector2(o.y, -o.x);
+                Vector2 o = outward(k);
+                Vector2 d = new Vector2(o.y, -o.x);
                 int next = k == a ? a + 1 : b - 1;
                 Vector2 off = edge(k) - edge(next);
                 if (Vector2.Dot(d, off) < 0f)
@@ -469,9 +457,9 @@ namespace Idukki.Editor.World
             {
                 while (next_ < way[k + 1])
                 {
-                    float t = Mathf.InverseLerp(way[k], way[k + 1], next_),
-                        y = Mathf.Lerp(up(k), up(k + 1), t) + (row++ % 2 == 0 ? 0.38f : 0.95f),
-                        top = Mathf.Lerp(Top(k), Top(k + 1), t);
+                    float t = Mathf.InverseLerp(way[k], way[k + 1], next_);
+                    float y = Mathf.Lerp(up(k), up(k + 1), t) + (row++ % 2 == 0 ? 0.38f : 0.95f);
+                    float top = Mathf.Lerp(Top(k), Top(k + 1), t);
                     next_ += 1.15f;
                     if (y > top - 0.25f)
                     {
@@ -481,8 +469,8 @@ namespace Idukki.Editor.World
                     float lean = Mathf.InverseLerp(up(k) - Foot, top, y) * 0.14f - 0.006f;
                     Vector3 c = Vector3.Lerp(At(k, WallOut + lean, 0f), At(k + 1, WallOut + lean, 0f), t);
                     c.y = y;
-                    Vector3 along = (At(k + 1, 0f, 0f) - At(k, 0f, 0f)).normalized * 0.04f,
-                        h = Vector3.up * 0.04f;
+                    Vector3 along = (At(k + 1, 0f, 0f) - At(k, 0f, 0f)).normalized * 0.04f;
+                    Vector3 h = Vector3.up * 0.04f;
                     shape.Facing(
                         2,
                         Back(k),
@@ -505,7 +493,6 @@ namespace Idukki.Editor.World
         static int Stones(
             WorldBuild build,
             Transform root,
-            Run road,
             int a,
             int b,
             float[] way,
@@ -525,11 +512,11 @@ namespace Idukki.Editor.World
                 {
                     float t = Mathf.InverseLerp(way[k], way[k + 1], next);
                     next += StoneEvery;
-                    Vector2 p = Vector2.Lerp(at(k), at(k + 1), t),
-                        o = outward(k),
-                        d = new Vector2(o.y, -o.x);
-                    float low = Mathf.Min(build.Ground.Sample(p), Mathf.Lerp(up(k), up(k + 1), t)) - 0.35f,
-                        high = Mathf.Lerp(up(k), up(k + 1), t) + 0.62f;
+                    Vector2 p = Vector2.Lerp(at(k), at(k + 1), t);
+                    Vector2 o = outward(k);
+                    Vector2 d = new Vector2(o.y, -o.x);
+                    float low = Mathf.Min(build.Ground.Sample(p), Mathf.Lerp(up(k), up(k + 1), t)) - 0.35f;
+                    float high = Mathf.Lerp(up(k), up(k + 1), t) + 0.62f;
                     var rnd = new System.Random(
                         unchecked(Mathf.RoundToInt((p.x + build.Shift.x) * 7f) * 92821 ^ Mathf.RoundToInt((p.y + build.Shift.y) * 7f))
                     );
@@ -539,18 +526,18 @@ namespace Idukki.Editor.World
                         continue; // one has been knocked over long ago
                     }
 
-                    Vector3 c = new Vector3(p.x, 0f, p.y),
-                        x = new Vector3(d.x, 0f, d.y) * 0.11f,
-                        z = new Vector3(o.x, 0f, o.y) * 0.09f,
-                        tilt = new Vector3(o.x, 0f, o.y) * lean;
+                    Vector3 c = new Vector3(p.x, 0f, p.y);
+                    Vector3 x = new Vector3(d.x, 0f, d.y) * 0.11f;
+                    Vector3 z = new Vector3(o.x, 0f, o.y) * 0.09f;
+                    Vector3 tilt = new Vector3(o.x, 0f, o.y) * lean;
                     float[] bands = { low, high - 0.46f, high - 0.23f, high };
                     many++;
                     for (int q = 0; q < 3; q++)
                     {
-                        float y0 = bands[q],
-                            y1 = bands[q + 1],
-                            w0 = 1f - 0.10f * q / 3f,
-                            w1 = 1f - 0.10f * (q + 1) / 3f;
+                        float y0 = bands[q];
+                        float y1 = bands[q + 1];
+                        float w0 = 1f - 0.10f * q / 3f;
+                        float w1 = 1f - 0.10f * (q + 1) / 3f;
                         Vector3 B(float y, float w, int i) =>
                             c + Vector3.up * y + tilt * ((y - low) / 1f) + (i is 0 or 3 ? -x : x) * w + (i < 2 ? -z : z) * w;
                         for (int i = 0; i < 4; i++)
@@ -597,7 +584,6 @@ namespace Idukki.Editor.World
         static float Slabs(
             WorldBuild build,
             Transform root,
-            Run road,
             int a,
             int b,
             float[] way,
@@ -629,9 +615,9 @@ namespace Idukki.Editor.World
                         ^ Mathf.RoundToInt((At(s, 0f, 0f).z + build.Shift.y) * 31f)
                     )
                 );
-                float l0 = 0.022f + 0.010f * (float)rnd.NextDouble(),
-                    l1 = 0.022f + 0.010f * (float)rnd.NextDouble(),
-                    u = (float)rnd.NextDouble() * 3f;
+                float l0 = 0.022f + 0.010f * (float)rnd.NextDouble();
+                float l1 = 0.022f + 0.010f * (float)rnd.NextDouble();
+                float u = (float)rnd.NextDouble() * 3f;
                 const float Gap = 0.018f;
                 shape.Facing(
                     0,

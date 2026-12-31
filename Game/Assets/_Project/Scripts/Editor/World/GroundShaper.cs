@@ -16,9 +16,9 @@ namespace Idukki.Editor.World
         const float CutRise = 1f; // a laterite cutting stands at 1 in 1
         const float FillDrop = 1f / 1.5f; // loose fill does not hold more than 1 in 1.5
         const float SlopeReach = 30f;
-        const float NearWater = 60f,
-            NearRoad = 80f,
-            NearHouse = 60f; // how far the proximity grids look
+        const float NearWater = 60f;
+        const float NearRoad = 80f;
+        const float NearHouse = 60f; // how far the proximity grids look
         const int SiteSeed = 20261226;
         const float MostPadFall = 0.40f; // a pad whose corners differ by more than this is not level ground
 
@@ -47,7 +47,8 @@ namespace Idukki.Editor.World
             StepClock.Lap("ground: Waterfall and hill places");
         }
 
-        // The ten-metre heights round a dam's wall are a smear between the lake's bed and the valley. The wall is put on clean ground: the valley floor runs level up to
+        // The ten-metre heights round a dam's wall are a smear between the lake's bed and the valley. The wall is put on clean ground: the valley floor runs
+        // level up to
         // its foot, the lake is deep before it, and nothing grows or is built where it stands.
         static void StandDamsClear(WorldBuild build)
         {
@@ -60,8 +61,8 @@ namespace Idukki.Editor.World
             HeightField ground = build.Ground;
             foreach (Dam dam in world.dams)
             {
-                float length = dam.Length,
-                    reach = length * 0.5f + dam.toe + 60f;
+                float length = dam.Length;
+                float reach = length * 0.5f + dam.toe + 60f;
                 Vector2 mid = build.Local(dam.Point(length * 0.5f, 0f));
                 if (mid.x < -reach || mid.y < -reach || mid.x > ground.SizeX + reach || mid.y > ground.SizeZ + reach)
                 {
@@ -79,8 +80,8 @@ namespace Idukki.Editor.World
                     }
                 }
                 Vector2 lake = dam.Point(length * 0.5f, -30f);
-                float belly = dam.kind == "arch" ? -23f : 0f,
-                    level = world.Lakes.Level(lake.x, lake.y) ?? dam.full - world.minHeight;
+                float belly = dam.kind == "arch" ? -23f : 0f;
+                float level = world.Lakes.Level(lake.x, lake.y) ?? dam.full - world.minHeight;
                 for (int z = 0; z < ground.Res; z++)
                 {
                     for (int x = 0; x < ground.Res; x++)
@@ -148,10 +149,10 @@ namespace Idukki.Editor.World
                         continue;
                     }
 
-                    Vector2 along = (water.P[i + 1] - water.P[i - 1]).normalized,
-                        side = new Vector2(-along.y, along.x);
-                    float swims = 0f,
-                        most = 0f;
+                    Vector2 along = (water.P[i + 1] - water.P[i - 1]).normalized;
+                    Vector2 side = new Vector2(-along.y, along.x);
+                    float swims = 0f;
+                    float most = 0f;
                     for (float off = -40f; off <= 40f; off += 1f)
                     {
                         float d = water.H[i] - build.Ground.Sample(water.P[i] + side * off);
@@ -175,7 +176,8 @@ namespace Idukki.Editor.World
             broad.Sort();
             deep.Sort();
             Debug.Log(
-                $"IDUKKI_RIVERS {build.SceneName}: {broad.Count} places; deep enough to swim over {broad[0]:0} m at the narrowest, {broad[broad.Count / 2]:0} m in the middle case; deepest point {deep[0]:0.0} to {deep[deep.Count - 1]:0.0} m"
+                $"IDUKKI_RIVERS {build.SceneName}: {broad.Count} places; deep enough to swim over {broad[0]:0} m at the narrowest, "
+                    + $"{broad[broad.Count / 2]:0} m in the middle case; deepest point {deep[0]:0.0} to {deep[deep.Count - 1]:0.0} m"
             );
         }
 
@@ -193,10 +195,10 @@ namespace Idukki.Editor.World
                         continue;
                     }
 
-                    float flat = WorldBuild.BedHalf(water, i) + bank + 0.3f,
-                        high = 0f;
-                    Vector2 along = (water.P[Mathf.Min(water.Count - 1, i + 1)] - water.P[Mathf.Max(0, i - 1)]).normalized,
-                        side = new Vector2(-along.y, along.x);
+                    float flat = WorldBuild.BedHalf(water, i) + bank + 0.3f;
+                    float high = 0f;
+                    Vector2 along = (water.P[Mathf.Min(water.Count - 1, i + 1)] - water.P[Mathf.Max(0, i - 1)]).normalized;
+                    Vector2 side = new Vector2(-along.y, along.x);
                     // The higher the hill beside it, the further back it is worn: a slope, not a wall.
                     for (float away = 6f; away <= 24f; away += 6f)
                     {
@@ -272,13 +274,14 @@ namespace Idukki.Editor.World
             build.Water = new Zones(ground);
         }
 
-        // A road's fill used to run out level towards a river far below and end in a wall at the water. From the water's edge the ground now rises evenly, no steeper
+        // A road's fill used to run out level towards a river far below and end in a wall at the water. From the water's edge the ground now rises evenly, no
+        // steeper
         // than it must. Roads and yards keep their heights.
         static void SlopeDownToTheWater(WorldBuild build)
         {
-            const float Reach = 26f,
-                RiverBank = 0.95f,
-                StreamBank = 1.15f;
+            const float Reach = 26f;
+            const float RiverBank = 0.95f;
+            const float StreamBank = 1.15f;
             HeightField ground = build.Ground;
             var most = new float[ground.Res, ground.Res];
             for (int z = 0; z < ground.Res; z++)
@@ -296,19 +299,19 @@ namespace Idukki.Editor.World
                 void Cells(int i, System.Action<int, int, float> each)
                 {
                     Vector2 p = water.P[i];
-                    float edge = Edge(i),
-                        outer = edge + Reach;
-                    int x0 = Mathf.Max(0, Mathf.CeilToInt((p.x - outer) / ground.Cx)),
-                        x1 = Mathf.Min(ground.Res - 1, Mathf.FloorToInt((p.x + outer) / ground.Cx)),
-                        z0 = Mathf.Max(0, Mathf.CeilToInt((p.y - outer) / ground.Cz)),
-                        z1 = Mathf.Min(ground.Res - 1, Mathf.FloorToInt((p.y + outer) / ground.Cz));
+                    float edge = Edge(i);
+                    float outer = edge + Reach;
+                    int x0 = Mathf.Max(0, Mathf.CeilToInt((p.x - outer) / ground.Cx));
+                    int x1 = Mathf.Min(ground.Res - 1, Mathf.FloorToInt((p.x + outer) / ground.Cx));
+                    int z0 = Mathf.Max(0, Mathf.CeilToInt((p.y - outer) / ground.Cz));
+                    int z1 = Mathf.Min(ground.Res - 1, Mathf.FloorToInt((p.y + outer) / ground.Cz));
                     for (int z = z0; z <= z1; z++)
                     {
                         for (int x = x0; x <= x1; x++)
                         {
-                            float dx = x * ground.Cx - p.x,
-                                dz = z * ground.Cz - p.y,
-                                d = Mathf.Sqrt(dx * dx + dz * dz);
+                            float dx = x * ground.Cx - p.x;
+                            float dz = z * ground.Cz - p.y;
+                            float d = Mathf.Sqrt(dx * dx + dz * dz);
                             if (d < outer)
                             {
                                 each(x, z, d - edge);
@@ -481,8 +484,8 @@ namespace Idukki.Editor.World
                 }
             }
 
-            Zones water = build.Water,
-                pad = build.Pad;
+            Zones water = build.Water;
+            Zones pad = build.Pad;
             build.Ground.LimitSlopes(edges, CutRise, FillDrop, SlopeReach, (x, z) =>
             {
                 bool byWater = water.Reaches(z, x) && water.Distance[z, x] <= water.Flat[z, x] + 2.5f;
@@ -553,18 +556,18 @@ namespace Idukki.Editor.World
                         continue;
                     }
 
-                    Vector2 a = road.P[s],
-                        ab = road.P[s + 1] - a;
+                    Vector2 a = road.P[s];
+                    Vector2 ab = road.P[s + 1] - a;
                     float length2 = ab.sqrMagnitude;
                     if (length2 < 1e-6f)
                     {
                         continue;
                     }
 
-                    int x0 = Mathf.FloorToInt((Mathf.Min(a.x, a.x + ab.x) - reach) / ground.Cx),
-                        x1 = Mathf.CeilToInt((Mathf.Max(a.x, a.x + ab.x) + reach) / ground.Cx);
-                    int z0 = Mathf.FloorToInt((Mathf.Min(a.y, a.y + ab.y) - reach) / ground.Cz),
-                        z1 = Mathf.CeilToInt((Mathf.Max(a.y, a.y + ab.y) + reach) / ground.Cz);
+                    int x0 = Mathf.FloorToInt((Mathf.Min(a.x, a.x + ab.x) - reach) / ground.Cx);
+                    int x1 = Mathf.CeilToInt((Mathf.Max(a.x, a.x + ab.x) + reach) / ground.Cx);
+                    int z0 = Mathf.FloorToInt((Mathf.Min(a.y, a.y + ab.y) - reach) / ground.Cz);
+                    int z1 = Mathf.CeilToInt((Mathf.Max(a.y, a.y + ab.y) + reach) / ground.Cz);
                     for (int z = z0; z <= z1; z++)
                     {
                         for (int x = x0; x <= x1; x++)
@@ -646,10 +649,10 @@ namespace Idukki.Editor.World
         static void StampUnder(HeightField ground, Bounds bounds, System.Func<Vector2, float, float?> surface, float fallOff, int group)
         {
             float beyond = Mathf.Sqrt(ground.Cx * ground.Cx + ground.Cz * ground.Cz);
-            int x0 = Mathf.FloorToInt((bounds.min.x - beyond) / ground.Cx),
-                x1 = Mathf.CeilToInt((bounds.max.x + beyond) / ground.Cx),
-                z0 = Mathf.FloorToInt((bounds.min.z - beyond) / ground.Cz),
-                z1 = Mathf.CeilToInt((bounds.max.z + beyond) / ground.Cz);
+            int x0 = Mathf.FloorToInt((bounds.min.x - beyond) / ground.Cx);
+            int x1 = Mathf.CeilToInt((bounds.max.x + beyond) / ground.Cx);
+            int z0 = Mathf.FloorToInt((bounds.min.z - beyond) / ground.Cz);
+            int z1 = Mathf.CeilToInt((bounds.max.z + beyond) / ground.Cz);
             for (int z = z0; z <= z1; z++)
             {
                 for (int x = x0; x <= x1; x++)
@@ -701,7 +704,8 @@ namespace Idukki.Editor.World
             }
 
             Debug.Log(
-                $"IDUKKI_ROAD_GROUND lowered at {lowered} points under {build.Strips.Count} road strips and {build.Patches.Count + build.DiscOf.Count} junctions"
+                $"IDUKKI_ROAD_GROUND lowered at {lowered} points under {build.Strips.Count} road strips and "
+                    + $"{build.Patches.Count + build.DiscOf.Count} junctions"
             );
         }
 
@@ -730,8 +734,8 @@ namespace Idukki.Editor.World
                     return false; // its plinth and walls go down into the ground, and the tests check the yard
                 }
 
-                float lowest = float.MaxValue,
-                    highest = float.MinValue;
+                float lowest = float.MaxValue;
+                float highest = float.MinValue;
                 foreach (Vector2 corner in corners)
                 {
                     float height = build.Ground.Sample(site.P + corner);
@@ -768,7 +772,8 @@ namespace Idukki.Editor.World
             if (had > 0)
             {
                 Debug.Log(
-                    $"IDUKKI_SHOPS {build.SceneName}: {had - build.Sites.FindAll(s => s.Shop).Count} of {had} given up, {build.GivenUp} because the earth stands in them"
+                    $"IDUKKI_SHOPS {build.SceneName}: {had - build.Sites.FindAll(s => s.Shop).Count} of {had} given up, {build.GivenUp} "
+                        + $"because the earth stands in them"
                 );
             }
         }

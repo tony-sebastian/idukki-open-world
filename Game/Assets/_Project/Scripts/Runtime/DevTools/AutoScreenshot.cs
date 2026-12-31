@@ -6,7 +6,8 @@ using UnityEngine;
 namespace Idukki.DevTools
 {
     /// <summary>
-    /// Build verification: start the game with  -idukki-shot &lt;folder&gt;  and it goes a round of the game by itself, saves pictures of it into that folder, and quits.
+    /// Build verification: start the game with  -idukki-shot &lt;folder&gt;  and it goes a round of the game by itself, saves pictures of it into that folder,
+    /// and quits.
     /// This is how a build is checked on a machine with nobody at the keyboard (see docs/BUILD.md). It does nothing without the argument. What it goes to and
     /// what is pictured there is in ShotParts, one part for each stop.
     /// </summary>

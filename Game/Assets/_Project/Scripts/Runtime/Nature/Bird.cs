@@ -35,8 +35,8 @@ namespace Idukki.Nature
         {
             GameObject one = Object.Instantiate(kind.Prefab, parent);
             one.name = kind.Name;
-            Transform left = one.transform.Find("WingL"),
-                right = one.transform.Find("WingR");
+            Transform left = one.transform.Find("WingL");
+            Transform right = one.transform.Find("WingR");
             if (left && right)
             {
                 return new Bird(one.transform, left, right, (float)dice.NextDouble(), (float)dice.NextDouble() * 100f);

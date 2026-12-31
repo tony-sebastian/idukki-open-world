@@ -4,11 +4,16 @@
 
 Prints strides, speed (of the actor, in metres a second), how far apart the first and last pose are, forward lean, file and frames."""
 
-import sys, glob, os, numpy as np
+import glob
+import os
+import sys
+from pathlib import Path
+
+import numpy as np
 
 
 def load(p):
-    L = open(p).read().split("\n")
+    L = Path(p).read_text(encoding="utf-8").split("\n")
     names = []
     par = []
     off = []
@@ -37,11 +42,11 @@ def load(p):
             st.pop()
         i += 1
     ft = float(L[i + 2].split()[-1])
-    D = np.array([list(map(float, l.split())) for l in L[i + 3 :] if l.strip()])
+    D = np.array([list(map(float, line.split())) for line in L[i + 3 :] if line.strip()])
     return names, par, off, ch, round(1 / ft), D
 
 
-def R(ax, d):
+def rolling(ax, d):
     a = np.radians(d)
     c, s = np.cos(a), np.sin(a)
     o = np.ones_like(a)
@@ -65,7 +70,7 @@ def fk(p, sc=0.056444):
             if c.endswith("position"):
                 t[:, "XYZ".index(c[0])] = v if par[j] < 0 else t[:, "XYZ".index(c[0])]
             else:
-                r = r @ R(c[0], v)
+                r = r @ rolling(c[0], v)
         if par[j] < 0:
             P.append(t)
             Q.append(r)
@@ -79,9 +84,12 @@ out = []
 for p in sorted(glob.glob(sys.argv[1] + "/*/*.bvh")):
     try:
         n, P, fps = fk(p)
-    except Exception as e:
+    except Exception:
         continue
-    g = lambda a: P[:, n.index(a)]
+
+    def g(a, P=P, n=n):
+        return P[:, n.index(a)]
+
     v = g("LeftUpLeg") - g("RightUpLeg")
     h = np.unwrap(np.arctan2(v[:, 0], v[:, 2]))
     hip = g("Hips")
@@ -103,7 +111,7 @@ for p in sorted(glob.glob(sys.argv[1] + "/*/*.bvh")):
         [rel[..., 0] * c2[:, None] - rel[..., 2] * s2[:, None], rel[..., 1], rel[..., 0] * s2[:, None] + rel[..., 2] * c2[:, None]], -1
     ).reshape(len(P), -1)
     for cnt in (1, 2, 3):
-        for a, b in zip(pk, pk[cnt:]):
+        for a, b in zip(pk, pk[cnt:], strict=False):
             T = (b - a) / fps
             d = np.linalg.norm(hip[b, [0, 2]] - hip[a, [0, 2]])
             sp = d / T
@@ -123,6 +131,10 @@ for lab, lo, hi, mn in (("WALK", 1.2, 1.65, 2), ("JOG", 2.2, 3.4, 1), ("RUN", 3.
         if o[5] in seen:
             continue
         seen.add(o[5])
-        print("  strides %d  %.2f m/s  gap %.2f cm  %.2f s/stride  lean %d  %s %d-%d" % (o[:6] + (o[6] + 1, o[7] + 1)))
+        strides, speed, gap, seconds, lean, what, first, last = o[:8]
+        print(
+            f"  strides {int(strides)}  {speed:.2f} m/s  gap {gap:.2f} cm  {seconds:.2f} s/stride  lean {int(lean)}  "
+            f"{what} {int(first) + 1}-{int(last) + 1}"
+        )
         if len(seen) > 7:
             break

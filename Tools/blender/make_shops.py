@@ -1,18 +1,30 @@
 """Build the insides of the shops of a Kerala bazaar, one room for each trade, and export them as FBX.
 
-Run:  blender -b -P Tools/blender/make_shops.py -- <folder of fetch_shop_models.py, with fields.json of make_shop_atlas.py> <output folder> [room ...]
-Blender axes: +Y is the front (the road), +Z up. The origin is on the floor in the middle of the open front; a room reaches from x = -1.45 to 1.45 and back to y = -3.5, and what stands
-outside under the awning reaches to y = 1.2. Files: SM_Shop_<Room>.fbx with the mesh SM_Shop_<Room> (materials Things and Glass) and SM_Shop_<Room>_Solid, the few boxes one bumps into
+Run:  blender -b -P Tools/blender/make_shops.py -- <folder of fetch_shop_models.py, with fields.json of make_shop_atlas.py> <output folder>
+[room ...]
+Blender axes: +Y is the front (the road), +Z up. The origin is on the floor in the middle of the open front; a room reaches from x = -1.45
+to 1.45 and back to y = -3.5, and what stands
+outside under the awning reaches to y = 1.2. Files: SM_Shop_<Room>.fbx with the mesh SM_Shop_<Room> (materials Things and Glass) and
+SM_Shop_<Room>_Solid, the few boxes one bumps into
 (left out where there are none: Unity warns of an empty mesh).
-Everything uses the one picture sheet T_Shop_Things, so a room is one draw call, two with its glass. Scanned models are thinned to what is needed at two metres.
+Everything uses the one picture sheet T_Shop_Things, so a room is one draw call, two with its glass. Scanned models are thinned to what is
+needed at two metres.
 """
 
-import bpy, json, math, os, random, sys
+import itertools
+import json
+import math
+import os
+import random
+import sys
+from pathlib import Path
+
+import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 
 SRC, OUT, *ONLY = sys.argv[sys.argv.index("--") + 1 :]
-F = json.load(open(SRC + "/fields.json"))
+F = json.loads(Path(SRC + "/fields.json").read_text(encoding="utf-8"))
 PI = math.pi
 os.makedirs(OUT, exist_ok=True)
 BACK = -3.5
@@ -40,7 +52,10 @@ WHITE, GREY, MID, BLACK, RED, ORANGE, YELLOW, LIME, GREEN, TEAL, BLUE, PURPLE, P
 STEEL, IRON, BRASS, COPPER, DARK = [plain(i, 13) for i in range(5)]
 SHINE = plain(10, 13)
 PAINTS = [RED, ORANGE, YELLOW, LIME, GREEN, TEAL, BLUE, PURPLE, PINK, WHITE]
-whole = lambda field: lambda u, v: uv(field, u, v)
+
+
+def whole(field):
+    return lambda u, v: uv(field, u, v)
 
 
 class Room:
@@ -62,14 +77,17 @@ class Room:
         """A box. The picture stands upright on its sides; with grain, its up runs along the longest side, as planks are cut."""
         if solid:
             self.hit(x0, x1, y0, y1, z0, z1)
-        P = lambda x, y, z: Vector((x, y, z))
+
+        def place(x, y, z):
+            return Vector((x, y, z))
+
         s = (
-            (P(x1, y1, z0), P(x0, y1, z0), P(x0, y1, z1), P(x1, y1, z1)),
-            (P(x0, y0, z0), P(x1, y0, z0), P(x1, y0, z1), P(x0, y0, z1)),
-            (P(x1, y0, z0), P(x1, y1, z0), P(x1, y1, z1), P(x1, y0, z1)),
-            (P(x0, y1, z0), P(x0, y0, z0), P(x0, y0, z1), P(x0, y1, z1)),
-            (P(x1, y1, z1), P(x0, y1, z1), P(x0, y0, z1), P(x1, y0, z1)),
-            (P(x1, y0, z0), P(x0, y0, z0), P(x0, y1, z0), P(x1, y1, z0)),
+            (place(x1, y1, z0), place(x0, y1, z0), place(x0, y1, z1), place(x1, y1, z1)),
+            (place(x0, y0, z0), place(x1, y0, z0), place(x1, y0, z1), place(x0, y0, z1)),
+            (place(x1, y0, z0), place(x1, y1, z0), place(x1, y1, z1), place(x1, y0, z1)),
+            (place(x0, y1, z0), place(x0, y0, z0), place(x0, y0, z1), place(x0, y1, z1)),
+            (place(x1, y1, z1), place(x0, y1, z1), place(x0, y0, z1), place(x1, y0, z1)),
+            (place(x1, y0, z0), place(x0, y0, z0), place(x0, y1, z0), place(x1, y1, z0)),
         )
         off = R.random() * 0.4
         for a, b, c, d in s:
@@ -77,8 +95,12 @@ class Room:
             t = [look(0, 0), look(1, 0), look(1, 1), look(0, 1)]
             if grain:
                 k = max(w, h, 1.2)
-                u, l = min(w, h) / 1.2 * 0.8 + off, max(w, h) / k
-                t = [look(off, 0), look(u, 0), look(u, l), look(off, l)] if h >= w else [look(off, 0), look(off, l), look(u, l), look(u, 0)]
+                u, length = min(w, h) / 1.2 * 0.8 + off, max(w, h) / k
+                t = (
+                    [look(off, 0), look(u, 0), look(u, length), look(off, length)]
+                    if h >= w
+                    else [look(off, 0), look(off, length), look(u, length), look(u, 0)]
+                )
             q = [a, b, c, d]
             self.face([turn @ p for p in q] if turn else q, t, mat)
 
@@ -88,9 +110,12 @@ class Room:
     def lathe(self, x, y, z, profile, look, seg=12, tilt=None, mat=0, scale=(1, 1)):
         """Turned things: pots, jars, glasses. profile is (radius, height) from the bottom; look is one colour, or one for each step."""
         M = Matrix.Translation((x, y, z)) @ (tilt or Matrix())
-        ring = lambda r, h: [
-            M @ Vector((math.cos(k * 2 * PI / seg) * r * scale[0], math.sin(k * 2 * PI / seg) * r * scale[1], h)) for k in range(seg)
-        ]
+
+        def ring(r, h):
+            return [
+                M @ Vector((math.cos(k * 2 * PI / seg) * r * scale[0], math.sin(k * 2 * PI / seg) * r * scale[1], h)) for k in range(seg)
+            ]
+
         for j in range(len(profile) - 1):
             (r0, h0), (r1, h1) = profile[j], profile[j + 1]
             a, b = ring(r0, h0), ring(r1, h1)
@@ -125,7 +150,6 @@ class Room:
         i = len(self.v)
         w = [M @ p for p in verts]
         self.v += w
-        k = 0
         for f in faces:
             self.f.append(tuple(i + j for j in f))
             self.m.append(0)
@@ -192,7 +216,7 @@ def model(name, tris):
     bpy.ops.import_scene.gltf(filepath=f"{SRC}/{name}/model.gltf")
     new = [o for o in bpy.data.objects if o not in before]
     meshes = [o for o in new if o.type == "MESH"]
-    first = json.load(open(f"{SRC}/{name}/model.gltf"))["materials"][0]["name"]
+    first = json.loads(Path(f"{SRC}/{name}/model.gltf").read_text(encoding="utf-8"))["materials"][0]["name"]
     bpy.ops.object.select_all(action="DESELECT")
     if name == "bananas":
         meshes = [max(meshes, key=lambda o: len(o.data.vertices))]  # the model is a set, from one banana to a whole hand: the hand
@@ -309,7 +333,6 @@ def spines(r, x0, x1, y, z, tall=0.25):
     x = x0
     while x < x1 - 0.03:
         if R.random() < 0.3 and x < x1 - 0.22:
-            up = z
             w = 0.2
             [
                 r.box(x, x + w, y - 0.15, y, z + k * 0.018, z + k * 0.018 + 0.016, cell("books", 8, R.randrange(64)))
@@ -384,7 +407,8 @@ def pots(r, x0, x1, y, z, size=0.13, look=None):
 
 
 def shelves(r, fills, x0=-HALF + 0.06, x1=HALF - 0.06, y=BACK + 0.06, deep=0.3, low=0.35, high=2.45, look="wood", side=None):
-    """Shelves against the back wall (or with side = -1 or 1 against that wall, x0 and x1 being then along the room), each filled by its own function(room, x0, x1, front, height)."""
+    """Shelves against the back wall (or with side = -1 or 1 against that wall, x0 and x1 being then along the room), each filled by its own
+    function(room, x0, x1, front, height)."""
     part = Room("part") if side else r
     n = len(fills)
     step = (high - low) / n
@@ -556,22 +580,22 @@ def sack(r, x, y, top, s=1.0, h=0.62):
 def full_sack(r, x, y, z, turn=0.0):
     M = Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(turn), 4, "Z")
     n = 9
-    P = lambda i, j, up: (
-        M
-        @ Vector(
+
+    def place(i, j, up):
+        return M @ Vector(
             (
                 (i / (n - 1) - 0.5) * 0.8,
                 (j / (n - 1) - 0.5) * 0.5,
                 0.1 + up * 0.1 * (max(0, 1 - (2 * i / (n - 1) - 1) ** 4) * max(0, 1 - (2 * j / (n - 1) - 1) ** 4)) ** 0.5,
             )
         )
-    )
+
     for up in (1, -1):
         for i in range(n - 1):
             for j in range(n - 1):
                 q = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]
                 q = q if up > 0 else q[::-1]
-                r.face([P(a, b, up) for a, b in q], [uv("jute", a / (n - 1), b / (n - 1)) for a, b in q])
+                r.face([place(a, b, up) for a, b in q], [uv("jute", a / (n - 1), b / (n - 1)) for a, b in q])
 
 
 def scales(r, x, y, z):
@@ -691,9 +715,9 @@ def board(r, x, y, z, w=0.6, h=0.8, lines=7):  # what there is today, in chalk: 
     for k in range(lines):
         up, a = z + h - 0.1 - k * (h - 0.14) / lines, x + w / 2 - 0.06
         while a > x + 0.02:
-            l = R.uniform(0.02, 0.06)
-            r.box(a - l, a, y + 0.02, y + 0.022, up, up + R.uniform(0.02, 0.035), plain(0, 2))
-            a -= l + 0.012
+            length = R.uniform(0.02, 0.06)
+            r.box(a - length, a, y + 0.02, y + 0.022, up, up + R.uniform(0.02, 0.035), plain(0, 2))
+            a -= length + 0.012
         r.box(x - w / 2 + 0.05, x - w / 2 + 0.12, y + 0.02, y + 0.022, up, up + 0.03, plain(6, 1))
 
 
@@ -719,9 +743,12 @@ def crate(r, x, y, z, item, n, turn=0.0, tilt=0.0, tris=60, look=None, scale=1.0
         for i in range(g - 1):
             for j in range(g - 1):
                 q = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]
-                H = lambda a, b: h * 0.8 + 0.1 * math.sin(a / (g - 1) * PI) * math.sin(b / (g - 1) * PI) + 0.018 * math.sin(a * 5 + b * 9)
+
+                def height_at(a, b):
+                    return h * 0.8 + 0.1 * math.sin(a / (g - 1) * PI) * math.sin(b / (g - 1) * PI) + 0.018 * math.sin(a * 5 + b * 9)
+
                 r.face(
-                    [T @ Vector(((a / (g - 1) * 2 - 1) * (w - 0.014), (b / (g - 1) * 2 - 1) * (d - 0.014), H(a, b))) for a, b in q],
+                    [T @ Vector(((a / (g - 1) * 2 - 1) * (w - 0.014), (b / (g - 1) * 2 - 1) * (d - 0.014), height_at(a, b))) for a, b in q],
                     [uv(item, a / (g - 1), b / (g - 1)) for a, b in q],
                 )
         return
@@ -737,13 +764,16 @@ def chair(r, x, y, turn=0, solid=True):
 
 
 # ---- the shops
-def Tea(r, other=False):
+def tea_(r, other=False):
     s = -1 if other else 1
-    X = lambda a, b: (min(s * a, s * b), max(s * a, s * b))
+
+    def across(a, b):
+        return (min(s * a, s * b), max(s * a, s * b))
+
     look = "blue" if other else "wood"
-    a, b = X(0.05, 1.38)
+    a, b = across(0.05, 1.38)
     counter(r, a, b, -0.85, -0.2, 0.9, look)
-    c, d = X(0.68, 1.34)
+    c, d = across(0.68, 1.34)
     showcase(r, c, d, -0.75, -0.24, 0.9, 1.5, [snacks, snacks])
     sx, sy = s * 0.33, -0.52
     r.lathe(
@@ -771,15 +801,15 @@ def Tea(r, other=False):
     [
         r.lathe(sx, sy, 0.9 + z, [(0.172, 0), (0.176, 0.01), (0.172, 0.02)], BRASS, 20) for z in (0.12, 0.26, 0.4)
     ]  # the boiler that hisses all day
-    e, f = X(0.12, 0.56)
+    e, f = across(0.12, 0.56)
     glasses(r, e, f, -0.27, 0.9)
     r.put("metal_jug", s * 0.6, -0.68, 0.9, 40, 0.9, 400)
     strips(r, s * 1.42 - s * 0.06, -0.12, 2.3, 10)
     strips(r, s * 1.42 - s * 0.16, -0.12, 2.3, 8)
     r.rod((-1.42, 0.12, 2.36), (1.42, 0.12, 2.36), 0.015, BROWN)
     [bananas(r, s * x, 0.12, 2.36, n) for x, n in ((0.3, 2), (0.62, 2), (0.95, 1))]
-    shelves(r, [lambda *q: jars(*q), lambda *q: jars(*q, 0.2), lambda *q: packets(*q, 0.2)], *X(0.1, 1.4), low=1.15, high=2.3, look=look)
-    g, h = X(0.12, 1.36)
+    shelves(r, [jars, lambda *q: jars(*q, 0.2), lambda *q: packets(*q, 0.2)], *across(0.1, 1.4), low=1.15, high=2.3, look=look)
+    g, h = across(0.12, 1.36)
     counter(r, g, h, BACK + 0.05, BACK + 0.6, 0.82, "plank")
     r.put("small_lpg_tank", s * 0.2, -2.6, 0, 30, 1, 800, solid=True)
     r.lathe(s * 0.75, BACK + 0.36, 0.82, [(0.2, 0), (0.2, 0.03), (0.1, 0.035), (0.1, 0.07), (0, 0.07)], DARK, 14)
@@ -795,11 +825,11 @@ def Tea(r, other=False):
     board(r, -s * 0.85, BACK + 0.01, 1.35)
     calendar(r, -s * 0.25, 1.8)
     fan(r)
-    return dict(keeper=(s * 0.7, -1.35), stand=(s * 0.5, 0.35))
+    return {"keeper": (s * 0.7, -1.35), "stand": (s * 0.5, 0.35)}
 
 
-def Tea2(r):
-    return Tea(r, True)
+def tea_two(r):
+    return tea_(r, True)
 
 
 def cakes(r, x0, x1, y, z):
@@ -810,7 +840,7 @@ def buns(r, x0, x1, y, z):
     along(["croissant", "hamburger_buns", "croissant"], 0.21, 150, 1, 2, 0.14)(r, x0, x1, y, z)
 
 
-def Bakery(r):
+def bakery(r):
     showcase(r, -0.55, 1.4, -0.95, -0.35, 0.32, 1.28, [buns, cakes, snacks], foot=RED)
     r.box(-0.56, 1.41, -0.96, -0.33, 0, 0.06, STEEL)
     r.put("CashRegister_01", -0.3, -0.68, 1.28, 180, 0.55, 900)
@@ -836,10 +866,10 @@ def Bakery(r):
     r.box(-1.2, -0.75, 0.15, 0.5, 0.0, 0.32, plain(10))
     crate(r, -0.98, 0.32, 0.32, "food_apple_01", 16, tris=90)
     fan(r)
-    return dict(keeper=(0.4, -1.45), stand=(0.4, 0.3))
+    return {"keeper": (0.4, -1.45), "stand": (0.4, 0.3)}
 
 
-def Barber(r):
+def barber(r):
     for y in (-1.15, -2.45):
         r.put("BarberShopChair_01", 0.3, y, 0, -90, 0.92, 2600, solid=True)
         r.wood(1.4, 1.44, y - 0.5, y + 0.5, 0.98, 2.02)
@@ -878,10 +908,10 @@ def Barber(r):
     [r.box(-1.44, -1.425, -0.95 - k * 0.6, -0.55 - k * 0.6, 1.5, 2.05, cell("papers", 4, 8 + k)) for k in range(4)]
     r.wood(-1.45, -0.35, -0.06, -0.03, 0.75, 1.7, look="blue")
     fan(r)
-    return dict(keeper=(-0.6, -1.8), stand=(-0.1, 0.35))
+    return {"keeper": (-0.6, -1.8), "stand": (-0.1, 0.35)}
 
 
-def Stationery(r):
+def stationery(r):
     pens = along(["stationery_supplies"], 0.34, 700)
     showcase(r, -1.38, 0.75, -0.9, -0.4, 0.42, 1.0, [lambda *q: spines(*q, 0.16), pens], foot=whole("blue"))
     [r.box(-1.25 + k * 0.24, -1.05 + k * 0.24, -0.8, -0.52, 1.0, 1.0 + 0.02 * (3 + k % 4), cell("books", 8, 9 * k + 3)) for k in range(5)]
@@ -890,17 +920,17 @@ def Stationery(r):
     shelves(
         r,
         [
-            lambda *q: spines(*q),
+            spines,
             lambda *q: packets(*q, 0.24, "books", 8, (0.12, 0.2)),
-            lambda *q: spines(*q),
+            spines,
             lambda *q: packets(*q, 0.2, "cartons"),
-            lambda *q: spines(*q),
+            spines,
             lambda *q: packets(*q, 0.26),
         ],
         low=0.25,
         high=2.5,
     )
-    shelves(r, [lambda *q: spines(*q)] * 5, 1.0, 2.9, low=0.4, high=2.2, deep=0.24, side=-1)
+    shelves(r, [spines] * 5, 1.0, 2.9, low=0.4, high=2.2, deep=0.24, side=-1)
     r.rod((-1.42, 0.02, 2.36), (1.42, 0.02, 2.36), 0.006, IRON)
     [
         r.sheet((x + 0.1, 0.03, 2.08), (x - 0.1, 0.03, 2.08), (x - 0.1, 0.02, 2.36), (x + 0.1, 0.02, 2.36), cell("papers", 4, 8 + k % 8))
@@ -925,10 +955,10 @@ def Stationery(r):
         for k in range(3)
     ]
     fan(r)
-    return dict(keeper=(-0.3, -1.5), stand=(-0.3, 0.3))
+    return {"keeper": (-0.3, -1.5), "stand": (-0.3, 0.3)}
 
 
-def Provision(r):
+def provision(r):
     counter(r, -0.95, 0.75, -1.05, -0.5, 0.92, "wood")
     scales(r, -0.65, -0.78, 0.92)
     jars(r, -0.35, 0.7, -0.62, 0.92, 0.2, [CREAM, BROWN, TAN, YELLOW])
@@ -946,7 +976,7 @@ def Provision(r):
         high=2.55,
     )
     shelves(r, [lambda *q: packets(*q, 0.28)] * 5, -3.0, -1.3, low=0.3, high=2.3, deep=0.26, side=1)
-    shelves(r, [lambda *q: packets(*q, 0.24), lambda *q: bottles(*q)] * 2, 1.3, 3.0, low=0.3, high=2.1, deep=0.26, side=-1)
+    shelves(r, [lambda *q: packets(*q, 0.24), bottles] * 2, 1.3, 3.0, low=0.3, high=2.1, deep=0.26, side=-1)
     [
         sack(r, x, y, t, s, h)
         for x, y, t, s, h in (
@@ -963,10 +993,10 @@ def Provision(r):
     bananas(r, -1.2, 0.2, 2.4, 1)
     [r.put("oil_tin", 1.1 - 0.14 * k, -0.75, 0.0, 90, 1.5, 300) for k in range(2)]
     fan(r)
-    return dict(keeper=(-0.1, -1.6), stand=(-0.1, 0.75))
+    return {"keeper": (-0.1, -1.6), "stand": (-0.1, 0.75)}
 
 
-def Vegetables(r):
+def vegetables(r):
     r.wood(-1.4, 1.4, -0.3, 0.1, 0.55, 0.58, look="plank")
     r.wood(-1.4, 1.4, 0.1, 0.5, 0.33, 0.36, look="plank")
     r.wood(-1.4, 1.4, 0.5, 0.9, 0.1, 0.13, look="plank")
@@ -1023,10 +1053,10 @@ def Vegetables(r):
         )
     ]
     [full_sack(r, -0.75, BACK + 0.4, 0.2 * k, 4 * k) for k in range(4)]
-    return dict(keeper=(-0.1, -0.95), stand=(0, 1.35))
+    return {"keeper": (-0.1, -0.95), "stand": (0, 1.35)}
 
 
-def Meals(r):
+def meals(r):
     tiled(r, 1.35)
     for x, y in ((-0.95, -1.55), (-0.95, -2.85), (0.85, -2.85)):
         table(r, x, y, 0, 0.95, 0.6, "blue")
@@ -1070,11 +1100,13 @@ def Meals(r):
     bananas(r, 1.2, -0.1, 2.35, 1)
     bananas(r, 0.85, -0.1, 2.35, 2)
     fan(r)
-    return dict(keeper=(0.85, -1.45), stand=(0.5, 0.3))
+    return {"keeper": (0.85, -1.45), "stand": (0.5, 0.3)}
 
 
-def Medicals(r):
-    c = lambda *q: packets(*q, 0.17, "cartons", 8, (0.06, 0.13), 2)
+def medicals(r):
+    def c(*q):
+        return packets(*q, 0.17, "cartons", 8, (0.06, 0.13), 2)
+
     showcase(
         r,
         -1.4,
@@ -1095,12 +1127,12 @@ def Medicals(r):
     r.box(1.19, 1.29, 0.08, 0.11, 1.86, 2.14, GREEN)
     r.put("metal_stool_02", 0, -1.6, 0, 0, 1.1, 400)
     fan(r)
-    return dict(keeper=(-0.2, -1.35), stand=(-0.2, 0.3))
+    return {"keeper": (-0.2, -1.35), "stand": (-0.2, 0.3)}
 
 
-def Textiles(r):
-    shelves(r, [lambda *q: folded(*q)] * 5, low=0.25, high=2.5)
-    shelves(r, [lambda *q: folded(*q)] * 5, -3.0, -1.0, low=0.3, high=2.4, side=1)
+def textiles(r):
+    shelves(r, [folded] * 5, low=0.25, high=2.5)
+    shelves(r, [folded] * 5, -3.0, -1.0, low=0.3, high=2.4, side=1)
     counter(r, -1.0, 0.75, -1.5, -0.7, 0.78, "wood")
     for k in range(5):
         y = -1.35 + k * 0.14
@@ -1111,14 +1143,17 @@ def Textiles(r):
             continue
         c = cell("cloth", 8, 5 * k + 1)
         n = 6
-        y = lambda j: -0.05 + 0.03 * math.sin(j * 1.9 + k)
+
+        def y(j, k=k):
+            return -0.05 + 0.03 * math.sin(j * 1.9 + k)
+
         [
             r.sheet(
                 (x + 0.13 - j * 0.26 / n, y(j), 0.85),
                 (x + 0.13 - (j + 1) * 0.26 / n, y(j + 1), 0.85),
                 (x + 0.13 - (j + 1) * 0.26 / n, y(j + 1) * 0.6 - 0.02, 2.42),
                 (x + 0.13 - j * 0.26 / n, y(j) * 0.6 - 0.02, 2.42),
-                lambda u, v, j=j: c((j + u) / n, v),
+                lambda u, v, j=j, c=c, n=n: c((j + u) / n, v),
             )
             for j in range(n)
         ]
@@ -1130,10 +1165,10 @@ def Textiles(r):
         r.sheet((-1.39, y - 0.34, 1.62), (-1.4, y - 0.2, 1.6), (-1.4, y - 0.18, 1.9), (-1.39, y - 0.24, 1.9), c)
     r.put("metal_stool_02", 0.2, -0.35, 0, 0, 1, 400)
     fan(r)
-    return dict(keeper=(-0.1, -1.95), stand=(0, 0.3))
+    return {"keeper": (-0.1, -1.95), "stand": (0, 0.3)}
 
 
-def Sacks(r):
+def sacks(r):
     [
         sack(r, x, y, t, 1.05, h)
         for x, y, t, h in (
@@ -1162,7 +1197,7 @@ def Sacks(r):
     r.put("wicker_basket_01", 0.1, -1.3, 0, 20, 1.2, 500)
     calendar(r, 0.95, 1.7)
     fan(r)
-    return dict(keeper=(0.05, -1.5), stand=(0.35, 0.55))
+    return {"keeper": (0.05, -1.5), "stand": (0.35, 0.55)}
 
 
 def tins(r, x0, x1, y, z, s=0.075):
@@ -1191,15 +1226,15 @@ def tins(r, x0, x1, y, z, s=0.075):
         x += s * 2.05
 
 
-def Hardware(r):
+def hardware(r):
     counter(r, -0.5, 0.85, -1.0, -0.5, 0.92, "plank")
     shelves(
         r,
         [
             lambda *q: tins(*q, 0.1),
-            lambda *q: tins(*q),
+            tins,
             lambda *q: packets(*q, 0.2, "cartons", 8, (0.12, 0.2)),
-            lambda *q: tins(*q),
+            tins,
             lambda *q: packets(*q, 0.2, "cartons", 8, (0.1, 0.2), 2),
         ],
         low=0.25,
@@ -1232,7 +1267,7 @@ def Hardware(r):
         y, c = -1.5 - k * 0.45, (YELLOW, GREEN, BLACK, BLUE)[k]
         pts = [(1.38, y + 0.2 * math.cos(a), 1.85 + 0.2 * math.sin(a)) for a in np.linspace(0, 2 * PI, 15)]
         [
-            [r.rod((p[0] - j * 0.035, p[1], p[2]), (q[0] - j * 0.035, q[1], q[2]), 0.017, c, 5) for p, q in zip(pts, pts[1:])]
+            [r.rod((p[0] - j * 0.035, p[1], p[2]), (q[0] - j * 0.035, q[1], q[2]), 0.017, c, 5) for p, q in itertools.pairwise(pts)]
             for j in range(2)
         ]
     r.put("plastic_jerrycan", 0.3, -0.72, 0.92, 30, 1, 400)
@@ -1241,14 +1276,14 @@ def Hardware(r):
     [r.lathe(x, -0.1, 1.93, [(0, 0), (0.09, 0.02), (0.12, 0.16), (0.125, 0.165), (0.1, 0.03)], STEEL, 12) for x in (0, 0.3, 0.6)]
     r.put("Barrel_01", 1.12, -2.6, 0, 0, 0.9, 600, solid=True)
     fan(r)
-    return dict(keeper=(0.2, -1.5), stand=(0.1, 0.4))
+    return {"keeper": (0.2, -1.5), "stand": (0.1, 0.4)}
 
 
-def Fish(r):
+def fish(r):
     tiled(r, 1.7)
     r.box(-1.4, 1.2, -0.55, 0.15, 0, 0.8, whole("tiles"), solid=True)
     r.box(-1.42, 1.22, -0.58, 0.18, 0.8, 0.85, plain(1))
-    up = Matrix.Rotation(PI / 2, 4, "X")
+    Matrix.Rotation(PI / 2, 4, "X")
     for k in range(34):
         c, row = k % 9, k // 9
         s = (1.0, 1.35, 0.8, 1.1)[row % 4]
@@ -1285,11 +1320,10 @@ def Fish(r):
     r.lathe(
         0.3, -2.9, 0, [(0, 0), (0.16, 0), (0.2, 0.34), (0.215, 0.35), (0.2, 0.33), (0.17, 0.28), (0, 0.27)], [BLUE] * 5 + [plain(9, 9)], 14
     )
-    return dict(keeper=(-0.2, -1.0), stand=(-0.2, 0.7))
+    return {"keeper": (-0.2, -1.0), "stand": (-0.2, 0.7)}
 
 
 def sandal(r, M, c, s=1.0):
-    n = 7
     out = [
         (0.0, -0.125),
         (0.032, -0.105),
@@ -1316,13 +1350,13 @@ def sandal(r, M, c, s=1.0):
             M @ (q + Vector((0, -0.022, 0))),
             c,
         )
-        for p, q in zip(a, a[1:])
+        for p, q in itertools.pairwise(a)
     ]
 
 
 def pairs(r, x0, x1, y, z):
     x = x0 + 0.1
-    T = Matrix.Rotation(math.radians(24), 4, "X")
+    Matrix.Rotation(math.radians(24), 4, "X")
     while x < x1 - 0.08:
         c = plain(R.choice([3, 13, 14, 4, 10, 12, 11]), R.choice([2, 8]))
         s = R.uniform(0.8, 1.05)
@@ -1338,7 +1372,7 @@ def pairs(r, x0, x1, y, z):
         x += 0.22
 
 
-def Footwear(r):
+def footwear(r):
     shelves(r, [pairs] * 7, low=0.25, high=2.4, look="plank")
     shelves(r, [pairs] * 6, -3.0, -0.6, low=0.3, high=2.1, deep=0.26, side=1)
     shelves(r, [pairs] * 6, 0.6, 3.0, low=0.3, high=2.1, deep=0.26, side=-1)
@@ -1352,15 +1386,15 @@ def Footwear(r):
     ]
     r.put("rubber_boots", 1.0, 0.1, 0, 180, 0.9, 500)
     fan(r)
-    return dict(keeper=(0.0, -0.95), stand=(0, 0.35))
+    return {"keeper": (0.0, -0.95), "stand": (0, 0.35)}
 
 
-def Reading(r):
+def reading(r):
     table(r, 0, -1.7, 90, 2.0, 0.85, "wood")
     [bench(r, x, -1.7, 90, 1.9) for x in (-0.75, 0.75)]
     [news(r, R.uniform(-0.2, 0.2), -2.5 + k * 0.36, 0.752 + 0.002 * k, R.choice([90, 80, 100, 270]), k) for k in range(6)]
-    shelves(r, [lambda *q: spines(*q)] * 6, low=0.2, high=2.5)
-    shelves(r, [lambda *q: spines(*q)] * 6, -3.0, -1.0, low=0.2, high=2.4, deep=0.24, side=1)
+    shelves(r, [spines] * 6, low=0.2, high=2.5)
+    shelves(r, [spines] * 6, -3.0, -1.0, low=0.2, high=2.4, deep=0.24, side=1)
     r.put("wall_clock", -0.0, BACK + 0.05, 2.62, 180, 1, 400)
     [r.box(-1.44, -1.425, -1.0 - k * 0.5, -0.62 - k * 0.5, 1.45, 1.98, cell("papers", 4, k + 8)) for k in range(5)]
     table(r, -1.05, -0.45, 0, 0.7, 0.5)
@@ -1368,11 +1402,11 @@ def Reading(r):
     r.box(-1.2, -0.95, -0.55, -0.35, 0.75, 0.78, cell("books", 8, 8))
     bench(r, 0.7, 0.6, 0, 1.3, "plank")
     fan(r)
-    return dict(keeper=(-0.1, -0.33), stand=(-0.35, 0.75))
+    return {"keeper": (-0.1, -0.33), "stand": (-0.35, 0.75)}
 
 
-def Workshop(r):
-    flat = Matrix()
+def workshop(r):
+    Matrix()
     [
         r.put("old_tyre", -1.05, -0.1, 0.08 + 0.16 * k, 40 * k, 1, 500, Matrix.Rotation(PI / 2, 4, "X") @ Matrix.Translation((0, 0, -0.3)))
         for k in range(5)
@@ -1384,9 +1418,9 @@ def Workshop(r):
     counter(r, -0.9, 1.0, BACK + 0.05, BACK + 0.6, 0.88, "plank")
     r.box(-0.9, 1.0, BACK + 0.01, BACK + 0.03, 1.1, 2.2, plain(9, 3))
     [
-        r.box(x, x + 0.03, BACK + 0.03, BACK + 0.045, 1.95 - l, 1.95, STEEL)
+        r.box(x, x + 0.03, BACK + 0.03, BACK + 0.045, 1.95 - length, 1.95, STEEL)
         or r.lathe(x + 0.015, BACK + 0.05, 1.95, [(0.03, -0.01), (0.035, 0.0), (0.03, 0.01)], STEEL, 8, Matrix.Rotation(PI / 2, 4, "X"))
-        for x, l in ((-0.7 + k * 0.13, 0.16 + 0.03 * (k % 6)) for k in range(12))
+        for x, length in ((-0.7 + k * 0.13, 0.16 + 0.03 * (k % 6)) for k in range(12))
     ]
     [r.put("oil_tin", -0.7 + k * 0.17, BACK + 0.3, 0.88, 0, 1.2, 250) for k in range(4)]
     r.put("hatchet", 0.35, BACK + 0.06, 1.2, 0, 1, 250)
@@ -1397,16 +1431,16 @@ def Workshop(r):
     r.box(-0.7, 0.8, -2.2, -0.7, 0.001, 0.004, plain(3, 4))
     tins(r, -0.8, 0.2, BACK + 0.5, 2.25)
     r.wood(-0.9, 1.0, BACK + 0.02, BACK + 0.3, 2.22, 2.25, look="plank")
-    return dict(keeper=(-0.3, -0.75), stand=(0.1, 0.4))
+    return {"keeper": (-0.3, -0.75), "stand": (0.1, 0.4)}
 
 
-def CoolBar(r):
-    fruit = lambda i, n, s: (
-        lambda q, x0, x1, y, z: [
+def cool_bar(r):
+    def fruit(i, n, s):
+        return lambda q, x0, x1, y, z: [
             q.put(i, R.uniform(x0, x1), y - R.uniform(0, 0.28), z + (0.0 if k < n * 0.6 else 0.07), R.uniform(0, 360), s, 80)
             for k in range(n)
         ]
-    )
+
     counter(r, -1.38, 0.7, -0.95, -0.35, 0.95, "blue", plain(0))
     showcase(r, -1.32, -0.2, -0.88, -0.42, 0.95, 1.45, [fruit("food_pomegranate_01", 30, 1), fruit("food_apple_01", 32, 1)])
     r.lathe(
@@ -1420,7 +1454,7 @@ def CoolBar(r):
     glasses(r, 0.3, 0.66, -0.5, 0.95, False)
     shelves(
         r,
-        [lambda *q: packets(*q, 0.26), lambda *q: bottles(*q), lambda *q: jars(*q), lambda *q: bottles(*q)],
+        [lambda *q: packets(*q, 0.26), bottles, jars, bottles],
         -0.65,
         1.4,
         low=0.9,
@@ -1436,13 +1470,13 @@ def CoolBar(r):
     board(r, 1.44, -1.4, 5)
     r.v = [Vector(p) for p in r.v]
     fan(r)
-    return dict(keeper=(-0.2, -1.5), stand=(0.35, 0.35))
+    return {"keeper": (-0.2, -1.5), "stand": (0.35, 0.35)}
 
 
-def Vessels(r):
+def vessels(r):
     shelves(
         r,
-        [lambda *q: pots(q[0], q[1], q[2], q[3] - 0.13, q[4], s) for s in (0.15, 0.13, 0.11, 0.13, 0.1)],
+        [lambda *q, size=size: pots(q[0], q[1], q[2], q[3] - 0.13, q[4], size) for size in (0.15, 0.13, 0.11, 0.13, 0.1)],
         low=0.3,
         high=2.55,
         look="plank",
@@ -1475,11 +1509,13 @@ def Vessels(r):
     ]
     [r.put("brass_pan_01", -1.4, -1.2 - k * 0.4, 1.5, 90, 1, 300, Matrix.Rotation(PI / 2, 4, "X")) for k in range(4)]
     fan(r)
-    return dict(keeper=(-0.2, -1.6), stand=(-0.2, 0.4))
+    return {"keeper": (-0.2, -1.6), "stand": (-0.2, 0.4)}
 
 
-def Counter(r):
-    small = lambda *q: packets(*q, 0.1, "cartons", 8, (0.05, 0.11))
+def counter_(r):
+    def small(*q):
+        return packets(*q, 0.1, "cartons", 8, (0.05, 0.11))
+
     showcase(r, -1.4, 0.7, -0.85, -0.42, 0.35, 1.0, [small, small, small], foot=BLACK)
     showcase(
         r,
@@ -1518,10 +1554,10 @@ def Counter(r):
     r.rod((-1.42, -0.1, 2.4), (0.8, -0.1, 2.4), 0.006, IRON)
     r.put("metal_stool_02", -0.3, -0.1, 0, 0, 1.2, 500, solid=True)
     fan(r)
-    return dict(keeper=(-0.3, -1.4), stand=(0.45, 0.3))
+    return {"keeper": (-0.3, -1.4), "stand": (0.45, 0.3)}
 
 
-def Furniture(r):
+def furniture(r):
     r.wood(-1.35, -0.2, BACK + 0.05, BACK + 0.6, 0.08, 1.95, solid=True)
     [r.wood(-1.32 + k * 0.56, -0.79 + k * 0.56, BACK + 0.6, BACK + 0.625, 0.14, 1.9) for k in range(2)]
     [r.lathe(-0.82 + k * 0.09, BACK + 0.64, 1.0, [(0, 0), (0.012, 0.005), (0.012, 0.09), (0, 0.095)], BRASS, 6) for k in range(2)]
@@ -1541,11 +1577,12 @@ def Furniture(r):
     table(r, -0.75, -2.35, 0, 1.0, 0.5)
     r.put("Television_01", -0.75, -2.35, 0.75, 180, 0.9, 800)
     fan(r)
-    return dict(keeper=(0.3, -0.5), stand=(0.1, 0.45))
+    return {"keeper": (0.3, -0.5), "stand": (0.1, 0.45)}
 
 
-# ---- what gives a junction its face. These stand free: the origin is on the ground in the middle, the front is +Y, and they reach 0.9 m into the ground, which is never quite level.
-def Shed(r):  # where one waits for the bus
+# ---- what gives a junction its face. These stand free: the origin is on the ground in the middle, the front is +Y, and they reach 0.9 m
+# into the ground, which is never quite level.
+def shed(r):  # where one waits for the bus
     c, trim = plain(9, 1), plain(6, 2)
     r.box(-2.3, 2.3, -1.1, 1.2, -0.9, 0.16, plain(1, 5), solid=True)
     r.box(-2.2, 2.2, -1.02, -0.88, 0.16, 2.5, c, solid=True)
@@ -1575,7 +1612,7 @@ def Shed(r):  # where one waits for the bus
     return {}
 
 
-def Well(r):
+def well(r):
     for a, b, h0, h1, look in ((1.05, 1.05, -0.9, 0.95, plain(1, 4)), (1.05, 0.82, 0.95, 0.97, plain(1, 3))):
         r.lathe(0, 0, 0, [(a, h0), (b, h1)], look, 28)
     r.lathe(0, 0, 0, [(0.82, 0.95), (0.82, -0.6)], plain(2, 3), 28)
@@ -1603,7 +1640,7 @@ def Well(r):
     return {}
 
 
-def Lamp(r):
+def lamp(r):
     r.lathe(0, 0, 0, [(1.1, -0.9), (1.1, 0.42), (1.0, 0.46), (0, 0.47)], plain(1, 5), 24)
     [
         r.lathe(0, 0, 0, [(1.125, 0.06 + 0.14 * k), (1.125, 0.06 + 0.14 * k + 0.07)], c, 24)
@@ -1636,7 +1673,7 @@ def Lamp(r):
     return {}
 
 
-def TreeSeat(r):  # a round seat of stone round the foot of a great tree; the tree is one of the game's own
+def tree_seat(r):  # a round seat of stone round the foot of a great tree; the tree is one of the game's own
     r.lathe(
         0,
         0,
@@ -1656,8 +1693,8 @@ def TreeSeat(r):  # a round seat of stone round the foot of a great tree; the tr
     return {}
 
 
-def PettyShop(r):  # the wooden box on legs that sells everything small
-    T = Matrix.Translation((0, 0, 0.45))
+def petty_shop(r):  # the wooden box on legs that sells everything small
+    Matrix.Translation((0, 0, 0.45))
     [r.wood(x - 0.05, x + 0.05, y - 0.05, y + 0.05, -0.9, 0.45) for x in (-0.95, 0.95) for y in (-0.6, 0.55)]
     look = "blue"
     r.wood(-1.05, 1.05, -0.7, 0.6, 0.42, 0.48, look=look)
@@ -1694,7 +1731,7 @@ def PettyShop(r):  # the wooden box on legs that sells everything small
     return {}
 
 
-def Camp(r):  # a shelter in the forest: a tarpaulin on poles, and what somebody lives with who does not want to be found
+def camp(r):  # a shelter in the forest: a tarpaulin on poles, and what somebody lives with who does not want to be found
     tops = {}
     for i, x in enumerate((-1.9, 0, 1.9)):
         for j, y in enumerate((-1.5, 0, 1.5)):
@@ -1749,12 +1786,12 @@ def Camp(r):  # a shelter in the forest: a tarpaulin on poles, and what somebody
     return {}
 
 
-def Fan(r):
+def fan_(r):
     r.put("ceiling_fan", 0, 0, 0, 0, 0.82, 900)
     return {}
 
 
-def Load(r):
+def load(r):
     [
         full_sack(r, x + R.uniform(-0.02, 0.02), R.uniform(-0.03, 0.03), 0.19 * k, 90 + R.uniform(-5, 5))
         for k in range(3)
@@ -1764,36 +1801,36 @@ def Load(r):
     return {}  # what a trader gives to carry
 
 
-ROOMS = dict(
-    Tea=Tea,
-    Tea2=Tea2,
-    Bakery=Bakery,
-    Barber=Barber,
-    Stationery=Stationery,
-    Provision=Provision,
-    Vegetables=Vegetables,
-    Meals=Meals,
-    Medicals=Medicals,
-    Textiles=Textiles,
-    Sacks=Sacks,
-    Hardware=Hardware,
-    Fish=Fish,
-    Footwear=Footwear,
-    Reading=Reading,
-    Workshop=Workshop,
-    CoolBar=CoolBar,
-    Vessels=Vessels,
-    Counter=Counter,
-    Furniture=Furniture,
-    Shed=Shed,
-    Well=Well,
-    Lamp=Lamp,
-    TreeSeat=TreeSeat,
-    PettyShop=PettyShop,
-    Camp=Camp,
-    Fan=Fan,
-    Load=Load,
-)
+ROOMS = {
+    "Tea": tea_,
+    "Tea2": tea_two,
+    "Bakery": bakery,
+    "Barber": barber,
+    "Stationery": stationery,
+    "Provision": provision,
+    "Vegetables": vegetables,
+    "Meals": meals,
+    "Medicals": medicals,
+    "Textiles": textiles,
+    "Sacks": sacks,
+    "Hardware": hardware,
+    "Fish": fish,
+    "Footwear": footwear,
+    "Reading": reading,
+    "Workshop": workshop,
+    "CoolBar": cool_bar,
+    "Vessels": vessels,
+    "Counter": counter_,
+    "Furniture": furniture,
+    "Shed": shed,
+    "Well": well,
+    "Lamp": lamp,
+    "TreeSeat": tree_seat,
+    "PettyShop": petty_shop,
+    "Camp": camp,
+    "Fan": fan_,
+    "Load": load,
+}
 if __name__ == "__main__":
     spots = {}
     made = {}
@@ -1808,7 +1845,8 @@ if __name__ == "__main__":
             for x0, x1, y0, y1, z0, z1 in room.solid:
                 if z1 > 0.35 and z0 < 1.6 and x0 - 0.27 < x < x1 + 0.27 and y0 - 0.27 < y < y1 + 0.27:
                     print(
-                        f"SPOT {name}: the {who} at {x}, {y} stands in the thing at x {x0:.2f}..{x1:.2f}, y {y0:.2f}..{y1:.2f}, up to {z1:.2f}"
+                        f"SPOT {name}: the {who} at {x}, {y} stands in the thing at x {x0:.2f}..{x1:.2f}, y {y0:.2f}..{y1:.2f}, up to "
+                        f"{z1:.2f}"
                     )
     print("SPOTS", json.dumps({k: v for k, v in spots.items() if v}))
     if os.environ.get("PICTURES"):  # look at them: one picture of each, from where a customer stands

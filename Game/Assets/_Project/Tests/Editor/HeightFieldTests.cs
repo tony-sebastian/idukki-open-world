@@ -246,17 +246,17 @@ namespace Idukki.Tests
             int[] t = mesh.triangles;
             for (int i = 0; i < t.Length; i += 3)
             {
-                Vector3 a = v[t[i]],
-                    b = v[t[i + 1]],
-                    c = v[t[i + 2]];
+                Vector3 a = v[t[i]];
+                Vector3 b = v[t[i + 1]];
+                Vector3 c = v[t[i + 2]];
                 float area = (b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x);
                 if (Mathf.Abs(area) < 1e-7f)
                 {
                     continue;
                 }
 
-                float wb = ((p.x - a.x) * (c.z - a.z) - (p.y - a.z) * (c.x - a.x)) / area,
-                    wc = ((b.x - a.x) * (p.y - a.z) - (b.z - a.z) * (p.x - a.x)) / area;
+                float wb = ((p.x - a.x) * (c.z - a.z) - (p.y - a.z) * (c.x - a.x)) / area;
+                float wc = ((b.x - a.x) * (p.y - a.z) - (b.z - a.z) * (p.x - a.x)) / area;
                 if (wb >= -1e-4f && wc >= -1e-4f && wb + wc <= 1.0001f)
                 {
                     return a.y + wb * (b.y - a.y) + wc * (c.y - a.y);
@@ -393,8 +393,8 @@ namespace Idukki.Tests
 
                 for (int e = 0; e < 3; e++)
                 {
-                    int a = t[i + e],
-                        b = t[i + (e + 1) % 3];
+                    int a = t[i + e];
+                    int b = t[i + (e + 1) % 3];
                     var key = a < b ? (a, b) : (b, a);
                     if (edges.TryGetValue(key, out Vector3 other))
                     {
@@ -417,8 +417,8 @@ namespace Idukki.Tests
         [Test]
         public void ARoundPatchLiesOnEachOfItsOwnRoads()
         {
-            Run level = Road(6f, i => new Vector2(i * 2f, 50f), i => 10f, 51, 25),
-                climbing = Road(6f, i => new Vector2(50f, 50f + i * 2f), i => 10f + i * 0.4f, 26, 0); // 20% up from the junction
+            Run level = Road(6f, i => new Vector2(i * 2f, 50f), i => 10f, 51, 25);
+            Run climbing = Road(6f, i => new Vector2(50f, 50f + i * 2f), i => 10f + i * 0.4f, 26, 0); // 20% up from the junction
             var runs = new System.Collections.Generic.List<Run> { level, climbing };
             var junction = new Junction
             {
@@ -495,9 +495,9 @@ namespace Idukki.Tests
         public void GroundIsKeptBelowATriangleOfTarmacEverywhereOnIt()
         {
             HeightField hf = Slope(); // ground at height x
-            Vector3 a = new Vector3(10.3f, 20f, 10.2f),
-                b = new Vector3(30.7f, 20f, 12.4f),
-                c = new Vector3(18.1f, 20f, 31.6f); // level tarmac at 20 m: the ground east of x = 20 stands above it
+            Vector3 a = new Vector3(10.3f, 20f, 10.2f);
+            Vector3 b = new Vector3(30.7f, 20f, 12.4f);
+            Vector3 c = new Vector3(18.1f, 20f, 31.6f); // level tarmac at 20 m: the ground east of x = 20 stands above it
             float before = hf.Sample(new Vector2(12f, 12f));
             int lowered = hf.KeepBelow(a, b, c, 0.04f);
             Assert.Greater(lowered, 0);

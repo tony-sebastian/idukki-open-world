@@ -6,8 +6,8 @@ using Idukki.Rules.Water;
 using Idukki.World;
 using NUnit.Framework;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.TestTools;
+using StringComparison = System.StringComparison;
 
 namespace Idukki.Tests.Play
 {
@@ -15,7 +15,7 @@ namespace Idukki.Tests.Play
     public sealed partial class DrivingPlayTests
     {
         // Puts him over deep enough, quiet water: the world loads round him, and there is ground under the water.
-        IEnumerator AtALake(PlayerWalker him, float least, float most, System.Action<Vector3> found)
+        static IEnumerator AtALake(PlayerWalker him, float least, float most, System.Action<Vector3> found)
         {
             Vector3 place = default;
             bool ok = false;
@@ -29,9 +29,9 @@ namespace Idukki.Tests.Play
                     .ToArray();
             }
             Assert.IsNotEmpty(all, "deep, quiet water");
-            int step = 1,
-                exist = 0,
-                ground = 0;
+            int step = 1;
+            int exist = 0;
+            int ground = 0;
             float deepest = 0f;
             foreach (
                 Vector4 p in all.OrderBy(q => (new Vector2(q.x, q.z) - new Vector2(_startPosition.x, _startPosition.z)).sqrMagnitude)
@@ -42,7 +42,7 @@ namespace Idukki.Tests.Play
                 if (
                     Object
                         .FindObjectsByType<WorldPlace>()
-                        .Any(d => d.DisplayName.EndsWith("Dam") && (d.transform.position - at).magnitude < 110f)
+                        .Any(d => d.DisplayName.EndsWith("Dam", StringComparison.Ordinal) && (d.transform.position - at).magnitude < 110f)
                 )
                 {
                     continue;
@@ -155,8 +155,8 @@ namespace Idukki.Tests.Play
                 it.transform.position + new Vector3(2.6f, 1.3f, 2.2f),
                 it.transform.position + Vector3.up * 0.15f
             );
-            bool stalked = false,
-                rushed = false;
+            bool stalked = false;
+            bool rushed = false;
             float before = _health.Current;
             for (int i = 0; i < 2500 && it.Bites == 0; i++)
             {
@@ -166,7 +166,8 @@ namespace Idukki.Tests.Play
             }
             Assert.IsTrue(
                 stalked,
-                $"it comes after him ({it.Now} at {it.transform.position}, he {him.Now} {him.WaterDepth:0.0} m deep at {him.transform.position}, {_player.Current}, health {_health.Current:0})"
+                $"it comes after him ({it.Now} at {it.transform.position}, he {him.Now} {him.WaterDepth:0.0} m deep at "
+                    + $"{him.transform.position}, {_player.Current}, health {_health.Current:0})"
             );
             Assert.IsTrue(rushed, "and rushes");
             Assert.AreEqual(1, it.Bites, "and bites");
@@ -208,7 +209,8 @@ namespace Idukki.Tests.Play
             }
             var rt = new RenderTexture(1280, 720, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
             eye.targetTexture = rt;
-            // Nobody is in the picture of the game's own camera here, and who is not seen is not animated: for this picture everybody near is. It is taken when everything has been put in its place for the frame.
+            // Nobody is in the picture of the game's own camera here, and who is not seen is not animated: for this picture everybody near is. It is taken when
+            // everything has been put in its place for the frame.
             Animator[] near = Object.FindObjectsByType<Animator>().Where(a => (a.transform.position - to).sqrMagnitude < 900f).ToArray();
             AnimatorCullingMode[] was = near.Select(a => a.cullingMode).ToArray();
             foreach (Animator a in near)

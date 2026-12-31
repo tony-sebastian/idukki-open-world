@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
-"""What stands on a shop's shelves, from a few metres away: jars, tins, packets, bottles and bunches of bananas, four shelves in one picture. No labels, no brands.
+"""What stands on a shop's shelves, from a few metres away: jars, tins, packets, bottles and bunches of bananas, four shelves in one
+picture. No labels, no brands.
 
 python3 Tools/assets/make_shop_goods.py        # writes Game/Assets/_Project/Art/Signs/T_Shop_Goods.png
 """
 
-import os, random, subprocess
+import os
+import random
+import subprocess
+
 from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = subprocess.check_output(["git", "-C", os.path.dirname(os.path.abspath(__file__)), "rev-parse", "--show-toplevel"], text=True).strip()
@@ -25,8 +29,16 @@ COL = [
     (250, 215, 70),
     (30, 150, 160),
 ]
-box = lambda x0, y0, x1, y1, c, r=0: d.rounded_rectangle((x0 * S, y0 * S, x1 * S, y1 * S), r * S, fill=c)
-shade = lambda c, k: tuple(min(255, int(v * k)) for v in c)
+
+
+def box(x0, y0, x1, y1, c, r=0):
+    return d.rounded_rectangle((x0 * S, y0 * S, x1 * S, y1 * S), r * S, fill=c)
+
+
+def shade(c, k):
+    return tuple(min(255, int(v * k)) for v in c)
+
+
 for shelf in range(4):
     base, x = (shelf + 1) * row - 4, 4
     while x < W - 30:
@@ -74,4 +86,6 @@ for shelf in range(4):
                 ]
             x += w + 2
         x += 5
-im.resize((W, H), Image.LANCZOS).filter(ImageFilter.GaussianBlur(0.4)).save(f"{ROOT}/Game/Assets/_Project/Art/Signs/T_Shop_Goods.png")
+im.resize((W, H), Image.Resampling.LANCZOS).filter(ImageFilter.GaussianBlur(0.4)).save(
+    f"{ROOT}/Game/Assets/_Project/Art/Signs/T_Shop_Goods.png"
+)

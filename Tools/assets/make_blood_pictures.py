@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Blood for the urumi, drawn by arithmetic: T_FX_BloodDrop.png (one drop in the air) and T_FX_BloodStain.png (where it came down; alpha is the shape).
+"""Blood for the urumi, drawn by arithmetic: T_FX_BloodDrop.png (one drop in the air) and T_FX_BloodStain.png (where it came down; alpha is
+the shape).
 
 python3 Tools/assets/make_blood_pictures.py Game/Assets/_Project/Art/Effects
 """
 
 import sys
+
 import numpy as np
 from PIL import Image
 
@@ -16,8 +18,7 @@ field = np.zeros((n, n))
 
 
 def blob(cx, cy, r):
-    global field
-    field += r * r / ((x - cx) ** 2 + (y - cy) ** 2 + 1e-5)
+    field[:] += r * r / ((x - cx) ** 2 + (y - cy) ** 2 + 1e-5)
 
 
 for _ in range(16):

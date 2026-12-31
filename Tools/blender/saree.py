@@ -1,19 +1,23 @@
 """The saree, laid as it is worn, over the blouse and the pavada she already has on (docs/briefs/womens-dress.md).
 
-One long cloth in the order she puts it on: once round her, tucked in (`first_round`); five to seven pleats at the navel, opening to her left (`pleats`);
-round her left hip and her back, its lower edge climbing, up under her right arm, across her front in folds to her left shoulder (`last_pass`); and down
-her back (`pallu`). The last pass is cut from an even form drawn tight over everything under it, as the blouse is: woven cloth pulled close lies as one smooth
+One long cloth in the order she puts it on: once round her, tucked in (`first_round`); five to seven pleats at the navel, opening to her
+left (`pleats`);
+round her left hip and her back, its lower edge climbing, up under her right arm, across her front in folds to her left shoulder
+(`last_pass`); and down
+her back (`pallu`). The last pass is cut from an even form drawn tight over everything under it, as the blouse is: woven cloth pulled close
+lies as one smooth
 shell, and nothing under it can come through. (Thrown over her by the cloth solver it came down as a crumpled rag: PROBLEMS P-0048.)
 Heights are metres above the ground; directions are degrees round from her front towards her left."""
 
 import math
-import bpy
+
 import bmesh
+import bpy
+import garments
 import numpy as np
+import womens_wear
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
-import garments
-import womens_wear
 from womens_wear import new_object, smooth
 
 WIDE = 1.10  # metres of cloth from border to border
@@ -41,7 +45,8 @@ def curve(points):
 
 
 class Outline:
-    """How far what she has on stands from her middle line, at each height and in each direction, evened so that cloth laid on it has no corners."""
+    """How far what she has on stands from her middle line, at each height and in each direction, evened so that cloth laid on it has no
+    corners."""
 
     def __init__(self, obs, cy, low, top, step=0.01, ways=180, even=3):
         points, faces = [], []
@@ -76,7 +81,10 @@ class Outline:
         i0 = int(w) % self.ways
         i1 = (i0 + 1) % self.ways
         g = w - int(w)
-        row = lambda q: self.r[q][i0] * (1 - g) + self.r[q][i1] * g
+
+        def row(q):
+            return self.r[q][i0] * (1 - g) + self.r[q][i1] * g
+
         return row(k0) * (1 - f) + row(k0 + 1) * f
 
     def put(self, z, deg, off):
@@ -86,7 +94,8 @@ class Outline:
 
 
 def sheet(rows, uvs, name, image):
-    """A cloth given as lines across it (each from its lower edge to its upper). Its outer side faces out where the lines go on to her left."""
+    """A cloth given as lines across it (each from its lower edge to its upper). Its outer side faces out where the lines go on to her
+    left."""
     n, m = len(rows), len(rows[0])
     verts = [p for r in rows for p in r]
     faces = [(j * m + i, (j + 1) * m + i, (j + 1) * m + i + 1, j * m + i + 1) for j in range(n - 1) for i in range(m - 1)]
@@ -114,7 +123,8 @@ def pleat_end(z, hem, tie, count=6):
 
 
 def pleats(under, hem, tie, image, along, count=6):
-    """Folded one on another at the navel and tucked in there: each lies over the next to her left, a finger apart at her waist, a hand apart at the floor.
+    """Folded one on another at the navel and tucked in there: each lies over the next to her left, a finger apart at her waist, a hand
+    apart at the floor.
     Across, every pleat goes to its edge on her left, turns under and comes back to where the next begins."""
     zs = np.linspace(hem + 0.003, tie + 0.010, 32)
     rows, uvs = [], []
@@ -168,7 +178,8 @@ def solid(outline, low, top, name="Solid"):
 
 
 def tight_form(parts, low, high, reach, waist, off=0.0045, cell=0.0085, pulls=45):
-    """A net of small squares over everything in `parts` (closed shapes), drawn tight and kept clear of it, as cloth pulled close lies: straight across every hollow."""
+    """A net of small squares over everything in `parts` (closed shapes), drawn tight and kept clear of it, as cloth pulled close lies:
+    straight across every hollow."""
     points, faces = [], []
     for o in parts:
         n = len(points)
@@ -197,7 +208,7 @@ def tight_form(parts, low, high, reach, waist, off=0.0045, cell=0.0085, pulls=45
     keep = set(biggest)
     bmesh.ops.delete(
         bm,
-        geom=[v for v in bm.verts if v not in keep or not low < v.co.z < high or abs(v.co.x) > reach and v.co.z > waist],
+        geom=[v for v in bm.verts if v not in keep or not low < v.co.z < high or (abs(v.co.x) > reach and v.co.z > waist)],
         context="VERTS",
     )
     bm.verts.ensure_lookup_table()
@@ -225,7 +236,7 @@ def tight_form(parts, low, high, reach, waist, off=0.0045, cell=0.0085, pulls=45
     def clear(Y, ease=0):
         n = outward(Y)
         need = np.zeros(len(Y))
-        for i, (q, d) in enumerate(zip(Y, n)):
+        for i, (q, d) in enumerate(zip(Y, n, strict=False)):
             hit, no, _, far = skin.ray_cast(Vector(q + d * 0.07), Vector(-d), 0.09)
             if hit is not None and no.dot(Vector(d)) > 0.1:
                 need[i] = off - (far - 0.07)
@@ -239,7 +250,7 @@ def tight_form(parts, low, high, reach, waist, off=0.0045, cell=0.0085, pulls=45
 
     X = clear(X)
     held = X.copy()
-    for k in range(pulls):
+    for _k in range(pulls):
         for _ in range(3):
             X = even(X, 0.6)
         X[rim] = held[rim]
@@ -247,10 +258,10 @@ def tight_form(parts, low, high, reach, waist, off=0.0045, cell=0.0085, pulls=45
     X = clear(even(X, 0.4), 14)
     X = clear(even(even(X, 0.5), 0.5), 14)
     n = outward(X)
-    for v, q in zip(bm.verts, X):
+    for v, q in zip(bm.verts, X, strict=False):
         v.co = q
     bm.normal_update()
-    print("SAREE form: %d points" % len(X))
+    print(f"SAREE form: {len(X)} points")
     return ob, bm, n
 
 
@@ -298,7 +309,8 @@ def cut_out(bm, level):
 
 def last_pass(man, form, bm, under, cy, floor, hem, tie, image, along, two=False):
     """From her left hip round her back, up under her right arm, across her front to her left shoulder and a hand down behind it.
-    two: the neriyathu of a set-mundu, a second and narrower cloth: tucked in at the right of her waist, it hangs a little over the mundu in front and rises the same way."""
+    two: the neriyathu of a set-mundu, a second and narrower cloth: tucked in at the right of her waist, it hangs a little over the mundu in
+    front and rises the same way."""
     S = man.at("LeftArm")
     sz, sx = float(S[2]), float(S[0])
     bust = sz - 0.115
@@ -360,14 +372,17 @@ def last_pass(man, form, bm, under, cy, floor, hem, tie, image, along, two=False
     end, over = (
         sz + 0.012,
         cy + 0.040,
-    )  # just behind the crest of her shoulder, all along it: a hand down her back the join was a square edge, and cut level it left a notch at her sleeve (P-0063)
+        # just behind the crest of her shoulder, all along it: a hand down her back the join was a square edge, and cut level it left a
+        # notch at
+        # her sleeve (P-0063)
+    )
 
     def measures(c):
         """How far inside the cloth a point lies from its lower border and from its upper edge."""
         deg = math.degrees(math.atan2(c.x, -(c.y - cy)))
         z = c.z
-        if (
-            z > tie + 0.004 and c.y < cy + 0.0 and c.x > -0.75 * sx or z > sz - 0.06 and c.x > 0
+        if (z > tie + 0.004 and c.y < cy + 0.0 and c.x > -0.75 * sx) or (
+            z > sz - 0.06 and c.x > 0
         ):  # her front above the waist, and over the shoulder
             a, b = outer(z) - c.x, c.x - inner(z)
             side = float(smooth(0.108, 0.130, outer(z))) * (1 - float(smooth(bust + 0.02, bust + 0.07, z)))
@@ -426,7 +441,7 @@ def last_pass(man, form, bm, under, cy, floor, hem, tie, image, along, two=False
             r_ = r_ * f + (under.at(v.co.z, deg) + 0.0025) * (1 - f)
             v.co.x, v.co.y = r_ * math.sin(a), cy - r_ * math.cos(a)
     for f in bm.faces:
-        us = [tex[l.vert] for l in f.loops]
+        us = [tex[loop.vert] for loop in f.loops]
         if max(u[1] for u in us) - min(u[1] for u in us) > 0.6:
             us = [
                 (u, w if w < 0.5 else 1 - w) for u, w in us
@@ -434,8 +449,8 @@ def last_pass(man, form, bm, under, cy, floor, hem, tie, image, along, two=False
         if max(u[0] for u in us) - min(u[0] for u in us) > 0.8:
             m_ = min(u[0] for u in us)
             us = [(min(u, m_ + 0.1), w) for u, w in us]
-        for l, u in zip(f.loops, us):
-            l[uv].uv = u
+        for loop, u in zip(f.loops, us, strict=False):
+            loop[uv].uv = u
         f.smooth = True
     bm.to_mesh(form.data)
     bm.free()
@@ -447,7 +462,8 @@ def last_pass(man, form, bm, under, cy, floor, hem, tie, image, along, two=False
 
 
 def pallu(man, worn, near, cy, floor, tie, image, along, where):
-    """Down her back from the shoulder to below her knee: the folds pinned on the shoulder, hanging, sliding out a little from under one another."""
+    """Down her back from the shoulder to below her knee: the folds pinned on the shoulder, hanging, sliding out a little from under one
+    another."""
     mx, hand, end, sz, over = where
     points, faces = [], []
     for o in worn:
@@ -558,7 +574,8 @@ def pallu(man, worn, near, cy, floor, tie, image, along, where):
 
 
 def drape(man, body, rig, worn, image, two=False):
-    """worn: her brassiere, brief, pavada (with its bow) and blouse. Returns the saree, one object bound to her skeleton, and the height it is tied at."""
+    """worn: her brassiere, brief, pavada (with its bow) and blouse. Returns the saree, one object bound to her skeleton, and the height it
+    is tied at."""
     floor, tie = man.floor, man.waist + 0.012
     hem = floor + 0.042
     skirt, top = worn["pavada"], worn["blouse"]
@@ -580,7 +597,8 @@ def drape(man, body, rig, worn, image, two=False):
     four = pallu(man, [shape, top, skirt, one, three], [shape, top], cy, floor, tie, image, along + 1.6, where)
     for o in (shape, block):
         bpy.data.objects.remove(o)
-    # The pavada gives way under it: nobody sees it but at her ankle, and in a long stride two cloths half a centimetre apart would show each other.
+    # The pavada gives way under it: nobody sees it but at her ankle, and in a long stride two cloths half a centimetre apart would show
+    # each other.
     seat = man.hips - 0.03
     for v in skirt.data.vertices:
         q = skirt.matrix_world @ v.co
@@ -616,7 +634,8 @@ def drape(man, body, rig, worn, image, two=False):
     pts = np.array([ob.matrix_world @ v.co for v in ob.data.vertices])
     high = garments.skin_weights(man, pts, womens_wear.TORSO)
     weights = []
-    # Below her waist it goes exactly as the pavada under it goes, point for point: two cloths given their weights apart part in a stride, and the lower one shows.
+    # Below her waist it goes exactly as the pavada under it goes, point for point: two cloths given their weights apart part in a stride,
+    # and the lower one shows.
     names = {g.index: g.name.replace("mixamorig:", "") for g in skirt.vertex_groups}
     tree = kdtree.KDTree(len(skirt.data.vertices))
     own = []
@@ -625,13 +644,13 @@ def drape(man, body, rig, worn, image, two=False):
         own.append({names[g.group]: g.weight for g in v.groups if names[g.group] in man.moved})
     tree.balance()
     order = kind if len(kind) == len(pts) else np.zeros(len(pts), int)
-    for q, u, k in zip(pts, high, order):
+    for q, u, k in zip(pts, high, order, strict=False):
         c = float(smooth(tie - 0.02, tie + 0.08, q[2])) if k != 3 else float(smooth(tie + 0.02, tie + 0.20, q[2]))
         w = {}
         if c < 1:
             near = tree.find_n(Vector(q), 4)
             share = [1 / max(d, 0.002) for _, _, d in near]
-            for (_, n, _), h in zip(near, share):
+            for (_, n, _), h in zip(near, share, strict=False):
                 for bone, x in own[n].items():
                     w[bone] = w.get(bone, 0.0) + (1 - c) * x * h / sum(share)
         total = sum(u.values()) or 1.0
@@ -651,7 +670,7 @@ def drape(man, body, rig, worn, image, two=False):
         near = tree.find_n(q, 4)
         share = [1 / max(d, 0.002) for _, _, d in near]
         w = {}
-        for (_, n, _), h in zip(near, share):
+        for (_, n, _), h in zip(near, share, strict=False):
             for bone, x in weights[n].items():
                 w[bone] = w.get(bone, 0.0) + x * h / sum(share)
         for bone, x in w.items():
@@ -670,8 +689,7 @@ def drape(man, body, rig, worn, image, two=False):
     )  # tried on in every movement: where the pavada stands out through the saree, it is the pavada that gives way
     garments.press_until_clear(body, skirt, rig, most=0.030)
     ob["laid"] = 1
-    print(
-        "WOMEN saree: first round %d, pleats %d, last pass %d, pallu %d faces; %d triangles"
-        % (*counts, sum(len(p.vertices) - 2 for p in ob.data.polygons))
-    )
+    first, pleated, last, hanging = counts
+    triangles = sum(len(p.vertices) - 2 for p in ob.data.polygons)
+    print(f"WOMEN saree: first round {first}, pleats {pleated}, last pass {last}, pallu {hanging} faces; {triangles} triangles")
     return ob, tie

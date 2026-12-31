@@ -6,7 +6,8 @@ using UnityEngine.TestTools;
 
 namespace Idukki.Tests.Play
 {
-    /// <summary>The levels of detail: the swap from one to the next is not to be seen, neither on a tree standing by itself nor on one of the terrain's own, and people far off cost little.</summary>
+    /// <summary>The levels of detail: the swap from one to the next is not to be seen, neither on a tree standing by itself nor on one of the terrain's own,
+    /// and people far off cost little.</summary>
     public sealed partial class DrivingPlayTests
     {
         [UnityTest, Timeout(600000)]
@@ -130,7 +131,8 @@ namespace Idukki.Tests.Play
             Assert.IsTrue(walker.GetComponent<Animator>().enabled, "near by he moves every frame");
         }
 
-        /// <summary>Not a test but a film, for the eye: grass and trees in the wind, 4 seconds in a breeze and 4 in a downpour, as pictures in Builds/Previews/wind. Runs only when it is asked for by name.</summary>
+        /// <summary>Not a test but a film, for the eye: grass and trees in the wind, 4 seconds in a breeze and 4 in a downpour, as pictures in
+        /// Builds/Previews/wind. Runs only when it is asked for by name.</summary>
         [UnityTest, Explicit, Timeout(900000)]
         public IEnumerator FilmOfTheWind()
         {
@@ -143,8 +145,8 @@ namespace Idukki.Tests.Play
             var target = new RenderTexture(854, 480, 24);
             eye.targetTexture = target;
             var shot = new Texture2D(854, 480, TextureFormat.RGB24, false);
-            Vector3 stand = _startPosition + _startRotation * new Vector3(5.5f, 1.5f, 2f),
-                look = _startPosition + _startRotation * new Vector3(11f, 0.9f, 14f);
+            Vector3 stand = _startPosition + _startRotation * new Vector3(5.5f, 1.5f, 2f);
+            Vector3 look = _startPosition + _startRotation * new Vector3(11f, 0.9f, 14f);
             if (Physics.Raycast(stand + Vector3.up * 30f, Vector3.down, out RaycastHit hit, 60f))
             {
                 stand.y = hit.point.y + 1.5f;
@@ -176,10 +178,11 @@ namespace Idukki.Tests.Play
             Object.Destroy(shot);
         }
 
-        static RectInt _outlineNear,
-            _outlineFar;
+        static RectInt _outlineNear;
+        static RectInt _outlineFar;
 
-        // The largest change from one picture to the next, 0 to 1, while all levels pass by: the eye stands still and only the bias is let down in small steps, so nothing else changes in the picture.
+        // The largest change from one picture to the next, 0 to 1, while all levels pass by: the eye stands still and only the bias is let down in small steps,
+        // so nothing else changes in the picture.
         static float Bias(Camera eye, Vector3 at, string what)
         {
             var target = new RenderTexture(320, 320, 24);
@@ -192,8 +195,8 @@ namespace Idukki.Tests.Play
             float worst = 0f;
             int where = 0;
             const int Steps = 90;
-            float full = 3f,
-                least = 0.05f;
+            float full = 3f;
+            float least = 0.05f;
             for (int i = 0; i <= Steps; i++)
             {
                 QualitySettings.lodBias = full * Mathf.Pow(least / full, i / (float)Steps);
@@ -220,10 +223,10 @@ namespace Idukki.Tests.Play
                 was = now;
                 if (i is 0 or 72)
                 {
-                    int l = 320,
-                        r = 0,
-                        b = 320,
-                        t = 0;
+                    int l = 320;
+                    int r = 0;
+                    int b = 320;
+                    int t = 0;
                     for (int y = 0; y < 320; y++)
                     {
                         for (int x = 0; x < 320; x++)

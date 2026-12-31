@@ -6,7 +6,8 @@ using UnityEngine.InputSystem;
 namespace Idukki.DevTools
 {
     /// <summary>
-    /// Flying about freely: the mouse looks, its wheel sets the speed; W and S go along the line of sight, A and D sideways, E or Space and Q straight up and down in the
+    /// Flying about freely: the mouse looks, its wheel sets the speed; W and S go along the line of sight, A and D sideways, E or Space and Q straight up and
+    /// down in the
     /// world whatever the view. No ceiling and no walls: the only limit is the ground itself.
     /// </summary>
     sealed class FreeFlight

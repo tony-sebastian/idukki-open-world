@@ -85,11 +85,11 @@ namespace Idukki.Editor.World
         // The part of a picture a triangle shows: a sign or a shelf of goods is one of many in a sheet.
         static Rect Around(Vector2[] uv, int[] triangles, int i)
         {
-            Vector2 a = uv[triangles[i]],
-                b = uv[triangles[i + 1]],
-                c = uv[triangles[i + 2]];
-            Vector2 low = Vector2.Min(a, Vector2.Min(b, c)),
-                high = Vector2.Max(a, Vector2.Max(b, c));
+            Vector2 a = uv[triangles[i]];
+            Vector2 b = uv[triangles[i + 1]];
+            Vector2 c = uv[triangles[i + 2]];
+            Vector2 low = Vector2.Min(a, Vector2.Min(b, c));
+            Vector2 high = Vector2.Max(a, Vector2.Max(b, c));
             return Rect.MinMaxRect(low.x, low.y, high.x, high.y);
         }
 
@@ -97,10 +97,10 @@ namespace Idukki.Editor.World
         static Color Mean(Texture picture, Rect of)
         {
             Color[] seen = Look(picture);
-            int x0 = At(of.xMin),
-                x1 = Mathf.Max(x0 + 1, At(of.xMax)),
-                y0 = At(of.yMin),
-                y1 = Mathf.Max(y0 + 1, At(of.yMax));
+            int x0 = At(of.xMin);
+            int x1 = Mathf.Max(x0 + 1, At(of.xMax));
+            int y0 = At(of.yMin);
+            int y1 = Mathf.Max(y0 + 1, At(of.yMax));
             Color sum = Color.clear;
             for (int y = y0; y < y1; y++)
             {
@@ -132,8 +132,8 @@ namespace Idukki.Editor.World
 
         static Color Spot(Texture2D picture, int x, int y)
         {
-            int wide = Mathf.Max(1, picture.width / Looks),
-                high = Mathf.Max(1, picture.height / Looks);
+            int wide = Mathf.Max(1, picture.width / Looks);
+            int high = Mathf.Max(1, picture.height / Looks);
             Color sum = Color.clear;
             const int Each = 4;
             for (int k = 0; k < Each * Each; k++)

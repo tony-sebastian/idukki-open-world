@@ -7,11 +7,12 @@ namespace Idukki.Editor.UI
     /// <summary>Editor side of the game's UI Toolkit screens: the shared Panel Settings asset and putting a screen into a scene.</summary>
     public static class UiAssets
     {
-        const string Folder = "Assets/_Project/UI",
-            PanelPath = Folder + "/PanelSettings.asset",
-            ThemePath = Folder + "/IdukkiTheme.tss";
+        const string Folder = "Assets/_Project/UI";
+        const string PanelPath = Folder + "/PanelSettings.asset";
+        const string ThemePath = Folder + "/IdukkiTheme.tss";
 
-        /// <summary>The one Panel Settings every screen shares (so focus and draw order are shared too). Created on first use and kept in the repository.</summary>
+        /// <summary>The one Panel Settings every screen shares (so focus and draw order are shared too). Created on first use and kept in the
+        /// repository.</summary>
         public static PanelSettings Panel()
         {
             var panel = AssetDatabase.LoadAssetAtPath<PanelSettings>(PanelPath);
@@ -66,8 +67,10 @@ namespace Idukki.Editor.UI
         }
 
         /// <summary>
-        /// Malayalam letters join and stack, which only Unity's advanced text generator does, and that needs its language data on the Panel Settings. The Editor puts it there when "Advanced Text" is on in
-        /// Project Settings > UI Toolkit; there is no public way to switch that from code, so it is done by name, and said out loud if a new Unity has renamed it.
+        /// Malayalam letters join and stack, which only Unity's advanced text generator does, and that needs its language data on the Panel Settings. The
+        /// Editor puts it there when "Advanced Text" is on in
+        /// Project Settings > UI Toolkit; there is no public way to switch that from code, so it is done by name, and said out loud if a new Unity has renamed
+        /// it.
         /// </summary>
         static void Shaping(PanelSettings panel)
         {
@@ -88,7 +91,8 @@ namespace Idukki.Editor.UI
             }
         }
 
-        /// <summary>Adds a GameObject showing a UXML screen with the shared panel, and the controller script that drives it. A higher sorting order draws on top.</summary>
+        /// <summary>Adds a GameObject showing a UXML screen with the shared panel, and the controller script that drives it. A higher sorting order draws on
+        /// top.</summary>
         public static T AddScreen<T>(string objectName, string uxmlPath, int sortingOrder)
             where T : MonoBehaviour
         {

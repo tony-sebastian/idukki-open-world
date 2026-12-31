@@ -1,0 +1,11 @@
+# What the art, sound and map tools use (Python 3.13). Blender brings its own Python, numpy with it (Tools/versions.json).
+cairocffi==1.7.1
+imagecodecs==2026.11.11
+numpy==2.5.3
+onnxruntime==1.29.0
+opencv-python-headless==5.0.0.93
+pillow==13.0.0
+playwright==1.63.0
+scipy==1.18.1
+soundfile==0.14.0
+tifffile==2026.9.20

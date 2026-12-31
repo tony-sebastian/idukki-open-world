@@ -3,7 +3,8 @@ using UnityEngine;
 
 namespace Idukki.Player
 {
-    /// <summary>The last place that was safe: he is put back there after a knock-out. What counts as safe, and how often it is noted, is the rule's (SafeGround).</summary>
+    /// <summary>The last place that was safe: he is put back there after a knock-out. What counts as safe, and how often it is noted, is the rule's
+    /// (SafeGround).</summary>
     sealed class LastSafePlace
     {
         readonly SafeGround _rule = new SafeGround();

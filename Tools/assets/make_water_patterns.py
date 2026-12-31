@@ -3,6 +3,7 @@
 Red: the net of light that ripples throw on the bed. Green: foam. Blue: soft noise. Needs numpy and Pillow."""
 
 import sys
+
 import numpy as np
 from PIL import Image
 

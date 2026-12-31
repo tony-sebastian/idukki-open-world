@@ -1,3 +1,4 @@
+using System;
 using Idukki.Controls;
 using Idukki.Player;
 using Idukki.Rules.Dress;
@@ -31,11 +32,11 @@ namespace Idukki.People
         Clothes _clothes;
 
         [SerializeField]
-        SkinnedMeshRenderer[] _body = new SkinnedMeshRenderer[0];
+        SkinnedMeshRenderer[] _body = System.Array.Empty<SkinnedMeshRenderer>();
 
         // His skin without what is covered, one for each way of being dressed (UnderCloth); the first is whole. None: he is always whole.
         [SerializeField]
-        Mesh[] _skin = new Mesh[0];
+        Mesh[] _skin = System.Array.Empty<Mesh>();
 
         [SerializeField]
         SkinnedMeshRenderer _boxer;
@@ -155,7 +156,7 @@ namespace Idukki.People
                 string name = mesh.GetBlendShapeName(i); // (an importer may put the mesh's own name in front)
                 if (name.Contains("Worn_"))
                 {
-                    part.SetBlendShapeWeight(i, name.EndsWith(shape) ? 100f : 0f);
+                    part.SetBlendShapeWeight(i, name.EndsWith(shape, StringComparison.Ordinal) ? 100f : 0f);
                 }
             }
         }

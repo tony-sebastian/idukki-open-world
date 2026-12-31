@@ -38,11 +38,11 @@ namespace Idukki.Editor.World
         {
             var shown = new ShownJump();
             string now = null;
-            float up = 0f,
-                high = 0f,
-                air = 0f;
-            bool jumps = false,
-                falls = false;
+            float up = 0f;
+            float high = 0f;
+            float air = 0f;
+            bool jumps = false;
+            bool falls = false;
             animator.Rebind();
             animator.SetFloat("ActSpeed", 1f);
             animator.SetFloat("Speed", along);

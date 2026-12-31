@@ -1,3 +1,4 @@
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace Idukki.UI
@@ -6,9 +7,10 @@ namespace Idukki.UI
     /// Where a place in the world falls on the map picture. The map covers the playable ground from (0, 0) to (size.x, size.y) metres,
     /// drawn with north up at one map unit per metre, so east is right and north is the top.
     /// </summary>
-    public static class MapProjection
+    public static partial class MapProjection
     {
         /// <summary>Where the map's south-west corner lies in the scene (the world's origin is not at its corner).</summary>
+        [AutoStaticsCleanup]
         public static Vector2 Corner { get; set; }
 
         /// <summary>World position to map position, in metres from the map's top-left corner (x right, y down).</summary>

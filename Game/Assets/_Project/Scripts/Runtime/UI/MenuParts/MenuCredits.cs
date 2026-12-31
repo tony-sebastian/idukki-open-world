@@ -14,7 +14,7 @@ namespace Idukki.UI
             foreach (string line in credits.Split('\n', StringSplitOptions.RemoveEmptyEntries))
             {
                 var label = new Label(line.Trim().TrimStart('#', ' '));
-                label.AddToClassList(line.StartsWith(Heading) ? "keys__group" : "credit");
+                label.AddToClassList(line.StartsWith(Heading, StringComparison.Ordinal) ? "keys__group" : "credit");
                 list.Add(label);
             }
         }

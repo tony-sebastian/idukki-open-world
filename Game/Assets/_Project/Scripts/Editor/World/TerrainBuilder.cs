@@ -15,8 +15,8 @@ namespace Idukki.Editor.World
                 from = Mathf.RoundToInt(build.Core.x / build.Ground.Cx),
                 res = cells + 1;
             var own = new float[res, res];
-            float low = float.MaxValue,
-                high = float.MinValue;
+            float low = float.MaxValue;
+            float high = float.MinValue;
             for (int z = 0; z < res; z++)
             {
                 for (int x = 0; x < res; x++)
@@ -182,10 +182,10 @@ namespace Idukki.Editor.World
             {
                 for (int i = 0; i < n; i++)
                 {
-                    int x = i + from,
-                        z = j + from;
-                    float wx = x * ground.Cx + build.Shift.x + 700f,
-                        wz = z * ground.Cz + build.Shift.y + 700f; // noise by the place in the world, so it runs on across a seam
+                    int x = i + from;
+                    int z = j + from;
+                    float wx = x * ground.Cx + build.Shift.x + 700f;
+                    float wz = z * ground.Cz + build.Shift.y + 700f; // noise by the place in the world, so it runs on across a seam
                     float earth = BareEarth(build, z, x, wx, wz);
                     float bank = WetBank(build.Water, z, x, wx, wz);
                     float open = WorldBuild.Openness(build.CoverAt(new Vector2(x * ground.Cx, z * ground.Cz)));
@@ -283,12 +283,13 @@ namespace Idukki.Editor.World
         /// <summary>How much of the ground here is bare laterite.</summary>
         static float BareEarth(WorldBuild build, int z, int x, float wx, float wz)
         {
-            Zones road = build.Road,
-                pad = build.Pad;
+            Zones road = build.Road;
+            Zones pad = build.Pad;
             float earth = 0f;
             if (road.Reaches(z, x))
             {
-                float raggedEdge = road.Flat[z, x] + 0.7f + 1.5f * Mathf.PerlinNoise(wx / 5f + 41f, wz / 5f + 3f); // not a ruled stripe; past the foot of the shoulder
+                // not a ruled stripe; past the foot of the shoulder
+                float raggedEdge = road.Flat[z, x] + 0.7f + 1.5f * Mathf.PerlinNoise(wx / 5f + 41f, wz / 5f + 3f);
                 earth = Fade(road.Flat[z, x] + 0.2f, raggedEdge, road.Distance[z, x]);
                 float cutOrFilled = Mathf.Abs(build.Untouched[z, x] - build.Ground.H[z, x]);
                 earth = Mathf.Max(earth, 0.9f * Rise(0.7f, 2.2f, cutOrFilled));

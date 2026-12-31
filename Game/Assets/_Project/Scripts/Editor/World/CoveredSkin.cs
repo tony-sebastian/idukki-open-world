@@ -9,8 +9,10 @@ using Object = UnityEngine.Object;
 namespace Idukki.Editor.World
 {
     /// <summary>
-    /// Skin that clothes cover is not drawn (P-0070): what is not there cannot come through, whatever he does. It is what games do, and what was done here for everybody but the player,
-    /// because he changes his clothes. So he gets one body for each way he can be dressed (<see cref="UnderCloth"/>), the same points with fewer faces, and the mundu one for under the
+    /// Skin that clothes cover is not drawn (P-0070): what is not there cannot come through, whatever he does. It is what games do, and what was done here for
+    /// everybody but the player,
+    /// because he changes his clothes. So he gets one body for each way he can be dressed (<see cref="UnderCloth"/>), the same points with fewer faces, and the
+    /// mundu one for under the
     /// shirt. Near every edge of a garment the skin stays, or one could look into him there.
     /// </summary>
     public static class CoveredSkin
@@ -76,7 +78,8 @@ namespace Idukki.Editor.World
         }
 
         /// <summary>
-        /// The shirt with one layer below his waist. Its hem is turned in and its front lies double: moved as cloth, each layer goes its own way and the inner one, unlit, comes out as
+        /// The shirt with one layer below his waist. Its hem is turned in and its front lies double: moved as cloth, each layer goes its own way and the inner
+        /// one, unlit, comes out as
         /// dark patches that jump about (P-0071).
         /// </summary>
         public static Mesh OneLayer(GameObject person, SkinnedMeshRenderer shirt, float below, string folder)
@@ -133,7 +136,7 @@ namespace Idukki.Editor.World
         // Points that hang on a leg or the hips, by the bone that holds them most.
         static bool[] Legs(SkinnedMeshRenderer body)
         {
-            bool[] leg = Array.ConvertAll(body.bones, b => b.name.EndsWith("Hips") || b.name.Contains("Leg"));
+            bool[] leg = Array.ConvertAll(body.bones, b => b.name.EndsWith("Hips", StringComparison.Ordinal) || b.name.Contains("Leg"));
             return Array.ConvertAll(body.sharedMesh.boneWeights, w => leg[w.boneIndex0]);
         }
 
@@ -163,7 +166,8 @@ namespace Idukki.Editor.World
 
         static bool[] Either(bool[] a, bool[] b) => a.Select((it, i) => it || b[i]).ToArray();
 
-        // Straight out of the skin there is cloth, and there is cloth out of all the skin round it. A cloth has folds that face every way: with them it is enough that there is
+        // Straight out of the skin there is cloth, and there is cloth out of all the skin round it. A cloth has folds that face every way: with them it is
+        // enough that there is
         // cloth between them and somebody who looks at him from outside.
         static bool[] Under(SkinnedMeshRenderer inner, SkinnedMeshRenderer cloth, float margin, bool folds = false)
         {

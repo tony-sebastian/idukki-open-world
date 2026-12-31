@@ -9,15 +9,15 @@ namespace Idukki.Editor.World
     [Serializable]
     public sealed class Dam
     {
-        public string name,
-            ml,
-            kind;
+        public string name;
+        public string ml;
+        public string kind;
         public int gates;
-        public float gateWidth,
-            gateHeight,
-            crest,
-            full,
-            toe;
+        public float gateWidth;
+        public float gateHeight;
+        public float crest;
+        public float full;
+        public float toe;
         public float[] pts;
 
         public int Count => pts.Length / 2;
@@ -41,19 +41,19 @@ namespace Idukki.Editor.World
         /// <summary>How far along the crest a point is (it may lie past an end) and how far downstream of it (negative: on the lake's side).</summary>
         public void Place(Vector2 p, out float along, out float down)
         {
-            float best = float.MaxValue,
-                at = 0f;
+            float best = float.MaxValue;
+            float at = 0f;
             along = down = 0f;
             int last = Count - 2;
             for (int k = 0; k <= last; k++)
             {
-                Vector2 a = P(k),
-                    ab = P(k + 1) - a;
+                Vector2 a = P(k);
+                Vector2 ab = P(k + 1) - a;
                 float l = ab.magnitude;
                 ab /= l;
                 Vector2 r = p - a;
-                float t = Vector2.Dot(r, ab),
-                    u = Mathf.Clamp(t, k == 0 ? float.MinValue : 0f, k == last ? float.MaxValue : l);
+                float t = Vector2.Dot(r, ab);
+                float u = Mathf.Clamp(t, k == 0 ? float.MinValue : 0f, k == last ? float.MaxValue : l);
                 Vector2 o = r - ab * u;
                 float q = o.sqrMagnitude;
                 if (q < best)
@@ -79,8 +79,8 @@ namespace Idukki.Editor.World
             float at = 0f;
             for (int k = 0; k + 1 < Count; k++)
             {
-                Vector2 a = P(k),
-                    b = P(k + 1);
+                Vector2 a = P(k);
+                Vector2 b = P(k + 1);
                 float l = Vector2.Distance(a, b);
                 if (along > at + l && k + 2 < Count)
                 {
@@ -93,8 +93,8 @@ namespace Idukki.Editor.World
                     on = a + (b - a) * t;
                     return (b - a).normalized;
                 }
-                Vector2 before = k > 0 ? P(k - 1) : a * 2f - b,
-                    after = k + 2 < Count ? P(k + 2) : b * 2f - a; // a smooth curve through the points of the crest
+                Vector2 before = k > 0 ? P(k - 1) : a * 2f - b;
+                Vector2 after = k + 2 < Count ? P(k + 2) : b * 2f - a; // a smooth curve through the points of the crest
                 on = a + 0.5f * t * (b - before + t * (2f * before - 5f * a + 4f * b - after + t * (3f * (a - b) + after - before)));
                 return (
                     0.5f * (b - before + 2f * t * (2f * before - 5f * a + 4f * b - after) + 3f * t * t * (3f * (a - b) + after - before))

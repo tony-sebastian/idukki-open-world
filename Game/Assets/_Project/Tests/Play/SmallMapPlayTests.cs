@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Globalization;
 using System.Linq;
 using Idukki.Player;
 using Idukki.Rendering;
@@ -9,13 +10,15 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.TestTools;
+using StringComparison = System.StringComparison;
 
 namespace Idukki.Tests.Play
 {
-    /// <summary>What the small map promises (docs/briefs/small-map.md): it has an end, a waterfall with a pool one can swim in, and water that mirrors what stands round it.</summary>
+    /// <summary>What the small map promises (docs/briefs/small-map.md): it has an end, a waterfall with a pool one can swim in, and water that mirrors what
+    /// stands round it.</summary>
     public sealed partial class DrivingPlayTests
     {
-        IEnumerator SetDown(Vector3 at)
+        static IEnumerator SetDown(Vector3 at)
         {
             SetHimDown go = SetHimDown.Make();
             go.Go(at);
@@ -33,7 +36,7 @@ namespace Idukki.Tests.Play
         {
             WorldPlace bridge = Object
                 .FindObjectsByType<WorldPlace>()
-                .Where(p => p.DisplayName.EndsWith("Bridge"))
+                .Where(p => p.DisplayName.EndsWith("Bridge", StringComparison.Ordinal))
                 .OrderBy(p => (p.transform.position - _bridgeFrom).sqrMagnitude)
                 .FirstOrDefault();
             Assert.IsNotNull(bridge, "a bridge over the river is on the map");
@@ -74,12 +77,13 @@ namespace Idukki.Tests.Play
 
         readonly System.Collections.Generic.SortedDictionary<int, Vector3[]> _pieces = new();
 
-        /// <summary>The line of the track as far as it is known: pieces come into the world with the squares they lie on, and one that has been seen is kept.</summary>
+        /// <summary>The line of the track as far as it is known: pieces come into the world with the squares they lie on, and one that has been seen is
+        /// kept.</summary>
         System.Collections.Generic.List<Vector3> TrackSoFar(out bool whole)
         {
             foreach (TrailSurface t in Object.FindObjectsByType<TrailSurface>())
             {
-                int number = int.Parse(t.name.Substring(6));
+                int number = int.Parse(t.name.Substring(6), CultureInfo.InvariantCulture);
                 if (!_pieces.ContainsKey(number))
                 {
                     _pieces[number] = Enumerable.Range(0, t.Count).Select(t.Point).ToArray();
@@ -103,8 +107,8 @@ namespace Idukki.Tests.Play
             yield return OnFoot();
             Physics.SyncTransforms();
             Vector3 me = Object.FindAnyObjectByType<PlayerBody>().transform.position;
-            int edges = 0,
-                feet = 0;
+            int edges = 0;
+            int feet = 0;
             foreach (RoadSamples road in Object.FindObjectsByType<RoadSamples>())
             {
                 Vector3[] line = road.Points;
@@ -131,7 +135,7 @@ namespace Idukki.Tests.Play
 
                             string now =
                                 hit.collider is TerrainCollider ? "ground"
-                                : hit.collider.name.StartsWith("Shoulder") ? "shoulder"
+                                : hit.collider.name.StartsWith("Shoulder", StringComparison.Ordinal) ? "shoulder"
                                 : hit.collider.transform.parent && hit.collider.transform.parent.name == "Roads" ? "tar"
                                 : "other";
                             if (now == "other")
@@ -279,7 +283,7 @@ namespace Idukki.Tests.Play
             Assert.IsNotNull(falling, "the waterfall");
             float tall = falling
                 .GetComponentsInChildren<MeshRenderer>()
-                .Where(r => r.name.StartsWith("Falling Water"))
+                .Where(r => r.name.StartsWith("Falling Water", StringComparison.Ordinal))
                 .Max(r => r.bounds.size.y);
             Assert.That(tall, Is.InRange(35f, 70f), "how far the water falls");
             Assert.GreaterOrEqual(falling.GetComponentsInChildren<ParticleSystem>().Length, 2, "spray and mist");

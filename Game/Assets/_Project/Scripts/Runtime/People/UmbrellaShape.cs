@@ -1,10 +1,12 @@
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace Idukki.People
 {
-    /// <summary>The two meshes every umbrella shares: eight panels, drawn tight between the ribs and scalloped at the rim, seen from above and below; and a stick.</summary>
-    static class UmbrellaShape
+    /// <summary>The two meshes every umbrella shares: eight panels, drawn tight between the ribs and scalloped at the rim, seen from above and below; and a
+    /// stick.</summary>
+    static partial class UmbrellaShape
     {
         public const float Shaft = 0.78f;
 
@@ -15,7 +17,10 @@ namespace Idukki.People
         const int Rings = 5;
         const int Sides = 6;
 
+        [AutoStaticsCleanup]
         static Mesh _roof;
+
+        [AutoStaticsCleanup]
         static Mesh _stick;
 
         public static Mesh Roof => _roof ? _roof : _roof = MakeRoof();

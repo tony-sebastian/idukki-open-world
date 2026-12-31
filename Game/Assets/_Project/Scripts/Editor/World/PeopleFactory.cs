@@ -7,6 +7,7 @@ using Idukki.Player;
 using Idukki.Vehicles;
 using UnityEditor;
 using UnityEngine;
+using StringComparison = System.StringComparison;
 
 namespace Idukki.Editor.World
 {
@@ -18,7 +19,9 @@ namespace Idukki.Editor.World
     public static class PeopleFactory
     {
         static int prefabsSeed;
-        const float SitsForward = 0f; // how far in front of the root the clip Sit has the seat; how far under it his feet belong goes by his size: Rules/People/Sitting
+
+        // how far in front of the root the clip Sit has the seat; how far under it his feet belong goes by his size: Rules/People/Sitting
+        const float SitsForward = 0f;
 
         static GameObject Finish(GameObject person, string gen)
         {
@@ -50,8 +53,8 @@ namespace Idukki.Editor.World
             return prefab;
         }
 
-        /// <summary>The character's shirt in other colours: the ground of the cloth and the lines woven into it. (`trousers` is kept for callers and no longer used: he wears a mundu.)</summary>
-        static Texture2D Dye(string gen, Color32[] cloth, int size, string name, Color? shirt, Color stripe, Color? trousers)
+        /// <summary>The character's shirt in other colours: the ground of the cloth and the lines woven into it.</summary>
+        static Texture2D Dye(string gen, Color32[] cloth, int size, string name, Color? shirt, Color stripe)
         {
             int half = size / 2;
             var dyed = new Color32[half * half];
@@ -59,9 +62,9 @@ namespace Idukki.Editor.World
             {
                 for (int x = 0; x < half; x++)
                 {
-                    float r = 0f,
-                        g = 0f,
-                        b = 0f;
+                    float r = 0f;
+                    float g = 0f;
+                    float b = 0f;
                     for (int k = 0; k < 4; k++)
                     {
                         Color32 c = cloth[(y * 2 + (k >> 1)) * size + x * 2 + (k & 1)];
@@ -108,14 +111,14 @@ namespace Idukki.Editor.World
         // until the owner has chosen about faces (decision 0008, open point). The police stay as they were: no trousers exist yet.
         sealed class ManLook
         {
-            public float Height = 1f,
-                Girth = 1f,
-                Grey;
-            public Color Skin = Color.white;
-            public Color? Shirt;
-            public bool Folded,
-                Shoes = true;
-            public string Kaili; // Kaili: the name of his cloth (Tools/blender/kaili.py); none: the white mundu with its kara
+            public float Height { get; set; } = 1f;
+            public float Girth { get; set; } = 1f;
+            public float Grey { get; set; }
+            public Color Skin { get; set; } = Color.white;
+            public Color? Shirt { get; set; }
+            public bool Folded { get; set; }
+            public bool Shoes { get; set; } = true;
+            public string Kaili { get; set; } // Kaili: the name of his cloth (Tools/blender/kaili.py); none: the white mundu with its kara
         }
 
         static Color Rgb(float r, float g, float b) => new Color(r, g, b);
@@ -217,10 +220,10 @@ namespace Idukki.Editor.World
             {
                 for (int x = 0; x < width; x++)
                 {
-                    int r = 0,
-                        g = 0,
-                        b = 0,
-                        a = 0;
+                    int r = 0;
+                    int g = 0;
+                    int b = 0;
+                    int a = 0;
                     for (int k = 0; k < 4; k++)
                     {
                         Color32 c = full[(y * 2 + (k >> 1)) * size + x * 2 + (k & 1)];
@@ -248,18 +251,18 @@ namespace Idukki.Editor.World
             for (int i = 0; i < pixels.Length; i++)
             {
                 Color32 c = pixels[i];
-                float r = c.r / 255f,
-                    g = c.g / 255f,
-                    b = c.b / 255f,
-                    light = 0.3f * r + 0.59f * g + 0.11f * b,
-                    colour = Mathf.Max(r, Mathf.Max(g, b)) - Mathf.Min(r, Mathf.Min(g, b));
+                float r = c.r / 255f;
+                float g = c.g / 255f;
+                float b = c.b / 255f;
+                float light = 0.3f * r + 0.59f * g + 0.11f * b;
+                float colour = Mathf.Max(r, Mathf.Max(g, b)) - Mathf.Min(r, Mathf.Min(g, b));
                 float hair = wholeSheet
                     ? 1f
                     : Mathf.InverseLerp(0.30f, 0.16f, light)
                         * Mathf.InverseLerp(0.22f, 0.10f, colour)
                         * (i / width > height * 0.40f ? 1f : 0f); // rows count from the bottom
-                float silver = Mathf.Lerp(0.50f, 0.80f, Mathf.InverseLerp(0.02f, 0.30f, light)),
-                    share = hair * grey;
+                float silver = Mathf.Lerp(0.50f, 0.80f, Mathf.InverseLerp(0.02f, 0.30f, light));
+                float share = hair * grey;
                 result[i] = new Color32(
                     (byte)(Mathf.Lerp(r, silver, share) * 255f),
                     (byte)(Mathf.Lerp(g, silver, share) * 255f),
@@ -273,7 +276,8 @@ namespace Idukki.Editor.World
         /// <summary>
         /// Girth, built into his meshes so that it costs nothing while the game runs and no movement can undo it (a bone's own scale
         /// is put back by the Animator). Whatever hangs on the belly's bone is made wider and, more so, deeper about that bone,
-        /// which lies at his back: so it is the front that grows. The belly hangs on the two lower bones of the spine; hips and chest follow by less. Arms, legs and head hang on
+        /// which lies at his back: so it is the front that grows. The belly hangs on the two lower bones of the spine; hips and chest follow by less. Arms,
+        /// legs and head hang on
         /// other bones and keep their size. Run before he is given his height.
         /// </summary>
         static void Widen(string gen, string look, GameObject person, float girth)
@@ -288,23 +292,23 @@ namespace Idukki.Editor.World
                 Transform[] bones = part.bones;
                 Matrix4x4[] poses = part.sharedMesh.bindposes;
                 bool any = false;
-                Matrix4x4 toHim = person.transform.worldToLocalMatrix * part.transform.localToWorldMatrix,
-                    back = toHim.inverse; // his own frame: x across, y up, z forward
+                Matrix4x4 toHim = person.transform.worldToLocalMatrix * part.transform.localToWorldMatrix;
+                Matrix4x4 back = toHim.inverse; // his own frame: x across, y up, z forward
                 for (int b = 0; b < bones.Length; b++)
                 {
                     string bone = bones[b].name;
                     float share =
-                        bone.EndsWith(":Spine") || bone.EndsWith(":Spine1") ? 1f
-                        : bone.EndsWith(":Hips") ? 0.6f
-                        : bone.EndsWith(":Spine2") ? 0.35f
+                        bone.EndsWith(":Spine", StringComparison.Ordinal) || bone.EndsWith(":Spine1", StringComparison.Ordinal) ? 1f
+                        : bone.EndsWith(":Hips", StringComparison.Ordinal) ? 0.6f
+                        : bone.EndsWith(":Spine2", StringComparison.Ordinal) ? 0.35f
                         : 0f;
                     if (share == 0f)
                     {
                         continue;
                     }
 
-                    float wide = 1f + (girth - 1f) * share,
-                        deep = 1f + (wide - 1f) * 1.3f;
+                    float wide = 1f + (girth - 1f) * share;
+                    float deep = 1f + (wide - 1f) * 1.3f;
                     Vector3 about = toHim.MultiplyPoint3x4(poses[b].inverse.MultiplyPoint3x4(Vector3.zero));
                     poses[b] =
                         poses[b]
@@ -468,7 +472,7 @@ namespace Idukki.Editor.World
         {
             Material own = player
                 .GetComponentsInChildren<SkinnedMeshRenderer>(true)
-                .First(r => r.name.StartsWith("Clothes"))
+                .First(r => r.name.StartsWith("Clothes", StringComparison.Ordinal))
                 .sharedMaterial;
             // His shirt's picture is white cotton with its folds and seams; a shirt of another colour is the same cloth with the colour laid over it.
             Wardrobe.Outfit Make(string name, string key, int price, Color? shirt, Color stripe, Color? trousers)
@@ -531,11 +535,10 @@ namespace Idukki.Editor.World
             var source = new Texture2D(2, 2, TextureFormat.RGBA32, false);
             source.LoadImage(File.ReadAllBytes("Assets/_Project/Art/Characters/Human_A/T_Human_A_Clothes_Albedo.png"));
             Color32[] cloth = source.GetPixels32();
-            int size = source.width,
-                half = size / 2;
+            int size = source.width;
+            int half = size / 2;
             Object.DestroyImmediate(source);
-            Texture2D Dyed(string name, Color? shirt, Color stripe, Color? trousers) =>
-                Dye(gen, cloth, size, name, shirt, stripe, trousers);
+            Texture2D Dyed(string name, Color? shirt, Color stripe, Color? trousers) => Dye(gen, cloth, size, name, shirt, stripe);
             var prefabs = new List<GameObject>();
             foreach (var look in looks)
             {
@@ -549,10 +552,12 @@ namespace Idukki.Editor.World
                 person.name = "PF_Person_" + look.name;
                 person.transform.localScale = Vector3.one * look.height;
                 var dyedCloth = (Material)null;
-                foreach (SkinnedMeshRenderer part in person.GetComponentsInChildren<SkinnedMeshRenderer>(true)) // also the parts not worn just now: the shirt is there twice
+                // also the parts not worn just now: the shirt is there twice
+                foreach (SkinnedMeshRenderer part in person.GetComponentsInChildren<SkinnedMeshRenderer>(true))
                 {
-                    bool skin = part.name.StartsWith("Body") || part.name.StartsWith("Legs"),
-                        clothes = part.name.StartsWith("Clothes");
+                    bool skin =
+                        part.name.StartsWith("Body", StringComparison.Ordinal) || part.name.StartsWith("Legs", StringComparison.Ordinal);
+                    bool clothes = part.name.StartsWith("Clothes", StringComparison.Ordinal);
                     if (!skin && !clothes)
                     {
                         continue;
@@ -565,7 +570,8 @@ namespace Idukki.Editor.World
                     }
                     var material = new Material(part.sharedMaterial)
                     {
-                        name = $"M_Person_{look.name}_{(skin ? part.name.StartsWith("Legs") ? "Legs" : "Skin" : "Clothes")}",
+                        name =
+                            $"M_Person_{look.name}_{(skin ? part.name.StartsWith("Legs", StringComparison.Ordinal) ? "Legs" : "Skin" : "Clothes")}",
                     };
                     if (skin)
                     {
@@ -586,7 +592,8 @@ namespace Idukki.Editor.World
                 prefabs.Add(Finish(person, gen));
             }
 
-            // Everybody else: men in mundu and lungi, women in saree, churidar, nightie and set-mundu, schoolchildren. The cloth of some is dyed another colour, so that two who meet are not twins.
+            // Everybody else: men in mundu and lungi, women in saree, churidar, nightie and set-mundu, schoolchildren. The cloth of some is dyed another
+            // colour, so that two who meet are not twins.
             List<GameObject> Folk(params (string who, Color dye)[] list)
             {
                 var made = new List<GameObject>();
@@ -636,10 +643,11 @@ namespace Idukki.Editor.World
                 ("Man_Lungi_Home", D(1f, 0.75f, 0.60f))
             );
 
-            Folk(("Man_Police", w), ("Woman_Police", w), ("Man_Drummer", w), ("Man_Drummer_Old", w)); // nobody of them stands about: the law sends them (World/Law)
+            // nobody of them stands about: the law sends them (World/Law)
+            Folk(("Man_Police", w), ("Woman_Police", w), ("Man_Drummer", w), ("Man_Drummer_Old", w));
             Transform root = new GameObject("People").transform;
-            int count = 0,
-                seed = prefabsSeed++;
+            int count = 0;
+            int seed = prefabsSeed++;
             Physics.SyncTransforms();
             // Feet on whatever is really there: the road climbs away from the spot a position was worked out from.
             Vector3 Grounded(Vector3 at)
@@ -706,8 +714,8 @@ namespace Idukki.Editor.World
             {
                 foreach (VehicleController auto in stands.GetComponentsInChildren<VehicleController>())
                 {
-                    bool first = auto.name.EndsWith(" 1"),
-                        start = auto.name.Contains("start");
+                    bool first = auto.name.EndsWith(" 1", StringComparison.Ordinal);
+                    bool start = auto.name.Contains("start");
                     if (!first && !start)
                     {
                         continue;
@@ -737,8 +745,8 @@ namespace Idukki.Editor.World
                             false,
                             Vector3.zero
                         );
-                        Transform a = root.GetChild(root.childCount - 2),
-                            b = root.GetChild(root.childCount - 1);
+                        Transform a = root.GetChild(root.childCount - 2);
+                        Transform b = root.GetChild(root.childCount - 1);
                         foreach (var (one, other) in new[] { (a, b), (b, a) })
                         {
                             Vector3 to = other.position - one.position;
@@ -789,12 +797,13 @@ namespace Idukki.Editor.World
                     38f
                 );
             }
-            // Some of the benches are taken: tea shops and the reading room by men mostly, the bus shelter by anybody. Who sits talks, if there is somebody beside him.
+            // Some of the benches are taken: tea shops and the reading room by men mostly, the bus shelter by anybody. Who sits talks, if there is somebody
+            // beside him.
             int sitting = 0;
             Idukki.World.Seat before = null;
             Person beforeHim = null;
-            List<GameObject> old = abroad.Concat(atHome).Where(p => p.name.Contains("Man_") && !p.name.Contains("Woman_")).ToList(),
-                any = abroad.Where(p => !p.name.Contains("Boy_") && !p.name.Contains("Girl_")).ToList();
+            List<GameObject> old = abroad.Concat(atHome).Where(p => p.name.Contains("Man_") && !p.name.Contains("Woman_")).ToList();
+            List<GameObject> any = abroad.Where(p => !p.name.Contains("Boy_") && !p.name.Contains("Girl_")).ToList();
             foreach (
                 Idukki.World.Seat seat in Object
                     .FindObjectsByType<Idukki.World.Seat>()
@@ -869,15 +878,15 @@ namespace Idukki.Editor.World
                 }
 
                 var turn = Quaternion.Euler(0f, site.Yaw, 0f);
-                Vector3 middle = new Vector3(site.P.x, site.PadHeight, site.P.y),
-                    spot =
-                        middle
-                        + turn
-                            * (
-                                site.Shop
-                                    ? new Vector3(site.Width * 0.38f, 0f, site.Depth * 0.5f + 2.7f)
-                                    : new Vector3(site.Width * 0.30f, 0f, site.Depth * 0.5f + 4.6f)
-                            );
+                Vector3 middle = new Vector3(site.P.x, site.PadHeight, site.P.y);
+                Vector3 spot =
+                    middle
+                    + turn
+                        * (
+                            site.Shop
+                                ? new Vector3(site.Width * 0.38f, 0f, site.Depth * 0.5f + 2.7f)
+                                : new Vector3(site.Width * 0.30f, 0f, site.Depth * 0.5f + 4.6f)
+                        );
                 Vector3 feet = Grounded(spot);
                 if (
                     Mathf.Abs(feet.y - site.PadHeight) > 0.8f
@@ -917,8 +926,10 @@ namespace Idukki.Editor.World
                     held.AddComponent<MeshRenderer>().sharedMaterials = broom
                         .GetComponent<MeshRenderer>()
                         .sharedMaterials.Select(m =>
-                            m.name.StartsWith("Stick") ? MaterialLibrary.Plain("M_Broom_Stick", new Color(0.42f, 0.33f, 0.17f), 0.35f)
-                            : m.name.StartsWith("Ribs") ? MaterialLibrary.Plain("M_Broom_Ribs", new Color(0.30f, 0.21f, 0.11f), 0.2f)
+                            m.name.StartsWith("Stick", StringComparison.Ordinal)
+                                ? MaterialLibrary.Plain("M_Broom_Stick", new Color(0.42f, 0.33f, 0.17f), 0.35f)
+                            : m.name.StartsWith("Ribs", StringComparison.Ordinal)
+                                ? MaterialLibrary.Plain("M_Broom_Ribs", new Color(0.30f, 0.21f, 0.11f), 0.2f)
                             : MaterialLibrary.Plain("M_Broom_Binding", new Color(0.05f, 0.10f, 0.22f), 0.3f)
                         )
                         .ToArray();

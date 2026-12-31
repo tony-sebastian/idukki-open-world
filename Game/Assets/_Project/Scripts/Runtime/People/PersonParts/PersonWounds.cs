@@ -154,8 +154,8 @@ namespace Idukki.People
         // The fall left him lying some way round; getting up begins with his feet before him, or behind him when he lies on his face.
         void LieAsHeLies(bool onHisFace)
         {
-            Transform hips = _body.Animator.GetBoneTransform(HumanBodyBones.Hips),
-                head = _body.Animator.GetBoneTransform(HumanBodyBones.Head);
+            Transform hips = _body.Animator.GetBoneTransform(HumanBodyBones.Hips);
+            Transform head = _body.Animator.GetBoneTransform(HumanBodyBones.Head);
             Vector3 up = head.position - hips.position;
             up.y = 0f;
             if (up.sqrMagnitude > 0.01f)

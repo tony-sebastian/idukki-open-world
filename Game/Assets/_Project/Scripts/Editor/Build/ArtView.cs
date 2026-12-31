@@ -6,6 +6,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
+using StringComparison = System.StringComparison;
 
 namespace Idukki.Editor.Build
 {
@@ -16,8 +17,8 @@ namespace Idukki.Editor.Build
     /// </summary>
     public static class ArtView
     {
-        const float Radius = 95f,
-            RowEvery = 1.9f;
+        const float Radius = 95f;
+        const float RowEvery = 1.9f;
         static int _wait;
 
         [MenuItem("Idukki/Build/Capture Art View (test pictures)")]
@@ -62,7 +63,7 @@ namespace Idukki.Editor.Build
             Camera cam = Camera.main;
             foreach (var b in cam.GetComponents<MonoBehaviour>())
             {
-                if (b.GetType().Namespace?.StartsWith("Idukki") == true)
+                if (b.GetType().Namespace?.StartsWith("Idukki", StringComparison.Ordinal) == true)
                 {
                     b.enabled = false;
                 }
@@ -169,8 +170,8 @@ namespace Idukki.Editor.Build
             var found = new List<(float score, Vector3 at, Vector3 down)>();
             foreach (Terrain t in Terrain.activeTerrains)
             {
-                Vector3 o = t.transform.position,
-                    size = t.terrainData.size;
+                Vector3 o = t.transform.position;
+                Vector3 size = t.terrainData.size;
                 if (size.x > WorldTile.Loaded.Select(w => w.Size).DefaultIfEmpty(2048f).Max() + 1f || t.terrainData.treeInstanceCount < 500)
                 {
                     continue; // the squares themselves, not the far hills behind them
@@ -181,8 +182,8 @@ namespace Idukki.Editor.Build
                     for (float z = Radius; z < size.z - Radius; z += 40f)
                     {
                         float H(float dx, float dz) => t.terrainData.GetInterpolatedHeight((x + dx) / size.x, (z + dz) / size.z);
-                        float r = Radius * 0.7f,
-                            h = H(0f, 0f);
+                        float r = Radius * 0.7f;
+                        float h = H(0f, 0f);
                         Vector2 g = new Vector2(H(r, 0f) - H(-r, 0f), H(0f, r) - H(0f, -r)) / (2f * r);
                         float slope = g.magnitude;
                         if (slope is < 0.30f or > 0.62f)
@@ -193,9 +194,9 @@ namespace Idukki.Editor.Build
                         float bend = 0f;
                         for (int k = 0; k < 12; k++)
                         {
-                            float a = k * Mathf.PI / 6f,
-                                dx = Mathf.Cos(a) * r,
-                                dz = Mathf.Sin(a) * r;
+                            float a = k * Mathf.PI / 6f;
+                            float dx = Mathf.Cos(a) * r;
+                            float dz = Mathf.Sin(a) * r;
                             bend = Mathf.Max(bend, Mathf.Abs(H(dx, dz) - (h + g.x * dx + g.y * dz)));
                         }
                         if (bend > 13f)
@@ -203,8 +204,8 @@ namespace Idukki.Editor.Build
                             continue;
                         }
 
-                        Vector3 at = new Vector3(o.x + x, o.y + h, o.z + z),
-                            down = new Vector3(-g.x, 0f, -g.y).normalized;
+                        Vector3 at = new Vector3(o.x + x, o.y + h, o.z + z);
+                        Vector3 down = new Vector3(-g.x, 0f, -g.y).normalized;
                         Vector3 eye = at + down * 235f;
                         float below = Ground.Height(eye, float.MinValue);
                         if (below < -1e6f || below > at.y + 20f)
@@ -242,8 +243,8 @@ namespace Idukki.Editor.Build
         {
             foreach (Terrain t in Terrain.activeTerrains)
             {
-                Vector3 o = t.transform.position,
-                    s = t.terrainData.size;
+                Vector3 o = t.transform.position;
+                Vector3 s = t.terrainData.size;
                 if (at.x < o.x - Radius || at.x > o.x + s.x + Radius || at.z < o.z - Radius || at.z > o.z + s.z + Radius)
                 {
                     continue;
@@ -271,8 +272,8 @@ namespace Idukki.Editor.Build
             Vector3 side = Vector3.Cross(Vector3.up, down);
             var dice = new System.Random(7);
             const float step = 1.1f;
-            float[] across =  { -0.62f, -0.48f, 0f, 0.48f, 0.62f },
-                high =  { 0f, 0.72f, 0.95f, 0.72f, 0f };
+            float[] across = { -0.62f, -0.48f, 0f, 0.48f, 0.62f };
+            float[] high = { 0f, 0.72f, 0.95f, 0.72f, 0f };
             for (float up = -Radius; up <= Radius; up += RowEvery)
             {
                 float half = Mathf.Sqrt(Mathf.Max(0f, Radius * Radius - up * up));
@@ -300,8 +301,8 @@ namespace Idukki.Editor.Build
                 {
                     for (int k = 0; k < across.Length - 1; k++)
                     {
-                        int a = start + i * across.Length + k,
-                            b = a + across.Length;
+                        int a = start + i * across.Length + k;
+                        int b = a + across.Length;
                         tri.AddRange(new[] { a, b, a + 1, a + 1, b, b + 1 });
                     }
                 }

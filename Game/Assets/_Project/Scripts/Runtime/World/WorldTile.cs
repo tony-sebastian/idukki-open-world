@@ -1,19 +1,25 @@
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace Idukki.World
 {
-    /// <summary>One square of the world, as a scene of its own: loaded while the player is near (<see cref="WorldStreamer"/>). Knows its place and carries its piece of the small map.</summary>
+    /// <summary>One square of the world, as a scene of its own: loaded while the player is near (<see cref="WorldStreamer"/>). Knows its place and carries its
+    /// piece of the small map.</summary>
     public sealed class WorldTile : MonoBehaviour
     {
+        [NoAutoStaticsCleanup]
         public static readonly List<WorldTile> Loaded = new List<WorldTile>();
 
         /// <summary>Goes up whenever a tile comes or goes.</summary>
+        [NoAutoStaticsCleanup]
         public static int Version { get; private set; }
 
         [SerializeField]
-        int _x,
-            _z;
+        int _x;
+
+        [SerializeField]
+        int _z;
 
         [SerializeField]
         Vector2 _corner;

@@ -6,8 +6,10 @@ namespace Idukki.Tests
     /// <summary>Which squares of the world are to be there (Rules/World/Squares).</summary>
     public sealed class SquaresTests
     {
+        private static readonly bool[] exists = new[] { true, true, true, true, true, false };
+
         // Three across, two along, 100 m each; the last one was never built.
-        static Squares World() => new Squares(-100f, 0f, 100f, 3, 2, new[] { true, true, true, true, true, false });
+        static Squares World() => new Squares(-100f, 0f, 100f, 3, 2, exists);
 
         [Test]
         public void EveryPlaceLiesInItsSquare()

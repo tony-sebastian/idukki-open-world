@@ -8,14 +8,19 @@ same mesh mirrored in Unity). The model is one metre from wing tip to wing tip; 
 told of a bird against the sky. Material slots: Body, Head, Beak, Tail, Wing, WingTip.
 """
 
-import bpy, bmesh, math, sys
+import itertools
+import math
+import sys
+
+import bmesh
+import bpy
 
 args = sys.argv[sys.argv.index("--") + 1 :]
 OUT = args[0]
 PREVIEW = args[1] if len(args) > 1 else None
 PI = math.pi
 bpy.ops.wm.read_factory_settings(use_empty=True)
-M = {n: bpy.data.materials.new(n) for n in "Body Head Beak Tail Wing WingTip".split()}
+M = {n: bpy.data.materials.new(n) for n in ["Body", "Head", "Beak", "Tail", "Wing", "WingTip"]}
 parts = []
 
 
@@ -23,7 +28,7 @@ def skin(rows, mat, thickness, smooth=1):
     mesh = bpy.data.meshes.new("s")
     bm = bmesh.new()
     grid = [[bm.verts.new(p) for p in row] for row in rows]
-    for a, b in zip(grid, grid[1:]):
+    for a, b in itertools.pairwise(grid):
         for i in range(len(a) - 1):
             bm.faces.new((a[i], a[i + 1], b[i + 1], b[i]))
     bm.normal_update()

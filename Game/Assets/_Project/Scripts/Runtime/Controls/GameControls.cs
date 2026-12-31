@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -22,11 +23,11 @@ namespace Idukki.Controls
         /// <summary>One line of the Controls page: an action the player can give a first and a second key.</summary>
         public sealed class Entry
         {
-            public string Label;
-            public ControlContext Context;
-            public InputAction Action;
-            public int Primary,
-                Alternate;
+            public string Label { get; set; }
+            public ControlContext Context { get; set; }
+            public InputAction Action { get; set; }
+            public int Primary { get; set; }
+            public int Alternate { get; set; }
 
             /// <summary>The binding that holds the gamepad button; -1 where a stick or a trigger does it.</summary>
             public int Pad => Action.type == InputActionType.Button && Action.bindings.Count > 2 ? 2 : -1;
@@ -35,6 +36,8 @@ namespace Idukki.Controls
         }
 
         const string PrefKey = "Idukki.Bindings";
+
+        [NoAutoStaticsCleanup]
         static GameControls _instance;
 
         /// <summary>The controls the running game uses, with the player's saved keys.</summary>
@@ -47,36 +50,36 @@ namespace Idukki.Controls
             _instance = null;
         }
 
-        public readonly InputActionAsset Asset;
-        public readonly InputActionMap Driving,
-            OnFoot,
-            General;
-        public readonly InputAction Throttle,
-            Steer,
-            Handbrake,
-            Horn,
-            ChangeView,
-            Recover,
-            Work,
-            Lamps,
-            MouseLook,
-            StickLook,
-            Pause,
-            Map;
-        public readonly InputAction Weapon,
-            Strike,
-            Walk,
-            Run,
-            Jump,
-            Dive,
-            WalkView,
-            WalkLook,
-            WalkStickLook,
-            EnterExit,
-            Talk,
-            Mundu,
-            Shirt,
-            MunduOff;
+        public InputActionAsset Asset { get; }
+        public InputActionMap Driving { get; }
+        public InputActionMap OnFoot { get; }
+        public InputActionMap General { get; }
+        public InputAction Throttle { get; }
+        public InputAction Steer { get; }
+        public InputAction Handbrake { get; }
+        public InputAction Horn { get; }
+        public InputAction ChangeView { get; }
+        public InputAction Recover { get; }
+        public InputAction Work { get; }
+        public InputAction Lamps { get; }
+        public InputAction MouseLook { get; }
+        public InputAction StickLook { get; }
+        public InputAction Pause { get; }
+        public InputAction Map { get; }
+        public InputAction Weapon { get; }
+        public InputAction Strike { get; }
+        public InputAction Walk { get; }
+        public InputAction Run { get; }
+        public InputAction Jump { get; }
+        public InputAction Dive { get; }
+        public InputAction WalkView { get; }
+        public InputAction WalkLook { get; }
+        public InputAction WalkStickLook { get; }
+        public InputAction EnterExit { get; }
+        public InputAction Talk { get; }
+        public InputAction Mundu { get; }
+        public InputAction Shirt { get; }
+        public InputAction MunduOff { get; }
         public IReadOnlyList<Entry> Rebindable => _entries;
 
         readonly List<Entry> _entries = new List<Entry>();
@@ -190,8 +193,8 @@ namespace Idukki.Controls
             WalkLook = OnFoot.AddAction("Look", InputActionType.Value, "<Mouse>/delta");
             WalkStickLook = OnFoot.AddAction("StickLook", InputActionType.Value, "<Gamepad>/rightStick");
 
-            const ControlContext D = ControlContext.Driving,
-                F = ControlContext.OnFoot;
+            const ControlContext D = ControlContext.Driving;
+            const ControlContext F = ControlContext.OnFoot;
             Add("Accelerate", D, Throttle, 2, 5);
             Add("Brake and reverse", D, Throttle, 1, 4);
             Add("Steer left", D, Steer, 1, 4);
@@ -273,6 +276,7 @@ namespace Idukki.Controls
 
         public static string PadPath(Entry entry) => entry.Pad < 0 ? "" : entry.Action.bindings[entry.Pad].effectivePath ?? "";
 
+        [NoAutoStaticsCleanup]
         static readonly Dictionary<string, string> PadNames = new Dictionary<string, string>
         {
             { "buttonSouth", "A" },
@@ -296,7 +300,11 @@ namespace Idukki.Controls
         static string NameOf(string path)
         {
             int slash = path.IndexOf('/');
-            if (path.StartsWith("<Gamepad>") && slash > 0 && PadNames.TryGetValue(path.Substring(slash + 1), out string pad))
+            if (
+                path.StartsWith("<Gamepad>", StringComparison.Ordinal)
+                && slash > 0
+                && PadNames.TryGetValue(path.Substring(slash + 1), out string pad)
+            )
             {
                 return pad;
             }
@@ -360,7 +368,8 @@ namespace Idukki.Controls
             Save();
         }
 
-        /// <summary>Waits for a gamepad button and gives it to the action (Escape on the keyboard cancels). Sticks and triggers steer, walk, look and drive, so they are not offered.</summary>
+        /// <summary>Waits for a gamepad button and gives it to the action (Escape on the keyboard cancels). Sticks and triggers steer, walk, look and drive, so
+        /// they are not offered.</summary>
         public InputActionRebindingExtensions.RebindingOperation ListenForPad(Entry entry, Action finished)
         {
             string previous = PadPath(entry);
@@ -397,7 +406,7 @@ namespace Idukki.Controls
                     o.Dispose();
                     string now = PadPath(entry);
                     int slash = now.IndexOf('/', 1);
-                    if (slash > 0 && !now.StartsWith("<"))
+                    if (slash > 0 && !now.StartsWith('<'))
                     {
                         entry.Action.ApplyBindingOverride(entry.Pad, "<Gamepad>" + now.Substring(slash));
                     }
@@ -532,7 +541,8 @@ namespace Idukki.Controls
             return text.ToString();
         }
 
-        /// <summary>Replaces every changed key with the ones in <paramref name="saved"/> (from <see cref="Serialize"/>). Lines it cannot read are skipped.</summary>
+        /// <summary>Replaces every changed key with the ones in <paramref name="saved"/> (from <see cref="Serialize"/>). Lines it cannot read are
+        /// skipped.</summary>
         public void Deserialize(string saved)
         {
             Asset.RemoveAllBindingOverrides();

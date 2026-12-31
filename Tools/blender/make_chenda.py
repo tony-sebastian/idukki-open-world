@@ -1,10 +1,15 @@
 """The drum of Kerala's festivals (chenda), its stick (kol) and a cymbal (ilathalam).
 
-Run:  blender -b -P Tools/blender/make_chenda.py -- <output folder>      writes SM_Prop_Chenda.fbx, SM_Prop_Chenda_Stick.fbx, SM_Prop_Ilathalam.fbx
-The chenda stands upright round its own middle: 0.56 m tall, played on the upper hide. The stick runs up from the fist (origin) to its slightly bent tip. The cymbal faces +X.
+Run:  blender -b -P Tools/blender/make_chenda.py -- <output folder>      writes SM_Prop_Chenda.fbx, SM_Prop_Chenda_Stick.fbx,
+SM_Prop_Ilathalam.fbx
+The chenda stands upright round its own middle: 0.56 m tall, played on the upper hide. The stick runs up from the fist (origin) to its
+slightly bent tip. The cymbal faces +X.
 """
 
-import bpy, math, sys
+import math
+import sys
+
+import bpy
 from mathutils import Vector
 
 OUT = sys.argv[sys.argv.index("--") + 1]
@@ -12,48 +17,48 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 
 
 class Shape:
-    def __init__(s):
-        s.v, s.f, s.m = [], [], []
+    def __init__(self):
+        self.v, self.f, self.m = [], [], []
 
-    def tube(s, points, radii, sides, mat, close=False, caps=False):
-        base = len(s.v)
+    def tube(self, points, radii, sides, mat, close=False, caps=False):
+        base = len(self.v)
         n = len(points)
-        for k, (p, r) in enumerate(zip(points, radii)):
+        for k, (p, r) in enumerate(zip(points, radii, strict=False)):
             nxt, prv = (points[(k + 1) % n], points[k - 1]) if close else (points[min(k + 1, n - 1)], points[max(k - 1, 0)])
             d = (nxt - prv).normalized()
             a = d.cross(Vector((0, 0, 1)) if abs(d.z) < 0.9 else Vector((1, 0, 0))).normalized()
             b = d.cross(a)
             for i in range(sides):
                 t = 2 * math.pi * i / sides
-                s.v.append(p + a * math.cos(t) * r + b * math.sin(t) * r)
+                self.v.append(p + a * math.cos(t) * r + b * math.sin(t) * r)
         for k in range(n if close else n - 1):
             q = (k + 1) % n
             for i in range(sides):
                 j = (i + 1) % sides
-                s.f.append((base + k * sides + i, base + k * sides + j, base + q * sides + j, base + q * sides + i))
-                s.m.append(mat)
+                self.f.append((base + k * sides + i, base + k * sides + j, base + q * sides + j, base + q * sides + i))
+                self.m.append(mat)
         if caps:
-            s.f += [tuple(base + i for i in range(sides)), tuple(base + (n - 1) * sides + i for i in range(sides))]
-            s.m += [mat, mat]
+            self.f += [tuple(base + i for i in range(sides)), tuple(base + (n - 1) * sides + i for i in range(sides))]
+            self.m += [mat, mat]
 
-    def turned(s, profile, sides, mat):  # (radius, height) round the upright axis
-        base = len(s.v)
+    def turned(self, profile, sides, mat):  # (radius, height) round the upright axis
+        base = len(self.v)
         for r, z in profile:
             for i in range(sides):
                 t = 2 * math.pi * i / sides
-                s.v.append(Vector((r * math.cos(t), r * math.sin(t), z)))
+                self.v.append(Vector((r * math.cos(t), r * math.sin(t), z)))
         for k in range(len(profile) - 1):
             for i in range(sides):
                 j = (i + 1) % sides
-                s.f.append((base + k * sides + i, base + k * sides + j, base + (k + 1) * sides + j, base + (k + 1) * sides + i))
-                s.m.append(mat)
+                self.f.append((base + k * sides + i, base + k * sides + j, base + (k + 1) * sides + j, base + (k + 1) * sides + i))
+                self.m.append(mat)
 
-    def out(s, name, mats, turn=None):
+    def out(self, name, mats, turn=None):
         me = bpy.data.meshes.new(name)
-        me.from_pydata([tuple(turn(p) if turn else p) for p in s.v], [], s.f)
+        me.from_pydata([tuple(turn(p) if turn else p) for p in self.v], [], self.f)
         for n in mats:
             me.materials.append(bpy.data.materials.get(n) or bpy.data.materials.new(n))
-        me.polygons.foreach_set("material_index", s.m)
+        me.polygons.foreach_set("material_index", self.m)
         me.shade_smooth()
         o = bpy.data.objects.new(name, me)
         bpy.context.collection.objects.link(o)
@@ -81,7 +86,10 @@ class Shape:
         print(name, len(me.vertices), "points,", len(me.polygons), "faces")
 
 
-C = lambda r, a, z: Vector((r * math.cos(a), r * math.sin(a), z))
+def colour(r, a, z):
+    return Vector((r * math.cos(a), r * math.sin(a), z))
+
+
 H, T = 0.28, 2 * math.pi
 d = Shape()
 d.turned([(0.112, -H + 0.01), (0.121, -0.12), (0.123, 0), (0.121, 0.12), (0.112, H - 0.01)], 40, 0)  # the hollow body of jack wood
@@ -100,14 +108,14 @@ for up in (1, -1):  # hide on a hoop of bamboo wider than the body
         40,
         1,
     )
-    d.tube([C(0.146, T * k / 40, up * (H - 0.019)) for k in range(40)], [0.0062] * 40, 6, 2, close=True)
+    d.tube([colour(0.146, T * k / 40, up * (H - 0.019)) for k in range(40)], [0.0062] * 40, 6, 2, close=True)
 N = 14
 for k in range(N):  # the cords that keep it tuned, drawn together in pairs by a ring below the middle
     a, b, c = T * k / N, T * (k + 0.5) / N, T * (k + 1) / N
-    d.tube([C(0.149, a, H - 0.02), C(0.131, a + (b - a) * 0.7, 0.02), C(0.129, b, -0.07)], [0.0032] * 3, 5, 2)
-    d.tube([C(0.149, c, H - 0.02), C(0.131, c + (b - c) * 0.7, 0.02), C(0.129, b, -0.07)], [0.0032] * 3, 5, 2)
-    d.tube([C(0.129, b, -0.07), C(0.149, b, -H + 0.02)], [0.0036] * 2, 5, 2)
-    d.tube([C(0.133, b, -0.055), C(0.134, b, -0.085)], [0.0075] * 2, 6, 2, caps=True)
+    d.tube([colour(0.149, a, H - 0.02), colour(0.131, a + (b - a) * 0.7, 0.02), colour(0.129, b, -0.07)], [0.0032] * 3, 5, 2)
+    d.tube([colour(0.149, c, H - 0.02), colour(0.131, c + (b - c) * 0.7, 0.02), colour(0.129, b, -0.07)], [0.0032] * 3, 5, 2)
+    d.tube([colour(0.129, b, -0.07), colour(0.149, b, -H + 0.02)], [0.0036] * 2, 5, 2)
+    d.tube([colour(0.133, b, -0.055), colour(0.134, b, -0.085)], [0.0075] * 2, 6, 2, caps=True)
 d.out("SM_Prop_Chenda", ("Wood", "Hide", "Cord"))
 s = Shape()
 s.tube(

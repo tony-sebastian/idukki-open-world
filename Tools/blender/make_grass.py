@@ -1,11 +1,17 @@
 """Clumps of grass as meshes, SM_Grass_<name>.fbx, made of cards with the pictures of make_grass_sheet.py.
 
 Run:  blender -b -P Tools/blender/make_grass.py -- <output folder>
-Never a cross of two upright cards, which shows as one flat picture from the front and as a bare cross from above. Each clump has at least four cards; they do not meet in the middle, differ in size
-and in picture, and lean over so that there is grass to see from straight above; two stand nearly upright in the middle and fill it. Their feet go a little into the ground and fade out in the picture. +Z up here, +Y up in Unity.
+Never a cross of two upright cards, which shows as one flat picture from the front and as a bare cross from above. Each clump has at least
+four cards; they do not meet in the middle, differ in size
+and in picture, and lean over so that there is grass to see from straight above; two stand nearly upright in the middle and fill it. Their
+feet go a little into the ground and fade out in the picture. +Z up here, +Y up in Unity.
 """
 
-import bpy, math, random, sys
+import math
+import random
+import sys
+
+import bpy
 from mathutils import Matrix, Vector
 
 OUT = sys.argv[sys.argv.index("--") + 1]

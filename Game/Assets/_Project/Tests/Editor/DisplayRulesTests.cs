@@ -92,10 +92,10 @@ namespace Idukki.Tests
         public void TwoFingersKeepWhatLiesUnderThem()
         {
             MapSheet sheet = Sheet();
-            Vector2 one = new Vector2(400f, 250f),
-                other = new Vector2(600f, 250f);
-            Vector2 underOne = sheet.ToSheet(one),
-                underOther = sheet.ToSheet(other);
+            Vector2 one = new Vector2(400f, 250f);
+            Vector2 other = new Vector2(600f, 250f);
+            Vector2 underOne = sheet.ToSheet(one);
+            Vector2 underOther = sheet.ToSheet(other);
             var apart = new Vector2(200f, 250f);
             sheet.Pinch(one, apart, other);
             Assert.AreEqual(1f, sheet.Zoom, 0.01f, "twice as far apart, twice as large");
@@ -130,11 +130,13 @@ namespace Idukki.Tests
             Assert.AreEqual((true, false), room.Ask(MapMark.Spot, 0, at, 1f, 0f, window), "no name");
         }
 
+        private static readonly float[] collection = new[] { 100f, 200f, 500f, 1000f, 2000f, 5000f };
+
         [Test]
         public void TheScaleIsARoundLengthThatFits([Values(0.05f, 0.2f, 0.7f, 3f)] float zoom)
         {
             float metres = MapScale.Metres(zoom);
-            CollectionAssert.Contains(new[] { 100f, 200f, 500f, 1000f, 2000f, 5000f }, metres);
+            CollectionAssert.Contains(collection, metres);
             Assert.LessOrEqual(metres * zoom, 300f);
             Assert.AreEqual("2 km", MapScale.Words(2000f));
         }

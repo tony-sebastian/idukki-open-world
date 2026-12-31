@@ -28,9 +28,9 @@ namespace Idukki.People
         /// <summary>One movement: its pictures one after another.</summary>
         sealed class Movement
         {
-            public int Pictures;
-            public short[] Turns;
-            public short[] Places;
+            public int Pictures { get; set; }
+            public short[] Turns { get; set; }
+            public short[] Places { get; set; }
         }
 
         readonly Movement[] _movements = new Movement[4];
@@ -148,7 +148,8 @@ namespace Idukki.People
             return new Quaternion(t[i] * Unit, t[i + 1] * Unit, t[i + 2] * Unit, t[i + 3] * Unit).normalized;
         }
 
-        /// <summary>The cloth at one moment: its outer side, and after that all points again as its inner side, so that light falls on both. <paramref name="girth"/>: how much broader than the recorded man this one is.</summary>
+        /// <summary>The cloth at one moment: its outer side, and after that all points again as its inner side, so that light falls on both. <paramref
+        /// name="girth"/>: how much broader than the recorded man this one is.</summary>
         public void Cloth(bool up, bool shirt, float part, float girth, NativeArray<Corner> into)
         {
             Movement movement = Which(up, shirt);

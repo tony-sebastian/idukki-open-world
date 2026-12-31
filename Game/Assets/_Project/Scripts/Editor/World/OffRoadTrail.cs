@@ -7,8 +7,10 @@ using UnityEngine.Rendering;
 namespace Idukki.Editor.World
 {
     /// <summary>
-    /// The off-road track of the game: the only way up to the grass hill over the waterfall. It leaves a road and climbs to the hut of the winds. The ground is a mesh of its own, a point every quarter of a metre, because the terrain's two metres
-    /// cannot hold a rut: washed wheel ruts, mud with standing water, broken rock, ledges, roots, holes that lift a wheel, slopes across, loose climbs. Each stretch has its own grip.
+    /// The off-road track of the game: the only way up to the grass hill over the waterfall. It leaves a road and climbs to the hut of the winds. The ground is
+    /// a mesh of its own, a point every quarter of a metre, because the terrain's two metres
+    /// cannot hold a rut: washed wheel ruts, mud with standing water, broken rock, ledges, roots, holes that lift a wheel, slopes across, loose climbs. Each
+    /// stretch has its own grip.
     /// </summary>
     public sealed class OffRoadTrail
     {
@@ -28,29 +30,29 @@ namespace Idukki.Editor.World
 
         public sealed class Stretch
         {
-            public Kind What;
-            public float From,
-                To;
+            public Kind What { get; set; }
+            public float From { get; set; }
+            public float To { get; set; }
         }
 
-        const float Along = 0.25f,
-            Half = 2.0f,
-            Edge = 3.7f,
-            Under = 0.62f,
-            Steepest = 0.46f,
-            Chunk = 40f;
-        public readonly List<Vector2> P = new List<Vector2>();
-        public readonly List<float> H = new List<float>(),
-            S = new List<float>();
-        public readonly List<Stretch> Stretches = new List<Stretch>();
+        const float Along = 0.25f;
+        const float Half = 2.0f;
+        const float Edge = 3.7f;
+        const float Under = 0.62f;
+        const float Steepest = 0.46f;
+        const float Chunk = 40f;
+        public List<Vector2> P { get; } = new List<Vector2>();
+        public List<float> H { get; } = new List<float>();
+        public List<float> S { get; } = new List<float>();
+        public List<Stretch> Stretches { get; } = new List<Stretch>();
         public float Length => S.Count > 0 ? S[S.Count - 1] : 0f;
         readonly List<(float s, float u, float r)> _pools = new List<(float, float, float)>();
-        int _seed = 20261228;
+        readonly int _seed = 20261228;
 
         /// <summary>The track that was laid, for the map: its line in metres from the world's corner.</summary>
-        public static Vector2[] Laid { get; private set; } = new Vector2[0];
+        public static Vector2[] Laid { get; private set; } = System.Array.Empty<Vector2>();
 
-        public static void Forget() => Laid = new Vector2[0];
+        public static void Forget() => Laid = System.Array.Empty<Vector2>();
 
         /// <summary>Lays the way and shapes the ground for it, in the square it lies in; null anywhere else.</summary>
         public static OffRoadTrail Lay(WorldBuild build)
@@ -64,12 +66,12 @@ namespace Idukki.Editor.World
             var t = new OffRoadTrail();
             t.Follow(build, line);
             t.Heights(build);
-            t.Divide(build);
+            t.Divide();
             t.Shape(build);
             Laid = t.P.ConvertAll(p => p + build.Shift).ToArray();
-            float low = float.MaxValue,
-                high = float.MinValue,
-                steep = 0f;
+            float low = float.MaxValue;
+            float high = float.MinValue;
+            float steep = 0f;
             for (int i = 0; i < t.P.Count; i++)
             {
                 low = Mathf.Min(low, t.H[i]);
@@ -90,7 +92,8 @@ namespace Idukki.Editor.World
             return t;
         }
 
-        // The way itself comes with the world's data: up the hill from the road to its end, where nothing else leads. Smoothed until no bend is tighter than seven metres.
+        // The way itself comes with the world's data: up the hill from the road to its end, where nothing else leads. Smoothed until no bend is tighter than
+        // seven metres.
         void Follow(WorldBuild build, Vector2[] way)
         {
             var line = new List<Vector2>();
@@ -129,10 +132,10 @@ namespace Idukki.Editor.World
             float left = step;
             for (int i = 1; i < line.Count; i++)
             {
-                Vector2 a = line[i - 1],
-                    b = line[i];
-                float l = Vector2.Distance(a, b),
-                    at = 0f;
+                Vector2 a = line[i - 1];
+                Vector2 b = line[i];
+                float l = Vector2.Distance(a, b);
+                float at = 0f;
                 while (l - at >= left)
                 {
                     at += left;
@@ -245,8 +248,8 @@ namespace Idukki.Editor.World
 
         static float Tar(WorldBuild build, Vector2 p)
         {
-            float best = float.MaxValue,
-                h = build.Ground.Sample(p);
+            float best = float.MaxValue;
+            float h = build.Ground.Sample(p);
             foreach (Run r in build.Roads)
             {
                 for (int i = 0; i < r.Count; i++)
@@ -264,7 +267,7 @@ namespace Idukki.Editor.World
         }
 
         // Stretches of thirty to seventy metres, by what the slope asks for; no two alike in a row.
-        void Divide(WorldBuild build)
+        void Divide()
         {
             var rnd = new System.Random(_seed);
             float at = 12f;
@@ -278,15 +281,15 @@ namespace Idukki.Editor.World
             );
             Kind before = Kind.Earth;
             int turn = 0;
-            Kind[] steep =  { Kind.Ledges, Kind.Loose, Kind.Ruts, Kind.Rocks },
-                gentle =  { Kind.Mud, Kind.Holes, Kind.Roots, Kind.Ruts },
-                middling =  { Kind.Ruts, Kind.Rocks, Kind.Roots, Kind.Across, Kind.Holes };
+            Kind[] steep = { Kind.Ledges, Kind.Loose, Kind.Ruts, Kind.Rocks };
+            Kind[] gentle = { Kind.Mud, Kind.Holes, Kind.Roots, Kind.Ruts };
+            Kind[] middling = { Kind.Ruts, Kind.Rocks, Kind.Roots, Kind.Across, Kind.Holes };
             while (at < Length - 14f)
             {
                 float to = Mathf.Min(Length - 12f, at + 30f + 34f * (float)rnd.NextDouble());
-                int a = Index(at),
-                    b = Index(to),
-                    wet = -1;
+                int a = Index(at);
+                int b = Index(to);
+                int wet = -1;
                 for (int i = a; i < b && wet < 0; i++)
                 {
                     if (_ford.Contains(i))
@@ -369,11 +372,11 @@ namespace Idukki.Editor.World
         // What the surface does at a place: how far above or below the track's own line, and what it is made of.
         struct Bit
         {
-            public float H,
-                Mud,
-                Rock,
-                Gravel,
-                Wet;
+            public float H;
+            public float Mud;
+            public float Rock;
+            public float Gravel;
+            public float Wet;
         }
 
         static float N(float x, float y) => Mathf.PerlinNoise(x + 131.7f, y + 57.3f);
@@ -382,10 +385,10 @@ namespace Idukki.Editor.World
 
         Bit One(Kind what, float s, float u)
         {
-            float wander = (N(s * 0.05f, 3f) - 0.5f) * 0.7f,
-                a = Mathf.Abs(u - wander) - 0.73f,
-                ruts = Bell(a / 0.24f),
-                fine = (N(s * 2.3f, u * 2.3f) - 0.5f) * 0.045f + (N(s * 0.7f, u * 0.7f) - 0.5f) * 0.09f;
+            float wander = (N(s * 0.05f, 3f) - 0.5f) * 0.7f;
+            float a = Mathf.Abs(u - wander) - 0.73f;
+            float ruts = Bell(a / 0.24f);
+            float fine = (N(s * 2.3f, u * 2.3f) - 0.5f) * 0.045f + (N(s * 0.7f, u * 0.7f) - 0.5f) * 0.09f;
             var b = new Bit
             {
                 H = fine - 0.05f * ruts,
@@ -405,7 +408,8 @@ namespace Idukki.Editor.World
                 }
                 case Kind.Mud:
                 {
-                    // Deep and slippery, but with long, soft edges along the way: a lip that a wheel cannot climb in mud would hold a jeep for good (the test drives every stretch from several lines).
+                    // Deep and slippery, but with long, soft edges along the way: a lip that a wheel cannot climb in mud would hold a jeep for good (the test
+                    // drives every stretch from several lines).
                     float r = Bell(a / 0.34f),
                         pool = 0f;
                     b.H +=
@@ -414,9 +418,9 @@ namespace Idukki.Editor.World
                         + (N(s * 0.8f, u * 1.4f + 9f) - 0.5f) * 0.09f;
                     foreach (var (ps, pu, pr) in _pools)
                     {
-                        float along = (s - ps) / (pr * 1.6f),
-                            over = (u - pu) / pr,
-                            d2 = along * along + over * over;
+                        float along = (s - ps) / (pr * 1.6f);
+                        float over = (u - pu) / pr;
+                        float d2 = along * along + over * over;
                         if (d2 >= 5f)
                         {
                             continue;
@@ -434,20 +438,20 @@ namespace Idukki.Editor.World
                 case Kind.Rocks:
                 case Kind.Ford:
                 {
-                    float cell = what == Kind.Ford ? 0.62f : 0.95f,
-                        high = 0f;
-                    int cs = Mathf.FloorToInt(s / cell),
-                        cu = Mathf.FloorToInt(u / cell);
+                    float cell = what == Kind.Ford ? 0.62f : 0.95f;
+                    float high = 0f;
+                    int cs = Mathf.FloorToInt(s / cell);
+                    int cu = Mathf.FloorToInt(u / cell);
                     for (int i = -1; i <= 1; i++)
                     {
                         for (int j = -1; j <= 1; j++)
                         {
                             var r = new System.Random(unchecked((cs + i) * 7919 ^ (cu + j) * 104729 ^ _seed));
-                            float ox = (cs + i + 0.2f + 0.6f * (float)r.NextDouble()) * cell,
-                                oy = (cu + j + 0.2f + 0.6f * (float)r.NextDouble()) * cell,
-                                size = cell * (0.28f + 0.30f * (float)r.NextDouble()),
-                                top = size * (0.28f + 0.40f * (float)r.NextDouble()),
-                                q = ((s - ox) * (s - ox) + (u - oy) * (u - oy)) / (size * size);
+                            float ox = (cs + i + 0.2f + 0.6f * (float)r.NextDouble()) * cell;
+                            float oy = (cu + j + 0.2f + 0.6f * (float)r.NextDouble()) * cell;
+                            float size = cell * (0.28f + 0.30f * (float)r.NextDouble());
+                            float top = size * (0.28f + 0.40f * (float)r.NextDouble());
+                            float q = ((s - ox) * (s - ox) + (u - oy) * (u - oy)) / (size * size);
                             if (q < 1f)
                             {
                                 high = Mathf.Max(high, top * Mathf.Pow(1f - q, 0.42f));
@@ -468,9 +472,9 @@ namespace Idukki.Editor.World
                 case Kind.Ledges:
                 {
                     const float Tread = 5.2f;
-                    float slant = s + u * 0.45f + (N(u * 0.8f, s * 0.07f) - 0.5f) * 1.5f,
-                        k = slant / Tread,
-                        f = k - Mathf.Floor(k);
+                    float slant = s + u * 0.45f + (N(u * 0.8f, s * 0.07f) - 0.5f) * 1.5f;
+                    float k = slant / Tread;
+                    float f = k - Mathf.Floor(k);
                     float up = Climbs(s) ? 1f : -1f;
                     float saw = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.86f, 0.97f, up > 0f ? f : 1f - f)) - (up > 0f ? f : 1f - f);
                     b.H += 0.27f * saw * 1f + 0.03f * N(s * 3f, u * 3f);
@@ -485,10 +489,10 @@ namespace Idukki.Editor.World
                     for (int i = -2; i <= 2; i++)
                     {
                         var r = new System.Random(unchecked((c + i) * 6151 ^ _seed));
-                        float at = (c + i + (float)r.NextDouble()) * 1.15f,
-                            tilt = ((float)r.NextDouble() - 0.5f) * 1.3f,
-                            tall = 0.05f + 0.10f * (float)r.NextDouble(),
-                            x = s - at - u * tilt - 0.12f * Mathf.Sin(u * 2.4f + i);
+                        float at = (c + i + (float)r.NextDouble()) * 1.15f;
+                        float tilt = ((float)r.NextDouble() - 0.5f) * 1.3f;
+                        float tall = 0.05f + 0.10f * (float)r.NextDouble();
+                        float x = s - at - u * tilt - 0.12f * Mathf.Sin(u * 2.4f + i);
                         h = Mathf.Max(h, tall * Bell(x / 0.17f));
                     }
                     b.H += h - 0.05f * ruts;
@@ -498,8 +502,8 @@ namespace Idukki.Editor.World
                 }
                 case Kind.Holes:
                 {
-                    float side = (float)System.Math.Tanh(u / 0.45f),
-                        wave = Mathf.Sin(s * 2f * Mathf.PI / 5.4f);
+                    float side = (float)System.Math.Tanh(u / 0.45f);
+                    float wave = Mathf.Sin(s * 2f * Mathf.PI / 5.4f);
                     b.H += 0.19f * wave * side * Mathf.Clamp01((2.4f - Mathf.Abs(u)) * 1.2f) - 0.04f;
                     b.Mud = Mathf.Clamp01(-wave * side) * 0.6f;
                     b.Wet = b.Mud * 0.5f;
@@ -523,12 +527,12 @@ namespace Idukki.Editor.World
         // Where grass and fallen leaves have the ground: the sides, and here and there the strip between the wheels.
         static float Green(Kind what, float s, float u)
         {
-            float edge = Mathf.InverseLerp(-0.45f, 0.55f, Mathf.Abs(u) - Ragged(s, u) + (N(s * 1.7f, u * 1.7f) - 0.5f) * 1.1f),
-                middle = what is Kind.Mud or Kind.Ford or Kind.Ledges
-                    ? 0f
-                    : Mathf.Clamp01(1f - Mathf.Abs(u - (N(s * 0.05f, 3f) - 0.5f) * 0.7f) / 0.36f)
-                        * Mathf.Clamp01(N(s * 0.09f, 71f) * 3.2f - 1.2f)
-                        * Mathf.Clamp01(N(s * 1.9f, u * 1.9f + 40f) * 2.4f - 0.5f);
+            float edge = Mathf.InverseLerp(-0.45f, 0.55f, Mathf.Abs(u) - Ragged(s, u) + (N(s * 1.7f, u * 1.7f) - 0.5f) * 1.1f);
+            float middle = what is Kind.Mud or Kind.Ford or Kind.Ledges
+                ? 0f
+                : Mathf.Clamp01(1f - Mathf.Abs(u - (N(s * 0.05f, 3f) - 0.5f) * 0.7f) / 0.36f)
+                    * Mathf.Clamp01(N(s * 0.09f, 71f) * 3.2f - 1.2f)
+                    * Mathf.Clamp01(N(s * 1.9f, u * 1.9f + 40f) * 2.4f - 0.5f);
             return Mathf.Clamp01(Mathf.Max(edge, middle));
         }
 
@@ -601,8 +605,8 @@ namespace Idukki.Editor.World
             for (int r = 0; r < build.Roads.Count; r++)
             {
                 Run road = build.Roads[r];
-                float half = road.Way.width * 0.5f,
-                    reach = half + Half + 6f;
+                float half = road.Way.width * 0.5f;
+                float reach = half + Half + 6f;
                 for (int i = 0; i < road.Count; i++)
                 {
                     bool near = false;
@@ -649,8 +653,8 @@ namespace Idukki.Editor.World
             Set("_Grass", "LeafLitter");
             skin = MaterialLibrary.Save(skin, "M_Trail");
             Material water = Rivers.Material("M_Water_Puddle", 2.5f, 0.12f, true);
-            int per = Mathf.RoundToInt(Chunk / Along),
-                number = 0;
+            int per = Mathf.RoundToInt(Chunk / Along);
+            int number = 0;
             for (int from = 0; from < P.Count - 1; from += per)
             {
                 int to = Mathf.Min(P.Count - 1, from + per);
@@ -706,8 +710,8 @@ namespace Idukki.Editor.World
             foreach (var (s, u, r) in _pools)
             {
                 int i = Index(s);
-                Vector2 side = Side(i),
-                    c = P[i] + side * u;
+                Vector2 side = Side(i);
+                Vector2 c = P[i] + side * u;
                 float slope = Mathf.Abs(H[Index(s + 2f)] - H[Index(s - 2f)]) / 4f;
                 if (slope > 0.07f)
                 {
@@ -778,10 +782,10 @@ namespace Idukki.Editor.World
         // Grip as a share of dry tarmac, how the ground holds a wheel back, and how wet it is.
         (float grip, float soft, float wet) Holds(float s)
         {
-            float g = 0f,
-                q = 0f,
-                m = 0f,
-                sum = 0f;
+            float g = 0f;
+            float q = 0f;
+            float m = 0f;
+            float sum = 0f;
             foreach (Stretch t in Stretches)
             {
                 float w = Mathf.Clamp01(Mathf.Min(s - t.From, t.To - s) * 0.5f + 0.5f);
@@ -831,13 +835,13 @@ namespace Idukki.Editor.World
                 Vector2 side = Side(i);
                 for (int k = 0; k < w; k++)
                 {
-                    float q = k * 2f / across - 1f,
-                        u = q * Edge;
+                    float q = k * 2f / across - 1f;
+                    float u = q * Edge;
                     Vector2 p = P[i] + side * u;
                     Bit b = Look(S[i], u);
-                    float out_ = Mathf.SmoothStep(0f, 1f, (Mathf.Abs(u) - Ragged(S[i], u)) / (Edge - Half)),
-                        end = Mathf.Clamp01((Mathf.Min(S[i], Length - S[i]) - 3f) / 5f),
-                        ground = build.Ground.Sample(p) - 0.07f;
+                    float out_ = Mathf.SmoothStep(0f, 1f, (Mathf.Abs(u) - Ragged(S[i], u)) / (Edge - Half));
+                    float end = Mathf.Clamp01((Mathf.Min(S[i], Length - S[i]) - 3f) / 5f);
+                    float ground = build.Ground.Sample(p) - 0.07f;
                     if (end < 1f)
                     {
                         ground = Mathf.Lerp(H[i] - 0.10f, ground, end);
@@ -907,9 +911,9 @@ namespace Idukki.Editor.World
                     }
 
                     Vector2 ab = r.P[i + 1] - r.P[i];
-                    float t = Mathf.Clamp01(Vector2.Dot(p - r.P[i], ab) / Mathf.Max(1e-4f, ab.sqrMagnitude)),
-                        off = (r.P[i] + ab * t - p).magnitude - r.Way.width * 0.5f,
-                        top = Mathf.Lerp(r.H[i], r.H[i + 1], t);
+                    float t = Mathf.Clamp01(Vector2.Dot(p - r.P[i], ab) / Mathf.Max(1e-4f, ab.sqrMagnitude));
+                    float off = (r.P[i] + ab * t - p).magnitude - r.Way.width * 0.5f;
+                    float top = Mathf.Lerp(r.H[i], r.H[i + 1], t);
                     if (off < 1.5f)
                     {
                         most = Mathf.Min(most, off < 0.1f ? top - 0.12f : top - 0.03f + (off - 0.1f) * 0.2f);
@@ -924,9 +928,9 @@ namespace Idukki.Editor.World
         void Board(WorldBuild build, Transform root)
         {
             int i = Index(9f);
-            Vector2 side = Side(i),
-                at = P[i] + side * (Edge + 0.9f),
-                way = new Vector2(side.y, -side.x);
+            Vector2 side = Side(i);
+            Vector2 at = P[i] + side * (Edge + 0.9f);
+            Vector2 way = new Vector2(side.y, -side.x);
             var foot = new Vector3(at.x, build.Ground.Sample(at), at.y);
             var face = -new Vector3(way.x, 0f, way.y);
             if (Vector2.Dot(P[0] - P[i], new Vector2(face.x, face.z)) < 0f)

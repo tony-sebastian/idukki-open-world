@@ -1,11 +1,18 @@
-"""Draws the grasses of the roadside in Idukki as pictures for the grass clumps: eight of them on one sheet, T_Grass_Idukki_Albedo.png (2048 x 1024, four across, two up).
+"""Draws the grasses of the roadside in Idukki as pictures for the grass clumps: eight of them on one sheet, T_Grass_Idukki_Albedo.png (2048
+x 1024, four across, two up).
 
 Run:  python3 Tools/assets/make_grass_sheet.py <output folder>
 Row 1 (bottom): short grass, wiry grass, carpet grass with broad blades, mixed weeds. Row 2: guinea grass, lemongrass, grass in seed, fern.
-The foot of every picture is ragged and fades out, so that no straight line shows where a card enters the ground. Colour lies under the holes too, or the edges turn dark far off.
+The foot of every picture is ragged and fades out, so that no straight line shows where a card enters the ground. Colour lies under the
+holes too, or the edges turn dark far off.
 """
 
-import cairocffi as cairo, math, os, random, sys
+import math
+import os
+import random
+import sys
+
+import cairocffi as cairo
 import numpy as np
 from PIL import Image, ImageFilter
 
@@ -15,7 +22,7 @@ R = random.Random(41)
 
 
 def mix(a, b, t):
-    return tuple(x + (y - x) * t for x, y in zip(a, b))
+    return tuple(x + (y - x) * t for x, y in zip(a, b, strict=False))
 
 
 def blade(c, x, y, lean, tall, wide, foot, tip, bend=0.35, fold=True):
@@ -45,7 +52,7 @@ def blade(c, x, y, lean, tall, wide, foot, tip, bend=0.35, fold=True):
 
 def tuft(c, n, tall, wide, foot, tip, spread, lean, dry=0.12):
     order = sorted(range(n), key=lambda i: R.random())
-    for i in order:
+    for _i in order:
         t = R.gauss(0, 0.5)
         t = max(-1, min(1, t))
         x = S / 2 + t * spread * S * 0.5

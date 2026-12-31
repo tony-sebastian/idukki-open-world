@@ -5,7 +5,7 @@ using Idukki.Rules.Home;
 using Idukki.Rules.OnFoot;
 using Idukki.Rules.Vehicles;
 using Idukki.Vehicles;
-using Idukki.World;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace Idukki.Player
@@ -18,7 +18,7 @@ namespace Idukki.Player
     /// SessionParts.
     /// </summary>
     [RequireComponent(typeof(PlayerWalker), typeof(PlayerHealth), typeof(CharacterController))]
-    public sealed class PlayerSession : MonoBehaviour
+    public sealed partial class PlayerSession : MonoBehaviour
     {
         [SerializeField]
         VehicleController _vehicle;
@@ -46,6 +46,7 @@ namespace Idukki.Player
             OnFoot,
         }
 
+        [AutoStaticsCleanup]
         public static PlayerSession Instance { get; private set; }
 
         public Mode Current { get; private set; } = Mode.Driving;

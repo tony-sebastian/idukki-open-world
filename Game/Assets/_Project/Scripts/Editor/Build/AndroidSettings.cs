@@ -1,4 +1,3 @@
-using System.IO;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEngine;
@@ -7,12 +6,14 @@ using UnityEngine.Rendering;
 namespace Idukki.Editor.Build
 {
     /// <summary>
-    /// What a phone needs that a computer does not (docs/briefs/four-platforms.md): 64-bit code, Vulkan with OpenGL ES behind it, textures in ASTC at sizes a phone can show, and a screen that lies on its side.
+    /// What a phone needs that a computer does not (docs/briefs/four-platforms.md): 64-bit code, Vulkan with OpenGL ES behind it, textures in ASTC at sizes a
+    /// phone can show, and a screen that lies on its side.
     /// Applied by the Android build alone, on the build machine; the project's own settings and the other platforms' textures stay as they are.
     /// </summary>
     public static class AndroidSettings
     {
         const string Package = "com.tonysebastian.kunnimanikkavu";
+        private static readonly string[] searchInFolders = new[] { "Assets/_Project/Art", "Assets/_Project/UI" };
 
         public static void Apply()
         {
@@ -41,7 +42,8 @@ namespace Idukki.Editor.Build
         }
 
         /// <summary>
-        /// Every texture in ASTC: fine blocks where the eye looks closely or an edge is cut out (faces, clothes, leaves, writing, relief), coarser ones on ground, walls and bark. Run before the world is made, so that
+        /// Every texture in ASTC: fine blocks where the eye looks closely or an edge is cut out (faces, clothes, leaves, writing, relief), coarser ones on
+        /// ground, walls and bark. Run before the world is made, so that
         /// nothing is brought in twice.
         /// </summary>
         public static void Textures()
@@ -50,7 +52,7 @@ namespace Idukki.Editor.Build
             AssetDatabase.StartAssetEditing();
             try
             {
-                foreach (string guid in AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets/_Project/Art", "Assets/_Project/UI" }))
+                foreach (string guid in AssetDatabase.FindAssets("t:Texture2D", searchInFolders))
                 {
                     string path = AssetDatabase.GUIDToAssetPath(guid);
                     if (AssetImporter.GetAtPath(path) is not TextureImporter importer)

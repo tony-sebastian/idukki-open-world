@@ -1,18 +1,30 @@
 #!/usr/bin/env python3
-"""Makes the small map: a place of our own with the hills of Idukki (docs/briefs/small-map.md, the owner, 2026-12-31 04:17: "Idukki type landscape, realistic, not one large
+"""Makes the small map: a place of our own with the hills of Idukki (docs/briefs/small-map.md, the owner, 2026-12-31 04:17: "Idukki type
+landscape, realistic, not one large
 mountain; some good roads, not too many; no real names").
 
-The hills themselves are real ones, for nothing drawn looks like them: a piece of eight by eight kilometres out of our open height and land-cover data (Copernicus, ESA), turned round as
-in a mirror, so that it is nowhere. Everything else is made here: the river and the streams run where the water of these slopes would run, one of them falls over a cliff,
-the outline follows the ridges some four kilometres out, and a few good roads, one town, one off-road track and the names are ours. No road, house or name is taken from any map.
+The hills themselves are real ones, for nothing drawn looks like them: a piece of eight by eight kilometres out of our open height and
+land-cover data (Copernicus, ESA), turned round as
+in a mirror, so that it is nowhere. Everything else is made here: the river and the streams run where the water of these slopes would run,
+one of them falls over a cliff,
+the outline follows the ridges some four kilometres out, and a few good roads, one town, one off-road track and the names are ours. No road,
+house or name is taken from any map.
 
 Usage: make_small_world.py <out folder> [--picture file.png]
 """
 
-import argparse, heapq, json, math, os
-import numpy as np, numba as nb
+import argparse
+import heapq
+import itertools
+import json
+import math
+import os
+from pathlib import Path
+
+import numba as nb
+import numpy as np
 from scipy import ndimage as nd
-from scipy.spatial import cKDTree
+from scipy.spatial import KDTree
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TILE, TILES, MARGIN, STEP, AROUND, FAR = 2048, 4, 160, 10, 7000, 1025
@@ -23,7 +35,8 @@ XX, ZZ = np.meshgrid(X, X)  # [z, x]
 
 
 def source():
-    """The hills (hills.npz): the ground and its cover on our grid, and a coarse sheet of what lies round about. A piece of eight by eight kilometres of Copernicus GLO-30 and ESA WorldCover as
+    """The hills (hills.npz): the ground and its cover on our grid, and a coarse sheet of what lies round about. A piece of eight by eight
+    kilometres of Copernicus GLO-30 and ESA WorldCover as
     build_world.py brings them, cut out at the south-west corner (10240, 14336) of that data and turned round as in a mirror."""
     z = np.load(os.path.join(HERE, "hills.npz"))
     return z["h"] / 32.0, z["c"], z["fh"] / 16.0, z["fc"]
@@ -45,7 +58,7 @@ def drain(h):
             if not done[j]:
                 done[j] = True
                 heapq.heappush(heap, (H[j], j))
-    while len(heap):
+    while heap:
         c, i = heapq.heappop(heap)
         order[k] = i
         k += 1
@@ -73,7 +86,7 @@ def place(i):
 
 
 def cell(p):
-    return int(round((p[1] + MARGIN) / STEP)) * N + int(round((p[0] + MARGIN) / STEP))
+    return round((p[1] + MARGIN) / STEP) * N + round((p[0] + MARGIN) / STEP)
 
 
 def smooth(line, step=6.0, rounds=8):
@@ -94,7 +107,8 @@ def shade(h, scale=2):  # for the picture
 
 
 def outline(h, keep):
-    """The end of the world: once round the middle on high ground, 2.9 to 4 km out, never a circle. The best line round is found, not drawn; `keep`: points that stay well inside."""
+    """The end of the world: once round the middle on high ground, 2.9 to 4 km out, never a circle. The best line round is found, not drawn;
+    `keep`: points that stay well inside."""
     n = 240
     radii = np.arange(2700, 3990, 15.0)
     a = np.arange(n) * 2 * np.pi / n
@@ -107,7 +121,7 @@ def outline(h, keep):
     need = np.zeros(n)
     ka = np.degrees(np.arctan2(keep[:, 1] - M, keep[:, 0] - M)) % 360 * n / 360
     kr = np.hypot(keep[:, 0] - M, keep[:, 1] - M) + 240
-    for q, v in zip(ka.astype(int), kr):
+    for q, v in zip(ka.astype(int), kr, strict=False):
         if v < 3990:
             for s in range(-4, 5):
                 need[(q + s) % n] = max(need[(q + s) % n], v)
@@ -129,6 +143,7 @@ def outline(h, keep):
                 line.append(j)
                 j = j - back[i - 1][j]
             best = (c[start], line[::-1])
+    assert best is not None
     q = nd.gaussian_filter1d(radii[np.array(best[1])], 2.5, mode="wrap")
     a = (np.arange(1, n + 1)) * 2 * np.pi / n
     return np.stack([M + q * np.cos(a), M + q * np.sin(a)], 1)
@@ -148,7 +163,7 @@ def waters(to, area, edge, least=2200, big=26000):
     """Every water with enough land above it, from its source down to where it meets another or leaves: the river, and streams."""
     A = area.ravel()
     E = edge.ravel() > -120
-    wet = np.where((A > least) & E)[0]
+    wet = np.where((least < A) & E)[0]
     feeders = {}
     for i in wet:
         if to[i] >= 0:
@@ -170,18 +185,19 @@ def waters(to, area, edge, least=2200, big=26000):
         if len(line) >= 28:
             out.append((line[::-1], A[line[1]]))  # shorter than 300 m: a ditch
     out.sort(key=lambda t: -t[1])
-    return [(smooth([place(i) for i in l]), a, l) for l, a in out]
+    return [(smooth([place(i) for i in length]), a, length) for length, a in out]
 
 
 @nb.njit(cache=True)
 def cheapest(h, block, extra, a, b, easy, hard):
-    """The easiest way over the ground: every metre costs one, climbing steeper than `easy` costs a lot, steeper than `hard` cannot be done."""
+    """The easiest way over the ground: every metre costs one, climbing steeper than `easy` costs a lot, steeper than `hard` cannot be
+    done."""
     n = h.shape[0]
     cost = np.full(n * n, 1e18)
     back = np.full(n * n, -1)
     cost[a] = 0
     heap = [(0.0, a)]
-    while len(heap):
+    while heap:
         c, i = heapq.heappop(heap)
         if i == b:
             break
@@ -198,11 +214,11 @@ def cheapest(h, block, extra, a, b, easy, hard):
                 j = u * n + v
                 if block[j]:
                     continue
-                l = 10.0 * (dz * dz + dx * dx) ** 0.5
-                g = abs(h[u, v] - h[z, x]) / l
+                length = 10.0 * (dz * dz + dx * dx) ** 0.5
+                g = abs(h[u, v] - h[z, x]) / length
                 if g > hard:
                     continue
-                e = l * (1 + extra[j] + (28 * (g - easy) if g > easy else 0.0) + 1.5 * g / easy)
+                e = length * (1 + extra[j] + (28 * (g - easy) if g > easy else 0.0) + 1.5 * g / easy)
                 if c + e < cost[j]:
                     cost[j] = c + e
                     back[j] = i
@@ -216,7 +232,7 @@ def cheapest(h, block, extra, a, b, easy, hard):
 def way(h, block, extra, points, easy=0.07, hard=0.24):
     """Through the points in turn; two marked ends of a bridge are joined straight."""
     line = [points[0][:2]]
-    for p, q in zip(points, points[1:]):
+    for p, q in itertools.pairwise(points):
         if len(p) > 2 and len(q) > 2:
             line.append(q[:2])
             continue
@@ -226,7 +242,7 @@ def way(h, block, extra, points, easy=0.07, hard=0.24):
             [b.__setitem__((z + u) * N + x + v, False) for u in range(-2, 3) for v in range(-2, 3)]
         c = cheapest(h, b, extra.ravel(), cell(p), cell(q), easy, hard)
         if len(c) < 2:
-            raise SystemExit("no way from %s to %s" % (p, q))
+            raise SystemExit(f"no way from {p} to {q}")
         line += [place(i) for i in c[1:-1]] + [q[:2]]
     c = np.array(line, float)
     d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(c, axis=0), axis=1))]
@@ -246,13 +262,14 @@ def way(h, block, extra, points, easy=0.07, hard=0.24):
 
 
 def across(line, x, z, half=30.0):
-    """The two ends of a bridge square over a water, where it passes nearest to (x, z): first the one on its left bank (looking down the water)."""
+    """The two ends of a bridge square over a water, where it passes nearest to (x, z): first the one on its left bank (looking down the
+    water)."""
     i = int(np.argmin(np.hypot(line[:, 0] - x, line[:, 1] - z)))
     t = line[min(len(line) - 1, i + 6)] - line[max(0, i - 6)]
     t /= np.linalg.norm(t)
     n = np.array([-t[1], t[0]])
     c = line[i]
-    return tuple(c + n * half) + (1,), tuple(c - n * half) + (1,)
+    return (*tuple(c + n * half), 1), (*tuple(c - n * half), 1)
 
 
 def nearest(line, p):
@@ -268,7 +285,8 @@ TOWN, FALL, TOP = (
 
 
 def cut_the_fall(h, stream, f, tall=46.0):
-    """The stream falls off the hill in one drop: the rock below its lip is worn back to a wall, with a pool at its foot. Gives lip and pool."""
+    """The stream falls off the hill in one drop: the rock below its lip is worn back to a wall, with a pool at its foot. Gives lip and
+    pool."""
     y = nd.map_coordinates(f, [(stream[:, 1] + MARGIN) / STEP, (stream[:, 0] + MARGIN) / STEP], order=1)
     near = np.hypot(stream[:, 0] - FALL[0], stream[:, 1] - FALL[1]) < 260
     drop = [(y[i] - y[min(len(y) - 1, i + 14)]) if near[i] else -1 for i in range(len(y))]
@@ -295,9 +313,9 @@ def cut_the_fall(h, stream, f, tall=46.0):
 def roads(h, edge, W, river, streams, lip):
     g = np.hypot(*np.gradient(nd.gaussian_filter(h, 1), STEP))
     P = np.c_[XX.ravel(), ZZ.ravel()]
-    dr = cKDTree(river).query(P)[0].reshape(N, N)
-    ds = cKDTree(np.concatenate(streams)).query(P)[0].reshape(N, N)
-    top = np.hypot(XX - TOP[0], ZZ - TOP[1])
+    dr = KDTree(river).query(P)[0].reshape(N, N)
+    ds = KDTree(np.concatenate(streams)).query(P)[0].reshape(N, N)
+    np.hypot(XX - TOP[0], ZZ - TOP[1])
     block = (dr < 32) | (edge < 70)
     hill = np.hypot(XX - 5380, ZZ - 4700) < 520
     extra = (
@@ -308,26 +326,31 @@ def roads(h, edge, W, river, streams, lip):
     )
     out = {}
     shut = block | hill
-    side = lambda p, q, to: (p, q) if math.dist(p[:2], to) < math.dist(q[:2], to) else (q, p)
+
+    def side(p, q, to):
+        return (p, q) if math.dist(p[:2], to) < math.dist(q[:2], to) else (q, p)
+
     ring = way(h, shut, extra, [TOWN, (2010, 4080), (3650, 5000), (4900, 5230), (6560, 5230), (5700, 4010), TOWN])
-    out["ring"] = dict(name="Kunnimanikkavu Road", ref="SH 1", cls="primary", width=7.0, pts=ring)
+    out["ring"] = {"name": "Kunnimanikkavu Road", "ref": "SH 1", "cls": "primary", "width": 7.0, "pts": ring}
     b1 = side(*across(river, 3720, 5130), (3800, 5000))
     b2 = side(*across(river, 1720, 4330), (1500, 4400))
     p, q = nearest(ring, (3560, 4980)), nearest(ring, (1990, 4120))
-    out["north"] = dict(
-        name="Vadakkumala Road",
-        ref="",
-        cls="secondary",
-        width=6.5,
-        pts=way(h, shut, extra + 0.4 * (dr < 200), [p, b1[0], b1[1], (3080, 6850), (2130, 6330), b2[0], b2[1], q]),
-    )
-    out["south"] = dict(
-        name="Elathottam Road",
-        ref="",
-        cls="secondary",
-        width=6.5,
-        pts=way(h, shut & ~(dr < 32) | (edge < 70), extra, [TOWN, (3950, 2150), (5500, 1990), (6350, 2900), nearest(ring, (6050, 4150))]),
-    )
+    out["north"] = {
+        "name": "Vadakkumala Road",
+        "ref": "",
+        "cls": "secondary",
+        "width": 6.5,
+        "pts": way(h, shut, extra + 0.4 * (dr < 200), [p, b1[0], b1[1], (3080, 6850), (2130, 6330), b2[0], b2[1], q]),
+    }
+    out["south"] = {
+        "name": "Elathottam Road",
+        "ref": "",
+        "cls": "secondary",
+        "width": 6.5,
+        "pts": way(
+            h, shut & ~(dr < 32) | (edge < 70), extra, [TOWN, (3950, 2150), (5500, 1990), (6350, 2900), nearest(ring, (6050, 4150))]
+        ),
+    }
     tile = (XX < 4140) | (XX > 6100) | (ZZ < 4140) | (ZZ > 6100)
     fall = np.hypot(XX - lip[0], ZZ - lip[1]) < 60
     start = min((tuple(p) for p in ring if 4180 < p[0] < 6060 and 4180 < p[1] < 6060), key=lambda p: math.dist(p, (5900, 4250)))
@@ -353,11 +376,12 @@ def far_sheet(h, far_h, line):
 
 
 def fields(h, edge, R, W, land):
-    """A cardamom estate and a pepper garden: an oval of gentle ground beside a road, not far from the hamlet it belongs to, clear of water."""
+    """A cardamom estate and a pepper garden: an oval of gentle ground beside a road, not far from the hamlet it belongs to, clear of
+    water."""
     slope = nd.gaussian_filter(np.hypot(*np.gradient(nd.gaussian_filter(h, 1), STEP)), 4)
     P = np.c_[XX.ravel(), ZZ.ravel()]
-    rd = cKDTree(np.concatenate([r["pts"] for k, r in R.items() if k != "track"])).query(P)[0].reshape(N, N)
-    wd = cKDTree(np.concatenate([w[0] for w in W])).query(P)[0].reshape(N, N)
+    rd = KDTree(np.concatenate([r["pts"] for k, r in R.items() if k != "track"])).query(P)[0].reshape(N, N)
+    wd = KDTree(np.concatenate([w[0] for w in W])).query(P)[0].reshape(N, N)
     out = []
     for name, kind, near, a, b in (
         ("Elathottam estate", "cardamom", (5500, 1990), 85, 55),
@@ -370,19 +394,23 @@ def fields(h, edge, R, W, land):
         gz, gx = np.gradient(nd.gaussian_filter(h, 4), STEP)
         turn = math.degrees(math.atan2(gx[i], -gz[i])) % 180  # its rows lie along the slope
         x, z = float(XX[i]), float(ZZ[i])
-        out.append(dict(name=name, kind=kind, x=x, z=z, halfLong=float(a), halfWide=float(b), turn=round(turn, 1)))
+        out.append({"name": name, "kind": kind, "x": x, "z": z, "halfLong": float(a), "halfWide": float(b), "turn": round(turn, 1)})
         cx, cz = np.arange(N - 1) * STEP - MARGIN + 5, np.arange(N - 1) * STEP - MARGIN + 5
         land[np.hypot(cx[None] - x, cz[:, None] - z) < b] = 40
-        print("  field", name, (x, z), "slope %.0f%%, bad %s" % (100 * slope[i], bad[i]))
+        print("  field", name, (x, z), f"slope {100 * slope[i]:.0f}%, bad {bad[i]}")
     return out
 
 
 def houses(h, edge, R, W, F, rng):
-    """Houses among the trees round the town and the hamlets, back from the road: the size of each as a map would show it. The ones along the roads the importer finds by itself."""
+    """Houses among the trees round the town and the hamlets, back from the road: the size of each as a map would show it. The ones along
+    the roads the importer finds by itself."""
     slope = np.hypot(*np.gradient(nd.gaussian_filter(h, 1), STEP))
-    at = lambda v, p: float(nd.map_coordinates(v, [[(p[1] + MARGIN) / STEP], [(p[0] + MARGIN) / STEP]], order=1)[0])
-    road = cKDTree(np.concatenate([r["pts"] if k != "track" else r for k, r in R.items()]))
-    wet = cKDTree(np.concatenate([w[0] for w in W]))
+
+    def at(v, p):
+        return float(nd.map_coordinates(v, [[(p[1] + MARGIN) / STEP], [(p[0] + MARGIN) / STEP]], order=1)[0])
+
+    road = KDTree(np.concatenate([r["pts"] if k != "track" else r for k, r in R.items()]))
+    wet = KDTree(np.concatenate([w[0] for w in W]))
     out, had = [], []
     for (x, z), reach, many in ((TOWN, 380, 75), ((5500, 1990), 260, 26), ((3080, 6850), 240, 24)):
         made = 0
@@ -406,12 +434,12 @@ def houses(h, edge, R, W, F, rng):
             had.append(p)
             made += 1
             out.append(
-                dict(
-                    id=int(7000 + len(out) * 37 + rng.integers(30)),
-                    name="",
-                    kind="house",
-                    levels=1 if rng.random() < 0.75 else 2,
-                    pts=[
+                {
+                    "id": int(7000 + len(out) * 37 + rng.integers(30)),
+                    "name": "",
+                    "kind": "house",
+                    "levels": 1 if rng.random() < 0.75 else 2,
+                    "pts": [
                         round(float(v), 1)
                         for v in (
                             p[0] - a / 2,
@@ -424,7 +452,7 @@ def houses(h, edge, R, W, F, rng):
                             p[1] + b / 2,
                         )
                     ],
-                )
+                }
             )
         print("  houses", made, "of", many)
     return out
@@ -439,7 +467,7 @@ def build(out, picture=None):
     edge = inside(line)
     W = waters(to, area, edge)
     falls = min(range(1, len(W)), key=lambda i: np.hypot(*(W[i][0] - FALL).T).min())
-    h, lip, pool, y_lip, y_pool, t = cut_the_fall(h, W[falls][0], f)
+    h, lip, pool, y_lip, y_pool, _t = cut_the_fall(h, W[falls][0], f)
     # The river is a stream until enough other waters have joined it.
     stem, cells = W[0][0], W[0][2]
     grown = place(cells[int(np.argmax(area.ravel()[cells] > 45000))])
@@ -453,7 +481,10 @@ def build(out, picture=None):
     b = max(b, a + 2)
     while np.hypot(*(s[b + 1] - (lip + (pool - lip) / 15 * 13))) < 11.5:
         b += 1  # the lower stream begins at the rim of the pool, not in its middle
-    rim = lambda p, middle: middle + (p - middle) / np.linalg.norm(p - middle) * 10.5
+
+    def rim(p, middle):
+        return middle + (p - middle) / np.linalg.norm(p - middle) * 10.5
+
     above, below = np.r_[s[:a], [lip]], np.r_[[rim(s[b + 1], lip + (pool - lip) / 15 * 13)], s[b + 1 :]]
     streams[falls] = above
     streams.append(below)
@@ -466,8 +497,11 @@ def build(out, picture=None):
     land[land == 50] = 10
     land[np.hypot((cx - TOWN[0]) / 1.6, cz - TOWN[1]) < 45] = 50
     land[(np.hypot(cx - TOP[0], cz - TOP[1]) < 130)] = 30
+
     # Bare grass hills: the tops of ridges here and there, as over Idukki's valleys; the land cover knows few of them.
-    mid = lambda v: v[:-1, :-1]
+    def mid(v):
+        return v[:-1, :-1]
+
     tops = mid(h - nd.uniform_filter(h, 61))
     patchy = nd.gaussian_filter(np.random.default_rng(7).normal(size=(N, N)), 22)
     patchy /= patchy.std()
@@ -483,66 +517,80 @@ def build(out, picture=None):
     far_c = far_c.copy()
     far_c[(far_c == 80) | (far_c == 50)] = 10
     far_c.astype(np.uint8).tofile(f"{out}/far_u8.raw")
-    flat = lambda c: [round(float(v), 2) for q in c for v in q[:2]]
+
+    def flat(c):
+        return [round(float(v), 2) for q in c for v in q[:2]]
+
     ways = [
-        dict(id=i + 1, name=r["name"], ref=r["ref"], cls=r["cls"], width=r["width"], bridge=False, surface="asphalt", pts=flat(r["pts"]))
+        {
+            "id": i + 1,
+            "name": r["name"],
+            "ref": r["ref"],
+            "cls": r["cls"],
+            "width": r["width"],
+            "bridge": False,
+            "surface": "asphalt",
+            "pts": flat(r["pts"]),
+        }
         for i, r in enumerate(r for k, r in R.items() if k != "track")
     ]
-    wet = [dict(id=100, name="Shankhuppuzha", cls="river", width=14.0, pts=flat(river[::2]))]
-    for i, (c, n) in enumerate(zip(streams, sizes)):
+    wet = [{"id": 100, "name": "Shankhuppuzha", "cls": "river", "width": 14.0, "pts": flat(river[::2])}]
+    for i, (c, n) in enumerate(zip(streams, sizes, strict=False)):
         if len(c) > 3:
             wet.append(
-                dict(
-                    id=101 + i,
-                    name="Shankhuppuzha" if i == 0 else "",
-                    cls="stream",
-                    width=round(float(np.clip(1.6 + 0.012 * math.sqrt(n), 2.0, 5.0)), 1),
-                    pts=flat(np.r_[c[:-1:2], c[-1:]]),
-                )
+                {
+                    "id": 101 + i,
+                    "name": "Shankhuppuzha" if i == 0 else "",
+                    "cls": "stream",
+                    "width": round(float(np.clip(1.6 + 0.012 * math.sqrt(n), 2.0, 5.0)), 1),
+                    "pts": flat(np.r_[c[:-1:2], c[-1:]]),
+                }
             )
     squares = [z * TILES + x for z in range(TILES) for x in range(TILES)]
-    spots = NAMES + [
+    spots = [
+        *NAMES,
         ("Mazhavilchattam", "മഴവിൽച്ചാട്ടം", "attraction", pool),
         ("Thenurava", "തേനുറവ", "attraction", stem[0]),
         ("Shankhuppuzha Bridge", "ശംഖുപ്പുഴ പാലം", "attraction", nearest(river, (3720, 5130))),
         ("Vadakkumala Bridge", "വടക്കുമല പാലം", "attraction", nearest(river, (1720, 4330))),
     ]
-    meta = dict(
-        region=os.path.basename(os.path.abspath(out)),
-        south=9.8,
-        west=77.0,
-        tile=TILE,
-        tilesX=TILES,
-        tilesZ=TILES,
-        margin=MARGIN,
-        spacing=STEP,
-        nx=N,
-        nz=N,
-        coverNx=N - 1,
-        coverNz=N - 1,
-        farRes=FAR,
-        around=AROUND,
-        minHeight=lo,
-        maxHeight=hi,
-        sources=[
+    meta = {
+        "region": os.path.basename(os.path.abspath(out)),
+        "south": 9.8,
+        "west": 77.0,
+        "tile": TILE,
+        "tilesX": TILES,
+        "tilesZ": TILES,
+        "margin": MARGIN,
+        "spacing": STEP,
+        "nx": N,
+        "nz": N,
+        "coverNx": N - 1,
+        "coverNz": N - 1,
+        "farRes": FAR,
+        "around": AROUND,
+        "minHeight": lo,
+        "maxHeight": hi,
+        "sources": [
             "Hills and land cover: Copernicus DEM GLO-30 and ESA WorldCover, a piece mirrored so that it is nowhere",
             "Roads, waters, outline, places and names: made by Tools/geo/make_small_world.py, taken from no map",
         ],
-        start=NAMES[0][0],
-        fields=F,
-        edge=flat(line),
-        track=flat(R["track"]),
-        fall=[round(float(v), 2) for v in (*lip, y_lip - lo, *pool, y_pool - lo)],
-        roads=ways,
-        waterways=wet,
-        buildings=homes,
-        places=[
-            dict(id=i + 1, name=n, ml=m, kind=k, x=round(float(p[0]), 1), z=round(float(p[1]), 1)) for i, (n, m, k, p) in enumerate(spots)
+        "start": NAMES[0][0],
+        "fields": F,
+        "edge": flat(line),
+        "track": flat(R["track"]),
+        "fall": [round(float(v), 2) for v in (*lip, y_lip - lo, *pool, y_pool - lo)],
+        "roads": ways,
+        "waterways": wet,
+        "buildings": homes,
+        "places": [
+            {"id": i + 1, "name": n, "ml": m, "kind": k, "x": round(float(p[0]), 1), "z": round(float(p[1]), 1)}
+            for i, (n, m, k, p) in enumerate(spots)
         ],
-        dams=[],
-        squares=squares,
-    )
-    json.dump(meta, open(f"{out}/world.json", "w"), ensure_ascii=False, separators=(",", ":"))
+        "dams": [],
+        "squares": squares,
+    }
+    Path(f"{out}/world.json").write_text(json.dumps(meta, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(
         "WORLD",
         out,
@@ -554,7 +602,7 @@ def build(out, picture=None):
         meta["fall"],
         "; waters",
         len(wet),
-        "; roads %.1f km" % (sum(len(r["pts"]) for k, r in R.items() if k != "track") * 8 / 1000),
+        f"; roads {sum(len(r['pts']) for k, r in R.items() if k != 'track') * 8 / 1000:.1f} km",
     )
     if picture:
         draw(picture, h, land, edge, line, river, streams, R, spots)
@@ -563,11 +611,13 @@ def build(out, picture=None):
 def draw(path, h, land, edge, line, river, streams, R, spots, P=1500):
     from PIL import Image, ImageDraw
 
-    z = lambda v, o: nd.zoom(v, P / v.shape[0], order=o)[:P, :P]
+    def z(v, o):
+        return nd.zoom(v, P / v.shape[0], order=o)[:P, :P]
+
     H, C, E = z(h, 3), z(land, 0), z(edge, 1)
     gz, gx = np.gradient(H, (SIZE + 2 * MARGIN) / P)
     L = np.clip((0.55 * gx - 0.55 * gz + 0.63) / np.sqrt(1 + gx**2 + gz**2), 0, 1.2)
-    col = np.zeros(H.shape + (3,))
+    col = np.zeros((*H.shape, 3))
     col[:] = (128, 158, 96)
     col[C == 10] = (74, 116, 66)
     col[C == 50] = (150, 130, 110)
@@ -575,7 +625,10 @@ def draw(path, h, land, edge, line, river, streams, R, spots, P=1500):
     im = Image.fromarray((col * (0.25 + L[..., None]) * np.where(E < 0, 0.4, 1)[..., None]).clip(0, 255).astype(np.uint8)[::-1])
     d = ImageDraw.Draw(im)
     k = P / (SIZE + 2 * MARGIN)
-    q = lambda p: [((v[0] + MARGIN) * k, P - (v[1] + MARGIN) * k) for v in p]
+
+    def q(p):
+        return [((v[0] + MARGIN) * k, P - (v[1] + MARGIN) * k) for v in p]
+
     for s in streams:
         d.line(q(s), fill=(100, 160, 220), width=2)
     d.line(q(river), fill=(70, 140, 235), width=6)

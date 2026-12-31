@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""Patterns in the manner of Kerala's ritual and festival arts, drawn from their grammar (rings of petals, interlaced serpents, the great headdress and
+"""Patterns in the manner of Kerala's ritual and festival arts, drawn from their grammar (rings of petals, interlaced serpents, the great
+headdress and
 eyes of a Theyyam), not copied from any one work. For the test view of "art in the land" (docs/BACKLOG.md, The look).
 Usage: make_art_patterns.py <out dir>      writes T_Art_Pookalam.png, T_Art_Naga.png, T_Art_Theyyam.png (2048 x 2048)"""
 
-import math, sys
+import math
+import sys
+
 import cairocffi as cairo
-import numpy as np
 
 N = 2048
 T = 2 * math.pi
@@ -101,7 +103,6 @@ def naga():
     petals(c, 40, 0.84, 0.94, 1.0, GREEN)
     disc(c, 0.845, BLACK)
     n = 8
-    steps = 2400
 
     def at(t, k):
         a = t * T

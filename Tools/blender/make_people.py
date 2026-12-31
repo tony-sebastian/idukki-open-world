@@ -1,13 +1,27 @@
-"""The people of the hills: men and women, young and old, and children, dressed as they really dress here. One FBX and its textures for each.
+"""The people of the hills: men and women, young and old, and children, dressed as they really dress here. One FBX and its textures for
+each.
 
-Run:  blender -b --python Tools/blender/make_people.py   (Blender 4.2 LTS with MPFB2, see docs/CHARACTERS.md) -- <mpfb user dir> <out dir> [names, comma separated] [preview folder]
+Run:  blender -b --python Tools/blender/make_people.py   (Blender 4.2 LTS with MPFB2, see docs/CHARACTERS.md) -- <mpfb user dir> <out dir>
+[names, comma separated] [preview folder]
 
-Bodies, skins, hair and some shirts are MakeHuman's (CC0). What MakeHuman does not have is made here from each body itself: the mundu and lungi, saree, set-mundu, churidar,
-nightie, school uniform, the towel on the shoulder and rubber slippers. A wrapped garment hangs from the widest line above it and falls in folds; a sewn one is the body's own
-surface, moved outwards and smoothed. Weights come from the body (sewn) or from the nearer leg (wrapped). All use the one skeleton, so every movement plays on every body.
+Bodies, skins, hair and some shirts are MakeHuman's (CC0). What MakeHuman does not have is made here from each body itself: the mundu and
+lungi, saree, set-mundu, churidar,
+nightie, school uniform, the towel on the shoulder and rubber slippers. A wrapped garment hangs from the widest line above it and falls in
+folds; a sewn one is the body's own
+surface, moved outwards and smoothed. Weights come from the body (sewn) or from the nearer leg (wrapped). All use the one skeleton, so every
+movement plays on every body.
 """
 
-import bpy, bmesh, addon_utils, json, math, os, random, sys
+import json
+import math
+import os
+import random
+import sys
+from pathlib import Path
+
+import addon_utils
+import bmesh
+import bpy
 import numpy as np
 from mathutils import Vector
 
@@ -32,7 +46,8 @@ if MAIN:
     TARGETS = os.path.join(os.path.dirname(package.__file__), "data", "targets")
 
 
-# ------------------------------------------------------------------ cloth: pictures that repeat sideways every half metre and run once from hem (bottom) to top
+# ------------------------------------------------------------------ cloth: pictures that repeat sideways every half metre and run once from
+# hem (bottom) to top
 def cloth(name, ground, border=None, pattern=None, seed=1, w=512, h=1024):
     """border: [(height above the hem 0..1, thickness, colour)]; pattern: ('checks'|'stripes'|'flowers'|'dots', colour, colour2)."""
     rng = np.random.default_rng(seed)
@@ -158,7 +173,7 @@ def finish(name, verts, faces, uvs, weights, image, b, smooth=True):
     layer = me.uv_layers.new(name="UVMap")
     for poly in me.polygons:
         poly.use_smooth = smooth
-        for li, c in zip(poly.loop_indices, uvs[poly.index]):
+        for li, c in zip(poly.loop_indices, uvs[poly.index], strict=False):
             layer.data[li].uv = c
     ob = bpy.data.objects.new(name, me)
     bpy.context.collection.objects.link(ob)
@@ -176,7 +191,9 @@ def finish(name, verts, faces, uvs, weights, image, b, smooth=True):
     return ob
 
 
-ease = lambda a, b_, x: (lambda t: t * t * (3 - 2 * t))(min(1.0, max(0.0, (x - a) / (b_ - a))))
+def ease(a, b_, x):
+    t = min(1.0, max(0.0, (x - a) / (b_ - a)))
+    return t * t * (3 - 2 * t)
 
 
 def wrap(
@@ -196,7 +213,8 @@ def wrap(
     rows=30,
     chest=False,
 ):
-    """A cloth that goes round the body from one height down to another. fall: how fast it may draw in below the hips, in metres per metre; flare: how fast it widens."""
+    """A cloth that goes round the body from one height down to another. fall: how fast it may draw in below the hips, in metres per metre;
+    flare: how fast it widens."""
     rnd = random.Random(seed)
     ang = np.linspace(0, 2 * math.pi, around, endpoint=False)
     zs = np.linspace(top, hem, rows)
@@ -253,7 +271,8 @@ def wrap(
 
 
 def sew(b, name, image, inside, off=0.010, smooth=6, cuts=(), low=None, high=None, puff=0.0):
-    """The part of the body's surface for which inside(vertex position, bone) holds, moved outwards and smoothed. cuts: planes (point, normal) that trim the hems straight."""
+    """The part of the body's surface for which inside(vertex position, bone) holds, moved outwards and smoothed. cuts: planes (point,
+    normal) that trim the hems straight."""
     ob = b.ob.copy()
     ob.data = b.ob.data.copy()
     bpy.context.collection.objects.link(ob)
@@ -268,7 +287,7 @@ def sew(b, name, image, inside, off=0.010, smooth=6, cuts=(), low=None, high=Non
     good = {v for v in bm.verts if inside(mw @ v.co, b.main[v.index])}
     bmesh.ops.delete(bm, geom=[f for f in bm.faces if not all(v in good for v in f.verts)], context="FACES")
     for point, normal in cuts:
-        near = [e for e in list(bm.verts) + list(bm.edges) + list(bm.faces)]
+        near = list(list(bm.verts) + list(bm.edges) + list(bm.faces))
         inv = mw.inverted()
         bmesh.ops.bisect_plane(
             bm, geom=near, plane_co=inv @ Vector(point), plane_no=(inv.to_3x3() @ Vector(normal)).normalized(), clear_outer=True
@@ -306,12 +325,11 @@ def sew(b, name, image, inside, off=0.010, smooth=6, cuts=(), low=None, high=Non
     low = min(p.z for p in pts) if low is None else low
     high = max(p.z for p in pts) if high is None else high
     layer = me.uv_layers.active or me.uv_layers.new(name="UVMap")
-    for other in [l for l in me.uv_layers if l != layer]:
+    for other in [loop for loop in me.uv_layers if loop != layer]:
         me.uv_layers.remove(other)
     # The picture goes round her and up her. A sleeve is cut from the same cloth and sewn on: its picture goes round the arm and along
     # it, at the same size. (Laid round the body's upright line, as the rest is, a print smeared into stripes along the sleeve.)
     S, E = b.at("LeftArm"), b.at("LeftForeArm")
-    arm_len = (E - S).length
 
     def on_sleeve(c):
         return abs(c.x) > S.x - 0.005 and c.z > E.z - 0.10
@@ -333,12 +351,12 @@ def sew(b, name, image, inside, off=0.010, smooth=6, cuts=(), low=None, high=Non
             a = [round_arm(pts[i]) for i in poly.vertices]
             angs = [x[0] for x in a]
             angs = [x + 2 * math.pi if x < 0 and max(angs) - min(angs) > math.pi else x for x in angs]
-            for li, ang, (_, t) in zip(poly.loop_indices, angs, a):
+            for li, ang, (_, t) in zip(poly.loop_indices, angs, a, strict=False):
                 layer.data[li].uv = (ang / (2 * math.pi) * 0.67, (S.z - low - t) / (high - low))
             continue
         a = [math.atan2(pts[i].y, pts[i].x) for i in poly.vertices]
         a = [x + 2 * math.pi if x < 0 and max(a) - min(a) > math.pi else x for x in a]
-        for li, i, ang in zip(poly.loop_indices, poly.vertices, a):
+        for li, i, ang in zip(poly.loop_indices, poly.vertices, a, strict=False):
             layer.data[li].uv = (ang / (2 * math.pi) * 2, (pts[i].z - low) / (high - low))
     me.materials.clear()
     me.materials.append(material(name, image))
@@ -348,13 +366,13 @@ def sew(b, name, image, inside, off=0.010, smooth=6, cuts=(), low=None, high=Non
 
 
 def drape(b, name, image, x0, x1, front, back, off=0.022, columns=9, seed=2, end_behind=False):
-    """A long cloth over the left shoulder: it hangs from the shoulder in front down to one height and behind down to another (None: only that side)."""
+    """A long cloth over the left shoulder: it hangs from the shoulder in front down to one height and behind down to another (None: only
+    that side)."""
     keep = ~b.head & np.array([not ("ForeArm" in m or "Hand" in m) for m in b.main]) & (b.co[:, 2] < b.neck + 0.012)
     co = b.co[keep]
     rnd = random.Random(seed)
     phase = rnd.random() * 6
     grid = []
-    tops = []
 
     def edge(x, z, sign):
         near = co[(np.abs(co[:, 0] - x) < 0.030) & (np.abs(co[:, 2] - z) < 0.030)]
@@ -368,7 +386,7 @@ def drape(b, name, image, x0, x1, front, back, off=0.022, columns=9, seed=2, end
         fold = 0.007 * math.sin(i * 2.3 + phase)
         line = [top]
 
-        def side(sign, low):
+        def side(sign, low, ridge=ridge, x=x, fold=fold):
             out, y, zs = [], None, np.linspace(ridge[2] - 0.025, low, 22)
             for k, z in enumerate(zs):
                 e = edge(x, z, sign)
@@ -436,11 +454,14 @@ def slippers(b, colour, strap):
         ang = np.linspace(0, 2 * math.pi, 28, endpoint=False)
         r = outline(foot, c, ang) + 0.005
         toe = b.at(side + "ToeBase").y
-        verts = [(c[0] + math.cos(a) * d, c[1] + math.sin(a) * d, floor + z) for z in (-0.016, 0.001) for a, d in zip(ang, r)]
+        verts = [(c[0] + math.cos(a) * d, c[1] + math.sin(a) * d, floor + z) for z in (-0.016, 0.001) for a, d in zip(ang, r, strict=False)]
         n = 28
         faces = [tuple(range(n - 1, -1, -1)), tuple(range(n, 2 * n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]
         uvs = [[(0.1, 0.5)] * len(f) for f in faces]
-        weigh = lambda y: {side + "Foot": ease(toe - 0.01, toe + 0.03, y), side + "ToeBase": 1 - ease(toe - 0.01, toe + 0.03, y)}
+
+        def weigh(y, side=side, toe=toe):
+            return {side + "Foot": ease(toe - 0.01, toe + 0.03, y), side + "ToeBase": 1 - ease(toe - 0.01, toe + 0.03, y)}
+
         made.append(finish("Shoes", verts, faces, uvs, [weigh(v[1]) for v in verts], img, b, False))
         s = 1 if side == "Left" else -1
         front = foot[:, 1].min()
@@ -456,7 +477,7 @@ def slippers(b, colour, strap):
                 high = [high[0]] + [max(high[i], (high[i - 1] + high[i + 1]) / 2) for i in range(1, 8)] + [high[8]]
             for _ in range(2):
                 high = [high[0]] + [max(high[i], 0.25 * high[i - 1] + 0.5 * high[i] + 0.25 * high[i + 1]) for i in range(1, 8)] + [high[8]]
-            line = [(x, y, h + 0.003 if 0 < i < 8 else floor + 0.004) for i, ((x, y), h) in enumerate(zip(way, high))]
+            line = [(x, y, h + 0.003 if 0 < i < 8 else floor + 0.004) for i, ((x, y), h) in enumerate(zip(way, high, strict=False))]
             for i in range(9):
                 x, y, z = line[i]
                 d = 0.0065
@@ -499,7 +520,10 @@ def island(ob, upper):
                         stack.append(v)
         pieces.append(piece)
     mw = ob.matrix_world
-    mid = lambda p: sum((mw @ v.co).z for v in p) / len(p)
+
+    def mid(p):
+        return sum((mw @ v.co).z for v in p) / len(p)
+
     split = (max(mid(p) for p in pieces) + min(mid(p) for p in pieces)) / 2
     print("PEOPLE pieces", [(len(p), round(mid(p), 2)) for p in pieces][:8])
     bmesh.ops.delete(bm, geom=[v for p in pieces if (mid(p) > split) != upper for v in p], context="VERTS")
@@ -518,256 +542,262 @@ SKIN = {
     "f_old": "old_asian_female",
 }
 GOLD, CREAM, WHITE = (0.78, 0.58, 0.16), (0.93, 0.90, 0.80), (0.95, 0.95, 0.93)
-KARA = lambda c: [(0.0, 0.035, c), (0.045, 0.006, c)]
+
+
+def kara(c):
+    return [(0.0, 0.035, c), (0.045, 0.006, c)]
+
+
 PEOPLE = {
     # nobody looks like his neighbour: more builds and ages
-    "Man_Stout": dict(
-        gender=1.0,
-        age=0.70,
-        muscle=0.50,
-        weight=0.86,
-        height=0.40,
-        skin="m_mid",
-        tint=(0.60, 0.52, 0.48),
-        hair="short04",
-        grey=0.35,
-        suit="male_casualsuit03",
-        wear=["mundu"],
-        cloth=(CREAM, KARA((0.62, 0.42, 0.10)), None),
-    ),
-    "Man_Thin": dict(
-        gender=1.0,
-        age=0.52,
-        muscle=0.42,
-        weight=0.30,
-        height=0.60,
-        skin="m_young",
-        tint=(0.52, 0.44, 0.40),
-        hair="short01",
-        tee=(0.20, 0.42, 0.52),
-        wear=["lungi"],
-        cloth=((0.20, 0.30, 0.20), None, ("checks", (0.06, 0.12, 0.08), (0.80, 0.78, 0.55))),
-    ),
-    "Woman_Stout": dict(
-        gender=0.0,
-        age=0.68,
-        muscle=0.44,
-        weight=0.82,
-        height=0.38,
-        skin="f_mid",
-        tint=(0.60, 0.51, 0.46),
-        hair="ponytail01",
-        grey=0.2,
-        wear=["saree"],
-        cloth=((0.12, 0.34, 0.30), [(0.0, 0.05, GOLD), (0.06, 0.008, (0.70, 0.16, 0.14))], ("dots", GOLD, (0.80, 0.86, 0.60))),
-        blouse=(0.62, 0.12, 0.14),
-    ),
-    "Woman_Young": dict(
-        gender=0.0,
-        age=0.40,
-        muscle=0.48,
-        weight=0.38,
-        height=0.52,
-        skin="f_young",
-        tint=(0.66, 0.57, 0.52),
-        hair="braid01",
-        wear=["churidar"],
-        cloth=((0.16, 0.44, 0.62), [(0.0, 0.05, (0.92, 0.86, 0.60))], ("flowers", (0.95, 0.92, 0.84), (0.90, 0.60, 0.20))),
-        second=(0.92, 0.88, 0.78),
-    ),
-    "Man_Mundu": dict(
-        gender=1.0,
-        age=0.60,
-        muscle=0.55,
-        weight=0.58,
-        height=0.42,
-        skin="m_mid",
-        tint=(0.66, 0.58, 0.54),
-        hair="short04",
-        suit="male_casualsuit03",
-        wear=["mundu"],
-        cloth=(WHITE, KARA((0.10, 0.30, 0.22)), None),
-    ),
-    "Man_Lungi_Home": dict(
-        gender=1.0,
-        age=0.64,
-        muscle=0.50,
-        weight=0.66,
-        height=0.40,
-        skin="m_mid",
-        tint=(0.56, 0.48, 0.44),
-        hair="short01",
-        wear=["lungi"],
-        cloth=((0.16, 0.34, 0.62), None, ("checks", (0.08, 0.10, 0.30), (0.95, 0.80, 0.30))),
-        feet=None,
-    ),
-    "Man_Young": dict(
-        gender=1.0,
-        age=0.47,
-        muscle=0.56,
-        weight=0.46,
-        height=0.50,
-        skin="m_young",
-        tint=(0.72, 0.64, 0.60),
-        hair="short02",
-        tee=(0.93, 0.62, 0.16),
-        wear=["lungi"],
-        cloth=((0.62, 0.16, 0.18), None, ("checks", (0.30, 0.05, 0.10), (0.95, 0.90, 0.70))),
-    ),
-    "Man_Old": dict(
-        gender=1.0,
-        age=0.92,
-        muscle=0.36,
-        weight=0.44,
-        height=0.38,
-        skin="m_old",
-        tint=(0.60, 0.52, 0.48),
-        hair="short04",
-        grey=0.85,
-        wear=["mundu", "towel"],
-        cloth=(WHITE, KARA((0.55, 0.10, 0.12)), None),
-        feet=None,
-    ),
-    "Woman_Saree": dict(
-        gender=0.0,
-        age=0.58,
-        muscle=0.46,
-        weight=0.58,
-        height=0.40,
-        skin="f_mid",
-        tint=(0.70, 0.60, 0.55),
-        hair="braid01",
-        wear=["saree"],
-        cloth=((0.70, 0.08, 0.30), [(0.0, 0.05, GOLD), (0.06, 0.008, GOLD)], ("dots", GOLD, (0.95, 0.60, 0.20))),
-        blouse=(0.08, 0.36, 0.30),
-    ),
-    "Woman_SetMundu": dict(
-        gender=0.0,
-        age=0.86,
-        muscle=0.40,
-        weight=0.52,
-        height=0.36,
-        skin="f_old",
-        tint=(0.66, 0.57, 0.52),
-        hair="ponytail01",
-        grey=0.7,
-        wear=["saree"],
-        cloth=(CREAM, [(0.0, 0.05, GOLD), (0.058, 0.007, (0.60, 0.10, 0.10))], None),
-        blouse=(0.52, 0.10, 0.12),
-        feet=None,
-    ),
-    "Woman_Churidar": dict(
-        gender=0.0,
-        age=0.47,
-        muscle=0.46,
-        weight=0.46,
-        height=0.46,
-        skin="f_young",
-        tint=(0.74, 0.64, 0.58),
-        hair="braid01",
-        wear=["churidar"],
-        cloth=((0.98, 0.72, 0.14), [(0.0, 0.05, (0.70, 0.10, 0.36))], ("flowers", (0.86, 0.16, 0.40), (0.10, 0.46, 0.44))),
-        second=(0.70, 0.10, 0.36),
-    ),
-    "Woman_Nightie": dict(
-        gender=0.0,
-        age=0.62,
-        muscle=0.44,
-        weight=0.66,
-        height=0.38,
-        skin="f_mid",
-        tint=(0.62, 0.53, 0.48),
-        hair="ponytail01",
-        wear=["nightie"],
-        cloth=((0.30, 0.44, 0.78), [(0.0, 0.03, (0.95, 0.92, 0.80))], ("flowers", (0.96, 0.92, 0.84), (0.95, 0.50, 0.60))),
-    ),
-    "Boy_School": dict(
-        gender=1.0,
-        age=0.19,
-        muscle=0.5,
-        weight=0.44,
-        height=0.5,
-        skin="m_young",
-        tint=(0.72, 0.63, 0.58),
-        hair="short01",
-        wear=["uniform_boy"],
-        cloth=((0.80, 0.88, 0.96), None, None),
-        second=(0.10, 0.14, 0.34),
-    ),
-    "Girl_School": dict(
-        gender=0.0,
-        age=0.20,
-        muscle=0.5,
-        weight=0.44,
-        height=0.5,
-        skin="f_young",
-        tint=(0.72, 0.63, 0.58),
-        hair="braid01",
-        wear=["uniform_girl"],
-        cloth=((0.96, 0.96, 0.94), None, None),
-        second=(0.42, 0.06, 0.14),
-    ),
+    "Man_Stout": {
+        "gender": 1.0,
+        "age": 0.70,
+        "muscle": 0.50,
+        "weight": 0.86,
+        "height": 0.40,
+        "skin": "m_mid",
+        "tint": (0.60, 0.52, 0.48),
+        "hair": "short04",
+        "grey": 0.35,
+        "suit": "male_casualsuit03",
+        "wear": ["mundu"],
+        "cloth": (CREAM, kara((0.62, 0.42, 0.10)), None),
+    },
+    "Man_Thin": {
+        "gender": 1.0,
+        "age": 0.52,
+        "muscle": 0.42,
+        "weight": 0.30,
+        "height": 0.60,
+        "skin": "m_young",
+        "tint": (0.52, 0.44, 0.40),
+        "hair": "short01",
+        "tee": (0.20, 0.42, 0.52),
+        "wear": ["lungi"],
+        "cloth": ((0.20, 0.30, 0.20), None, ("checks", (0.06, 0.12, 0.08), (0.80, 0.78, 0.55))),
+    },
+    "Woman_Stout": {
+        "gender": 0.0,
+        "age": 0.68,
+        "muscle": 0.44,
+        "weight": 0.82,
+        "height": 0.38,
+        "skin": "f_mid",
+        "tint": (0.60, 0.51, 0.46),
+        "hair": "ponytail01",
+        "grey": 0.2,
+        "wear": ["saree"],
+        "cloth": ((0.12, 0.34, 0.30), [(0.0, 0.05, GOLD), (0.06, 0.008, (0.70, 0.16, 0.14))], ("dots", GOLD, (0.80, 0.86, 0.60))),
+        "blouse": (0.62, 0.12, 0.14),
+    },
+    "Woman_Young": {
+        "gender": 0.0,
+        "age": 0.40,
+        "muscle": 0.48,
+        "weight": 0.38,
+        "height": 0.52,
+        "skin": "f_young",
+        "tint": (0.66, 0.57, 0.52),
+        "hair": "braid01",
+        "wear": ["churidar"],
+        "cloth": ((0.16, 0.44, 0.62), [(0.0, 0.05, (0.92, 0.86, 0.60))], ("flowers", (0.95, 0.92, 0.84), (0.90, 0.60, 0.20))),
+        "second": (0.92, 0.88, 0.78),
+    },
+    "Man_Mundu": {
+        "gender": 1.0,
+        "age": 0.60,
+        "muscle": 0.55,
+        "weight": 0.58,
+        "height": 0.42,
+        "skin": "m_mid",
+        "tint": (0.66, 0.58, 0.54),
+        "hair": "short04",
+        "suit": "male_casualsuit03",
+        "wear": ["mundu"],
+        "cloth": (WHITE, kara((0.10, 0.30, 0.22)), None),
+    },
+    "Man_Lungi_Home": {
+        "gender": 1.0,
+        "age": 0.64,
+        "muscle": 0.50,
+        "weight": 0.66,
+        "height": 0.40,
+        "skin": "m_mid",
+        "tint": (0.56, 0.48, 0.44),
+        "hair": "short01",
+        "wear": ["lungi"],
+        "cloth": ((0.16, 0.34, 0.62), None, ("checks", (0.08, 0.10, 0.30), (0.95, 0.80, 0.30))),
+        "feet": None,
+    },
+    "Man_Young": {
+        "gender": 1.0,
+        "age": 0.47,
+        "muscle": 0.56,
+        "weight": 0.46,
+        "height": 0.50,
+        "skin": "m_young",
+        "tint": (0.72, 0.64, 0.60),
+        "hair": "short02",
+        "tee": (0.93, 0.62, 0.16),
+        "wear": ["lungi"],
+        "cloth": ((0.62, 0.16, 0.18), None, ("checks", (0.30, 0.05, 0.10), (0.95, 0.90, 0.70))),
+    },
+    "Man_Old": {
+        "gender": 1.0,
+        "age": 0.92,
+        "muscle": 0.36,
+        "weight": 0.44,
+        "height": 0.38,
+        "skin": "m_old",
+        "tint": (0.60, 0.52, 0.48),
+        "hair": "short04",
+        "grey": 0.85,
+        "wear": ["mundu", "towel"],
+        "cloth": (WHITE, kara((0.55, 0.10, 0.12)), None),
+        "feet": None,
+    },
+    "Woman_Saree": {
+        "gender": 0.0,
+        "age": 0.58,
+        "muscle": 0.46,
+        "weight": 0.58,
+        "height": 0.40,
+        "skin": "f_mid",
+        "tint": (0.70, 0.60, 0.55),
+        "hair": "braid01",
+        "wear": ["saree"],
+        "cloth": ((0.70, 0.08, 0.30), [(0.0, 0.05, GOLD), (0.06, 0.008, GOLD)], ("dots", GOLD, (0.95, 0.60, 0.20))),
+        "blouse": (0.08, 0.36, 0.30),
+    },
+    "Woman_SetMundu": {
+        "gender": 0.0,
+        "age": 0.86,
+        "muscle": 0.40,
+        "weight": 0.52,
+        "height": 0.36,
+        "skin": "f_old",
+        "tint": (0.66, 0.57, 0.52),
+        "hair": "ponytail01",
+        "grey": 0.7,
+        "wear": ["saree"],
+        "cloth": (CREAM, [(0.0, 0.05, GOLD), (0.058, 0.007, (0.60, 0.10, 0.10))], None),
+        "blouse": (0.52, 0.10, 0.12),
+        "feet": None,
+    },
+    "Woman_Churidar": {
+        "gender": 0.0,
+        "age": 0.47,
+        "muscle": 0.46,
+        "weight": 0.46,
+        "height": 0.46,
+        "skin": "f_young",
+        "tint": (0.74, 0.64, 0.58),
+        "hair": "braid01",
+        "wear": ["churidar"],
+        "cloth": ((0.98, 0.72, 0.14), [(0.0, 0.05, (0.70, 0.10, 0.36))], ("flowers", (0.86, 0.16, 0.40), (0.10, 0.46, 0.44))),
+        "second": (0.70, 0.10, 0.36),
+    },
+    "Woman_Nightie": {
+        "gender": 0.0,
+        "age": 0.62,
+        "muscle": 0.44,
+        "weight": 0.66,
+        "height": 0.38,
+        "skin": "f_mid",
+        "tint": (0.62, 0.53, 0.48),
+        "hair": "ponytail01",
+        "wear": ["nightie"],
+        "cloth": ((0.30, 0.44, 0.78), [(0.0, 0.03, (0.95, 0.92, 0.80))], ("flowers", (0.96, 0.92, 0.84), (0.95, 0.50, 0.60))),
+    },
+    "Boy_School": {
+        "gender": 1.0,
+        "age": 0.19,
+        "muscle": 0.5,
+        "weight": 0.44,
+        "height": 0.5,
+        "skin": "m_young",
+        "tint": (0.72, 0.63, 0.58),
+        "hair": "short01",
+        "wear": ["uniform_boy"],
+        "cloth": ((0.80, 0.88, 0.96), None, None),
+        "second": (0.10, 0.14, 0.34),
+    },
+    "Girl_School": {
+        "gender": 0.0,
+        "age": 0.20,
+        "muscle": 0.5,
+        "weight": 0.44,
+        "height": 0.5,
+        "skin": "f_young",
+        "tint": (0.72, 0.63, 0.58),
+        "hair": "braid01",
+        "wear": ["uniform_girl"],
+        "cloth": ((0.96, 0.96, 0.94), None, None),
+        "second": (0.42, 0.06, 0.14),
+    },
     # The drum troupes of the festivals: bare chests, white mundu with a gold border.
-    "Man_Drummer": dict(
-        gender=1.0,
-        age=0.55,
-        muscle=0.62,
-        weight=0.52,
-        height=0.46,
-        skin="m_mid",
-        tint=(0.60, 0.51, 0.47),
-        hair="short02",
-        wear=["mundu"],
-        cloth=(WHITE, KARA(GOLD), None),
-        feet=None,
-    ),
-    "Man_Drummer_Old": dict(
-        gender=1.0,
-        age=0.72,
-        muscle=0.50,
-        weight=0.70,
-        height=0.40,
-        skin="m_mid",
-        tint=(0.54, 0.46, 0.42),
-        hair="short04",
-        grey=0.45,
-        wear=["mundu"],
-        cloth=(WHITE, KARA(GOLD), None),
-        feet=None,
-    ),
-    # The police here: khaki shirt and trousers, a broad belt with a buckle, a peaked cap with a dark blue band, dark shoes. No emblem and no name of a real force.
-    "Man_Police": dict(
-        gender=1.0,
-        age=0.55,
-        muscle=0.66,
-        weight=0.60,
-        height=0.60,
-        skin="m_mid",
-        tint=(0.66, 0.58, 0.54),
-        hair="short02",
-        suit="male_casualsuit01",
-        whole=(0.60, 0.48, 0.29),
-        wear=["police"],
-        cloth=((0.60, 0.49, 0.31), None, None),
-        feet=None,
-        shoes="shoes04",
-    ),
-    "Woman_Police": dict(
-        gender=0.0,
-        age=0.52,
-        muscle=0.58,
-        weight=0.50,
-        height=0.56,
-        skin="f_mid",
-        tint=(0.70, 0.60, 0.55),
-        hair="short04",
-        suit="male_casualsuit01",
-        whole=(0.60, 0.48, 0.29),
-        wear=["police"],
-        cloth=((0.60, 0.49, 0.31), None, None),
-        feet=None,
-        shoes="shoes04",
-    ),
+    "Man_Drummer": {
+        "gender": 1.0,
+        "age": 0.55,
+        "muscle": 0.62,
+        "weight": 0.52,
+        "height": 0.46,
+        "skin": "m_mid",
+        "tint": (0.60, 0.51, 0.47),
+        "hair": "short02",
+        "wear": ["mundu"],
+        "cloth": (WHITE, kara(GOLD), None),
+        "feet": None,
+    },
+    "Man_Drummer_Old": {
+        "gender": 1.0,
+        "age": 0.72,
+        "muscle": 0.50,
+        "weight": 0.70,
+        "height": 0.40,
+        "skin": "m_mid",
+        "tint": (0.54, 0.46, 0.42),
+        "hair": "short04",
+        "grey": 0.45,
+        "wear": ["mundu"],
+        "cloth": (WHITE, kara(GOLD), None),
+        "feet": None,
+    },
+    # The police here: khaki shirt and trousers, a broad belt with a buckle, a peaked cap with a dark blue band, dark shoes. No emblem and
+    # no name of a real force.
+    "Man_Police": {
+        "gender": 1.0,
+        "age": 0.55,
+        "muscle": 0.66,
+        "weight": 0.60,
+        "height": 0.60,
+        "skin": "m_mid",
+        "tint": (0.66, 0.58, 0.54),
+        "hair": "short02",
+        "suit": "male_casualsuit01",
+        "whole": (0.60, 0.48, 0.29),
+        "wear": ["police"],
+        "cloth": ((0.60, 0.49, 0.31), None, None),
+        "feet": None,
+        "shoes": "shoes04",
+    },
+    "Woman_Police": {
+        "gender": 0.0,
+        "age": 0.52,
+        "muscle": 0.58,
+        "weight": 0.50,
+        "height": 0.56,
+        "skin": "f_mid",
+        "tint": (0.70, 0.60, 0.55),
+        "hair": "short04",
+        "suit": "male_casualsuit01",
+        "whole": (0.60, 0.48, 0.29),
+        "wear": ["police"],
+        "cloth": ((0.60, 0.49, 0.31), None, None),
+        "feet": None,
+        "shoes": "shoes04",
+    },
 }
 
 
@@ -778,8 +808,12 @@ def dress(b, p):
     made, hidden = [], []
     T = b.top
     shoulder, elbow = b.at("LeftArm"), b.at("LeftForeArm")
-    arm = lambda m: "Arm" in m or "Hand" in m
-    torso = lambda m: m.startswith(("Spine", "Hips", "LeftShoulder", "RightShoulder", "LeftUpLeg", "RightUpLeg", "Neck"))
+
+    def arm(m):
+        return "Arm" in m or "Hand" in m
+
+    def torso(m):
+        return m.startswith(("Spine", "Hips", "LeftShoulder", "RightShoulder", "LeftUpLeg", "RightUpLeg", "Neck"))
 
     def sleeve(length):  # trims both sleeves square to the arm
         out = []
@@ -801,7 +835,7 @@ def dress(b, p):
         bm = bmesh.new()
         bm.from_mesh(ob.data)
         inv = ob.matrix_world.inverted()
-        for (pt, no), s in zip(arms, (1, -1)):
+        for (pt, no), s in zip(arms, (1, -1), strict=False):
 
             def on_arm(c, s=s):
                 return (
@@ -815,7 +849,8 @@ def dress(b, p):
         bm.to_mesh(ob.data)
         bm.free()
         behind = b.at("Spine2").y + 0.02  # behind this she is seen from the back, where a top reaches up to the neck
-        # The arm under a sleeve, to a centimetre short of the sleeve's end: on the library's body it came through the cloth along its underside, and with the arm hanging at the sleeve's end too.
+        # The arm under a sleeve, to a centimetre short of the sleeve's end: on the library's body it came through the cloth along its
+        # underside, and with the arm hanging at the sleeve's end too.
         hidden.append(
             lambda c, m, cut=arms: (
                 m in ("LeftArm", "RightArm") and (c - cut[0 if c.x > 0 else 1][0]).dot(cut[0 if c.x > 0 else 1][1]) < -0.01
@@ -898,7 +933,7 @@ def dress(b, p):
                 )
             )
             w = b.waist
-            hidden.append(lambda c, m: not arm(m) and 0.15 < c.z < w - 0.05)
+            hidden.append(lambda c, m, w=w: not arm(m) and 0.15 < c.z < w - 0.05)
             # From the right hip across the chest to the left shoulder, then down the back.
             spine = b.at("Spine1").y
             a0, a1 = Vector((-shoulder.x * 0.95, 0, b.waist - 0.03)), Vector((shoulder.x * 0.60, 0, b.neck - 0.015))
@@ -910,7 +945,7 @@ def dress(b, p):
                     b,
                     "Clothes",
                     image,
-                    lambda c, m: (
+                    lambda c, m, spine=spine, a0=a0, across=across, half=half: (
                         torso(m)
                         and not m.startswith(("LeftUpLeg", "RightUpLeg"))
                         and c.y < spine + 0.09
@@ -1022,7 +1057,7 @@ def dress(b, p):
                         legs=0.6,
                     )
                 )
-                hidden.append(lambda c, m: not arm(m) and knee + 0.03 < c.z < b.waist - 0.02)
+                hidden.append(lambda c, m, knee=knee: not arm(m) and knee + 0.03 < c.z < b.waist - 0.02)
         if what == "police":
             kit = cloth(
                 "T_kit",
@@ -1034,7 +1069,7 @@ def dress(b, p):
                     (0.6, 0.2, (0.05, 0.05, 0.06)),
                 ],
             )
-            leather, brass, band, black, khaki = (
+            _leather, brass, band, black, khaki = (
                 0.1,
                 0.3,
                 0.5,
@@ -1043,11 +1078,11 @@ def dress(b, p):
             )  # one picture for all of it: each thing takes its colour from one height
 
             def dye(ob, v):
-                for l in ob.data.uv_layers.active.data:
-                    l.uv = (0.3 + (l.uv[0] % 1) * 0.2, v)
+                for loop in ob.data.uv_layers.active.data:
+                    loop.uv = (0.3 + (loop.uv[0] % 1) * 0.2, v)
                 made.append(ob)
 
-            def block(x0, x1, y0, y1, z0, z1, colour, bone):
+            def block(x0, x1, y0, y1, z0, z1, colour, bone, kit=kit):
                 v = [(x, y, z) for z in (z0, z1) for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))]
                 f = [(3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]
                 dye(finish("Clothes", v, f, [[(0, 0), (1, 0), (1, 1), (0, 1)]] * 6, [{bone: 1.0}] * 8, kit, b, False), colour)
@@ -1066,7 +1101,7 @@ def dress(b, p):
             ang = np.linspace(0, 2 * math.pi, 40, endpoint=False)
             r = outline(ring, c, ang) + 0.014
 
-            def shell(levels, colour):  # (height, wider by)
+            def shell(levels, colour, c=c, brow=brow, ang=ang, r=r, kit=kit):  # (height, wider by)
                 v, u = [], []
                 for h, wide in levels:
                     v += [
@@ -1075,7 +1110,7 @@ def dress(b, p):
                             c[1] + math.sin(a) * max(0.0, q + wide),
                             brow + h + (0.014 * -math.sin(a) if h > 0.05 else 0.0),
                         )
-                        for a, q in zip(ang, r)
+                        for a, q in zip(ang, r, strict=False)
                     ]
                 f = [
                     (k * 40 + i, k * 40 + (i + 1) % 40, (k + 1) * 40 + (i + 1) % 40, (k + 1) * 40 + i)
@@ -1088,7 +1123,7 @@ def dress(b, p):
             shell([(-0.004, 0.0), (0.034, 0.002)], band)
             shell([(0.034, 0.002), (0.060, 0.022), (0.074, 0.028), (0.086, 0.021), (0.096, -0.015), (0.104, -0.06), (0.106, -0.2)], khaki)
             v, f = [], []
-            front_ = [a for a in np.linspace(math.pi * 1.5 - 1.05, math.pi * 1.5 + 1.05, 15)]
+            front_ = list(np.linspace(math.pi * 1.5 - 1.05, math.pi * 1.5 + 1.05, 15))
             for a in front_:
                 q = float(np.interp(a % (2 * math.pi), np.append(ang, 2 * math.pi), np.append(r, r[0])))
                 reach = 0.052 * math.cos((a - math.pi * 1.5) / 1.05 * math.pi / 2) ** 0.7
@@ -1110,7 +1145,8 @@ def dress(b, p):
     return made, hidden
 
 
-# MPFB gives every body the bones of an average man. The bones are moved here the way the flesh round them moved from the man they do fit (Human_A) to this body.
+# MPFB gives every body the bones of an average man. The bones are moved here the way the flesh round them moved from the man they do fit
+# (Human_A) to this body.
 REFERENCE = {}
 
 
@@ -1161,7 +1197,8 @@ def fit_bones(body, rig):
 
 
 def deliver(name, p, parts, folder, suit=None, tint=None):
-    """A person's pictures written out (skin tinted, hair greyed), clothes and slippers joined to one part each, and materials.json: what the game reads."""
+    """A person's pictures written out (skin tinted, hair greyed), clothes and slippers joined to one part each, and materials.json: what
+    the game reads."""
     os.makedirs(folder, exist_ok=True)
     seen, table = {}, {}
 
@@ -1189,7 +1226,7 @@ def deliver(name, p, parts, folder, suit=None, tint=None):
             if not m or not m.use_nodes:
                 continue
             tex = [n for n in m.node_tree.nodes if n.type == "TEX_IMAGE" and n.image]
-            tex = [n for n in tex if not any(l.to_node.type in ("NORMAL_MAP", "BUMP") for out in n.outputs for l in out.links)][:1]
+            tex = [n for n in tex if not any(link.to_node.type in ("NORMAL_MAP", "BUMP") for out in n.outputs for link in out.links)][:1]
             if not tex:
                 continue
             key = tex[0].image.name.split(".")[0]
@@ -1200,25 +1237,30 @@ def deliver(name, p, parts, folder, suit=None, tint=None):
                 change = None
                 if o.name == "Body":
                     t = np.array(tint if tint is not None else p["tint"])
-                    change = lambda c: c * t
+
+                    def change(c, t=t):
+                        return c * t
+
                 if o.name == "Eyes":
-                    change = lambda c: np.where(
-                        ((c[:, 0] - c[:, 2]) > 0.12)[:, None], c.mean(1, keepdims=True) * np.array([0.62, 0.40, 0.27]), c
-                    )
+
+                    def change(c):
+                        return np.where(((c[:, 0] - c[:, 2]) > 0.12)[:, None], c.mean(1, keepdims=True) * np.array([0.62, 0.40, 0.27]), c)
+
                 if o.name.startswith("Hair"):
                     g = p.get("grey", 0.0)
-                    change = lambda c: (
-                        (c.mean(1, keepdims=True) * np.array([0.42, 0.38, 0.36])) * (1 - g)
-                        + g * (0.42 + c.mean(1, keepdims=True) * 1.2) * np.array([1.0, 0.99, 0.97])
-                    )
+
+                    def change(c, g=g):
+                        return (c.mean(1, keepdims=True) * np.array([0.42, 0.38, 0.36])) * (1 - g) + g * (
+                            0.42 + c.mean(1, keepdims=True) * 1.2
+                        ) * np.array([1.0, 0.99, 0.97])
+
                 if o.name.startswith("Clothes") and suit and o == suit and p.get("whole"):
-                    change = lambda c, k=np.array(p["whole"]): (
-                        lambda l: np.where(
-                            ((l < 0.16) | (np.ptp(c, 1)[:, None] < 0.02) & (l < 0.24)),
-                            l * np.array([1.5, 0.95, 0.6]),
-                            k * np.clip(l / 0.33, 0.62, 1.16),
-                        )
-                    )(c.mean(1, keepdims=True))  # the suit's blue dyed, its dark belt made brown
+                    # the suit's blue dyed, its dark belt made brown
+                    def change(c, dye=p["whole"]):
+                        light = c.mean(1, keepdims=True)
+                        belt = (light < 0.16) | (np.ptp(c, 1)[:, None] < 0.02) & (light < 0.24)
+                        return np.where(belt, light * np.array([1.5, 0.95, 0.6]), np.array(dye) * np.clip(light / 0.33, 0.62, 1.16))
+
                 seen[key] = title
                 table[title] = "T_" + title + ".png"
                 save(tex[0].image, "T_" + title, 1024 if o.name.startswith(("Body",)) or m.get("fine") else 512, change)
@@ -1234,8 +1276,8 @@ def deliver(name, p, parts, folder, suit=None, tint=None):
                 o.select_set(True)
             bpy.context.view_layer.objects.active = same[0]
             for o in same:
-                for l in list(o.data.uv_layers):
-                    l.name = "UVMap" if l == o.data.uv_layers.active else l.name
+                for loop in list(o.data.uv_layers):
+                    loop.name = "UVMap" if loop == o.data.uv_layers.active else loop.name
             bpy.ops.object.join()
             for o in same[1:]:
                 parts.remove(o)
@@ -1261,12 +1303,11 @@ def deliver(name, p, parts, folder, suit=None, tint=None):
         faces = [index[f.material_index] for f in o.data.polygons]
         o.data.materials.clear()
         [o.data.materials.append(m) for m in order]
-        for f, i in zip(o.data.polygons, faces):
+        for f, i in zip(o.data.polygons, faces, strict=False):
             f.material_index = i
-    json.dump(
-        {"parts": [{"part": o.name, "textures": ["T_" + m.name + ".png" for m in o.data.materials]} for o in parts]},
-        open(os.path.join(folder, "materials.json"), "w"),
-        indent=1,
+    Path(os.path.join(folder, "materials.json")).write_text(
+        json.dumps({"parts": [{"part": o.name, "textures": ["T_" + m.name + ".png" for m in o.data.materials]} for o in parts]}, indent=1),
+        encoding="utf-8",
     )  # in the order of the mesh's parts: Unity is not given the names
     return parts
 
@@ -1278,7 +1319,7 @@ def make(name, p):
         for x in list(store):
             store.remove(x)
     if not REFERENCE:
-        body, rig = shape(dict(gender=1.0, age=0.56, muscle=0.60, weight=0.54, height=0.44))
+        body, rig = shape({"gender": 1.0, "age": 0.56, "muscle": 0.60, "weight": 0.54, "height": 0.44})
         names = {g.index for g in body.vertex_groups if g.name.startswith("mixamorig:")}
         REFERENCE.update(
             body=points(body),
@@ -1343,7 +1384,8 @@ def make(name, p):
     bpy.context.view_layer.update()
     b = Body(body, rig)
     print(
-        f"PEOPLE {name} body: feet {b.co[:, 2].min():.3f}, top {b.top:.3f}, ankle {b.at('LeftFoot').z:.3f}, knee {b.knee:.2f}, hip {b.hip:.2f}, waist {b.waist:.2f}, neck {b.neck:.2f}"
+        f"PEOPLE {name} body: feet {b.co[:, 2].min():.3f}, top {b.top:.3f}, ankle {b.at('LeftFoot').z:.3f}, knee {b.knee:.2f}, hip "
+        f"{b.hip:.2f}, waist {b.waist:.2f}, neck {b.neck:.2f}"
     )
     made, hidden = dress(b, p)
     clothes = made + (([suit] if p.get("whole") else [island(suit, True)]) if suit else [])
@@ -1360,7 +1402,8 @@ def make(name, p):
         bpy.context.view_layer.update()
     for rule in hidden:
         b.__init__(body, rig)
-        hide(b, (lambda r: lambda c, m: r(c - Vector((0, 0, rig.location.z + floor)), m))(rule))
+        lifted = Vector((0, 0, rig.location.z + floor))
+        hide(b, lambda c, m, rule=rule, lifted=lifted: rule(c - lifted, m))
     parts += clothes
     folder = os.path.join(OUT, name)
     parts = deliver(name, p, parts, folder, suit)
@@ -1381,7 +1424,7 @@ def make(name, p):
         o.parent = None
         o.matrix_world = world
     bpy.ops.object.select_all(action="DESELECT")
-    for o in parts + [rig]:
+    for o in [*parts, rig]:
         o.select_set(True)
     bpy.context.view_layer.objects.active = rig
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
@@ -1398,7 +1441,7 @@ def make(name, p):
     print(f"PEOPLE {name}: {height:.2f} m, hips {hips:.2f}, {tris} triangles, {[(o.name, len(o.material_slots)) for o in parts]}")
     assert 0.48 * height < hips < 0.64 * height
     bpy.ops.object.select_all(action="DESELECT")
-    for o in parts + [rig]:
+    for o in [*parts, rig]:
         o.select_set(True)
     bpy.context.view_layer.objects.active = rig
     bpy.ops.export_scene.fbx(
@@ -1439,7 +1482,7 @@ def make(name, p):
             pb = rig.pose.bones["mixamorig:" + bone]
             pb.rotation_mode = "XYZ"
             pb.rotation_euler.x = turn  # a stride: cloth must move with the legs
-        for side, turn, x in (("front", 0.5, 0), ("back", 3.5, 0)):
+        for side, turn in (("front", 0.5), ("back", 3.5)):
             cam.location = (math.sin(turn) * 6, -math.cos(turn) * 6, 0.92)
             cam.rotation_euler = (math.radians(90), 0, turn)
             scene.render.filepath = os.path.join(PREVIEW, f"{name}_{side}.png")

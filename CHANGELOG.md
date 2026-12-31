@@ -6,6 +6,11 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 ## [Unreleased]
 
 ### Changed (2026-12-31, after the owner's first game on his phone)
+- **No warnings** (the owner, 20:13 to 20:26): all C# and Python in one form, one step to a line; Microsoft's and Unity's analysers, patterns of our own, Ruff and ty
+  look at everything before a push and first of all on GitHub (`Tools/lint/lint.sh`, `docs/standards/CHECKS.md`). 931 warnings in C# and some 7,900 in Python were mended,
+  none silenced in the code. Text and numbers are compared and read the same in every language of the phone. No public fields but those Unity fills in.
+- The editor keeps the program between two games, as Unity 7 always will: every shared value says whether it starts anew. `Tools/dev/versions.py` and the workflow
+  "Versions" say each day what is newer and whether it fits (`docs/UPGRADE.md`).
 - **The river is a river** (the owner, 19:58): some 45 m broad and 3.6 to 6 m deep where it was 14 m and knee to chest deep; one has to swim it. From its bank he dives in
   head first: jump while going towards it, or the key or button for diving (`Rules/Water/RiverSize`, `HeadFirst`; P-0075).
 - **And it is seen where he is hit** (the owner, 19:01: "based on the injury, the animations are required ... use Mixamo"): 25 movements, chosen by the part, the

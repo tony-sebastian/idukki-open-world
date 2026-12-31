@@ -30,9 +30,13 @@ namespace Idukki.Vehicles
         Vector3 _rightGrip = new Vector3(0.2f, 0f, -0.045f); // handlebar: the right wrist, in this object's space
 
         [SerializeField]
-        float _gripRadius = 0.2f,
-            _gripTowardsDriver = 0.075f,
-            _handsFollow = 55f; // rim: see RimGrip
+        float _gripRadius = 0.2f;
+
+        [SerializeField]
+        readonly float _gripTowardsDriver = 0.075f;
+
+        [SerializeField]
+        readonly float _handsFollow = 55f; // rim: see RimGrip
 
         Quaternion _rest;
 
@@ -78,7 +82,8 @@ namespace Idukki.Vehicles
             );
         }
 
-        /// <summary>How the hand lies there: which way the fingers reach over the rim or the grip, and which way the thumb's side looks (along the rim, upwards; on a handlebar inwards).</summary>
+        /// <summary>How the hand lies there: which way the fingers reach over the rim or the grip, and which way the thumb's side looks (along the rim,
+        /// upwards; on a handlebar inwards).</summary>
         /// <summary>Bars that are held like a bicycle's, not a rim.</summary>
         public bool GripsTurn => _gripsTurnWithIt;
 

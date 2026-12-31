@@ -1,17 +1,25 @@
 """Generate game-ready vegetation meshes (two detail levels each) and export them as FBX.
 
 Run:  blender -b -P Tools/blender/make_trees.py -- <output folder> <leaves.json of make_leaf_sheet.py>
-How games do it, and so do we: a real trunk and branches, and on them a limited number of cards, each with the picture of a whole spray or frond, slightly bent. The normals of the cards are
-those of a round crown, not of the flat cards, so that the crown takes the light as one soft volume. All trees use the one sheet T_Leaves_Idukki. Farther off the importer (VegetationFactory)
+How games do it, and so do we: a real trunk and branches, and on them a limited number of cards, each with the picture of a whole spray or
+frond, slightly bent. The normals of the cards are
+those of a round crown, not of the flat cards, so that the crown takes the light as one soft volume. All trees use the one sheet
+T_Leaves_Idukki. Farther off the importer (VegetationFactory)
 replaces the tree by pictures of it from the side and from above.
 Two material slots: 0 = Bark, 1 = Leaves. Units are metres, +Z up in Blender; the FBX is exported so Unity sees +Y up with scale 1.
 """
 
-import bpy, json, math, random, sys
+import json
+import math
+import random
+import sys
+from pathlib import Path
+
+import bpy
 from mathutils import Matrix, Vector
 
 OUT, SHEET = sys.argv[sys.argv.index("--") + 1 :][:2]
-FIELD = json.load(open(SHEET))
+FIELD = json.loads(Path(SHEET).read_text(encoding="utf-8"))
 
 
 class Builder:
@@ -61,7 +69,7 @@ class Builder:
         """A ribbon along pts (palm frond): UV v runs 0..1 from first to last point."""
         base = len(self.v)
         n = len(pts)
-        for p, w in zip(pts, widths):
+        for p, w in zip(pts, widths, strict=False):
             self.v += [p - right * (w / 2), p + right * (w / 2)]
         for i in range(n - 1):
             a = base + i * 2
@@ -75,17 +83,17 @@ class Builder:
         me.from_pydata([tuple(v) for v in self.v], [], self.f)
         me.update()
         uvl = me.uv_layers.new(name="UVMap")
-        for poly, uvs, m in zip(me.polygons, self.uv, self.mat):
+        for poly, uvs, m in zip(me.polygons, self.uv, self.mat, strict=False):
             poly.material_index = m
             poly.use_smooth = True
-            for li, uv in zip(poly.loop_indices, uvs):
+            for li, uv in zip(poly.loop_indices, uvs, strict=False):
                 uvl.data[li].uv = uv
         for mname in ("Bark", "Leaves"):
             me.materials.append(bpy.data.materials.get(mname) or bpy.data.materials.new(mname))
         normals = [None] * len(me.loops)
-        for poly, n in zip(me.polygons, self.nrm):
+        for poly, n in zip(me.polygons, self.nrm, strict=False):
             if isinstance(n, list):
-                for li, q in zip(poly.loop_indices, n):
+                for li, q in zip(poly.loop_indices, n, strict=False):
                     normals[li] = tuple(q)
                 continue
             for li in poly.loop_indices:
@@ -101,12 +109,13 @@ def bend(rnd, d, amount, lift):
 
 
 def ribbon(B, field, line, right, widths, light, twist=0.0):
-    """A bent card along a line of points, with the whole of a field of the sheet on it: its foot at the first point. light(point) is the normal there."""
+    """A bent card along a line of points, with the whole of a field of the sheet on it: its foot at the first point. light(point) is the
+    normal there."""
     x, y, w, h = FIELD[field]
     n = len(line)
     base = len(B.v)
     e = 0.004
-    for i, (p, wd) in enumerate(zip(line, widths)):
+    for i, (p, wd) in enumerate(zip(line, widths, strict=False)):
         r = right if not twist else (Matrix.Rotation(twist * i / (n - 1), 3, (line[-1] - line[0]).normalized()) @ right)
         B.v += [p - r * (wd / 2), p + r * (wd / 2)]
     for i in range(n - 1):
@@ -136,17 +145,31 @@ def lump(B, at, r, h, spot=("Teak", 0.5, 0.45)):
             B.uv.append(((u, v), (u + 0.004, v), (u + 0.004, v + 0.004), (u, v + 0.004)))
 
 
-DOME = lambda t: math.sqrt(max(0.05, 1 - (1.9 * t - 0.72) ** 2 * 0.72))
-CONE = lambda t: 1.05 - 0.88 * t
-EGG = lambda t: math.sin(math.pi * (0.16 + 0.74 * t)) ** 0.7
-FLAT = lambda t: 0.45 + 0.75 * t**1.4 if t < 0.8 else 1.0
-COLUMN = lambda t: math.sin(math.pi * (0.12 + 0.78 * t)) ** 0.5
+def dome(t):
+    return math.sqrt(max(0.05, 1 - (1.9 * t - 0.72) ** 2 * 0.72))
+
+
+def cone(t):
+    return 1.05 - 0.88 * t
+
+
+def egg(t):
+    return math.sin(math.pi * (0.16 + 0.74 * t)) ** 0.7
+
+
+def flat_(t):
+    return 0.45 + 0.75 * t**1.4 if t < 0.8 else 1.0
+
+
+def column(t):
+    return math.sin(math.pi * (0.12 + 0.78 * t)) ** 0.5
 
 
 def tree(
     seed, lod, field, height, reach, clear, shape, limbs, el, sprays, size, r0, droop=0.25, vine=0.0, fruit=0, crook=0.05, up=0.35, fork=2
 ):
-    """clear: how much of the height is bare trunk. shape(t): how far the crown reaches at t of its own height. el: how steeply the limbs rise, at the foot of the crown and at its top. sprays: cards on a limb."""
+    """clear: how much of the height is bare trunk. shape(t): how far the crown reaches at t of its own height. el: how steeply the limbs
+    rise, at the foot of the crown and at its top. sprays: cards on a limb."""
     rnd = random.Random(seed)
     B = Builder()
     near = lod == 0
@@ -155,12 +178,15 @@ def tree(
     pts, d = [Vector((0, 0, -0.5))], Vector((0, 0, 1))
     R = height * reach
     top = height - size * 0.45
-    for i in range(segs):
+    for _ in range(segs):
         d = (d + Vector((rnd.uniform(-crook, crook), rnd.uniform(-crook, crook), 0.10))).normalized()
         pts.append(pts[-1] + d * (top + 0.5) / segs)
-    at = lambda h: (lambda k: pts[min(int(k), segs - 1)].lerp(pts[min(int(k), segs - 1) + 1], k - min(int(k), segs - 1)))(
-        max(0.0, min(0.999, (h + 0.5) / (top + 0.5))) * segs
-    )
+
+    def at(h):
+        along = max(0.0, min(0.999, (h + 0.5) / (top + 0.5))) * segs
+        k = min(int(along), segs - 1)
+        return pts[k].lerp(pts[k + 1], along - k)
+
     B.tube(pts, [r0 * (1.45 if i == 0 else 1.06 if i == 1 else 1 - 0.80 * i / segs) for i in range(segs + 1)], sides[0], vtile=1.6)
     low, tall = height * clear, height * (1 - clear)
     heart = Vector((pts[-1].x * 0.6, pts[-1].y * 0.6, low + tall * 0.42))
@@ -171,8 +197,8 @@ def tree(
         n.z = n.z / squash + R * 0.22
         return n.normalized()
 
-    def spray(p, d, l, flat=0.52):
-        n = light(p + d * l * 0.5)
+    def spray(p, d, length, flat=0.52):
+        n = light(p + d * length * 0.5)
         d = (
             d
             - n * d.dot(n) * rnd.uniform(0.25, 0.7)
@@ -181,11 +207,11 @@ def tree(
         face = (n * flat + Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-1, 1))) * (1 - flat)).normalized()
         right = d.cross(face).normalized()
         k = 3 if near else 1
-        line, q = [p - d * l * 0.12], d
-        for i in range(k):
-            line.append(line[-1] + q * l / k)
+        line, q = [p - d * length * 0.12], d
+        for _i in range(k):
+            line.append(line[-1] + q * length / k)
             q = (q + Vector((0, 0, -droop * 2 / k)) - n * 0.10).normalized()
-        ribbon(B, field, line, right, [l * 1.0] * (k + 1), light)
+        ribbon(B, field, line, right, [length * 1.0] * (k + 1), light)
 
     m = limbs if near else max(5, limbs * 5 // 9)
     count = sprays if near else max(2, round(sprays * 0.5))
@@ -199,7 +225,7 @@ def tree(
         d1 = Vector((math.cos(az) * math.cos(e), math.sin(az) * math.cos(e), math.sin(e)))
         line = [start]
         n1 = 4 if near else 2
-        for i in range(n1):
+        for _ in range(n1):
             d1 = (d1 + Vector((rnd.uniform(-0.14, 0.14), rnd.uniform(-0.14, 0.14), 0.07 if el[0] > 0 else -0.04))).normalized()
             line.append(line[-1] + d1 * L / n1)
         rb = r0 * (0.46 - 0.26 * t)
@@ -247,7 +273,7 @@ def tree(
                     [2 * rr * math.tan(math.pi / round_) * 1.35] * (3 if near else 2),
                     lambda p, o=o: (o + Vector((0, 0, 0.25))).normalized(),
                 )
-    for k in range(fruit if near else 0):
+    for _ in range(fruit if near else 0):
         h0 = rnd.uniform(1.2, height * 0.42)
         a = rnd.uniform(0, 6.3)
         lump(B, at(h0) + Vector((math.cos(a), math.sin(a), 0)) * (r0 * 0.86 + 0.05), rnd.uniform(0.11, 0.16), rnd.uniform(0.30, 0.45))
@@ -330,15 +356,15 @@ def bamboo(seed, lod, height=12.0):
             p = pts[k].lerp(pts[k + 1], u * segs - k)
             az = rnd.uniform(0, 6.3)
             d = (Vector((math.cos(az), math.sin(az), rnd.uniform(0.1, 0.7))) + o * 0.5).normalized()
-            l = 2.1 * (1 if near else 1.6) * rnd.uniform(0.8, 1.15)
+            length = 2.1 * (1 if near else 1.6) * rnd.uniform(0.8, 1.15)
             right = d.cross(Vector((rnd.uniform(-0.5, 0.5), rnd.uniform(-0.5, 0.5), 1))).normalized()
-            line = [p, p + d * l * 0.5, p + d * l * 0.92 + Vector((0, 0, -l * 0.22))]
+            line = [p, p + d * length * 0.5, p + d * length * 0.92 + Vector((0, 0, -length * 0.22))]
             ribbon(
                 B,
                 "Bamboo",
                 line if near else [line[0], line[2]],
                 right,
-                [l] * (3 if near else 2),
+                [length] * (3 if near else 2),
                 lambda q, f=foot: ((q - f) * 0.5 + Vector((0, 0, 1.5 - 0.5 * (q - f).z + (q - f).z * 0.4))).normalized(),
             )
     return B
@@ -350,7 +376,10 @@ def bush(seed, lod, field, height, reach, cards, size):
     B = Builder()
     near = lod == 0
     heart = Vector((0, 0, height * 0.4))
-    light = lambda p: ((p - heart) + Vector((0, 0, reach * 0.5))).normalized()
+
+    def light(p):
+        return ((p - heart) + Vector((0, 0, reach * 0.5))).normalized()
+
     n = cards if near else cards // 2
     for s in range(3):
         a = s * 2.1
@@ -369,10 +398,10 @@ def bush(seed, lod, field, height, reach, cards, size):
         o = Vector((math.cos(a), math.sin(a), 0))
         p = o * reach * 0.18 + Vector((0, 0, height * (0.10 + 0.66 * t)))
         d = (o * (1 - 0.72 * t) + Vector((0, 0, 0.15 + 0.9 * t))).normalized()
-        l = size * (1 if near else 1.35) * rnd.uniform(0.85, 1.15)
-        right = d.cross((o * 0.5 + Vector((rnd.uniform(-0.4, 0.4), rnd.uniform(-0.4, 0.4), 1)))).normalized()
-        q = p + d * l * 0.55
-        ribbon(B, field, [p, q, q + (d + Vector((0, 0, -0.45))).normalized() * l * 0.5], right, [l] * 3, light)
+        length = size * (1 if near else 1.35) * rnd.uniform(0.85, 1.15)
+        right = d.cross(o * 0.5 + Vector((rnd.uniform(-0.4, 0.4), rnd.uniform(-0.4, 0.4), 1))).normalized()
+        q = p + d * length * 0.55
+        ribbon(B, field, [p, q, q + (d + Vector((0, 0, -0.45))).normalized() * length * 0.5], right, [length] * 3, light)
     return B
 
 
@@ -433,7 +462,7 @@ def bougainvillea(seed, lod):
             pts.append(pts[-1] + (out * math.cos(e) + Vector((0, 0, math.sin(e)))) * L / segs)
         B.tube(pts, [0.035 * (1 - 0.75 * i / segs) for i in range(segs + 1)], 4 if lod == 0 else 3)
         for i in range(1, segs + 1):
-            for c in range(2 if lod == 0 else 1):
+            for _c in range(2 if lod == 0 else 1):
                 size = rnd.uniform(0.75, 1.1) * (1.0 if lod == 0 else 1.45)
                 d = (pts[i] - pts[i - 1]).normalized()
                 up = (d * 0.6 + out * 0.3 + Vector((rnd.uniform(-0.5, 0.5), rnd.uniform(-0.5, 0.5), rnd.uniform(0, 0.5)))).normalized()
@@ -506,52 +535,52 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 for lod in (0, 1):
     #                  field, height, reach, clear, crown, limbs, rise of the limbs, sprays on each, size of a spray, trunk
     export(
-        tree(11, lod, "Jackfruit", 13.0, 0.40, 0.20, DOME, 24, (22, 66), 8, 1.75, 0.27, 0.22, 0, 7),
+        tree(11, lod, "Jackfruit", 13.0, 0.40, 0.20, dome, 24, (22, 66), 8, 1.75, 0.27, 0.22, 0, 7),
         f"SM_Tree_Jackfruit_A_{('LOD0', 'Far1')[lod]}",
     )
-    export(tree(12, lod, "Mango", 12.0, 0.52, 0.22, DOME, 28, (6, 62), 9, 1.9, 0.30, 0.34), f"SM_Tree_Mango_A_{('LOD0', 'Far1')[lod]}")
+    export(tree(12, lod, "Mango", 12.0, 0.52, 0.22, dome, 28, (6, 62), 9, 1.9, 0.30, 0.34), f"SM_Tree_Mango_A_{('LOD0', 'Far1')[lod]}")
     export(
-        tree(13, lod, "Anjili", 25.0, 0.23, 0.52, DOME, 24, (28, 68), 9, 2.2, 0.42, 0.18, crook=0.025),
+        tree(13, lod, "Anjili", 25.0, 0.23, 0.52, dome, 24, (28, 68), 9, 2.2, 0.42, 0.18, crook=0.025),
         f"SM_Tree_Anjili_A_{('LOD0', 'Far1')[lod]}",
     )
     export(
-        tree(14, lod, "SilverOak", 19.0, 0.17, 0.28, CONE, 26, (32, 60), 5, 1.9, 0.22, 0.15, 8.0, crook=0.02),
+        tree(14, lod, "SilverOak", 19.0, 0.17, 0.28, cone, 26, (32, 60), 5, 1.9, 0.22, 0.15, 8.0, crook=0.02),
         f"SM_Tree_SilverOak_A_{('LOD0', 'Far1')[lod]}",
     )
     export(
-        tree(15, lod, "Murikku", 9.5, 0.36, 0.42, FLAT, 16, (40, 66), 8, 1.6, 0.17, 0.16, 4.5, crook=0.10),
+        tree(15, lod, "Murikku", 9.5, 0.36, 0.42, flat_, 16, (40, 66), 8, 1.6, 0.17, 0.16, 4.5, crook=0.10),
         f"SM_Tree_Murikku_A_{('LOD0', 'Far1')[lod]}",
     )
-    export(tree(16, lod, "Karuna", 15.0, 0.34, 0.42, FLAT, 22, (30, 58), 8, 1.9, 0.24, 0.20), f"SM_Tree_Karuna_A_{('LOD0', 'Far1')[lod]}")
+    export(tree(16, lod, "Karuna", 15.0, 0.34, 0.42, flat_, 22, (30, 58), 8, 1.9, 0.24, 0.20), f"SM_Tree_Karuna_A_{('LOD0', 'Far1')[lod]}")
     export(
-        tree(17, lod, "RedCedar", 21.0, 0.30, 0.48, DOME, 22, (30, 64), 9, 2.2, 0.32, 0.36, crook=0.03),
+        tree(17, lod, "RedCedar", 21.0, 0.30, 0.48, dome, 22, (30, 64), 9, 2.2, 0.32, 0.36, crook=0.03),
         f"SM_Tree_RedCedar_A_{('LOD0', 'Far1')[lod]}",
     )
     export(
-        tree(18, lod, "Teak", 17.0, 0.25, 0.42, EGG, 20, (36, 66), 8, 1.9, 0.22, 0.16, crook=0.02),
+        tree(18, lod, "Teak", 17.0, 0.25, 0.42, egg, 20, (36, 66), 8, 1.9, 0.22, 0.16, crook=0.02),
         f"SM_Tree_Teak_A_{('LOD0', 'Far1')[lod]}",
     )
     export(
-        tree(19, lod, "Rubber", 16.0, 0.26, 0.46, EGG, 19, (44, 72), 8, 1.8, 0.19, 0.20, crook=0.05),
+        tree(19, lod, "Rubber", 16.0, 0.26, 0.46, egg, 19, (44, 72), 8, 1.8, 0.19, 0.20, crook=0.05),
         f"SM_Tree_Rubber_A_{('LOD0', 'Far1')[lod]}",
     )
     export(
-        tree(20, lod, "Eucalyptus", 27.0, 0.15, 0.55, COLUMN, 20, (42, 68), 6, 2.2, 0.26, 0.55, crook=0.02),
+        tree(20, lod, "Eucalyptus", 27.0, 0.15, 0.55, column, 20, (42, 68), 6, 2.2, 0.26, 0.55, crook=0.02),
         f"SM_Tree_Eucalyptus_A_{('LOD0', 'Far1')[lod]}",
     )
     export(
-        tree(21, lod, "Gulmohar", 9.0, 0.74, 0.50, FLAT, 22, (10, 30), 11, 2.1, 0.26, 0.22, crook=0.08),
+        tree(21, lod, "Gulmohar", 9.0, 0.74, 0.50, flat_, 22, (10, 30), 11, 2.1, 0.26, 0.22, crook=0.08),
         f"SM_Tree_Gulmohar_A_{('LOD0', 'Far1')[lod]}",
     )  # low, with a crown wider than it is high
     export(
-        tree(22, lod, "Jacaranda", 12.0, 0.44, 0.34, DOME, 21, (30, 62), 8, 1.9, 0.22, 0.18, crook=0.08),
+        tree(22, lod, "Jacaranda", 12.0, 0.44, 0.34, dome, 21, (30, 62), 8, 1.9, 0.22, 0.18, crook=0.08),
         f"SM_Tree_Jacaranda_A_{('LOD0', 'Far1')[lod]}",
     )
     export(
-        tree(23, lod, "TulipTree", 18.0, 0.25, 0.36, EGG, 22, (34, 66), 8, 1.9, 0.28, 0.20), f"SM_Tree_TulipTree_A_{('LOD0', 'Far1')[lod]}"
+        tree(23, lod, "TulipTree", 18.0, 0.25, 0.36, egg, 22, (34, 66), 8, 1.9, 0.28, 0.20), f"SM_Tree_TulipTree_A_{('LOD0', 'Far1')[lod]}"
     )
     export(
-        tree(24, lod, "Konna", 9.0, 0.42, 0.30, DOME, 18, (26, 60), 8, 1.6, 0.17, 0.45, crook=0.09),
+        tree(24, lod, "Konna", 9.0, 0.42, 0.30, dome, 18, (26, 60), 8, 1.6, 0.17, 0.45, crook=0.09),
         f"SM_Tree_Konna_A_{('LOD0', 'Far1')[lod]}",
     )
     export(palm(5, lod, "Coconut", 13.5, 0.17, 22, 4.9, 0.46, 0.20, nuts=9), f"SM_Tree_Coconut_A_{('LOD0', 'Far1')[lod]}")
@@ -574,7 +603,8 @@ for lod in (0, 1):
 if len(sys.argv) > sys.argv.index("--") + 3:  # look at them: every tree beside the others, from the side and from above
     sc = bpy.context.scene
     folder, picture = sys.argv[sys.argv.index("--") + 3 :][:2]
-    import glob, os
+    import glob
+    import os
 
     names = [
         n

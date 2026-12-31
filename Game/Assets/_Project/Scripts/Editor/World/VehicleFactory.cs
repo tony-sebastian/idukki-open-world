@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using Idukki.Editor.Art;
-using Idukki.Rules.Vehicles;
 using Idukki.Vehicles;
 using UnityEditor;
 using UnityEngine;
@@ -10,11 +9,13 @@ namespace Idukki.Editor.World
     /// <summary>Assembles the drivable jeep prefab from the Mahindra Major model (Tools/blender/convert_major.py).</summary>
     public static class VehicleFactory
     {
+        static readonly int[] AutoBackWheels = { 1, 2 };
+
         const string Dir = "Assets/_Project/Art/Vehicles/Jeep/";
-        const float AxleHeight = 0.36f,
-            HalfTrack = 0.737f,
-            HalfWheelbase = 1.1555f,
-            RideHeight = 0.57f; // model metres; RideHeight = body origin above ground at rest
+        const float AxleHeight = 0.36f;
+        const float HalfTrack = 0.737f;
+        const float HalfWheelbase = 1.1555f;
+        const float RideHeight = 0.57f; // model metres; RideHeight = body origin above ground at rest
 
         /// <summary>A mirror in its frame, set for the driver's eye: it looks half way between him and straight back.</summary>
         internal static void AddMirror(Transform car, Vector3 at, Vector3 eye, float across, float high, Material frame)
@@ -22,8 +23,8 @@ namespace Idukki.Editor.World
             var root = new GameObject("Mirror");
             root.transform.SetParent(car, false);
             root.transform.localPosition = at;
-            Vector3 back = new Vector3(0f, -0.03f, -1f).normalized,
-                toEye = (eye - at).normalized;
+            Vector3 back = new Vector3(0f, -0.03f, -1f).normalized;
+            Vector3 toEye = (eye - at).normalized;
             root.transform.localRotation = Quaternion.LookRotation(-(back + toEye).normalized, Vector3.up); // its face looks along -Z, like every quad
             var shell = new GameObject("Frame");
             shell.transform.SetParent(root.transform, false);
@@ -43,7 +44,8 @@ namespace Idukki.Editor.World
             root.AddComponent<Mirror>().Configure(draw, across, high);
         }
 
-        /// <summary>The writing on a number plate, on a sheet just in front of the plate itself. The numbers are of a series that is never given out (Tools/assets/make_dial_numbers.py).</summary>
+        /// <summary>The writing on a number plate, on a sheet just in front of the plate itself. The numbers are of a series that is never given out
+        /// (Tools/assets/make_dial_numbers.py).</summary>
         static void Plate(Transform car, string name, Vector3 at, bool behind, float across, int number)
         {
             var go = new GameObject(name);
@@ -103,8 +105,8 @@ namespace Idukki.Editor.World
             }
             var bodyModel = MaterialLibrary.Load<GameObject>(Dir + "SM_Vehicle_Jeep_A_Body.fbx");
             var wheelModel = MaterialLibrary.Load<GameObject>(Dir + "SM_Vehicle_Jeep_A_Wheel.fbx");
-            Mesh bodyMesh = bodyModel.GetComponentInChildren<MeshFilter>().sharedMesh,
-                wheelMesh = wheelModel.GetComponentInChildren<MeshFilter>().sharedMesh;
+            Mesh bodyMesh = bodyModel.GetComponentInChildren<MeshFilter>().sharedMesh;
+            Mesh wheelMesh = wheelModel.GetComponentInChildren<MeshFilter>().sharedMesh;
             Material[] wheelMats = Resolve(wheelModel);
             Debug.Log($"IDUKKI_JEEP body bounds {bodyMesh.bounds.center} {bodyMesh.bounds.size}, wheel {wheelMesh.bounds.size}");
 
@@ -163,8 +165,8 @@ namespace Idukki.Editor.World
             var visuals = new Transform[4];
             for (int i = 0; i < 4; i++)
             {
-                float x = (i % 2 == 0 ? -1 : 1) * HalfTrack,
-                    z = (i < 2 ? 1 : -1) * HalfWheelbase;
+                float x = (i % 2 == 0 ? -1 : 1) * HalfTrack;
+                float z = (i < 2 ? 1 : -1) * HalfWheelbase;
                 const float travel = 0.22f;
                 var wgo = new GameObject("WheelCollider_" + names[i]);
                 wgo.transform.SetParent(t, false);
@@ -227,7 +229,8 @@ namespace Idukki.Editor.World
             var wheelInHand = steering.AddComponent<SteeringWheel>();
             wheelInHand.Configure(car.GetComponent<VehicleController>());
             wheelInHand.ConfigureRim(0.186f);
-            // The five holes of the Major's own instrument panel, in the middle of the dashboard: speed large, then temperature and charge above, oil and fuel below.
+            // The five holes of the Major's own instrument panel, in the middle of the dashboard: speed large, then temperature and charge above, oil and fuel
+            // below.
             void Gauge(float across, float up, float radius, Dial.Reading reads) =>
                 GaugeFactory.Add(
                     t,
@@ -249,7 +252,8 @@ namespace Idukki.Editor.World
             Gauge(0.0755f, 1.081f, 0.021f, Dial.Reading.Fuel);
             Plate(t, "PlateFront", new Vector3(0f, 0.565f - RideHeight, 1.6695f), false, 0.56f, 1);
             Plate(t, "PlateBack", new Vector3(-0.330f, 0.8045f - RideHeight, -1.8065f), true, 0.27f, 1);
-            Vector3 eye = new Vector3(0.367f, 0.90f, -0.06f); /* 4 cm ahead of where he is sat, as in the auto: set for the old body it was 10 cm behind, inside the new man's collar */
+            // 4 cm ahead of where he is sat, as in the auto: set for the old body it was 10 cm behind, inside the new man's collar
+            Vector3 eye = new Vector3(0.367f, 0.90f, -0.06f);
             AddMirror(t, new Vector3(0f, 1.561f - RideHeight, 0.180f), eye, 0.17f, 0.050f, mats["Dark"]);
             foreach (float side in new[] { 1f, -1f })
             {
@@ -282,6 +286,7 @@ namespace Idukki.Editor.World
         }
 
         const string AutoDir = "Assets/_Project/Art/Vehicles/Auto/";
+        private static readonly int[] steered = new[] { 0 };
 
         /// <summary>
         /// The auto rickshaw: three wheels (one steered at the front, two driven at the back), the driver in the middle behind a
@@ -290,11 +295,11 @@ namespace Idukki.Editor.World
         /// </summary>
         public static GameObject CreateAuto(string gen)
         {
-            const float radius = 0.205f,
-                ride = 0.40f,
-                halfTrack = 0.575f,
-                halfBase = 1.0f,
-                travel = 0.12f; // ride = body origin above the ground at rest
+            const float radius = 0.205f;
+            const float ride = 0.40f;
+            const float halfTrack = 0.575f;
+            const float halfBase = 1.0f;
+            const float travel = 0.12f; // ride = body origin above the ground at rest
             var mats = new Dictionary<string, Material>
             {
                 ["Paint"] = MaterialLibrary.Plain("M_Auto_Paint", new Color(0.018f, 0.018f, 0.02f), 0.82f, 0.2f),
@@ -416,8 +421,8 @@ namespace Idukki.Editor.World
                 colliders,
                 visuals,
                 "BajajRE",
-                new[] { 0 },
-                new[] { 1, 2 },
+                steered,
+                AutoBackWheels,
                 450f,
                 42f,
                 new Vector3(0f, -0.08f, -0.30f),

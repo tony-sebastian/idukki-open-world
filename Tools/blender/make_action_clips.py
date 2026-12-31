@@ -6,7 +6,11 @@ Source: Universal Animation Library 1 and 2, Standard edition, by Quaternius (CC
 The carrying over is make_human_anims.py's, so everything said there about posture, palms and feet holds here too.
 """
 
-import bpy, glob, os, sys
+import glob
+import os
+import sys
+
+import bpy
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import make_human_anims as moves
@@ -56,7 +60,7 @@ NAMES = {
     "Neck": ("DEF-neck", "neck_01"),
     "Head": ("DEF-head", "Head"),
 }
-for side, l, s in (("Left", ".L", "_l"), ("Right", ".R", "_r")):
+for side, length, s in (("Left", ".L", "_l"), ("Right", ".R", "_r")):
     for ours, a, b in (
         ("Shoulder", "DEF-shoulder", "clavicle"),
         ("Arm", "DEF-upper_arm", "upperarm"),
@@ -67,7 +71,7 @@ for side, l, s in (("Left", ".L", "_l"), ("Right", ".R", "_r")):
         ("Foot", "DEF-foot", "foot"),
         ("ToeBase", "DEF-toe", "ball"),
     ):
-        NAMES[side + ours] = (a + l, b + s)
+        NAMES[side + ours] = (a + length, b + s)
 
 done, only = [], []
 for library in sorted(glob.glob(os.path.join(moves.SRC, "**", "*.glb"), recursive=True)):

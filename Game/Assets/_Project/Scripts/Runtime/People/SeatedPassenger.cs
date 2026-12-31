@@ -2,7 +2,8 @@ using UnityEngine;
 
 namespace Idukki.People
 {
-    /// <summary>Somebody riding in a bus: sits where he was put, a child of the vehicle, some of them talking. Not drawn from far off; nobody can speak to him there.</summary>
+    /// <summary>Somebody riding in a bus: sits where he was put, a child of the vehicle, some of them talking. Not drawn from far off; nobody can speak to him
+    /// there.</summary>
     [RequireComponent(typeof(Animator))]
     public sealed class SeatedPassenger : MonoBehaviour
     {

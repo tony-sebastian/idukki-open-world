@@ -10,7 +10,8 @@ using UnityEngine.InputSystem;
 namespace Idukki.DevTools
 {
     /// <summary>
-    /// God mode (F1): detaches the camera to fly freely (<see cref="FreeFlight"/>); comma and full stop turn the clock, T drops the vehicle under the camera, F1 again
+    /// God mode (F1): detaches the camera to fly freely (<see cref="FreeFlight"/>); comma and full stop turn the clock, T drops the vehicle under the camera,
+    /// F1 again
     /// goes back. Ships in every build for now; gate behind a launch flag before public release (see docs/standards/CODING.md).
     /// </summary>
     public sealed class GodMode : MonoBehaviour
@@ -89,7 +90,8 @@ namespace Idukki.DevTools
             string clock = Daylight.Instance ? Daylight.Instance.Clock : "";
             string where = $"GOD MODE   east {p.x:0} m   north {p.z:0} m   height {p.y:0} m   speed {_flight.Speed:0} m/s";
             string how =
-                $" (wheel changes it, Shift x{FreeFlight.Hurry:0}, Ctrl slow)   E/Space up, Q down   T drops the jeep here   , and . turn the clock back and on ({clock})";
+                $" (wheel changes it, Shift x{FreeFlight.Hurry:0}, Ctrl slow)   E/Space up, Q down   T drops the jeep here   , and . turn "
+                + $"the clock back and on ({clock})";
             GUI.Label(new Rect(20, 96, 1200, 24), where + how, _style);
         }
 

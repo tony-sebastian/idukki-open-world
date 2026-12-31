@@ -55,8 +55,8 @@ namespace Idukki.World
         public static bool Find(RoadGraph road, Vector3 from, Vector3 to, List<int> into)
         {
             into.Clear();
-            int start = Nearest(road, from),
-                end = Nearest(road, to);
+            int start = Nearest(road, from);
+            int end = Nearest(road, to);
             if (start < 0 || end < 0)
             {
                 return false;
@@ -148,9 +148,9 @@ namespace Idukki.World
                 int i = 0;
                 while (true)
                 {
-                    int l = 2 * i + 1,
-                        r = l + 1,
-                        m = i;
+                    int l = 2 * i + 1;
+                    int r = l + 1;
+                    int m = i;
                     if (l < _h.Count && _h[l].key < _h[m].key)
                     {
                         m = l;

@@ -1,0 +1,10 @@
+id: no-send-message
+language: csharp
+severity: error
+message: SendMessage and BroadcastMessage find a method by its name at run time; slow, and nothing notices when the name changes. Call it, or raise an event.
+rule:
+  any:
+    - pattern: $X.SendMessage($$$)
+    - pattern: $X.BroadcastMessage($$$)
+    - pattern: SendMessage($$$)
+    - pattern: BroadcastMessage($$$)

@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Draws the board at the start of the off-road track (Art/Signs/T_Trail_Sign.png): painted planks, Malayalam and English. Needs Pillow with raqm."""
+"""Draws the board at the start of the off-road track (Art/Signs/T_Trail_Sign.png): painted planks, Malayalam and English. Needs Pillow with
+raqm."""
 
-import glob
 import numpy as np
+from make_sign_atlas import font
 from PIL import Image, ImageDraw
 
 W, H = 1024, 640
@@ -19,8 +20,6 @@ base = (
 )
 im = Image.fromarray(np.clip(base, 0, 255).astype(np.uint8))
 d = ImageDraw.Draw(im)
-from make_sign_atlas import font
-
 ml, en = "NotoSansMalayalam-VF.ttf", "NotoSans-VF.ttf"
 
 

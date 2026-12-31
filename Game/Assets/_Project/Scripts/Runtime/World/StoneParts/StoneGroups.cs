@@ -3,7 +3,8 @@ using UnityEngine;
 
 namespace Idukki.World
 {
-    /// <summary>The boulders of a square, laid together by the patch of ground they lie on, so that a patch out of sight costs one question and not hundreds.</summary>
+    /// <summary>The boulders of a square, laid together by the patch of ground they lie on, so that a patch out of sight costs one question and not
+    /// hundreds.</summary>
     sealed class StoneGroups
     {
         const float Patch = 64f;
@@ -66,8 +67,8 @@ namespace Idukki.World
 
         public sealed class Group
         {
-            public readonly List<int> Stones = new List<int>();
-            public Bounds Box;
+            public List<int> Stones { get; } = new List<int>();
+            public Bounds Box { get; set; }
         }
     }
 }

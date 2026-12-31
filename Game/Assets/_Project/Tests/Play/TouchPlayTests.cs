@@ -152,8 +152,10 @@ namespace Idukki.Tests.Play
 
             Gamepad thumbs = Gamepad.current;
             string how =
-                $"{_player.Current}, throttle {_jeep.Throttle01:0.00}, trigger {(thumbs == null ? -1f : thumbs.rightTrigger.ReadValue()):0.00}, fingers {screen.Fingers.Count}, "
-                + $"engine {_jeep.EngineRunning}, jeep's health {_jeep.GetComponent<VehicleDamage>().Health:0}, gear {_jeep.Gear}, went {(_jeep.transform.position - from).magnitude:0.0} m, at {_jeep.transform.position}, upright {_jeep.transform.up.y:0.00}";
+                $"{_player.Current}, throttle {_jeep.Throttle01:0.00}, trigger "
+                + $"{(thumbs == null ? -1f : thumbs.rightTrigger.ReadValue()):0.00}, fingers {screen.Fingers.Count}, "
+                + $"engine {_jeep.EngineRunning}, jeep's health {_jeep.GetComponent<VehicleDamage>().Health:0}, gear {_jeep.Gear}, went "
+                + $"{(_jeep.transform.position - from).magnitude:0.0} m, at {_jeep.transform.position}, upright {_jeep.transform.up.y:0.00}";
             Assert.Greater(fastest, 6f, "the right thumb gives gas: " + how);
             PutOn(glass, 5, TouchControl.SteerRight);
             yield return Seconds(0.8f);

@@ -35,9 +35,9 @@ namespace Idukki.Tests
         public void ASwimmerIsStalkedDeepAndSlowlyThenRushedAndBittenOnceAndItLetsGo()
         {
             CrocodileMind mind = Mind(CrocodileMood.Drifting);
-            float away = 20f,
-                deepest = 0f,
-                harm = 0f;
+            float away = 20f;
+            float deepest = 0f;
+            float harm = 0f;
             int bites = 0;
             var moods = new List<CrocodileMood>();
             for (int i = 0; i < 1200 && mind.Now != CrocodileMood.Leaving; i++)

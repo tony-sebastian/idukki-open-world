@@ -46,11 +46,11 @@ namespace Idukki.Tests
         // Strength of one frequency in a signal (Goertzel).
         static double Tone(float[] x, double hz)
         {
-            double w = 2 * Math.PI * hz / Rate,
-                c = 2 * Math.Cos(w),
-                s0,
-                s1 = 0,
-                s2 = 0;
+            double w = 2 * Math.PI * hz / Rate;
+            double c = 2 * Math.Cos(w);
+            double s0;
+            double s1 = 0;
+            double s2 = 0;
             foreach (float v in x)
             {
                 s0 = v + c * s1 - s2;
@@ -101,8 +101,8 @@ namespace Idukki.Tests
         [Test]
         public void TheHornSoundsOnlyWhilePressed()
         {
-            float[] quiet = Render(800f, 0f, 0f, false),
-                loud = Render(800f, 0f, 0f, true);
+            float[] quiet = Render(800f, 0f, 0f, false);
+            float[] loud = Render(800f, 0f, 0f, true);
             Assert.Greater(Tone(loud, 415.0), 20 * Tone(quiet, 415.0));
             Assert.Greater(Tone(loud, 523.0), 20 * Tone(quiet, 523.0));
         }
@@ -112,12 +112,12 @@ namespace Idukki.Tests
         {
             var a = new VehicleSoundSynth(Rate, 4, 3u) { Rpm = 800f };
             var b = new VehicleSoundSynth(Rate, 4, 3u) { Rpm = 800f, SpeedKmh = 90f };
-            double still = 0,
-                moving = 0;
+            double still = 0;
+            double moving = 0;
             for (int i = 0; i < Rate * 2; i++)
             {
-                float x = a.Next(),
-                    y = b.Next();
+                float x = a.Next();
+                float y = b.Next();
                 if (i > Rate)
                 {
                     still += x * x;

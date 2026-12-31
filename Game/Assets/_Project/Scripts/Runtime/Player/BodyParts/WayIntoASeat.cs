@@ -5,7 +5,8 @@ using UnityEngine;
 
 namespace Idukki.Player
 {
-    /// <summary>He is seen to get in and out: from where he stood to the seat, or back, about the vehicle as it moves. How, is the rule's (IntoTheSeat).</summary>
+    /// <summary>He is seen to get in and out: from where he stood to the seat, or back, about the vehicle as it moves. How, is the rule's
+    /// (IntoTheSeat).</summary>
     sealed class WayIntoASeat
     {
         readonly Transform _body;

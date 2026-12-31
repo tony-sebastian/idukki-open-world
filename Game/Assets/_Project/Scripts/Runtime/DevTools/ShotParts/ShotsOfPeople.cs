@@ -7,7 +7,8 @@ using UnityEngine;
 
 namespace Idukki.DevTools
 {
-    /// <summary>Him on foot beside the vehicle, face on, and somebody who lives here: the driver waiting by the auto near the start, with his answer on the screen.</summary>
+    /// <summary>Him on foot beside the vehicle, face on, and somebody who lives here: the driver waiting by the auto near the start, with his answer on the
+    /// screen.</summary>
     static class ShotsOfPeople
     {
         public static IEnumerator Take(Shots shots, RoundOfTheGame round)

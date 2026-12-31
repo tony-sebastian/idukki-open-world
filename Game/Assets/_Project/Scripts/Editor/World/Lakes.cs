@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using Idukki.Editor.Art;
 using Idukki.World;
 using UnityEditor;
 using UnityEngine;
@@ -14,20 +13,20 @@ namespace Idukki.Editor.World
     public sealed class Lakes
     {
         const int SmallestCells = 25;
-        const float Cell = 10f,
-            Wavers = 1.6f,
-            Deepest = 16f,
-            BedSlope = 0.22f,
-            ShoreAbove = 0.55f;
+        const float Cell = 10f;
+        const float Wavers = 1.6f;
+        const float Deepest = 16f;
+        const float BedSlope = 0.22f;
+        const float ShoreAbove = 0.55f;
         const byte WaterCover = LandCoverClass.Water;
 
         public sealed class Lake
         {
-            public float Level;
-            public List<int> Cells = new List<int>();
+            public float Level { get; set; }
+            public List<int> Cells { get; set; } = new List<int>();
         }
 
-        public readonly List<Lake> All = new List<Lake>();
+        public List<Lake> All { get; } = new List<Lake>();
         readonly WorldRegion _world;
         readonly short[] _lakeAt;
         readonly byte[] _in; // which lake a cell of land cover belongs to (+1), and how many cells it lies from the shore
@@ -35,8 +34,8 @@ namespace Idukki.Editor.World
         public Lakes(WorldRegion world, byte[] cover)
         {
             _world = world;
-            int w = world.coverNx,
-                h = world.coverNz;
+            int w = world.coverNx;
+            int h = world.coverNz;
             _lakeAt = new short[w * h];
             _in = new byte[w * h];
             var seen = new bool[w * h];
@@ -76,8 +75,8 @@ namespace Idukki.Editor.World
                 }
 
                 heights.Sort();
-                float low = heights[heights.Count / 10],
-                    level = heights[heights.Count / 2];
+                float low = heights[heights.Count / 10];
+                float level = heights[heights.Count / 2];
                 if (level - low > Wavers)
                 {
                     continue; // it slopes: a river, not a lake
@@ -210,15 +209,15 @@ namespace Idukki.Editor.World
 
         float At(int cell)
         {
-            int x = Mathf.Min(cell % _world.coverNx, _world.nx - 1),
-                z = Mathf.Min(cell / _world.coverNx, _world.nz - 1);
+            int x = Mathf.Min(cell % _world.coverNx, _world.nx - 1);
+            int z = Mathf.Min(cell / _world.coverNx, _world.nz - 1);
             return _world.Heights[z * _world.nx + x];
         }
 
         static IEnumerable<int> Beside(int c, int w, int h)
         {
-            int x = c % w,
-                z = c / w;
+            int x = c % w;
+            int z = c / w;
             if (x > 0)
             {
                 yield return c - 1;
@@ -272,15 +271,16 @@ namespace Idukki.Editor.World
             return null;
         }
 
-        /// <summary>The water surfaces of all lakes, for the main scene: always there, near and far, over the squares and over the hills round the world.</summary>
+        /// <summary>The water surfaces of all lakes, for the main scene: always there, near and far, over the squares and over the hills round the
+        /// world.</summary>
         public void Create(WorldPlan plan, string gen)
         {
             Transform root = new GameObject("Lakes").transform;
             Material water = Rivers.Material("M_Water_Lake", 9f, 0.6f, true);
             var points = new List<Vector4>();
-            int w = _world.coverNx,
-                h = _world.coverNz,
-                number = 0;
+            int w = _world.coverNx;
+            int h = _world.coverNz;
+            int number = 0;
             foreach (Lake lake in All)
             {
                 var wet = new HashSet<int>(lake.Cells);
@@ -293,8 +293,8 @@ namespace Idukki.Editor.World
                         {
                             for (int dx = -2; dx <= 2; dx++)
                             {
-                                int x = c % w + dx,
-                                    z = c / w + dz;
+                                int x = c % w + dx;
+                                int z = c / w + dz;
                                 if (
                                     x >= 0
                                     && z >= 0
@@ -324,8 +324,8 @@ namespace Idukki.Editor.World
                 foreach (var row in rows)
                 {
                     row.Value.Sort();
-                    int from = row.Value[0],
-                        last = from;
+                    int from = row.Value[0];
+                    int last = from;
                     void End() =>
                         strips.Add(new Rect(from * Cell - _world.margin, row.Key * Cell - _world.margin, (last - from + 1) * Cell, Cell));
                     foreach (int x in row.Value)
@@ -357,8 +357,8 @@ namespace Idukki.Editor.World
             // The same reservoirs where they reach past the edge of the world.
             (float[,] heights, byte[,] cover) = _world.ReadFar();
             int res = _world.farRes;
-            float sx = (_world.SizeX + 2f * _world.around) / (res - 1),
-                sz = (_world.SizeZ + 2f * _world.around) / (res - 1);
+            float sx = (_world.SizeX + 2f * _world.around) / (res - 1);
+            float sz = (_world.SizeZ + 2f * _world.around) / (res - 1);
             foreach (Lake lake in All)
             {
                 if (lake.Cells.Count < 1000)
@@ -372,8 +372,8 @@ namespace Idukki.Editor.World
                     int from = -1;
                     for (int x = 0; x <= res; x++)
                     {
-                        float wx = x * sx - _world.around,
-                            wz = z * sz - _world.around;
+                        float wx = x * sx - _world.around;
+                        float wz = z * sz - _world.around;
                         bool wet =
                             x < res
                             && cover[z, x] == WaterCover

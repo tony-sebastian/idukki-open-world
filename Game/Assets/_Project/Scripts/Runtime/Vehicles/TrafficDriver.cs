@@ -11,18 +11,24 @@ namespace Idukki.Vehicles
     [RequireComponent(typeof(VehicleController), typeof(VehicleInput))]
     public sealed class TrafficDriver : MonoBehaviour
     {
-        const float SeesEvery = 0.12f,
-            HuntKmh = 58f,
-            RouteEvery = 2.5f;
+        const float SeesEvery = 0.12f;
+        const float HuntKmh = 58f;
+        const float RouteEvery = 2.5f;
 
         [SerializeField]
-        GameObject _driver,
-            _onFoot; // the body in the seat, and the same person standing
+        GameObject _driver;
 
         [SerializeField]
-        float _cruiseKmh = 34f,
-            _halfLength = 1.8f,
-            _halfWidth = 0.8f;
+        GameObject _onFoot; // the body in the seat, and the same person standing
+
+        [SerializeField]
+        float _cruiseKmh = 34f;
+
+        [SerializeField]
+        float _halfLength = 1.8f;
+
+        [SerializeField]
+        float _halfWidth = 0.8f;
 
         [SerializeField]
         bool _bus;
@@ -35,9 +41,9 @@ namespace Idukki.Vehicles
         EyesAhead _eyes;
         Patience _patience = new Patience();
         Vector3 _spot;
-        float _look,
-            _route,
-            _turned;
+        float _look;
+        float _route;
+        float _turned;
         bool _parked;
 
         public float NeedsHalfWidth => _bus ? 2.7f : 2.2f;
@@ -59,7 +65,8 @@ namespace Idukki.Vehicles
         public string State =>
             $"at {transform.position:0}, {_vehicle.SpeedKmh:0} km/h, {_road.Count} points ahead, off his line by {OffLine:0.0} m, "
             + $"clear for {_eyes.Clear:0.0} m{(_eyes.Meets ? " and meets somebody" : "")}, blocked {_patience.BlockedFor:0.0} s, stuck {StuckFor:0.0} s, "
-            + $"backs {_patience.Backs}, over {_patience.Over:0.0}, at the edge {_patience.Edge:0.0}, heading {transform.eulerAngles.y:0}, spot {_spot:0} at {_turned:0} degrees";
+            + $"backs {_patience.Backs}, over {_patience.Over:0.0}, at the edge {_patience.Edge:0.0}, heading "
+            + $"{transform.eulerAngles.y:0}, spot {_spot:0} at {_turned:0} degrees";
 
         /// <summary>Whom he is after, if anybody: he then takes the shortest way there, and faster than others drive.</summary>
         public Vector3? Hunting { get; set; }
@@ -142,8 +149,8 @@ namespace Idukki.Vehicles
             float speed = Vector3.Dot(_body.linearVelocity, transform.forward);
             KnowTheRoad(dt);
             Vector3 to = Aim(speed);
-            float steer = AtTheWheel.Steer(_turned, to.magnitude, _vehicle.Wheelbase, _vehicle.LockNow),
-                wanted = Wanted(dt);
+            float steer = AtTheWheel.Steer(_turned, to.magnitude, _vehicle.Wheelbase, _vehicle.LockNow);
+            float wanted = Wanted(dt);
             if (AtStop)
             {
                 _patience.Waits();
@@ -191,8 +198,8 @@ namespace Idukki.Vehicles
         // The spot on the lane he steers for, further off the faster he goes; from him to it, on the level.
         Vector3 Aim(float speed)
         {
-            Vector3 me = transform.position,
-                nose = transform.forward;
+            Vector3 me = transform.position;
+            Vector3 nose = transform.forward;
             _spot = _road.Spot(me, AtTheWheel.Reach(speed));
             var to = new Vector3(_spot.x - me.x, 0f, _spot.z - me.z);
             _turned = Vector3.SignedAngle(new Vector3(nose.x, 0f, nose.z), to, Vector3.up);

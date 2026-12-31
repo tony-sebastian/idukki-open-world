@@ -13,15 +13,15 @@ namespace Idukki.Editor.World
     public static class SkyAndLighting
     {
         [Serializable]
-        class SkyInfo
+        sealed class SkyInfo
         {
-            public float[] sunDirection,
-                sunColor,
-                radiance,
-                horizonColor,
-                zenithColor;
-            public int gridWidth,
-                gridHeight;
+            public float[] sunDirection;
+            public float[] sunColor;
+            public float[] radiance;
+            public float[] horizonColor;
+            public float[] zenithColor;
+            public int gridWidth;
+            public int gridHeight;
         }
 
         const string SkyHdr = MaterialLibrary.PolyHaven + "Sky/HDR_PartlyCloudy.hdr";
@@ -45,16 +45,16 @@ namespace Idukki.Editor.World
             SphericalHarmonicsL2 Build(float sign)
             {
                 var sh = new SphericalHarmonicsL2();
-                int w = _info.gridWidth,
-                    h = _info.gridHeight;
+                int w = _info.gridWidth;
+                int h = _info.gridHeight;
                 for (int r = 0; r < h; r++)
                 {
                     for (int c = 0; c < w; c++)
                     {
-                        float u = (c + 0.5f) / w,
-                            v = 1f - (r + 0.5f) / h,
-                            lon = (0.5f - u) * 2f * Mathf.PI,
-                            th = (1f - v) * Mathf.PI;
+                        float u = (c + 0.5f) / w;
+                        float v = 1f - (r + 0.5f) / h;
+                        float lon = (0.5f - u) * 2f * Mathf.PI;
+                        float th = (1f - v) * Mathf.PI;
                         int i = (r * w + c) * 3;
                         var dir = new Vector3(Mathf.Sin(th) * Mathf.Cos(lon), Mathf.Cos(th), Mathf.Sin(th) * Mathf.Sin(lon));
                         float solid = (2f * Mathf.PI / w) * (Mathf.PI / h) * Mathf.Sin(th);
@@ -137,13 +137,14 @@ namespace Idukki.Editor.World
             var dirs = new[] { Vector3.up, Vector3.forward, Vector3.right, Vector3.back, Vector3.left };
             var e = new Color[5];
             probe.Evaluate(dirs, e);
-            // Hue from the sky photograph, strength set against the sun (1.9): open shade about half as bright as sunlit ground, as under a bright tropical sky; less, and a wood of dark trees turns black.
+            // Hue from the sky photograph, strength set against the sun (1.9): open shade about half as bright as sunlit ground, as under a bright tropical
+            // sky; less, and a wood of dark trees turns black.
             Color Lum(Color c, float y) => c * (y / Mathf.Max(0.001f, c.r * 0.2126f + c.g * 0.7152f + c.b * 0.0722f));
             // Half the photograph's blue: fully blue shade turns white walls and paint lilac, which the eye (and a camera's white balance) never shows.
             Color Soften(Color c) => Color.Lerp(new Color(1f, 1f, 1f) * (c.r * 0.2126f + c.g * 0.7152f + c.b * 0.0722f), c, 0.5f);
-            Color sky = Soften(Lum(e[0], 0.92f)),
-                horizon = Soften(Lum(e[1] + e[2] + e[3] + e[4], 0.72f)),
-                ground = new Color(0.40f, 0.38f, 0.26f);
+            Color sky = Soften(Lum(e[0], 0.92f));
+            Color horizon = Soften(Lum(e[1] + e[2] + e[3] + e[4], 0.72f));
+            Color ground = new Color(0.40f, 0.38f, 0.26f);
             Debug.Log($"Sky light: sky {sky} horizon {horizon} ground {ground}");
             sky.a = horizon.a = ground.a = 1f;
             host.AddComponent<EnvironmentLighting>().Configure(sky, horizon, ground);
@@ -239,7 +240,8 @@ namespace Idukki.Editor.World
                 Set(off, 0);
             }
 
-            // Never off: the build then leaves out the shaders' versions for it, and without them Unity draws every tree by itself (43 000 draws on a phone, P-0067).
+            // Never off: the build then leaves out the shaders' versions for it, and without them Unity draws every tree by itself (43 000 draws on a phone,
+            // P-0067).
             Set("m_EnableLODCrossFade", 1);
             so.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(so.targetObject);

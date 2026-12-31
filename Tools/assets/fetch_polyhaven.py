@@ -6,7 +6,14 @@ T_<Name>_Mask.png (R metallic, G occlusion, B height, A smoothness) into
 Game/Assets/_Project/Art/ThirdParty/PolyHaven/<Name>/.  Usage: fetch_polyhaven.py --manifest Tools/assets/polyhaven.json
 """
 
-import argparse, io, json, os, sys, urllib.request
+import argparse
+import io
+import json
+import os
+import sys
+import urllib.request
+from pathlib import Path
+
 import numpy as np
 from PIL import Image
 
@@ -32,7 +39,7 @@ def main():
     ap.add_argument("--manifest", required=True)
     ap.add_argument("--out", default="Game/Assets/_Project/Art/ThirdParty/PolyHaven")
     a = ap.parse_args()
-    m = json.load(open(a.manifest))
+    m = json.loads(Path(a.manifest).read_text(encoding="utf-8"))
     for t in m["textures"]:
         res = t.get("res", m["defaultRes"])
         name = t["name"]
@@ -41,8 +48,8 @@ def main():
         if os.path.exists(os.path.join(d, f"T_{name}_Mask.png")):
             continue
         files = json.loads(get(API + t["id"]))
-        open(os.path.join(d, f"T_{name}_Albedo.jpg"), "wb").write(get(pick(files, ["Diffuse", "diff"], res)))
-        open(os.path.join(d, f"T_{name}_Normal.jpg"), "wb").write(get(pick(files, ["nor_gl"], res)))
+        Path(os.path.join(d, f"T_{name}_Albedo.jpg")).write_bytes(get(pick(files, ["Diffuse", "diff"], res)))
+        Path(os.path.join(d, f"T_{name}_Normal.jpg")).write_bytes(get(pick(files, ["nor_gl"], res)))
         arm = np.asarray(Image.open(io.BytesIO(get(pick(files, ["arm"], res)))).convert("RGB"))  # R=AO G=rough B=metal
         disp_url = pick(files, ["Displacement", "disp"], res)
         disp = (
@@ -60,7 +67,7 @@ def main():
         if os.path.exists(p):
             continue
         files = json.loads(get(API + h["id"]))
-        open(p, "wb").write(get(files["hdri"][h["res"]]["hdr"]["url"]))
+        Path(p).write_bytes(get(files["hdri"][h["res"]]["hdr"]["url"]))
         print("hdri", h["id"], h["res"])
 
 

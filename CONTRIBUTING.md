@@ -11,7 +11,7 @@
 
 ## Definition of done
 
-- Follows the [coding](docs/standards/CODING.md), [art](docs/standards/ART.md) and [audio](docs/standards/AUDIO.md) standards.
+- Follows the [coding](docs/standards/CODING.md), [art](docs/standards/ART.md) and [audio](docs/standards/AUDIO.md) standards, and `Tools/lint/lint.sh` says "clean" ([checks](docs/standards/CHECKS.md)).
 - What the game decides is a rule in `Scripts/Rules` with code tests; components only pass numbers in and apply what comes back
   ([decision 0009](docs/decisions/0009-rules-in-plain-code.md)). `ArchitectureTests` pass without the list of old components growing.
 - No placeholder is introduced without the word `Placeholder` in its asset name.

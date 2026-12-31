@@ -7,18 +7,21 @@ using Idukki.Player;
 using Idukki.Rules.Combat;
 using Idukki.Rules.OnFoot;
 using Idukki.Rules.People;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace Idukki.Combat
 {
     /// <summary>
     /// The urumi, the flexible sword of kalaripayattu: one long blade of spring steel, drawn and put away with one key; put away it is not to be seen (the
-    /// owner's wish). Which stroke comes when is the rule's (Rules/Combat/Strokes). The hand is moved by <see cref="UrumiForm"/> and <see cref="UrumiRig"/>; the
-    /// blade itself only by physics (<see cref="SteelRibbon"/>), and what it meets is <see cref="BladeTouch"/>'s. Whoever the steel really touches, fast enough,
+    /// owner's wish). Which stroke comes when is the rule's (Rules/Combat/Strokes). The hand is moved by <see cref="UrumiForm"/> and <see cref="UrumiRig"/>;
+    /// the
+    /// blade itself only by physics (<see cref="SteelRibbon"/>), and what it meets is <see cref="BladeTouch"/>'s. Whoever the steel really touches, fast
+    /// enough,
     /// is cut: <see cref="Person.Struck"/>. Children never.
     /// </summary>
     [DefaultExecutionOrder(60)] // after the body has been posed for the frame
-    public sealed class Urumi : MonoBehaviour
+    public sealed partial class Urumi : MonoBehaviour
     {
         const float ThrownOut = 48f;
 
@@ -32,16 +35,22 @@ namespace Idukki.Combat
         PlayerBody _body;
 
         [SerializeField]
-        Material _steel,
-            _grip,
-            _sheen;
+        Material _steel;
+
+        [SerializeField]
+        Material _grip;
+
+        [SerializeField]
+        Material _sheen;
 
         [SerializeField]
         GameObject _bloodPrefab;
 
         [SerializeField]
-        Material _stain,
-            _flesh;
+        Material _stain;
+
+        [SerializeField]
+        Material _flesh;
 
         readonly Strokes _strokes = new Strokes(UrumiForm.Lasts);
         readonly Unwinding _unwinding = new Unwinding();
@@ -51,14 +60,16 @@ namespace Idukki.Combat
         BladeLook _look;
         GameObject _hilt;
         GameControls _controls;
-        UrumiPose _pose,
-            _from;
+        UrumiPose _pose;
+        UrumiPose _from;
         float _much;
         bool _begun;
 
         /// <summary>Somebody was cut: who, and whether it killed him.</summary>
+        [AutoStaticsCleanup]
         public static event Action<Person, bool> Cut;
 
+        [AutoStaticsCleanup]
         public static Urumi Instance { get; private set; }
 
         public bool Drawn { get; private set; }

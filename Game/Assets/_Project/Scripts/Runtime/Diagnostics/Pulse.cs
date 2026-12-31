@@ -1,3 +1,4 @@
+using System.Globalization;
 using Idukki.Core;
 using Idukki.Player;
 using Idukki.Rendering;
@@ -56,7 +57,7 @@ namespace Idukki.Diagnostics
         public static string Player()
         {
             Camera eye = Camera.main;
-            string where = eye ? "camera " + eye.transform.position.ToString("0") : "no camera";
+            string where = eye ? "camera " + eye.transform.position.ToString("0", CultureInfo.InvariantCulture) : "no camera";
             PlayerSession he = PlayerSession.Instance;
             if (!he)
             {

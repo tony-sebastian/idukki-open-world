@@ -37,7 +37,7 @@ namespace Idukki.Player
 
                 _normal = wall.normal;
                 _he.Course.RunsAlongAWall(side);
-                _he.Velocity.y = Mathf.Max(_he.Velocity.y, Acrobatics.WallRunLift);
+                _he.Rises(Mathf.Max(_he.Velocity.y, Acrobatics.WallRunLift));
                 return;
             }
         }

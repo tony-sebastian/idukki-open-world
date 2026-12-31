@@ -1,14 +1,15 @@
-using Idukki.Audio;
 using Idukki.Editor.Art;
 using Idukki.Editor.Audio;
 using Idukki.Vehicles;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
+using StringComparison = System.StringComparison;
 
 namespace Idukki.Editor.World
 {
-    /// <summary>The smoke, flames, explosion and flying bits of a damaged vehicle, as one prefab that <see cref="VehicleDamage"/> puts on a vehicle when it is first needed.</summary>
+    /// <summary>The smoke, flames, explosion and flying bits of a damaged vehicle, as one prefab that <see cref="VehicleDamage"/> puts on a vehicle when it is
+    /// first needed.</summary>
     public static class VehicleEffects
     {
         const string Dir = "Assets/_Project/Art/Effects/";
@@ -34,7 +35,10 @@ namespace Idukki.Editor.World
                     Material m = r.sharedMaterials[k];
                     if (
                         !m
-                        || !(m.name.EndsWith("_Headlight") || m.name.EndsWith("_TailLight"))
+                        || !(
+                            m.name.EndsWith("_Headlight", StringComparison.Ordinal)
+                            || m.name.EndsWith("_TailLight", StringComparison.Ordinal)
+                        )
                         || r.name is "Needle"
                         || r.GetComponentInParent<Dial>()
                     )
@@ -42,7 +46,7 @@ namespace Idukki.Editor.World
                         continue;
                     }
 
-                    bool tail = m.name.EndsWith("_TailLight");
+                    bool tail = m.name.EndsWith("_TailLight", StringComparison.Ordinal);
                     glass.Add(
                         new Headlamps.Glass
                         {
@@ -89,7 +93,8 @@ namespace Idukki.Editor.World
             vehicle.AddComponent<VehicleDirt>().Configure(dirty.ToArray());
         }
 
-        /// <summary>Gives a vehicle's plain paint the shader that shows dirt, keeping its colour and shine. False if earth does not cling to such a thing.</summary>
+        /// <summary>Gives a vehicle's plain paint the shader that shows dirt, keeping its colour and shine. False if earth does not cling to such a
+        /// thing.</summary>
         public static bool Coach(Material m)
         {
             if (!m)
@@ -116,8 +121,8 @@ namespace Idukki.Editor.World
             }
 
             Color paint = m.GetColor("_BaseColor");
-            float shine = m.GetFloat("_Smoothness"),
-                metal = m.GetFloat("_Metallic");
+            float shine = m.GetFloat("_Smoothness");
+            float metal = m.GetFloat("_Metallic");
             m.shader = Shader.Find("Idukki/Coachwork");
             m.SetColor("_BaseColor", paint);
             m.SetFloat("_Smoothness", shine);
@@ -193,8 +198,8 @@ namespace Idukki.Editor.World
             return m;
         }
 
-        static ParticleSystem _mud,
-            _dust;
+        static ParticleSystem _mud;
+        static ParticleSystem _dust;
 
         // One spray for clods, one for dust; Vehicles/WheelSpray says when and where.
         static ParticleSystem Spray(string gen, string name, Material look, int most, float falls, float grow, Color colour)
@@ -254,9 +259,9 @@ namespace Idukki.Editor.World
                 AssetDatabase.CreateFolder(gen, "Vehicles");
             }
 
-            Material smoke = Sprite("M_FX_Smoke", "T_FX_Smoke", false, true),
-                flame = Sprite("M_FX_Flame", "T_FX_Flame", true),
-                blast = Sprite("M_FX_Blast", "T_FX_Blast", false);
+            Material smoke = Sprite("M_FX_Smoke", "T_FX_Smoke", false, true);
+            Material flame = Sprite("M_FX_Flame", "T_FX_Flame", true);
+            Material blast = Sprite("M_FX_Blast", "T_FX_Blast", false);
             foreach (Material m in new[] { smoke, flame, blast })
             {
                 AssetDatabase.CreateAsset(m, $"{gen}/Vehicles/{m.name}.mat");

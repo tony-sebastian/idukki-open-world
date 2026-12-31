@@ -1,11 +1,17 @@
 """Step 5: levels every call to the same loudness and writes the game's files and the list of who recorded what."""
 
-import json, sys, numpy as np, soundfile as sf, subprocess, os
-from scipy.signal import butter, sosfilt, resample_poly
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import numpy as np
+import soundfile as sf
+from scipy.signal import butter, resample_poly, sosfilt
 
 OUT = sys.argv[1]
-q = json.load(open("cut.json"))
-M = json.load(open("meta.json"))
+q = json.loads(Path("cut.json").read_text(encoding="utf-8"))
+M = json.loads(Path("meta.json").read_text(encoding="utf-8"))
 seen = set()
 rows = []
 n = {}
@@ -49,18 +55,18 @@ for c in q:
     )
     s = M[c["f"]]
     rows.append(
-        dict(
-            file=name,
-            species=s["taxon"],
-            recordist=s["credit"],
-            licence={"cc0": "CC0 1.0", "cc-by": "CC BY 4.0"}[s["lic"]],
-            source=s["obs"],
-            place=s["place"],
-            start=c["at"],
-            seconds=c["len"],
-        )
+        {
+            "file": name,
+            "species": s["taxon"],
+            "recordist": s["credit"],
+            "licence": {"cc0": "CC0 1.0", "cc-by": "CC BY 4.0"}[s["lic"]],
+            "source": s["obs"],
+            "place": s["place"],
+            "start": c["at"],
+            "seconds": c["len"],
+        }
     )
-json.dump(rows, open(f"{OUT}/bird_sources.json", "w"), indent=1, ensure_ascii=False)
+Path(f"{OUT}/bird_sources.json").write_text(json.dumps(rows, indent=1, ensure_ascii=False), encoding="utf-8")
 print(len(rows), "calls,", len(n), "species,", len({r["recordist"] for r in rows}), "recordists")
 print([r["recordist"] for r in rows][:4])
 print({k: v for k, v in n.items() if v < 2})

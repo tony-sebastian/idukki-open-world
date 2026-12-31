@@ -1,13 +1,21 @@
 """Turn the Mahindra Major model by Aakash Damare (CGTrader #4332662, see docs/ATTRIBUTION.md) into the game's jeep.
 
-Run:  blender -b -Y "Mahindra Major.blend" -P Tools/blender/convert_major.py -- <output folder>        (Blender 4.2; -Y: no scripts from the file are run)
+Run:  blender -b -Y "Mahindra Major.blend" -P Tools/blender/convert_major.py -- <output folder>        (Blender 4.2; -Y: no scripts from the
+file are run)
 The .blend is not in the repository and must not be: its licence allows the model in a game, not handing the file on.
 
-What it does: takes the parts that are seen, at the real size (wheelbase 2.311 m), front towards +Y, driver at +X, on the ground at the middle of the wheelbase; thins each part to what is needed;
-gives the parts the material names VehicleFactory knows; writes body, wheel and steering wheel, and a plainer body for far away. No badges: the model has none, and the game shows no maker's name.
+What it does: takes the parts that are seen, at the real size (wheelbase 2.311 m), front towards +Y, driver at +X, on the ground at the
+middle of the wheelbase; thins each part to what is needed;
+gives the parts the material names VehicleFactory knows; writes body, wheel and steering wheel, and a plainer body for far away. No badges:
+the model has none, and the game shows no maker's name.
 """
 
-import bpy, bmesh, math, re, sys
+import math
+import re
+import sys
+
+import bmesh
+import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 
@@ -42,7 +50,9 @@ SLOTS = {
     "License Plate Front": "Plate",
 }
 NEVER = re.compile(
-    r"Backdrop|EMPTY|CAR_FUEL BOOLEAN|Light_Back_BOOLEAN|Speedometer$|Gulfbox_BOOLEAN$|^Rim|^Wheel Carrier|^Wheel_|^Tyres|Mirror\.001|Rear View mirror$|Rear View mirror\.001|Dial_|Dihal|Meter_Glass|^Steering Wheel|^Steering_steering_horn|Nut's|u bolt Nut|^Plane|Small Monitor"
+    r"Backdrop|EMPTY|CAR_FUEL BOOLEAN|Light_Back_BOOLEAN|Speedometer$|Gulfbox_BOOLEAN$|^Rim|^Wheel Carrier|^Wheel_|^Tyres|"
+    r"Mirror\.001|Rear View mirror$|Rear View mirror\.001|Dial_|Dihal|Meter_Glass|^Steering Wheel|^Steering_steering_horn|"
+    r"Nut's|u bolt Nut|^Plane|Small Monitor"
 )
 WHEEL = {"Wheel_Tyres Low Poly.002": 2600, "Wheel_rim.002": 1700, "Wheel_Lock_Nut.002": 420}
 HAND = {"Steering Wheel": 2400, "Steering_steering_horn": 360, "Steering_steering_horn.001": 120}
@@ -84,7 +94,7 @@ def named(source, part):
     n = SLOTS.get(re.sub(r"\.\d+$", "", source or "").strip(), "Dark")
     if part.startswith("Car_Back Hood"):
         n = "Canvas"
-    if part.startswith("Light_Front indicator") or part.startswith("Light_Front-indicator") or part.startswith("Light_front indicator"):
+    if part.startswith(("Light_Front indicator", "Light_Front-indicator", "Light_front indicator")):
         n = "Amber" if n in ("Lights", "Amber") else n
     if part.startswith("Wheel_rim"):
         n = "Rim"
@@ -195,15 +205,22 @@ for o in scene.objects:
             m.steps = m.render_steps = 44  # round for the eye that sits behind it
         if m.type == "MIRROR" and o.name == "License PLate Back":
             m.show_viewport = False  # one number plate behind, not two
-limit = lambda n: next((v for k, v in MOST.items() if k in n), 400)
+
+
+def limit(n):
+    return next((v for k, v in MOST.items() if k in n), 400)
+
+
 body = [o for o in scene.objects if o.type in ("MESH", "CURVE") and not NEVER.search(o.name)]
 hidden = re.compile(
-    r"engine|Cooling|Clutch|Accer|Brake$|leaf|wishbone|bolt|Joint|Exhaust|Gulfbox|Dashboard_Gauge|Dashb|shifter|Support_bar|Storage|Monitor|Stop Button|Wiper|bonnet-Locker|Hinge|hinge|Lock Handle|indicator_bar|fitting|Plane|Roller"
+    r"engine|Cooling|Clutch|Accer|Brake$|leaf|wishbone|bolt|Joint|Exhaust|Gulfbox|Dashboard_Gauge|Dashb|shifter|Support_bar|"
+    r"Storage|Monitor|Stop Button|Wiper|bonnet-Locker|Hinge|hinge|Lock Handle|indicator_bar|fitting|Plane|Roller"
 )
 objects = {}
 objects["body"] = written(*taken(body, limit)[:2], "SM_Vehicle_Jeep_A_Body")
 objects["far"] = written(*taken([o for o in body if not hidden.search(o.name)], limit, far=0.28)[:2], "SM_Vehicle_Jeep_A_Body_Plain", 50)
-# The wheel: the rear right one of the file (its hub looks outwards, to -X there and to +X here), centred on the origin and brought to the game's 0.36 m.
+# The wheel: the rear right one of the file (its hub looks outwards, to -X there and to +X here), centred on the origin and brought to the
+# game's 0.36 m.
 whole, order, _ = taken([scene.objects[n] for n in WHEEL], lambda n: WHEEL[n])
 tyre = np.array([v.co for v in whole.verts])
 mid = (tyre.min(0) + tyre.max(0)) / 2
@@ -211,7 +228,8 @@ grow = 0.36 / ((tyre[:, 2].max() - tyre[:, 2].min()) / 2)
 bmesh.ops.transform(whole, matrix=Matrix.Scale(grow, 4) @ Matrix.Translation(-Vector(mid)), verts=whole.verts)
 print("WHEEL at", mid.round(3), "grown", round(grow, 3))
 objects["wheel"] = written(whole, order, "SM_Vehicle_Jeep_A_Wheel", 40)
-# The steering wheel, laid flat about its own middle: the game turns it. Its rim lies in a plane; the shortest direction of its points is the column.
+# The steering wheel, laid flat about its own middle: the game turns it. Its rim lies in a plane; the shortest direction of its points is
+# the column.
 whole, order, _ = taken([scene.objects["Steering Wheel"]], lambda n: 900)
 rim = np.array([v.co for v in whole.verts])
 whole.free()

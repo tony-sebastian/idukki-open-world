@@ -4,6 +4,7 @@ using Idukki.Audio;
 using Idukki.Player;
 using Idukki.Rules.Combat;
 using Idukki.Rules.People;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace Idukki.People
@@ -13,8 +14,9 @@ namespace Idukki.People
     /// the rule's (Rules/Combat/Brawler). A constable is called off by the law (<see cref="World.Law"/>). Never a child, and never against one.
     /// </summary>
     [RequireComponent(typeof(Person))]
-    public sealed class Fighter : MonoBehaviour
+    public sealed partial class Fighter : MonoBehaviour
     {
+        [AutoStaticsCleanup]
         static readonly List<Fighter> All = new List<Fighter>();
 
         Person _me;

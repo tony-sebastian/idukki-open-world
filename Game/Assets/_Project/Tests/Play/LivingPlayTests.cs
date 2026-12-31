@@ -3,7 +3,6 @@ using System.Linq;
 using Idukki.Core;
 using Idukki.People;
 using Idukki.Player;
-using Idukki.Rendering;
 using Idukki.Rules.OnFoot;
 using Idukki.UI;
 using Idukki.Vehicles;
@@ -25,13 +24,13 @@ namespace Idukki.Tests.Play
             Weather weather = Weather.Instance;
             Assert.IsNotNull(weather);
             yield return Seconds(0.5f);
-            float haze = RenderSettings.fogDensity,
-                sun = RenderSettings.sun.intensity;
+            float haze = RenderSettings.fogDensity;
+            float sun = RenderSettings.sun.intensity;
             Assert.AreEqual(1f, Weather.Hold, 0.001f);
             Vector3 road = _startPosition;
-            Vector3 on = _startRotation * Vector3.forward,
-                eye = road - on * 9f + Vector3.up * 2.2f,
-                at = road + on * 25f + Vector3.up * 1.2f;
+            Vector3 on = _startRotation * Vector3.forward;
+            Vector3 eye = road - on * 9f + Vector3.up * 2.2f;
+            Vector3 at = road + on * 25f + Vector3.up * 1.2f;
             yield return ShowMe("weather_clear", eye, at);
             weather.Set(Weather.Kind.Mist, true, true);
             yield return Seconds(0.4f);
@@ -56,8 +55,8 @@ namespace Idukki.Tests.Play
 
             _player.GetComponent<PlayerWalker>().Teleport(road + Vector3.up * 0.3f, _startRotation.eulerAngles.y);
             yield return Seconds(1f);
-            Person one = Somebody("Woman_Saree", road + on * 6f, -on, voice: 0),
-                two = Somebody("Man_Mundu", road + on * 7f + Vector3.Cross(Vector3.up, on), -on, voice: 1);
+            Person one = Somebody("Woman_Saree", road + on * 6f, -on, voice: 0);
+            Person two = Somebody("Man_Mundu", road + on * 7f + Vector3.Cross(Vector3.up, on), -on, voice: 1);
             yield return Seconds(2f);
             foreach (Person p in new[] { one, two })
             {
@@ -383,13 +382,13 @@ namespace Idukki.Tests.Play
             yield return Frame();
             var drummers = feast.GetComponentsInChildren<Drummer>();
             Assert.GreaterOrEqual(drummers.Length, 6, "a troupe");
-            Vector3 heart = drummers.Aggregate(Vector3.zero, (a, d) => a + d.transform.position) / drummers.Length,
-                front = drummers[3].transform.forward;
+            Vector3 heart = drummers.Aggregate(Vector3.zero, (a, d) => a + d.transform.position) / drummers.Length;
+            Vector3 front = drummers[3].transform.forward;
             _vehicle.Teleport(heart + front * 26f + Vector3.up * 1.5f, Quaternion.LookRotation(front));
             yield return Seconds(1f);
-            Drummer leader = drummers.First(d => d.HasDrum && d.name.EndsWith("4"));
-            float low = 9f,
-                high = -9f;
+            Drummer leader = drummers.First(d => d.HasDrum && d.name.EndsWith('4'));
+            float low = 9f;
+            float high = -9f;
             int strokes = 0;
             bool down = false;
             for (int i = 0; i < 6 * FramesPerSecond; i++)
@@ -442,13 +441,13 @@ namespace Idukki.Tests.Play
             var lamps = _vehicle.GetComponent<Headlamps>();
             Assert.IsNotNull(lamps);
             yield return Seconds(0.5f);
-            float noon = sun.intensity,
-                sky = RenderSettings.ambientSkyColor.grayscale;
+            float noon = sun.intensity;
+            float sky = RenderSettings.ambientSkyColor.grayscale;
             Assert.IsFalse(lamps.On, "no lamps by day");
             Assert.AreEqual(0f, Daylight.Dark, 0.01f);
-            Vector3 car = _vehicle.transform.position,
-                front = _vehicle.transform.forward,
-                right = _vehicle.transform.right;
+            Vector3 car = _vehicle.transform.position;
+            Vector3 front = _vehicle.transform.forward;
+            Vector3 right = _vehicle.transform.right;
             foreach (float hour in new[] { 6.5f, 7.0f, 17.3f, 18.3f, 18.8f, 23f })
             {
                 day.Hold(hour);
@@ -472,14 +471,19 @@ namespace Idukki.Tests.Play
                     car + Vector3.up * 0.6f
                 );
             }
+            Texture usual = ReflectionProbe.defaultTexture;
+            Texture asked = RenderSettings.customReflectionTexture;
             Debug.Log(
-                $"IDUKKI_MIRROR {(ReflectionProbe.defaultTexture ? ReflectionProbe.defaultTexture.name + " " + ReflectionProbe.defaultTexture.width : "none")}, asked for {(RenderSettings.customReflectionTexture ? RenderSettings.customReflectionTexture.name + " " + RenderSettings.customReflectionTexture.GetType().Name : "none")}, probe {Object.FindAnyObjectByType<ReflectionProbe>().realtimeTexture}, realtime probes {QualitySettings.realtimeReflectionProbes}"
+                $"IDUKKI_MIRROR {(usual ? usual.name + " " + usual.width : "none")}, "
+                    + $"asked for {(asked ? asked.name + " " + asked.GetType().Name : "none")}, "
+                    + $"probe {Object.FindAnyObjectByType<ReflectionProbe>().realtimeTexture}, "
+                    + $"realtime probes {QualitySettings.realtimeReflectionProbes}"
             );
             {
                 StreetLamp lamp = StreetLamp.All.OrderBy(l => (l.transform.position - car).sqrMagnitude).First();
-                Vector3 post = lamp.transform.position,
-                    over = lamp.transform.forward,
-                    along = Vector3.Cross(Vector3.up, over);
+                Vector3 post = lamp.transform.position;
+                Vector3 over = lamp.transform.forward;
+                Vector3 along = Vector3.Cross(Vector3.up, over);
                 _vehicle.Teleport(post + over * 3f - along * 16f + Vector3.up * 0.8f, Quaternion.LookRotation(along));
                 yield return Seconds(4f);
                 day.Hold(19.6f);
@@ -506,7 +510,9 @@ namespace Idukki.Tests.Play
                 yield return Seconds(1f);
             }
             Debug.Log(
-                $"IDUKKI_NIGHT sun {noon:0.00} -> {sun.intensity:0.00}, sky {sky:0.00} -> {RenderSettings.ambientSkyColor.grayscale:0.000}, {NightLights.Instance.Burning} lights burning of {StreetLamp.All.Count} street lamps and {Shop.All.Count} shops"
+                $"IDUKKI_NIGHT sun {noon:0.00} -> {sun.intensity:0.00}, sky {sky:0.00} -> "
+                    + $"{RenderSettings.ambientSkyColor.grayscale:0.000}, {NightLights.Instance.Burning} lights burning of "
+                    + $"{StreetLamp.All.Count} street lamps and {Shop.All.Count} shops"
             );
             Assert.Less(sun.intensity, noon * 0.35f, "only the moon");
             Assert.Less(RenderSettings.ambientSkyColor.grayscale, sky * 0.2f, "a dark sky");
@@ -751,9 +757,9 @@ namespace Idukki.Tests.Play
             road.Around(stop.transform.position, 14f, near);
             near = near.Where(i => road.HalfWidth(i) >= 2.2f).ToList();
             Assert.IsNotEmpty(near, "a road beside the shelter");
-            int at = near.OrderBy(i => (road.Point(i) - stop.transform.position).sqrMagnitude).First(),
-                towards = at,
-                dir = 1;
+            int at = near.OrderBy(i => (road.Point(i) - stop.transform.position).sqrMagnitude).First();
+            int towards = at;
+            int dir = 1;
             int k = at;
             while (k > 0 && road.SameRoad(k, k - 1) && (road.Point(k) - road.Point(at)).magnitude < 60f)
             {
@@ -774,8 +780,8 @@ namespace Idukki.Tests.Play
             yield return null;
             bus.SetOff(k, towards, 5);
             var vehicle = bus.GetComponent<VehicleController>();
-            float fastest = 0f,
-                tilt = 1f;
+            float fastest = 0f;
+            float tilt = 1f;
             bool stood = false;
             Vector3 from = road.Point(k);
             yield return Seconds(1.5f);

@@ -31,55 +31,55 @@ namespace Idukki.Rules.Vehicles
         const float AirDensity = 1.2f;
         const float Step = 0.02f;
 
-        public string Name;
-        public float KerbWeightKg;
-        public float DriverKg = 75f;
-        public float IdleRpm;
+        public string Name { get; set; }
+        public float KerbWeightKg { get; set; }
+        public float DriverKg { get; set; } = 75f;
+        public float IdleRpm { get; set; }
 
         /// <summary>The governor cuts fuel above this.</summary>
-        public float GovernedRpm;
+        public float GovernedRpm { get; set; }
 
         /// <summary>What a driver holds on the clutch when pulling away at full throttle.</summary>
-        public float LaunchRpm;
+        public float LaunchRpm { get; set; }
 
         /// <summary>Torque at full throttle, ascending engine speed.</summary>
-        public TorquePoint[] TorqueCurve;
+        public TorquePoint[] TorqueCurve { get; set; }
 
         /// <summary>First gear first.</summary>
-        public float[] GearRatios;
-        public float ReverseRatio;
-        public float FinalDrive;
-        public float DrivelineEfficiency;
+        public float[] GearRatios { get; set; }
+        public float ReverseRatio { get; set; }
+        public float FinalDrive { get; set; }
+        public float DrivelineEfficiency { get; set; }
 
         /// <summary>How much shorter first gear can be made when even it cannot get up the hill (see <see cref="Crawl"/>).</summary>
-        public float LowRange = 1f;
+        public float LowRange { get; set; } = 1f;
 
         /// <summary>The speed by which that low range has faded out.</summary>
-        public float CrawlKmh = 14f;
+        public float CrawlKmh { get; set; } = 14f;
 
         /// <summary>Metres, loaded.</summary>
-        public float TyreRadius;
+        public float TyreRadius { get; set; }
 
         /// <summary>Drag coefficient times frontal area, in square metres.</summary>
-        public float DragArea;
+        public float DragArea { get; set; }
 
         /// <summary>Coefficient on tarmac.</summary>
-        public float RollingResistance;
+        public float RollingResistance { get; set; }
 
         /// <summary>How the driver changes gear: up above this engine speed.</summary>
-        public float ShiftUpRpm;
+        public float ShiftUpRpm { get; set; }
 
         /// <summary>And down below this one.</summary>
-        public float ShiftDownRpm;
+        public float ShiftDownRpm { get; set; }
 
         /// <summary>Friction torque at the crank with the throttle closed, at the governed speed.</summary>
-        public float EngineBrakingNm;
+        public float EngineBrakingNm { get; set; }
 
         /// <summary>
         /// However steep, at full throttle this vehicle is no slower than this (the owner's wish: jeep 40, auto 35): below it the pull is
         /// always enough to go on gaining speed.
         /// </summary>
-        public float LeastClimbKmh = 40f;
+        public float LeastClimbKmh { get; set; } = 40f;
 
         public float MassKg => KerbWeightKg + DriverKg;
 

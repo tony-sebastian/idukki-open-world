@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Numerics;
 using Idukki.Rules.Water;
 using NUnit.Framework;
@@ -284,7 +285,7 @@ namespace Idukki.Tests
             watch.Stop();
 
             double nanoseconds = watch.Elapsed.TotalMilliseconds * 1000000.0 / steps;
-            UnityEngine.Debug.Log("IDUKKI_COST a step of swimming: " + nanoseconds.ToString("F0") + " ns");
+            UnityEngine.Debug.Log("IDUKKI_COST a step of swimming: " + nanoseconds.ToString("F0", CultureInfo.InvariantCulture) + " ns");
             Assert.Less(nanoseconds, 5000.0, "a step of swimming should cost far less than a thousandth of a frame");
         }
 

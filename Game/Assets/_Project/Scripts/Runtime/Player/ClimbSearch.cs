@@ -51,8 +51,8 @@ namespace Idukki.Player
             bool thin = !Physics.Raycast(beyond + Vector3.up * 0.4f, Vector3.down, 0.7f, ~0, NoTriggers);
             top = rim - way * 0.12f;
             to = thin ? beyond + Vector3.up * 0.06f : rim + Vector3.up * 0.03f + way * (body.radius + 0.12f);
-            Vector3 low = to + Vector3.up * (body.radius + 0.1f),
-                high = to + Vector3.up * (body.height - body.radius);
+            Vector3 low = to + Vector3.up * (body.radius + 0.1f);
+            Vector3 high = to + Vector3.up * (body.height - body.radius);
             return !Physics.CheckCapsule(low, high, body.radius * 0.85f, ~0, NoTriggers);
         }
 

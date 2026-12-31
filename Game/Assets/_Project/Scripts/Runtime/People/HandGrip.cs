@@ -2,14 +2,15 @@ using UnityEngine;
 
 namespace Idukki.People
 {
-    /// <summary>Closes the fingers of one hand round something held. The clips carry no finger movement, so every joint is turned towards the palm after the animation has run.</summary>
+    /// <summary>Closes the fingers of one hand round something held. The clips carry no finger movement, so every joint is turned towards the palm after the
+    /// animation has run.</summary>
     public sealed class HandGrip
     {
         static readonly Vector3 Curl = new Vector3(58f, 72f, 38f); // degrees for the knuckle, the middle joint and the tip
         readonly Transform _wrist;
         readonly Transform[] _joints = new Transform[12];
-        readonly bool _right,
-            _whole = true;
+        readonly bool _right;
+        readonly bool _whole = true;
 
         public HandGrip(Animator animator, bool right)
         {
@@ -52,8 +53,8 @@ namespace Idukki.People
                 return;
             }
 
-            Vector3 f0 = _joints[3].position - _wrist.position,
-                t0 = ThumbSide;
+            Vector3 f0 = _joints[3].position - _wrist.position;
+            Vector3 t0 = ThumbSide;
             if (f0.sqrMagnitude < 1e-6f)
             {
                 return;
@@ -83,8 +84,9 @@ namespace Idukki.People
             {
                 for (int joint = 0; joint < 3; joint++)
                 {
-                    Transform bone = _joints[finger * 3 + joint],
-                        next = joint < 2 ? _joints[finger * 3 + joint + 1]
+                    Transform bone = _joints[finger * 3 + joint];
+                    Transform next =
+                        joint < 2 ? _joints[finger * 3 + joint + 1]
                         : bone.childCount > 0 ? bone.GetChild(0)
                         : null;
                     Vector3 along = next ? (next.position - bone.position).normalized : (bone.position - bone.parent.position).normalized;

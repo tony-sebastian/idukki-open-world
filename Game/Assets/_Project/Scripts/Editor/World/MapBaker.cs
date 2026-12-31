@@ -14,15 +14,15 @@ namespace Idukki.Editor.World
     /// </summary>
     public static class MapBaker
     {
-        static readonly Color Forest = Rgb(40, 56, 46),
-            Open = Rgb(62, 76, 56),
-            Crop = Rgb(70, 78, 56),
-            Built = Rgb(78, 78, 72),
-            Water = Rgb(70, 124, 160),
-            RoadEdge = Rgb(26, 30, 27),
-            Road = Rgb(184, 180, 166),
-            House = Rgb(158, 150, 134),
-            Trail = new Color(0.55f, 0.24f, 0.10f);
+        static readonly Color Forest = Rgb(40, 56, 46);
+        static readonly Color Open = Rgb(62, 76, 56);
+        static readonly Color Crop = Rgb(70, 78, 56);
+        static readonly Color Built = Rgb(78, 78, 72);
+        static readonly Color Water = Rgb(70, 124, 160);
+        static readonly Color RoadEdge = Rgb(26, 30, 27);
+        static readonly Color Road = Rgb(184, 180, 166);
+        static readonly Color House = Rgb(158, 150, 134);
+        static readonly Color Trail = new Color(0.55f, 0.24f, 0.10f);
 
         static Color Rgb(int r, int g, int b) => new Color(r / 255f, g / 255f, b / 255f, 1f);
 
@@ -49,7 +49,8 @@ namespace Idukki.Editor.World
             );
         }
 
-        /// <summary>The whole world on one sheet, about seven metres to the pixel, for the large map (powers of two, or it could not be compressed with its smaller copies).</summary>
+        /// <summary>The whole world on one sheet, about seven metres to the pixel, for the large map (powers of two, or it could not be compressed with its
+        /// smaller copies).</summary>
         public static Texture2D BakeWorld(WorldPlan plan, Func<Run, float> waterHalfWidth)
         {
             WorldRegion r = plan.Region;
@@ -86,8 +87,8 @@ namespace Idukki.Editor.World
             Vector2 shift
         )
         {
-            float mx = area.width / w,
-                mz = area.height / h;
+            float mx = area.width / w;
+            float mz = area.height / h;
             var px = new Color[w * h];
             Vector3 light = new Vector3(-1f, 1.3f, 1f).normalized; // sun from the north-west, as on printed maps
 
@@ -104,10 +105,10 @@ namespace Idukki.Editor.World
                         : cls == 50 ? Built
                         : cls == 80 ? Water
                         : Open;
-                    float dx = (height(p + new Vector2(slopeOver, 0f)) - height(p - new Vector2(slopeOver, 0f))) / (2f * slopeOver),
-                        dz = (height(p + new Vector2(0f, slopeOver)) - height(p - new Vector2(0f, slopeOver))) / (2f * slopeOver);
-                    float lit = Vector3.Dot(new Vector3(-dx, 1f, -dz).normalized, light),
-                        flat = light.y;
+                    float dx = (height(p + new Vector2(slopeOver, 0f)) - height(p - new Vector2(slopeOver, 0f))) / (2f * slopeOver);
+                    float dz = (height(p + new Vector2(0f, slopeOver)) - height(p - new Vector2(0f, slopeOver))) / (2f * slopeOver);
+                    float lit = Vector3.Dot(new Vector3(-dx, 1f, -dz).normalized, light);
+                    float flat = light.y;
                     c *= Mathf.Clamp(1f + (lit - flat) * 1.1f, 0.62f, 1.45f);
                     c.a = 1f;
                     px[y * w + x] = c;
@@ -218,7 +219,8 @@ namespace Idukki.Editor.World
             var names = new List<MapNames.Entry>();
             Vector2 Scene(Vector2 p) => p - plan.Origin;
             var said = new HashSet<string>();
-            // What is highlighted: the towns, the dams, the sights and the off-road track. The plantation is in the list for the checking teleport alone; the map never shows it.
+            // What is highlighted: the towns, the dams, the sights and the off-road track. The plantation is in the list for the checking teleport alone; the
+            // map never shows it.
             void Important(string name, Vector2 at, float weight)
             {
                 if (!string.IsNullOrEmpty(name) && said.Add(name))
@@ -375,22 +377,22 @@ namespace Idukki.Editor.World
             float soft = Mathf.Max(mx, mz);
             for (int i = 0; i + 1 < pts.Count; i++)
             {
-                Vector2 a = pts[i],
-                    b = pts[i + 1],
-                    ab = b - a;
-                float len2 = Mathf.Max(ab.sqrMagnitude, 1e-6f),
-                    reach = half + soft;
-                int x0 = Mathf.Max(0, Mathf.FloorToInt((Mathf.Min(a.x, b.x) - reach) / mx)),
-                    x1 = Mathf.Min(w - 1, Mathf.CeilToInt((Mathf.Max(a.x, b.x) + reach) / mx));
-                int y0 = Mathf.Max(0, Mathf.FloorToInt((Mathf.Min(a.y, b.y) - reach) / mz)),
-                    y1 = Mathf.Min(h - 1, Mathf.CeilToInt((Mathf.Max(a.y, b.y) + reach) / mz));
+                Vector2 a = pts[i];
+                Vector2 b = pts[i + 1];
+                Vector2 ab = b - a;
+                float len2 = Mathf.Max(ab.sqrMagnitude, 1e-6f);
+                float reach = half + soft;
+                int x0 = Mathf.Max(0, Mathf.FloorToInt((Mathf.Min(a.x, b.x) - reach) / mx));
+                int x1 = Mathf.Min(w - 1, Mathf.CeilToInt((Mathf.Max(a.x, b.x) + reach) / mx));
+                int y0 = Mathf.Max(0, Mathf.FloorToInt((Mathf.Min(a.y, b.y) - reach) / mz));
+                int y1 = Mathf.Min(h - 1, Mathf.CeilToInt((Mathf.Max(a.y, b.y) + reach) / mz));
                 for (int y = y0; y <= y1; y++)
                 {
                     for (int x = x0; x <= x1; x++)
                     {
                         var p = new Vector2((x + 0.5f) * mx, (y + 0.5f) * mz);
-                        float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / len2),
-                            d = (p - (a + ab * t)).magnitude;
+                        float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / len2);
+                        float d = (p - (a + ab * t)).magnitude;
                         float cover = Mathf.Clamp01((half - d) / soft + 0.5f);
                         if (cover <= 0f)
                         {
@@ -417,21 +419,21 @@ namespace Idukki.Editor.World
             Color colour
         )
         {
-            float a = yawDegrees * Mathf.Deg2Rad,
-                s = Mathf.Sin(a),
-                c = Mathf.Cos(a),
-                reach = Mathf.Sqrt(halfWidth * halfWidth + halfDepth * halfDepth) + mx;
-            int x0 = Mathf.Max(0, Mathf.FloorToInt((centre.x - reach) / mx)),
-                x1 = Mathf.Min(w - 1, Mathf.CeilToInt((centre.x + reach) / mx));
-            int y0 = Mathf.Max(0, Mathf.FloorToInt((centre.y - reach) / mz)),
-                y1 = Mathf.Min(h - 1, Mathf.CeilToInt((centre.y + reach) / mz));
+            float a = yawDegrees * Mathf.Deg2Rad;
+            float s = Mathf.Sin(a);
+            float c = Mathf.Cos(a);
+            float reach = Mathf.Sqrt(halfWidth * halfWidth + halfDepth * halfDepth) + mx;
+            int x0 = Mathf.Max(0, Mathf.FloorToInt((centre.x - reach) / mx));
+            int x1 = Mathf.Min(w - 1, Mathf.CeilToInt((centre.x + reach) / mx));
+            int y0 = Mathf.Max(0, Mathf.FloorToInt((centre.y - reach) / mz));
+            int y1 = Mathf.Min(h - 1, Mathf.CeilToInt((centre.y + reach) / mz));
             for (int y = y0; y <= y1; y++)
             {
                 for (int x = x0; x <= x1; x++)
                 {
                     Vector2 d = new Vector2((x + 0.5f) * mx, (y + 0.5f) * mz) - centre;
-                    float across = d.x * c - d.y * s,
-                        along = d.x * s + d.y * c; // into the building's own axes
+                    float across = d.x * c - d.y * s;
+                    float along = d.x * s + d.y * c; // into the building's own axes
                     if (Mathf.Abs(across) <= halfWidth && Mathf.Abs(along) <= halfDepth)
                     {
                         px[y * w + x] = colour;

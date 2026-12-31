@@ -1,0 +1,42 @@
+#!/bin/bash
+# Every check that needs no Unity: form, patterns, lengths, types. A warning counts as an error. The reasons are in docs/standards/CHECKS.md.
+#   Tools/lint/lint.sh            what differs from origin/main (what the hook before a push runs)
+#   Tools/lint/lint.sh --all      everything
+#   Tools/lint/lint.sh --fix      also puts right what can be put right by itself, then checks
+#   Tools/lint/lint.sh --fast     without the C# types (for a machine without Unity: GitHub's first job)
+# Needs the tools once:  Tools/dev/setup.sh
+set -uo pipefail
+cd "$(git -C "$(dirname "$0")" rev-parse --show-toplevel)" || exit 2
+all=0; fix=0; fast=0
+for a in "$@"; do case "$a" in --all) all=1;; --fix) fix=1;; --fast) fast=1;; *) echo "unknown: $a" >&2; exit 2;; esac; done
+UNITY_DATA=${UNITY_DATA:-/opt/unity/Editor/Data}
+DOTNET=${DOTNET:-$(command -v dotnet || echo "$UNITY_DATA/DotNetSdk/dotnet")}
+export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 DOTNET_ROOT=${DOTNET_ROOT:-$(dirname "$(readlink -f "$DOTNET")")}
+for tool in ast-grep ruff ty "$DOTNET"; do command -v "$tool" >/dev/null || { echo "$tool is missing: run Tools/dev/setup.sh" >&2; exit 2; }; done
+
+changed() {
+  if [ $all = 1 ]; then git ls-files -- "$1"
+  else { git diff --name-only --diff-filter=d origin/main -- "$1"; git ls-files --others --exclude-standard -- "$1"; } | sort -u; fi | grep -v "/external/" | while read -r f; do [ -f "$f" ] && echo "$f"; done
+}
+mapfile -t cs < <(changed 'Game/Assets/_Project/*.cs'); mapfile -t py < <(changed '*.py'); bad=0
+step() { local name=$1 from=$SECONDS; shift; local said; if said=$("$@" 2>&1); then echo "ok    $name ($((SECONDS - from)) s)"; else echo "WRONG $name"; echo "$said" | grep -v "^$" | head -60; bad=1; fi; }
+
+if [ ${#cs[@]} -gt 0 ]; then
+  [ $fix = 1 ] && "$DOTNET" csharpier format "${cs[@]}" >/dev/null
+  step "C# form" "$DOTNET" csharpier check "${cs[@]}"
+  step "C# patterns" ast-grep scan --error --report-style short "${cs[@]}"
+fi
+if [ ${#py[@]} -gt 0 ]; then
+  [ $fix = 1 ] && { ruff check --fix --quiet "${py[@]}"; ruff format --quiet "${py[@]}"; }
+  step "Python form" ruff format --check "${py[@]}"
+  step "Python patterns" ruff check --output-format concise "${py[@]}"
+  step "Python types" ty check --error-on-warning --output-format concise "${py[@]}"
+fi
+[ $(( ${#cs[@]} + ${#py[@]} )) -gt 0 ] && step "lengths" python3 -I Tools/lint/size.py
+types() { "$DOTNET" build "$1" -v m -clp:NoSummary -warnaserror -p:UnityData="$UNITY_DATA" | sed 's/ \[.*csproj\]//; s/(https[^)]*)//' | grep -E ": (error|warning)|error MSB" | sort -u | tee /dev/stderr | grep -q . && return 1 || return 0; }
+if [ ${#cs[@]} -gt 0 ]; then
+  if [ $fast = 0 ] && [ -d "$UNITY_DATA/Managed/UnityEngine" ] && [ -d Game/Library/ScriptAssemblies ]; then step "C# types, all" types Tools/lint/types/All.slnx
+  else step "C# types, the rules" types Tools/lint/types/Idukki.Rules.csproj; fi
+fi
+[ $bad = 0 ] && echo "clean" || echo "Not clean. Tools/lint/lint.sh --fix puts right what can be put right by itself."
+exit $bad

@@ -4,13 +4,14 @@ using UnityEngine;
 
 namespace Idukki.Vehicles
 {
-    /// <summary>The smoke, the flames, the splinters and the blast of one vehicle, made when they are first wanted. How much of each is the rules' (SmokeAndFlames).</summary>
+    /// <summary>The smoke, the flames, the splinters and the blast of one vehicle, made when they are first wanted. How much of each is the rules'
+    /// (SmokeAndFlames).</summary>
     public sealed class VehicleFire
     {
-        readonly ParticleSystem _smoke,
-            _flames,
-            _blast,
-            _shards;
+        readonly ParticleSystem _smoke;
+        readonly ParticleSystem _flames;
+        readonly ParticleSystem _blast;
+        readonly ParticleSystem _shards;
         readonly Light _glow;
         readonly AudioSource _sound;
 
@@ -47,8 +48,8 @@ namespace Idukki.Vehicles
 
         public void Show(SmokeAndFlames look)
         {
-            ParticleSystem.EmissionModule smoke = _smoke.emission,
-                flames = _flames.emission;
+            ParticleSystem.EmissionModule smoke = _smoke.emission;
+            ParticleSystem.EmissionModule flames = _flames.emission;
             ParticleSystem.MainModule puff = _smoke.main;
             smoke.rateOverTime = look.Smoke;
             flames.rateOverTime = look.Flames;

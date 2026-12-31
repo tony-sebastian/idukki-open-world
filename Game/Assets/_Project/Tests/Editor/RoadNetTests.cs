@@ -11,6 +11,7 @@ namespace Idukki.Tests
     {
         const int Middle = 5;
         const int FirstOfTheOther = 11;
+        private static readonly int[] expected = new[] { 1, 2, 3 };
 
         static RoadNet Net()
         {
@@ -52,7 +53,7 @@ namespace Idukki.Tests
         {
             var near = new List<int>();
             Net().Around(new Vector3(-0.5f, 50f, 4f), 2.2f, near);
-            CollectionAssert.AreEquivalent(new[] { 1, 2, 3 }, near, "however high one stands");
+            CollectionAssert.AreEquivalent(expected, near, "however high one stands");
             Net().Around(new Vector3(500f, 0f, 0f), 50f, near);
             Assert.IsEmpty(near);
         }

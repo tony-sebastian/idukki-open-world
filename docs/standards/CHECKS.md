@@ -1,0 +1,26 @@
+# Checks before a push
+
+The owner's rule (2026-12-31): the whole code at the standard of a studio, no warnings, and nobody waits ten minutes to hear of one. C# and Python alike.
+
+`Tools/dev/setup.sh` once on a machine; from then on `Tools/lint/lint.sh` runs by itself before every push and looks at what changed. `--all` looks at everything,
+`--fix` puts right what can be put right by itself. GitHub's first job runs the same on everything, and no build starts before it is clean.
+
+| Check | With | Time for everything (2 cores) |
+|---|---|---|
+| C# form: one step to a line, one variable to a declaration, braces always | CSharpier (`.csharpierrc.json`) | 6 s |
+| C# patterns of our own (`Tools/lint/rules`) | ast-grep (Rust) | 1 s |
+| C# with every type known: slow, wasteful and doubtful code | Microsoft's analysers and Unity's, without starting Unity (`Tools/lint/types`, `.editorconfig`) | 15 s, 3 s if little changed |
+| Python form and patterns | Ruff (Rust, `ruff.toml`) | 1 s |
+| Python types, Blender's too | ty (Rust, `ty.toml`) | 2 s |
+| Lengths: a method at most 60 lines, a file 400 | `Tools/lint/size.py` | 1 s |
+
+- **A warning is an error.** It is mended at its cause. A rule that does not fit a game is switched off by its name, in the file named above, with the reason beside it;
+  never for one place, never by a comment in the code.
+- `known-too-long.txt` lists the methods and files that were too long when the check began. It only gets shorter (`size.py --write`); nothing is ever added.
+- Unity's compiler says the same: every assembly has a `csc.rsp` with `-warnaserror+`.
+- **Shared values.** The editor no longer starts the program anew for each game (nor will Unity 7). A static value of the game that changes is marked
+  `[AutoStaticsCleanup]` and its class `partial`; a table that never changes, or a value the class itself sets back at `SubsystemRegistration`, is marked
+  `[NoAutoStaticsCleanup]`. Unity's compiler asks for one of the two. In `Scripts/Rules` a static value may not change at all.
+- What no tool sees: whether a picture or a movement is right, and what costs time on a phone. Those stay with the pictures (`docs/ANIMATION.md`) and the measurements.
+- Changing the form of code without changing what it does: compile before and after (`dotnet build -c Release`, deterministic) and compare the assemblies byte for byte.
+  Python: compare `ast.dump`.

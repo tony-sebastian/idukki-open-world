@@ -7,15 +7,16 @@ using UnityEngine;
 namespace Idukki.Editor.World
 {
     /// <summary>
-    /// Boulders: eight shapes made from a sphere, pushed in and out by noise and cut by a few flat breaks as weathered gneiss is, in two levels of detail. They lie in the rapids of
+    /// Boulders: eight shapes made from a sphere, pushed in and out by noise and cut by a few flat breaks as weathered gneiss is, in two levels of detail. They
+    /// lie in the rapids of
     /// rivers, in steep streams and along the off-road track, and are kept as places, sizes and turns only (World/StoneField draws them from shapes all share).
     /// </summary>
     public static class Boulders
     {
         const int Kinds = 8;
-        static Mesh[] _fine,
-            _coarse,
-            _pebble;
+        static Mesh[] _fine;
+        static Mesh[] _coarse;
+        static Mesh[] _pebble;
         const float Small = 0.32f; // a stone smaller than this has a simple shape, is not seen from afar and is driven over as part of the ground
 
         public readonly struct Boulder
@@ -103,9 +104,9 @@ namespace Idukki.Editor.World
             }
             for (int i = 0; i < t.Count; i += 3)
             {
-                Vector3 a = v[t[i]],
-                    b = v[t[i + 1]],
-                    c = v[t[i + 2]];
+                Vector3 a = v[t[i]];
+                Vector3 b = v[t[i + 1]];
+                Vector3 c = v[t[i + 2]];
                 if (Vector3.Dot(Vector3.Cross(b - a, c - a), a + b + c) < 0f)
                 {
                     (t[i + 1], t[i + 2]) = (t[i + 2], t[i + 1]);
@@ -162,10 +163,10 @@ namespace Idukki.Editor.World
 
                     Vector2 world = w.P[i] + build.Shift;
                     var rnd = new System.Random(unchecked(Mathf.RoundToInt(world.x) * 92821 ^ Mathf.RoundToInt(world.y) * 68917));
-                    float fall = (w.H[i - 4] - w.H[i + 4]) / 16f,
-                        many = river ? 0.18f + 5.0f * Mathf.Clamp01(fall * 9f) : Mathf.Clamp01((fall - 0.05f) * 6f) * 1.3f;
-                    Vector2 along = (w.P[i + 1] - w.P[i - 1]).normalized,
-                        side = new Vector2(-along.y, along.x);
+                    float fall = (w.H[i - 4] - w.H[i + 4]) / 16f;
+                    float many = river ? 0.18f + 5.0f * Mathf.Clamp01(fall * 9f) : Mathf.Clamp01((fall - 0.05f) * 6f) * 1.3f;
+                    Vector2 along = (w.P[i + 1] - w.P[i - 1]).normalized;
+                    Vector2 side = new Vector2(-along.y, along.x);
                     for (float k = (float)rnd.NextDouble(); k < many; k++)
                     {
                         float u = ((float)rnd.NextDouble() * 2f - 1f);
@@ -257,7 +258,8 @@ namespace Idukki.Editor.World
             }
         }
 
-        /// <summary>How large the stones of a class are, in metres: the pattern of the rock is as coarse on a big one as on a small one, so each class has meshes of its own.</summary>
+        /// <summary>How large the stones of a class are, in metres: the pattern of the rock is as coarse on a big one as on a small one, so each class has
+        /// meshes of its own.</summary>
         static readonly float[] Classes = { 0.30f, 0.65f, 1.15f, 2.0f };
         static StoneField.Shape[] _shared;
 
@@ -291,13 +293,13 @@ namespace Idukki.Editor.World
             }
             Mesh Sized(Mesh from, float size)
             {
-                Vector3[] v = from.vertices,
-                    n = from.normals;
+                Vector3[] v = from.vertices;
+                Vector3[] n = from.normals;
                 var uv = new Vector2[v.Length];
                 for (int i = 0; i < v.Length; i++)
                 {
-                    Vector3 l = v[i] * size,
-                        a = new Vector3(Mathf.Abs(n[i].x), Mathf.Abs(n[i].y), Mathf.Abs(n[i].z));
+                    Vector3 l = v[i] * size;
+                    Vector3 a = new Vector3(Mathf.Abs(n[i].x), Mathf.Abs(n[i].y), Mathf.Abs(n[i].z));
                     uv[i] =
                         a.y > a.x && a.y > a.z ? new Vector2(l.x, l.z)
                         : a.x > a.z ? new Vector2(l.z, l.y)
@@ -378,8 +380,8 @@ namespace Idukki.Editor.World
             for (int i = 0; i < all.Length; i++)
             {
                 Boulder b = stones[i];
-                float wide = Mathf.Max(b.Size.x, b.Size.z),
-                    size = (b.Size.x + b.Size.y + b.Size.z) / 3f;
+                float wide = Mathf.Max(b.Size.x, b.Size.z);
+                float size = (b.Size.x + b.Size.y + b.Size.z) / 3f;
                 int c = 1;
                 if (wide < Small)
                 {

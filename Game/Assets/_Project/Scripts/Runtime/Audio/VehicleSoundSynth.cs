@@ -12,35 +12,35 @@ namespace Idukki.Audio
         readonly float _dt;
         readonly int _cylinders;
         uint _noise = 0x9E3779B9u;
-        float _rpm = 800f,
-            _load,
-            _speed,
-            _slip,
-            _horn,
-            _running = 1f;
+        float _rpm = 800f;
+        float _load;
+        float _speed;
+        float _slip;
+        float _horn;
+        float _running = 1f;
         double _cycle; // position in the four-stroke cycle, 0..1 = two crank turns
         int _nextCylinder;
-        float _pulse,
-            _pulseDecay,
-            _burst,
-            _burstDecay;
-        readonly float[] _cylinderGain,
-            _cylinderLate;
-        Resonator _exhaust,
-            _block,
-            _body,
-            _knockLow,
-            _knockHigh,
-            _clatter,
-            _intake,
-            _tyre,
-            _wind,
-            _squeal,
-            _hornBody;
-        OnePole _tone,
-            _rumble;
-        double _hornA,
-            _hornB;
+        float _pulse;
+        float _pulseDecay;
+        float _burst;
+        float _burstDecay;
+        readonly float[] _cylinderGain;
+        readonly float[] _cylinderLate;
+        Resonator _exhaust;
+        Resonator _block;
+        Resonator _body;
+        Resonator _knockLow;
+        Resonator _knockHigh;
+        Resonator _clatter;
+        Resonator _intake;
+        Resonator _tyre;
+        Resonator _wind;
+        Resonator _squeal;
+        Resonator _hornBody;
+        OnePole _tone;
+        OnePole _rumble;
+        double _hornA;
+        double _hornB;
 
         /// <param name="sampleRate">Samples per second of the output.</param>
         /// <param name="cylinders">Firings per four-stroke cycle.</param>
@@ -94,8 +94,8 @@ namespace Idukki.Audio
             _speed += (SpeedKmh - _speed) * (1f - (float)Math.Exp(-_dt * 8f));
             _slip += (Slip - _slip) * (1f - (float)Math.Exp(-_dt * 20f));
             _horn += ((Horn ? 1f : 0f) - _horn) * (1f - (float)Math.Exp(-_dt * (Horn ? 60f : 22f)));
-            float rev = Math.Max(_rpm, 300f) / 60f,
-                rpm01 = Clamp01((_rpm - 800f) / 2800f);
+            float rev = Math.Max(_rpm, 300f) / 60f;
+            float rpm01 = Clamp01((_rpm - 800f) / 2800f);
 
             // --- Engine. One cycle is two crank turns; the cylinders fire evenly through it, each a little early or late.
             _cycle += rev * 0.5 * _dt;
@@ -149,8 +149,8 @@ namespace Idukki.Audio
             float horn = 0f;
             if (_horn > 0.0005f)
             {
-                float reedA = (float)(_hornA < 0.38 ? 1.0 : -0.62),
-                    reedB = (float)(_hornB < 0.38 ? 1.0 : -0.62); // narrow pulses: a buzzing reed
+                float reedA = (float)(_hornA < 0.38 ? 1.0 : -0.62);
+                float reedB = (float)(_hornB < 0.38 ? 1.0 : -0.62); // narrow pulses: a buzzing reed
                 horn = (_hornBody.Run(reedA + reedB, 2300f, 2.2f) * 0.20f + (reedA + reedB) * 0.035f) * _horn;
             }
 

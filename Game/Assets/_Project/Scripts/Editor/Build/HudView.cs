@@ -13,7 +13,8 @@ namespace Idukki.Editor.Build
 {
     /// <summary>
     /// Pictures of the running game with everything that lies over it, as a long phone shows it: with <see cref="PlayHere"/> and the start options
-    /// -idukki-hud -idukki-touch -idukki-phone. On foot, beside a vehicle, driving, and the large map. With -idukki-wet it has just rained; with -idukki-menu only the menu.
+    /// -idukki-hud -idukki-touch -idukki-phone. On foot, beside a vehicle, driving, and the large map. With -idukki-wet it has just rained; with -idukki-menu
+    /// only the menu.
     /// They come to Builds/Previews/hud_*.png.
     /// </summary>
     public static class HudView

@@ -200,9 +200,9 @@ namespace Idukki.Tests.Play
             yield return null;
             jeep.Hunting = quarry;
             jeep.SetOff(way[0], way[1], 3);
-            float took = 0f,
-                least = 999f,
-                off = 0f;
+            float took = 0f;
+            float least = 999f;
+            float off = 0f;
             for (int i = 0; i < 110 * FramesPerSecond && least > 24f; i++)
             {
                 yield return Frame();
@@ -268,7 +268,8 @@ namespace Idukki.Tests.Play
                         Object
                             .FindObjectsByType<Idukki.Vehicles.TrafficDriver>()
                             .Select(j =>
-                                $"{j.name} {Vector3.Distance(j.transform.position, _player.transform.position):0} m away, hunting {j.Hunting != null}, stuck for {j.StuckFor:0} s, {j.GetComponent<Idukki.Vehicles.VehicleController>().SpeedKmh:0} km/h"
+                                $"{j.name} {Vector3.Distance(j.transform.position, _player.transform.position):0} m away, hunting {j.Hunting != null}, "
+                                + $"stuck for {j.StuckFor:0} s, {j.GetComponent<Idukki.Vehicles.VehicleController>().SpeedKmh:0} km/h"
                             )
                     )
             );
@@ -298,7 +299,8 @@ namespace Idukki.Tests.Play
                         "; ",
                         law.Officers.Select(x =>
                             x
-                                ? $"{x.transform.position:0.0} down {x.Down} hits {x.GetComponent<Fighter>()?.Landed} active {x.GetComponent<Fighter>()?.Active}"
+                                ? $"{x.transform.position:0.0} down {x.Down} hits {x.GetComponent<Fighter>()?.Landed} active "
+                                    + $"{x.GetComponent<Fighter>()?.Active}"
                                 : "gone"
                         )
                     )

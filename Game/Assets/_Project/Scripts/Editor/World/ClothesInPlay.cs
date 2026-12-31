@@ -9,9 +9,12 @@ using UnityEngine;
 namespace Idukki.Editor.World
 {
     /// <summary>
-    /// The layers test in the running game (P-0070): he walks and runs with his clothes moving as cloth and his body bent as a phone bends it, every layer in a flat colour,
-    /// seen from behind, from the side and from in front. The test that runs with the game stopped sees none of that. It counts, for each way of drawing him, the places where
-    /// skin comes through the mundu and the mundu through the shirt, and writes pictures: Builds/Previews/clothes_(way)_(what he does).png. Start: ClothesInPlay.Begin.
+    /// The layers test in the running game (P-0070): he walks and runs with his clothes moving as cloth and his body bent as a phone bends it, every layer in a
+    /// flat colour,
+    /// seen from behind, from the side and from in front. The test that runs with the game stopped sees none of that. It counts, for each way of drawing him,
+    /// the places where
+    /// skin comes through the mundu and the mundu through the shirt, and writes pictures: Builds/Previews/clothes_(way)_(what he does).png. Start:
+    /// ClothesInPlay.Begin.
     /// </summary>
     public static class ClothesInPlay
     {
@@ -214,12 +217,13 @@ namespace Idukki.Editor.World
                     continue;
                 }
 
-                Count(whole, Photograph(false, true, true), Photograph(false, false, true), side);
+                Count(whole, Photograph(false, true, true), Photograph(false, false, true));
             }
         }
 
-        // Where only his clothes are drawn and the mundu is seen, below his hands, there skin has come through; and where only the shirt is drawn and is seen, no mundu.
-        static void Count(Color32[] whole, Color32[] clothes, Color32[] shirt, int side)
+        // Where only his clothes are drawn and the mundu is seen, below his hands, there skin has come through; and where only the shirt is drawn and is seen,
+        // no mundu.
+        static void Count(Color32[] whole, Color32[] clothes, Color32[] shirt)
         {
             int through = 0;
             int hands = Mathf.RoundToInt(High * 0.36f);
@@ -279,7 +283,8 @@ namespace Idukki.Editor.World
             UnityEngine.Object.DestroyImmediate(s_all);
             var line = new StringBuilder("IDUKKI_CLOTHES ").Append(way).Append(' ').Append(does);
             line.Append(
-                $": skin through the mundu {s_through / (Moments * Sides)} px a picture, worst {s_worst}; mundu through the shirt {s_shirtThrough / (Moments * Sides)}"
+                $": skin through the mundu {s_through / (Moments * Sides)} px a picture, worst {s_worst}; mundu through the shirt "
+                    + $"{s_shirtThrough / (Moments * Sides)}"
             );
             Debug.Log(line);
         }

@@ -15,10 +15,10 @@ namespace Idukki.World
     public sealed class StoneField : MonoBehaviour
     {
         [SerializeField]
-        Stone[] _stones = new Stone[0];
+        Stone[] _stones = Array.Empty<Stone>();
 
         [SerializeField]
-        Shape[] _shapes = new Shape[0];
+        Shape[] _shapes = Array.Empty<Shape>();
 
         [SerializeField]
         Material _rock;

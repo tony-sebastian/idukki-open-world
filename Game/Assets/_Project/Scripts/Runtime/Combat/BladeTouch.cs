@@ -198,8 +198,8 @@ namespace Idukki.Combat
         // Nobody is cut through a wall.
         bool Behind(Vector3 him)
         {
-            Vector3 centre = _man.position + Vector3.up * ChestHigh,
-                to = him + Vector3.up * ChestHigh - centre;
+            Vector3 centre = _man.position + Vector3.up * ChestHigh;
+            Vector3 to = him + Vector3.up * ChestHigh - centre;
             if (to.magnitude <= 0.5f)
             {
                 return false;
@@ -213,8 +213,8 @@ namespace Idukki.Combat
 
         float Height(Vector3 p)
         {
-            float feet = _man.position.y,
-                best = feet - 3f;
+            float feet = _man.position.y;
+            float best = feet - 3f;
             var from = new Vector3(p.x, Mathf.Max(p.y, feet) + 0.35f, p.z);
             int n = Physics.RaycastNonAlloc(from, Vector3.down, Under, 3f, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < n; i++)

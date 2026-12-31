@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -46,11 +47,11 @@ namespace Idukki.UI
             var slider = _root.Q<Slider>(name);
             var shown = _root.Q<Label>(name + "-value");
             slider.SetValueWithoutNotify(value);
-            shown.text = value.ToString(form);
+            shown.text = value.ToString(form, CultureInfo.InvariantCulture);
             slider.RegisterValueChangedCallback(e =>
             {
                 changed(e.newValue);
-                shown.text = e.newValue.ToString(form);
+                shown.text = e.newValue.ToString(form, CultureInfo.InvariantCulture);
             });
         }
 

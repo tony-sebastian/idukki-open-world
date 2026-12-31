@@ -1,12 +1,14 @@
 """The dams of the world: where their crests run, how high they stand, and what they do to the heights the satellites measured.
 
-The satellite's thirty-metre heights see a dam as a soft bank a hundred metres wide. Here the valley floor below each dam is carried up to the foot of its wall,
+The satellite's thirty-metre heights see a dam as a soft bank a hundred metres wide. Here the valley floor below each dam is carried up to
+the foot of its wall,
 so that the wall (built in Unity from the same numbers, World/DamBuilder) stands as high as the real one, with the reservoir behind it.
-Crest lines follow OpenStreetMap (ODbL). Levels, lengths and gates are the published figures of the Kerala State Electricity Board's Dam Safety Organisation
-(dams.kseb.in). `lake` is given where the wall is too low to tell the water from its bank. `below` is a point downstream, where the lake cannot tell. `toe` is how far downstream of the crest the measured ground is the real valley floor again.
+Crest lines follow OpenStreetMap (ODbL). Levels, lengths and gates are the published figures of the Kerala State Electricity Board's Dam
+Safety Organisation
+(dams.kseb.in). `lake` is given where the wall is too low to tell the water from its bank. `below` is a point downstream, where the lake
+cannot tell. `toe` is how far downstream of the crest the measured ground is the real valley floor again.
 """
 
-import math
 import numpy as np
 
 # name, Malayalam name, kind, full level, crest level, spillway gates (count, width, height), toe, crest line in lon, lat
@@ -176,7 +178,8 @@ class Dam:
 
 
 def carve(dams, xs, zs, h, ground, water):
-    """Brings the valley floor up to the foot of every wall in the height grid h (row = zs, column = xs). ground(x, z): measured heights. water(x, z): is it a lake."""
+    """Brings the valley floor up to the foot of every wall in the height grid h (row = zs, column = xs). ground(x, z): measured heights.
+    water(x, z): is it a lake."""
     out = []
     for dam in dams:
         L = dam.at[-1]
@@ -201,7 +204,9 @@ def carve(dams, xs, zs, h, ground, water):
         h[near] = new
         if (
             "gorge" in dam.d
-        ):  # a gorge too narrow for the radar, which saw a slope: cut as a V down to the river's own level, and let out into the measured valley
+            # a gorge too narrow for the radar, which saw a slope: cut as a V down to the river's own level, and let out into the measured
+            # valley
+        ):
             g = dam.d["gorge"]
             v = g + (dam.d["crest"] - g) * np.abs(2 * np.clip(a, 0, L) / L - 1) ** 1.7
             t = np.clip((d - toe - 30) / 130, 0, 1)
@@ -221,6 +226,7 @@ def carve(dams, xs, zs, h, ground, water):
             }
         )
         print(
-            f"  {dam.d['name']}: {L:.0f} m long, lake at {level:.1f} m, crest {crest} m, valley floor {floor.min():.0f} m: a wall of {crest - floor.min():.0f} m"
+            f"  {dam.d['name']}: {L:.0f} m long, lake at {level:.1f} m, crest {crest} m, valley floor {floor.min():.0f} m: a wall of "
+            f"{crest - floor.min():.0f} m"
         )
     return out

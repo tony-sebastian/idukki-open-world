@@ -10,7 +10,8 @@ using BodyPart = Idukki.Rules.People.BodyPart;
 namespace Idukki.Editor.World
 {
     /// <summary>
-    /// How somebody takes it, in the running game: struck at one place after another, from every side, by a blade, a fist and a vehicle, one row of pictures each:
+    /// How somebody takes it, in the running game: struck at one place after another, from every side, by a blade, a fist and a vehicle, one row of pictures
+    /// each:
     /// Builds/Previews/hurt_(number).png. Start: HurtInPlay.Begin with the option -idukki-hurt.
     /// </summary>
     public static class HurtInPlay

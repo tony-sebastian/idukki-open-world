@@ -1,0 +1,6 @@
+# The checks before a push (Tools/lint/lint.sh). Exact versions, so that every machine says the same; Tools/dev/versions.py says when there are newer ones.
+ast-grep-cli==0.51.4
+ruff==0.17.8
+ty==1.5.0
+fake-bpy-module-latest==20261231
+pytest==9.2.0

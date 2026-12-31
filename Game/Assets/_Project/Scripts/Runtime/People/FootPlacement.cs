@@ -10,9 +10,9 @@ namespace Idukki.People
     [RequireComponent(typeof(Animator))]
     public sealed class FootPlacement : MonoBehaviour
     {
-        const float Reach = 0.38f,
-            KneeHeight = 0.5f,
-            SlopeLimit = 40f;
+        const float Reach = 0.38f;
+        const float KneeHeight = 0.5f;
+        const float SlopeLimit = 40f;
 
         /// <summary>Off while seated, swimming or in the air: then the clip has the last word.</summary>
         public bool Planted { get; set; } = true;
@@ -28,8 +28,8 @@ namespace Idukki.People
 
         static readonly RaycastHit[] Hits = new RaycastHit[8];
         Animator _animator;
-        float _weight,
-            _hips;
+        float _weight;
+        float _hips;
         readonly float[] _offset = new float[2];
         readonly Vector3[] _normal = { Vector3.up, Vector3.up };
 
@@ -44,9 +44,9 @@ namespace Idukki.People
                 _hips = 0f;
                 return;
             }
-            float ground = transform.position.y,
-                lowest = 0f,
-                ease = 1f - Mathf.Exp(-14f * dt);
+            float ground = transform.position.y;
+            float lowest = 0f;
+            float ease = 1f - Mathf.Exp(-14f * dt);
             for (int i = 0; i < 2; i++)
             {
                 AvatarIKGoal goal = i == 0 ? AvatarIKGoal.LeftFoot : AvatarIKGoal.RightFoot;
@@ -66,7 +66,7 @@ namespace Idukki.People
         }
 
         // The highest solid ground near foot level under a point; vehicles and people are not ground.
-        bool Below(Vector3 foot, float level, out float height, out Vector3 normal)
+        static bool Below(Vector3 foot, float level, out float height, out Vector3 normal)
         {
             height = level;
             normal = Vector3.up;

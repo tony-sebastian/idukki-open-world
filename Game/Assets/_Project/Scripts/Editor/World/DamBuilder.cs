@@ -9,36 +9,37 @@ using UnityEngine.Rendering;
 namespace Idukki.Editor.World
 {
     /// <summary>
-    /// Builds the walls of the dams in the main scene: gravity dams with a road over the crest, spillway bays with radial gates between piers, a hoist platform over them and
+    /// Builds the walls of the dams in the main scene: gravity dams with a road over the crest, spillway bays with radial gates between piers, a hoist platform
+    /// over them and
     /// an apron below; the Idukki arch, curved both ways. Sizes are the real ones (Tools/geo/dams.py); the ground at the foot is measured.
     /// </summary>
     public static class DamBuilder
     {
-        const float CrestWidth = 6.4f,
-            ArchCrest = 7.6f,
-            ArchFoot = 19.8f,
-            Batter = 0.78f,
-            Neck = 3.5f,
-            Pier = 2.4f,
-            Step = 3f,
-            Rail = 1.05f;
+        const float CrestWidth = 6.4f;
+        const float ArchCrest = 7.6f;
+        const float ArchFoot = 19.8f;
+        const float Batter = 0.78f;
+        const float Neck = 3.5f;
+        const float Pier = 2.4f;
+        const float Step = 3f;
+        const float Rail = 1.05f;
 
         // Quads with their own corners, so that edges are sharp; or a sheet whose normals flow.
         sealed class Shape
         {
-            public readonly List<Vector3> V = new List<Vector3>();
-            public readonly List<Vector2> UV = new List<Vector2>();
-            public readonly List<int> T = new List<int>();
-            public readonly List<Color> C = new List<Color>();
-            public readonly List<Vector2> Flow = new List<Vector2>();
+            public List<Vector3> V { get; } = new List<Vector3>();
+            public List<Vector2> UV { get; } = new List<Vector2>();
+            public List<int> T { get; } = new List<int>();
+            public List<Color> C { get; } = new List<Color>();
+            public List<Vector2> Flow { get; } = new List<Vector2>();
 
             public void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d)
             {
                 int o = V.Count;
                 V.AddRange(new[] { a, b, c, d });
-                Vector3 n = Vector3.Cross(b - a, c - a).normalized,
-                    u = Mathf.Abs(n.y) > 0.75f ? Vector3.right : Vector3.Cross(Vector3.up, n).normalized,
-                    w = Mathf.Abs(n.y) > 0.75f ? Vector3.forward : Vector3.Cross(n, u);
+                Vector3 n = Vector3.Cross(b - a, c - a).normalized;
+                Vector3 u = Mathf.Abs(n.y) > 0.75f ? Vector3.right : Vector3.Cross(Vector3.up, n).normalized;
+                Vector3 w = Mathf.Abs(n.y) > 0.75f ? Vector3.forward : Vector3.Cross(n, u);
                 foreach (Vector3 p in new[] { a, b, c, d })
                 {
                     UV.Add(new Vector2(Vector3.Dot(p, u), Vector3.Dot(p, w)));
@@ -99,10 +100,10 @@ namespace Idukki.Editor.World
                 AssetDatabase.CreateFolder(gen, "Dams");
             }
 
-            Material wall = MaterialLibrary.Pbr("M_Dam_Wall", "DamWall", 12f, new Color(0.80f, 0.79f, 0.75f), 1f, MaterialLibrary.Own),
-                steel = MaterialLibrary.Plain("M_Dam_Steel", new Color(0.16f, 0.24f, 0.27f), 0.45f, 0.55f),
-                paint = MaterialLibrary.Plain("M_Dam_Paint", new Color(0.78f, 0.77f, 0.70f), 0.25f),
-                water = Rivers.Material("M_Water_Spill", 4f, 0.9f, false);
+            Material wall = MaterialLibrary.Pbr("M_Dam_Wall", "DamWall", 12f, new Color(0.80f, 0.79f, 0.75f), 1f, MaterialLibrary.Own);
+            Material steel = MaterialLibrary.Plain("M_Dam_Steel", new Color(0.16f, 0.24f, 0.27f), 0.45f, 0.55f);
+            Material paint = MaterialLibrary.Plain("M_Dam_Paint", new Color(0.78f, 0.77f, 0.70f), 0.25f);
+            Material water = Rivers.Material("M_Water_Spill", 4f, 0.9f, false);
             foreach (Dam dam in world.dams)
             {
                 Transform at = new GameObject(dam.name).transform;
@@ -143,12 +144,12 @@ namespace Idukki.Editor.World
         {
             readonly WorldPlan _plan;
             readonly Dam _dam;
-            readonly float _crest,
-                _full,
-                _length;
+            readonly float _crest;
+            readonly float _full;
+            readonly float _length;
             readonly bool _arch;
-            float _from,
-                _to;
+            readonly float _from;
+            readonly float _to;
 
             public Work(WorldPlan plan, Dam dam)
             {
@@ -188,7 +189,8 @@ namespace Idukki.Editor.World
             // How far down the wall goes at this place: into the ground, wherever its foot is.
             float Foot(float s, out float reach)
             {
-                // The ground here is the valley floor carried up to the wall (GroundShaper.StandDamsClear), so the floor at the toe is what counts; past the ends of the crest it is the hill itself.
+                // The ground here is the valley floor carried up to the wall (GroundShaper.StandDamsClear), so the floor at the toe is what counts; past the
+                // ends of the crest it is the hill itself.
                 bool hill = s < 0f || s > _length;
                 float low = Mathf.Min(_crest - 1f, Ground(s, -4f));
                 for (float d = 0f; d <= (hill ? 24f : _dam.toe + 24f); d += 6f)
@@ -202,8 +204,6 @@ namespace Idukki.Editor.World
             }
 
             float Half => (_arch ? ArchCrest : CrestWidth) * 0.5f;
-            float Height => _crest - _lowest;
-            float _lowest;
 
             // The downstream face: how far out it stands at a height.
             float Face(float y)
@@ -238,11 +238,10 @@ namespace Idukki.Editor.World
             )
             {
                 int bays = _dam.gates;
-                float wide = bays * _dam.gateWidth + Mathf.Max(0, bays - 1) * Pier,
-                    spill = Deepest(wide),
-                    left = spill - wide * 0.5f,
-                    right = spill + wide * 0.5f;
-                _lowest = Foot(spill, out _);
+                float wide = bays * _dam.gateWidth + Mathf.Max(0, bays - 1) * Pier;
+                float spill = Deepest(wide);
+                float left = spill - wide * 0.5f;
+                float right = spill + wide * 0.5f;
                 float sill = _full - _dam.gateHeight;
                 var body = new Shape();
                 if (bays == 0)
@@ -269,8 +268,8 @@ namespace Idukki.Editor.World
             // The spillway stands over the deepest part of the valley, as far as the wall is long enough for it.
             float Deepest(float wide)
             {
-                float best = _length * 0.5f,
-                    low = float.MaxValue;
+                float best = _length * 0.5f;
+                float low = float.MaxValue;
                 for (float s = wide * 0.5f + 6f; s <= _length - wide * 0.5f - 6f; s += 2f)
                 {
                     float g = Ground(s, _dam.toe * 0.7f) + 0.02f * Mathf.Abs(s - _length * 0.5f);
@@ -294,10 +293,10 @@ namespace Idukki.Editor.World
                 const int Rows = 14;
                 for (int i = 0; i < n; i++)
                 {
-                    float s0 = Mathf.Lerp(a, b, (float)i / n),
-                        s1 = Mathf.Lerp(a, b, (float)(i + 1) / n),
-                        f0 = Foot(s0, out _),
-                        f1 = Foot(s1, out _);
+                    float s0 = Mathf.Lerp(a, b, (float)i / n);
+                    float s1 = Mathf.Lerp(a, b, (float)(i + 1) / n);
+                    float f0 = Foot(s0, out _);
+                    float f1 = Foot(s1, out _);
                     m.Quad(At(s0, -Half, _crest), At(s1, -Half, _crest), At(s1, Half, _crest), At(s0, Half, _crest));
                     float Y(float f, int r) =>
                         r == 1 ? Mathf.Max(f, _crest - Neck)
@@ -305,10 +304,10 @@ namespace Idukki.Editor.World
                         : Mathf.Lerp(Mathf.Max(f, _crest - Neck), f, (r - 1f) / (Rows - 1f));
                     for (int r = 0; r < Rows; r++)
                     {
-                        float a0 = Y(f0, r),
-                            a1 = Y(f1, r),
-                            b0 = Y(f0, r + 1),
-                            b1 = Y(f1, r + 1);
+                        float a0 = Y(f0, r);
+                        float a1 = Y(f1, r);
+                        float b0 = Y(f0, r + 1);
+                        float b1 = Y(f1, r + 1);
                         if (a0 - b0 < 1e-3f && a1 - b1 < 1e-3f)
                         {
                             continue;
@@ -324,12 +323,12 @@ namespace Idukki.Editor.World
                     const int R = 10;
                     for (int r = 0; r < R; r++)
                     {
-                        float y0 = Mathf.Lerp(_crest, f, (float)r / R),
-                            y1 = Mathf.Lerp(_crest, f, (r + 1f) / R);
-                        Vector3 p = At(s, Back(y0), y0),
-                            q = At(s, Face(y0), y0),
-                            u = At(s, Face(y1), y1),
-                            w = At(s, Back(y1), y1);
+                        float y0 = Mathf.Lerp(_crest, f, (float)r / R);
+                        float y1 = Mathf.Lerp(_crest, f, (r + 1f) / R);
+                        Vector3 p = At(s, Back(y0), y0);
+                        Vector3 q = At(s, Face(y0), y0);
+                        Vector3 u = At(s, Face(y1), y1);
+                        Vector3 w = At(s, Back(y1), y1);
                         if (first)
                         {
                             m.Quad(p, q, u, w);
@@ -347,13 +346,13 @@ namespace Idukki.Editor.World
                 int n = Mathf.CeilToInt((b - a) / Step);
                 for (int i = 0; i < n; i++)
                 {
-                    float s0 = Mathf.Lerp(a, b, (float)i / n),
-                        s1 = Mathf.Lerp(a, b, (float)(i + 1) / n);
-                    Vector3 p = At(s0, d, _crest),
-                        q = At(s1, d, _crest),
-                        along = (q - p) * 0.5f,
-                        up = Vector3.up * Rail * 0.5f,
-                        side = Vector3.Cross(Vector3.up, along.normalized) * 0.14f;
+                    float s0 = Mathf.Lerp(a, b, (float)i / n);
+                    float s1 = Mathf.Lerp(a, b, (float)(i + 1) / n);
+                    Vector3 p = At(s0, d, _crest);
+                    Vector3 q = At(s1, d, _crest);
+                    Vector3 along = (q - p) * 0.5f;
+                    Vector3 up = Vector3.up * Rail * 0.5f;
+                    Vector3 side = Vector3.Cross(Vector3.up, along.normalized) * 0.14f;
                     m.Block((p + q) * 0.5f + up, along, up, side);
                     m.Block((p + q) * 0.5f + Vector3.up * (Rail + 0.05f), along, Vector3.up * 0.06f, side * 1.5f);
                 }
@@ -386,14 +385,14 @@ namespace Idukki.Editor.World
                 float sill
             )
             {
-                float width = _dam.gateWidth,
-                    foot = Foot((left + right) * 0.5f, out _),
-                    lip = foot + 4.5f;
+                float width = _dam.gateWidth;
+                float foot = Foot((left + right) * 0.5f, out _);
+                float lip = foot + 4.5f;
                 int bays = _dam.gates;
                 // The ogee: over the sill, down the face, and out of a bucket at the toe that throws the water clear.
                 const float Knee = 21f;
-                float drop = 0.052f * Mathf.Pow(Knee, 1.85f),
-                    steep = 0.052f * 1.85f * Mathf.Pow(Knee, 0.85f); // a falling jet's own curve, then straight down the face
+                float drop = 0.052f * Mathf.Pow(Knee, 1.85f);
+                float steep = 0.052f * 1.85f * Mathf.Pow(Knee, 0.85f); // a falling jet's own curve, then straight down the face
                 float Over(float d)
                 {
                     float x = d + 1.5f;
@@ -420,8 +419,8 @@ namespace Idukki.Editor.World
                 line.Add(last);
                 for (int i = 0; i + 1 < line.Count; i++)
                 {
-                    float d0 = line[i],
-                        d1 = line[i + 1];
+                    float d0 = line[i];
+                    float d1 = line[i + 1];
                     body.Quad(
                         At(left - Pier, d0, Bucket(d0)),
                         At(right + Pier, d0, Bucket(d0)),
@@ -430,11 +429,11 @@ namespace Idukki.Editor.World
                     );
                     foreach ((float s, float o) in new[] { (left - Pier * 0.5f, 1f), (right + Pier * 0.5f, -1f) }) // training walls down both sides
                     {
-                        float h0 = Bucket(d0) + 3.4f,
-                            h1 = Bucket(d1) + 3.4f,
-                            w = Pier * 0.5f;
-                        float g0 = Bucket(d0) - 6f,
-                            g1 = Bucket(d1) - 6f;
+                        float h0 = Bucket(d0) + 3.4f;
+                        float h1 = Bucket(d1) + 3.4f;
+                        float w = Pier * 0.5f;
+                        float g0 = Bucket(d0) - 6f;
+                        float g1 = Bucket(d1) - 6f;
                         body.Quad(At(s - w, d0, h0), At(s + w, d0, h0), At(s + w, d1, h1), At(s - w, d1, h1));
                         body.Quad(At(s + w, d0, h0), At(s + w, d0, g0), At(s + w, d1, g1), At(s + w, d1, h1));
                         body.Quad(At(s - w, d1, h1), At(s - w, d1, g1), At(s - w, d0, g0), At(s - w, d0, h0));
@@ -462,11 +461,11 @@ namespace Idukki.Editor.World
                 for (int k = 0; k <= bays; k++)
                 {
                     float s = left - Pier * 0.5f + k * (width + Pier);
-                    const float Front = -7.5f,
-                        Rear = 8.5f;
+                    const float Front = -7.5f;
+                    const float Rear = 8.5f;
                     Vector2 way = _dam.Way(s, out _);
-                    Vector3 x = new Vector3(way.x, 0f, way.y) * (Pier * 0.5f),
-                        z = new Vector3(way.y, 0f, -way.x);
+                    Vector3 x = new Vector3(way.x, 0f, way.y) * (Pier * 0.5f);
+                    Vector3 z = new Vector3(way.y, 0f, -way.x);
                     float low = sill - 5f;
                     body.Block(
                         At(s, (Front + Rear) * 0.5f, (low + _crest) * 0.5f - 0.5f),
@@ -476,13 +475,13 @@ namespace Idukki.Editor.World
                     );
                     for (int a = 0; a < 6; a++)
                     {
-                        float t0 = Mathf.PI * a / 6f,
-                            t1 = Mathf.PI * (a + 1) / 6f;
-                        Vector3 c = At(s, Front, 0f),
-                            p0 = c - x * Mathf.Cos(t0) - z * (Mathf.Sin(t0) * Pier * 0.5f),
-                            p1 = c - x * Mathf.Cos(t1) - z * (Mathf.Sin(t1) * Pier * 0.5f);
-                        Vector3 up = Vector3.up * (_crest - 1f),
-                            down = Vector3.up * low;
+                        float t0 = Mathf.PI * a / 6f;
+                        float t1 = Mathf.PI * (a + 1) / 6f;
+                        Vector3 c = At(s, Front, 0f);
+                        Vector3 p0 = c - x * Mathf.Cos(t0) - z * (Mathf.Sin(t0) * Pier * 0.5f);
+                        Vector3 p1 = c - x * Mathf.Cos(t1) - z * (Mathf.Sin(t1) * Pier * 0.5f);
+                        Vector3 up = Vector3.up * (_crest - 1f);
+                        Vector3 down = Vector3.up * low;
                         body.Quad(p1 + up, p0 + up, p0 + down, p1 + down);
                     }
                     foreach (float d in new[] { -Half - 0.6f, -Half - 3.4f })
@@ -498,8 +497,8 @@ namespace Idukki.Editor.World
                 for (float s = left - Pier; s < right + Pier - 0.1f; s += width + Pier)
                 {
                     float to = Mathf.Min(s + width + Pier, right + Pier);
-                    Vector3 p = At(s, 0f, _crest - 0.5f),
-                        q = At(to, 0f, _crest - 0.5f);
+                    Vector3 p = At(s, 0f, _crest - 0.5f);
+                    Vector3 q = At(to, 0f, _crest - 0.5f);
                     Vector2 way = _dam.Way((s + to) * 0.5f, out _);
                     var z = new Vector3(way.y, 0f, -way.x);
                     body.Block((p + q) * 0.5f, (q - p) * 0.5f, Vector3.up * 0.5f, z * Half);
@@ -515,23 +514,23 @@ namespace Idukki.Editor.World
                 {
                     float s = left + width * 0.5f + k * (width + Pier);
                     Vector2 way = _dam.Way(s, out _);
-                    Vector3 x = new Vector3(way.x, 0f, way.y),
-                        z = new Vector3(way.y, 0f, -way.x),
-                        up = Vector3.up;
-                    float radius = _dam.gateHeight * 1.12f,
-                        axis = sill + _dam.gateHeight * 0.55f,
-                        plate = -1.2f;
+                    Vector3 x = new Vector3(way.x, 0f, way.y);
+                    Vector3 z = new Vector3(way.y, 0f, -way.x);
+                    Vector3 up = Vector3.up;
+                    float radius = _dam.gateHeight * 1.12f;
+                    float axis = sill + _dam.gateHeight * 0.55f;
+                    float plate = -1.2f;
                     Vector3 pin = At(s, plate + radius, axis);
                     var g = new Shape();
-                    float lowest = Mathf.Asin((sill - axis) / radius),
-                        top = Mathf.Asin(Mathf.Min(0.98f, (_full + 0.35f - axis) / radius));
+                    float lowest = Mathf.Asin((sill - axis) / radius);
+                    float top = Mathf.Asin(Mathf.Min(0.98f, (_full + 0.35f - axis) / radius));
                     const int Curve = 12;
                     float w = width * 0.5f - 0.05f;
                     Vector3 On(float a, float r) => -z * (Mathf.Cos(a) * r) + up * (Mathf.Sin(a) * r);
                     for (int a = 0; a < Curve; a++)
                     {
-                        float t0 = Mathf.Lerp(lowest, top, (float)a / Curve),
-                            t1 = Mathf.Lerp(lowest, top, (a + 1f) / Curve);
+                        float t0 = Mathf.Lerp(lowest, top, (float)a / Curve);
+                        float t1 = Mathf.Lerp(lowest, top, (a + 1f) / Curve);
                         g.Quad(On(t1, radius) + x * w, On(t1, radius) - x * w, On(t0, radius) - x * w, On(t0, radius) + x * w);
                         g.Quad(
                             On(t1, radius - 0.1f) - x * w,
@@ -549,10 +548,10 @@ namespace Idukki.Editor.World
                     {
                         foreach (float a in new[] { Mathf.Lerp(lowest, top, 0.22f), Mathf.Lerp(lowest, top, 0.78f) })
                         {
-                            Vector3 far = On(a, radius - 0.3f) + x * (w * side),
-                                near = x * (w * side * 1.25f);
-                            Vector3 dir = far - near,
-                                across = Vector3.Cross(dir.normalized, x).normalized;
+                            Vector3 far = On(a, radius - 0.3f) + x * (w * side);
+                            Vector3 near = x * (w * side * 1.25f);
+                            Vector3 dir = far - near;
+                            Vector3 across = Vector3.Cross(dir.normalized, x).normalized;
                             g.Block((far + near) * 0.5f, dir * 0.5f, across * 0.2f, x * 0.16f);
                         }
                     }
@@ -593,12 +592,13 @@ namespace Idukki.Editor.World
                     }
                     for (int i = 0; i < course.Count; i++)
                     {
-                        float d = course[i],
-                            t = Mathf.Max(0f, (d - last) / vx),
-                            y = d <= last
+                        float d = course[i];
+                        float t = Mathf.Max(0f, (d - last) / vx);
+                        float y =
+                            d <= last
                                 ? Bucket(d) + Mathf.Lerp(0.75f, 0.32f, Mathf.InverseLerp(plate, 20f, d))
-                                : lipY + 0.32f + vy * t - 4.9f * t * t,
-                            spread = 1f + t * 0.16f;
+                                : lipY + 0.32f + vy * t - 4.9f * t * t;
+                        float spread = 1f + t * 0.16f;
                         Vector3 c = At(s, d, y);
                         if (i > 0)
                         {

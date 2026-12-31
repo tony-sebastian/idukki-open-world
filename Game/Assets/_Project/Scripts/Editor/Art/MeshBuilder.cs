@@ -28,8 +28,8 @@ namespace Idukki.Editor.Art
             _v.Add(b);
             _v.Add(c);
             _v.Add(d);
-            float w = Vector3.Distance(a, b),
-                h = Vector3.Distance(a, d);
+            float w = Vector3.Distance(a, b);
+            float h = Vector3.Distance(a, d);
             _uv.Add(new Vector2(0, 0));
             _uv.Add(new Vector2(w, 0));
             _uv.Add(new Vector2(w, h));
@@ -62,8 +62,8 @@ namespace Idukki.Editor.Art
 
         public void Box(int sub, Vector3 centre, Vector3 size)
         {
-            Vector3 e = size * 0.5f,
-                c = centre;
+            Vector3 e = size * 0.5f;
+            Vector3 c = centre;
             Vector3 P(float x, float y, float z) => c + new Vector3(x * e.x, y * e.y, z * e.z);
             Quad(sub, P(1, -1, 1), P(-1, -1, 1), P(-1, 1, 1), P(1, 1, 1)); // +Z
             Quad(sub, P(-1, -1, -1), P(1, -1, -1), P(1, 1, -1), P(-1, 1, -1)); // -Z
@@ -73,10 +73,11 @@ namespace Idukki.Editor.Art
             Quad(sub, P(1, -1, -1), P(-1, -1, -1), P(-1, -1, 1), P(1, -1, 1)); // -Y
         }
 
-        int _windows = -1,
-            _seed;
+        int _windows = -1;
+        int _seed;
 
-        /// <summary>Gives every box of a part a number of its own in the second texture coordinate, for the shader that lights windows at night. A cube (the water tank on the roof) gets 0: it is no window.</summary>
+        /// <summary>Gives every box of a part a number of its own in the second texture coordinate, for the shader that lights windows at night. A cube (the
+        /// water tank on the roof) gets 0: it is no window.</summary>
         public void Windows(int sub, int seed)
         {
             _windows = sub;

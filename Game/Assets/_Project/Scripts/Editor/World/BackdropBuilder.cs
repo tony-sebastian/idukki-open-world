@@ -10,8 +10,8 @@ namespace Idukki.Editor.World
     public static class BackdropBuilder
     {
         const float Drop = 1.5f; // lowered slightly so it never fights the detailed terrain
-        const float SinkMetres = 30f,
-            SinkOver = 90f; // the part hidden under the detailed terrain is sunk, easing in from its edge
+        const float SinkMetres = 30f;
+        const float SinkOver = 90f; // the part hidden under the detailed terrain is sunk, easing in from its edge
         const int PaintResolution = 1024;
 
         /// <summary>The hills round the world, reaching seven kilometres past its edge.</summary>
@@ -20,15 +20,15 @@ namespace Idukki.Editor.World
             WorldRegion world = plan.Region;
             (float[,] heights, byte[,] cover) = world.ReadFar();
             int res = world.farRes;
-            float sizeX = world.SizeX + 2f * world.around,
-                sizeZ = world.SizeZ + 2f * world.around;
+            float sizeX = world.SizeX + 2f * world.around;
+            float sizeZ = world.SizeZ + 2f * world.around;
             for (int z = 0; z < res; z++) // sunk where the squares of the world lie over it
             {
                 for (int x = 0; x < res; x++)
                 {
-                    float wx = x * sizeX / (res - 1) - world.around,
-                        wz = z * sizeZ / (res - 1) - world.around,
-                        inside = Mathf.Min(Mathf.Min(wx, world.SizeX - wx), Mathf.Min(wz, world.SizeZ - wz));
+                    float wx = x * sizeX / (res - 1) - world.around;
+                    float wz = z * sizeZ / (res - 1) - world.around;
+                    float inside = Mathf.Min(Mathf.Min(wx, world.SizeX - wx), Mathf.Min(wz, world.SizeZ - wz));
                     if (inside <= 0f)
                     {
                         continue;
@@ -70,10 +70,10 @@ namespace Idukki.Editor.World
         {
             const int Res = 65;
             WorldRegion world = plan.Region;
-            float tile = world.tile,
-                step = tile / (Res - 1),
-                low = float.MaxValue,
-                high = float.MinValue;
+            float tile = world.tile;
+            float step = tile / (Res - 1);
+            float low = float.MaxValue;
+            float high = float.MinValue;
             var h = new float[Res, Res];
             for (int z = 0; z < Res; z++)
             {
@@ -107,7 +107,8 @@ namespace Idukki.Editor.World
             );
         }
 
-        /// <summary>The houses of a square as one plain shape, shown with its stand-in: from a hilltop the towns are there, a few thousand triangles for hundreds of houses. Outline first: every house keeps its size, its floors and its roof.</summary>
+        /// <summary>The houses of a square as one plain shape, shown with its stand-in: from a hilltop the towns are there, a few thousand triangles for
+        /// hundreds of houses. Outline first: every house keeps its size, its floors and its roof.</summary>
         public static void Town(WorldPlan plan, int tx, int tz, GameObject standIn)
         {
             if (!standIn || !plan.Houses.TryGetValue((tx, tz), out var houses) || houses.Count == 0)
@@ -135,37 +136,37 @@ namespace Idukki.Editor.World
                 }
             }
             Color[] walls =
-                {
-                    new Color(0.80f, 0.74f, 0.60f),
-                    new Color(0.72f, 0.60f, 0.40f),
-                    new Color(0.62f, 0.72f, 0.66f),
-                    new Color(0.82f, 0.80f, 0.76f),
-                    new Color(0.70f, 0.50f, 0.42f),
-                    new Color(0.60f, 0.68f, 0.76f),
-                },
-                roofs =  { new Color(0.42f, 0.16f, 0.09f), new Color(0.36f, 0.15f, 0.10f), new Color(0.48f, 0.21f, 0.12f) };
+            {
+                new Color(0.80f, 0.74f, 0.60f),
+                new Color(0.72f, 0.60f, 0.40f),
+                new Color(0.62f, 0.72f, 0.66f),
+                new Color(0.82f, 0.80f, 0.76f),
+                new Color(0.70f, 0.50f, 0.42f),
+                new Color(0.60f, 0.68f, 0.76f),
+            };
+            Color[] roofs = { new Color(0.42f, 0.16f, 0.09f), new Color(0.36f, 0.15f, 0.10f), new Color(0.48f, 0.21f, 0.12f) };
             Color slab = new Color(0.45f, 0.44f, 0.42f);
             foreach (BuildingFactory.Site s in houses)
             {
                 Vector3 at = plan.ToScene(s.P, s.PadHeight) - standIn.transform.position;
                 Quaternion turn = Quaternion.Euler(0f, s.Yaw, 0f);
-                float w = s.Width * 0.5f,
-                    d = s.Depth * 0.5f,
-                    h = Mathf.Max(1, s.Storeys) * 3.1f,
-                    top = s.Shop || s.Storeys > 1 ? h + 0.5f : h,
-                    ridge = top + s.Depth * 0.24f;
+                float w = s.Width * 0.5f;
+                float d = s.Depth * 0.5f;
+                float h = Mathf.Max(1, s.Storeys) * 3.1f;
+                float top = s.Shop || s.Storeys > 1 ? h + 0.5f : h;
+                float ridge = top + s.Depth * 0.24f;
                 int pick = s.Seed & 0xffff;
-                Color wall = walls[pick % walls.Length],
-                    roof = roofs[pick % roofs.Length];
+                Color wall = walls[pick % walls.Length];
+                Color roof = roofs[pick % roofs.Length];
                 Vector3 P(float x, float y, float z) => at + turn * new Vector3(x, y, z);
-                Vector3 a = P(-w, -4f, -d),
-                    b = P(w, -4f, -d),
-                    e = P(w, -4f, d),
-                    f = P(-w, -4f, d),
-                    a1 = P(-w, top, -d),
-                    b1 = P(w, top, -d),
-                    e1 = P(w, top, d),
-                    f1 = P(-w, top, d);
+                Vector3 a = P(-w, -4f, -d);
+                Vector3 b = P(w, -4f, -d);
+                Vector3 e = P(w, -4f, d);
+                Vector3 f = P(-w, -4f, d);
+                Vector3 a1 = P(-w, top, -d);
+                Vector3 b1 = P(w, top, -d);
+                Vector3 e1 = P(w, top, d);
+                Vector3 f1 = P(-w, top, d);
                 Face(wall, a, a1, b1, b);
                 Face(wall, b, b1, e1, e);
                 Face(wall, e, e1, f1, f);
@@ -177,12 +178,12 @@ namespace Idukki.Editor.World
                 else
                 {
                     float o = 0.6f;
-                    Vector3 r0 = P(-w - o, ridge, 0f),
-                        r1 = P(w + o, ridge, 0f),
-                        a2 = P(-w - o, top - 0.2f, -d - o),
-                        b2 = P(w + o, top - 0.2f, -d - o),
-                        e2 = P(w + o, top - 0.2f, d + o),
-                        f2 = P(-w - o, top - 0.2f, d + o);
+                    Vector3 r0 = P(-w - o, ridge, 0f);
+                    Vector3 r1 = P(w + o, ridge, 0f);
+                    Vector3 a2 = P(-w - o, top - 0.2f, -d - o);
+                    Vector3 b2 = P(w + o, top - 0.2f, -d - o);
+                    Vector3 e2 = P(w + o, top - 0.2f, d + o);
+                    Vector3 f2 = P(-w - o, top - 0.2f, d + o);
                     Face(roof, a2, r0, r1, b2);
                     Face(roof, e2, r1, r0, f2);
                     Face(wall, a1, f1, r0);

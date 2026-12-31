@@ -1,3 +1,4 @@
+using System.Globalization;
 using Idukki.Core;
 using Idukki.Rules.Display;
 using Idukki.Vehicles;
@@ -61,12 +62,12 @@ namespace Idukki.UI
         {
             if (speed != _speedShown)
             {
-                _speed.text = speed.ToString();
+                _speed.text = speed.ToString(CultureInfo.InvariantCulture);
             }
 
             if (gear != _gearShown)
             {
-                _gear.text = gear < 0 ? "R" : gear.ToString();
+                _gear.text = gear < 0 ? "R" : gear.ToString(CultureInfo.InvariantCulture);
             }
 
             _speedShown = speed;

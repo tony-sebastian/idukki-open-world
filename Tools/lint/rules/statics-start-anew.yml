@@ -1,0 +1,26 @@
+id: statics-start-anew
+language: csharp
+severity: error
+message: This value outlives a game in the editor (Unity 7 no longer throws the program away between two). Mark it [AutoStaticsCleanup] (the class is then partial), or make it readonly.
+files: ["Game/Assets/_Project/Scripts/Runtime/**", "Game/Assets/_Project/Scripts/Rules/**"]
+rule:
+  any:
+    - kind: field_declaration
+    - kind: event_field_declaration
+    - kind: property_declaration
+      has:
+        stopBy: end
+        kind: accessor_declaration
+        regex: set;$
+  all:
+    - has: { kind: modifier, regex: ^static$ }
+    - not: { has: { kind: attribute_list, regex: AutoStaticsCleanup } }
+    - not: { has: { kind: modifier, regex: ^(readonly|const)$ } }
+    - not:
+        inside:
+          kind: class_declaration
+          stopBy: end
+          has:
+            stopBy: end
+            kind: attribute
+            regex: SubsystemRegistration

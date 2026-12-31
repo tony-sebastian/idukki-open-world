@@ -5,7 +5,8 @@ using UnityEngine;
 
 namespace Idukki.World
 {
-    /// <summary>Finds a place on a road round the player for a vehicle, where he does not see it appear and nothing stands already (Rules/Vehicles/RoadTraffic).</summary>
+    /// <summary>Finds a place on a road round the player for a vehicle, where he does not see it appear and nothing stands already
+    /// (Rules/Vehicles/RoadTraffic).</summary>
     sealed class PlaceOnTheRoad
     {
         const float RoomNeeded = 1.8f;

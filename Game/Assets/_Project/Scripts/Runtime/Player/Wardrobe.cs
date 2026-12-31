@@ -17,10 +17,10 @@ namespace Idukki.Player
         } // Extra: something worn over it, such as a mundu
 
         [SerializeField]
-        Outfit[] _all = new Outfit[0];
+        Outfit[] _all = Array.Empty<Outfit>();
 
         [SerializeField]
-        SkinnedMeshRenderer[] _cloth = new SkinnedMeshRenderer[0];
+        SkinnedMeshRenderer[] _cloth = Array.Empty<SkinnedMeshRenderer>();
 
         public Outfit[] All => _all;
 

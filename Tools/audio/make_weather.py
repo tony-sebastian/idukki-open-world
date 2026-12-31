@@ -1,16 +1,21 @@
 #!/usr/bin/env python3
 """Cuts the weather sounds from freesound.org recordings (docs/ATTRIBUTION.md), given as RAW/<sound id>.src:
   python3 Tools/audio/make_weather.py RAW [output folder, default the game's Audio folder]
-Rain is three seamless loops (light on leaves, heavy, on a tin roof); thunder is single rolls, each cut out from its start to where it has died away; the mud under
-the tyres is the gravel loop with its hiss taken off and a boiling mud pool for the squelch. The siren of the police jeep is three wails, cut where the third is at the same place in its swing as the first."""
+Rain is three seamless loops (light on leaves, heavy, on a tin roof); thunder is single rolls, each cut out from its start to where it has
+died away; the mud under
+the tyres is the gravel loop with its hiss taken off and a boiling mud pool for the squelch. The siren of the police jeep is three wails,
+cut where the third is at the same place in its swing as the first."""
 
-import os, subprocess, sys
+import os
+import subprocess
+import sys
+
 import numpy as np
-from scipy.signal import butter, sosfiltfilt, find_peaks
 from scipy.ndimage import uniform_filter1d
+from scipy.signal import butter, find_peaks, sosfiltfilt
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from make_water_beds import load, steadiest, R
+from make_water_beds import R, load, steadiest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RAIN = [("Light", "584272", 24, 150, 13000, 0.085), ("Heavy", "870824", 24, 90, 12000, 0.125), ("Roof", "771981", 22, 90, 12000, 0.125)]

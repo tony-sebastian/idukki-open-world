@@ -3,7 +3,8 @@ using UnityEngine;
 
 namespace Idukki.People
 {
-    /// <summary>His ways: up and down his stretch of the road (the rule: Beat), to a place he has to be at, away from something terrible, or away for good.</summary>
+    /// <summary>His ways: up and down his stretch of the road (the rule: Beat), to a place he has to be at, away from something terrible, or away for
+    /// good.</summary>
     sealed class PersonWays
     {
         const float RunsAt = 3.5f;

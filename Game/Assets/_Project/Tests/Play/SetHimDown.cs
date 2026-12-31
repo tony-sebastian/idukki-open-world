@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Globalization;
 using System.Linq;
 using Idukki.Player;
 using Idukki.UI;
@@ -8,11 +9,12 @@ using UnityEngine;
 
 namespace Idukki.Tests.Play
 {
-    /// <summary>For the tests only: sets the player down at any place of the world, with his vehicle if he drives. The game itself has no such thing: he goes there by road.</summary>
+    /// <summary>For the tests only: sets the player down at any place of the world, with his vehicle if he drives. The game itself has no such thing: he goes
+    /// there by road.</summary>
     public sealed class SetHimDown : MonoBehaviour
     {
-        const float High = 1500f,
-            Free = 0.35f;
+        const float High = 1500f;
+        const float Free = 0.35f;
 
         /// <summary>Whether he is on his way: the square he goes to may have to be loaded first.</summary>
         public bool Going { get; private set; }
@@ -38,7 +40,10 @@ namespace Idukki.Tests.Play
                 yield break;
             }
 
-            Idukki.Diagnostics.GameLog.Say("teleport", "to " + at.ToString("0") + " | " + Idukki.Diagnostics.Pulse.Player());
+            Idukki.Diagnostics.GameLog.Say(
+                "teleport",
+                "to " + at.ToString("0", CultureInfo.InvariantCulture) + " | " + Idukki.Diagnostics.Pulse.Player()
+            );
             Going = true;
             WorldMap.Instance.Clear();
             WorldMap.Instance.Show(false);
@@ -64,7 +69,7 @@ namespace Idukki.Tests.Play
                 player.GetInto(with);
             }
             Going = false;
-            Idukki.Diagnostics.GameLog.Say("teleport", "set down at " + feet.ToString("0.0"));
+            Idukki.Diagnostics.GameLog.Say("teleport", "set down at " + feet.ToString("0.0", CultureInfo.InvariantCulture));
         }
 
         // The ground there: not a roof and not the inside of a house, but the nearest free spot; on the water, if there is water.

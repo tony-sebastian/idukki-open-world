@@ -80,13 +80,13 @@ namespace Idukki.Audio
         // A short soft tick: two decaying partials, 45 ms.
         static AudioClip MakeClick()
         {
-            int rate = AudioSettings.outputSampleRate,
-                n = rate * 45 / 1000;
+            int rate = AudioSettings.outputSampleRate;
+            int n = rate * 45 / 1000;
             var data = new float[n];
             for (int i = 0; i < n; i++)
             {
-                float t = i / (float)rate,
-                    fade = Mathf.Exp(-t * 90f) * Mathf.Min(1f, i / 24f);
+                float t = i / (float)rate;
+                float fade = Mathf.Exp(-t * 90f) * Mathf.Min(1f, i / 24f);
                 data[i] = (Mathf.Sin(2f * Mathf.PI * 1320f * t) * 0.6f + Mathf.Sin(2f * Mathf.PI * 1980f * t) * 0.25f) * fade * 0.5f;
             }
             var clip = AudioClip.Create("UI_Click", n, 1, rate, false);

@@ -4,7 +4,6 @@ using System.IO;
 using Idukki.Editor.Build;
 using NUnit.Framework;
 using UnityEditor;
-using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.TestTools;
 
@@ -20,7 +19,7 @@ namespace Idukki.Tests
         static Dictionary<string, PictureStats> _now;
 
         [UnitySetUp]
-        public IEnumerator RenderOnce()
+        public static IEnumerator RenderOnce()
         {
             if (_now != null)
             {
@@ -45,7 +44,8 @@ namespace Idukki.Tests
             )
             {
                 _now[name] = new PictureStats(picture);
-                File.WriteAllBytes(Path.Combine(PreviewCapture.PreviewFolder, "picture_" + name + ".jpg"), picture.EncodeToJPG(85)); // kept for whoever has to look at a failure
+                // kept for whoever has to look at a failure
+                File.WriteAllBytes(Path.Combine(PreviewCapture.PreviewFolder, "picture_" + name + ".jpg"), picture.EncodeToJPG(85));
                 Object.DestroyImmediate(picture);
             }
         }

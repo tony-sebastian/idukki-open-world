@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
-"""Draws the concrete of the dams: 12 x 12 metres that repeat, cast in lifts of 1.5 m with a joint every 6 m, washed grey, streaked dark where seventy monsoons have run
-down it, white lime at the joints, moss in the damp. Writes T_DamWall_Albedo.jpg, _Normal.jpg and _Mask.png (metallic, occlusion, -, smoothness). Needs numpy and Pillow."""
+"""Draws the concrete of the dams: 12 x 12 metres that repeat, cast in lifts of 1.5 m with a joint every 6 m, washed grey, streaked dark
+where seventy monsoons have run
+down it, white lime at the joints, moss in the damp. Writes T_DamWall_Albedo.jpg, _Normal.jpg and _Mask.png (metallic, occlusion, -,
+smoothness). Needs numpy and Pillow."""
 
 import numpy as np
 from PIL import Image
@@ -18,8 +20,7 @@ def cloud(fx, fy, power):
     s = np.where(r <= 1, np.maximum(np.hypot(u, v), 1) ** -power, 0)
     s[0, 0] = 0
     a = np.fft.ifft2(np.fft.fft2(rng.standard_normal((N, N))) * s).real
-    a = (a - a.mean()) / a.std()
-    return a
+    return (a - a.mean()) / a.std()
 
 
 y, x = np.mgrid[0:N, 0:N] / N * 12.0  # metres; y runs down the picture

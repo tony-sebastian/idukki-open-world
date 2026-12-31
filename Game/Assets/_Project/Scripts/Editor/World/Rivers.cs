@@ -3,14 +3,14 @@ using System.Linq;
 using Idukki.Editor.Art;
 using Idukki.Rules.Water;
 using Idukki.World;
-using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
 
 namespace Idukki.Editor.World
 {
     /// <summary>
-    /// How wide each river and stream is, and its surface. The map gives only a line and a kind. Water gathers on its way down, so a stream grows with the length of
+    /// How wide each river and stream is, and its surface. The map gives only a line and a kind. Water gathers on its way down, so a stream grows with the
+    /// length of
     /// all the streams above it; a road that runs beside it holds it back, a road that crosses it gets a longer bridge.
     /// </summary>
     public static class Rivers
@@ -108,8 +108,8 @@ namespace Idukki.Editor.World
             {
                 Run water = waters[w];
                 int n = water.Count;
-                float least = WorldBuild.BedHalf(water),
-                    bank = WorldBuild.BankReach(water);
+                float least = WorldBuild.BedHalf(water);
+                float bank = WorldBuild.BankReach(water);
                 var half = new float[n];
                 float gone = 0f;
                 bool river = water.Way.cls == "river";
@@ -241,10 +241,10 @@ namespace Idukki.Editor.World
         /// </summary>
         public static void PoolsAndRapids(List<Run> waters)
         {
-            const float Drop = 0.8f,
-                PoolSlope = 0.001f,
-                Shortest = 26f,
-                LongestPool = 110f;
+            const float Drop = 0.8f;
+            const float PoolSlope = 0.001f;
+            const float Shortest = 26f;
+            const float LongestPool = 110f;
             static (int, int) Key(Vector2 p) => (Mathf.RoundToInt(p.x * 2f), Mathf.RoundToInt(p.y * 2f));
             var surface = new Dictionary<(int, int), float>();
             foreach (Run w in waters)
@@ -254,8 +254,8 @@ namespace Idukki.Editor.World
                     continue;
                 }
 
-                float[] h = w.H.ToArray(),
-                    to = (float[])h.Clone();
+                float[] h = w.H.ToArray();
+                float[] to = (float[])h.Clone();
                 int from = 0;
                 while (from < w.Count - 1)
                 {
@@ -276,10 +276,10 @@ namespace Idukki.Editor.World
                         whole += Vector2.Distance(w.P[i], w.P[i - 1]);
                     }
 
-                    float fall = h[from] - h[end],
-                        rapid = Mathf.Min(whole, Mathf.Max(8f, fall * 7f)),
-                        calm = Mathf.Min(fall, (whole - rapid) * PoolSlope),
-                        along = 0f;
+                    float fall = h[from] - h[end];
+                    float rapid = Mathf.Min(whole, Mathf.Max(8f, fall * 7f));
+                    float calm = Mathf.Min(fall, (whole - rapid) * PoolSlope);
+                    float along = 0f;
                     for (int i = from + 1; i <= end; i++)
                     {
                         along += Vector2.Distance(w.P[i], w.P[i - 1]);
@@ -325,7 +325,8 @@ namespace Idukki.Editor.World
         }
 
         /// <summary>
-        /// Where a stream reaches a river it is the river that is wet from bank to bank: the last points of the stream lie hidden just under the river's surface
+        /// Where a stream reaches a river it is the river that is wet from bank to bank: the last points of the stream lie hidden just under the river's
+        /// surface
         /// with no bed of their own, and the stream comes down to that level before the bank.
         /// </summary>
         public static void Mouths(List<Run> waters)
@@ -358,10 +359,10 @@ namespace Idukki.Editor.World
 
                 for (int i = w.Count - 1; i >= 0; i--)
                 {
-                    int cx = Mathf.FloorToInt(w.P[i].x / Cell),
-                        cz = Mathf.FloorToInt(w.P[i].y / Cell);
-                    float best = float.MaxValue,
-                        level = 0f;
+                    int cx = Mathf.FloorToInt(w.P[i].x / Cell);
+                    int cz = Mathf.FloorToInt(w.P[i].y / Cell);
+                    float best = float.MaxValue;
+                    float level = 0f;
                     for (int dx = -1; dx <= 1; dx++)
                     {
                         for (int dz = -1; dz <= 1; dz++)
@@ -452,7 +453,8 @@ namespace Idukki.Editor.World
             return Side(a, b, c) * Side(a, b, d) <= 0f && Side(c, d, a) * Side(c, d, b) <= 0f;
         }
 
-        // The map draws a river as a line that is good to some ten metres. Where that puts it at the foot of a road's bank, the line moves over, away from the road.
+        // The map draws a river as a line that is good to some ten metres. Where that puts it at the foot of a road's bank, the line moves over, away from the
+        // road.
         static void MakeRoom(
             Run water,
             List<Run> roads,
@@ -469,8 +471,8 @@ namespace Idukki.Editor.World
             {
                 float worst = 0f;
                 Vector2 away = Vector2.zero;
-                Vector2 along = (water.P[Mathf.Min(n - 1, i + 2)] - water.P[Mathf.Max(0, i - 2)]).normalized,
-                    side = new Vector2(-along.y, along.x);
+                Vector2 along = (water.P[Mathf.Min(n - 1, i + 2)] - water.P[Mathf.Max(0, i - 2)]).normalized;
+                Vector2 side = new Vector2(-along.y, along.x);
                 var k = (Mathf.FloorToInt(water.P[i].x / cell), Mathf.FloorToInt(water.P[i].y / cell));
                 for (int dx = -1; dx <= 1; dx++)
                 {
@@ -540,7 +542,8 @@ namespace Idukki.Editor.World
             }
         }
 
-        /// <summary>How deep the bed is cut under the surface: pools and shallows by turns, deeper where it is wide. By the place in the world, so both sides of a seam agree.</summary>
+        /// <summary>How deep the bed is cut under the surface: pools and shallows by turns, deeper where it is wide. By the place in the world, so both sides
+        /// of a seam agree.</summary>
         public static float Depth(Run water, int i, Vector2 shift)
         {
             Vector2 p = water.P[i] + shift;
@@ -549,12 +552,13 @@ namespace Idukki.Editor.World
         }
 
         /// <summary>
-        /// The surface of a stretch, bank to bank. For the shader each point carries how deep the water is there (red), how white it runs (green), and the current.
+        /// The surface of a stretch, bank to bank. For the shader each point carries how deep the water is there (red), how white it runs (green), and the
+        /// current.
         /// </summary>
         public static Mesh Surface(WorldBuild build, Run water, int start, int end, int spanStart, int spanEnd)
         {
-            int across = Across,
-                n = end - start + 1;
+            int across = Across;
+            int n = end - start + 1;
             var v = new Vector3[n * across];
             var c = new Color[v.Length];
             var uv = new Vector2[v.Length];
@@ -586,32 +590,33 @@ namespace Idukki.Editor.World
                     gone += step;
                     head += step;
                 }
-                float grown = spring ? Mathf.SmoothStep(0f, 1f, head / 8f) : 1f,
-                    calm = poured ? Mathf.SmoothStep(0f, 1f, head / 18f) : 1f;
-                int a = Mathf.Max(spanStart, s - 2),
-                    b = Mathf.Min(spanEnd, s + 2);
+                float grown = spring ? Mathf.SmoothStep(0f, 1f, head / 8f) : 1f;
+                float calm = poured ? Mathf.SmoothStep(0f, 1f, head / 18f) : 1f;
+                int a = Mathf.Max(spanStart, s - 2);
+                int b = Mathf.Min(spanEnd, s + 2);
                 Vector2 along = water.P[b] - water.P[a];
-                float run = Mathf.Max(0.1f, along.magnitude),
-                    slope = Mathf.Max(0f, water.H[a] - water.H[b]) / run;
+                float run = Mathf.Max(0.1f, along.magnitude);
+                float slope = Mathf.Max(0f, water.H[a] - water.H[b]) / run;
                 along /= run;
-                int up = Mathf.Max(0, s - 6),
-                    low = Mathf.Min(water.Count - 1, s + 6);
-                float wide = Mathf.Max(0f, water.H[up] - water.H[low]) / Mathf.Max(0.1f, (water.P[up] - water.P[low]).magnitude); // how white it runs does not change from one step to the next
-                float bed = WorldBuild.BedHalf(water, s),
-                    half = (bed + WorldBuild.BankReach(water)) * Mathf.Lerp(0.03f, 1f, grown),
-                    speed = Idukki.Rules.Water.WaterCourse.Speed(slope, bed),
-                    white = Mathf.Clamp01(Mathf.InverseLerp(0.045f, 0.30f, wide)) * 0.95f + Mathf.Clamp01((speed - 2f) * 0.22f);
+                int up = Mathf.Max(0, s - 6);
+                int low = Mathf.Min(water.Count - 1, s + 6);
+                // how white it runs does not change from one step to the next
+                float wide = Mathf.Max(0f, water.H[up] - water.H[low]) / Mathf.Max(0.1f, (water.P[up] - water.P[low]).magnitude);
+                float bed = WorldBuild.BedHalf(water, s);
+                float half = (bed + WorldBuild.BankReach(water)) * Mathf.Lerp(0.03f, 1f, grown);
+                float speed = Idukki.Rules.Water.WaterCourse.Speed(slope, bed);
+                float white = Mathf.Clamp01(Mathf.InverseLerp(0.045f, 0.30f, wide)) * 0.95f + Mathf.Clamp01((speed - 2f) * 0.22f);
                 white *= grown * calm;
                 float level = water.H[s];
                 for (int j = 0; j < across; j++)
                 {
-                    float side = (j / (across - 1f) * 2f - 1f),
-                        off = side * half;
+                    float side = (j / (across - 1f) * 2f - 1f);
+                    float off = side * half;
                     Vector2 p = water.P[s] + new Vector2(-along.y, along.x) * -off;
                     int o = k * across + j;
                     v[o] = new Vector3(p.x, level, p.y);
-                    float deep = Mathf.Max(0f, level - build.Ground.Sample(p)),
-                        slow = 1f - 0.75f * Mathf.Abs(side);
+                    float deep = Mathf.Max(0f, level - build.Ground.Sample(p));
+                    float slow = 1f - 0.75f * Mathf.Abs(side);
                     c[o] = new Color(Mathf.Clamp01(deep / 4f), white * Mathf.Lerp(0.55f, 1f, slow), 0f, 1f);
                     uv[o] = new Vector2(off, gone);
                     flow[o] = along * speed * slow;
@@ -671,9 +676,9 @@ namespace Idukki.Editor.World
                 );
             camera.AddComponent<Rendering.WaterMirror>();
             var root = new GameObject("Water Effects");
-            Material drop = Sprite("M_FX_Spray", "T_FX_Spray"),
-                foam = Sprite("M_FX_Foam", "T_FX_Foam"),
-                bubble = Sprite("M_FX_Bubble", "T_FX_Bubble");
+            Material drop = Sprite("M_FX_Spray", "T_FX_Spray");
+            Material foam = Sprite("M_FX_Foam", "T_FX_Foam");
+            Material bubble = Sprite("M_FX_Bubble", "T_FX_Bubble");
             ParticleSystem Part(string name, Material look, int most, float falls, bool lies)
             {
                 var go = new GameObject(name);

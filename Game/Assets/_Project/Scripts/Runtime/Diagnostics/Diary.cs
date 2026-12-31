@@ -3,6 +3,7 @@ using Idukki.Player;
 using Idukki.Rules.Diagnostics;
 using Idukki.Vehicles;
 using Idukki.World;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
@@ -15,20 +16,20 @@ namespace Idukki.Diagnostics
     /// arriving), and what is on the screen in the first frames, once the ground is there, at every menu and on F8. It only watches
     /// and writes: it decides nothing about the game and changes nothing in it.
     /// </summary>
-    public sealed class Diary : MonoBehaviour
+    public sealed partial class Diary : MonoBehaviour
     {
         const int FramesToLayOut = 3; // a menu just opened is laid out a frame or two later
         const int FirstFrames = 10; // what the player sees as the game opens
         const int FramesToSettle = 300; // and once the ground is there and the HUD has settled
 
         readonly FrameTally _frames = new FrameTally();
-        readonly Countdown _opening = new Countdown(FirstFrames),
-            _settled = new Countdown(FramesToSettle),
-            _look = new Countdown();
-        int _width,
-            _height,
-            _weather = -1,
-            _level = -1;
+        readonly Countdown _opening = new Countdown(FirstFrames);
+        readonly Countdown _settled = new Countdown(FramesToSettle);
+        readonly Countdown _look = new Countdown();
+        int _width;
+        int _height;
+        int _weather = -1;
+        int _level = -1;
         FullScreenMode _mode;
         bool _menu;
         string _why;
@@ -36,6 +37,7 @@ namespace Idukki.Diagnostics
         PlayerHealth _health;
 
         /// <summary>The one that keeps this run's log.</summary>
+        [AutoStaticsCleanup]
         public static Diary Instance { get; private set; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -208,9 +210,9 @@ namespace Idukki.Diagnostics
 
         void OnUp() => GameLog.Say("health", "restored, now " + LogLine.Number(_health.Current));
 
-        void OnApplicationFocus(bool has) =>
+        static void OnApplicationFocus(bool has) =>
             GameLog.Say("window", has ? "has the keyboard again" : "lost the keyboard (another window in front)");
 
-        void OnApplicationPause(bool paused) => GameLog.Say("window", paused ? "paused by the system" : "running again");
+        static void OnApplicationPause(bool paused) => GameLog.Say("window", paused ? "paused by the system" : "running again");
     }
 }

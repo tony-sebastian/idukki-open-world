@@ -4,7 +4,8 @@ using System.Linq;
 
 namespace Idukki.Editor.World
 {
-    /// <summary>How long each step of the import takes over all squares together: the IDUKKI_CLOCK line at its end. Look there before making anything faster.</summary>
+    /// <summary>How long each step of the import takes over all squares together: the IDUKKI_CLOCK line at its end. Look there before making anything
+    /// faster.</summary>
     public static class StepClock
     {
         static readonly Dictionary<string, double> Seconds = new Dictionary<string, double>();
