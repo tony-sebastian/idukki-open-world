@@ -14,7 +14,7 @@ namespace Idukki.Player
     /// <summary>
     /// A living: carrying passengers by auto or by jeep, as people here do. The course of a ride is a rule (<see cref="Ride"/>): this
     /// looks at the vehicle and the passenger for it, and does in the world what it decides: finds somebody by the road, walks him to
-    /// the door, seats him, sets him down, marks the map, fills the purse and says what happened.
+    /// the door, seats him, sets him down, marks the map, fills the purse and says what happened (<see cref="RideWords"/>).
     /// </summary>
     [RequireComponent(typeof(PlayerSession))]
     public sealed class FareWork : MonoBehaviour, IRideWorld
@@ -28,14 +28,8 @@ namespace Idukki.Player
         const float NoticeFor = 5f;
         const float TellFor = 8f;
 
-        static readonly (string said, string means)[] Going =
-        {
-            ("{0} vare pokanam.", "I need to go to {0}."),
-            ("{0} pokumo, chetta?", "Will you go to {0}, brother?"),
-            ("{0}, pathukke poyal mathi.", "{0}. No hurry, go gently."),
-        };
-
         readonly System.Random _dice = new System.Random();
+        readonly SomewhereToGo _to = new SomewhereToGo();
         Ride _ride;
         GoodsWork _goods;
         PlayerSession _player;
@@ -52,9 +46,9 @@ namespace Idukki.Player
         public Person Passenger { get; private set; }
 
         /// <summary>Where he wants to go.</summary>
-        public Vector3 Destination { get; private set; }
+        public Vector3 Destination => _to.At;
 
-        public string DestinationName { get; private set; } = "";
+        public string DestinationName => _to.Name;
 
         /// <summary>What he will pay for a ride without a bump, in rupees.</summary>
         public int Fare => Course.Fare;
@@ -96,6 +90,13 @@ namespace Idukki.Player
         {
             Notice = notice;
             _until = Time.time + NoticeFor;
+        }
+
+        /// <summary>Something is said to him, and written what it comes to.</summary>
+        public void Tell(Spoken words, string notice)
+        {
+            GetComponent<Talk>().Say(words.Said, words.Means);
+            Say(notice);
         }
 
         void Awake()
@@ -154,13 +155,13 @@ namespace Idukki.Player
 
             Vector3 at = _vehicle.transform.position;
             sight.SpeedKmh = _vehicle.SpeedKmh;
-            sight.ToDestination = Flat(Destination - at);
+            sight.ToDestination = SomewhereToGo.Flat(Destination - at);
             sight.PassengerThere = Passenger && !Passenger.Dead;
             sight.PassengerWaits = Waiting(Passenger);
             if (!Passenger) return sight;
 
-            sight.ToPassenger = Flat(Passenger.transform.position - at);
-            sight.PassengerToDoor = Flat(Passenger.transform.position - Door());
+            sight.ToPassenger = SomewhereToGo.Flat(Passenger.transform.position - at);
+            sight.PassengerToDoor = SomewhereToGo.Flat(Passenger.transform.position - Door());
             return sight;
         }
 
@@ -188,20 +189,7 @@ namespace Idukki.Player
             return Door() + left.normalized * 2.5f - _vehicle.transform.forward * 9f;
         }
 
-        static float Flat(Vector3 v)
-        {
-            v.y = 0f;
-            return v.magnitude;
-        }
-
         static bool Waiting(Person p) => p && p.isActiveAndEnabled && !p.Dead && !p.IsChild && !p.Afraid;
-
-        static void Mark(Vector3 at)
-        {
-            if (!WorldMap.Instance) return;
-            WorldMap.Instance.Clear();
-            WorldMap.Instance.Mark(at);
-        }
 
         // ---- What the rule asks of the world.
 
@@ -214,36 +202,22 @@ namespace Idukki.Player
             bool Wants(Person p)
             {
                 if (!Waiting(p) || p.Is != Person.Role.Bystander) return false;
-                if (Flat(p.transform.position - me) is not (> NearestCall and < FurthestCall)) return false;
+                if (SomewhereToGo.Flat(p.transform.position - me) is not (> NearestCall and < FurthestCall)) return false;
                 return Route.Nearest(road, p.transform.position, Ride.StopWithin - 3f) >= 0;
             }
 
             List<Person> all = Person.All.Where(Wants).ToList();
             if (all.Count == 0) return false;
-            Passenger = all.OrderBy(p => Flat(p.transform.position - me) * (0.6f + (float)_dice.NextDouble())).First();
+            Passenger = all.OrderBy(p => SomewhereToGo.Flat(p.transform.position - me) * (0.6f + (float)_dice.NextDouble())).First();
             return true;
         }
 
         bool IRideWorld.FindDestination(out float metresByRoad, out bool byJeep)
         {
-            metresByRoad = 0f;
-            RoadGraph road = RoadGraph.Instance;
-            Vector3 me = _vehicle.transform.position;
-            var way = new List<Vector3>();
             byJeep = _vehicle.GetComponent<VehicleCabin>().PassengerSeat.z > -0.5f;
-            bool InReach(WorldPlace p) => Flat(p.transform.position - me) is > ShortestRide * 0.6f and < LongestRide;
-            foreach (WorldPlace place in FindObjectsByType<WorldPlace>().Where(InReach).OrderBy(_ => _dice.Next()).Take(8))
-            {
-                if (!Route.Find(road, me, place.transform.position, way)) continue;
-                float metres = Route.Length(way);
-                if (metres is < ShortestRide or > LongestRide) continue;
-                Destination = way[^1];
-                DestinationName = place.DisplayName;
-                metresByRoad = metres;
-                return true;
-            }
-
-            return false;
+            bool found = _to.Find(_vehicle.transform.position, ShortestRide, LongestRide, LongestRide, 8, _ => true);
+            metresByRoad = found ? _to.MetresByRoad : 0f;
+            return found;
         }
 
         void IRideWorld.CallToTheDoor() => Passenger.GoTo(Door());
@@ -275,35 +249,16 @@ namespace Idukki.Player
 
         void IRideWorld.ShowTheWay(RideStage to)
         {
-            if (to == RideStage.ToPassenger) Mark(Passenger.transform.position);
-            else if (to == RideStage.Carrying) Mark(Destination);
-            else WorldMap.Instance?.Clear();
+            if (to == RideStage.ToPassenger) SomewhereToGo.Mark(Passenger.transform.position);
+            else if (to == RideStage.Carrying) SomewhereToGo.Mark(Destination);
+            else SomewhereToGo.Unmark();
         }
 
         void IRideWorld.Tell(RideNews news, int rupees, int bumps)
         {
-            if (news == RideNews.Looking) Say("Looking for passengers");
-            else if (news == RideNews.SomeoneWaits) Say("Someone is waiting for a ride");
-            else if (news == RideNews.NoMore) Say("No more passengers for now");
-            else if (news == RideNews.GetsDownUnpaid) Say("Your passenger gets down without paying");
-            else if (news == RideNews.ChangedHisMind) Say("He has changed his mind");
-            else if (news == RideNews.WhereTo) SayWhereTo(rupees);
-            else SayThanks(rupees, bumps);
-        }
-
-        void SayWhereTo(int fare)
-        {
-            (string said, string means) = Going[_dice.Next(Going.Length)];
-            GetComponent<Talk>().Say(string.Format(said, DestinationName), string.Format(means, DestinationName));
-            Say($"To {DestinationName}: {SaveGame.Rupees(fare)}");
-        }
-
-        void SayThanks(int paid, int bumps)
-        {
-            string said = bumps == 0 ? "Valare nannayi, balance vecho." : bumps < 3 ? "Ithirikkoode sookshichu odikkanam." : "Ente daivame! Ini njan nadannolam.";
-            string means = bumps == 0 ? "Very good, keep the change." : bumps < 3 ? "You should drive a little more carefully." : "My God! From now on I walk.";
-            GetComponent<Talk>().Say(said, means);
-            Say($"{SaveGame.Rupees(paid)} earned");
+            if (news == RideNews.WhereTo) Tell(RideWords.WhereTo(DestinationName, _dice.Next()), RideWords.To(DestinationName, SaveGame.Rupees(rupees)));
+            else if (news == RideNews.Earned) Tell(RideWords.Thanks(bumps), RideWords.Earned(SaveGame.Rupees(rupees)));
+            else Say(RideWords.Notice(news));
         }
     }
 }

@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-using System.Linq;
 using Idukki.Audio;
 using Idukki.Core;
 using Idukki.People;
@@ -14,7 +12,7 @@ namespace Idukki.Player
     /// <summary>
     /// The other living of the hills: carrying cardamom, pepper, coffee, rice or vegetables from a trader to another place. The course
     /// of a delivery is a rule (<see cref="Delivery"/>): this finds the trader he stands before and the place the load goes to, puts
-    /// the sacks on the vehicle, marks the map, fills the purse and says what happened. <see cref="FareWork"/> asks here first when
+    /// the sacks on the vehicle, marks the map, fills the purse and says what happened (<see cref="Load"/>). <see cref="FareWork"/> asks here first when
     /// the work key is pressed.
     /// </summary>
     [RequireComponent(typeof(PlayerSession))]
@@ -25,38 +23,29 @@ namespace Idukki.Player
         const float NearShop = 15f;
         const float Nearest = 1500f;
         const float Furthest = 14000f;
+        const float FurthestByRoad = Furthest * 1.4f;
         const float LeftFarBehind = 60f;
         const float LooksForATraderEvery = 0.4f;
         const float LooksAgainAfterALoad = 3f;
 
-        // What a trader's board says, what he gives him to carry, and in Malayalam as it is said.
-        static readonly (string trade, string load, string said)[] Loads =
-        {
-            ("Cardamom traders", "cardamom", "elakka"),
-            ("Pepper and coffee", "pepper", "kurumulaku"),
-            ("Rice and flour mill", "rice", "ari"),
-            ("Seeds and manure", "manure", "valam"),
-            ("Vegetables and fruits", "vegetables", "pachakkari"),
-        };
-
         [SerializeField] GameObject _sacks;
 
-        readonly System.Random _dice = new System.Random();
+        readonly SomewhereToGo _to = new SomewhereToGo();
         Delivery _delivery;
         PlayerSession _player;
         FareWork _fares;
         VehicleController _vehicle;
         VehicleDamage _damage;
         GameObject _onBoard;
-        int _load = -1;
-        int _carried;
+        Load _load;
+        Load _carried;
         float _look;
 
         public Stage Now => (Stage)(int)Course.Stage;
 
-        public Vector3 Destination { get; private set; }
+        public Vector3 Destination => _to.At;
 
-        public string DestinationName { get; private set; } = "";
+        public string DestinationName => _to.Name;
 
         public int Pay => Course.Pay;
 
@@ -64,7 +53,7 @@ namespace Idukki.Player
         public float Whole => Course.Whole;
 
         /// <summary>What the work key would do here; empty where there is nothing to carry.</summary>
-        public string Offer => Now == Stage.None && _load >= 0 ? "Carry a load of " + Loads[_load].load : "";
+        public string Offer => Now == Stage.None && _load != null ? "Carry a load of " + _load.Name : "";
 
         Delivery Course => _delivery ??= new Delivery(this);
 
@@ -76,9 +65,8 @@ namespace Idukki.Player
         /// <summary>The work key was pressed. Returns whether it was meant for here.</summary>
         public bool Pressed()
         {
-            bool beforeATrader = _load >= 0;
-            if (beforeATrader) _carried = _load;
-            if (!Course.WorkKey(beforeATrader)) return false;
+            _carried = _load ?? _carried;
+            if (!Course.WorkKey(_load != null)) return false;
             if (Course.Stage != DeliveryStage.Loading) return true;
             _vehicle = _player.Vehicle;
             _damage = _vehicle.GetComponent<VehicleDamage>();
@@ -123,9 +111,7 @@ namespace Idukki.Player
             sight.VehicleLost = !_vehicle || leftBehind || burning;
             if (!_vehicle) return sight;
 
-            Vector3 way = Destination - _vehicle.transform.position;
-            way.y = 0f;
-            sight.ToDestination = way.magnitude;
+            sight.ToDestination = SomewhereToGo.Flat(Destination - _vehicle.transform.position);
             sight.SpeedKmh = _vehicle.SpeedKmh;
             return sight;
         }
@@ -133,56 +119,28 @@ namespace Idukki.Player
         void Struck(float strength) => Course.Struck(strength);
 
         // The trader he stands before, at the wheel of something with room for sacks.
-        int Trader()
+        Load Trader()
         {
             VehicleController v = _player.Vehicle;
-            if (!v || v.SpeedKmh > Delivery.StandingKmh || _fares.Now != FareWork.Stage.Off || v.GetComponentInChildren<SeatedPassenger>()) return -1;
-            Vector3 me = v.transform.position;
-            for (int i = 0; i < Loads.Length; i++)
+            if (!v || v.SpeedKmh > Delivery.StandingKmh || _fares.Now != FareWork.Stage.Off || v.GetComponentInChildren<SeatedPassenger>()) return null;
+            foreach (Shop shop in Shop.All)
             {
-                foreach (Shop shop in Shop.All)
-                {
-                    if (shop.Trade != Loads[i].trade) continue;
-                    Vector3 away = shop.transform.position - me;
-                    away.y = 0f;
-                    if (away.sqrMagnitude < NearShop * NearShop) return i;
-                }
+                Load load = Load.Of(shop.Trade);
+                if (load != null && SomewhereToGo.Flat(shop.transform.position - v.transform.position) < NearShop) return load;
             }
 
-            return -1;
-        }
-
-        static void Mark(Vector3 at)
-        {
-            if (!WorldMap.Instance) return;
-            WorldMap.Instance.Clear();
-            WorldMap.Instance.Mark(at);
+            return null;
         }
 
         // ---- What the rule asks of the world.
 
         bool IDeliveryWorld.FindDestination(out float metresByRoad, out bool byAuto)
         {
-            metresByRoad = 0f;
-            byAuto = false;
-            RoadGraph road = RoadGraph.Instance;
-            if (!road) return false;
-            Vector3 me = _player.Vehicle.transform.position;
-            var way = new List<Vector3>();
-            byAuto = _player.Vehicle.GetComponent<VehicleCabin>().PassengerSeat.z < -0.5f;
-            bool InReach(WorldPlace p) => p.Kind is "town" or "village" or "hamlet" && Vector3.Distance(p.transform.position, me) is > Nearest * 0.6f and < Furthest;
-            foreach (WorldPlace place in FindObjectsByType<WorldPlace>().Where(InReach).OrderBy(_ => _dice.Next()).Take(6))
-            {
-                if (!Route.Find(road, me, place.transform.position, way)) continue;
-                float metres = Route.Length(way);
-                if (metres is < Nearest or > Furthest * 1.4f) continue;
-                Destination = way[^1];
-                DestinationName = place.DisplayName;
-                metresByRoad = metres;
-                return true;
-            }
-
-            return false;
+            VehicleController v = _player.Vehicle;
+            byAuto = v.GetComponent<VehicleCabin>().PassengerSeat.z < -0.5f;
+            bool found = _to.Find(v.transform.position, Nearest, Furthest, FurthestByRoad, 6, p => p.Kind is "town" or "village" or "hamlet");
+            metresByRoad = found ? _to.MetresByRoad : 0f;
+            return found;
         }
 
         void IDeliveryWorld.ASackGoesOn() => EffectSounds.Play("Body_Fall", _vehicle.transform.position, 0.4f, 4f);
@@ -203,9 +161,9 @@ namespace Idukki.Player
             _damage = null;
             if (_onBoard) Destroy(_onBoard);
             _onBoard = null;
-            if (Course.Stage != DeliveryStage.None) WorldMap.Instance?.Clear();
+            if (Course.Stage != DeliveryStage.None) SomewhereToGo.Unmark();
             _look = LooksAgainAfterALoad;
-            _load = -1;
+            _load = null;
         }
 
         void IDeliveryWorld.Pay(int rupees)
@@ -214,33 +172,20 @@ namespace Idukki.Player
             SaveGame.Write();
         }
 
-        void IDeliveryWorld.ShowTheWay() => Mark(Destination);
+        void IDeliveryWorld.ShowTheWay() => SomewhereToGo.Mark(Destination);
 
         void IDeliveryWorld.Tell(DeliveryNews news, int rupees)
         {
-            if (news == DeliveryNews.Loading) _fares.Say($"Loading {Loads[_carried].load}");
-            else if (news == DeliveryNews.GivenBack) _fares.Say("The load is given back");
-            else if (news == DeliveryNews.DroveOffWithoutIt) _fares.Say("He drove off without the load");
-            else if (news == DeliveryNews.Lost) _fares.Say("The load is lost");
-            else if (news == DeliveryNews.WhereTo) SayWhereTo(rupees);
-            else SayThanks(news == DeliveryNews.DeliveredWhole, rupees);
+            string money = SaveGame.Rupees(rupees);
+            if (news == DeliveryNews.WhereTo) _fares.Tell(_carried.WhereTo(DestinationName), RideWords.To(DestinationName, money));
+            else if (news is DeliveryNews.DeliveredWhole or DeliveryNews.DeliveredSpoilt) Thanks(news == DeliveryNews.DeliveredWhole, money);
+            else _fares.Say(_carried.Notice(news));
         }
 
-        void SayWhereTo(int pay)
-        {
-            string said = $"Ee {Loads[_carried].said} {DestinationName} vare ethikkanam. Sookshichu.";
-            string means = $"Take this {Loads[_carried].load} to {DestinationName}. Mind how you go.";
-            GetComponent<Talk>().Say(said, means);
-            _fares.Say($"To {DestinationName}: {SaveGame.Rupees(pay)}");
-        }
-
-        void SayThanks(bool allOfIt, int paid)
+        void Thanks(bool allOfIt, string money)
         {
             EffectSounds.Play("Body_Fall", _vehicle.transform.position, 0.5f, 4f);
-            string said = allOfIt ? "Ellam bhadram. Nandi." : "Kurachu poyallo. Saramilla.";
-            string means = allOfIt ? "All of it safe. Thank you." : "Some of it is spoilt. Never mind.";
-            GetComponent<Talk>().Say(said, means);
-            _fares.Say($"{SaveGame.Rupees(paid)} earned");
+            _fares.Tell(Load.Thanks(allOfIt), RideWords.Earned(money));
         }
     }
 }

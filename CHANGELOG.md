@@ -24,6 +24,8 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 - How a vehicle drives is written as rules with tests (engine, gears, hands, tank, ground, shaking): `VehicleController` 74 decisions became 11. It
   drives exactly as before: old and new sums ran side by side over a million steps with jeep, auto and bus, and never differed (N13).
 - How a crocodile gets about and which places suit it are rules with tests: `Crocodile` 62 decisions became 41 (N13).
+- What is said and written about passengers and loads is a rule with tests, and both look for places in one way: `FareWork` 57 decisions became 46,
+  `GoodsWork` 42 became 30 (N13).
 - The player's body is made of parts (head, way into a seat, movements, what is in his hands): 68 became 39 (N13).
 - The police: jeeps, constables, sight and station are parts of their own (N13: `Law` 71 decisions became 19).
 - The weather is made of parts (light, wet roads, rain, its sound, the roof over one's head) and its colours are rules with tests (N13: `Weather` 71

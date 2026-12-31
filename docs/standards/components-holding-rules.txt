@@ -17,8 +17,8 @@ People/Drummer.cs 32
 People/Face.cs 28
 People/Fighter.cs 28
 People/Person.cs 82
-Player/FareWork.cs 57
-Player/GoodsWork.cs 42
+Player/FareWork.cs 46
+Player/GoodsWork.cs 30
 Player/HomeLife.cs 35
 Player/PlayerBody.cs 39
 Player/PlayerSession.cs 36
