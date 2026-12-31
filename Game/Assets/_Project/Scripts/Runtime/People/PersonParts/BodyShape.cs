@@ -14,8 +14,13 @@ namespace Idukki.People
     public sealed class BodyShape
     {
         const HumanBodyBones None = HumanBodyBones.LastBone;
-        const int Neck = 1;          // its place in the list
-        const float CrownOverTheNeck = 0.16f;
+        const int Neck = 1;          // their places in the list
+        const int Chest = 2;
+        const int Belly = 3;
+        const int Thigh = 8;
+        const int Calf = 9;
+        const float OfAMan = 1.41f;
+        const float CrownOverTheNeck = 0.11f;
 
         static readonly (BodyPart Part, HumanBodyBones From, HumanBodyBones To, float Radius)[] Pieces =
         {
@@ -33,7 +38,7 @@ namespace Idukki.People
             (BodyPart.Leg, HumanBodyBones.RightLowerLeg, HumanBodyBones.RightFoot, 0.060f),
         };
 
-        readonly Transform _he;
+        readonly float _size;          // beside a man of 1.71 m
         readonly Transform[] _from = new Transform[Pieces.Length];
         readonly Transform[] _to = new Transform[Pieces.Length];
         readonly BladePost[] _posts = new BladePost[Pieces.Length];
@@ -41,12 +46,14 @@ namespace Idukki.People
 
         public BodyShape(Animator animator)
         {
-            _he = animator.transform;
             for (int i = 0; i < Pieces.Length; i++)
             {
                 _from[i] = animator.GetBoneTransform(Pieces[i].From);
                 _to[i] = Pieces[i].To == None ? null : animator.GetBoneTransform(Pieces[i].To);
             }
+
+            // Bones keep their length however he stands or lies: the trunk with the neck, and one leg.
+            _size = (Long(Neck) + Long(Chest) + Long(Belly) + Long(Thigh) + Long(Calf)) / OfAMan;
         }
 
         /// <summary>His shapes, from where they were at the last picture to where they are.</summary>
@@ -61,7 +68,7 @@ namespace Idukki.People
                 Vector3 a = _from[i].position;
                 Vector3 b = End(i);
                 BladePost was = _posts[i];
-                _posts[i] = new BladePost { A = a.ToRule(), B = b.ToRule(), Radius = Pieces[i].Radius * _he.localScale.y, Man = man, Part = Pieces[i].Part };
+                _posts[i] = new BladePost { A = a.ToRule(), B = b.ToRule(), Radius = Pieces[i].Radius * _size, Man = man, Part = Pieces[i].Part };
                 _posts[i].A0 = followed ? was.A : _posts[i].A;
                 _posts[i].B0 = followed ? was.B : _posts[i].B;
                 if (!above || Strike.IsAbove(Pieces[i].Part)) posts.Add(_posts[i]);
@@ -78,7 +85,7 @@ namespace Idukki.People
                 Vector3 a = _from[i].position;
                 Vector3 along = End(i) - a;
                 float share = Mathf.Clamp01(Vector3.Dot(at - a, along) / Mathf.Max(1e-6f, along.sqrMagnitude));
-                float away = Vector3.Distance(at, a + along * share) - Pieces[i].Radius;
+                float away = Vector3.Distance(at, a + along * share) - Pieces[i].Radius * _size;
                 if (away >= least) continue;
                 least = away;
                 part = Pieces[i].Part;
@@ -87,12 +94,14 @@ namespace Idukki.People
             return part;
         }
 
+        float Long(int i) => Vector3.Distance(_from[i].position, _to[i].position);
+
         // The next joint; the head goes on where the neck points.
         Vector3 End(int i)
         {
             if (_to[i]) return _to[i].position;
             Vector3 up = (_from[i].position - _from[Neck].position).normalized;
-            return _from[i].position + up * (CrownOverTheNeck * _he.localScale.y);
+            return _from[i].position + up * (CrownOverTheNeck * _size);
         }
     }
 }

@@ -258,7 +258,7 @@ namespace Idukki.Tests
                     float low = posts.Min(p => Mathf.Min(p.A.Y, p.B.Y) - p.Radius) - he.transform.position.y;
                     float tall = he.GetComponentsInChildren<SkinnedMeshRenderer>().Max(High) - he.transform.position.y;
                     Assert.AreEqual(12, posts.Count, prefab.name);
-                    Assert.That(top, Is.InRange(tall - 0.10f, tall + 0.08f), prefab.name + ": the crown of the head");
+                    Assert.That(top, Is.InRange(tall - 0.05f, tall + 0.05f), prefab.name + ": the crown of the head");
                     Assert.Less(low, 0.12f, prefab.name + ": down to the ankles");
                     Assert.IsTrue(posts.All(p => (p.A - p.B).Length() is > 0.03f and < 0.8f), prefab.name + ": no piece is missing or lies across him");
                 }
