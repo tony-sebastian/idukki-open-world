@@ -14,7 +14,7 @@ namespace Idukki.Editor.Audio
     /// Editor side of the game's sound: the one Audio Mixer and its groups (docs/standards/AUDIO.md), and an offline renderer that
     /// writes the vehicle sound to WAV files so it can be checked and listened to without running the game.
     /// </summary>
-    public static class AudioAssets
+    public static partial class AudioAssets
     {
         public const string MixerPath = "Assets/_Project/Audio/GameMixer.mixer";
         static readonly string[] Groups = { "Music", "SFX", "Ambience", "Voice", "UI" };
@@ -235,108 +235,6 @@ namespace Idukki.Editor.Audio
             Drive("auto", VehicleSpec.BajajRE(), AutoSounds());
         }
 
-        static void Drive(string vehicle, VehicleSpec spec, VehicleSoundBank sounds)
-        {
-            const int rate = 48000;
-            var voice = new VehicleSoundSampler(rate, sounds.Load(), 7u) { EngineOn = false };
-            var samples = new List<float>();
-            float v = 0f;
-            float pause = 0f;
-            float slope = 0f;
-            float rpm = 0f;
-            int gear = 0;
-            const float step = 1f / rate;
-            string log = "";
-            void Part(string name, float seconds, float pedal, bool horn = false, float shake = 0f)
-            {
-                log += $" {samples.Count / (float)rate:0.0}={name}";
-                for (float t = 0f; t < seconds; t += step)
-                {
-                    int next = spec.NextGear(v, gear);
-                    if (next != gear)
-                    {
-                        gear = next;
-                        pause = 0.45f;
-                        log += $" {samples.Count / (float)rate:0.0}=gear{gear + 1}";
-                    }
-                    float push = pause > 0f ? 0f : pedal;
-                    pause -= step;
-                    float force =
-                        spec.DriveForce(v, gear) * push
-                        - spec.Resistance(v) * (v > 0.05f ? 1f : 0f)
-                        - slope * spec.MassKg * 9.81f
-                        - (
-                            push < 0.02f && v > 0.05f
-                                ? spec.EngineBrakingNm * spec.GearRatios[gear] * spec.FinalDrive / spec.TyreRadius * 0.5f
-                                : 0f
-                        );
-                    v = Mathf.Max(0f, v + force / spec.MassKg * step);
-                    rpm += (spec.RpmAt(v, gear, push) - rpm) * step * 12f;
-                    voice.Rpm = rpm;
-                    voice.Load = push;
-                    voice.SpeedKmh = v * 3.6f;
-                    voice.Horn = horn;
-                    voice.Gear = gear + 1;
-                    voice.Shake = shake;
-                    samples.Add(voice.Next());
-                }
-            }
-            Part("off", 0.5f, 0f);
-            voice.EngineOn = true;
-            Part("start", 3.5f, 0f);
-            int idleEnd = samples.Count;
-            Part("flat-out", 15f, 1f);
-            Part("cruise", 4f, 0.35f);
-            slope = vehicle == "auto" ? 0.09f : 0.20f;
-            Part("hill", 9f, 1f);
-            slope = 0f;
-            Part("bumps", 1.5f, 0.3f, false, 0.8f);
-            Part("lift-off", 7f, 0f);
-            v = 0f;
-            gear = 0;
-            Part("standing", 1.5f, 0f);
-            Part("horn", 1.2f, 0f, true);
-            Part("idle", 1f, 0f);
-            voice.EngineOn = false;
-            Part("switch-off", 3f, 0f);
-            voice.Inside = true;
-            voice.EngineOn = true;
-            Part("inside", 1.2f, 0f);
-            Part("inside-drive", 10f, 1f);
-
-            float peak = 0f;
-            double sum = 0;
-            foreach (float s in samples)
-            {
-                peak = Mathf.Max(peak, Mathf.Abs(s));
-                sum += s * s;
-            }
-            Directory.CreateDirectory("Builds/Previews");
-            string file = "Builds/Previews/" + vehicle + "_sound.wav";
-            using (var w = new BinaryWriter(File.Create(file)))
-            {
-                int bytes = samples.Count * 2;
-                w.Write(System.Text.Encoding.ASCII.GetBytes("RIFF"));
-                w.Write(36 + bytes);
-                w.Write(System.Text.Encoding.ASCII.GetBytes("WAVEfmt "));
-                w.Write(16);
-                w.Write((short)1);
-                w.Write((short)1);
-                w.Write(rate);
-                w.Write(rate * 2);
-                w.Write((short)2);
-                w.Write((short)16);
-                w.Write(System.Text.Encoding.ASCII.GetBytes("data"));
-                w.Write(bytes);
-                foreach (float s in samples)
-                {
-                    w.Write((short)Mathf.RoundToInt(Mathf.Clamp(s, -1f, 1f) * 32767f));
-                }
-            }
-            Debug.Log(
-                $"IDUKKI_SOUND_OK {file} seconds={samples.Count / (float)rate:0.0} peak={peak:0.000} "
-                    + $"rms={Math.Sqrt(sum / samples.Count):0.000} idleSamples={idleEnd} parts:{log}"
-            );
-        }
+        static void Drive(string vehicle, VehicleSpec spec, VehicleSoundBank sounds) => new TestDrive(vehicle, spec, sounds).Run();
     }
 }

@@ -11,7 +11,7 @@ namespace Idukki.Editor.World
     /// lie in the rapids of
     /// rivers, in steep streams and along the off-road track, and are kept as places, sizes and turns only (World/StoneField draws them from shapes all share).
     /// </summary>
-    public static class Boulders
+    public static partial class Boulders
     {
         const int Kinds = 8;
         static Mesh[] _fine;
@@ -70,6 +70,40 @@ namespace Idukki.Editor.World
             var v = new List<Vector3>();
             var t = new List<int>();
             Vector3[] face = { Vector3.up, Vector3.down, Vector3.left, Vector3.right, Vector3.forward, Vector3.back };
+            SphereOfACube(n, cut, o, v, t, face);
+            for (int i = 0; i < t.Count; i += 3)
+            {
+                Vector3 a = v[t[i]];
+                Vector3 b = v[t[i + 1]];
+                Vector3 c = v[t[i + 2]];
+                if (Vector3.Dot(Vector3.Cross(b - a, c - a), a + b + c) < 0f)
+                {
+                    (t[i + 1], t[i + 2]) = (t[i + 2], t[i + 1]);
+                }
+            }
+            var m = new Mesh();
+            m.SetVertices(v);
+            m.SetTriangles(t, 0);
+            m.RecalculateNormals();
+            Vector3[] nrm = m.normals;
+            var same = new Dictionary<Vector3Int, Vector3>();
+            Vector3Int Key(Vector3 p) => Vector3Int.RoundToInt(p * 2000f);
+            for (int i = 0; i < nrm.Length; i++)
+            {
+                same.TryGetValue(Key(v[i]), out Vector3 s);
+                same[Key(v[i])] = s + nrm[i];
+            }
+            for (int i = 0; i < nrm.Length; i++)
+            {
+                nrm[i] = same[Key(v[i])].normalized;
+            }
+
+            m.normals = nrm;
+            return m; // no seams between the six faces
+        }
+
+        static void SphereOfACube(int n, Vector4[] cut, float o, List<Vector3> v, List<int> t, Vector3[] face)
+        {
             foreach (Vector3 up in face) // a cube blown up to a sphere: even triangles, no poles
             {
                 var x = new Vector3(up.y, up.z, up.x);
@@ -102,35 +136,6 @@ namespace Idukki.Editor.World
                     }
                 }
             }
-            for (int i = 0; i < t.Count; i += 3)
-            {
-                Vector3 a = v[t[i]];
-                Vector3 b = v[t[i + 1]];
-                Vector3 c = v[t[i + 2]];
-                if (Vector3.Dot(Vector3.Cross(b - a, c - a), a + b + c) < 0f)
-                {
-                    (t[i + 1], t[i + 2]) = (t[i + 2], t[i + 1]);
-                }
-            }
-            var m = new Mesh();
-            m.SetVertices(v);
-            m.SetTriangles(t, 0);
-            m.RecalculateNormals();
-            Vector3[] nrm = m.normals;
-            var same = new Dictionary<Vector3Int, Vector3>();
-            Vector3Int Key(Vector3 p) => Vector3Int.RoundToInt(p * 2000f);
-            for (int i = 0; i < nrm.Length; i++)
-            {
-                same.TryGetValue(Key(v[i]), out Vector3 s);
-                same[Key(v[i])] = s + nrm[i];
-            }
-            for (int i = 0; i < nrm.Length; i++)
-            {
-                nrm[i] = same[Key(v[i])].normalized;
-            }
-
-            m.normals = nrm;
-            return m; // no seams between the six faces
         }
 
         /// <summary>One at a place: sunk a third into the ground.</summary>
@@ -203,57 +208,62 @@ namespace Idukki.Editor.World
 
             foreach (Dam dam in build.Plan.Region.dams)
             {
-                if (dam.kind != "arch")
-                {
-                    continue;
-                }
+                BelowTheDam(dam, build, into);
+            }
+        }
 
-                float length = dam.Length;
-                for (float s = -70f; s < length + 70f; s += 7f)
+        static void BelowTheDam(Dam dam, WorldBuild build, List<Boulder> into)
+        {
+            if (dam.kind != "arch")
+            {
+                return;
+            }
+
+            float length = dam.Length;
+            for (float s = -70f; s < length + 70f; s += 7f)
+            {
+                for (float d = 14f; d < dam.toe + 190f; d += 7f)
                 {
-                    for (float d = 14f; d < dam.toe + 190f; d += 7f)
+                    var rnd = new System.Random(unchecked(Mathf.RoundToInt(s) * 92821 ^ Mathf.RoundToInt(d) * 68917));
+                    float R() => (float)rnd.NextDouble();
+                    Vector2 p = build.Local(dam.Point(s + (R() - 0.5f) * 6f, d + (R() - 0.5f) * 6f));
+                    if (!build.Owns(p))
                     {
-                        var rnd = new System.Random(unchecked(Mathf.RoundToInt(s) * 92821 ^ Mathf.RoundToInt(d) * 68917));
-                        float R() => (float)rnd.NextDouble();
-                        Vector2 p = build.Local(dam.Point(s + (R() - 0.5f) * 6f, d + (R() - 0.5f) * 6f));
-                        if (!build.Owns(p))
-                        {
-                            continue;
-                        }
-
-                        float slope = build.Ground.SlopeDegrees(p);
-                        bool under = d < dam.toe + 90f && s > -10f && s < length + 10f;
-                        if (
-                            R()
-                                > (
-                                    under ? 0.42f
-                                    : slope < 27f ? 0f
-                                    : (slope - 20f) / 26f
-                                )
-                            || build.RoadNear.Distance(p) < 12f
-                            || build.HouseNear.Distance(p) < 14f
-                        )
-                        {
-                            continue;
-                        }
-
-                        float e = 2f;
-                        Vector3 up = new Vector3(
-                            build.Ground.Sample(p - new Vector2(e, 0f)) - build.Ground.Sample(p + new Vector2(e, 0f)),
-                            2f * e,
-                            build.Ground.Sample(p - new Vector2(0f, e)) - build.Ground.Sample(p + new Vector2(0f, e))
-                        ).normalized;
-                        float size = 1.8f + 3.4f * R() * R();
-                        var half = new Vector3(size * (0.9f + 0.7f * R()), size * (0.45f + 0.3f * R()), size * (0.9f + 0.7f * R()));
-                        into.Add(
-                            new Boulder(
-                                new Vector3(p.x, build.Ground.Sample(p), p.y) - up * (half.y * 0.35f),
-                                half,
-                                Quaternion.FromToRotation(Vector3.up, up) * Quaternion.Euler(0f, R() * 360f, 0f),
-                                rnd.Next(Kinds)
-                            )
-                        );
+                        continue;
                     }
+
+                    float slope = build.Ground.SlopeDegrees(p);
+                    bool under = d < dam.toe + 90f && s > -10f && s < length + 10f;
+                    if (
+                        R()
+                            > (
+                                under ? 0.42f
+                                : slope < 27f ? 0f
+                                : (slope - 20f) / 26f
+                            )
+                        || build.RoadNear.Distance(p) < 12f
+                        || build.HouseNear.Distance(p) < 14f
+                    )
+                    {
+                        continue;
+                    }
+
+                    float e = 2f;
+                    Vector3 up = new Vector3(
+                        build.Ground.Sample(p - new Vector2(e, 0f)) - build.Ground.Sample(p + new Vector2(e, 0f)),
+                        2f * e,
+                        build.Ground.Sample(p - new Vector2(0f, e)) - build.Ground.Sample(p + new Vector2(0f, e))
+                    ).normalized;
+                    float size = 1.8f + 3.4f * R() * R();
+                    var half = new Vector3(size * (0.9f + 0.7f * R()), size * (0.45f + 0.3f * R()), size * (0.9f + 0.7f * R()));
+                    into.Add(
+                        new Boulder(
+                            new Vector3(p.x, build.Ground.Sample(p), p.y) - up * (half.y * 0.35f),
+                            half,
+                            Quaternion.FromToRotation(Vector3.up, up) * Quaternion.Euler(0f, R() * 360f, 0f),
+                            rnd.Next(Kinds)
+                        )
+                    );
                 }
             }
         }
@@ -264,103 +274,7 @@ namespace Idukki.Editor.World
         static StoneField.Shape[] _shared;
 
         // The shapes the whole world shares, in one asset file: eight kinds in four classes.
-        static StoneField.Shape[] Shared()
-        {
-            string path = WorldBuild.Gen + "/Boulder_Shapes.asset";
-            if (_shared != null && _shared[0].Near && AssetDatabase.LoadAssetAtPath<Object>(path))
-            {
-                return _shared;
-            }
-
-            Shapes();
-            _shared = new StoneField.Shape[Kinds * Classes.Length];
-            bool first = true;
-            Mesh Keep(Mesh m, string name)
-            {
-                m.name = name;
-                if (first)
-                {
-                    AssetDatabase.DeleteAsset(path);
-                    AssetDatabase.CreateAsset(m, path);
-                    first = false;
-                }
-                else
-                {
-                    AssetDatabase.AddObjectToAsset(m, path);
-                }
-
-                return m;
-            }
-            Mesh Sized(Mesh from, float size)
-            {
-                Vector3[] v = from.vertices;
-                Vector3[] n = from.normals;
-                var uv = new Vector2[v.Length];
-                for (int i = 0; i < v.Length; i++)
-                {
-                    Vector3 l = v[i] * size;
-                    Vector3 a = new Vector3(Mathf.Abs(n[i].x), Mathf.Abs(n[i].y), Mathf.Abs(n[i].z));
-                    uv[i] =
-                        a.y > a.x && a.y > a.z ? new Vector2(l.x, l.z)
-                        : a.x > a.z ? new Vector2(l.z, l.y)
-                        : new Vector2(l.x, l.y);
-                }
-                var m = new Mesh
-                {
-                    vertices = v,
-                    normals = n,
-                    uv = uv,
-                    triangles = from.triangles,
-                };
-                m.RecalculateTangents();
-                m.RecalculateBounds();
-                return m;
-            }
-            // The body needs no seams and no pattern: every corner once.
-            Mesh Plain(Mesh from)
-            {
-                var at = new Dictionary<Vector3Int, int>();
-                var v = new List<Vector3>();
-                Vector3[] old = from.vertices;
-                var to = new int[old.Length];
-                for (int i = 0; i < old.Length; i++)
-                {
-                    Vector3Int k = Vector3Int.RoundToInt(old[i] * 2000f);
-                    if (!at.TryGetValue(k, out to[i]))
-                    {
-                        at[k] = to[i] = v.Count;
-                        v.Add(old[i]);
-                    }
-                }
-                int[] t = from.triangles;
-                for (int i = 0; i < t.Length; i++)
-                {
-                    t[i] = to[t[i]];
-                }
-
-                var m = new Mesh();
-                m.SetVertices(v);
-                m.SetTriangles(t, 0);
-                m.RecalculateBounds();
-                return m;
-            }
-            for (int k = 0; k < Kinds; k++)
-            {
-                Mesh body = Keep(Plain(_coarse[k]), "Body_" + k);
-                for (int c = 0; c < Classes.Length; c++)
-                {
-                    bool little = c == 0;
-                    _shared[c * Kinds + k] = new StoneField.Shape
-                    {
-                        Near = Keep(Sized(little ? _pebble[k] : _fine[k], Classes[c]), $"Near_{k}_{c}"),
-                        Far = Keep(Sized(little ? _pebble[k] : _coarse[k], Classes[c]), $"Far_{k}_{c}"),
-                        Body = body,
-                    };
-                }
-            }
-            AssetDatabase.SaveAssets();
-            return _shared;
-        }
+        static StoneField.Shape[] Shared() => new ShapesOfStone().Run();
 
         public static void Create(WorldBuild build, List<Boulder> stones, string name)
         {

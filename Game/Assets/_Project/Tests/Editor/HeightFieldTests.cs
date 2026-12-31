@@ -178,7 +178,7 @@ namespace Idukki.Tests
                 b.IsNode.Add(i == 0 || i == 50);
                 b.Inside.Add(true);
             } // b ends on a raised approach
-            RoadNetwork.CloseSteps(new System.Collections.Generic.List<Run> { a, b }, null);
+            RoadSteps.CloseSteps(new System.Collections.Generic.List<Run> { a, b }, null);
             Assert.AreEqual(b.H[0], a.H[50], 0.006f, "they meet at one height");
             Assert.AreEqual(10.4f, b.H[0], 0.001f, "the raised one did not come down");
             for (int i = 1; i <= 50; i++)
@@ -206,7 +206,7 @@ namespace Idukki.Tests
                 climbing.IsNode.Add(false);
                 climbing.Inside.Add(true);
             }
-            RoadNetwork.ConformOverlaps(new System.Collections.Generic.List<Run> { level, climbing }, null);
+            RoadLevels.ConformOverlaps(new System.Collections.Generic.List<Run> { level, climbing }, null);
             for (int i = 0; i <= 60; i++)
             {
                 Assert.AreEqual(10f, level.H[i], 0.0001f, "the greater road never moves");
@@ -272,7 +272,7 @@ namespace Idukki.Tests
             Run main = Road(6f, i => new Vector2(i * 2f, 50f), i => 10f, 51, 25),
                 side = Road(6f, i => new Vector2(50f, 50f + i * 2f), i => 10f + i * 0.1f, 26, 0);
             var runs = new System.Collections.Generic.List<Run> { main, side };
-            var junctions = RoadNetwork.JoinAtJunctions(runs);
+            var junctions = RoadLevels.JoinAtJunctions(runs);
             Assert.AreEqual(1, junctions.Count, "one junction");
             var dry = new[] { new bool[main.Count], new bool[side.Count] };
             var patches = JunctionBuilder.Build(runs, junctions, dry, out bool[][] taken);
@@ -284,7 +284,7 @@ namespace Idukki.Tests
                 Assert.IsTrue(taken[r][runs[r].IsNode.IndexOf(true)], "the junction takes the point where the roads meet");
                 foreach (var (a, b) in RoadNetwork.Spans(runs[r], taken[r]))
                 {
-                    Vector3[] strip = RoadNetwork.Ribbon(runs[r], a, b, runs[r].Way.width, 0f).vertices;
+                    Vector3[] strip = RoadMeshes.Ribbon(runs[r], a, b, runs[r].Way.width, 0f).vertices;
                     foreach (int k in new[] { 0, 1, strip.Length - 2, strip.Length - 1 })
                     {
                         if (Vector2.Distance(new Vector2(strip[k].x, strip[k].z), new Vector2(50f, 50f)) > 30f)
@@ -331,8 +331,8 @@ namespace Idukki.Tests
             Run main = Road(6f, i => new Vector2(i * 2f, 50f), i => 10f, 51, 25),
                 side = Road(5f, i => new Vector2(50f, 50f + i * 2f), i => 10f + i * 0.2f, 31, 0);
             var runs = new System.Collections.Generic.List<Run> { main, side };
-            RoadNetwork.LevelEndsOnTheRoadTheyJoin(runs);
-            RoadNetwork.CloseSteps(runs, null);
+            RoadSteps.LevelEndsOnTheRoadTheyJoin(runs);
+            RoadSteps.CloseSteps(runs, null);
             Assert.AreEqual(side.H[0], side.H[1], 0.0001f, "level at 2 m, still on the main road's tarmac");
             Assert.AreEqual(side.H[0], main.H[25], 0.006f, "and the main road is at that height where they meet");
             Assert.AreEqual(10f + 30 * 0.2f, side.H[30], 0.001f, "far up the side road nothing has changed");
@@ -344,7 +344,7 @@ namespace Idukki.Tests
             // A road that falls away from the junction is held up to the junction's height across the tarmac, never dug below it.
             Run falling = Road(5f, i => new Vector2(50f, 50f - i * 2f), i => 10f - i * 0.2f, 31, 0);
             runs = new System.Collections.Generic.List<Run> { main, falling };
-            RoadNetwork.LevelEndsOnTheRoadTheyJoin(runs);
+            RoadSteps.LevelEndsOnTheRoadTheyJoin(runs);
             Assert.AreEqual(falling.H[0], falling.H[1], 0.0001f);
             for (int i = 1; i <= 30; i++)
             {
@@ -360,7 +360,7 @@ namespace Idukki.Tests
                 side = Road(4f, i => new Vector2(80f, 80f + i * 2f), i => 11.6f + i * 0.2f, 36, 0),
                 slant = Road(4f, i => new Vector2(80f, 80f) + new Vector2(0.8f, -0.6f) * (i * 2f), i => 11.6f - i * 0.2f, 36, 0);
             var runs = new System.Collections.Generic.List<Run> { main, side, slant };
-            var junctions = RoadNetwork.JoinAtJunctions(runs);
+            var junctions = RoadLevels.JoinAtJunctions(runs);
             RoadNetwork.Grade(runs, new System.Collections.Generic.List<Crossing>(), 14);
             JunctionPatch patch = JunctionBuilder.Build(
                 runs,
@@ -427,7 +427,7 @@ namespace Idukki.Tests
                 Width = 6f,
                 Nodes = new System.Collections.Generic.List<(int, int)> { (0, 25), (1, 0) },
             };
-            Mesh disc = RoadNetwork.Disc(junction, runs, 0f, 24);
+            Mesh disc = RoadMeshes.Disc(junction, runs, 0f, 24);
             Vector3[] v = disc.vertices;
             float radius = 6f * 0.60f;
             Assert.AreEqual(10f, v[0].y, 0.001f, "the middle is at the junction's height");
@@ -445,7 +445,7 @@ namespace Idukki.Tests
                 i => 10f + i * 0.3f,
                 14
             );
-            Mesh tarmac = RoadNetwork.Ribbon(bend, 0, bend.Count - 1, 6f, 0f);
+            Mesh tarmac = RoadMeshes.Ribbon(bend, 0, bend.Count - 1, 6f, 0f);
             int checkedPoints = 0;
             foreach (float offset in new[] { 0f, 2.5f, -2.5f })
             {

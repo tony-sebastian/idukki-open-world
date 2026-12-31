@@ -13,6 +13,7 @@ import sys
 import bpy
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import capture_solve
 import make_human_anims as moves
 
 # clip name: (library action, first frame, last frame or None for all). The libraries run at 24 frames a second.
@@ -104,7 +105,7 @@ for library in sorted(glob.glob(os.path.join(moves.SRC, "**", "*.glb"), recursiv
                 key.interpolation = "LINEAR"
             curve.update()
         frames = round((end - start) * moves.OUT_FPS / FPS)
-        worst, facts = moves.carry_over(rig, clip, 1, 1 + frames, 1, feet="rest")
+        worst, facts = capture_solve.carry_over(rig, clip, 1, 1 + frames, 1, feet="rest")
         path = moves.save(clip, frames)
         print(f"ACTION {clip}: {action}, {frames / moves.OUT_FPS:.2f} s, limbs within {worst:.1f} deg; {facts}")
         done.append(clip)

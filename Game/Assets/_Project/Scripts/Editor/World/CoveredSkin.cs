@@ -166,9 +166,8 @@ namespace Idukki.Editor.World
 
         static bool[] Either(bool[] a, bool[] b) => a.Select((it, i) => it || b[i]).ToArray();
 
-        // Straight out of the skin there is cloth, and there is cloth out of all the skin round it. A cloth has folds that face every way: with them it is
-        // enough that there is
-        // cloth between them and somebody who looks at him from outside.
+        // Straight out of the skin there is cloth, and there is cloth out of all the skin round it. A cloth has folds that face every way: with them
+        // it is enough that there is cloth between them and somebody who looks at him from outside.
         static bool[] Under(SkinnedMeshRenderer inner, SkinnedMeshRenderer cloth, float margin, bool folds = false)
         {
             var over = new GameObject("Cloth to feel for");

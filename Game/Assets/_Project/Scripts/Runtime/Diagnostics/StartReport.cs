@@ -18,32 +18,8 @@ namespace Idukki.Diagnostics
     {
         const string Area = "start";
 
-        public static void Write()
+        static void Machine()
         {
-            GameLog.Always(
-                Area,
-                "game "
-                    + Application.productName
-                    + " "
-                    + Application.version
-                    + ", build "
-                    + Build()
-                    + ", Unity "
-                    + Application.unityVersion
-                    + ", "
-                    + Application.platform
-                    + (Application.isEditor ? " (editor)" : "")
-            );
-            GameLog.Always(
-                Area,
-                "log file "
-                    + (GameLog.FilePath ?? "none (no folder could be written)")
-                    + ", detail "
-                    + GameLog.Chosen
-                    + ", local time "
-                    + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)
-            );
-            GameLog.Always(Area, "started with: " + string.Join(" ", Environment.GetCommandLineArgs()));
             GameLog.Always(
                 Area,
                 "pc "
@@ -79,6 +55,35 @@ namespace Idukki.Diagnostics
                     + ", threaded "
                     + SystemInfo.graphicsMultiThreaded
             );
+        }
+
+        public static void Write()
+        {
+            GameLog.Always(
+                Area,
+                "game "
+                    + Application.productName
+                    + " "
+                    + Application.version
+                    + ", build "
+                    + Build()
+                    + ", Unity "
+                    + Application.unityVersion
+                    + ", "
+                    + Application.platform
+                    + (Application.isEditor ? " (editor)" : "")
+            );
+            GameLog.Always(
+                Area,
+                "log file "
+                    + (GameLog.FilePath ?? "none (no folder could be written)")
+                    + ", detail "
+                    + GameLog.Chosen
+                    + ", local time "
+                    + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)
+            );
+            GameLog.Always(Area, "started with: " + string.Join(" ", Environment.GetCommandLineArgs()));
+            Machine();
             Screen();
             Quality();
             Saved();

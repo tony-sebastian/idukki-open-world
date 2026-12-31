@@ -29,11 +29,12 @@ namespace Idukki.Tests
         [Test]
         public void GoingToDeepWaterAJumpIsADiveAndSoIsTheKeyForDiving()
         {
-            Assert.IsTrue(HeadFirst.TakesOff(false, true, true, 0f, 3f), "he goes to the water and jumps");
-            Assert.IsTrue(HeadFirst.TakesOff(true, false, false, 0.2f, 3f), "he stands on the bank and presses the key");
-            Assert.IsFalse(HeadFirst.TakesOff(false, true, false, 0f, 3f), "a jump on the spot stays one");
-            Assert.IsFalse(HeadFirst.TakesOff(true, true, true, 0f, 1.2f), "nobody goes head first into the shallows");
-            Assert.IsFalse(HeadFirst.TakesOff(true, true, true, 1.1f, 3f), "he stands in it to the chest");
+            Assert.IsTrue(HeadFirst.TakesOff(false, true, true, true, 0f, 3f), "he goes to the water and jumps");
+            Assert.IsTrue(HeadFirst.TakesOff(true, false, false, true, 0.2f, 3f), "he stands on the bank and presses the key");
+            Assert.IsFalse(HeadFirst.TakesOff(false, true, false, true, 0f, 3f), "a jump on the spot stays one");
+            Assert.IsFalse(HeadFirst.TakesOff(true, true, true, true, 0f, 1.2f), "nobody goes head first into the shallows");
+            Assert.IsFalse(HeadFirst.TakesOff(true, true, true, true, 1.1f, 3f), "he stands in it to the chest");
+            Assert.IsFalse(HeadFirst.TakesOff(true, true, true, false, 0f, 3f), "a bridge's railing is before him: he climbs over it");
         }
     }
 }

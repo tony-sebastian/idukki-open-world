@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using Idukki.Editor.Art;
 using UnityEditor;
 using UnityEngine;
@@ -7,7 +6,7 @@ using UnityEngine.Rendering;
 namespace Idukki.Editor.World
 {
     /// <summary>Import step: the wider hills around the detailed area, at low detail and without collision, so every view ends in real ridgelines.</summary>
-    public static class BackdropBuilder
+    public static partial class BackdropBuilder
     {
         const float Drop = 1.5f; // lowered slightly so it never fights the detailed terrain
         const float SinkMetres = 30f;
@@ -34,8 +33,8 @@ namespace Idukki.Editor.World
                         continue;
                     }
                     // Under the lowest ground near it: a gorge narrower than a step of this sheet would otherwise be filled by it.
-                    float low = heights[z, x],
-                        cell = sizeX / (res - 1);
+                    float low = heights[z, x];
+                    float cell = sizeX / (res - 1);
                     if (inside > cell * 1.5f)
                     {
                         for (int dz = -3; dz <= 3; dz++)
@@ -109,104 +108,7 @@ namespace Idukki.Editor.World
 
         /// <summary>The houses of a square as one plain shape, shown with its stand-in: from a hilltop the towns are there, a few thousand triangles for
         /// hundreds of houses. Outline first: every house keeps its size, its floors and its roof.</summary>
-        public static void Town(WorldPlan plan, int tx, int tz, GameObject standIn)
-        {
-            if (!standIn || !plan.Houses.TryGetValue((tx, tz), out var houses) || houses.Count == 0)
-            {
-                return;
-            }
-
-            var v = new List<Vector3>();
-            var n = new List<Vector3>();
-            var c = new List<Color>();
-            var t = new List<int>();
-            void Face(Color paint, params Vector3[] p)
-            {
-                int i = v.Count;
-                Vector3 normal = Vector3.Cross(p[1] - p[0], p[2] - p[0]).normalized;
-                foreach (Vector3 q in p)
-                {
-                    v.Add(q);
-                    n.Add(normal);
-                    c.Add(paint);
-                }
-                for (int k = 2; k < p.Length; k++)
-                {
-                    t.AddRange(new[] { i, i + k - 1, i + k });
-                }
-            }
-            Color[] walls =
-            {
-                new Color(0.80f, 0.74f, 0.60f),
-                new Color(0.72f, 0.60f, 0.40f),
-                new Color(0.62f, 0.72f, 0.66f),
-                new Color(0.82f, 0.80f, 0.76f),
-                new Color(0.70f, 0.50f, 0.42f),
-                new Color(0.60f, 0.68f, 0.76f),
-            };
-            Color[] roofs = { new Color(0.42f, 0.16f, 0.09f), new Color(0.36f, 0.15f, 0.10f), new Color(0.48f, 0.21f, 0.12f) };
-            Color slab = new Color(0.45f, 0.44f, 0.42f);
-            foreach (BuildingFactory.Site s in houses)
-            {
-                Vector3 at = plan.ToScene(s.P, s.PadHeight) - standIn.transform.position;
-                Quaternion turn = Quaternion.Euler(0f, s.Yaw, 0f);
-                float w = s.Width * 0.5f;
-                float d = s.Depth * 0.5f;
-                float h = Mathf.Max(1, s.Storeys) * 3.1f;
-                float top = s.Shop || s.Storeys > 1 ? h + 0.5f : h;
-                float ridge = top + s.Depth * 0.24f;
-                int pick = s.Seed & 0xffff;
-                Color wall = walls[pick % walls.Length];
-                Color roof = roofs[pick % roofs.Length];
-                Vector3 P(float x, float y, float z) => at + turn * new Vector3(x, y, z);
-                Vector3 a = P(-w, -4f, -d);
-                Vector3 b = P(w, -4f, -d);
-                Vector3 e = P(w, -4f, d);
-                Vector3 f = P(-w, -4f, d);
-                Vector3 a1 = P(-w, top, -d);
-                Vector3 b1 = P(w, top, -d);
-                Vector3 e1 = P(w, top, d);
-                Vector3 f1 = P(-w, top, d);
-                Face(wall, a, a1, b1, b);
-                Face(wall, b, b1, e1, e);
-                Face(wall, e, e1, f1, f);
-                Face(wall, f, f1, a1, a);
-                if (s.Shop || s.Storeys > 1)
-                {
-                    Face(slab, a1, f1, e1, b1);
-                }
-                else
-                {
-                    float o = 0.6f;
-                    Vector3 r0 = P(-w - o, ridge, 0f);
-                    Vector3 r1 = P(w + o, ridge, 0f);
-                    Vector3 a2 = P(-w - o, top - 0.2f, -d - o);
-                    Vector3 b2 = P(w + o, top - 0.2f, -d - o);
-                    Vector3 e2 = P(w + o, top - 0.2f, d + o);
-                    Vector3 f2 = P(-w - o, top - 0.2f, d + o);
-                    Face(roof, a2, r0, r1, b2);
-                    Face(roof, e2, r1, r0, f2);
-                    Face(wall, a1, f1, r0);
-                    Face(wall, e1, b1, r1);
-                }
-            }
-            var mesh = new Mesh { name = $"SM_FarTown_{tx}_{tz}", indexFormat = v.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
-            mesh.SetVertices(v);
-            mesh.SetNormals(n);
-            mesh.SetColors(c);
-            mesh.SetTriangles(t, 0);
-            mesh.RecalculateBounds();
-            AssetDatabase.CreateAsset(mesh, $"{WorldBuild.Gen}/Tiles/{mesh.name}.asset");
-            var go = new GameObject("Houses") { isStatic = true };
-            go.transform.SetParent(standIn.transform, false);
-            go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            var draw = go.AddComponent<MeshRenderer>();
-            draw.shadowCastingMode = ShadowCastingMode.Off;
-            draw.sharedMaterial = MaterialLibrary.Save(
-                new Material(MaterialLibrary.Load<Shader>("Assets/_Project/Art/Shaders/IdukkiFarTown.shader")),
-                "M_Far_Town"
-            );
-        }
+        public static void Town(WorldPlan plan, int tx, int tz, GameObject standIn) => new FarTown(plan, tx, tz, standIn).Run();
 
         static GameObject Sheet(
             string name,

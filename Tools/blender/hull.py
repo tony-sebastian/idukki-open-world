@@ -3,6 +3,8 @@ tightest band that
 goes round him at each height (the convex outline of the slice). Used by make_man.py for the shirt and by the recording of the mundu's
 movements."""
 
+import math
+
 import numpy as np
 
 LAYERS = {
@@ -27,6 +29,42 @@ def outline(points):
             part.append(q)
         out += part[:-1]
     return np.array(out)
+
+
+def convex(pts):
+    """The same for points that may lie on top of one another: to a hundredth of a millimetre."""
+    pts = np.unique(np.round(pts, 5), axis=0)
+    pts = pts[np.lexsort((pts[:, 1], pts[:, 0]))]
+
+    def half(seq):
+        out = []
+        for p in seq:
+            while len(out) >= 2:
+                a, b = out[-1] - out[-2], p - out[-2]
+                if a[0] * b[1] - a[1] * b[0] > 0:
+                    break
+                out.pop()
+            out.append(p)
+        return out
+
+    lo, hi = half(pts), half(pts[::-1])
+    return np.array(lo[:-1] + hi[:-1])
+
+
+def rays(hull, c, angles):
+    """Distance from c to the outline along each angle."""
+    a, b = hull, np.roll(hull, -1, axis=0)
+    out = np.zeros(len(angles))
+    for i, t in enumerate(angles):
+        d = np.array([math.cos(t), math.sin(t)])
+        e = b - a
+        den = d[0] * e[:, 1] - d[1] * e[:, 0]
+        den = np.where(np.abs(den) < 1e-12, 1e-12, den)
+        s = ((a[:, 0] - c[0]) * e[:, 1] - (a[:, 1] - c[1]) * e[:, 0]) / den
+        u = ((a[:, 0] - c[0]) * d[1] - (a[:, 1] - c[1]) * d[0]) / den
+        ok = (s > 0) & (u >= -1e-6) & (u <= 1 + 1e-6)
+        out[i] = s[ok].max() if ok.any() else 0.0
+    return out
 
 
 def trunk(points):

@@ -72,7 +72,26 @@ namespace Idukki.Editor.World
             numbers.transform.localPosition = Vector3.back * 0.0065f;
             numbers.transform.localScale = new Vector3(radius * 2f, radius * 2f, 1f);
             drawn.Add(numbers);
+            Transform needle = AddNeedle(radius, markMaterial, needleMaterial, dial, cube, disc, drawn);
 
+            var seen = dial.AddComponent<LODGroup>();
+            seen.SetLODs(new[] { new LOD(SeenFrom, drawn.ToArray()) });
+            seen.RecalculateBounds();
+            var component = dial.AddComponent<Dial>();
+            component.Configure(vehicle, needle, reads, fullScale, sweep);
+            return component;
+        }
+
+        static Transform AddNeedle(
+            float radius,
+            Material markMaterial,
+            Material needleMaterial,
+            GameObject dial,
+            Mesh cube,
+            Mesh disc,
+            List<Renderer> drawn
+        )
+        {
             Transform needle = new GameObject("Needle").transform;
             needle.SetParent(dial.transform, false);
             needle.localPosition = Vector3.back * 0.008f;
@@ -84,13 +103,7 @@ namespace Idukki.Editor.World
             hub.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
             hub.transform.localScale = new Vector3(radius * 0.26f, 0.003f, radius * 0.26f);
             drawn.Add(hub);
-
-            var seen = dial.AddComponent<LODGroup>();
-            seen.SetLODs(new[] { new LOD(SeenFrom, drawn.ToArray()) });
-            seen.RecalculateBounds();
-            var component = dial.AddComponent<Dial>();
-            component.Configure(vehicle, needle, reads, fullScale, sweep);
-            return component;
+            return needle;
         }
 
         static MeshRenderer Piece(string name, Mesh mesh, Material material, Transform under)

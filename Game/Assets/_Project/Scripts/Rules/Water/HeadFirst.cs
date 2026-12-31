@@ -28,11 +28,11 @@ namespace Idukki.Rules.Water
 
         /// <summary>
         /// He takes off for a dive: asked for it with the key for diving, or jumping while he goes towards the water; standing on the ground, and not
-        /// already deep in it.
+        /// already deep in it, and with nothing before him: a wall or a railing is climbed, not dived at.
         /// </summary>
-        public static bool TakesOff(bool dives, bool jumps, bool goes, float depthHere, float depthAhead)
+        public static bool TakesOff(bool dives, bool jumps, bool goes, bool wayIsFree, float depthHere, float depthAhead)
         {
-            return (dives || (jumps && goes)) && depthHere < 0.6f && depthAhead >= DeepEnough;
+            return wayIsFree && (dives || (jumps && goes)) && depthHere < 0.6f && depthAhead >= DeepEnough;
         }
 
         /// <summary>How fast his body can turn to follow his flight, in degrees a second.</summary>

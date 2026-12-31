@@ -101,6 +101,15 @@ namespace Idukki.Editor.Build
             }
 
             // The second state: the hour before sunrise. The air is thick and rose, shadow is indigo, and what is planted gives its own light.
+            TheHourBeforeSunrise(glowing);
+            foreach (var v in views)
+            {
+                Shot(cam, v.eye, v.at, "art_second_" + v.name);
+            }
+        }
+
+        static void TheHourBeforeSunrise(List<Material> glowing)
+        {
             Light sun = RenderSettings.sun;
             sun.color = new Color(1f, 0.62f, 0.42f);
             sun.intensity = 1.9f;
@@ -137,10 +146,6 @@ namespace Idukki.Editor.Build
             volume.isGlobal = true;
             volume.priority = 50f;
             volume.sharedProfile = profile;
-            foreach (var v in views)
-            {
-                Shot(cam, v.eye, v.at, "art_second_" + v.name);
-            }
         }
 
         static void Shot(Camera cam, Vector3 eye, Vector3 at, string file)
@@ -170,57 +175,7 @@ namespace Idukki.Editor.Build
             var found = new List<(float score, Vector3 at, Vector3 down)>();
             foreach (Terrain t in Terrain.activeTerrains)
             {
-                Vector3 o = t.transform.position;
-                Vector3 size = t.terrainData.size;
-                if (size.x > WorldTile.Loaded.Select(w => w.Size).DefaultIfEmpty(2048f).Max() + 1f || t.terrainData.treeInstanceCount < 500)
-                {
-                    continue; // the squares themselves, not the far hills behind them
-                }
-
-                for (float x = Radius; x < size.x - Radius; x += 40f)
-                {
-                    for (float z = Radius; z < size.z - Radius; z += 40f)
-                    {
-                        float H(float dx, float dz) => t.terrainData.GetInterpolatedHeight((x + dx) / size.x, (z + dz) / size.z);
-                        float r = Radius * 0.7f;
-                        float h = H(0f, 0f);
-                        Vector2 g = new Vector2(H(r, 0f) - H(-r, 0f), H(0f, r) - H(0f, -r)) / (2f * r);
-                        float slope = g.magnitude;
-                        if (slope is < 0.30f or > 0.62f)
-                        {
-                            continue;
-                        }
-
-                        float bend = 0f;
-                        for (int k = 0; k < 12; k++)
-                        {
-                            float a = k * Mathf.PI / 6f;
-                            float dx = Mathf.Cos(a) * r;
-                            float dz = Mathf.Sin(a) * r;
-                            bend = Mathf.Max(bend, Mathf.Abs(H(dx, dz) - (h + g.x * dx + g.y * dz)));
-                        }
-                        if (bend > 13f)
-                        {
-                            continue;
-                        }
-
-                        Vector3 at = new Vector3(o.x + x, o.y + h, o.z + z);
-                        Vector3 down = new Vector3(-g.x, 0f, -g.y).normalized;
-                        Vector3 eye = at + down * 235f;
-                        float below = Ground.Height(eye, float.MinValue);
-                        if (below < -1e6f || below > at.y + 20f)
-                        {
-                            continue;
-                        }
-
-                        if (Physics.OverlapSphere(at, Radius, ~0, QueryTriggerInteraction.Ignore).Any(c => !(c is TerrainCollider)))
-                        {
-                            continue;
-                        }
-
-                        found.Add((bend - slope * 10f, at, down));
-                    }
-                }
+                OpenOn(t, found);
             }
             var chosen = new List<(Vector3, Vector3)>();
             foreach (var f in found.OrderBy(f => f.score))
@@ -237,6 +192,61 @@ namespace Idukki.Editor.Build
             }
             Debug.Log($"ART {found.Count} open hillsides, {chosen.Count} used");
             return chosen;
+        }
+
+        static void OpenOn(Terrain t, List<(float score, Vector3 at, Vector3 down)> found)
+        {
+            Vector3 o = t.transform.position;
+            Vector3 size = t.terrainData.size;
+            if (size.x > WorldTile.Loaded.Select(w => w.Size).DefaultIfEmpty(2048f).Max() + 1f || t.terrainData.treeInstanceCount < 500)
+            {
+                return; // the squares themselves, not the far hills behind them
+            }
+
+            for (float x = Radius; x < size.x - Radius; x += 40f)
+            {
+                for (float z = Radius; z < size.z - Radius; z += 40f)
+                {
+                    float H(float dx, float dz) => t.terrainData.GetInterpolatedHeight((x + dx) / size.x, (z + dz) / size.z);
+                    float r = Radius * 0.7f;
+                    float h = H(0f, 0f);
+                    Vector2 g = new Vector2(H(r, 0f) - H(-r, 0f), H(0f, r) - H(0f, -r)) / (2f * r);
+                    float slope = g.magnitude;
+                    if (slope is < 0.30f or > 0.62f)
+                    {
+                        continue;
+                    }
+
+                    float bend = 0f;
+                    for (int k = 0; k < 12; k++)
+                    {
+                        float a = k * Mathf.PI / 6f;
+                        float dx = Mathf.Cos(a) * r;
+                        float dz = Mathf.Sin(a) * r;
+                        bend = Mathf.Max(bend, Mathf.Abs(H(dx, dz) - (h + g.x * dx + g.y * dz)));
+                    }
+                    if (bend > 13f)
+                    {
+                        continue;
+                    }
+
+                    Vector3 at = new Vector3(o.x + x, o.y + h, o.z + z);
+                    Vector3 down = new Vector3(-g.x, 0f, -g.y).normalized;
+                    Vector3 eye = at + down * 235f;
+                    float below = Ground.Height(eye, float.MinValue);
+                    if (below < -1e6f || below > at.y + 20f)
+                    {
+                        continue;
+                    }
+
+                    if (Physics.OverlapSphere(at, Radius, ~0, QueryTriggerInteraction.Ignore).Any(c => !(c is TerrainCollider)))
+                    {
+                        continue;
+                    }
+
+                    found.Add((bend - slope * 10f, at, down));
+                }
+            }
         }
 
         static void Clear(Vector3 at)

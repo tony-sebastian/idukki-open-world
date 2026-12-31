@@ -49,6 +49,53 @@ namespace Idukki.World
         /// <summary>
         /// What is underfoot, for the sound of a step: Water, Tarmac, Gravel (earth roads), Soil, Leaves, Grass or Concrete (floors, bridges, steps).
         /// </summary>
+        static string KindOfBuilt(Collider on)
+        {
+            // Every loaded square has roads of its own, so the parents are asked, not one object.
+            bool road = false;
+            for (Transform t = on.transform; t && !road; t = t.parent)
+            {
+                road = t.name == "Roads";
+            }
+
+            if (!road)
+            {
+                return "Concrete";
+            }
+
+            var look = on.GetComponent<Renderer>();
+            return look && look.sharedMaterial && look.sharedMaterial.name.Contains("Asphalt") ? "Tarmac" : "Gravel";
+        }
+
+        static string KindOfEarth(Terrain terrain, Vector3 feet)
+        {
+            // The four layers of the terrain, in TerrainBuilder's order: leaf litter, mud with seedlings, grass, laterite.
+            TerrainData data = terrain.terrainData;
+            Vector3 local = feet - terrain.transform.position;
+            int res = data.alphamapResolution;
+            float[,,] mix = data.GetAlphamaps(
+                Mathf.Clamp((int)(local.x / data.size.x * res), 0, res - 1),
+                Mathf.Clamp((int)(local.z / data.size.z * res), 0, res - 1),
+                1,
+                1
+            );
+            int most = 0;
+            for (int i = 1; i < mix.GetLength(2); i++)
+            {
+                if (mix[0, 0, i] > mix[0, 0, most])
+                {
+                    most = i;
+                }
+            }
+
+            return most switch
+            {
+                0 => "Leaves",
+                2 => "Grass",
+                _ => "Soil",
+            };
+        }
+
         public static string Kind(Vector3 feet, float waterDepth)
         {
             if (waterDepth > 0.04f)
@@ -75,47 +122,10 @@ namespace Idukki.World
 
             if (!(on is TerrainCollider))
             {
-                // Every loaded square has roads of its own, so the parents are asked, not one object.
-                bool road = false;
-                for (Transform t = on.transform; t && !road; t = t.parent)
-                {
-                    road = t.name == "Roads";
-                }
-
-                if (!road)
-                {
-                    return "Concrete";
-                }
-
-                var look = on.GetComponent<Renderer>();
-                return look && look.sharedMaterial && look.sharedMaterial.name.Contains("Asphalt") ? "Tarmac" : "Gravel";
-            }
-            // The four layers of the terrain, in TerrainBuilder's order: leaf litter, mud with seedlings, grass, laterite.
-            Terrain terrain = on.GetComponent<Terrain>();
-            TerrainData data = terrain.terrainData;
-            Vector3 local = feet - terrain.transform.position;
-            int res = data.alphamapResolution;
-            float[,,] mix = data.GetAlphamaps(
-                Mathf.Clamp((int)(local.x / data.size.x * res), 0, res - 1),
-                Mathf.Clamp((int)(local.z / data.size.z * res), 0, res - 1),
-                1,
-                1
-            );
-            int most = 0;
-            for (int i = 1; i < mix.GetLength(2); i++)
-            {
-                if (mix[0, 0, i] > mix[0, 0, most])
-                {
-                    most = i;
-                }
+                return KindOfBuilt(on);
             }
 
-            return most switch
-            {
-                0 => "Leaves",
-                2 => "Grass",
-                _ => "Soil",
-            };
+            return KindOfEarth(on.GetComponent<Terrain>(), feet);
         }
 
         public static float Height(Vector3 position, float fallback = 0f) => TryHeight(position, out float h) ? h : fallback;

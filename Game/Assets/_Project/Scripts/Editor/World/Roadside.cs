@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using System.Linq;
-using Idukki.Editor.Art;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -12,7 +11,7 @@ namespace Idukki.Editor.World
     /// the valley side, and the slabs of a covered drain before the shops of a village. Only beside the roads that would have them, and never within reach of a
     /// junction, a house or a bridge.
     /// </summary>
-    public static class Roadside
+    public static partial class Roadside
     {
         const float WallOut = 1.05f;
         const float Tallest = 2.3f;
@@ -86,153 +85,7 @@ namespace Idukki.Editor.World
             }
         }
 
-        public static void Create(WorldBuild build)
-        {
-            Material rubble = MaterialLibrary.Pbr("M_Rubble_Wall", "RubbleMasonry", 1f, new Color(0.80f, 0.78f, 0.74f));
-            Material cement = MaterialLibrary.Pbr("M_Roadside_Cement", "WornConcrete", 1f, new Color(0.62f, 0.61f, 0.58f));
-            Material hole = MaterialLibrary.Plain("M_Weep_Hole", new Color(0.03f, 0.03f, 0.03f), 0.1f);
-            Material white = MaterialLibrary.Plain("M_Guard_White", new Color(0.72f, 0.71f, 0.67f), 0.25f);
-            Material black = MaterialLibrary.Plain("M_Guard_Black", new Color(0.045f, 0.045f, 0.048f), 0.3f);
-            Transform root = new GameObject("Roadside").transform;
-            float walls = 0f;
-            int stones = 0;
-            float slabs = 0f;
-            List<Vector2> shops = build.Sites.Where(s => s.Shop).Select(s => s.P).ToList();
-            Vector2[] trail =
-                OffRoadTrail.Laid.Length > 1
-                    ? new[] { OffRoadTrail.Laid[0] - build.Shift, OffRoadTrail.Laid[^1] - build.Shift }
-                    : System.Array.Empty<Vector2>();
-            for (int r = 0; r < build.Roads.Count; r++)
-            {
-                Run road = build.Roads[r];
-                if (!WorldBuild.Paved(road))
-                {
-                    continue;
-                }
-
-                bool main = road.Way.width >= 4.4f && road.Way.cls is "primary" or "secondary" or "tertiary" or "unclassified";
-                float half = road.Way.width * 0.5f;
-                foreach (var (from, to) in RoadNetwork.Spans(road, build.InJunction[r]))
-                {
-                    foreach (var (start, end) in build.Own(road, from, to))
-                    {
-                        int n = end - start + 1;
-                        if (n < 4)
-                        {
-                            continue;
-                        }
-
-                        var side = new Vector2[n];
-                        var way = new float[n];
-                        for (int k = 0; k < n; k++)
-                        {
-                            int i = start + k;
-                            Vector2 d = (road.P[Mathf.Min(to, i + 1)] - road.P[Mathf.Max(from, i - 1)]).normalized;
-                            side[k] = new Vector2(-d.y, d.x);
-                            if (k > 0)
-                            {
-                                way[k] = way[k - 1] + Vector2.Distance(road.P[i], road.P[i - 1]);
-                            }
-                        }
-                        for (int s = -1; s <= 1; s += 2)
-                        {
-                            Vector2 Out(int k, float off) => road.P[start + k] + side[k] * (s * (half + off));
-                            float Up(int k) => road.H[start + k];
-                            bool Free(int k, float house)
-                            {
-                                int i = start + k;
-                                Vector2 p = Out(k, 1f);
-                                return i - from > 2
-                                    && to - i > 2
-                                    && build.OnOwnGround(r, i)
-                                    && build.HouseNear.Distance(p) > house
-                                    && build.WaterNear.Distance(p) > 9f
-                                    && build.SignNear.Distance(p) > 5f
-                                    && !trail.Any(t => (t - p).sqrMagnitude < 26f * 26f)
-                                    && !Beside(build, r, p, 1.4f);
-                            }
-                            if (main)
-                            {
-                                // The wall, where the hill rises beside the road: in stretches, as money for it was found.
-                                var high = new float[n];
-                                for (int k = 0; k < n; k++)
-                                {
-                                    Vector2 world = Out(k, 0f) + build.Shift;
-                                    float rise = build.Ground.Sample(Out(k, 2.6f)) - Up(k);
-                                    if (rise > 0.75f && Mathf.PerlinNoise(world.x / 90f + 17f, world.y / 90f + 41f) > 0.46f && Free(k, 13f))
-                                    {
-                                        high[k] = Mathf.Clamp(build.Ground.Sample(Out(k, 2.1f)) - Up(k) + 0.35f, 0.7f, Tallest);
-                                    }
-                                }
-                                foreach ((int a, int b) in Stretches(high, way, 10f))
-                                {
-                                    walls += Wall(
-                                        build,
-                                        root,
-                                        a,
-                                        b,
-                                        high,
-                                        way,
-                                        k => Out(k, 0f),
-                                        k => side[k] * s,
-                                        Up,
-                                        rubble,
-                                        cement,
-                                        hole
-                                    );
-                                }
-                                // The guard stones, where it falls.
-                                var drops = new float[n];
-                                for (int k = 0; k < n; k++)
-                                {
-                                    if (
-                                        Up(k) - Mathf.Min(build.Ground.Sample(Out(k, 3f)), build.Ground.Sample(Out(k, 5f))) > 1.5f
-                                        && Up(k) - build.Ground.Sample(Out(k, StoneOut)) < 0.7f
-                                        && Free(k, 14f)
-                                    )
-                                    {
-                                        drops[k] = 1f;
-                                    }
-                                }
-
-                                foreach ((int a, int b) in Stretches(drops, way, 7f))
-                                {
-                                    stones += Stones(build, root, a, b, way, k => Out(k, StoneOut), k => side[k] * s, Up, white, black);
-                                }
-                            }
-                            if (shops.Count > 0)
-                            {
-                                var near = new float[n];
-                                for (int k = 0; k < n; k++)
-                                {
-                                    Vector2 p = Out(k, 3f);
-                                    if (
-                                        start + k - from > 1
-                                        && to - start - k > 1
-                                        && build.OnOwnGround(r, start + k)
-                                        && shops.Any(q => (q - p).sqrMagnitude < 9f * 9f)
-                                        && !Beside(build, r, Out(k, 0.5f), 0.4f)
-                                    )
-                                    {
-                                        near[k] = 1f;
-                                    }
-                                }
-                                foreach ((int a, int b) in Stretches(near, way, 5f))
-                                {
-                                    slabs += Slabs(build, root, a, b, way, k => Out(k, 0f), k => side[k] * s, Up, cement, hole);
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            if (root.childCount == 0)
-            {
-                Object.DestroyImmediate(root.gameObject);
-            }
-
-            Debug.Log($"IDUKKI_ROADSIDE {build.SceneName}: {walls:0} m of walls, {stones} guard stones, {slabs:0} m of covered drain");
-        }
+        public static void Create(WorldBuild build) => new RoadsideWork(build).Run();
 
         // Runs of samples that are not nought, no shorter than so many metres, cut into pieces that can be hidden one by one.
         static IEnumerable<(int, int)> Stretches(float[] on, float[] way, float least)
@@ -338,157 +191,7 @@ namespace Idukki.Editor.World
             Material rubble,
             Material cement,
             Material hole
-        )
-        {
-            var shape = new Shape();
-            Vector3 At(int k, float off, float y)
-            {
-                Vector2 p = edge(k) + outward(k) * off;
-                return new Vector3(p.x, y, p.y);
-            }
-            Vector3 Back(int k)
-            {
-                Vector2 o = outward(k);
-                return new Vector3(-o.x, 0f, -o.y);
-            }
-            // As high as the lowest of its neighbours nearly, so that the coping runs in long lines; low at both ends.
-            float Top(int k)
-            {
-                float h = 0f;
-                int c = 0;
-                for (int i = Mathf.Max(a, k - 3); i <= Mathf.Min(b, k + 3); i++)
-                {
-                    h += high[i];
-                    c++;
-                }
-                h /= Mathf.Max(1, c);
-                return up(k) + Mathf.Lerp(0.35f, h, Mathf.Clamp01(Mathf.Min(way[k] - way[a], way[b] - way[k]) / 3.5f + 0.15f));
-            }
-            for (int k = a; k < b; k++)
-            {
-                int m = k + 1;
-                float t0 = Top(k);
-                float t1 = Top(m);
-                float f0 = up(k) - Foot;
-                float f1 = up(m) - Foot;
-                float u0 = way[k] / Tile;
-                float u1 = way[m] / Tile;
-                Vector3 to = Back(k);
-                shape.Facing(
-                    0,
-                    to,
-                    At(k, WallOut, f0),
-                    At(k, WallOut + 0.14f, t0),
-                    At(m, WallOut + 0.14f, t1),
-                    At(m, WallOut, f1),
-                    new Vector2(u0, 0f),
-                    new Vector2(u0, (t0 - f0) / Tile),
-                    new Vector2(u1, (t1 - f1) / Tile),
-                    new Vector2(u1, 0f)
-                );
-                // The coping: a lip towards the road, and back over the earth behind.
-                float lip = WallOut + 0.08f,
-                    back = WallOut + 1.0f;
-                shape.Facing(
-                    1,
-                    to,
-                    At(k, lip, t0 - 0.02f),
-                    At(k, lip, t0 + 0.09f),
-                    At(m, lip, t1 + 0.09f),
-                    At(m, lip, t1 - 0.02f),
-                    new Vector2(way[k], 0f),
-                    new Vector2(way[k], 0.11f),
-                    new Vector2(way[m], 0.11f),
-                    new Vector2(way[m], 0f)
-                );
-                shape.Facing(
-                    1,
-                    Vector3.up,
-                    At(k, lip, t0 + 0.09f),
-                    At(k, back, t0 + 0.07f),
-                    At(m, back, t1 + 0.07f),
-                    At(m, lip, t1 + 0.09f),
-                    new Vector2(way[k], 0f),
-                    new Vector2(way[k], 0.9f),
-                    new Vector2(way[m], 0.9f),
-                    new Vector2(way[m], 0f)
-                );
-                shape.Facing(
-                    1,
-                    -to,
-                    At(k, back, t0 + 0.07f),
-                    At(k, back, t0 - 0.7f),
-                    At(m, back, t1 - 0.7f),
-                    At(m, back, t1 + 0.07f),
-                    new Vector2(way[k], 0f),
-                    new Vector2(way[k], 0.7f),
-                    new Vector2(way[m], 0.7f),
-                    new Vector2(way[m], 0f)
-                );
-            }
-            foreach (int k in new[] { a, b })
-            {
-                Vector2 o = outward(k);
-                Vector2 d = new Vector2(o.y, -o.x);
-                int next = k == a ? a + 1 : b - 1;
-                Vector2 off = edge(k) - edge(next);
-                if (Vector2.Dot(d, off) < 0f)
-                {
-                    d = -d;
-                }
-
-                shape.Facing(
-                    0,
-                    new Vector3(d.x, 0f, d.y),
-                    At(k, WallOut, up(k) - Foot),
-                    At(k, WallOut + 0.14f, Top(k) + 0.09f),
-                    At(k, WallOut + 1.0f, Top(k) + 0.07f),
-                    At(k, WallOut + 1.0f, up(k) - Foot),
-                    Vector2.zero,
-                    new Vector2(0f, 0.5f),
-                    new Vector2(0.45f, 0.5f),
-                    new Vector2(0.45f, 0f)
-                );
-            }
-            // Weep holes: short pipes in two rows, every couple of metres.
-            float next_ = way[a] + 1.2f;
-            int row = 0;
-            for (int k = a; k < b; k++)
-            {
-                while (next_ < way[k + 1])
-                {
-                    float t = Mathf.InverseLerp(way[k], way[k + 1], next_);
-                    float y = Mathf.Lerp(up(k), up(k + 1), t) + (row++ % 2 == 0 ? 0.38f : 0.95f);
-                    float top = Mathf.Lerp(Top(k), Top(k + 1), t);
-                    next_ += 1.15f;
-                    if (y > top - 0.25f)
-                    {
-                        continue;
-                    }
-
-                    float lean = Mathf.InverseLerp(up(k) - Foot, top, y) * 0.14f - 0.006f;
-                    Vector3 c = Vector3.Lerp(At(k, WallOut + lean, 0f), At(k + 1, WallOut + lean, 0f), t);
-                    c.y = y;
-                    Vector3 along = (At(k + 1, 0f, 0f) - At(k, 0f, 0f)).normalized * 0.04f;
-                    Vector3 h = Vector3.up * 0.04f;
-                    shape.Facing(
-                        2,
-                        Back(k),
-                        c - along - h,
-                        c - along + h,
-                        c + along + h,
-                        c + along - h,
-                        Vector2.zero,
-                        Vector2.up,
-                        Vector2.one,
-                        Vector2.right
-                    );
-                }
-            }
-
-            Put(build, root, "Breast Wall", shape, true, rubble, cement, hole);
-            return way[b] - way[a];
-        }
+        ) => new BreastWall(build, root, a, b, high, way, edge, outward, up, rubble, cement, hole).Run();
 
         static int Stones(
             WorldBuild build,
@@ -534,50 +237,55 @@ namespace Idukki.Editor.World
                     many++;
                     for (int q = 0; q < 3; q++)
                     {
-                        float y0 = bands[q];
-                        float y1 = bands[q + 1];
-                        float w0 = 1f - 0.10f * q / 3f;
-                        float w1 = 1f - 0.10f * (q + 1) / 3f;
-                        Vector3 B(float y, float w, int i) =>
-                            c + Vector3.up * y + tilt * ((y - low) / 1f) + (i is 0 or 3 ? -x : x) * w + (i < 2 ? -z : z) * w;
-                        for (int i = 0; i < 4; i++)
-                        {
-                            int j = (i + 1) % 4;
-                            Vector3 face = (B(y0, w0, i) + B(y0, w0, j)) * 0.5f - (c + Vector3.up * y0 + tilt * (y0 - low));
-                            shape.Facing(
-                                q == 1 ? 1 : 0,
-                                face,
-                                B(y0, w0, i),
-                                B(y1, w1, i),
-                                B(y1, w1, j),
-                                B(y0, w0, j),
-                                Vector2.zero,
-                                Vector2.up,
-                                Vector2.one,
-                                Vector2.right
-                            );
-                        }
-                        if (q == 2)
-                        {
-                            shape.Facing(
-                                0,
-                                Vector3.up,
-                                B(y1, w1, 0),
-                                B(y1, w1, 1),
-                                B(y1, w1, 2),
-                                B(y1, w1, 3),
-                                Vector2.zero,
-                                Vector2.up,
-                                Vector2.one,
-                                Vector2.right
-                            );
-                        }
+                        Band(shape, low, c, x, z, tilt, bands, q);
                     }
                 }
             }
 
             Put(build, root, "Guard Stones", shape, true, white, black);
             return many;
+        }
+
+        static void Band(Shape shape, float low, Vector3 c, Vector3 x, Vector3 z, Vector3 tilt, float[] bands, int q)
+        {
+            float y0 = bands[q];
+            float y1 = bands[q + 1];
+            float w0 = 1f - 0.10f * q / 3f;
+            float w1 = 1f - 0.10f * (q + 1) / 3f;
+            Vector3 B(float y, float w, int i) =>
+                c + Vector3.up * y + tilt * ((y - low) / 1f) + (i is 0 or 3 ? -x : x) * w + (i < 2 ? -z : z) * w;
+            for (int i = 0; i < 4; i++)
+            {
+                int j = (i + 1) % 4;
+                Vector3 face = (B(y0, w0, i) + B(y0, w0, j)) * 0.5f - (c + Vector3.up * y0 + tilt * (y0 - low));
+                shape.Facing(
+                    q == 1 ? 1 : 0,
+                    face,
+                    B(y0, w0, i),
+                    B(y1, w1, i),
+                    B(y1, w1, j),
+                    B(y0, w0, j),
+                    Vector2.zero,
+                    Vector2.up,
+                    Vector2.one,
+                    Vector2.right
+                );
+            }
+            if (q == 2)
+            {
+                shape.Facing(
+                    0,
+                    Vector3.up,
+                    B(y1, w1, 0),
+                    B(y1, w1, 1),
+                    B(y1, w1, 2),
+                    B(y1, w1, 3),
+                    Vector2.zero,
+                    Vector2.up,
+                    Vector2.one,
+                    Vector2.right
+                );
+            }
         }
 
         // Slabs a metre long laid across a drain, level with the tar, with the dark of the drain between them.
@@ -592,60 +300,6 @@ namespace Idukki.Editor.World
             System.Func<int, float> up,
             Material cement,
             Material hole
-        )
-        {
-            var shape = new Shape();
-            Vector3 At(float s, float off, float lift)
-            {
-                int k = a;
-                while (k + 1 < b && way[k + 1] < s)
-                {
-                    k++;
-                }
-
-                float t = Mathf.InverseLerp(way[k], way[k + 1], s);
-                Vector2 p = Vector2.Lerp(edge(k) + outward(k) * off, edge(k + 1) + outward(k + 1) * off, t);
-                return new Vector3(p.x, Mathf.Lerp(up(k), up(k + 1), t) + lift, p.y);
-            }
-            for (float s = way[a]; s + 1f < way[b]; s += 1f)
-            {
-                var rnd = new System.Random(
-                    unchecked(
-                        Mathf.RoundToInt((At(s, 0f, 0f).x + build.Shift.x) * 31f) * 92821
-                        ^ Mathf.RoundToInt((At(s, 0f, 0f).z + build.Shift.y) * 31f)
-                    )
-                );
-                float l0 = 0.022f + 0.010f * (float)rnd.NextDouble();
-                float l1 = 0.022f + 0.010f * (float)rnd.NextDouble();
-                float u = (float)rnd.NextDouble() * 3f;
-                const float Gap = 0.018f;
-                shape.Facing(
-                    0,
-                    Vector3.up,
-                    At(s + Gap, SlabFrom, l0),
-                    At(s + Gap, SlabTo, l0),
-                    At(s + 1f - Gap, SlabTo, l1),
-                    At(s + 1f - Gap, SlabFrom, l1),
-                    new Vector2(u, 0f),
-                    new Vector2(u, 0.4f),
-                    new Vector2(u + 0.6f, 0.4f),
-                    new Vector2(u + 0.6f, 0f)
-                );
-                shape.Facing(
-                    1,
-                    Vector3.up,
-                    At(s, SlabFrom - 0.02f, 0.012f),
-                    At(s, SlabTo + 0.02f, 0.012f),
-                    At(s + 1f, SlabTo + 0.02f, 0.012f),
-                    At(s + 1f, SlabFrom - 0.02f, 0.012f),
-                    Vector2.zero,
-                    Vector2.up,
-                    Vector2.one,
-                    Vector2.right
-                );
-            }
-            Put(build, root, "Covered Drain", shape, false, cement, hole);
-            return way[b] - way[a];
-        }
+        ) => new DrainCover(build, root, a, b, way, edge, outward, up, cement, hole).Run();
     }
 }

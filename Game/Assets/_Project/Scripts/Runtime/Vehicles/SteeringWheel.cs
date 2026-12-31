@@ -33,10 +33,10 @@ namespace Idukki.Vehicles
         float _gripRadius = 0.2f;
 
         [SerializeField]
-        readonly float _gripTowardsDriver = 0.075f;
+        float _gripTowardsDriver = 0.075f;
 
         [SerializeField]
-        readonly float _handsFollow = 55f; // rim: see RimGrip
+        float _handsFollow = 55f; // rim: see RimGrip
 
         Quaternion _rest;
 

@@ -51,7 +51,7 @@ none of this shows in the rest pose in Blender, and little of it from five metre
 **The shirt** is the library's own half-sleeve shirt, taken off `Adults/Male_Adult_11` (`library_shirt`): same skeleton, so it comes across
 bone for bone; it is let out where our man is broader, and repainted as white cotton that keeps its folds, seams, buttons and pocket. The
 material gives it its colour (`CharacterFactory.ShirtAsHeComes`; the shop's shirts are other colours of the same cloth). A shirt made by
-moving the body's own faces outward, which is what `garments.shirt` does and what most guides describe, gave boxes for sleeves on this body.
+moving the body's own faces outward, which is what most guides describe, gave boxes for sleeves on this body.
 
 **Rules found on the way**
 - A garment made on a raised arm stands off the shoulder like a box when the arm hangs. Take garments made in the body's own rest pose.
@@ -82,9 +82,8 @@ moving the body's own faces outward, which is what `garments.shirt` does and wha
 Nothing is traced or copied from a photograph of a real person, and no asset without a recorded licence is used.
 `docs/ATTRIBUTION.md` has the rows and the acknowledgment CMU asks for.
 
-`Human_A`: a man of about 35, 1.70 m, lean and strong (`BUILD` in `make_human.py`), black hair, moustache and a day's stubble
-(painted into the skin by the same script), thick brows, no added lashes, a half-sleeve checked shirt worn out, a white mundu with
-a kara folded up (madakki kuthu), rubber chappals.
+`Human_A`: a man of about 35, 1.71 m, built and dressed by `Tools/blender/make_man.py` (the first man, of MakeHuman's body, and his
+script `make_human.py` are gone since 2026-12-31; `git log` has them).
 Look at `CharacterPreview.Round` (five sides and three portraits) after any change to him: his back and his face are where it went wrong.
 About 55,000 triangles in seven parts (the build script prints the exact count; the cloth is still at the density it was simulated
 at and is to be thinned), textures up to 2048 px. Clothes for Kerala are not in the MakeHuman pack: `garments.py` makes his,
@@ -170,18 +169,15 @@ None of these downloads is committed. Only the results are: `Game/Assets/_Projec
 ## Rebuilding
 
 ```bash
-blender -b --python Tools/blender/make_human.py       -- <mpfb user dir> <out dir> [preview.png]
 blender -b --python Tools/blender/make_human_anims.py -- <folder with the BVH files> <out dir>
 # copy the FBX, textures and materials.json into Art/Characters/Human_A/ (clips into Animations/), then import the world
 ```
-
-`make_human.py` prints `HUMAN skeleton: hips ... head ... foot ...` and refuses to export if the bones are not inside the body.
 
 Clips: Walk 39_04 (two different strides, 2.1 s), Jog 16_36, Run 09_09, Idle Neutral_ID (10 s of standing), Drive 14_30 (a
 seated stretch). `Tools/blender/find_gaits.py` ranks a folder of captures by speed, straightness and how well they loop. Each is cut to a loop and then **carried over to the character's own skeleton in Blender**
 (`make_human_anims.py`): every limb of the character is made to point where the captured limb points, the hips travel in
 proportion to leg length, and the whole clip is turned so the figure faces forward. The script rebuilds the character's
-skeleton from `Tools/blender/data/human_a_rig.json`, which `make_human.py` writes, and prints how closely the limbs follow
+skeleton from `Tools/blender/data/human_a_rig.json`, which `make_man.py body` writes, and prints how closely the limbs follow
 the capture (it refuses anything over 4 degrees; the clips are at 0.0).
 
 ### Standing at ease (`ease` in `make_human_anims.py`, for Idle and Walk)
@@ -366,7 +362,7 @@ Each of these produced a figure that looked right in one check and wrong in the 
 
 1. **Never let MPFB put the feet on the ground** (`feet_on_ground=False`). With it on, MPFB moves the body's vertices up
    and then fits the skeleton to the shape as it was before the move: every bone ends up 0.87 m below the flesh it
-   drives. `make_human.py` fits first and lifts body and skeleton together at the end.
+   drives. A script fits first and lifts body and skeleton together at the end.
 2. **Export rigs with `bake_space_transform=False`**, and import without baking the axis conversion. Baking it stretches
    limbs under Humanoid animation.
 3. **One plain frame at export**: skeleton and every mesh at the origin, no rotation, scale 1, meshes parented to the skeleton.

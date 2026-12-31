@@ -98,59 +98,9 @@ namespace Idukki.Editor.World
             root.SetPositionAndRotation(new Vector3(at.x, build.Ground.Sample(at) - 0.05f, at.y), Quaternion.Euler(0f, yaw, 0f));
             float x = HutLong * 0.5f;
             float z = HutWide * 0.5f;
-            var stone = new Bricks();
-            stone.Box(new Vector3(0f, Plinth * 0.5f - 0.3f, 0f), new Vector3(HutLong, Plinth + 0.6f, HutWide));
-            stone.Box(new Vector3(0f, Plinth * 0.33f - 0.15f, z + 0.3f), new Vector3(1.7f, Plinth * 0.66f + 0.3f, 0.6f));
-            stone.Box(new Vector3(0f, Plinth * 0.16f - 0.15f, z + 0.75f), new Vector3(1.7f, Plinth * 0.33f + 0.3f, 0.5f));
-            foreach (float px in new[] { -x + 0.28f, 0f, x - 0.28f })
-            {
-                foreach (float pz in new[] { -z + 0.28f, z - 0.28f })
-                {
-                    if (px != 0f || pz < 0f)
-                    {
-                        stone.Box(new Vector3(px, (Plinth + Eaves) * 0.5f, pz), new Vector3(0.40f, Eaves - Plinth, 0.40f));
-                    }
-                }
-            }
-            // A low wall to sit on, on three sides; the front is open.
-            stone.Box(new Vector3(0f, Plinth + 0.22f, -z + 0.28f), new Vector3(HutLong - 0.96f, 0.44f, 0.46f));
-            foreach (float s in new[] { -1f, 1f })
-            {
-                stone.Box(new Vector3(s * (x - 0.28f), Plinth + 0.22f, 0f), new Vector3(0.46f, 0.44f, HutWide - 0.96f));
-            }
-
-            var wood = new Bricks();
-            foreach (float pz in new[] { -z + 0.28f, z - 0.28f })
-            {
-                wood.Box(new Vector3(0f, Eaves + 0.09f, pz), new Vector3(HutLong + 0.3f, 0.18f, 0.16f));
-            }
-
-            foreach (float px in new[] { -x + 0.28f, 0f, x - 0.28f })
-            {
-                wood.Box(new Vector3(px, Eaves + 0.09f, 0f), new Vector3(0.14f, 0.18f, HutWide + 0.1f));
-            }
-
-            wood.Box(new Vector3(0f, (Eaves + Ridge) * 0.5f, 0f), new Vector3(0.14f, Ridge - Eaves - 0.1f, 0.14f));
-            var tiles = new Bricks();
-            float ox = x + Over;
-            float oz = z + Over;
-            float low = Eaves - 0.12f;
-            float half = 0.95f;
-            Vector3 a = new Vector3(-ox, low, -oz);
-            Vector3 b = new Vector3(ox, low, -oz);
-            Vector3 c = new Vector3(ox, low, oz);
-            Vector3 d = new Vector3(-ox, low, oz);
-            Vector3 r0 = new Vector3(-half, Ridge, 0f);
-            Vector3 r1 = new Vector3(half, Ridge, 0f);
-            foreach (float drop in new[] { 0f, -0.07f })
-            {
-                Vector3 o = Vector3.up * drop;
-                bool under = drop < 0f;
-                tiles.Slope(under, d + o, c + o, r1 + o, r0 + o);
-                tiles.Slope(under, b + o, a + o, r0 + o, r1 + o);
-                tiles.Slope(under, c + o, b + o, r1 + o);
-                tiles.Slope(under, a + o, d + o, r0 + o);
-            }
+            Bricks stone = StoneOfTheHut(x, z);
+            Bricks wood = WoodOfTheHut(x, z);
+            Bricks tiles = TilesOfTheHut(x, z);
             Put(build, root, "Stone", stone, MaterialLibrary.Pbr("M_Hut_Laterite", "Laterite", 2f, new Color(0.92f, 0.78f, 0.70f)), true);
             Put(build, root, "Beams", wood, MaterialLibrary.Pbr("M_Hut_Wood", "WoodDoor", 1.1f, new Color(0.50f, 0.38f, 0.28f)), false);
             Put(
@@ -177,6 +127,75 @@ namespace Idukki.Editor.World
                 seat.transform.localRotation = Quaternion.Euler(0f, turn, 0f);
             }
             Debug.Log($"IDUKKI_HUT at {build.Plan.ToScene(at + build.Shift)}");
+        }
+
+        static Bricks WoodOfTheHut(float x, float z)
+        {
+            var wood = new Bricks();
+            foreach (float pz in new[] { -z + 0.28f, z - 0.28f })
+            {
+                wood.Box(new Vector3(0f, Eaves + 0.09f, pz), new Vector3(HutLong + 0.3f, 0.18f, 0.16f));
+            }
+
+            foreach (float px in new[] { -x + 0.28f, 0f, x - 0.28f })
+            {
+                wood.Box(new Vector3(px, Eaves + 0.09f, 0f), new Vector3(0.14f, 0.18f, HutWide + 0.1f));
+            }
+
+            wood.Box(new Vector3(0f, (Eaves + Ridge) * 0.5f, 0f), new Vector3(0.14f, Ridge - Eaves - 0.1f, 0.14f));
+            return wood;
+        }
+
+        static Bricks TilesOfTheHut(float x, float z)
+        {
+            var tiles = new Bricks();
+            float ox = x + Over;
+            float oz = z + Over;
+            float low = Eaves - 0.12f;
+            float half = 0.95f;
+            Vector3 a = new Vector3(-ox, low, -oz);
+            Vector3 b = new Vector3(ox, low, -oz);
+            Vector3 c = new Vector3(ox, low, oz);
+            Vector3 d = new Vector3(-ox, low, oz);
+            Vector3 r0 = new Vector3(-half, Ridge, 0f);
+            Vector3 r1 = new Vector3(half, Ridge, 0f);
+            foreach (float drop in new[] { 0f, -0.07f })
+            {
+                Vector3 o = Vector3.up * drop;
+                bool under = drop < 0f;
+                tiles.Slope(under, d + o, c + o, r1 + o, r0 + o);
+                tiles.Slope(under, b + o, a + o, r0 + o, r1 + o);
+                tiles.Slope(under, c + o, b + o, r1 + o);
+                tiles.Slope(under, a + o, d + o, r0 + o);
+            }
+
+            return tiles;
+        }
+
+        static Bricks StoneOfTheHut(float x, float z)
+        {
+            var stone = new Bricks();
+            stone.Box(new Vector3(0f, Plinth * 0.5f - 0.3f, 0f), new Vector3(HutLong, Plinth + 0.6f, HutWide));
+            stone.Box(new Vector3(0f, Plinth * 0.33f - 0.15f, z + 0.3f), new Vector3(1.7f, Plinth * 0.66f + 0.3f, 0.6f));
+            stone.Box(new Vector3(0f, Plinth * 0.16f - 0.15f, z + 0.75f), new Vector3(1.7f, Plinth * 0.33f + 0.3f, 0.5f));
+            foreach (float px in new[] { -x + 0.28f, 0f, x - 0.28f })
+            {
+                foreach (float pz in new[] { -z + 0.28f, z - 0.28f })
+                {
+                    if (px != 0f || pz < 0f)
+                    {
+                        stone.Box(new Vector3(px, (Plinth + Eaves) * 0.5f, pz), new Vector3(0.40f, Eaves - Plinth, 0.40f));
+                    }
+                }
+            }
+            // A low wall to sit on, on three sides; the front is open.
+            stone.Box(new Vector3(0f, Plinth + 0.22f, -z + 0.28f), new Vector3(HutLong - 0.96f, 0.44f, 0.46f));
+            foreach (float s in new[] { -1f, 1f })
+            {
+                stone.Box(new Vector3(s * (x - 0.28f), Plinth + 0.22f, 0f), new Vector3(0.46f, 0.44f, HutWide - 0.96f));
+            }
+
+            return stone;
         }
 
         static void CreateTank(WorldBuild build, Vector2 at, float yaw)

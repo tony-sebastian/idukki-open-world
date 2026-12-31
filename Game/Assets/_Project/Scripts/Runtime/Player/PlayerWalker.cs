@@ -25,25 +25,25 @@ namespace Idukki.Player
         public const float SwimDepth = Wading.SwimDepth;
 
         [SerializeField]
-        readonly float _walkSpeed = 1.45f;
+        float _walkSpeed = 1.45f;
 
         [SerializeField]
-        readonly float _runSpeed = 4.0f;
+        float _runSpeed = 4.0f;
 
         [SerializeField]
-        readonly float _acceleration = 7f;
+        float _acceleration = 7f;
 
         [SerializeField]
-        readonly float _airControl = 2f;
+        float _airControl = 2f;
 
         [SerializeField]
-        readonly float _jumpHeight = 0.42f;
+        float _jumpHeight = 0.42f;
 
         [SerializeField]
-        readonly float _runningJumpHeight = 0.62f;
+        float _runningJumpHeight = 0.62f;
 
         [SerializeField]
-        readonly float _gravity = 9.81f;
+        float _gravity = 9.81f;
 
         readonly Afoot _course = new Afoot();
         readonly Lungs _lungs = new Lungs();

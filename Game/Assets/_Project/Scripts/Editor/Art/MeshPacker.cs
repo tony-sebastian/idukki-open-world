@@ -1,4 +1,3 @@
-using Unity.Collections;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -11,7 +10,7 @@ namespace Idukki.Editor.Art
     /// The importer calls it for everything it stores; what is packed is no longer kept a second time in ordinary memory while the game runs. Weigh it with
     /// Build/WorldWeight.
     /// </summary>
-    public static class MeshPacker
+    public static partial class MeshPacker
     {
         public static Mesh Pack(Mesh m)
         {
@@ -26,58 +25,25 @@ namespace Idukki.Editor.Art
                 return m;
             }
 
-            Vector3[] at = m.vertices;
-            Vector3[] facing = m.normals;
-            Vector4[] along = m.tangents;
-            Color[] colour = m.colors;
-            bool hasFacing = facing.Length == n;
-            bool hasAlong = along.Length == n;
-            bool hasColour = colour.Length == n;
-            if (!hasFacing && !hasColour)
-            {
-                return m;
-            }
+            return Smaller(m, n);
+        }
 
-            if (hasColour)
-            {
-                foreach (Color c in colour)
-                {
-                    if (c.r < 0f || c.g < 0f || c.b < 0f || c.a < 0f || c.r > 1f || c.g > 1f || c.b > 1f || c.a > 1f)
-                    {
-                        hasColour = false;
-                        break;
-                    } // not a colour but numbers of some other kind: left as they are
-                }
-            }
+        static Mesh Smaller(Mesh m, int n) => new Packing(m, n).Run();
 
-            if (colour.Length == n && !hasColour)
-            {
-                return m;
-            }
-
-            var uvs = new System.Collections.Generic.List<Vector2>[4];
-            Bounds b = m.bounds;
-            int sets = 0;
-            for (int i = 0; i < 4; i++)
-            {
-                if (!m.HasVertexAttribute(VertexAttribute.TexCoord0 + i))
-                {
-                    continue;
-                }
-
-                if (m.GetVertexAttributeDimension(VertexAttribute.TexCoord0 + i) != 2 || i != sets)
-                {
-                    return m;
-                }
-
-                m.GetUVs(i, uvs[i] = new System.Collections.Generic.List<Vector2>());
-                sets++;
-            }
-            var how = new System.Collections.Generic.List<VertexAttributeDescriptor>
+        static void Layout(
+            bool hasFacing,
+            bool hasAlong,
+            bool hasColour,
+            int sets,
+            out System.Collections.Generic.List<VertexAttributeDescriptor> how,
+            out int stride
+        )
+        {
+            how = new System.Collections.Generic.List<VertexAttributeDescriptor>
             {
                 new(VertexAttribute.Position, VertexAttributeFormat.Float32, 3),
             };
-            int stride = 12;
+            stride = 12;
             if (hasFacing)
             {
                 how.Add(new(VertexAttribute.Normal, VertexAttributeFormat.SNorm8, 4));
@@ -98,40 +64,6 @@ namespace Idukki.Editor.Art
                 how.Add(new(VertexAttribute.TexCoord0 + i, VertexAttributeFormat.Float32, 2));
                 stride += 8;
             }
-            var all = new NativeArray<uint>(n * stride / 4, Allocator.Temp);
-            int k = 0;
-            for (int v = 0; v < n; v++)
-            {
-                Put(at[v].x);
-                Put(at[v].y);
-                Put(at[v].z);
-                if (hasFacing)
-                {
-                    all[k++] = Signed(facing[v].x, facing[v].y, facing[v].z, 0f);
-                }
-
-                if (hasAlong)
-                {
-                    all[k++] = Signed(along[v].x, along[v].y, along[v].z, along[v].w);
-                }
-
-                if (hasColour)
-                {
-                    Color32 c = colour[v];
-                    all[k++] = (uint)(c.r | c.g << 8 | c.b << 16 | c.a << 24);
-                }
-                for (int i = 0; i < sets; i++)
-                {
-                    Put(uvs[i][v].x);
-                    Put(uvs[i][v].y);
-                }
-            }
-            m.SetVertexBufferParams(n, how.ToArray());
-            m.SetVertexBufferData(all, 0, 0, all.Length, 0, MeshUpdateFlags.DontRecalculateBounds);
-            m.bounds = b;
-            all.Dispose();
-            return m;
-            void Put(float f) => all[k++] = (uint)System.BitConverter.SingleToInt32Bits(f);
         }
 
         /// <summary>Meshes of a finished square that nothing collides with are kept only on the graphics card while the game runs, not a second time in

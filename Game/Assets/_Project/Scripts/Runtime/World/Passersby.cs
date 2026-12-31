@@ -23,10 +23,10 @@ namespace Idukki.World
         Material[] _umbrellas = System.Array.Empty<Material>();
 
         [SerializeField]
-        readonly int _inVillage = 9;
+        int _inVillage = 9;
 
         [SerializeField]
-        readonly int _outside = 3;
+        int _outside = 3;
 
         readonly List<WalkAlongARoad> _out = new List<WalkAlongARoad>();
         readonly List<int> _next = new List<int>();

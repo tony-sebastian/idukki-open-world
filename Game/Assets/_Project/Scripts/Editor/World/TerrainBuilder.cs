@@ -11,9 +11,9 @@ namespace Idukki.Editor.World
         public static Terrain Create(WorldBuild build)
         {
             // The tile's own part of the window, over its own range of heights so that a step of the height map is under a centimetre.
-            int cells = Mathf.RoundToInt(build.Core.width / build.Ground.Cx),
-                from = Mathf.RoundToInt(build.Core.x / build.Ground.Cx),
-                res = cells + 1;
+            int cells = Mathf.RoundToInt(build.Core.width / build.Ground.Cx);
+            int from = Mathf.RoundToInt(build.Core.x / build.Ground.Cx);
+            int res = cells + 1;
             var own = new float[res, res];
             float low = float.MaxValue;
             float high = float.MinValue;
@@ -61,6 +61,12 @@ namespace Idukki.Editor.World
             go.name = "Terrain";
             go.transform.position = new Vector3(build.Core.x, low, build.Core.y);
             go.isStatic = true;
+            Terrain terrain = SetTerrain(material, go);
+            return terrain;
+        }
+
+        static Terrain SetTerrain(Material material, GameObject go)
+        {
             var terrain = go.GetComponent<Terrain>();
             terrain.materialTemplate = material;
             terrain.drawInstanced = true;
@@ -178,74 +184,7 @@ namespace Idukki.Editor.World
             HeightField ground = build.Ground;
             int n = build.Terrain.alphamapResolution;
             var weights = new float[n, n, 4];
-            Strips.Rows(n, j =>
-            {
-                for (int i = 0; i < n; i++)
-                {
-                    int x = i + from;
-                    int z = j + from;
-                    float wx = x * ground.Cx + build.Shift.x + 700f;
-                    float wz = z * ground.Cz + build.Shift.y + 700f; // noise by the place in the world, so it runs on across a seam
-                    float earth = BareEarth(build, z, x, wx, wz);
-                    float bank = WetBank(build.Water, z, x, wx, wz);
-                    float open = WorldBuild.Openness(build.CoverAt(new Vector2(x * ground.Cx, z * ground.Cz)));
-
-                    float grass = Mathf.Clamp01(
-                        Mathf.Max(open * 0.85f, SunlitVerge(build.Road, z, x) * 0.8f)
-                            + Mathf.SmoothStep(0.56f, 0.74f, Noise(wx, wz, 31f, 5f)) * 0.75f
-                            + (Noise(wx, wz, 5.5f, 23f) - 0.5f) * 0.5f
-                    );
-                    float seedlings =
-                        Mathf.Clamp01(
-                            Mathf.SmoothStep(0.40f, 0.62f, Noise(wx, wz, 14f, 37f)) * 0.9f + (Noise(wx, wz, 4.2f, 71f) - 0.5f) * 0.6f
-                        ) * (1f - grass);
-                    grass *= 1f - bank;
-                    seedlings = Mathf.Clamp01(seedlings * (1f - bank) + bank * 0.92f);
-
-                    float rock = 0f;
-                    if (gorge != null)
-                    {
-                        // Bare gneiss under the arch: steep ground is stone, with grass on its ledges. The seedlings give up their layer to it here.
-                        gorge.Place(new Vector2(x * ground.Cx, z * ground.Cz) + build.Shift, out float along, out float down);
-                        float near = Fade(
-                            170f,
-                            330f,
-                            Mathf.Max(Mathf.Abs(along - gorge.Length * 0.5f) - gorge.Length * 0.5f, Mathf.Abs(down - 60f))
-                        );
-                        float floor =
-                            Fade(gorge.toe + 70f, gorge.toe + 150f, down)
-                            * Rise(-20f, -4f, down)
-                            * Fade(8f, 50f, Mathf.Abs(along - gorge.Length * 0.5f) - gorge.Length * 0.5f);
-                        rock =
-                            near
-                            * Mathf.Max(
-                                Rise(24f, 36f, ground.SlopeDegrees(x, z) + (Noise(wx, wz, 17f, 13f) - 0.5f) * 26f),
-                                floor * 0.95f * Rise(0.30f, 0.46f, Noise(wx, wz, 23f, 29f))
-                            );
-                        grass = Mathf.Clamp01(grass + seedlings * 0.55f);
-                        seedlings = rock;
-                        grass *= 1f - rock;
-                        earth *= 1f - rock;
-                    }
-                    if (build.Water.Reaches(z, x))
-                    {
-                        earth = Mathf.Max(
-                            earth,
-                            Fade(
-                                build.Water.Flat[z, x] + 1.2f,
-                                build.Water.Flat[z, x] + 2.8f + Noise(wx, wz, 5f, 17f),
-                                build.Water.Distance[z, x]
-                            ) * (0.72f + 0.28f * Noise(wx, wz, 3.5f, 83f))
-                        ); // sand and gravel under water
-                    }
-
-                    float rest = 1f - earth;
-                    weights[j, i, 0] = rest * (1f - grass - seedlings);
-                    weights[j, i, 1] = rest * seedlings;
-                    weights[j, i, 2] = rest * grass;
-                    weights[j, i, 3] = earth;
-                }
-            });
+            Strips.Rows(n, j => PaintRow(n, from, j, ground, build, gorge, weights));
             build.Terrain.SetAlphamaps(0, 0, weights);
             foreach (Texture2D painted in build.Terrain.alphamapTextures)
             {
@@ -253,6 +192,91 @@ namespace Idukki.Editor.World
                 EditorUtility.SetDirty(painted);
             } // a quarter of the size; World/Ground and Audio/NatureSound still read it
             EditorUtility.SetDirty(build.Terrain);
+        }
+
+        static void PaintRow(int n, int from, int j, HeightField ground, WorldBuild build, Dam gorge, float[,,] weights)
+        {
+            for (int i = 0; i < n; i++)
+            {
+                int x = i + from;
+                int z = j + from;
+                float wx = x * ground.Cx + build.Shift.x + 700f;
+                float wz = z * ground.Cz + build.Shift.y + 700f; // noise by the place in the world, so it runs on across a seam
+                float earth = BareEarth(build, z, x, wx, wz);
+                float bank = WetBank(build.Water, z, x, wx, wz);
+                float open = WorldBuild.Openness(build.CoverAt(new Vector2(x * ground.Cx, z * ground.Cz)));
+
+                float grass = Mathf.Clamp01(
+                    Mathf.Max(open * 0.85f, SunlitVerge(build.Road, z, x) * 0.8f)
+                        + Mathf.SmoothStep(0.56f, 0.74f, Noise(wx, wz, 31f, 5f)) * 0.75f
+                        + (Noise(wx, wz, 5.5f, 23f) - 0.5f) * 0.5f
+                );
+                float seedlings =
+                    Mathf.Clamp01(Mathf.SmoothStep(0.40f, 0.62f, Noise(wx, wz, 14f, 37f)) * 0.9f + (Noise(wx, wz, 4.2f, 71f) - 0.5f) * 0.6f)
+                    * (1f - grass);
+                grass *= 1f - bank;
+                seedlings = Mathf.Clamp01(seedlings * (1f - bank) + bank * 0.92f);
+
+                float rock = 0f;
+                RockUnderTheArch(ground, build, gorge, x, z, wx, wz, ref earth, ref grass, ref seedlings, ref rock);
+                if (build.Water.Reaches(z, x))
+                {
+                    earth = Mathf.Max(
+                        earth,
+                        Fade(
+                            build.Water.Flat[z, x] + 1.2f,
+                            build.Water.Flat[z, x] + 2.8f + Noise(wx, wz, 5f, 17f),
+                            build.Water.Distance[z, x]
+                        ) * (0.72f + 0.28f * Noise(wx, wz, 3.5f, 83f))
+                    ); // sand and gravel under water
+                }
+
+                float rest = 1f - earth;
+                weights[j, i, 0] = rest * (1f - grass - seedlings);
+                weights[j, i, 1] = rest * seedlings;
+                weights[j, i, 2] = rest * grass;
+                weights[j, i, 3] = earth;
+            }
+        }
+
+        static void RockUnderTheArch(
+            HeightField ground,
+            WorldBuild build,
+            Dam gorge,
+            int x,
+            int z,
+            float wx,
+            float wz,
+            ref float earth,
+            ref float grass,
+            ref float seedlings,
+            ref float rock
+        )
+        {
+            if (gorge != null)
+            {
+                // Bare gneiss under the arch: steep ground is stone, with grass on its ledges. The seedlings give up their layer to it here.
+                gorge.Place(new Vector2(x * ground.Cx, z * ground.Cz) + build.Shift, out float along, out float down);
+                float near = Fade(
+                    170f,
+                    330f,
+                    Mathf.Max(Mathf.Abs(along - gorge.Length * 0.5f) - gorge.Length * 0.5f, Mathf.Abs(down - 60f))
+                );
+                float floor =
+                    Fade(gorge.toe + 70f, gorge.toe + 150f, down)
+                    * Rise(-20f, -4f, down)
+                    * Fade(8f, 50f, Mathf.Abs(along - gorge.Length * 0.5f) - gorge.Length * 0.5f);
+                rock =
+                    near
+                    * Mathf.Max(
+                        Rise(24f, 36f, ground.SlopeDegrees(x, z) + (Noise(wx, wz, 17f, 13f) - 0.5f) * 26f),
+                        floor * 0.95f * Rise(0.30f, 0.46f, Noise(wx, wz, 23f, 29f))
+                    );
+                grass = Mathf.Clamp01(grass + seedlings * 0.55f);
+                seedlings = rock;
+                grass *= 1f - rock;
+                earth *= 1f - rock;
+            }
         }
 
         /// <summary>The arch dam whose gorge reaches into this square, if there is one.</summary>

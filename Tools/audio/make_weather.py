@@ -41,9 +41,7 @@ def write(path, y, args):
     )
 
 
-def main():
-    raw = sys.argv[1]
-    out = sys.argv[2] if len(sys.argv) > 2 else HERE + "/../../Game/Assets/_Project/Audio"
+def rain(raw, out):
     for name, source, seconds, low, high, level in RAIN:
         x = load(raw, source)
         at, _ = steadiest(x, seconds + 2)
@@ -54,6 +52,9 @@ def main():
         y = 0.8 * np.tanh(y / 0.8)
         write(f"{out}/Nature/AMB_Rain_{name}.ogg", y, ["-c:a", "libvorbis", "-q:a", "5"])
         print("rain", name, "from", source, "at", at, "peak", round(abs(y).max(), 2))
+
+
+def thunder(raw, out):
     n = 0
     for source, many in THUNDER:
         x = band(load(raw, source), 28, 7000)
@@ -88,6 +89,9 @@ def main():
                 round(20 * np.log10(level[p] / quiet)),
                 "dB",
             )
+
+
+def mud_under_tyres(raw, out):
     gravel = (
         load_wav(HERE + "/../../Game/Assets/_Project/Audio/Vehicles/SFX_Tyres_Gravel.wav")
         if os.path.exists(HERE + "/../../Game")
@@ -103,6 +107,14 @@ def main():
     y = 0.8 * np.tanh(y / 0.8)
     write(f"{out}/Vehicles/SFX_Tyres_Mud.wav", y, ["-c:a", "pcm_s16le"])
     print("mud", round(len(y) / R, 1), "s")
+
+
+def main():
+    raw = sys.argv[1]
+    out = sys.argv[2] if len(sys.argv) > 2 else HERE + "/../../Game/Assets/_Project/Audio"
+    rain(raw, out)
+    thunder(raw, out)
+    mud_under_tyres(raw, out)
 
 
 def siren(raw, out):
@@ -130,7 +142,6 @@ def load_wav(path):
 
 
 if __name__ == "__main__":
-    siren(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else HERE + "/../../Game/Assets/_Project/Audio") if "siren" in sys.argv else (
-        main(),
-        siren(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else HERE + "/../../Game/Assets/_Project/Audio"),
-    )
+    if "siren" not in sys.argv:
+        main()
+    siren(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else HERE + "/../../Game/Assets/_Project/Audio")

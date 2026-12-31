@@ -19,16 +19,16 @@ namespace Idukki.Nature
         List<Kind> _kinds = new List<Kind>();
 
         [SerializeField]
-        readonly int _most = 24; // birds in the air at once
+        int _most = 24; // birds in the air at once
 
         [SerializeField]
-        readonly float _sight = 230f; // parties appear and vanish this far from the camera
+        float _sight = 230f; // parties appear and vanish this far from the camera
 
         [SerializeField]
-        readonly float _quietMin = 4f;
+        float _quietMin = 4f;
 
         [SerializeField]
-        readonly float _quietMax = 16f; // seconds between one party setting off and the next
+        float _quietMax = 16f; // seconds between one party setting off and the next
 
         readonly System.Random _dice = new System.Random(0x1234567);
         BirdParties _sky;

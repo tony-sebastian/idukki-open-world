@@ -38,8 +38,7 @@ def fmt(j):
     return f"{j['prompt'].strip()} duration: {float(j['seconds']):.1f}s"
 
 
-@torch.inference_mode()
-def main():
+def encode():
     if stage == "encode":
         from moss_soundeffect_v2.diffsynth.models.qwen3_text_encoder import Qwen3TextEncoder
         from moss_soundeffect_v2.diffsynth.prompters import WanPrompter
@@ -51,6 +50,9 @@ def main():
         for j in jobs:
             torch.save(p.encode_prompt(fmt(j), positive=True, device="cpu"), load_model(j["name"] + ".ctx"))
         print("encoded", len(jobs), round(time.time() - t), "s")
+
+
+def sound():
     if stage == "sound":
         from moss_soundeffect_v2.diffsynth.pipelines import wan_audio as wa
         from safetensors import safe_open
@@ -109,6 +111,9 @@ def main():
                     print(j["name"], "step", i + 1, round((time.time() - t0) / (i + 1), 1), "s a step", flush=True)
             torch.save(x, load_model(j["name"]))
             print(j["name"], "done", round(time.time() - t0), "s", flush=True)
+
+
+def decode():
     if stage == "decode":
         import soundfile
         from moss_soundeffect_v2.diffsynth.models.dac_vae import DAC
@@ -122,5 +127,13 @@ def main():
             print(j["name"], "peak", round(float(abs(y).max()), 2))
 
 
+@torch.inference_mode()
+def main():
+    encode()
+    sound()
+    decode()
+
+
 HOP = 960
-main()
+if __name__ == "__main__":
+    main()

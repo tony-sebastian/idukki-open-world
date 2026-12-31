@@ -7,7 +7,7 @@ using UnityEngine.Rendering;
 namespace Idukki.Editor.World
 {
     /// <summary>Import step: puts the roads, junctions, road paint, water and bridges into the scene.</summary>
-    public static class RoadAndWaterBuilder
+    public static partial class RoadAndWaterBuilder
     {
         const float PaintLift = 0.02f;
         const float PaintWidth = 0.10f;
@@ -36,7 +36,7 @@ namespace Idukki.Editor.World
                             build,
                             roads,
                             NameOf(road, "Road"),
-                            RoadNetwork.Ribbon(fine, at[start - from], at[end - from], road.Way.width, 0f, 0, fine.Count - 1, true),
+                            RoadMeshes.Ribbon(fine, at[start - from], at[end - from], road.Way.width, 0f, 0, fine.Count - 1, true),
                             WorldBuild.Paved(road) ? asphalt : dirt,
                             true
                         );
@@ -143,110 +143,7 @@ namespace Idukki.Editor.World
         /// shows through the tar). A jeep that has slipped off
         /// rolls up it again; before, its wheels stood against a step. (The owner, 2026-12-31: "it needs to blend".)
         /// </summary>
-        static void CreateShoulders(WorldBuild build)
-        {
-            Material earth = MaterialLibrary.Pbr("M_Road_Bank", "Laterite", 3f, new Color(0.52f, 0.50f, 0.47f));
-            Transform root = new GameObject("Road Shoulders").transform;
-            var others = new RoadPointGrid(build.Roads);
-            float[] out_ = { -0.07f, 0.30f, 0.80f, 1.35f };
-            float[] down = { 0f, 0.10f, 0.55f, 1f };
-            int made = 0;
-            for (int r = 0; r < build.Roads.Count; r++)
-            {
-                Run road = build.Roads[r];
-                if (!WorldBuild.Paved(road))
-                {
-                    continue;
-                }
-
-                int self = r;
-                float half = road.Way.width * 0.5f;
-                foreach (var (from, to) in RoadNetwork.Spans(road, build.InJunction[r]))
-                {
-                    foreach (var (start, end) in build.Own(road, from, to))
-                    {
-                        foreach (float side in new[] { 1f, -1f })
-                        {
-                            var v = new List<Vector3>();
-                            var uv = new List<Vector2>();
-                            var t = new List<int>();
-                            int last = -1;
-                            for (int i = start; i <= end; i++)
-                            {
-                                Vector2 along = (road.P[Mathf.Min(road.Count - 1, i + 1)] - road.P[Mathf.Max(0, i - 1)]).normalized;
-                                Vector2 across = new Vector2(-along.y, along.x) * side;
-                                Vector2 rim = road.P[i] + across * (half + out_[3]);
-                                if (build.OverWater[r][i] || InJunction(build, rim) || others.AnotherRoadNear(rim, self))
-                                {
-                                    last = -1;
-                                    continue;
-                                }
-                                int row = v.Count;
-                                float Ragged(int k) =>
-                                    k == 0
-                                        ? 0f
-                                        : (
-                                            Mathf.PerlinNoise(
-                                                (road.P[i].x + build.Shift.x) * 0.31f + 9f * k,
-                                                (road.P[i].y + build.Shift.y) * 0.31f + 5f * side + 20f
-                                            ) - 0.5f
-                                        ) * 0.28f;
-                                Vector2 foot = road.P[i] + across * (half + out_[3] + Ragged(3));
-                                float low = Mathf.Clamp(
-                                    LowestRound(build, foot, along, across) - 0.03f,
-                                    road.H[i] - 0.95f,
-                                    road.H[i] - 0.03f
-                                ); // where its foot really lies: on a steep bank a hand further out is a hand lower
-                                for (int k = 0; k < out_.Length; k++)
-                                {
-                                    Vector2 p = road.P[i] + across * (half + out_[k] + Ragged(k));
-                                    v.Add(new Vector3(p.x, Mathf.Lerp(road.H[i] - 0.015f, low, down[k]), p.y));
-                                    uv.Add(p + build.Shift);
-                                }
-                                if (last >= 0)
-                                {
-                                    for (int k = 0; k + 1 < out_.Length; k++)
-                                    {
-                                        int a = last + k;
-                                        int b = row + k;
-                                        t.AddRange(
-                                            side > 0f ? new[] { a, a + 1, b, b, a + 1, b + 1 } : new[] { a, b, a + 1, b, b + 1, a + 1 }
-                                        );
-                                    }
-                                }
-
-                                last = row;
-                            }
-                            if (t.Count == 0)
-                            {
-                                continue;
-                            }
-
-                            var m = new Mesh
-                            {
-                                indexFormat =
-                                    v.Count > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16,
-                            };
-                            m.SetVertices(v);
-                            m.SetUVs(0, uv);
-                            m.SetTriangles(t, 0);
-                            m.RecalculateNormals();
-                            if (m.normals[t[0]].y < 0f)
-                            {
-                                t.Reverse();
-                                m.SetTriangles(t, 0);
-                                m.RecalculateNormals();
-                            }
-                            m.RecalculateTangents();
-                            m.RecalculateBounds();
-                            Spawn(build, root, "Shoulder " + road.Way.id, m, earth, true);
-                            made++;
-                        }
-                    }
-                }
-            }
-            Debug.Log($"IDUKKI_SHOULDERS {made} strips");
-        }
+        static void CreateShoulders(WorldBuild build) => new Shoulders(build).Run();
 
         /// <summary>
         /// Paint, on the main road only (village lanes in Idukki have none): a broken white centre line (3 m marks, 4.5 m gaps) and a solid
@@ -386,7 +283,7 @@ namespace Idukki.Editor.World
                     build,
                     bridge.transform,
                     "Joints",
-                    RoadNetwork.BridgeJoints(road, crossing),
+                    RoadMeshes.BridgeJoints(road, crossing),
                     MaterialLibrary.Plain("M_Bridge_Joint", new Color(0.018f, 0.018f, 0.018f), 0.35f),
                     false
                 );

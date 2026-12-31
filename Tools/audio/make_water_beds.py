@@ -50,6 +50,55 @@ def steadiest(x, seconds):
     return best / 4, b[best : best + w].std(0)
 
 
+def write_vehicle(name, y):
+    if name.startswith("Vehicles"):
+        subprocess.run(
+            [
+                "ffmpeg",
+                "-y",
+                "-loglevel",
+                "error",
+                "-f",
+                "f32le",
+                "-ar",
+                str(R),
+                "-ac",
+                "1",
+                "-i",
+                "-",
+                "-c:a",
+                "pcm_s16le",
+                f"{ROOT}/{name}.wav",
+            ],
+            input=y.astype(np.float32).tobytes(),
+            check=True,
+        )
+    else:
+        subprocess.run(
+            [
+                "ffmpeg",
+                "-y",
+                "-loglevel",
+                "error",
+                "-f",
+                "f32le",
+                "-ar",
+                str(R),
+                "-ac",
+                "1",
+                "-i",
+                "-",
+                "-c:a",
+                "libvorbis",
+                "-q:a",
+                "5",
+                f"{ROOT}/{name}.ogg",
+            ],
+            input=y.astype(np.float32).tobytes(),
+            check=True,
+        )
+
+
 def main():
     raw = sys.argv[1]
     if "report" in sys.argv:
@@ -84,52 +133,7 @@ def main():
         y[:f] = x[:f] * w + x[-f:] * w[::-1]
         y *= 0.125 / np.sqrt((y**2).mean())
         y = 0.8 * np.tanh(y / 0.8)
-        if name.startswith("Vehicles"):
-            subprocess.run(
-                [
-                    "ffmpeg",
-                    "-y",
-                    "-loglevel",
-                    "error",
-                    "-f",
-                    "f32le",
-                    "-ar",
-                    str(R),
-                    "-ac",
-                    "1",
-                    "-i",
-                    "-",
-                    "-c:a",
-                    "pcm_s16le",
-                    f"{ROOT}/{name}.wav",
-                ],
-                input=y.astype(np.float32).tobytes(),
-                check=True,
-            )
-        else:
-            subprocess.run(
-                [
-                    "ffmpeg",
-                    "-y",
-                    "-loglevel",
-                    "error",
-                    "-f",
-                    "f32le",
-                    "-ar",
-                    str(R),
-                    "-ac",
-                    "1",
-                    "-i",
-                    "-",
-                    "-c:a",
-                    "libvorbis",
-                    "-q:a",
-                    "5",
-                    f"{ROOT}/{name}.ogg",
-                ],
-                input=y.astype(np.float32).tobytes(),
-                check=True,
-            )
+        write_vehicle(name, y)
         print(name, "from", source, "at", at, "s,", round(len(y) / R, 1), "s, peak", round(abs(y).max(), 2))
 
 

@@ -153,9 +153,7 @@ if TONE.get("fair"):
     out = out * (1 - np.clip(top * 2.5, 0, 1)) + plain * np.clip(top * 2.5, 0, 1)
     Image.fromarray((np.clip(gaussian_filter(top[..., 0], 2.0) * 4.0, 0, 1) * 255).astype(np.uint8)).save(
         os.path.join(OUT, "body_suit.png")
-        # where the swimsuit's top was painted in its own patch: womens_wear.unstring paints only there (round its strings the patch is her
-        # skin
-        # already)
+        # where the swimsuit's top was painted in its own patch (round its strings the patch is her skin already)
     )
     out, SUIT = unsuited(body, out, inside)
 save(srgb(out), "body.png")
@@ -214,9 +212,8 @@ for part in ("body", "head"):
             128,
             128,
             255,
-            # and the whole patch of the swimsuit's top: its cups, knot, strings and band were pressed into the relief there (P-0032)
-            # #
-            # the swimsuit's edge was pressed into her skin's relief too
+            # and the whole patch of the swimsuit's top: its cups, knot, strings and band were pressed into the relief there (P-0032) # the
+            # swimsuit's edge was pressed into her skin's relief too
         )
     Image.fromarray(np.clip(relief + 0.5, 0, 255).astype(np.uint8)).save(os.path.join(OUT, part + "_normal.png"))
     print("SKIN", part + "_normal.png")

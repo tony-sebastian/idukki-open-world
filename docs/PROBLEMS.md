@@ -475,7 +475,7 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
   explicit detail (told to the owner: it is never seen, changes no cloth, and would change the store rating).
 - **Guard:** "Know before you start", people: every library body is looked at alone and close before anything is put on it; a
   body is not called whole until its mesh has no open edge and no garment's shape in it.
-- **Where:** `Tools/blender/womens_wear.py` (`unstring`), `Tools/blender/skin_tone.py` (`unsuited`).
+- **Where:** `unstring` in `Tools/blender/womens_wear.py` (parked and never used in the game; taken out on 2026-12-31, last in commit 167cd59), `Tools/blender/skin_tone.py` (`unsuited`).
 - **Outcome (2026-12-30, 20:31, the owner: "this is not reaching anywhere, skip it with the inners attached to the body you already
   designed"):** her naked chest is not remade; the repair is parked (`IDUKKI_UNSTRING=1` runs it). She keeps the library's body and
   always wears her inners. Two more tries before that: a chest from MakeHuman set in, and its relief carried over on a grid; both
@@ -494,12 +494,12 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
   one looks into it from below or up an opening. Both have to be right.
 - **Tried, not enough:** letting the cloth out pose by pose. It stands off as a frill (the brief's front, 24 mm) and the next pose
   opens another hole. Never more than 1 mm of it now.
-- **Fix, for every garment, in this order:** (1) cut or lay it from an even form (`womens_wear.cloth_form`), never from the raw skin;
+- **Fix, for every garment, in this order:** (1) cut or lay it from an even form (`stretch.cloth_form`), never from the raw skin;
   (2) tight cloth takes the weights of the skin under it, point for point; if they are uneven, even the BODY's weights, never the
   cloth's alone (`even_hips`); loose cloth copies them only where it lies on the skin (within 3% of the body's size, facing within 35
   degrees) and fills the rest smoothly over the cloth (weight inpainting, Abdrashitov et al. 2023); (3) what lies under cloth is
   pressed in by up to 6 mm, nothing at the cloth's edge (`garments.press_under`); the body stays whole, and with a name the press is a
-  shape that goes when the garment is taken off; (4) an inside within 3 cm of every edge (`womens_wear.lined`); (5) only if something
+  shape that goes when the garment is taken off; (4) an inside within 3 cm of every edge (`stretch.lined`); (5) only if something
   is still through: the skin covered in EVERY pose goes into a part of its own that is not drawn while the garment is worn, a ring
   kept at each opening. Never for a mundu, pavada or saree: from below her legs would be missing.
 - **Guard: the see-through test** (`garments.through`): eight moves (`garments.MOVES`), both ways (cloth under skin; skin standing out between the cloth's
@@ -552,7 +552,7 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 - **Fix:** reference pictures fetched and looked at (a drape diagram, front and side views); the cloth's lower edge now stays at
   her hip until the shoulder; the pallu hangs to the knee; what the pictures show is written in `docs/briefs/womens-dress.md`.
 - **Guard:** the standing rule "Model from pictures, never from a guess" in the project skill, and "Know before you start".
-- **Where:** `Tools/blender/womens_wear.py` (the chest part of `saree`).
+- **Where:** `Tools/blender/saree.py`, `pallu.py`.
 
 ### P-0027 A comment put in the middle of a line switched off half a garment (2026-12-30)
 - **Seen:** the two women in churidars stood in a top and a swimsuit: no skirt to the kameez, the skin under it not taken away.
@@ -755,11 +755,32 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 - **Guard:** `docs/CHARACTERS.md`, "Licensed movements"; the cookie file never goes into the repository and its values are never
   printed.
 
+### P-0079 Forty-seven settings could no longer be stored (2026-12-31)
+- **Seen:** while the files were being divided, not in the game: `[SerializeField] readonly float`.
+- **Cause:** the clean-up of the same day followed an analyser's advice, "make it readonly", on fields only Unity writes to. Unity does not store a readonly field: a value set
+  in the Inspector or by the world builder would have been lost without a word. None had been set, so the game played the same.
+- **Fix:** `readonly` taken off all 47.
+- **Guard:** the pattern `no-readonly-serialized` in `Tools/lint/rules`, before every push.
+
+### P-0078 The scripts for people were broken by a tidying of Python (2026-12-31)
+- **Seen:** when the women were made again with the divided scripts, to compare: an error about points that cannot be gone through.
+- **Cause:** a linter's "`.keys()` is not needed" is true of a dictionary, not of Blender's list of a point's weights, which only looks like one. Dividing a long function also left
+  one value behind (`hull`). Neither is seen by a check of form or types, and nobody had run the scripts after the change.
+- **Fix:** the weights are read with `.items()`; the outline is handed on.
+- **Guard:** `Tools/dev/same-models.sh` makes the models with the old and the new scripts and holds them side by side; `docs/standards/CHECKS.md` asks for it after any change to
+  `Tools/blender`. The calculations that need no Blender have quick tests (`Tools/tests`), which run before every push.
+
 ### P-0076 A small function made in a loop used the loop's last value (2026-12-31)
 - **Seen:** by the new check, not by eye: in the vessel shop five rows of pots should have five sizes; all had the last one.
 - **Cause:** Python looks a loop's variable up when the function is called, not when it is made (`[lambda: pot(size) for size in ...]`).
 - **Fix:** the value is bound as it is made (`lambda *q, size=size: ...`). The model in the game still has the old pots; it changes when the shops are next made.
 - **Guard:** Ruff's rule B023, before every push.
+
+### P-0077 On a bridge he dived at the railing and could not get over it (2026-12-31)
+- **Seen:** GitHub's play test `OverABridgeParapetIsDownIntoTheRiverAndHeSwimsOut`, after the river was made wide: jump at the parapet left him walking.
+- **Cause:** jumping towards deep water starts a dive (P-0075), and nobody asked whether anything stood before him: he leapt at the railing and slid down it.
+- **Fix:** `HeadFirst.TakesOff` wants the way free; what can be climbed is climbed first.
+- **Guard:** `RiverSizeTests` (the railing) and the play test that found it.
 
 ### P-0075 The river could not be swum in, and he never dived (2026-12-31)
 - **Seen:** the owner, 19:58: "there is no way to swim in that ... and I didn't see any dive animation".

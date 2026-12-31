@@ -48,6 +48,29 @@ namespace Idukki.Editor.Art
                 ti.SetTextureSettings(s);
                 changed = true;
             }
+            changed = PicturesOfTheirOwn(ti, n, changed); // which way each leaf faces, and how deep it lies
+            bool foliage =
+                (path.Contains("/Vegetation/") && n.EndsWith("_Albedo", StringComparison.Ordinal))
+                || n.EndsWith("_Far_Colour", StringComparison.Ordinal);
+            if (foliage && !ti.mipMapsPreserveCoverage)
+            {
+                ti.alphaIsTransparency = true;
+                ti.mipMapsPreserveCoverage = true;
+                ti.alphaTestReferenceValue = 0.35f;
+                ti.wrapMode = TextureWrapMode.Clamp;
+                changed = true;
+            }
+            // Only as much of a picture is kept in memory as is seen of it: the finest step only of what is near.
+            if (path.Contains("/Art/") && !ti.streamingMipmaps && ti.textureShape == TextureImporterShape.Texture2D && ti.mipmapEnabled)
+            {
+                ti.streamingMipmaps = true;
+                changed = true;
+            }
+            return changed;
+        }
+
+        static bool PicturesOfTheirOwn(TextureImporter ti, string n, bool changed)
+        {
             if (n.StartsWith("T_FX_", StringComparison.Ordinal) && (!ti.alphaIsTransparency || ti.wrapMode != TextureWrapMode.Clamp))
             {
                 ti.alphaIsTransparency = true;
@@ -86,24 +109,8 @@ namespace Idukki.Editor.Art
                 ti.wrapMode = TextureWrapMode.Clamp;
                 ti.textureCompression = TextureImporterCompression.CompressedHQ;
                 changed = true;
-            } // which way each leaf faces, and how deep it lies
-            bool foliage =
-                (path.Contains("/Vegetation/") && n.EndsWith("_Albedo", StringComparison.Ordinal))
-                || n.EndsWith("_Far_Colour", StringComparison.Ordinal);
-            if (foliage && !ti.mipMapsPreserveCoverage)
-            {
-                ti.alphaIsTransparency = true;
-                ti.mipMapsPreserveCoverage = true;
-                ti.alphaTestReferenceValue = 0.35f;
-                ti.wrapMode = TextureWrapMode.Clamp;
-                changed = true;
             }
-            // Only as much of a picture is kept in memory as is seen of it: the finest step only of what is near.
-            if (path.Contains("/Art/") && !ti.streamingMipmaps && ti.textureShape == TextureImporterShape.Texture2D && ti.mipmapEnabled)
-            {
-                ti.streamingMipmaps = true;
-                changed = true;
-            }
+
             return changed;
         }
 
@@ -171,19 +178,14 @@ namespace Idukki.Editor.Art
             }
             // People: Unity's Humanoid, so a clip made for one character plays on any other. The captured movement is put on the
             // character's own skeleton in Blender (Tools/blender/make_human_anims.py); Unity is not asked to carry it across skeletons.
-            mi.animationType = ModelImporterAnimationType.Human;
-            mi.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
-            mi.optimizeGameObjects = false;
-            // The character and its clips are exported from Blender with the same settings and hold the same skeleton, and are
-            // imported the same way here.
-            mi.bakeAxisConversion = false;
-            // Work the bone mapping out afresh on every import. A mapping kept from an earlier skeleton names bones the file no
-            // longer has, and the avatar then fails to build ("Transform 'Hips' for human bone 'Hips' not found").
-            mi.autoGenerateAvatarMappingIfUnspecified = true;
-            HumanDescription none = mi.humanDescription;
-            none.human = System.Array.Empty<HumanBone>();
-            none.skeleton = System.Array.Empty<SkeletonBone>();
-            mi.humanDescription = none;
+            AsAPerson(mi);
+            MeasuredAgainstTheMan(mi);
+            mi.materialImportMode = ModelImporterMaterialImportMode.None;
+            mi.importAnimation = assetPath.Contains("/Animations/");
+        }
+
+        void MeasuredAgainstTheMan(ModelImporter mi)
+        {
             if (assetPath.Contains("/Animations/"))
             {
                 // A clip is measured against the character's own avatar. Left to itself Unity guesses a neutral pose for every file, and guesses
@@ -208,8 +210,23 @@ namespace Idukki.Editor.Art
                     mi.sourceAvatar = avatar;
                 }
             }
-            mi.materialImportMode = ModelImporterMaterialImportMode.None;
-            mi.importAnimation = assetPath.Contains("/Animations/");
+        }
+
+        static void AsAPerson(ModelImporter mi)
+        {
+            mi.animationType = ModelImporterAnimationType.Human;
+            mi.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+            mi.optimizeGameObjects = false;
+            // The character and its clips are exported from Blender with the same settings and hold the same skeleton, and are
+            // imported the same way here.
+            mi.bakeAxisConversion = false;
+            // Work the bone mapping out afresh on every import. A mapping kept from an earlier skeleton names bones the file no
+            // longer has, and the avatar then fails to build ("Transform 'Hips' for human bone 'Hips' not found").
+            mi.autoGenerateAvatarMappingIfUnspecified = true;
+            HumanDescription none = mi.humanDescription;
+            none.human = System.Array.Empty<HumanBone>();
+            none.skeleton = System.Array.Empty<SkeletonBone>();
+            mi.humanDescription = none;
         }
 
         // Of a licensed movement, the pictures (30 a second) that are used: not the waiting before a blow, nor the standing about after it. Seen in
@@ -239,10 +256,42 @@ namespace Idukki.Editor.Art
             ["RiseBack"] = (72, 186),
             ["RiseFront"] = (62, 194),
         };
-        private static readonly string[] searchInFolders = new[] { "Assets/_Project" };
+        static readonly string[] searchInFolders = new[] { "Assets/_Project" };
 
         // A clip is named after its file (ANIM_Human_Walk -> Walk). Everything loops and has its heading and height baked into the pose;
         // forward travel is left as root motion, which the game ignores, so walking and running play on the spot and the game moves the body.
+        /// <summary>Things done once play through and stop. A climb's rise belongs to the game, which knows how high the wall is.</summary>
+        static bool PlaysOnce(string name) =>
+            name
+                is "Jump"
+                    or "Leap"
+                    or "JumpLand"
+                    or "JumpStart"
+                    or "Land"
+                    or "Roll"
+                    or "Climb"
+                    or "FlipStart"
+                    or "FlipLand"
+                    or "SlashA"
+                    or "SlashB"
+                    or "SlashC"
+                    or "Death"
+                    or "Struck"
+                    or "Punch"
+                    or "Jab"
+                    or "Reel"
+                    or "Drink"
+                    or "Hand"
+                    or "Pick"
+                    or "Rise"
+                    or "SwimOut"
+                    or "Dive"
+            || name.StartsWith("Thrown", StringComparison.Ordinal)
+            || name.StartsWith("Hit", StringComparison.Ordinal)
+            || name.StartsWith("Die", StringComparison.Ordinal)
+            || name.StartsWith("Rise", StringComparison.Ordinal)
+            || (name.StartsWith("Fall", StringComparison.Ordinal) && name != "Fall");
+
         void OnPreprocessAnimation()
         {
             if (
@@ -265,37 +314,17 @@ namespace Idukki.Editor.Art
             name = name.Substring(name.LastIndexOf('_') + 1);
             ModelImporterClipAnimation clip = clips[0];
             clip.name = name;
-            // Things done once play through and stop. A climb's rise belongs to the game, which knows how high the wall is.
-            bool once =
-                name
-                    is "Jump"
-                        or "Leap"
-                        or "JumpLand"
-                        or "JumpStart"
-                        or "Land"
-                        or "Roll"
-                        or "Climb"
-                        or "FlipStart"
-                        or "FlipLand"
-                        or "SlashA"
-                        or "SlashB"
-                        or "SlashC"
-                        or "Death"
-                        or "Struck"
-                        or "Punch"
-                        or "Jab"
-                        or "Reel"
-                        or "Drink"
-                        or "Hand"
-                        or "Pick"
-                        or "Rise"
-                        or "SwimOut"
-                        or "Dive"
-                || name.StartsWith("Thrown", StringComparison.Ordinal)
-                || name.StartsWith("Hit", StringComparison.Ordinal)
-                || name.StartsWith("Die", StringComparison.Ordinal)
-                || name.StartsWith("Rise", StringComparison.Ordinal)
-                || (name.StartsWith("Fall", StringComparison.Ordinal) && name != "Fall");
+            RootAndLoop(name, clip, PlaysOnce(name)); // who sweeps steps about on his place
+            // A licensed movement (docs/CHARACTERS.md) was made for another game's water line: lifted until his head lies where ours does
+            // (measured with CharacterPreview.Clips, which prints the head's height beside the water's). Mixamo's swim is a swim under water,
+            // a quarter of a metre deeper than a man swims at the surface; its treading man crouches a little.
+            // (Unity's "level" counts downward: a negative number lifts him.)
+            CutLicensed(name, clip);
+            mi.clipAnimations = new[] { clip };
+        }
+
+        static void RootAndLoop(string name, ModelImporterClipAnimation clip, bool once)
+        {
             clip.loopTime = !once;
             clip.loopPose = !once;
             clip.lockRootRotation = true;
@@ -305,11 +334,11 @@ namespace Idukki.Editor.Art
             clip.lockRootHeightY = name is not ("Climb" or "Dive" or "Jump" or "Leap");
             bool steps = name == "Sweep";
             clip.lockRootPositionXZ = steps;
-            clip.keepOriginalPositionXZ = steps; // who sweeps steps about on his place
-            // A licensed movement (docs/CHARACTERS.md) was made for another game's water line: lifted until his head lies where ours does
-            // (measured with CharacterPreview.Clips, which prints the head's height beside the water's). Mixamo's swim is a swim under water,
-            // a quarter of a metre deeper than a man swims at the surface; its treading man crouches a little.
-            // (Unity's "level" counts downward: a negative number lifts him.)
+            clip.keepOriginalPositionXZ = steps;
+        }
+
+        void CutLicensed(string name, ModelImporterClipAnimation clip)
+        {
             if (assetPath.Contains("/Licensed/"))
             {
                 clip.heightOffset =
@@ -344,7 +373,6 @@ namespace Idukki.Editor.Art
                 clip.firstFrame = part.from;
                 clip.lastFrame = part.to;
             }
-            mi.clipAnimations = new[] { clip };
         }
 
         /// <summary>Re-imports any texture whose settings do not match the rules (covers assets imported before this class compiled).</summary>

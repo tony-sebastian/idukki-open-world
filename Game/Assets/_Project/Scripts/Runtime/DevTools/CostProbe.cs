@@ -50,6 +50,20 @@ namespace Idukki.DevTools
             }
         }
 
+        IEnumerator MeasureTheParts()
+        {
+            foreach ((string what, Action<bool> there) in Parts().ToList())
+            {
+                yield return Measure(); // the street moves on: each part is held against the whole just before it
+                PictureCost all = _last;
+                there(false);
+                yield return Measure();
+                there(true);
+                PictureCost costs = all.Less(_last);
+                Say($"    {what}: {costs}");
+            }
+        }
+
         IEnumerator Start()
         {
             _triangles = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Triangles Count");
@@ -91,16 +105,7 @@ namespace Idukki.DevTools
 
                 Say($"{QualityLevels.NameOf((QualityLevels.Level)level)}: {all}");
                 Say($"    garbage {_wasted:0.0} KB a picture; {all.Limit}");
-                foreach ((string what, Action<bool> there) in Parts().ToList())
-                {
-                    yield return Measure(); // the street moves on: each part is held against the whole just before it
-                    all = _last;
-                    there(false);
-                    yield return Measure();
-                    there(true);
-                    PictureCost costs = all.Less(_last);
-                    Say($"    {what}: {costs}");
-                }
+                yield return MeasureTheParts();
             }
 
             yield return EveryLevel(levels);

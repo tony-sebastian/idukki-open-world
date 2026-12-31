@@ -1,5 +1,5 @@
 #!/bin/bash
-# Every check that needs no Unity: form, patterns, lengths, types. A warning counts as an error. The reasons are in docs/standards/CHECKS.md.
+# Every check that needs no Unity: form, patterns, lengths, types, and the quick tests of the Python calculations. A warning counts as an error. The reasons are in docs/standards/CHECKS.md.
 #   Tools/lint/lint.sh            what differs from origin/main (what the hook before a push runs)
 #   Tools/lint/lint.sh --all      everything
 #   Tools/lint/lint.sh --fix      also puts right what can be put right by itself, then checks
@@ -34,6 +34,7 @@ if [ ${#py[@]} -gt 0 ]; then
   step "Python form" ruff format --check "${py[@]}"
   step "Python patterns" ruff check --output-format concise "${py[@]}"
   step "Python types" ty check --error-on-warning --output-format concise "${py[@]}"
+  step "Python tests" python -m pytest -q -p no:cacheprovider Tools/tests
 fi
 [ $(( ${#cs[@]} + ${#py[@]} )) -gt 0 ] && step "lengths" python3 -I Tools/lint/size.py
 types() { "$DOTNET" build "$1" -v m -clp:NoSummary -warnaserror -p:UnityData="$UNITY_DATA" | sed 's/ \[.*csproj\]//; s/(https[^)]*)//' | grep -E ": (error|warning)|error MSB" | sort -u | tee /dev/stderr | grep -q . && return 1 || return 0; }

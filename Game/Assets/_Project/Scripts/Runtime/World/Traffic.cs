@@ -18,10 +18,10 @@ namespace Idukki.World
         GameObject[] _prefabs = System.Array.Empty<GameObject>();
 
         [SerializeField]
-        readonly int _most = 7;
+        int _most = 7;
 
         [SerializeField]
-        readonly int _fewest = 3;
+        int _fewest = 3;
 
         readonly List<TrafficDriver> _out = new List<TrafficDriver>();
         readonly PlaceOnTheRoad _places = new PlaceOnTheRoad(20261228);

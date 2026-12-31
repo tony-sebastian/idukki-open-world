@@ -135,7 +135,9 @@ python3 Tools/assets/make_foliage_textures.py <LeafSet022 dir> <Foliage008 dir> 
 /opt/blender-4.1.1-linux-x64/blender -b -P Tools/blender/make_leaf_sheet.py -- <out>     # then make_trees.py; python3 Tools/assets/make_grass_sheet.py, then make_grass.py
 /opt/blender-4.1.1-linux-x64/blender -b -P Tools/blender/make_trees.py     # and make_auto.py, convert_major.py (the jeep) -- <out> [preview.png]
 # people need Blender 4.2 LTS with the MPFB2 extension (docs/CHARACTERS.md)
-blender-4.2 -b --python Tools/blender/make_human.py -- <mpfb user dir> <out dir>    # and make_human_anims.py
+blender-4.2 -b --python Tools/blender/make_man.py -- <body files> <work folder> <stage>    # and make_people.py, make_human_anims.py
+# a change to these scripts that is meant to change nothing: hold the models side by side
+BLENDER=/opt/blender-4.1.1-linux-x64/blender Tools/dev/same-models.sh trees auto bus
 ```
 The import log's `IDUKKI_FINGERPRINT` line sums up the terrain and every road mesh to the millimetre and repeats exactly
 from one import to the next on the same machine: a change meant to alter nothing in the world must leave it unchanged.
@@ -498,13 +500,13 @@ Look at junctions after any change to roads: `Idukki > Build > Capture Junctions
 - **Nothing comes through anything, in any way of wearing it and any movement** (the owner, 2026-12-30: "all the dresses so far
   has this issue"; root cause and measurements: P-0031). Cloth and skin are two thin surfaces a few millimetres apart; bent
   differently, the lower one lies in front. **Every garment, for man, woman or child, is made by these steps, before it is shown:**
-  1. *Cut from an even form*, never from the raw skin (`womens_wear.cloth_form`).
+  1. *Cut from an even form*, never from the raw skin (`stretch.cloth_form`).
   2. *Weights:* tight cloth takes those of the skin under it, point for point; loose cloth only where it lies on the skin, the rest
      filled between (`garments.go_with_skin`). Uneven weights are evened on the BODY, never on the cloth alone.
   3. *What is under is pressed in, from the outside inwards:* mundu presses shirt, shirt presses skin (`garments.press_under`,
      then `press_until_clear`; all of it: `press_layers`). Skin may be pressed deep; a garment only where it is wholly covered and
      at most 8 mm, or it tears where it is seen. What lies on top rises over the lap as he sits (shape "Sits"). The cloth is never let out by more than 1 mm to hide a hole. The body stays whole.
-  4. *An inside* near every edge, lit as cloth (`womens_wear.lined`): this is the other fault, looking into cloth from below or up a sleeve.
+  4. *An inside* near every edge, lit as cloth (`stretch.lined`): this is the other fault, looking into cloth from below or up a sleeve.
      It does not cure skin coming out, and pressing does not cure this. Every garment needs both.
   5. ***The see-through test*** (its name; the owner may ask for it by name, for anybody and any garment, and it is run without being
      asked before any garment is shown or goes into the game). In code `garments.through`: skin, each garment under it, and **the garment's own folds** (a folded mundu's lifted half

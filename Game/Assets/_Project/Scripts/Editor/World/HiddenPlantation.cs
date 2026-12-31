@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace Idukki.Editor.World
@@ -10,7 +9,7 @@ namespace Idukki.Editor.World
     /// points to it, and the map does not show it to the player. There is one, always at the same place, found from the map itself: deep in trees, away from
     /// roads and water, on ground that is not too steep.
     /// </summary>
-    public static class HiddenPlantation
+    public static partial class HiddenPlantation
     {
         public const float Clearing = 24f;
         const float Step = 96f;
@@ -18,100 +17,7 @@ namespace Idukki.Editor.World
         const float Furthest = 9000f;
 
         /// <summary>Its middle, in metres of the world.</summary>
-        public static Vector2? Find(WorldPlan plan)
-        {
-            WorldRegion r = plan.Region;
-            var near = new HashSet<(int, int)>();
-            foreach (Run road in plan.Roads)
-            {
-                for (int i = 0; i < road.Count; i += 8)
-                {
-                    near.Add(((int)(road.P[i].x / 60f), (int)(road.P[i].y / 60f)));
-                }
-            }
-
-            bool RoadWithin(Vector2 p, float reach)
-            {
-                int n = Mathf.CeilToInt(reach / 60f);
-                int x = (int)(p.x / 60f);
-                int z = (int)(p.y / 60f);
-                for (int i = -n; i <= n; i++)
-                {
-                    for (int j = -n; j <= n; j++)
-                    {
-                        if (near.Contains((x + i, z + j)))
-                        {
-                            return true;
-                        }
-                    }
-                }
-
-                return false;
-            }
-            Vector2 start = plan.Start;
-            Vector2[] edge = WorldRegion.Points(r.edge);
-            Vector2? best = null;
-            float score = float.MinValue;
-            for (float z = start.y - Furthest; z < start.y + Furthest; z += Step)
-            {
-                for (float x = start.x - Furthest; x < start.x + Furthest; x += Step)
-                {
-                    if (x < 200f || z < 200f || x > r.SizeX - 200f || z > r.SizeZ - 200f)
-                    {
-                        continue;
-                    }
-
-                    int tx = (int)(x / r.tile);
-                    int tz = (int)(z / r.tile);
-                    if (
-                        !r.Has(tx, tz)
-                        || Mathf.Min(x - tx * r.tile, z - tz * r.tile) < 60f
-                        || Mathf.Max(x - tx * r.tile, z - tz * r.tile) > r.tile - 60f
-                    )
-                    {
-                        continue;
-                    }
-
-                    float slope = r.SlopeDegrees(x, z);
-                    if (slope > 17f || r.Lakes.Inside(x, z) > 0)
-                    {
-                        continue;
-                    }
-
-                    int trees = 0;
-                    for (int i = -4; i <= 4; i++)
-                    {
-                        for (int j = -4; j <= 4; j++)
-                        {
-                            if (r.Cover(x + i * 20f, z + j * 20f) == LandCoverClass.Trees)
-                            {
-                                trees++;
-                            }
-                        }
-                    }
-
-                    if (trees < 74)
-                    {
-                        continue;
-                    }
-
-                    var p = new Vector2(x, z);
-                    if (RoadWithin(p, FromRoads) || edge.Length > 2 && WorldEdge.Inside(edge, p) < 150f)
-                    {
-                        continue;
-                    }
-
-                    float s = trees * 0.4f - slope - Vector2.Distance(p, start) * 0.004f;
-                    if (s > score)
-                    {
-                        score = s;
-                        best = p;
-                    }
-                }
-            }
-
-            return best;
-        }
+        public static Vector2? Find(WorldPlan plan) => new Search(plan).Run();
 
         /// <summary>Rows of plants, with gaps, and room for the camp at one side.</summary>
         public static void Plant(WorldBuild build, Vector2 middle, Action<string, Vector2> add, Func<float> chance)

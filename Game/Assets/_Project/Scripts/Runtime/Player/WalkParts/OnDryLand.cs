@@ -86,8 +86,9 @@ namespace Idukki.Player
                 return false;
             }
 
+            bool free = !_climb.Find(_he.Ahead(way), out _, out _, out _);
             float ahead = WaterAround.Depth(_he.It.position + _he.Ahead(way) * HeadFirst.GoesInAfter);
-            return HeadFirst.TakesOff(dive, jump, way.sqrMagnitude > 0.01f, _water.Depth, ahead);
+            return HeadFirst.TakesOff(dive, jump, way.sqrMagnitude > 0.01f, free, _water.Depth, ahead);
         }
 
         // Off the bank, a rock or a bridge, head first (Rules/Water/HeadFirst turns him in the air).

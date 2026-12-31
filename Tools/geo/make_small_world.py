@@ -16,87 +16,16 @@ Usage: make_small_world.py <out folder> [--picture file.png]
 import argparse
 import heapq
 import itertools
-import json
 import math
 import os
-from pathlib import Path
 
 import numba as nb
 import numpy as np
 from scipy import ndimage as nd
 from scipy.spatial import KDTree
-
-HERE = os.path.dirname(os.path.abspath(__file__))
-TILE, TILES, MARGIN, STEP, AROUND, FAR = 2048, 4, 160, 10, 7000, 1025
-SIZE = TILE * TILES
-N = (SIZE + 2 * MARGIN) // STEP + 1
-X = np.arange(N) * STEP - MARGIN
-XX, ZZ = np.meshgrid(X, X)  # [z, x]
-
-
-def source():
-    """The hills (hills.npz): the ground and its cover on our grid, and a coarse sheet of what lies round about. A piece of eight by eight
-    kilometres of Copernicus GLO-30 and ESA WorldCover as
-    build_world.py brings them, cut out at the south-west corner (10240, 14336) of that data and turned round as in a mirror."""
-    z = np.load(os.path.join(HERE, "hills.npz"))
-    return z["h"] / 32.0, z["c"], z["fh"] / 16.0, z["fc"]
-
-
-@nb.njit(cache=True)
-def drain(h):
-    """Where the water of every cell goes, hollows filled as a pond fills (priority flood), and how much land lies above each cell."""
-    n = h.shape[0]
-    H = h.copy().ravel()
-    to = np.full(n * n, -1)
-    done = np.zeros(n * n, np.bool_)
-    heap = [(0.0, 0)]
-    heap.pop()
-    order = np.empty(n * n, np.int64)
-    k = 0
-    for i in range(n):
-        for j in (i, (n - 1) * n + i, i * n, i * n + n - 1):
-            if not done[j]:
-                done[j] = True
-                heapq.heappush(heap, (H[j], j))
-    while heap:
-        c, i = heapq.heappop(heap)
-        order[k] = i
-        k += 1
-        z, x = i // n, i % n
-        for a in range(-1, 2):
-            for b in range(-1, 2):
-                u, v = z + a, x + b
-                if (a or b) and 0 <= u < n and 0 <= v < n:
-                    j = u * n + v
-                    if not done[j]:
-                        done[j] = True
-                        H[j] = max(H[j], c + 0.002 * (1.414 if a and b else 1.0))
-                        to[j] = i
-                        heapq.heappush(heap, (H[j], j))
-    area = np.ones(n * n)
-    for q in range(n * n - 1, -1, -1):
-        i = order[q]
-        if to[i] >= 0:
-            area[to[i]] += area[i]
-    return H.reshape(n, n), to, area.reshape(n, n)
-
-
-def place(i):
-    return (float((i % N) * STEP - MARGIN), float((i // N) * STEP - MARGIN))
-
-
-def cell(p):
-    return round((p[1] + MARGIN) / STEP) * N + round((p[0] + MARGIN) / STEP)
-
-
-def smooth(line, step=6.0, rounds=8):
-    c = np.array(line, float)
-    d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(c, axis=0), axis=1))]
-    t = np.arange(0, d[-1], step)
-    c = np.stack([np.interp(t, d, c[:, 0]), np.interp(t, d, c[:, 1])], 1)
-    for _ in range(rounds):
-        c[1:-1] = 0.25 * c[:-2] + 0.5 * c[1:-1] + 0.25 * c[2:]
-    return c
+from small_map import AROUND, FALL, FAR, MARGIN, SIZE, STEP, TILE, TOP, TOWN, XX, ZZ, N, cell, inside, place, source
+from small_map_save import nearest, write_the_world
+from small_map_water import cut_the_fall, drain, rivers_of_the_map, waters
 
 
 def shade(h, scale=2):  # for the picture
@@ -147,45 +76,6 @@ def outline(h, keep):
     q = nd.gaussian_filter1d(radii[np.array(best[1])], 2.5, mode="wrap")
     a = (np.arange(1, n + 1)) * 2 * np.pi / n
     return np.stack([M + q * np.cos(a), M + q * np.sin(a)], 1)
-
-
-def inside(line):
-    """Metres to the edge, positive inside."""
-    from PIL import Image, ImageDraw
-
-    im = Image.new("1", (N, N))
-    ImageDraw.Draw(im).polygon([((x + MARGIN) / STEP, (z + MARGIN) / STEP) for x, z in line], fill=1)
-    m = np.array(im)
-    return STEP * (nd.distance_transform_edt(m) - nd.distance_transform_edt(~m))
-
-
-def waters(to, area, edge, least=2200, big=26000):
-    """Every water with enough land above it, from its source down to where it meets another or leaves: the river, and streams."""
-    A = area.ravel()
-    E = edge.ravel() > -120
-    wet = np.where((least < A) & E)[0]
-    feeders = {}
-    for i in wet:
-        if to[i] >= 0:
-            feeders.setdefault(int(to[i]), []).append(int(i))
-    ends = [i for i in wet if to[i] < 0 or not (E[to[i]])]
-    out = []
-    todo = [(int(i), None) for i in ends]
-    while todo:
-        i, meets = todo.pop()
-        line = [] if meets is None else [meets]
-        while True:
-            line.append(i)
-            up = feeders.get(i, [])
-            if not up:
-                break
-            m = max(up, key=lambda j: A[j])
-            todo += [(j, i) for j in up if j != m]
-            i = m
-        if len(line) >= 28:
-            out.append((line[::-1], A[line[1]]))  # shorter than 300 m: a ditch
-    out.sort(key=lambda t: -t[1])
-    return [(smooth([place(i) for i in length]), a, length) for length, a in out]
 
 
 @nb.njit(cache=True)
@@ -272,44 +162,6 @@ def across(line, x, z, half=30.0):
     return (*tuple(c + n * half), 1), (*tuple(c - n * half), 1)
 
 
-def nearest(line, p):
-    return tuple(line[int(np.argmin(np.hypot(line[:, 0] - p[0], line[:, 1] - p[1])))])
-
-
-# ---- what is put on the land. Metres from the south-west corner.
-TOWN, FALL, TOP = (
-    (3990, 2890),
-    (5520, 4830),
-    (5260, 4680),
-)  # the town; the stream that drops off the grass hill; the hill itself, where only the off-road track goes
-
-
-def cut_the_fall(h, stream, f, tall=46.0):
-    """The stream falls off the hill in one drop: the rock below its lip is worn back to a wall, with a pool at its foot. Gives lip and
-    pool."""
-    y = nd.map_coordinates(f, [(stream[:, 1] + MARGIN) / STEP, (stream[:, 0] + MARGIN) / STEP], order=1)
-    near = np.hypot(stream[:, 0] - FALL[0], stream[:, 1] - FALL[1]) < 260
-    drop = [(y[i] - y[min(len(y) - 1, i + 14)]) if near[i] else -1 for i in range(len(y))]
-    i = int(np.argmax(drop))
-    j = i + next(k for k in range(1, 90) if y[i] - y[i + k] > tall)
-    lip = stream[i]
-    far = stream[j]
-    low = y[j] - 1.0
-    t = (far - lip) / np.linalg.norm(far - lip)
-    s = (XX - lip[0]) * t[0] + (ZZ - lip[1]) * t[1]
-    side = np.abs(-(XX - lip[0]) * t[1] + (ZZ - lip[1]) * t[0])
-    L = np.linalg.norm(far - lip)
-    wall = 14 + 16 * np.clip(s / L, 0, 1)
-    floor = (
-        low
-        + np.where(s < 6, 1e3, 0)
-        + 1.9 * np.clip(side - wall, 0, None)
-        - 0.04 * np.clip(s - L, 0, 60)
-        + 3.0 * np.clip(s - L - 30, 0, None)
-    )
-    return np.minimum(h, np.maximum(floor, low - 3)), lip, lip + t * 15, float(y[i]), float(low), t
-
-
 def roads(h, edge, W, river, streams, lip):
     g = np.hypot(*np.gradient(nd.gaussian_filter(h, 1), STEP))
     P = np.c_[XX.ravel(), ZZ.ravel()]
@@ -356,15 +208,6 @@ def roads(h, edge, W, river, streams, lip):
     start = min((tuple(p) for p in ring if 4180 < p[0] < 6060 and 4180 < p[1] < 6060), key=lambda p: math.dist(p, (5900, 4250)))
     out["track"] = way(h, tile | fall | (ds < 14), 0.6 * np.clip(g - 0.3, 0, 1), [start, TOP], easy=0.15, hard=0.30)
     return out
-
-
-# Names of our own: Malayalam words that mean something, but no place on the map carries them (looked for on 2026-12-31).
-NAMES = [
-    ("Kunnimanikkavu", "കുന്നിമണിക്കാവ്", "town", TOWN),
-    ("Elathottam", "ഏലത്തോട്ടം", "hamlet", (5500, 1990)),
-    ("Vadakkumala", "വടക്കുമല", "hamlet", (3080, 6850)),
-    ("Kattumadam", "കാറ്റുമാടം", "attraction", TOP),
-]
 
 
 def far_sheet(h, far_h, line):
@@ -458,38 +301,7 @@ def houses(h, edge, R, W, F, rng):
     return out
 
 
-def build(out, picture=None):
-    h, land, far_h, far_c = source()
-    f, to, area = drain(nd.gaussian_filter(h, 1.5))
-    first = waters(to, area, np.full_like(h, 999.0))
-    r0 = first[0][0]
-    line = outline(h, r0[np.hypot(*(r0 - SIZE / 2).T) < 3750])
-    edge = inside(line)
-    W = waters(to, area, edge)
-    falls = min(range(1, len(W)), key=lambda i: np.hypot(*(W[i][0] - FALL).T).min())
-    h, lip, pool, y_lip, y_pool, _t = cut_the_fall(h, W[falls][0], f)
-    # The river is a stream until enough other waters have joined it.
-    stem, cells = W[0][0], W[0][2]
-    grown = place(cells[int(np.argmax(area.ravel()[cells] > 45000))])
-    g = int(np.argmin(np.hypot(*(stem - grown).T)))
-    river = stem[g:]
-    streams = [stem[: g + 1]] + [w[0] for w in W[1:]]
-    # The stream above the fall and below it are two waters: between them it is in the air.
-    s = streams[falls]
-    a = int(np.argmin(np.hypot(*(s - lip).T)))
-    b = int(np.argmin(np.hypot(*(s - pool).T)))
-    b = max(b, a + 2)
-    while np.hypot(*(s[b + 1] - (lip + (pool - lip) / 15 * 13))) < 11.5:
-        b += 1  # the lower stream begins at the rim of the pool, not in its middle
-
-    def rim(p, middle):
-        return middle + (p - middle) / np.linalg.norm(p - middle) * 10.5
-
-    above, below = np.r_[s[:a], [lip]], np.r_[[rim(s[b + 1], lip + (pool - lip) / 15 * 13)], s[b + 1 :]]
-    streams[falls] = above
-    streams.append(below)
-    sizes = [area.ravel()[cells[max(0, g - 1)]] if g else 0] + [w[1] for w in W[1:]] + [W[falls][1]]
-    R = roads(h, edge, W, river, streams, lip)
+def cover_of_the_map(land, h):
     land = land.copy()
     mx = np.arange(N - 1) * STEP - MARGIN + 5
     cx, cz = np.meshgrid(mx, mx)
@@ -506,6 +318,23 @@ def build(out, picture=None):
     patchy = nd.gaussian_filter(np.random.default_rng(7).normal(size=(N, N)), 22)
     patchy /= patchy.std()
     land[(tops > 26) & (mid(patchy) > 0.35)] = 30
+    return land
+
+
+def build(out, picture=None):
+    h, land, far_h, far_c = source()
+    f, to, area = drain(nd.gaussian_filter(h, 1.5))
+    first = waters(to, area, np.full_like(h, 999.0))
+    r0 = first[0][0]
+    line = outline(h, r0[np.hypot(*(r0 - SIZE / 2).T) < 3750])
+    edge = inside(line)
+    W = waters(to, area, edge)
+    falls = min(range(1, len(W)), key=lambda i: np.hypot(*(W[i][0] - FALL).T).min())
+    h, lip, pool, y_lip, y_pool, _t = cut_the_fall(h, W[falls][0], f)
+    cells, g, river, stem, streams = rivers_of_the_map(W, area, falls, lip, pool)
+    sizes = [area.ravel()[cells[max(0, g - 1)]] if g else 0] + [w[1] for w in W[1:]] + [W[falls][1]]
+    R = roads(h, edge, W, river, streams, lip)
+    land = cover_of_the_map(land, h)
     F = fields(h, edge, R, W, land)
     homes = houses(h, edge, R, W, F, np.random.default_rng(12))
     os.makedirs(out, exist_ok=True)
@@ -518,92 +347,7 @@ def build(out, picture=None):
     far_c[(far_c == 80) | (far_c == 50)] = 10
     far_c.astype(np.uint8).tofile(f"{out}/far_u8.raw")
 
-    def flat(c):
-        return [round(float(v), 2) for q in c for v in q[:2]]
-
-    ways = [
-        {
-            "id": i + 1,
-            "name": r["name"],
-            "ref": r["ref"],
-            "cls": r["cls"],
-            "width": r["width"],
-            "bridge": False,
-            "surface": "asphalt",
-            "pts": flat(r["pts"]),
-        }
-        for i, r in enumerate(r for k, r in R.items() if k != "track")
-    ]
-    wet = [{"id": 100, "name": "Shankhuppuzha", "cls": "river", "width": 14.0, "pts": flat(river[::2])}]
-    for i, (c, n) in enumerate(zip(streams, sizes, strict=False)):
-        if len(c) > 3:
-            wet.append(
-                {
-                    "id": 101 + i,
-                    "name": "Shankhuppuzha" if i == 0 else "",
-                    "cls": "stream",
-                    "width": round(float(np.clip(1.6 + 0.012 * math.sqrt(n), 2.0, 5.0)), 1),
-                    "pts": flat(np.r_[c[:-1:2], c[-1:]]),
-                }
-            )
-    squares = [z * TILES + x for z in range(TILES) for x in range(TILES)]
-    spots = [
-        *NAMES,
-        ("Mazhavilchattam", "മഴവിൽച്ചാട്ടം", "attraction", pool),
-        ("Thenurava", "തേനുറവ", "attraction", stem[0]),
-        ("Shankhuppuzha Bridge", "ശംഖുപ്പുഴ പാലം", "attraction", nearest(river, (3720, 5130))),
-        ("Vadakkumala Bridge", "വടക്കുമല പാലം", "attraction", nearest(river, (1720, 4330))),
-    ]
-    meta = {
-        "region": os.path.basename(os.path.abspath(out)),
-        "south": 9.8,
-        "west": 77.0,
-        "tile": TILE,
-        "tilesX": TILES,
-        "tilesZ": TILES,
-        "margin": MARGIN,
-        "spacing": STEP,
-        "nx": N,
-        "nz": N,
-        "coverNx": N - 1,
-        "coverNz": N - 1,
-        "farRes": FAR,
-        "around": AROUND,
-        "minHeight": lo,
-        "maxHeight": hi,
-        "sources": [
-            "Hills and land cover: Copernicus DEM GLO-30 and ESA WorldCover, a piece mirrored so that it is nowhere",
-            "Roads, waters, outline, places and names: made by Tools/geo/make_small_world.py, taken from no map",
-        ],
-        "start": NAMES[0][0],
-        "fields": F,
-        "edge": flat(line),
-        "track": flat(R["track"]),
-        "fall": [round(float(v), 2) for v in (*lip, y_lip - lo, *pool, y_pool - lo)],
-        "roads": ways,
-        "waterways": wet,
-        "buildings": homes,
-        "places": [
-            {"id": i + 1, "name": n, "ml": m, "kind": k, "x": round(float(p[0]), 1), "z": round(float(p[1]), 1)}
-            for i, (n, m, k, p) in enumerate(spots)
-        ],
-        "dams": [],
-        "squares": squares,
-    }
-    Path(f"{out}/world.json").write_text(json.dumps(meta, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    print(
-        "WORLD",
-        out,
-        {x: os.path.getsize(f"{out}/{x}") // 1024 for x in sorted(os.listdir(out))},
-        "KB; heights",
-        lo,
-        hi,
-        "; fall",
-        meta["fall"],
-        "; waters",
-        len(wet),
-        f"; roads {sum(len(r['pts']) for k, r in R.items() if k != 'track') * 8 / 1000:.1f} km",
-    )
+    spots = write_the_world(R, river, streams, sizes, pool, stem, lo, hi, F, homes, line, out, lip, y_lip, y_pool)
     if picture:
         draw(picture, h, land, edge, line, river, streams, R, spots)
 

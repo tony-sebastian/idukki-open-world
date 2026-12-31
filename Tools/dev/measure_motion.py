@@ -155,4 +155,5 @@ def main():
             print(f"| {scene} | " + " | ".join(f"{m[k]:.2f}" if k in m else "" for k in keys) + f" | {m['_jump']} |")
 
 
-main()
+if __name__ == "__main__":
+    main()

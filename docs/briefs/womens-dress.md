@@ -49,7 +49,7 @@ named for). A **dupatta**, a long shawl, over one shoulder or across the chest o
 One way for all six: **every garment is cut from a form drawn tight over what she already has on**, never from her own surface moved outwards, and never thrown
 over her by a cloth solver (that gave a rag: P-0048). In order, for each piece:
 
-1. *Form* (`womens_wear.cloth_form`, `saree.tight_form`): a net of small squares over her body, a closed block of the shape a skirt falls in (`saree.solid`,
+1. *Form* (`stretch.cloth_form`, `saree.tight_form`): a net of small squares over her body, a closed block of the shape a skirt falls in (`saree.solid`,
    `gown.falling`) and the garments under this one; pulled tight and each time kept clear of all of it.
 2. *Cut* along a line given as a formula (`level`, `saree.cut_out`), so the edge is an even curve.
 3. *Folds* laid into it along its normal; hung cloth (pallu, dupatta) is laid as lines that fall straight and never go back in towards her.

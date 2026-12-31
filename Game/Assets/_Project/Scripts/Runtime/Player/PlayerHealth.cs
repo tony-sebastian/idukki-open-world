@@ -15,16 +15,16 @@ namespace Idukki.Player
         public const float Max = Health.Max;
 
         [SerializeField]
-        readonly float _regenDelay = 6f;
+        float _regenDelay = 6f;
 
         [SerializeField]
-        readonly float _regenPerSecond = 2.5f;
+        float _regenPerSecond = 2.5f;
 
         [SerializeField]
-        readonly float _regenCeiling = 50f;
+        float _regenCeiling = 50f;
 
         [SerializeField]
-        readonly float _downSeconds = 3.5f;
+        float _downSeconds = 3.5f;
 
         Health _health;
 

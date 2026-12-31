@@ -255,54 +255,15 @@ namespace Idukki.Audio
 
         public override float Next()
         {
-            if (EngineOn != _on)
-            {
-                _on = EngineOn;
-                if (_on)
-                {
-                    Play(StartShot, _bank.Start, 1f);
-                    Play(StopShot, null, 0f);
-                    _sinceStart = 0f;
-                    _rpm = _bank.IdleRpm;
-                }
-                else
-                {
-                    Play(StopShot, _bank.Stop, 1f);
-                    Play(StartShot, null, 0f);
-                }
-            }
-            if (Gear != _gear)
-            {
-                _gear = Gear;
-                if (_on)
-                {
-                    Play(LeverShot, _bank.Lever, 0.55f);
-                }
-            }
-
-            _rpm += (Rpm - _rpm) * _dt * 14f;
-            _load += (Load - _load) * _dt * 14f;
-            _speed += (SpeedKmh - _speed) * _dt * 8f;
-            _slip += (Slip - _slip) * _dt * 20f;
-            _shake += (Shake - _shake) * _dt * (Shake > _shake ? 40f : 6f);
-            _horn += ((Horn ? 1f : 0f) - _horn) * _dt * (Horn ? 60f : 25f);
-            _inside += ((Inside ? 1f : 0f) - _inside) * _dt * 12f;
-            _sinceStart += _dt;
-            bool turning = _on && _sinceStart >= _bank.StartFiresAt;
-            _engine += ((turning ? 1f : 0f) - _engine) * _dt * (turning ? 5f : 14f);
+            Switches();
+            FollowTheVehicle();
 
             // --- Engine. Two families: pulling, and holding the vehicle back with the pedal up. The pedal fades between them.
-            float rev01 = Clamp01((_rpm - _bank.IdleRpm) / _bank.RevRange),
-                note = _bank.IdleNote * (float)Math.Pow(Math.Max(_rpm, 500f) / _bank.IdleRpm, _bank.NoteRise);
-            float pull = Clamp01(_load * 2.5f);
-            float engine =
-                Engine(_bank.Pulling, note) * (float)Math.Sqrt(pull) + Engine(_bank.Coasting, note) * (float)Math.Sqrt(1f - pull);
-            engine *= (0.80f + 0.45f * rev01 + 1.00f * _load) * _engine;
-            engine += Once(StartShot) * (1f - 0.6f * _engine) + Once(StopShot);
+            float engine = EngineSound();
 
             // --- Road, body, gear lever.
-            float v = Clamp01(_speed / 90f),
-                tyres = Read(_bank.Tyres, ref _tyresAt, _rate * (0.6f + 0.6f * v)) * 1.1f * (float)Math.Pow(v, 1.2f);
+            float v = Clamp01(_speed / 90f);
+            float tyres = Read(_bank.Tyres, ref _tyresAt, _rate * (0.6f + 0.6f * v)) * 1.1f * (float)Math.Pow(v, 1.2f);
             // Off the tarmac the stones are heard from walking pace on, and drown the hum of the tread.
             _rough += (Rough - _rough) * _dt * 9f;
             if (_bank.Gravel != null && _rough > 0.01f)
@@ -335,11 +296,65 @@ namespace Idukki.Audio
             }
 
             // --- From the driver's seat the bonnet and floor take the edge off the engine and tyres; the lever and the rattling are in there with you.
-            float outside = engine + tyres + horn,
-                muffled = _cabin.Low(outside, 1500f);
+            float outside = engine + tyres + horn;
+            float muffled = _cabin.Low(outside, 1500f);
             outside += (muffled * 0.85f + outside * 0.15f - outside) * _inside;
             float mix = outside + wind * (1f + _inside) + squeal + rattle * (0.6f + 0.5f * _inside) + lever * (0.35f + 0.65f * _inside);
             return 0.7f * (float)Math.Tanh(mix * 1.4f);
+        }
+
+        float EngineSound()
+        {
+            float rev01 = Clamp01((_rpm - _bank.IdleRpm) / _bank.RevRange);
+            float note = _bank.IdleNote * (float)Math.Pow(Math.Max(_rpm, 500f) / _bank.IdleRpm, _bank.NoteRise);
+            float pull = Clamp01(_load * 2.5f);
+            float engine =
+                Engine(_bank.Pulling, note) * (float)Math.Sqrt(pull) + Engine(_bank.Coasting, note) * (float)Math.Sqrt(1f - pull);
+            engine *= (0.80f + 0.45f * rev01 + 1.00f * _load) * _engine;
+            engine += Once(StartShot) * (1f - 0.6f * _engine) + Once(StopShot);
+            return engine;
+        }
+
+        void FollowTheVehicle()
+        {
+            _rpm += (Rpm - _rpm) * _dt * 14f;
+            _load += (Load - _load) * _dt * 14f;
+            _speed += (SpeedKmh - _speed) * _dt * 8f;
+            _slip += (Slip - _slip) * _dt * 20f;
+            _shake += (Shake - _shake) * _dt * (Shake > _shake ? 40f : 6f);
+            _horn += ((Horn ? 1f : 0f) - _horn) * _dt * (Horn ? 60f : 25f);
+            _inside += ((Inside ? 1f : 0f) - _inside) * _dt * 12f;
+            _sinceStart += _dt;
+            bool turning = _on && _sinceStart >= _bank.StartFiresAt;
+            _engine += ((turning ? 1f : 0f) - _engine) * _dt * (turning ? 5f : 14f);
+        }
+
+        void Switches()
+        {
+            if (EngineOn != _on)
+            {
+                _on = EngineOn;
+                if (_on)
+                {
+                    Play(StartShot, _bank.Start, 1f);
+                    Play(StopShot, null, 0f);
+                    _sinceStart = 0f;
+                    _rpm = _bank.IdleRpm;
+                }
+                else
+                {
+                    Play(StopShot, _bank.Stop, 1f);
+                    Play(StartShot, null, 0f);
+                }
+            }
+            if (Gear != _gear)
+            {
+                _gear = Gear;
+                if (_on)
+                {
+                    Play(LeverShot, _bank.Lever, 0.55f);
+                }
+            }
         }
     }
 }

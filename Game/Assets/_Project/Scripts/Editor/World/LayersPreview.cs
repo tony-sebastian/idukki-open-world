@@ -1,10 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
-using Idukki.People;
-using Idukki.Rules.Dress;
 using UnityEngine;
-using UnityEngine.Playables;
 using StringComparison = System.StringComparison;
 
 namespace Idukki.Editor.World
@@ -16,7 +12,7 @@ namespace Idukki.Editor.World
     /// wrong;
     /// Tools/dev/layers_check.py counts it and marks the places. The colours are for this test only.
     /// </summary>
-    public static class LayersPreview
+    public static partial class LayersPreview
     {
         const int Width = 400;
         const int Height = 480;
@@ -38,203 +34,11 @@ namespace Idukki.Editor.World
 
         /// <summary>Writes Builds/Previews/layers_up.png, layers_up_shirt.png and the same for letting down: a row for each side he is seen from, a column for
         /// each moment.</summary>
-        public static void Run()
-        {
-            int moments = int.TryParse(System.Environment.GetEnvironmentVariable("IDUKKI_MOMENTS"), out int asked) ? asked : 14;
-            Directory.CreateDirectory("Builds/Previews");
-            foreach (bool up in new[] { true, false })
-            {
-                CharacterPreview.Stage(out GameObject person, out Camera eye);
-                var animator = person.GetComponent<Animator>();
-                animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
-                animator.Rebind();
-                animator.Update(0f);
-                animator.Update(1f);
-                person.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
-                var worn = person.GetComponent<Mundu>();
-                worn.Have(true, true);
-                worn.Wear(!up);
-                worn.BeginToFold(up);
-                var movement = person.GetComponent<MunduMovement>();
-                var target = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB)
-                {
-                    antiAliasing = 1,
-                };
-                eye.targetTexture = target;
-                eye.aspect = Width / (float)Height;
-                eye.clearFlags = CameraClearFlags.SolidColor;
-                eye.backgroundColor = new Color32(200, 205, 210, 255);
-                var all = new Texture2D(Width * moments, Height * Views, TextureFormat.RGB24, false);
-                var bare = new Texture2D(Width * moments, Height * Views, TextureFormat.RGB24, false);
-                eye.Render();
-                for (int i = 0; i < moments; i++)
-                {
-                    float part = 0.999f * i / (moments - 1f);
-                    if (i > 0)
-                    {
-                        worn.Pass(0.999f / (moments - 1f) * (up ? Folding.UpSeconds : Folding.DownSeconds));
-                    }
-
-                    movement.ShowAt(up, true, part);
-                    GameObject frozen = CharacterPreview.Freeze(person);
-                    Transform cloth = person.transform.Find("MunduMoving");
-                    if (i == 0 || i == moments / 2)
-                    {
-                        foreach (Transform bone in person.GetComponentsInChildren<Transform>())
-                        {
-                            if (bone.name.EndsWith("Hips", StringComparison.Ordinal))
-                            {
-                                Debug.Log(
-                                    $"IDUKKI_LAYERS {(up ? "up" : "down")} {i} {bone.name} at {bone.position.x:0.0000} {bone.position.y:0.0000} "
-                                        + $"{bone.position.z:0.0000}"
-                                );
-                            }
-                        }
-
-                        foreach (SkinnedMeshRenderer skin in person.GetComponentsInChildren<SkinnedMeshRenderer>())
-                        {
-                            var shapes = new System.Text.StringBuilder();
-                            for (int k = 0; k < skin.sharedMesh.blendShapeCount; k++)
-                            {
-                                if (skin.GetBlendShapeWeight(k) > 0f)
-                                {
-                                    shapes.Append(' ').Append(skin.sharedMesh.GetBlendShapeName(k));
-                                }
-                            }
-
-                            Debug.Log($"IDUKKI_LAYERS   {skin.name}{shapes}");
-                        }
-                    }
-
-                    Colour(frozen, cloth);
-                    Photograph(eye, target, all, i);
-                    cloth.gameObject.SetActive(false);
-                    foreach (Renderer other in frozen.GetComponentsInChildren<Renderer>())
-                    {
-                        if (other.name.StartsWith("Mundu", StringComparison.Ordinal))
-                        {
-                            other.enabled = false;
-                        }
-                    }
-
-                    Photograph(eye, target, bare, i);
-                    cloth.gameObject.SetActive(true);
-                    Object.DestroyImmediate(frozen);
-                }
-
-                RenderTexture.active = null;
-                all.Apply();
-                bare.Apply();
-                string name = up ? "up" : "down";
-                File.WriteAllBytes($"Builds/Previews/layers_{name}.png", all.EncodeToPNG());
-                File.WriteAllBytes($"Builds/Previews/layers_{name}_shirt.png", bare.EncodeToPNG());
-            }
-
-            Debug.Log("IDUKKI_PERSON layers");
-        }
+        public static void Run() => FoldingSheet.Run();
 
         /// <summary>The same as he stands, walks, jogs and runs, let down (layers_down_way.png) and folded (layers_up_way.png): two moments of each and more of
         /// the faster ones.</summary>
-        public static void Moving()
-        {
-            Directory.CreateDirectory("Builds/Previews");
-            float[] speeds = { 0f, 1.45f, 2.7f, 4f, Sitting };
-            const int each = 4;
-            var sitting = UnityEditor.AssetDatabase.LoadAllAssetsAtPath(
-                "Assets/_Project/Art/Characters/Human_A/Animations/ANIM_Human_Drive.fbx"
-            );
-            AnimationClip drive =
-                System.Array.Find(sitting, asset => asset is AnimationClip clip && !clip.name.StartsWith("__", StringComparison.Ordinal))
-                as AnimationClip;
-            foreach (bool folded in new[] { false, true })
-            {
-                CharacterPreview.Stage(out GameObject person, out Camera eye);
-                var animator = person.GetComponent<Animator>();
-                animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
-                animator.Rebind();
-                var worn = person.GetComponent<Mundu>();
-                worn.Have(true, true);
-                worn.Wear(folded);
-                var target = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB)
-                {
-                    antiAliasing = 1,
-                };
-                eye.targetTexture = target;
-                eye.aspect = Width / (float)Height;
-                eye.clearFlags = CameraClearFlags.SolidColor;
-                eye.backgroundColor = new Color32(200, 205, 210, 255);
-                int columns = speeds.Length * each;
-                var all = new Texture2D(Width * columns, Height * Views, TextureFormat.RGB24, false);
-                var bare = new Texture2D(Width * columns, Height * Views, TextureFormat.RGB24, false);
-                eye.Render();
-                for (int i = 0; i < columns; i++)
-                {
-                    bool sits = speeds[i / each] < 0f;
-                    if (sits)
-                    {
-                        worn.Sit(true);
-                        var graph = UnityEngine.Playables.PlayableGraph.Create("sitting");
-                        graph.SetTimeUpdateMode(UnityEngine.Playables.DirectorUpdateMode.Manual);
-                        var playing = UnityEngine.Animations.AnimationClipPlayable.Create(graph, drive);
-                        UnityEngine.Animations.AnimationPlayableOutput.Create(graph, "out", animator).SetSourcePlayable(playing);
-                        playing.SetTime(drive.length * (i % each + 0.5f) / each);
-                        graph.Evaluate(0f);
-                        graph.Destroy();
-                        if (i % each == 1 && folded)
-                        {
-                            Say(
-                                person.transform,
-                                "LeftUpLeg",
-                                "LeftLeg",
-                                "LeftFoot",
-                                "RightUpLeg",
-                                "RightLeg",
-                                "RightFoot",
-                                "Hips",
-                                "Spine",
-                                "Spine1"
-                            );
-                        }
-                    }
-
-                    if (i % each == 0 && !sits)
-                    {
-                        animator.SetFloat("Speed", speeds[i / each]);
-                        animator.Update(0f);
-                        animator.Update(1.5f);
-                    }
-
-                    if (!sits)
-                    {
-                        animator.Update(Mathf.Max(0.2f, animator.GetCurrentAnimatorStateInfo(0).length) / each);
-                    }
-
-                    person.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
-                    GameObject frozen = CharacterPreview.Freeze(person);
-                    Colour(frozen, null);
-                    Photograph(eye, target, all, i);
-                    foreach (Renderer other in frozen.GetComponentsInChildren<Renderer>())
-                    {
-                        if (other.name.StartsWith("Mundu", StringComparison.Ordinal))
-                        {
-                            other.enabled = false;
-                        }
-                    }
-
-                    Photograph(eye, target, bare, i);
-                    Object.DestroyImmediate(frozen);
-                }
-
-                RenderTexture.active = null;
-                all.Apply();
-                bare.Apply();
-                string name = folded ? "up_way" : "down_way";
-                File.WriteAllBytes($"Builds/Previews/layers_{name}.png", all.EncodeToPNG());
-                File.WriteAllBytes($"Builds/Previews/layers_{name}_shirt.png", bare.EncodeToPNG());
-            }
-
-            Debug.Log("IDUKKI_PERSON moving");
-        }
+        public static void Moving() => MovingSheet.Run();
 
         /// <summary>
         /// The six women in all they do in the game, a picture for each moment and side: Builds/Previews/women/(her name)/layer_(movement)_(moment)_(side).png,
@@ -242,160 +46,7 @@ namespace Idukki.Editor.World
         /// colours beside them, for Tools/dev/layers_islands.py. Her clothes are one mesh with a material for each piece, in the order in which they are put
         /// on.
         /// </summary>
-        public static void Women()
-        {
-            (string state, int moments, float speed)[] does =
-            {
-                ("Locomotion", 1, 0f),
-                ("Locomotion", 6, 1.3f),
-                ("Locomotion", 6, 3.5f),
-                ("Chat", 2, 0f),
-                ("Phone", 1, 0f),
-                ("FoldArms", 1, 0f),
-                ("Drink", 2, 0f),
-                ("Sit", 1, 0f),
-                ("SitTalk", 1, 0f),
-                ("Sweep", 3, 0f),
-                ("Drive", 1, 0f),
-                ("Death", 3, 0f),
-                ("Limps", 3, 1f),
-                ("Limps", 3, 2.2f),
-                ("HoldsHisArm", 2, 1.5f),
-            };
-            // struck, falling, dying, getting up
-            does = does.Concat(System.Enum.GetNames(typeof(Idukki.Rules.People.Taken)).Select(taken => (taken, 4, 0f))).ToArray();
-            string only = System.Environment.GetEnvironmentVariable("IDUKKI_ONLY") ?? "";
-            foreach (string who in PeopleFactory.LibraryWomenNames)
-            {
-                if (only.Length > 0 && !only.Contains(who))
-                {
-                    continue;
-                }
-
-                CharacterPreview.Stage(out GameObject man, out Camera eye);
-                Object.DestroyImmediate(man);
-                Idukki.Editor.Art.MaterialLibrary.Begin(WorldBuild.Gen);
-                var human = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(
-                    "Assets/_Project/Generated/Characters/PF_Character_Human_A.prefab"
-                );
-                GameObject her = PeopleFactory.SomebodyForALook(WorldBuild.Gen, human, who);
-                var animator = her.GetComponent<Animator>();
-                animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
-                animator.applyRootMotion = false;
-                animator.Rebind();
-                animator.SetFloat("ActSpeed", 1f);
-                string folder = "Builds/Previews/women/" + who;
-                Directory.CreateDirectory(folder);
-                foreach (string old in Directory.GetFiles(folder, "*.png"))
-                {
-                    File.Delete(old);
-                }
-
-                var layers = new List<(string name, Color32 colour)>
-                {
-                    ("air", new(128, 128, 128, 255)),
-                    ("skin", s_skin),
-                    ("shoes", s_other),
-                };
-                string[] pieces = who switch
-                {
-                    "Woman_Nightie" => new[] { "bra", "brief", "nightie" },
-                    "Woman_Churidar" or "Woman_Young" => new[] { "bra", "brief", "churidar", "kameez", "dupatta" },
-                    _ => new[] { "bra", "brief", "pavada", "blouse", "saree" },
-                };
-                Color32[] colours =
-                {
-                    new(242, 242, 242, 255),
-                    new(13, 13, 13, 255),
-                    new(230, 41, 41, 255),
-                    new(61, 110, 230, 255),
-                    new(250, 161, 41, 255),
-                };
-                for (int i = 0; i < pieces.Length; i++)
-                {
-                    layers.Add((pieces[i], colours[i]));
-                }
-
-                var table = new List<string>();
-                foreach ((string name, Color32 c) in layers)
-                {
-                    table.Add($"\"{name}\": [{c.r}, {c.g}, {c.b}]");
-                }
-
-                File.WriteAllText(folder + "/layers.json", "{" + string.Join(", ", table) + "}");
-                const int wide = 420;
-                const int high = 560;
-                var target = new RenderTexture(wide, high, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB)
-                {
-                    antiAliasing = 1,
-                };
-                eye.targetTexture = target;
-                eye.aspect = wide / (float)high;
-                eye.clearFlags = CameraClearFlags.SolidColor;
-                eye.backgroundColor = layers[0].colour;
-                Object.DestroyImmediate(GameObject.Find("Plane"));
-                eye.Render();
-                var picture = new Texture2D(wide, high, TextureFormat.RGB24, false);
-                foreach ((string state, int moments, float speed) in does)
-                {
-                    animator.SetFloat("Speed", speed);
-                    animator.Play(state, 0, 0f);
-                    animator.Update(0f);
-                    if (speed > 0f)
-                    {
-                        animator.Update(1.5f);
-                    }
-
-                    float length = Mathf.Clamp(animator.GetCurrentAnimatorStateInfo(0).length, 0.2f, 4f);
-                    for (int i = 0; i < moments; i++)
-                    {
-                        animator.Update(length * 0.98f / moments);
-                        her.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
-                        GameObject frozen = CharacterPreview.Freeze(her);
-                        foreach (MeshRenderer part in frozen.GetComponentsInChildren<MeshRenderer>())
-                        {
-                            var flat = new Material[part.sharedMaterials.Length];
-                            for (int k = 0; k < flat.Length; k++)
-                            {
-                                Color32 colour =
-                                    part.name.StartsWith("Clothes", StringComparison.Ordinal) ? colours[Mathf.Min(k, pieces.Length - 1)]
-                                    : part.name.StartsWith("Shoes", StringComparison.Ordinal) ? s_other
-                                    : s_skin;
-                                flat[k] = Flat(colour, part.name.StartsWith("Clothes", StringComparison.Ordinal) ? 0f : OutsideOnly);
-                            }
-
-                            part.sharedMaterials = flat;
-                        }
-
-                        for (int view = 0; view < Views; view++)
-                        {
-                            Vector3 middle = frozen.GetComponentInChildren<MeshRenderer>().bounds.center;
-                            eye.transform.position = middle + Quaternion.Euler(0f, view * 360f / Views, 0f) * new Vector3(0f, 0.25f, 4.6f);
-                            eye.transform.LookAt(middle);
-                            eye.Render();
-                            RenderTexture.active = target;
-                            picture.ReadPixels(new Rect(0, 0, wide, high), 0, 0);
-                            string what =
-                                state == "Locomotion"
-                                    ? speed == 0f
-                                        ? "stands"
-                                        : speed < 2f
-                                            ? "walks"
-                                            : "runs"
-                                    : state.ToLowerInvariant();
-                            File.WriteAllBytes($"{folder}/layer_{what}_{i}_{view}.png", picture.EncodeToPNG());
-                        }
-
-                        Object.DestroyImmediate(frozen);
-                    }
-                }
-
-                RenderTexture.active = null;
-                Debug.Log($"IDUKKI_LAYERS {who} photographed");
-            }
-
-            Debug.Log("IDUKKI_PERSON women's layers");
-        }
+        public static void Women() => WomensSheets.Run();
 
         /// <summary>
         /// The poses her clothes have to stand, as the game really makes them, for Blender: how every bone has carried the body from its rest, in Blender's
@@ -448,6 +99,21 @@ namespace Idukki.Editor.World
             turn.SetRow(1, new Vector4(0f, 0f, -1f, 0f));
             turn.SetRow(2, new Vector4(0f, 1f, 0f, 0f));
             var told = new List<string>();
+            ReadPoses(poses, her, still, animator, turn, told);
+
+            File.WriteAllText("../Tools/blender/data/game_poses.json", "{\n" + string.Join(",\n", told) + "\n}\n");
+            Debug.Log("IDUKKI_PERSON poses");
+        }
+
+        static void ReadPoses(
+            (string name, string state, float speed, float at)[] poses,
+            GameObject her,
+            Dictionary<string, Matrix4x4> still,
+            Animator animator,
+            Matrix4x4 turn,
+            List<string> told
+        )
+        {
             foreach ((string name, string state, float speed, float at) in poses)
             {
                 animator.SetFloat("Speed", speed);
@@ -480,9 +146,6 @@ namespace Idukki.Editor.World
 
                 told.Add($"\"{name}\": {{{string.Join(", ", bones)}}}");
             }
-
-            File.WriteAllText("../Tools/blender/data/game_poses.json", "{\n" + string.Join(",\n", told) + "\n}\n");
-            Debug.Log("IDUKKI_PERSON poses");
         }
 
         // Where these bones are and which way they lie: the cloth for a pose is worked out from the very pose (Making~/mundu/sit_pose.py).
@@ -514,39 +177,7 @@ namespace Idukki.Editor.World
 
         static void Colour(GameObject frozen, Transform cloth)
         {
-            foreach (MeshRenderer part in frozen.GetComponentsInChildren<MeshRenderer>())
-            {
-                Color32 colour =
-                    part.name.StartsWith("Clothes", StringComparison.Ordinal) ? s_shirt
-                    : part.name.StartsWith("Boxer", StringComparison.Ordinal) ? s_boxer
-                    : part.name.StartsWith("MunduDown", StringComparison.Ordinal) ? s_firstOutside
-                    : part.name.StartsWith("Mundu", StringComparison.Ordinal) ? s_foldInside
-                    : part.name.StartsWith("Body", StringComparison.Ordinal) || part.name.StartsWith("Head", StringComparison.Ordinal)
-                        ? s_skin
-                    : s_other;
-                var flat = new Material[part.sharedMaterials.Length];
-                for (int i = 0; i < flat.Length; i++)
-                {
-                    flat[i] = Flat(colour, part.name.StartsWith("Mundu", StringComparison.Ordinal) ? 0f : OutsideOnly);
-                }
-
-                part.sharedMaterials = flat;
-                if (!part.name.StartsWith("Clothes", StringComparison.Ordinal))
-                {
-                    continue;
-                }
-
-                var lining = new GameObject("Lining"); // the shirt's inside, in a colour of its own
-                lining.transform.SetParent(part.transform, false);
-                lining.AddComponent<MeshFilter>().sharedMesh = part.GetComponent<MeshFilter>().sharedMesh;
-                var inside = new Material[flat.Length];
-                for (int i = 0; i < inside.Length; i++)
-                {
-                    inside[i] = Flat(s_shirtInside, InsideOnly);
-                }
-
-                lining.AddComponent<MeshRenderer>().sharedMaterials = inside;
-            }
+            PaintParts(frozen);
 
             if (!cloth)
             {
@@ -583,6 +214,43 @@ namespace Idukki.Editor.World
                 Flat(s_foldOutside, OutsideOnly),
                 Flat(s_foldInside, OutsideOnly),
             };
+        }
+
+        static void PaintParts(GameObject frozen)
+        {
+            foreach (MeshRenderer part in frozen.GetComponentsInChildren<MeshRenderer>())
+            {
+                Color32 colour =
+                    part.name.StartsWith("Clothes", StringComparison.Ordinal) ? s_shirt
+                    : part.name.StartsWith("Boxer", StringComparison.Ordinal) ? s_boxer
+                    : part.name.StartsWith("MunduDown", StringComparison.Ordinal) ? s_firstOutside
+                    : part.name.StartsWith("Mundu", StringComparison.Ordinal) ? s_foldInside
+                    : part.name.StartsWith("Body", StringComparison.Ordinal) || part.name.StartsWith("Head", StringComparison.Ordinal)
+                        ? s_skin
+                    : s_other;
+                var flat = new Material[part.sharedMaterials.Length];
+                for (int i = 0; i < flat.Length; i++)
+                {
+                    flat[i] = Flat(colour, part.name.StartsWith("Mundu", StringComparison.Ordinal) ? 0f : OutsideOnly);
+                }
+
+                part.sharedMaterials = flat;
+                if (!part.name.StartsWith("Clothes", StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                var lining = new GameObject("Lining"); // the shirt's inside, in a colour of its own
+                lining.transform.SetParent(part.transform, false);
+                lining.AddComponent<MeshFilter>().sharedMesh = part.GetComponent<MeshFilter>().sharedMesh;
+                var inside = new Material[flat.Length];
+                for (int i = 0; i < inside.Length; i++)
+                {
+                    inside[i] = Flat(s_shirtInside, InsideOnly);
+                }
+
+                lining.AddComponent<MeshRenderer>().sharedMaterials = inside;
+            }
         }
 
         internal static Material Flat(Color32 colour, float hidden)

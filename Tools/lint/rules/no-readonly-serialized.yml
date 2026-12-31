@@ -1,0 +1,9 @@
+id: no-readonly-serialized
+language: csharp
+severity: error
+message: Unity does not store a readonly field, so what is set in the Inspector or by the world builder is lost without a word (P-0079).
+rule:
+  kind: field_declaration
+  all:
+    - has: { kind: modifier, regex: ^readonly$ }
+    - has: { kind: attribute_list, regex: SerializeField }

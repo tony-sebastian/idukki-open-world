@@ -42,13 +42,13 @@ namespace Idukki.Vehicles
         float _maxSteerAngle = 34f;
 
         [SerializeField]
-        readonly float _steeringFadeKmh = 100f;
+        float _steeringFadeKmh = 100f;
 
         [SerializeField]
-        readonly float _steerRate = 2.6f;
+        float _steerRate = 2.6f;
 
         [SerializeField]
-        readonly float _steerReturnRate = 4.5f;
+        float _steerReturnRate = 4.5f;
 
         [SerializeField]
         Vector3 _centerOfMass = new Vector3(0f, -0.45f, 0.1f);

@@ -13,6 +13,10 @@ namespace Idukki.Editor.Build
     /// </summary>
     public static class FarTreeView
     {
+        const int rows = 4;
+        const int sides = 5;
+        const int tile = 240;
+
         public static void Capture()
         {
             WorldScenes.OpenStart();
@@ -45,9 +49,6 @@ namespace Idukki.Editor.Build
 
         static void Take(string wanted)
         {
-            const int tile = 240;
-            const int sides = 5;
-            const int rows = 4;
             string dir = WorldBuild.Gen + "/Vegetation/";
             string[] names = string.IsNullOrEmpty(wanted) ? null : wanted.Split(',');
             GameObject[] trees = Directory
@@ -70,61 +71,62 @@ namespace Idukki.Editor.Build
             RenderSettings.fog = false;
             for (int page = 0; page * rows < trees.Length; page++)
             {
-                var sheet = new Texture2D(tile * sides, tile * 2 * rows, TextureFormat.RGB24, false);
-                for (int row = 0; row < rows && page * rows + row < trees.Length; row++)
-                {
-                    GameObject tree = trees[page * rows + row];
-                    LOD[] levels = tree.GetComponent<LODGroup>().GetLODs();
-                    var near = levels[0].renderers[0];
-                    var far = levels[2].renderers[0];
-                    Mesh card = far.GetComponent<MeshFilter>().sharedMesh;
-                    Material look = far.sharedMaterial;
-                    Material fresh = null;
-                    Mesh model = near.GetComponent<MeshFilter>().sharedMesh;
-                    if (names != null)
-                    {
-                        AssetDatabase.DeleteAsset($"{WorldBuild.Gen}/Materials/M_{tree.name.Substring(3)}_Far.mat");
-                        Art.MaterialLibrary.Begin(WorldBuild.Gen);
-                        (card, fresh) = FarTreeBaker.Bake(
-                            WorldBuild.Gen,
-                            tree.name.Substring(3),
-                            model,
-                            near.sharedMaterials,
-                            model.bounds
-                        );
-                        look = fresh;
-                    }
-                    for (int k = 0; k < 2; k++)
-                    {
-                        var go = new GameObject("Tree");
-                        go.transform.position = new Vector3(0f, 3000f, 0f);
-                        go.AddComponent<MeshFilter>().sharedMesh = k == 0 ? model : card;
-                        var draw = go.AddComponent<MeshRenderer>();
-                        draw.sharedMaterials = k == 0 ? near.sharedMaterials : new[] { look };
-                        draw.shadowCastingMode =
-                            k == 0 ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off;
-                        Vector3 middle = go.transform.position + model.bounds.center;
-                        float size = model.bounds.extents.magnitude;
-                        for (int side = 0; side < sides; side++)
-                        {
-                            float round = new[] { 10f, 62f, 201f, 128f, 300f }[side];
-                            float up = new[] { 2f, 9f, 5f, 35f, 72f }[side];
-                            eye.transform.position = middle + Quaternion.Euler(up, round, 0f) * Vector3.back * size * 6.2f;
-                            eye.transform.LookAt(middle);
-                            eye.Render();
-                            RenderTexture.active = target;
-                            sheet.ReadPixels(new Rect(0, 0, tile, tile), side * tile, ((rows - 1 - row) * 2 + 1 - k) * tile);
-                            RenderTexture.active = null;
-                        }
-                        Object.DestroyImmediate(go);
-                    }
-                }
-                Directory.CreateDirectory("../Builds/Previews");
-                File.WriteAllBytes($"../Builds/Previews/far_trees_{page}.png", sheet.EncodeToPNG());
-                Object.DestroyImmediate(sheet);
+                Page(page, trees, names, eye, target);
             }
             RenderSettings.fog = fog;
             Debug.Log($"IDUKKI_PREVIEW {trees.Length} trees, sun from {sun.transform.eulerAngles}");
+        }
+
+        static void Page(int page, GameObject[] trees, string[] names, Camera eye, RenderTexture target)
+        {
+            var sheet = new Texture2D(tile * sides, tile * 2 * rows, TextureFormat.RGB24, false);
+            for (int row = 0; row < rows && page * rows + row < trees.Length; row++)
+            {
+                Row(trees, page, row, names, eye, target, sheet);
+            }
+            Directory.CreateDirectory("../Builds/Previews");
+            File.WriteAllBytes($"../Builds/Previews/far_trees_{page}.png", sheet.EncodeToPNG());
+            Object.DestroyImmediate(sheet);
+        }
+
+        static void Row(GameObject[] trees, int page, int row, string[] names, Camera eye, RenderTexture target, Texture2D sheet)
+        {
+            GameObject tree = trees[page * rows + row];
+            LOD[] levels = tree.GetComponent<LODGroup>().GetLODs();
+            var near = levels[0].renderers[0];
+            var far = levels[2].renderers[0];
+            Mesh card = far.GetComponent<MeshFilter>().sharedMesh;
+            Material look = far.sharedMaterial;
+            Mesh model = near.GetComponent<MeshFilter>().sharedMesh;
+            if (names != null)
+            {
+                AssetDatabase.DeleteAsset($"{WorldBuild.Gen}/Materials/M_{tree.name.Substring(3)}_Far.mat");
+                Art.MaterialLibrary.Begin(WorldBuild.Gen);
+                (card, look) = FarTreeBaker.Bake(WorldBuild.Gen, tree.name.Substring(3), model, near.sharedMaterials, model.bounds);
+            }
+            for (int k = 0; k < 2; k++)
+            {
+                var go = new GameObject("Tree");
+                go.transform.position = new Vector3(0f, 3000f, 0f);
+                go.AddComponent<MeshFilter>().sharedMesh = k == 0 ? model : card;
+                var draw = go.AddComponent<MeshRenderer>();
+                draw.sharedMaterials = k == 0 ? near.sharedMaterials : new[] { look };
+                draw.shadowCastingMode = k == 0 ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off;
+                Vector3 middle = go.transform.position + model.bounds.center;
+                float size = model.bounds.extents.magnitude;
+                for (int side = 0; side < sides; side++)
+                {
+                    float round = new[] { 10f, 62f, 201f, 128f, 300f }[side];
+                    float up = new[] { 2f, 9f, 5f, 35f, 72f }[side];
+                    eye.transform.position = middle + Quaternion.Euler(up, round, 0f) * Vector3.back * size * 6.2f;
+                    eye.transform.LookAt(middle);
+                    eye.Render();
+                    RenderTexture.active = target;
+                    sheet.ReadPixels(new Rect(0, 0, tile, tile), side * tile, ((rows - 1 - row) * 2 + 1 - k) * tile);
+                    RenderTexture.active = null;
+                }
+                Object.DestroyImmediate(go);
+            }
         }
     }
 }

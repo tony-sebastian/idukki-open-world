@@ -98,20 +98,7 @@ namespace Idukki.Audio
             float rpm01 = Clamp01((_rpm - 800f) / 2800f);
 
             // --- Engine. One cycle is two crank turns; the cylinders fire evenly through it, each a little early or late.
-            _cycle += rev * 0.5 * _dt;
-            float firingAt = (_nextCylinder + _cylinderLate[_nextCylinder % _cylinders]) / _cylinders;
-            if (_cycle >= firingAt)
-            {
-                float strength = _cylinderGain[_nextCylinder % _cylinders] * (0.60f + 0.40f * _load) * (1f + 0.05f * Noise());
-                _pulse += strength;
-                _burst += strength * (0.55f + 0.45f * _load);
-                _nextCylinder++;
-                if (_nextCylinder >= _cylinders)
-                {
-                    _nextCylinder = 0;
-                    _cycle -= 1.0;
-                }
-            }
+            Fire(rev);
             // The pressure pulse lasts a fixed slice of the crank turn, so it shortens as the engine speeds up; the burn's hiss is shorter still.
             _pulseDecay = (float)Math.Exp(-_dt * (rev * 16f + 110f));
             _burstDecay = (float)Math.Exp(-_dt * (900f + 1500f * rpm01));
@@ -134,14 +121,22 @@ namespace Idukki.Audio
             engine *= 0.44f * (0.74f + 0.26f * _load) * (0.9f + 0.3f * rpm01);
 
             // --- Road. Tyre roar grows with speed and rises in pitch; wind arrives later and grows with the square of speed.
-            float v = Clamp01(_speed / 110f),
-                white = Noise();
+            float v = Clamp01(_speed / 110f);
+            float white = Noise();
             float tyres = _tyre.Run(white, 160f + 620f * v, 1.1f) * 0.20f * (float)Math.Pow(v, 1.3f) + _rumble.Low(white, 70f) * 0.40f * v;
             float wind = _wind.Run(Noise(), 300f + 500f * v, 0.7f) * 0.24f * v * v;
             float squeal = _squeal.Run(Noise(), 1050f + 380f * _slip, 14f) * 0.05f * _slip * _slip * Clamp01(_speed / 15f);
             _running += ((EngineOn ? 1f : 0f) - _running) * (1f - (float)Math.Exp(-_dt * 5f));
 
             // --- Horn: two reedy tones a major third apart through a small metal trumpet. Phases keep running so it never clicks.
+            float horn = HornSound();
+
+            float mix = engine * _running + tyres + wind + squeal + horn;
+            return 0.7f * (float)Math.Tanh(mix * 0.95f); // limiter: never above -3 dBFS, and loud moments round off instead of clipping
+        }
+
+        float HornSound()
+        {
             _hornA += 415.0 * _dt;
             _hornA -= Math.Floor(_hornA);
             _hornB += 523.0 * _dt;
@@ -154,8 +149,25 @@ namespace Idukki.Audio
                 horn = (_hornBody.Run(reedA + reedB, 2300f, 2.2f) * 0.20f + (reedA + reedB) * 0.035f) * _horn;
             }
 
-            float mix = engine * _running + tyres + wind + squeal + horn;
-            return 0.7f * (float)Math.Tanh(mix * 0.95f); // limiter: never above -3 dBFS, and loud moments round off instead of clipping
+            return horn;
+        }
+
+        void Fire(float rev)
+        {
+            _cycle += rev * 0.5 * _dt;
+            float firingAt = (_nextCylinder + _cylinderLate[_nextCylinder % _cylinders]) / _cylinders;
+            if (_cycle >= firingAt)
+            {
+                float strength = _cylinderGain[_nextCylinder % _cylinders] * (0.60f + 0.40f * _load) * (1f + 0.05f * Noise());
+                _pulse += strength;
+                _burst += strength * (0.55f + 0.45f * _load);
+                _nextCylinder++;
+                if (_nextCylinder >= _cylinders)
+                {
+                    _nextCylinder = 0;
+                    _cycle -= 1.0;
+                }
+            }
         }
     }
 }

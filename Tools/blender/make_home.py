@@ -134,7 +134,6 @@ def uv_metres(o):
         for li in p.loop_indices:
             v = me.vertices[me.loops[li].vertex_index].co
             if p.material_index == roof and abs(n.z) > 0.3:
-                math.hypot(n.x, n.y) or 1e-6
                 uv = (v.x, v.y / max(0.3, abs(n.z)))
             elif abs(n.x) >= abs(n.y) and abs(n.x) >= abs(n.z):
                 uv = (v.y, v.z)

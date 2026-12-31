@@ -12,6 +12,7 @@ The owner's rule (2026-12-31): the whole code at the standard of a studio, no wa
 | C# with every type known: slow, wasteful and doubtful code | Microsoft's analysers and Unity's, without starting Unity (`Tools/lint/types`, `.editorconfig`) | 15 s, 3 s if little changed |
 | Python form and patterns | Ruff (Rust, `ruff.toml`) | 1 s |
 | Python types, Blender's too | ty (Rust, `ty.toml`) | 2 s |
+| Python's calculations: bands round a body, water, the checks themselves (`Tools/tests`) | pytest | 6 s |
 | Lengths: a method at most 60 lines, a file 400 | `Tools/lint/size.py` | 1 s |
 
 - **A warning is an error.** It is mended at its cause. A rule that does not fit a game is switched off by its name, in the file named above, with the reason beside it;
@@ -23,4 +24,7 @@ The owner's rule (2026-12-31): the whole code at the standard of a studio, no wa
   `[NoAutoStaticsCleanup]`. Unity's compiler asks for one of the two. In `Scripts/Rules` a static value may not change at all.
 - What no tool sees: whether a picture or a movement is right, and what costs time on a phone. Those stay with the pictures (`docs/ANIMATION.md`) and the measurements.
 - Changing the form of code without changing what it does: compile before and after (`dotnet build -c Release`, deterministic) and compare the assemblies byte for byte.
-  Python: compare `ast.dump`.
+  Python: compare `ast.dump`; where that cannot be the same (a function divided), make the models with both and compare them: `Tools/dev/same-models.sh <what>` (P-0078). The
+  world: import it before and after and compare the `IDUKKI_` lines of the log.
+- **Dividing a long method.** Its parts get names that say what they do. Where they share many values, the method becomes a small class of its own, nested in the one it came from,
+  in a file `Owner.Part.cs`; what it shares are that class's fields.

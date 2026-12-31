@@ -14,7 +14,7 @@ namespace Idukki.Editor.World
     /// Where the map knows what a shop is, that is what stands there. The rooms are made by Tools/blender/make_shops.py; the boards by
     /// Tools/assets/make_shop_boards.py.
     /// </summary>
-    public static class Bazaar
+    public static partial class Bazaar
     {
         const string Dir = "Assets/_Project/Art/Buildings/Shops/";
         const int MostOpen = 60;
@@ -155,119 +155,7 @@ namespace Idukki.Editor.World
         public static int Units(float width) => Mathf.Clamp(Mathf.FloorToInt(width / 3.2f), 1, 4);
 
         /// <summary>Gives every shop of a square its trades, one for each door, and says which are open.</summary>
-        public static void Assign(WorldBuild build)
-        {
-            var shops = Enumerable.Range(0, build.Sites.Count).Where(i => build.Sites[i].Shop).ToList();
-            if (shops.Count == 0)
-            {
-                return;
-            }
-
-            int Seed(Vector2 at) => Mathf.RoundToInt(at.x) * 73856093 ^ Mathf.RoundToInt(at.y) * 19349663;
-            (Vector2 at, float reach, string name) Village(Vector2 world) =>
-                build.Plan.Villages.OrderBy(v => Vector2.Distance(v.at, world) / v.reach).First();
-            // The junction a shop stands by, or the middle of its village.
-            Vector2 Centre(Vector2 p)
-            {
-                Vector2 best = Village(p + build.Shift).at;
-                float near = NearJunction;
-                foreach (Junction j in build.Junctions)
-                {
-                    if (j.Nodes.Count > 0 && Vector2.Distance(j.P, p) is var d && d < near)
-                    {
-                        near = d;
-                        best = j.P + build.Shift;
-                    }
-                }
-
-                return new Vector2(Mathf.Round(best.x), Mathf.Round(best.y));
-            }
-            var known = new List<(Vector2 at, int trade)>();
-            foreach (Place q in build.Plan.Region.places)
-            {
-                if (Known(q.kind) is var k && k >= 0)
-                {
-                    known.Add((build.Local(new Vector2(q.x, q.z)), k));
-                }
-            }
-
-            foreach (var place in shops.GroupBy(i => Centre(build.Sites[i].P)).OrderBy(g => g.Key.x).ThenBy(g => g.Key.y))
-            {
-                var rnd = new System.Random(Seed(place.Key));
-                var village = Village(place.Key);
-                bool town = village.reach > 400f;
-                int more = More[new System.Random(Seed(village.at)).Next(More.Length)];
-                List<int> Shuffled(IEnumerable<int> of) => of.OrderBy(_ => rnd.Next()).ToList();
-                List<int> Deal()
-                {
-                    List<int> first = Shuffled(Always);
-                    List<int> rest = Shuffled(Often.Concat(town ? InTowns : InVillages).Distinct());
-                    first.Remove(0);
-                    first.InsertRange(rnd.Next(1, 3), rest.Take(2));
-                    first.Insert(rnd.Next(2), 0);
-                    rest = rest.Skip(2).ToList();
-                    rest.Insert(rnd.Next(Mathf.Min(4, rest.Count)), more);
-                    rest.Insert(rnd.Next(rest.Count), more);
-                    return first.Concat(rest).ToList();
-                }
-                List<int> deck = Deal();
-                int next = 0;
-                int last = -1;
-                foreach (int i in place.OrderBy(i => Vector2.Distance(build.Sites[i].P + build.Shift, place.Key)))
-                {
-                    BuildingFactory.Site s = build.Sites[i];
-                    s.Trades = new int[Units(s.Width)];
-                    for (int u = 0; u < s.Trades.Length; u++)
-                    {
-                        if (next >= deck.Count)
-                        {
-                            deck = Deal();
-                            next = 0;
-                        }
-                        int t = deck[next++];
-                        if (t == last && next < deck.Count)
-                        {
-                            (t, deck[next]) = (deck[next], t);
-                        }
-
-                        s.Trades[u] = last = t;
-                    }
-                    foreach (var (at, trade) in known)
-                    {
-                        if (Vector2.Distance(at, s.P) < OnTheMap && !s.Trades.Contains(trade))
-                        {
-                            s.Trades[0] = trade;
-                            break;
-                        }
-                    }
-
-                    build.Sites[i] = s;
-                }
-            }
-            // Open: most of those near the middle. Every open shop has somebody in it, so there is a limit to how many there are in a square.
-            int open = 0;
-            foreach (
-                int i in shops.OrderBy(i =>
-                {
-                    Vector2 w = build.Sites[i].P + build.Shift;
-                    var v = Village(w);
-                    return Vector2.Distance(v.at, w) / v.reach;
-                })
-            )
-            {
-                BuildingFactory.Site s = build.Sites[i];
-                for (int u = 0; u < s.Trades.Length && open < MostOpen; u++)
-                {
-                    if (Always.Contains(s.Trades[u]) || new System.Random(s.Seed ^ (u * 7919)).Next(100) < 78)
-                    {
-                        s.Open |= 1 << u;
-                        open++;
-                    }
-                }
-
-                build.Sites[i] = s;
-            }
-        }
+        public static void Assign(WorldBuild build) => new Assigning(build).Run();
 
         static readonly string[] Landmarks = { "Shed", "TreeSeat", "PettyShop", "Lamp", "Well" };
 

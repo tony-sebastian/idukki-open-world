@@ -69,9 +69,8 @@ namespace Idukki.Tests
             return at.x < 3f || at.z < 3f || at.x > size - 3f || at.z > size - 3f;
         }
 
-        // A junction near the edge is built by one square and reaches up to 60 m into the next. What a test does not find here it looks for once more with the
-        // squares
-        // next to that point open too, one point after another: all eight round a town at once do not fit into 8 GB.
+        // A junction near the edge is built by one square and reaches up to 60 m into the next. What a test does not find here it looks for once more
+        // with the squares next to that point open too, one point after another: all eight round a town at once do not fit into 8 GB.
         void WithTheNeighbours(System.Collections.Generic.IEnumerable<Vector3> points, System.Action<Vector3> look)
         {
             Vector3 middle = _terrain.transform.position + _terrain.terrainData.size * 0.5f;

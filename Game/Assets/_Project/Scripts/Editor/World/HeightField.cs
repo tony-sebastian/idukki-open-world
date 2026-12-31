@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Idukki.Editor.World
 {
     /// <summary>A square grid of heights over a rectangular area, with the "stamp then apply" carving used for roads, rivers and building pads.</summary>
-    public sealed class HeightField
+    public sealed partial class HeightField
     {
         public float[,] H { get; }
         public int Res { get; }
@@ -312,88 +312,7 @@ namespace Idukki.Editor.World
             float fillDrop,
             float reach,
             System.Func<int, int, bool> leaveAlone = null
-        )
-        {
-            var ceiling = new float[Res, Res];
-            var floor = new float[Res, Res];
-            var bed = new float[Res, Res];
-            var nearest = new float[Res, Res];
-            for (int z = 0; z < Res; z++)
-            {
-                for (int x = 0; x < Res; x++)
-                {
-                    ceiling[z, x] = float.MaxValue;
-                    floor[z, x] = float.MinValue;
-                    nearest[z, x] = float.MaxValue;
-                }
-            }
-
-            var all = new List<(Vector2 p, float height, float flat)>(points);
-            Strips.Bands(Res, (first, after) =>
-            {
-                foreach ((Vector2 p, float height, float flat) in all)
-                {
-                    float outer = flat + reach;
-                    if ((p.y + outer) / Cz < first - 1 || (p.y - outer) / Cz > after + 1)
-                    {
-                        continue;
-                    }
-
-                    int x0 = Mathf.Max(0, Mathf.FloorToInt((p.x - outer) / Cx));
-                    int x1 = Mathf.Min(Res - 1, Mathf.CeilToInt((p.x + outer) / Cx));
-                    int z0 = Mathf.Max(first, Mathf.FloorToInt((p.y - outer) / Cz));
-                    int z1 = Mathf.Min(after - 1, Mathf.CeilToInt((p.y + outer) / Cz));
-                    for (int z = z0; z <= z1; z++)
-                    {
-                        for (int x = x0; x <= x1; x++)
-                        {
-                            float dx = x * Cx - p.x;
-                            float dz = z * Cz - p.y;
-                            float d = Mathf.Sqrt(dx * dx + dz * dz);
-                            if (d >= outer)
-                            {
-                                continue;
-                            }
-
-                            if (d <= flat)
-                            {
-                                if (d < nearest[z, x])
-                                {
-                                    nearest[z, x] = d;
-                                    bed[z, x] = height;
-                                }
-                                continue;
-                            }
-                            float beyond = d - flat;
-                            ceiling[z, x] = Mathf.Min(ceiling[z, x], height + beyond * cutRise);
-                            floor[z, x] = Mathf.Max(floor[z, x], height - beyond * fillDrop);
-                        }
-                    }
-                }
-            });
-            Strips.Rows(Res, z =>
-            {
-                for (int x = 0; x < Res; x++)
-                {
-                    if (leaveAlone != null && leaveAlone(x, z))
-                    {
-                        continue;
-                    }
-
-                    if (nearest[z, x] != float.MaxValue)
-                    {
-                        H[z, x] = bed[z, x];
-                        continue;
-                    }
-                    if (ceiling[z, x] == float.MaxValue)
-                    {
-                        continue;
-                    }
-
-                    H[z, x] = Mathf.Min(Mathf.Max(H[z, x], floor[z, x]), ceiling[z, x]); // the ceiling is applied last: lower wins
-                }
-            });
-        }
+        ) => new SlopeLimits(this, points, cutRise, fillDrop, reach, leaveAlone).Run();
 
         /// <summary>Applies the stamps. lowerOnly never raises ground (channels); raiseOnly never lowers it (banks and levees).</summary>
         public void EndCarve(bool lowerOnly, bool raiseOnly = false)
@@ -416,84 +335,6 @@ namespace Idukki.Editor.World
                         : v;
                 }
             });
-        }
-    }
-
-    /// <summary>Coarse "how far is the nearest road / river / house" grid used when placing vegetation and buildings.</summary>
-    public sealed class ProximityGrid
-    {
-        readonly float[,] _d;
-        readonly int _n;
-        readonly float _cx;
-        readonly float _cz;
-
-        public ProximityGrid(float sizeX, float sizeZ, int n = 640)
-        {
-            _n = n;
-            _cx = sizeX / n;
-            _cz = sizeZ / n;
-            _d = new float[n, n];
-            for (int z = 0; z < n; z++)
-            {
-                for (int x = 0; x < n; x++)
-                {
-                    _d[z, x] = float.MaxValue;
-                }
-            }
-        }
-
-        /// <param name="nearer">What is stamped is this much bigger than a point: distances are counted from nearer to it.</param>
-        public void Stamp(Vector2 p, float radius, float nearer = 0f) => _waiting.Add((p, radius, nearer));
-
-        // put in together, on all cores, when the first distance is asked for
-        readonly List<(Vector2 p, float radius, float nearer)> _waiting = new List<(Vector2, float, float)>();
-
-        void Settle()
-        {
-            Strips.Bands(_n, (first, after) =>
-            {
-                foreach (var (p, radius, nearer) in _waiting)
-                {
-                    Put(p, radius, nearer, first, after);
-                }
-            });
-            _waiting.Clear();
-        }
-
-        void Put(Vector2 p, float radius, float nearer, int first, int after)
-        {
-            int z0 = Mathf.Max(first, (int)((p.y - radius) / _cz));
-            int z1 = Mathf.Min(after - 1, (int)((p.y + radius) / _cz));
-            if (z0 > z1)
-            {
-                return;
-            }
-
-            int x0 = Mathf.Max(0, (int)((p.x - radius) / _cx));
-            int x1 = Mathf.Min(_n - 1, (int)((p.x + radius) / _cx));
-            for (int z = z0; z <= z1; z++)
-            {
-                for (int x = x0; x <= x1; x++)
-                {
-                    float dx = (x + 0.5f) * _cx - p.x;
-                    float dz = (z + 0.5f) * _cz - p.y;
-                    float d = Mathf.Max(0f, Mathf.Sqrt(dx * dx + dz * dz) - nearer);
-                    if (d < _d[z, x])
-                    {
-                        _d[z, x] = d;
-                    }
-                }
-            }
-        }
-
-        public float Distance(Vector2 p)
-        {
-            if (_waiting.Count > 0)
-            {
-                Settle();
-            }
-
-            return _d[Mathf.Clamp((int)(p.y / _cz), 0, _n - 1), Mathf.Clamp((int)(p.x / _cx), 0, _n - 1)];
         }
     }
 }

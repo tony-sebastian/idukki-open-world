@@ -138,25 +138,7 @@ def naga():
     return s
 
 
-def theyyam():
-    """The round crown of a Theyyam behind a painted face: rays of palm leaf, rings of silver and red, lined eyes."""
-    s, c = sheet(MAROON)
-    petals(c, 72, 0.70, 0.985, 0.9, YELLOW, RED)
-    disc(c, 0.76, RED)
-    beads(c, 60, 0.72, 0.018, WHITE)
-    disc(c, 0.68, BLACK)
-    petals(c, 36, 0.54, 0.68, 1.0, ORANGE, YELLOW)
-    disc(c, 0.555, WHITE)
-    disc(c, 0.535, RED)
-    beads(c, 44, 0.505, 0.014, YELLOW)
-    disc(c, 0.475, BLACK)
-    c.save()
-    c.translate(0, 0.04)
-    c.scale(0.80, 1)
-    c.arc(0, 0, 0.43, 0, T)
-    c.set_source_rgb(*ORANGE)
-    c.fill()
-    c.restore()
+def eyes(c):
     for sx in (-1, 1):
         c.save()
         c.scale(sx, 1)
@@ -188,6 +170,28 @@ def theyyam():
         c.curve_to(0.10, -0.22, 0.23, -0.22, 0.30, -0.13)
         c.stroke()
         c.restore()
+
+
+def theyyam():
+    """The round crown of a Theyyam behind a painted face: rays of palm leaf, rings of silver and red, lined eyes."""
+    s, c = sheet(MAROON)
+    petals(c, 72, 0.70, 0.985, 0.9, YELLOW, RED)
+    disc(c, 0.76, RED)
+    beads(c, 60, 0.72, 0.018, WHITE)
+    disc(c, 0.68, BLACK)
+    petals(c, 36, 0.54, 0.68, 1.0, ORANGE, YELLOW)
+    disc(c, 0.555, WHITE)
+    disc(c, 0.535, RED)
+    beads(c, 44, 0.505, 0.014, YELLOW)
+    disc(c, 0.475, BLACK)
+    c.save()
+    c.translate(0, 0.04)
+    c.scale(0.80, 1)
+    c.arc(0, 0, 0.43, 0, T)
+    c.set_source_rgb(*ORANGE)
+    c.fill()
+    c.restore()
+    eyes(c)
     c.move_to(0, -0.34)
     c.curve_to(0.055, -0.27, 0.04, -0.20, 0, -0.16)
     c.curve_to(-0.04, -0.20, -0.055, -0.27, 0, -0.34)

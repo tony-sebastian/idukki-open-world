@@ -26,10 +26,10 @@ namespace Idukki.Cameras
 
         [Header("Look (mouse and right stick)")]
         [SerializeField]
-        readonly float _mouseDegreesPerPixel = 0.11f;
+        float _mouseDegreesPerPixel = 0.11f;
 
         [SerializeField]
-        readonly float _stickDegreesPerSecond = 140f;
+        float _stickDegreesPerSecond = 140f;
 
         [Header("Chase view")]
         [SerializeField]
@@ -40,39 +40,39 @@ namespace Idukki.Cameras
         float _pivotHeight = 1.3f;
 
         [SerializeField]
-        readonly float _positionSmoothing = 6f;
+        float _positionSmoothing = 6f;
 
         [SerializeField]
-        readonly float _lookAhead = 4f;
+        float _lookAhead = 4f;
 
         [SerializeField]
-        readonly float _collisionRadius = 0.3f;
+        float _collisionRadius = 0.3f;
 
         [SerializeField]
-        readonly float _minDistance = 1.4f;
+        float _minDistance = 1.4f;
 
         [Header("Driver view (right-hand drive)")]
         [SerializeField]
         Vector3 _driverEye = new Vector3(0.36f, 0.88f, -0.22f);
 
         [SerializeField]
-        readonly float _headSmoothing = 14f;
+        float _headSmoothing = 14f;
 
         [Header("Field of view")]
         [SerializeField]
-        readonly float _chaseFov = 58f;
+        float _chaseFov = 58f;
 
         [Header("Field of view")]
         [SerializeField]
-        readonly float _driverFov = 70f;
+        float _driverFov = 70f;
 
         [Header("Field of view")]
         [SerializeField]
-        readonly float _speedFovGain = 9f;
+        float _speedFovGain = 9f;
 
         [Header("Field of view")]
         [SerializeField]
-        readonly float _speedForFullGainKmh = 80f;
+        float _speedForFullGainKmh = 80f;
 
         readonly RaycastHit[] _hits = new RaycastHit[16];
         readonly EyesOnTheRoad _eyes = new EyesOnTheRoad();

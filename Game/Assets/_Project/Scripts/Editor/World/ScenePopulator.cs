@@ -15,12 +15,11 @@ using Idukki.World;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
-using StringComparison = System.StringComparison;
 
 namespace Idukki.Editor.World
 {
     /// <summary>Import step: buildings and place names, then the player at the wheel, the cameras, vehicles, people, screens and sound.</summary>
-    public static class ScenePopulator
+    public static partial class ScenePopulator
     {
         const string Gen = WorldBuild.Gen;
         public const string RoadStart = "Road Start";
@@ -68,28 +67,7 @@ namespace Idukki.Editor.World
             new GameObject("World Streamer")
                 .AddComponent<WorldStreamer>()
                 .Configure(-plan.Origin, world.tile, world.tilesX, world.tilesZ, exists, farAway);
-            Transform homes = new GameObject("Homes").transform;
-            BuildingFactory.NextTile("World");
-            foreach ((BuildingFactory.Site site, Vector3 offset) in plan.Homes)
-            {
-                HomeFactory.Create(site, homes).transform.position += offset;
-            }
-
-            Transform places = new GameObject("Places").transform;
-            foreach (Place place in world.places)
-            {
-                if (!WorldRegion.IsPlaceName(place) || place.x < 0f || place.z < 0f || place.x > world.SizeX || place.z > world.SizeZ)
-                {
-                    continue;
-                }
-
-                var go = new GameObject(place.name);
-                go.transform.SetParent(places, false);
-                go.transform.position = plan.ToScene(new Vector2(place.x, place.z), world.Smooth(place.x, place.z));
-                var marker = go.AddComponent<WorldPlace>();
-                marker.DisplayName = place.name;
-                marker.Kind = place.kind;
-            }
+            SetHomesAndPlaces(plan, world);
 
             if (plan.RoadStart is not { } road)
             {
@@ -127,6 +105,32 @@ namespace Idukki.Editor.World
             world.Lakes.Create(plan, Gen);
             DamBuilder.Create(plan, WorldBuild.Gen);
             return home.Outside.position;
+        }
+
+        static void SetHomesAndPlaces(WorldPlan plan, WorldRegion world)
+        {
+            Transform homes = new GameObject("Homes").transform;
+            BuildingFactory.NextTile("World");
+            foreach ((BuildingFactory.Site site, Vector3 offset) in plan.Homes)
+            {
+                HomeFactory.Create(site, homes).transform.position += offset;
+            }
+
+            Transform places = new GameObject("Places").transform;
+            foreach (Place place in world.places)
+            {
+                if (!WorldRegion.IsPlaceName(place) || place.x < 0f || place.z < 0f || place.x > world.SizeX || place.z > world.SizeZ)
+                {
+                    continue;
+                }
+
+                var go = new GameObject(place.name);
+                go.transform.SetParent(places, false);
+                go.transform.position = plan.ToScene(new Vector2(place.x, place.z), world.Smooth(place.x, place.z));
+                var marker = go.AddComponent<WorldPlace>();
+                marker.DisplayName = place.name;
+                marker.Kind = place.kind;
+            }
         }
 
         /// <summary>Start on the widest road, a short walk from the hamlet centre, facing it.</summary>
@@ -216,7 +220,7 @@ namespace Idukki.Editor.World
             go.transform.LookAt(jeep.position + Vector3.up);
             var follow = go.AddComponent<FollowCamera>();
             follow.SetTarget(jeep);
-            Rivers.SetUp(go);
+            WaterScene.SetUp(go);
             go.AddComponent<GodMode>().Configure(follow, jeep.GetComponent<VehicleController>());
             return go;
         }
@@ -244,71 +248,6 @@ namespace Idukki.Editor.World
             session.Configure(jeep, follow, onFoot);
             player.AddComponent<Idukki.Combat.Fists>();
             return session;
-        }
-
-        /// <summary>The body everyone sees: seated at the wheel to begin with (posed here so that edit-mode previews show a driver).</summary>
-        static void CreatePlayerBody(
-            GameObject human,
-            CharacterFactory.Gait gait,
-            GameObject jeep,
-            PlayerSession session,
-            GameObject camera
-        )
-        {
-            var person = (GameObject)PrefabUtility.InstantiatePrefab(human);
-            person.name = "Player Body";
-            Vector3 seat = jeep.transform.TransformPoint(jeep.GetComponent<VehicleCabin>().BodySeat);
-            person.transform.SetPositionAndRotation(seat, jeep.transform.rotation);
-            CharacterFactory.Pose(person, "Drive");
-            var body = person.AddComponent<PlayerBody>();
-            body.Configure(
-                session,
-                session.GetComponent<PlayerWalker>(),
-                camera.GetComponent<FollowCamera>(),
-                camera.GetComponent<OnFootCamera>(),
-                gait.Walk,
-                gait.Run
-            );
-            person.AddComponent<Idukki.People.Face>();
-            if (person.TryGetComponent(out Idukki.People.Mundu mundu))
-            {
-                mundu.BelongTo(session.GetComponent<PlayerWalker>());
-            }
-
-            ClothFactory.Dress(person);
-            session
-                .gameObject.AddComponent<Wardrobe>()
-                .Configure(
-                    PeopleFactory.Outfits(Gen, person),
-                    person
-                        .GetComponentsInChildren<SkinnedMeshRenderer>(true)
-                        .Where(r => r.name.StartsWith("Clothes", StringComparison.Ordinal))
-                        .ToArray()
-                );
-            Material steel = MaterialLibrary.Plain("M_Urumi_Steel", new Color(0.72f, 0.74f, 0.76f), 0.86f, 1f);
-            Material grip = MaterialLibrary.Plain("M_Urumi_Grip", new Color(0.30f, 0.11f, 0.05f), 0.35f);
-            Material flesh = MaterialLibrary.Plain("M_Gore_Flesh", new Color(0.30f, 0.015f, 0.015f), 0.80f);
-            steel.SetFloat("_Cull", 0f);
-            Material stain = MaterialLibrary.Character(
-                "M_Gore_Stain",
-                MaterialLibrary.Load<Texture2D>("Assets/_Project/Art/Effects/T_FX_BloodStain.png"),
-                null,
-                0.85f,
-                true
-            );
-            session
-                .gameObject.AddComponent<Idukki.Combat.Urumi>()
-                .Configure(
-                    session,
-                    session.GetComponent<PlayerWalker>(),
-                    body,
-                    steel,
-                    grip,
-                    MaterialLibrary.Save(VehicleEffects.Sheen(), "M_Urumi_Sheen"),
-                    VehicleEffects.Blood(Gen),
-                    stain,
-                    flesh
-                );
         }
 
         static void CreateScreens(WorldPlan plan, PlayerSession session, Texture2D map)
@@ -349,19 +288,7 @@ namespace Idukki.Editor.World
                     Rain("Roof")
                 );
             // The hour, and the lamps of the evening. The probe draws nothing but the sky: a small picture of it for everything that mirrors.
-            var clock = new GameObject("Daylight");
-            clock.transform.position = new Vector3(0f, 9000f, 0f);
-            var probe = clock.AddComponent<ReflectionProbe>();
-            probe.mode = UnityEngine.Rendering.ReflectionProbeMode.Realtime;
-            probe.refreshMode = UnityEngine.Rendering.ReflectionProbeRefreshMode.ViaScripting;
-            probe.timeSlicingMode = UnityEngine.Rendering.ReflectionProbeTimeSlicingMode.IndividualFaces;
-            probe.cullingMask = 0;
-            probe.clearFlags = UnityEngine.Rendering.ReflectionProbeClearFlags.Skybox;
-            probe.resolution = 128;
-            probe.hdr = true;
-            probe.size = Vector3.one;
-            probe.importance = 0;
-            clock.AddComponent<Daylight>().Configure(probe);
+            SetTheClock();
             Color boards = BuildingFactory.Boards.GetColor("_EmissionColor");
             new GameObject("Night Lights")
                 .AddComponent<NightLights>()
@@ -390,6 +317,23 @@ namespace Idukki.Editor.World
                 );
             AnimalFactory.Create(Gen);
             new GameObject("Bird Life").AddComponent<BirdLife>().Configure(BirdFactory.CreateAll(Gen));
+        }
+
+        static void SetTheClock()
+        {
+            var clock = new GameObject("Daylight");
+            clock.transform.position = new Vector3(0f, 9000f, 0f);
+            var probe = clock.AddComponent<ReflectionProbe>();
+            probe.mode = UnityEngine.Rendering.ReflectionProbeMode.Realtime;
+            probe.refreshMode = UnityEngine.Rendering.ReflectionProbeRefreshMode.ViaScripting;
+            probe.timeSlicingMode = UnityEngine.Rendering.ReflectionProbeTimeSlicingMode.IndividualFaces;
+            probe.cullingMask = 0;
+            probe.clearFlags = UnityEngine.Rendering.ReflectionProbeClearFlags.Skybox;
+            probe.resolution = 128;
+            probe.hdr = true;
+            probe.size = Vector3.one;
+            probe.importance = 0;
+            clock.AddComponent<Daylight>().Configure(probe);
         }
     }
 }

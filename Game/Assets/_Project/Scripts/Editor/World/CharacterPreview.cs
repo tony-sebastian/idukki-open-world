@@ -2,8 +2,6 @@ using System.IO;
 using System.Linq;
 using UnityEditor;
 using UnityEngine;
-using UnityEngine.Playables;
-using StringComparison = System.StringComparison;
 
 namespace Idukki.Editor.World
 {
@@ -11,7 +9,7 @@ namespace Idukki.Editor.World
     /// Pictures of a person moving, frame by frame, on a plain floor: how the walk is judged without running the game.
     /// Writes Builds/Previews/person_[state]_[view].png, eight moments of the movement side by side.
     /// </summary>
-    public static class CharacterPreview
+    public static partial class CharacterPreview
     {
         // How far a bone is before his hips, in metres.
         static float Ahead(Animator of, HumanBodyBones bone) =>
@@ -133,123 +131,7 @@ namespace Idukki.Editor.World
 
         /// <summary>Writes Builds/Previews/person_clips.png: every clip in the character's folder, one row each, eight moments from the side. Logs the
         /// order.</summary>
-        public static void Clips()
-        {
-            Stage(out GameObject person, out Camera eye);
-            const string folder = "Assets/_Project/Art/Characters/Human_A/Animations";
-            const string licensed = "Assets/_Project/Art/Characters/Licensed/Animations";
-            string[] files = Directory.GetFiles(folder, "*.fbx");
-            System.Array.Sort(files);
-            // IDUKKI_CLIPS=Swim,Tread shows only those; a licensed clip (docs/CHARACTERS.md) is shown in the row under our own of the same name.
-            string only = System.Environment.GetEnvironmentVariable("IDUKKI_CLIPS");
-            if (Directory.Exists(licensed))
-            {
-                files = files
-                    .Concat(Directory.GetFiles(licensed, "*.fbx"))
-                    .OrderBy(f => Path.GetFileName(f) + (f.Contains("/Licensed/") ? "~" : ""))
-                    .ToArray();
-            }
-
-            if (!string.IsNullOrEmpty(only))
-            {
-                files = files
-                    .Where(f => File.Exists(f))
-                    .Where(f => only.Split(',').Contains(Path.GetFileNameWithoutExtension(f).Substring("ANIM_Human_".Length)))
-                    .ToArray();
-            }
-
-            const int w = 200;
-            const int h = 200;
-            var target = new RenderTexture(w, h, 24) { antiAliasing = 4 };
-            eye.targetTexture = target;
-            eye.aspect = 1f;
-            eye.fieldOfView = 28f;
-            var sheet = new Texture2D(w * Moments, h * files.Length, TextureFormat.RGB24, false);
-            string order = "";
-            string trace = "";
-            // IDUKKI_FOLDED=1: with the mundu folded up, as he always has it when he does more than walk.
-            if (System.Environment.GetEnvironmentVariable("IDUKKI_FOLDED") == "1")
-            {
-                person.GetComponent<Idukki.People.Mundu>().Wear(true);
-            }
-
-            eye.Render();
-            var animator = person.GetComponent<Animator>();
-            animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
-            animator.applyRootMotion = false;
-            for (int f = 0; f < files.Length; f++)
-            {
-                AnimationClip clip = null;
-                foreach (Object o in AssetDatabase.LoadAllAssetsAtPath(files[f].Replace('\\', '/')))
-                {
-                    if (o is AnimationClip c && !c.name.StartsWith("__", StringComparison.Ordinal))
-                    {
-                        clip = c;
-                    }
-                }
-                // In the water his feet hang this far under the surface (Rules/Water/Swimming): a line there shows whether his head is out.
-                float surface = clip.name == "Tread" ? Idukki.Rules.Water.Swimming.FloatUpright
-                    : clip.name.StartsWith("Swim", StringComparison.Ordinal) ? Idukki.Rules.Water.Swimming.FloatFlat
-                    : 0f,
-                    lowest = 9f,
-                    highest = 0f;
-                GameObject water = null;
-                if (surface > 0f)
-                {
-                    water = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                    water.transform.position = new Vector3(-1.2f, surface, 0f);
-                    water.transform.localScale = new Vector3(0.02f, 0.012f, 6f);
-                }
-                Transform head = animator.GetBoneTransform(HumanBodyBones.Head);
-                for (int i = 0; i < Moments; i++)
-                {
-                    // Played as the game plays it: through his animator, on the spot (the game moves him, not the clip), so a clip's lift and its
-                    // place over his feet are seen as they will be.
-                    var graph = UnityEngine.Playables.PlayableGraph.Create("clip");
-                    graph.SetTimeUpdateMode(UnityEngine.Playables.DirectorUpdateMode.Manual);
-                    var playing = UnityEngine.Animations.AnimationClipPlayable.Create(graph, clip);
-                    UnityEngine.Animations.AnimationPlayableOutput.Create(graph, "out", animator).SetSourcePlayable(playing);
-                    playing.SetTime(clip.length * (i + 0.5f) / Moments);
-                    graph.Evaluate(0f);
-                    person.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
-                    GameObject frozen = Freeze(person);
-                    lowest = Mathf.Min(lowest, head.position.y);
-                    highest = Mathf.Max(highest, head.position.y);
-                    graph.Destroy();
-                    if (Moments > 8)
-                    {
-                        trace +=
-                            $"{clip.length * (i + 0.5f) / Moments:0.00}s head {head.position.y:0.00} hand "
-                            + $"{Ahead(animator, HumanBodyBones.RightHand):0.00} foot {Ahead(animator, HumanBodyBones.RightFoot):0.00} | ";
-                    }
-
-                    eye.transform.position = new Vector3(4.6f, 1.1f, 0.6f);
-                    eye.transform.LookAt(new Vector3(0f, 0.85f, 0f));
-                    eye.Render();
-                    RenderTexture.active = target;
-                    sheet.ReadPixels(new Rect(0, 0, w, h), i * w, (files.Length - 1 - f) * h);
-                    RenderTexture.active = null;
-                    Object.DestroyImmediate(frozen);
-                }
-                if (water)
-                {
-                    Object.DestroyImmediate(water);
-                }
-
-                order +=
-                    $"{f + 1} {clip.name}{(files[f].Contains("/Licensed/") ? " (licensed)" : "")} {clip.length:0.00}s head "
-                    + $"{lowest:0.00}-{highest:0.00} m{(surface > 0f ? $" water {surface:0.00}" : "")}; ";
-            }
-            if (trace.Length > 0)
-            {
-                Debug.Log("IDUKKI_PERSON trace " + trace);
-            }
-
-            sheet.Apply();
-            Directory.CreateDirectory("Builds/Previews");
-            File.WriteAllBytes("Builds/Previews/person_clips.png", sheet.EncodeToPNG());
-            Debug.Log("IDUKKI_PERSON clips " + order);
-        }
+        public static void Clips() => new ClipSheet().Run();
 
         /// <summary>
         /// Writes Builds/Previews/people_men.png: the men of the village who stand on the library's body (PeopleFactory), each from
