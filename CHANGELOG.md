@@ -9,6 +9,12 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 - Much faster, on phones above all: trees and shrubs are drawn in groups (27,782 draws a picture became 1,610), people and vehicles have
   simpler shapes for further off, phones have graphics levels of their own, and Auto no longer judges while the world loads (P-0061).
 - One plain shape casts the shadow of a whole house.
+- The glow round bright things is made from a quarter of the picture on a phone and left out on its lowest levels; houses have simpler shapes
+  for further off.
+- A vehicle's sound fades out with the distance and none is made beyond its reach; before, every engine on the map was worked out all the time
+  and heard faintly everywhere (P-0062).
+- On the screen of a phone: push the stick far ahead and let go, and he runs on by himself until it is touched again; the thumb that strikes
+  also turns him.
 - "Measure this device" (Settings > Graphics) and `-idukki-cost`: what each part of the picture costs.
 - Before he runs he folds his mundu with his hands, quickly, and then goes; with the police after him it is folded at once, as before.
 - The Android game is downloaded from GitHub as the `.apk` itself, no longer in a zip (P-0058).

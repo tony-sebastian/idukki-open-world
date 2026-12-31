@@ -4,7 +4,8 @@ namespace Idukki.Rules.Touch
 {
     /// <summary>
     /// The stick under the left thumb. It has no place of its own: it lies where the thumb comes down, and when the thumb goes further than
-    /// the stick reaches, the stick comes along, so that turning round never needs a long way back. Pushed to its rim, he runs.
+    /// the stick reaches, the stick comes along, so that turning round never needs a long way back. Pushed to its rim, he runs. Pushed far
+    /// ahead and then let go, he runs on by himself until the stick is touched again, and the thumb is free.
     /// </summary>
     public sealed class TouchStick
     {
@@ -15,7 +16,12 @@ namespace Idukki.Rules.Touch
         public const float RunsFrom = 0.94f;
         public const float WalksFrom = 0.80f;
 
+        /// <summary>How far beyond the rim, in reaches, the thumb goes ahead for him to run on by himself, and how straight ahead it must be.</summary>
+        public const float RunsOnFrom = 1.4f;
+        public const float StraightAhead = 0.85f;
+
         readonly float _reach;
+        float _cameDownY;
         float _middleX;
         float _middleY;
 
@@ -29,6 +35,9 @@ namespace Idukki.Rules.Touch
         public bool Held { get; private set; }
         public bool Running { get; private set; }
 
+        /// <summary>He runs on by himself, with no thumb on the stick.</summary>
+        public bool RunsOn { get; private set; }
+
         /// <summary>Right and forward, each from -1 to 1, together no longer than 1.</summary>
         public float X { get; private set; }
         public float Y { get; private set; }
@@ -39,6 +48,8 @@ namespace Idukki.Rules.Touch
         public void Press(float x, float y)
         {
             Held = true;
+            RunsOn = false;
+            _cameDownY = y;
             _middleX = x;
             _middleY = y;
             Set(0f, 0f);
@@ -65,7 +76,18 @@ namespace Idukki.Rules.Touch
 
         public void Release()
         {
+            bool farAhead = _middleY - _cameDownY >= _reach * RunsOnFrom;
+            RunsOn = Held && farAhead && Y >= StraightAhead;
             Held = false;
+            Running = false;
+            Set(0f, RunsOn ? 1f : 0f);
+        }
+
+        /// <summary>He stands, whatever the thumb had asked for.</summary>
+        public void Stop()
+        {
+            Held = false;
+            RunsOn = false;
             Running = false;
             Set(0f, 0f);
         }

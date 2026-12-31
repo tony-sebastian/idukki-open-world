@@ -64,6 +64,55 @@ namespace Idukki.Tests
         }
 
         [Test]
+        public void PushedFarAheadAndLetGoHeRunsOnUntilTheStickIsTouched()
+        {
+            var stick = new TouchStick(0.17f);
+            stick.Press(0.3f, 0.3f);
+            stick.Move(0.3f, 0.75f);
+            stick.Release();
+            Assert.IsTrue(stick.RunsOn && stick.Running && !stick.Held);
+            Assert.AreEqual(1f, stick.Y, 0.001f);
+
+            stick.Press(0.3f, 0.3f);
+            Assert.IsFalse(stick.RunsOn || stick.Running);
+            stick.Move(0.3f, 0.48f);
+            stick.Release();
+            Assert.AreEqual(0f, stick.Y, "an ordinary run ends with the thumb");
+
+            stick.Press(0.3f, 0.3f);
+            stick.Move(0.8f, 0.4f);
+            stick.Release();
+            Assert.IsFalse(stick.RunsOn, "sideways is no running on");
+        }
+
+        [Test]
+        public void HeRunsOnWhileTheThumbIsLiftedAndStandsWhenTheMenuOpens()
+        {
+            var hands = new TouchHands();
+            var layout = new TouchLayout();
+            hands.Read(new[] { new Finger(1, 0.3f, 0.3f) }, layout, Sight(), 2f);
+            hands.Read(new[] { new Finger(1, 0.3f, 0.75f) }, layout, Sight(), 2f);
+            hands.Read(new Finger[0], layout, Sight(), 2f);
+            hands.Read(new Finger[0], layout, Sight(), 2f);
+            Assert.IsTrue(hands.Stick.RunsOn);
+            hands.Read(new Finger[0], layout, Sight(menu: true), 2f);
+            Assert.IsFalse(hands.Stick.RunsOn || hands.Stick.Running);
+        }
+
+        [Test]
+        public void TheThumbThatStrikesAlsoTurnsHim()
+        {
+            var hands = new TouchHands();
+            var layout = new TouchLayout();
+            TouchPlace strike = layout.Of(TouchControl.Strike);
+            float x = TouchLayout.FromLeft(strike, 2f);
+            hands.Read(new[] { new Finger(1, x, strike.Up) }, layout, Sight(), 2f);
+            hands.Read(new[] { new Finger(1, x + 0.2f, strike.Up) }, layout, Sight(), 2f);
+            Assert.IsTrue(hands.IsDown(TouchControl.Strike));
+            Assert.AreEqual(0.2f, hands.LookX, 0.001f);
+        }
+
+        [Test]
         public void ItIsNeverPushedFurtherThanItsRim()
         {
             var stick = new TouchStick(50f);

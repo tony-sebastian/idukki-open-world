@@ -199,6 +199,23 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
   far back it lies. The second cloth of a set-mundu runs on over the pleats of the first; it was cut off beside them.
 - **Guard:** a new cut of cloth is looked at in plain white first. A print hides what the form does.
 
+### P-0063 The hanging end of a saree began with a square edge in the middle of her back (2026-12-31)
+- **Seen:** the assistant, in the look from behind: a hand under the shoulder the pallu began as if cut out of paper.
+- **Cause:** the cloth over the shoulder ended 5.5 cm below the crest, and the pallu's first rows, meant to lie under it, were set 5 mm further
+  out than its folds.
+- **Fix:** the join lies just behind the crest and follows the slope of the shoulder; the pallu's first rows lie under the cloth.
+- **Guard:** the look from behind is part of `one.sh`'s picture and of the list in `docs/briefs/womens-dress.md`.
+
+### P-0062 Every engine on the map was being played (2026-12-31)
+- **Seen:** `-idukki-cost 0` (nothing drawn): `VehicleAudio` on the sound thread took 105 ms of a picture of 260 ms, two fifths of a processor.
+- **Cause:** a vehicle with a driver makes its sound sample by sample wherever it is. And its source is only 85 % in the world: the other
+  15 % knows no distance, so each was also heard, faintly, from any distance.
+- **Not the cause:** the roots and powers inside the voice. Worked out every 16th sample instead of every one, it cost the same (measured
+  outside Unity, 12 s of sound in 0.17 s both ways), so the approved voice was left as it is.
+- **Fix:** `Rules/Vehicles/Hearing`: it fades to nothing at its reach (as set on the source; 120 m on a phone), and beyond that nothing is made.
+  One that comes into hearing is running already (`VehicleVoice.ComeIntoHearing`), or it would crank its engine in front of him.
+- **Guard:** `HearingTests`.
+
 ### P-0061 On a strong phone the game ran on the lowest level, and High got stuck (2026-12-31)
 - **Seen:** the owner's iQOO Neo7 Pro.
 - **Cause:** four things (docs/briefs/phone-pictures.md). The great one: 27,782 draws a picture. All materials had "GPU instancing" ticked,

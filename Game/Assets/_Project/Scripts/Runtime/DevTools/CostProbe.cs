@@ -16,7 +16,7 @@ namespace Idukki.DevTools
     /// <summary>
     /// What a picture costs on this device, and which part of the world costs it: it measures the view as it is, then leaves out one kind of
     /// thing after another. Started with "Measure this device" in Settings > Graphics, or with the start option -idukki-cost 1,4 (the levels
-    /// to go through); it writes IDUKKI_COST lines to the log and shows the table on the screen, to be photographed.
+    /// to go through; 0: the game's own parts instead, with nothing drawn); it writes IDUKKI_COST lines to the log and shows the table on the screen, to be photographed.
     /// </summary>
     public sealed class CostProbe : MonoBehaviour
     {
@@ -28,6 +28,7 @@ namespace Idukki.DevTools
         List<int> _levels;
         PictureCost _last;
         string _processor;
+        float _wasted;
         bool _done;
 
         /// <summary>Goes through the levels and shows what each costs.</summary>
@@ -53,9 +54,16 @@ namespace Idukki.DevTools
             Say($"{SystemInfo.deviceModel}, {SystemInfo.graphicsDeviceName}, {SystemInfo.graphicsDeviceType}, {Screen.width}x{Screen.height}");
             foreach (int level in _levels)
             {
+                if (level < 0)
+                {
+                    yield return TheGameItself();
+                    continue;
+                }
+
                 levels.Choose(level);
                 yield return Measure();
                 PictureCost all = _last;
+                if (Application.isBatchMode) Keep("cost_" + (level + 1));
                 Say($"{QualityLevels.NameOf((QualityLevels.Level)level)}: {all}");
                 Say($"    {_processor}; {all.Limit}");
                 foreach ((string what, Action<bool> there) in Parts().ToList())
@@ -92,6 +100,25 @@ namespace Idukki.DevTools
             GUI.Box(new Rect(Screen.width * 0.05f, 10f, Screen.width * 0.9f, Screen.height - 20f), _table.ToString(), look);
         }
 
+        // What keeps the processor busy, by the engine's own names for it: with nothing drawn, the forty longest and all that throws memory away.
+        IEnumerator TheGameItself()
+        {
+            Camera eye = Camera.main;
+            int saw = eye.cullingMask;
+            eye.cullingMask = 0;
+            yield return Measure();
+            Say($"The game itself: {_last.Frame:0.00} ms, garbage {_wasted:0.0} KB a picture");
+            var handles = new List<Unity.Profiling.LowLevel.Unsafe.ProfilerRecorderHandle>();
+            Unity.Profiling.LowLevel.Unsafe.ProfilerRecorderHandle.GetAvailable(handles);
+            var all = handles.Select(Unity.Profiling.LowLevel.Unsafe.ProfilerRecorderHandle.GetDescription).Where(d => d.UnitType == ProfilerMarkerDataUnit.TimeNanoseconds)
+                .Select(d => (d.Name, Recorder: new ProfilerRecorder(d.Category, d.Name, 40, ProfilerRecorderOptions.Default | ProfilerRecorderOptions.SumAllSamplesInFrame))).ToList();
+            foreach (var one in all) one.Recorder.Start();
+            yield return new WaitForSecondsRealtime(6f);
+            foreach (var one in all.Select(o => (o.Name, Ms: PictureCost.Middle(o.Recorder.ToArray().Select(v => v.Value / 1e6f)))).OrderByDescending(o => o.Ms).Take(60)) Say($"    {one.Name}: {one.Ms:0.00} ms");
+            foreach (var one in all) one.Recorder.Dispose();
+            eye.cullingMask = saw;
+        }
+
         // The middle of all pictures of a second and a half: what the processor and the graphics chip each took, in milliseconds.
         IEnumerator Measure()
         {
@@ -116,8 +143,20 @@ namespace Idukki.DevTools
                 frame.Add(Time.unscaledDeltaTime * 1000f);
             }
 
-            _processor = $"the game {PictureCost.Middle(game):0.0} ms, handing over to the chip {PictureCost.Middle(hands):0.0} ms, garbage {PictureCost.Middle(garbage):0.0} KB a picture";
+            _wasted = PictureCost.Middle(garbage);
+            _processor = $"the game {PictureCost.Middle(game):0.0} ms, handing over to the chip {PictureCost.Middle(hands):0.0} ms, garbage {_wasted:0.0} KB a picture";
             _last = new PictureCost(_triangles.LastValue, _draws.LastValue, PictureCost.Middle(frame), PictureCost.Middle(chip));
+        }
+
+        static void Keep(string name)
+        {
+            RenderTexture seen = Camera.main.targetTexture;
+            var picture = new Texture2D(seen.width, seen.height, TextureFormat.RGB24, false);
+            RenderTexture.active = seen;
+            picture.ReadPixels(new Rect(0f, 0f, seen.width, seen.height), 0, 0);
+            RenderTexture.active = null;
+            System.IO.Directory.CreateDirectory("Builds/Previews");
+            System.IO.File.WriteAllBytes($"Builds/Previews/{name}.png", picture.EncodeToPNG());
         }
 
         void Say(string line)

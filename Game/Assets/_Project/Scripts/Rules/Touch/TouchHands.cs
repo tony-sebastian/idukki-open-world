@@ -107,6 +107,7 @@ namespace Idukki.Rules.Touch
         {
             switch (held.Job)
             {
+                case Job.Button when held.Control == TouchControl.Strike:          // he strikes and turns to whom he strikes with the one thumb
                 case Job.Look:
                     LookX += finger.X - held.X;
                     LookY += finger.Y - held.Y;
@@ -144,7 +145,7 @@ namespace Idukki.Rules.Touch
                 _held.Remove(id);
             }
 
-            if (!sight.Shows(TouchControl.Stick) && _stick.Held) _stick.Release();
+            if (!sight.Shows(TouchControl.Stick)) _stick.Stop();
             if (!turning) _wheel = 0f;          // let go of, it turns back; how fast the front wheels follow is the vehicle's affair
         }
 

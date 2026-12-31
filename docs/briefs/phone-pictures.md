@@ -51,6 +51,11 @@ ultra low ... At least High should work." On High "it started getting too much s
 | Only what is near is in memory, brought in as one goes | all open worlds | yes (`WorldStreamer`, texture streaming) |
 | What stands behind a hill or a wall is not drawn | all; mostly on the chip | not yet: Unity's GPU Resident Drawer could do it for houses; it does not take terrain trees |
 
+**Measured again the same day, with what a phone really draws with** (`-idukki-phone` had been using the computer's own renderer, with its
+soft contact shadows and four shadow cascades; now it takes `Mobile_RPAsset`): High **1,699 k triangles in 1,432 draws** (it began the day at
+3,214 k in 3,346), Extra Low 645 k in 855. The processor's part with nothing drawn: scripts 3 ms, physics 3 ms, and the vehicles' sound,
+which took more than all else together, until P-0062.
+
 The owner's thread from r/Unity3D ("How Do You Optimize Your Unity Game", 2026-12-31) says the same in short: measure on a real build; find
 out whether the processor or the chip is the limit; draw calls first; shapes that only cast shadows; no garbage.
 

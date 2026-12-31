@@ -69,7 +69,7 @@ namespace Idukki.Rules.Picture
             }),
             Phone(new PictureLevel
             {
-                Shadows = 65f, Cascades = 2, Grass = 32f, GrassShare = 0.7f, Trees = 2500f, Detail = 0.60f, Lines = 810,
+                Shadows = 65f, Cascades = 2, Grass = 32f, GrassShare = 0.7f, Trees = 2500f, Detail = 0.52f, Lines = 810,
                 GroundError = 8f, Mirror = 0.25f,
             }),
             Phone(new PictureLevel
@@ -115,6 +115,9 @@ namespace Idukki.Rules.Picture
 
         public float Sharpen { get; private set; }
 
+        /// <summary>The soft glow round what is very bright: not at all, made quickly at a quarter of the size, or with care.</summary>
+        public int Glow { get; private set; } = 2;
+
         /// <summary>How sharp the mirror on the water is, as a share of the picture; 0: the sky alone is mirrored.</summary>
         public float Mirror { get; private set; }
 
@@ -148,6 +151,7 @@ namespace Idukki.Rules.Picture
             level.Rate = 60;
             level.ShapeError = level.Lines >= 810 ? 3f : 5f;
             level.MirrorSees = 450f;
+            level.Glow = level.Lines >= 720 ? 1 : 0;
             return level;
         }
     }

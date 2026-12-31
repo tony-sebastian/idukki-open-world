@@ -73,7 +73,6 @@ namespace Idukki.Rendering
         static void Boot()
         {
             Phone = Application.isMobilePlatform || Array.IndexOf(Environment.GetCommandLineArgs(), "-idukki-phone") >= 0;
-            if (Phone) QualitySettings.SetQualityLevel(Array.IndexOf(QualitySettings.names, "Mobile"), true);
             Instance = new GameObject("Quality Levels").AddComponent<QualityLevels>();
             DontDestroyOnLoad(Instance.gameObject);
         }
@@ -152,6 +151,7 @@ namespace Idukki.Rendering
                 urp.msaaSampleCount = overTime ? 1 : (int)l.Edges;
             }
 
+            Glow.Set(l);
             Camera cam = Camera.main;
             if (!cam || !cam.TryGetComponent(out UniversalAdditionalCameraData data)) return;
             data.antialiasing = overTime ? AntialiasingMode.TemporalAntiAliasing : AntialiasingMode.None;
@@ -159,7 +159,7 @@ namespace Idukki.Rendering
             smooth.quality = (TemporalAAQuality)l.Care;
             smooth.contrastAdaptiveSharpening = l.Sharpen;
             data.taaSettings = smooth;
-            data.SetRenderer(l.Light && !Phone ? 1 : 0);          // (a phone's pipeline has the light one only)
+            data.SetRenderer(l.Light && !Phone ? 1 : 0);          // (a phone's pipeline, Mobile_RPAsset, has the light one only)
         }
     }
 }

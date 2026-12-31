@@ -23,6 +23,9 @@ namespace Idukki.Audio
         public volatile bool EngineOn = true;      // false: switched off. Turning it on cranks and starts the engine
         public volatile bool Inside;               // heard from the driver's seat
 
+        /// <summary>Comes into hearing with everything as it is by now: an engine that was started out of hearing is not started again in front of us.</summary>
+        public virtual void ComeIntoHearing() { }
+
         /// <summary>The next mono sample, soft-limited to stay under -3 dBFS.</summary>
         public abstract float Next();
 

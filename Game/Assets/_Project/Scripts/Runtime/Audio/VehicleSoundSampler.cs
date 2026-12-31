@@ -47,6 +47,12 @@ namespace Idukki.Audio
             var to = new Loop[from.Length]; for (int i = 0; i < to.Length; i++) to[i] = new Loop { Data = from[i].Data, Note = from[i].Note, At = (Noise() * 0.5f + 0.5f) * (from[i].Data.Length - 2) }; return to;
         }
 
+        public override void ComeIntoHearing()
+        {
+            _on = EngineOn; _engine = _on ? 1f : 0f; _sinceStart = 99f; _gear = Gear; _rpm = Rpm; _load = Load; _speed = SpeedKmh;
+            Play(StartShot, null, 0f); Play(StopShot, null, 0f);
+        }
+
         float Noise() { _noise ^= _noise << 13; _noise ^= _noise >> 17; _noise ^= _noise << 5; return (_noise & 0xFFFFFF) / 8388608f - 1f; }
 
         static float Read(float[] data, ref double at, double step)

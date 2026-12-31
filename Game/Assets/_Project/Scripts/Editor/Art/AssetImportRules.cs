@@ -10,7 +10,7 @@ namespace Idukki.Editor.Art
         const string Root = "Assets/_Project/";
 
         /// <summary>Raise this with every change to a rule. Unity keeps earlier import results, here and on the build server, until it changes.</summary>
-        public override uint GetVersion() => 9;
+        public override uint GetVersion() => 10;
 
         void OnPreprocessTexture()
         {
@@ -60,9 +60,9 @@ namespace Idukki.Editor.Art
             if (!assetPath.StartsWith(Root)) return;
             var mi = (ModelImporter)assetImporter; mi.importCameras = false; mi.importLights = false; mi.importBlendShapes = assetPath.Contains("/Characters/") && !assetPath.Contains("/Animations/");        // faces that blink and speak (People/Face)
             mi.importNormals = ModelImporterNormals.Import; mi.isReadable = assetPath.Contains("/Vehicles/") || (assetPath.Contains("/Characters/") && !assetPath.Contains("/Animations/"));        // vehicles are dented at run time (VehicleDamage)
-            // People and vehicles each carry simpler shapes of themselves for further off (Unity's Mesh LOD): a hundred people in the town were 650,000 triangles.
-            // Not the player, who is always near, nor what has such shapes from Blender: plants, houses, the jeep.
-            mi.generateMeshLods = (assetPath.Contains("/Characters/") && !assetPath.Contains("SM_Character_Human_A") && !assetPath.Contains("/Animations/")) || assetPath.Contains("/Animals/") || (assetPath.Contains("/Vehicles/") && !assetPath.Contains("/Vehicles/Jeep/"));
+            // People, vehicles and what stands in the shops each carry simpler shapes of themselves for further off (Unity's Mesh LOD): a hundred people in the town were 650,000 triangles.
+            // Not the player, who is always near, nor what has such shapes from Blender: plants and the jeep.
+            mi.generateMeshLods = (assetPath.Contains("/Characters/") && !assetPath.Contains("SM_Character_Human_A") && !assetPath.Contains("/Animations/")) || assetPath.Contains("/Animals/") || assetPath.Contains("/Buildings/") || (assetPath.Contains("/Vehicles/") && !assetPath.Contains("/Vehicles/Jeep/"));
             if (assetPath.Contains("/Animals/Mugger/")) { mi.animationType = ModelImporterAnimationType.Generic; mi.avatarSetup = ModelImporterAvatarSetup.NoAvatar; mi.optimizeGameObjects = false; return; }          // moved bone by bone in code (Animals/Crocodile)
             if (!assetPath.Contains("/Characters/")) { mi.animationType = ModelImporterAnimationType.None; return; }
             // People: Unity's Humanoid, so a clip made for one character plays on any other. The captured movement is put on the
@@ -122,11 +122,6 @@ namespace Idukki.Editor.Art
             {
                 string path = AssetDatabase.GUIDToAssetPath(guid);
                 if (AssetImporter.GetAtPath(path) is TextureImporter ti && Apply(ti, path)) ti.SaveAndReimport();
-            }
-            // People: Unity makes the plainer levels of the body itself (Mesh LOD) and takes the one that fits how large he is on the screen.
-            foreach (string guid in AssetDatabase.FindAssets("t:Model", new[] { "Assets/_Project/Art/Characters" }))
-            {
-                string path = AssetDatabase.GUIDToAssetPath(guid); if (!path.Contains("/Animations/") && AssetImporter.GetAtPath(path) is ModelImporter mi && !mi.generateMeshLods) { mi.generateMeshLods = true; mi.SaveAndReimport(); }
             }
         }
     }
