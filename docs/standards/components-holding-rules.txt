@@ -12,7 +12,6 @@ Combat/Urumi.cs 32
 DevTools/AutoScreenshot.cs 64
 DevTools/GodMode.cs 35
 People/Drummer.cs 28
-People/Face.cs 28
 People/Fighter.cs 28
 People/Person.cs 82
 Player/FareWork.cs 46
@@ -23,7 +22,6 @@ Player/PlayerSession.cs 36
 Player/PlayerWalker.cs 95
 UI/DressShop.cs 28
 UI/PauseMenu.cs 32
-Vehicles/Headlamps.cs 26
 Vehicles/TrafficDriver.cs 33
 Vehicles/VehicleDamage.cs 37
 World/Passersby.cs 36

@@ -1,6 +1,8 @@
+using System;
 using System.Collections.Generic;
 using Idukki.Controls;
 using Idukki.Player;
+using Idukki.Rendering;
 using Idukki.Rules.Vehicles;
 using Idukki.World;
 using UnityEngine;
@@ -8,48 +10,136 @@ using UnityEngine;
 namespace Idukki.Vehicles
 {
     /// <summary>
-    /// The lamps of a vehicle. Drivers switch them on when it gets dark; the player's come on by themselves too, until he uses the switch. Both head lamps are one light, thrown forward and a little down;
-    /// the glass glows on every vehicle, but only the nearest ones light the road. The tail lamps burn with them and brighter on the brake.
+    /// The lamps of a vehicle. Drivers switch them on when it gets dark; the player's come on by themselves too, until he uses the switch. Both head lamps
+    /// are one light, thrown forward and a little down; the glass glows on every vehicle, but only the nearest ones light the road. When they are on and how
+    /// bright is the rule's (Rules/Vehicles/Lamps); here the glass is lit and the beam made.
     /// </summary>
     [RequireComponent(typeof(VehicleController))]
     public sealed class Headlamps : MonoBehaviour
     {
         public static readonly List<Headlamps> All = new List<Headlamps>();
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Reset() => All.Clear();
-        static readonly int Emission = Shader.PropertyToID("_EmissionColor");
 
-        [System.Serializable] public struct Glass { public Renderer Of; public int Part; public bool Tail; }
-        [SerializeField] Glass[] _glass = new Glass[0]; [SerializeField] Vector3 _at; [SerializeField] float _strength = 1f;
+        const float FullBeam = 1500f;
 
-        VehicleController _vehicle; VehicleDamage _damage; MaterialPropertyBlock _look; float _head = -1f, _tail = -1f; readonly Lamps _lamps = new Lamps();
+        // A little higher than the glass: grazing light from lamp height hardly shows on tar.
+        static readonly Vector3 OverTheGlass = new Vector3(0f, 0.55f, 0.35f);
+
+        [SerializeField] Glass[] _glass = new Glass[0];
+        [SerializeField] Vector3 _at;
+        [SerializeField] float _strength = 1f;
+
+        readonly Lamps _lamps = new Lamps();
+        VehicleController _vehicle;
+        VehicleDamage _damage;
+        LampGlass _glows;
+
+        public static bool AnyOn
+        {
+            get
+            {
+                foreach (Headlamps h in All)
+                {
+                    if (h.On) return true;
+                }
+
+                return false;
+            }
+        }
+
         public Light Light { get; private set; }
+
         public bool On => _lamps.On;
-        public static bool AnyOn { get { foreach (Headlamps h in All) if (h.On) return true; return false; } }
 
-        public void Configure(Glass[] glass, Vector3 at, float strength) { _glass = glass; _at = at; _strength = strength; }
+        bool IsHis
+        {
+            get
+            {
+                PlayerSession player = PlayerSession.Instance;
+                return player && player.Vehicle == _vehicle;
+            }
+        }
 
-        void Awake() { _vehicle = GetComponent<VehicleController>(); _damage = GetComponent<VehicleDamage>(); }
+        public void Configure(Glass[] glass, Vector3 at, float strength)
+        {
+            _glass = glass;
+            _at = at;
+            _strength = strength;
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void Reset() => All.Clear();
+
+        void Awake()
+        {
+            _vehicle = GetComponent<VehicleController>();
+            _damage = GetComponent<VehicleDamage>();
+            _glows = new LampGlass(_glass);
+        }
+
         void OnEnable() => All.Add(this);
-        void OnDisable() { All.Remove(this); if (Light) Light.enabled = false; }
+
+        void OnDisable()
+        {
+            All.Remove(this);
+            if (Light) Light.enabled = false;
+        }
 
         void Update()
         {
-            // When they are on and how bright is the rule's (Rules/Vehicles/Lamps); here the glass is lit and the beam made.
-            bool mine = PlayerSession.Instance && PlayerSession.Instance.Vehicle == _vehicle && PlayerSession.Instance.Current == PlayerSession.Mode.Driving, dead = _damage && _damage.Wrecked || _vehicle.Drowned;
-            _lamps.Step(Daylight.Dark, mine && GameControls.Instance.Lamps.WasPressedThisFrame(), dead, _vehicle.Occupied);
-            float head = On ? 1f : 0f, tail = Lamps.Tail(On, _vehicle.Braking, _vehicle.Occupied, dead);
-            if (head != _head || tail != _tail) { _head = head; _tail = tail; _look ??= new MaterialPropertyBlock(); foreach (Glass g in _glass) if (g.Of) { g.Of.GetPropertyBlock(_look, g.Part); _look.SetColor(Emission, g.Tail ? new Color(3.2f, 0.10f, 0.05f) * tail : head > 0f ? new Color(7f, 6.4f, 5.0f) : new Color(0.25f, 0.24f, 0.20f)); g.Of.SetPropertyBlock(_look, g.Part); } }
-            bool lights = On && (mine || Near()); if (lights && !Light) { var go = new GameObject("Beam"); go.transform.SetParent(transform, false); go.transform.localPosition = _at + new Vector3(0f, 0.55f, 0.35f); go.transform.localRotation = Quaternion.Euler(3.2f, 0f, 0f);          // a little higher than the glass: grazing light from lamp height hardly shows on tar
-                 Light = go.AddComponent<Light>(); Light.type = LightType.Spot; Light.range = 75f; Light.spotAngle = 56f; Light.innerSpotAngle = 8f; Light.color = new Color(1f, 0.93f, 0.80f); Light.shadows = LightShadows.None; Light.renderMode = LightRenderMode.ForcePixel; }
-            if (Light) { Light.enabled = lights; Light.intensity = 1500f * _strength * Lamps.Beam(Daylight.Dark); }
+            bool his = IsHis;
+            bool dead = (_damage && _damage.Wrecked) || _vehicle.Drowned;
+            _lamps.Step(Daylight.Dark, his && GameControls.Instance.Lamps.WasPressedThisFrame(), dead, _vehicle.Occupied);
+            _glows.Glow(On, Lamps.Tail(On, _vehicle.Braking, _vehicle.Occupied, dead));
+            Shine(On && (his || IsAmongTheNearest()));
         }
 
-        // Among the so many nearest to the camera that are on.
-        bool Near()
+        void Shine(bool lights)
         {
-            Camera eye = Camera.main; if (!eye) return false; Vector3 from = eye.transform.position; float own = (transform.position - from).sqrMagnitude; int nearer = 0;
-            foreach (Headlamps h in All) if (h != this && h.On && (h.transform.position - from).sqrMagnitude < own) nearer++;
-            return Lamps.BeamLit(Mathf.Sqrt(own), nearer, Lamps.MostBeams(Rendering.QualityLevels.Instance ? (int)Rendering.QualityLevels.Instance.Current : 2));
+            if (lights && !Light) Light = Beam();
+            if (!Light) return;
+            Light.enabled = lights;
+            Light.intensity = FullBeam * _strength * Lamps.Beam(Daylight.Dark);
+        }
+
+        Light Beam()
+        {
+            var go = new GameObject("Beam");
+            go.transform.SetParent(transform, false);
+            go.transform.SetLocalPositionAndRotation(_at + OverTheGlass, Quaternion.Euler(3.2f, 0f, 0f));
+            var beam = go.AddComponent<Light>();
+            beam.type = LightType.Spot;
+            beam.range = 75f;
+            beam.spotAngle = 56f;
+            beam.innerSpotAngle = 8f;
+            beam.color = new Color(1f, 0.93f, 0.80f);
+            beam.shadows = LightShadows.None;
+            beam.renderMode = LightRenderMode.ForcePixel;
+            return beam;
+        }
+
+        // Of those that are on, one of the so many nearest to the camera.
+        bool IsAmongTheNearest()
+        {
+            Camera eye = Camera.main;
+            if (!eye) return false;
+            Vector3 from = eye.transform.position;
+            float own = Vector3.Distance(transform.position, from);
+            int nearer = 0;
+            foreach (Headlamps h in All)
+            {
+                if (h.On && Vector3.Distance(h.transform.position, from) < own) nearer++;
+            }
+
+            QualityLevels levels = QualityLevels.Instance;
+            return Lamps.BeamLit(own, nearer, Lamps.MostBeams(levels ? (int)levels.Current : 2));
+        }
+
+        [Serializable]
+        public struct Glass
+        {
+            public Renderer Of;
+            public int Part;
+            public bool Tail;
         }
     }
 }
