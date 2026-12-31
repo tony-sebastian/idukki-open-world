@@ -102,7 +102,7 @@ Humanoid shifts the hands by centimetres, and the fingers miss. When it begins, 
 |---|---|
 | Taking a film apart | `FPS=5 Tools/dev/study_video.sh <file>`; a depth picture (Depth-Anything-V2 small) where it is unclear what lies in front |
 | Cloth | Our own solver (`fold_solver.py`, 25 to 40 s a run): no stretch along the threads, layers that push each other apart, his body as a distance field. Blender's cloth stretched to twice its length and trembled; it is not used for this |
-| Body and hands | Blender 4.2, posed by code: two-bone arms and legs, `palm_in`, `grip_hand` (five fingers, each closed as far as asked), then the hand moved until the **pinch**, not the knuckle, is where the cloth is |
+| Body and hands | Blender, posed by code: two-bone arms and legs, `palm_in`, `grip_hand` (five fingers, each closed as far as asked), then the hand moved until the **pinch**, not the knuckle, is where the cloth is |
 | Pictures | `fold_keys.py` (key pictures), `tuck_look`, `tuck_zoom` (close), `fold_film.py` (film, only at the end) |
 | Measuring | `finger_gap.py`; the solver prints stretch, trembling and how low the cloth hangs |
 | Into Unity | `record.py` writes `MunduMoves.bytes`; `ClothRecording` reads it, `MunduMovement` plays it, the rule is `Rules/Dress/Folding` |

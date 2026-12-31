@@ -23,7 +23,7 @@ Shader "Idukki/FarForest"
         #define CELL 128.0
         float4 _IdukkiForestBall[KINDS];          // of each kind: middle and radius
         float4 _IdukkiForestReach[KINDS];         // half width, half height
-        float4 _IdukkiForestRange;                // cells nearer than this are drawn tree by tree; trees further than that not at all; in metres
+        float4 _IdukkiForestRange;                // cells nearer than this are drawn tree by tree; trees further than that not at all; beyond the third one picture instead of three, a third of the work; in metres
         float4 _IdukkiForestEye;                  // where he stood when it was last looked which cells are near
         float _IdukkiFarViews;                    // 1: only the nearest picture (Extra Low); otherwise three
         struct Attributes { float4 foot : POSITION; float4 tree : TEXCOORD0; };          // where it stands; how far turned, its width and height against the kind's, and four times its kind and the corner
@@ -60,7 +60,7 @@ Shader "Idukki/FarForest"
             float3 along = normalize(p - eye / ball.w), seen = normalize(float3(d.x, max(d.y, 0.001), d.z));
             float2 g = Folded(seen) * (SIDE - 1), f = min(floor(g), SIDE - 2), r = g - f; float2 one = f, two = f + (r.x > r.y ? float2(1, 0) : float2(0, 1)), three = f + 1; float3 w = float3(1 - max(r.x, r.y), abs(r.x - r.y), min(r.x, r.y));
             w *= w; w /= w.x + w.y + w.z;
-            if (_IdukkiFarViews == 1) { w = w.x >= max(w.y, w.z) ? float3(1, 0, 0) : w.y >= w.z ? float3(0, 1, 0) : float3(0, 0, 1); }
+            if (_IdukkiFarViews == 1 || away > _IdukkiForestRange.z) { w = w.x >= max(w.y, w.z) ? float3(1, 0, 0) : w.y >= w.z ? float3(0, 1, 0) : float3(0, 0, 1); }
             o.a = InPicture(one, p, along); o.b = InPicture(two, p, along); o.c = InPicture(three, p, along); o.cellsAB = float4(one, two); o.cellC = float4(three, w.xy);
             o.world = foot + Turned((ball.xyz + p * ball.w) * size, t); o.clip = TransformWorldToHClip(o.world); o.turnKindFog = float4(t, kind, ComputeFogFactor(o.clip.z)); return o;
         }

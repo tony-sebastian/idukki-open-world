@@ -28,6 +28,9 @@ namespace Idukki.World
         static float s_to = 2500f;
 
         [AutoStaticsCleanup]
+        static float s_blends = 900f;
+
+        [AutoStaticsCleanup]
         static Vector3 s_eye;
 
         [AutoStaticsCleanup]
@@ -81,11 +84,13 @@ namespace Idukki.World
         }
 
         /// <summary>How far off the trees are at least drawn one by one, and how far they are drawn at all.</summary>
-        public static void Reach(float from, float to)
+        /// <param name="blends">Up to here a card goes softly from one of its pictures to the next; further off the step is too small to be seen.</param>
+        public static void Reach(float from, float to, float blends)
         {
+            s_blends = blends;
             s_from = from + TreeCells.Step;
             s_to = to;
-            Shader.SetGlobalVector(RangeId, new Vector4(s_from, to, 0f, 0f));
+            Shader.SetGlobalVector(RangeId, new Vector4(s_from, to, blends, 0f));
             s_again = true;
         }
 
@@ -108,7 +113,7 @@ namespace Idukki.World
             s_all.Add(this);
             Shader.SetGlobalVectorArray(BallId, _ball);
             Shader.SetGlobalVectorArray(ReachId, _reach);
-            Shader.SetGlobalVector(RangeId, new Vector4(s_from, s_to, 0f, 0f));
+            Shader.SetGlobalVector(RangeId, new Vector4(s_from, s_to, s_blends, 0f));
             _held = new TreeHolder[Mathf.Max(_firstOfCell.Length - 1, 0)];
             _ground.treeDistance = 0f;
             s_again = true;

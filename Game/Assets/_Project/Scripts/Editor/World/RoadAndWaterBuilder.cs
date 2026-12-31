@@ -14,15 +14,8 @@ namespace Idukki.Editor.World
 
         public static void Create(WorldBuild build)
         {
-            Material asphalt = MaterialLibrary.Pbr(
-                "M_Road_Asphalt",
-                "Tar",
-                4f,
-                new Color(0.33f, 0.33f, 0.34f),
-                1f,
-                MaterialLibrary.AmbientCG
-            );
-            Material dirt = MaterialLibrary.Pbr("M_Road_Dirt", "DirtRoad", 3f, new Color(0.92f, 0.82f, 0.74f));
+            Material asphalt = MaterialLibrary.Pbr("M_Road_Asphalt", "Tar", 4f, Surfaces.Asphalt, 1f, MaterialLibrary.AmbientCG);
+            Material dirt = MaterialLibrary.Pbr("M_Road_Dirt", "DirtRoad", 3f, Surfaces.DirtRoad);
             Transform roads = new GameObject("Roads").transform;
             for (int r = 0; r < build.Roads.Count; r++)
             {
@@ -75,7 +68,7 @@ namespace Idukki.Editor.World
         {
             // Beside a junction the earth slopes from the tar down to the ground, as along the road (CreateShoulders), and falls away under that.
             Transform skirts = new GameObject("Junction Skirts").transform;
-            Material bank = MaterialLibrary.Pbr("M_Road_Bank", "Laterite", 3f, new Color(0.52f, 0.50f, 0.47f));
+            Material bank = MaterialLibrary.Pbr("M_Road_Bank", "Laterite", 3f, Surfaces.RedEarth);
             for (int j = 0; j < build.Junctions.Count; j++)
             {
                 if (build.PatchOf.TryGetValue(j, out JunctionPatch patch))
@@ -259,7 +252,7 @@ namespace Idukki.Editor.World
         static void CreateBridges(WorldBuild build)
         {
             Transform root = new GameObject("Bridges").transform;
-            Material concrete = MaterialLibrary.Pbr("M_Bridge_Concrete", "WornConcrete", 2.5f, new Color(0.86f, 0.85f, 0.82f));
+            Material concrete = MaterialLibrary.Pbr("M_Bridge_Concrete", "WornConcrete", 2.5f, Surfaces.Concrete);
             foreach (Crossing crossing in build.Crossings)
             {
                 Run road = build.Roads[crossing.Run];

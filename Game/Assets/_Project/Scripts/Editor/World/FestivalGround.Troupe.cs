@@ -124,7 +124,7 @@ namespace Idukki.Editor.World
                 Strings(_build, _all.transform, _road, _middle, _found, _half);
                 GameObject[] men = { Prefab("Man_Drummer"), Prefab("Man_Drummer_Old") };
                 _voiceOf = 0;
-                _wood = MaterialLibrary.Pbr("M_Chenda_Wood", "WoodDoor", 1f, new Color(1f, 0.62f, 0.38f));
+                _wood = MaterialLibrary.Pbr("M_Chenda_Wood", "WoodDoor", 1f, Surfaces.Wood);
                 _hide = MaterialLibrary.Plain("M_Chenda_Hide", new Color(0.72f, 0.64f, 0.50f), 0.35f);
                 _cord = MaterialLibrary.Plain("M_Chenda_Cord", new Color(0.80f, 0.74f, 0.62f), 0.2f);
                 _stick = MaterialLibrary.Plain("M_Chenda_Stick", new Color(0.62f, 0.44f, 0.26f), 0.4f);

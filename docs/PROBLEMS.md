@@ -236,6 +236,14 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
   an hour and a half (run 52942718287, stopped by hand). Four small pictures are enough: draws do not depend on the size.
 - **Guard:** the test's own lower limit of 50, which is what caught it: **a test that measures says what is too little as well as what is too much.**
 
+### P-0083 The town looked like a drawing: every wall was far darker than its paint (2027-01-01)
+- **Seen:** the owner: "currently I feel it like cartoonish". Walls in deep, clean colours, stone and concrete nearly black, hard contrasts.
+- **Cause:** a material's colour was multiplied onto a photograph that is dark itself: the plaster gives back 37% of the light, the concrete 9%, the rubble 6%. So a white wall was grey, blue was navy,
+  concrete gave back 5% (coal: 4%; real aged concrete: 20 to 30%). And no wall had any trace of rain or earth on it.
+- **Fix:** `MaterialLibrary.Pbr` and `Weathered` are told what a surface looks like in daylight (`Editor/Art/Surfaces`, from the usual tables), and work out the tint (`PictureColour.TintFor`). Walls,
+  bands, concrete and iron weather (`Idukki/Weathered`): earth from the ground, streaks under ledges, damp, pale patches; one more picture read a point than URP's Lit. Only a shop's front is painted.
+- **Guard:** `SurfaceTests`: no material of a photographed surface gives back less than 4% or more than 85% of the light.
+
 ### P-0082 The pictures come in uneven steps on the phone, and Auto went down for nothing (2027-01-01, **to be confirmed on the owner's phone**)
 - **Seen:** in his measurements every level's time is 33.1, 49.7 or 66.2 ms: whole beats of a screen at 60 a second, though his screen can do 120. Auto took one small step in six seconds;
   and on his phone it ended on Extra Low, though every level but the highest held 20 to 30 and the trees (P-0074) cost the same on each.
@@ -252,6 +260,8 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 - **Fix:** the ground draws no trees (`treeDistance` 0; they stay in it for bumping into). Those of the cells near him, 128 m each, are handed to small terrains with nothing else in them
   (`TreeHolder`); all others are cards, one shape for half a kilometre (`FarForest`, `Idukki/FarForest`). Which cell is which is one rule (`Rules/World/TreeCells`), and the shader has the same.
   In a trial of the same view: 256 ms before, 17 to 19 ms after.
+- **After it:** the small terrains that hold the near trees came with Unity's own tree distance (5000 m) until the level was told to all; the first full test round said so
+  (`TheGraphicsLevelReachesSquaresThatComeLater`). They are made with theirs, and the level leaves them out as the ground does.
 - **Guard:** `TreeCellsTests` (nearer than asked is always one by one; the shader has the same cells), `EveryTreeLiesInTheRunOfItsCell`, and in play `OnlyTheTreesNearHimAreHandedToTheEngine`.
   To measure the processor alone here: `-nographics`; with a software chip its share is lost in the noise.
 

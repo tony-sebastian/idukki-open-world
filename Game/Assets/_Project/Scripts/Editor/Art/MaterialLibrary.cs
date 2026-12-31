@@ -55,11 +55,13 @@ namespace Idukki.Editor.Art
 
         /// <summary>Photo-scanned surface: albedo, normal and mask (metallic R, occlusion G, smoothness A). metresPerTile is applied through UVs in
         /// metres.</summary>
+        /// <param name="seen">What it looks like on the whole in daylight (<see cref="Surfaces"/>);
+        /// the photograph only says how it varies (P-0083).</param>
         public static Material Pbr(
             string name,
             string set,
             float metresPerTile,
-            Color tint,
+            Color seen,
             float normalScale = 1f,
             string from = PolyHaven
         )
@@ -68,7 +70,7 @@ namespace Idukki.Editor.Art
             string b = from + set + "/T_" + set;
             var mask = Load<Texture2D>(b + "_Mask.png");
             m.SetTexture("_BaseMap", Load<Texture2D>(b + "_Albedo.jpg"));
-            m.SetColor("_BaseColor", tint);
+            m.SetColor("_BaseColor", PictureColour.TintFor(m.GetTexture("_BaseMap"), seen));
             m.SetTexture("_BumpMap", Load<Texture2D>(b + "_Normal.jpg"));
             m.SetFloat("_BumpScale", normalScale);
             m.EnableKeyword("_NORMALMAP");
@@ -78,6 +80,28 @@ namespace Idukki.Editor.Art
             m.SetTexture("_OcclusionMap", mask);
             m.EnableKeyword("_OCCLUSIONMAP");
             m.SetTextureScale("_BaseMap", Vector2.one / metresPerTile);
+            return Save(m, name);
+        }
+
+        /// <summary>The same surface after years in the rain (shader Idukki/Weathered); only for shapes of <see cref="MeshBuilder"/>, which say how
+        /// high each point lies.</summary>
+        public static Material Weathered(string name, string set, float metresPerTile, Color seen, Wear wear, float normalScale = 1f)
+        {
+            string b = PolyHaven + set + "/T_" + set;
+            var m = new Material(Load<Shader>("Assets/_Project/Art/Shaders/IdukkiWeathered.shader")) { enableInstancing = true };
+            m.SetTexture("_BaseMap", Load<Texture2D>(b + "_Albedo.jpg"));
+            m.SetTextureScale("_BaseMap", Vector2.one / metresPerTile);
+            m.SetColor("_BaseColor", PictureColour.TintFor(m.GetTexture("_BaseMap"), seen));
+            m.SetTexture("_BumpMap", Load<Texture2D>(b + "_Normal.jpg"));
+            m.SetFloat("_BumpScale", normalScale);
+            m.SetTexture("_MetallicGlossMap", Load<Texture2D>(b + "_Mask.png"));
+            m.SetTexture("_Grime", Load<Texture2D>(Own + "Grime/T_Grime_Mask.png"));
+            m.SetFloat("_Mud", wear.Mud);
+            m.SetFloat("_Damp", wear.Damp);
+            m.SetFloat("_Streaks", wear.Streaks);
+            m.SetFloat("_Pale", wear.Pale);
+            m.SetColor("_StreakColour", wear.StreakColour);
+            m.SetFloat("_Mean", wear.Mean);
             return Save(m, name);
         }
 

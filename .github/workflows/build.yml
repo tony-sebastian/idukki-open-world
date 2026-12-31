@@ -1,6 +1,6 @@
-# Builds the game for Windows, Linux, macOS and Android on GitHub and uploads each as a downloadable artifact.
+# Builds the game for Windows, Linux, macOS, Android and iPhone on GitHub and uploads each as a downloadable artifact.
 # Runs on every push to main and on demand (Actions tab > Build > Run workflow).
-# Four builds start at the same time and none waits for another (the owner, 2026-12-31); each is uploaded the moment it is built, and is then started on a machine of its own kind.
+# All builds start at the same time and none waits for another (the owner, 2026-12-31); each is uploaded the moment it is built, and is then started on a machine of its own kind.
 # "tests" runs every automated test on the world the Windows game was built with. A failed test turns the run red but does not hold a game back: it is fixed in the next push.
 # Needs two repository secrets: UNITY_EMAIL and UNITY_PASSWORD (see docs/BUILD.md). No licence file is used:
 # each build signs in to Unity's licensing service and is given a Personal seat for the length of the job; if none is free it asks again.
@@ -60,6 +60,14 @@ jobs:
     name: Game Android
     uses: ./.github/workflows/game.yml
     with: { platform: Android, image: android, runner: ubuntu-latest, rebuild_world: "${{ inputs.rebuild_world == true }}" }
+    secrets: inherit
+
+  # Proves that the game builds for an iPhone (the owner, 2027-01-01). To put it on one, or into the shop, an Apple developer account is needed: docs/BUILD.md.
+  ios:
+    needs: checks
+    name: Game iOS
+    uses: ./.github/workflows/game.yml
+    with: { platform: iOS, image: ios, runner: macos-latest, rebuild_world: "${{ inputs.rebuild_world == true }}" }
     secrets: inherit
 
   tests:

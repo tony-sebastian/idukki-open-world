@@ -232,7 +232,7 @@ namespace Idukki.Editor.World
             how.SetTextureSettings(settings);
             how.maxTextureSize = 8192;
             how.textureCompression = TextureImporterCompression.Compressed;
-            foreach (string platform in new[] { "Android", "Standalone" })
+            foreach (string platform in new[] { "Android", "iPhone", "Standalone" })
             {
                 TextureImporterPlatformSettings own = how.GetPlatformTextureSettings(platform);
                 if (!own.overridden)

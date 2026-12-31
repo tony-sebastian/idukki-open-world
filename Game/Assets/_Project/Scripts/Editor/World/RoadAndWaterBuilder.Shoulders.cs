@@ -29,7 +29,7 @@ namespace Idukki.Editor.World
 
             void GetReady()
             {
-                _earth = MaterialLibrary.Pbr("M_Road_Bank", "Laterite", 3f, new Color(0.52f, 0.50f, 0.47f));
+                _earth = MaterialLibrary.Pbr("M_Road_Bank", "Laterite", 3f, Surfaces.RedEarth);
                 _root = new GameObject("Road Shoulders").transform;
                 _others = new RoadPointGrid(_build.Roads);
                 _out = new float[] { -0.07f, 0.30f, 0.80f, 1.35f };

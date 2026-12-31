@@ -27,6 +27,8 @@ namespace Idukki.Editor.World
             float _by;
             float _bz;
 
+            int _sides;
+
             public ShopShape(MeshBuilder mb, Site site, int storeys, System.Random rnd, bool detail)
             {
                 _mb = mb;
@@ -52,9 +54,11 @@ namespace Idukki.Editor.World
                 _hd = _d / 2;
                 _y1 = y0 + wallH;
                 _mb.Box(Concrete, new Vector3(0, y0 - 0.9f, 0.6f), new Vector3(_w + 0.4f, 1.8f, _d + 1.6f));
-                Wall(_mb, Plaster, new Vector3(-_hw, y0, -_hd), new Vector3(_hw, y0, -_hd), wallH);
-                Wall(_mb, Plaster, new Vector3(_hw, y0, -_hd), new Vector3(_hw, y0, _hd), wallH);
-                Wall(_mb, Plaster, new Vector3(-_hw, y0, _hd), new Vector3(-_hw, y0, -_hd), wallH);
+                // Paint costs money: the front has it, the sides and the back are the bare cement of the day it was built, but for one row in four.
+                _sides = _site.Seed % 4 == 0 ? Plaster : Concrete;
+                Wall(_mb, _sides, new Vector3(-_hw, y0, -_hd), new Vector3(_hw, y0, -_hd), wallH);
+                Wall(_mb, _sides, new Vector3(_hw, y0, -_hd), new Vector3(_hw, y0, _hd), wallH);
+                Wall(_mb, _sides, new Vector3(-_hw, y0, _hd), new Vector3(-_hw, y0, -_hd), wallH);
                 _mb.Box(Concrete, new Vector3(0, _y1 + 0.09f, 0), new Vector3(_w + 0.5f, 0.18f, _d + 0.5f));
                 _mb.Box(Trim, new Vector3(0, _y1 - 0.28f, _hd + 0.04f), new Vector3(_w, 0.56f, 0.1f));
                 // The same walls seen from inside, and steps up from the road: the floor is level and the road beside it is not.
@@ -153,9 +157,9 @@ namespace Idukki.Editor.World
                     float high = low + upperH;
                     float back = f == 1 ? 0f : 0f;
                     Wall(_mb, Plaster, new Vector3(_hw, low, _hd - back), new Vector3(-_hw, low, _hd - back), upperH);
-                    Wall(_mb, Plaster, new Vector3(-_hw, low, -_hd), new Vector3(_hw, low, -_hd), upperH);
-                    Wall(_mb, Plaster, new Vector3(_hw, low, -_hd), new Vector3(_hw, low, _hd), upperH);
-                    Wall(_mb, Plaster, new Vector3(-_hw, low, _hd), new Vector3(-_hw, low, -_hd), upperH);
+                    Wall(_mb, _sides, new Vector3(-_hw, low, -_hd), new Vector3(_hw, low, -_hd), upperH);
+                    Wall(_mb, _sides, new Vector3(_hw, low, -_hd), new Vector3(_hw, low, _hd), upperH);
+                    Wall(_mb, _sides, new Vector3(-_hw, low, _hd), new Vector3(-_hw, low, -_hd), upperH);
                     _mb.Box(Concrete, new Vector3(0, high + 0.09f, 0.1f), new Vector3(_w + 0.6f, 0.18f, _d + 0.8f));
                     if (!_detail)
                     {

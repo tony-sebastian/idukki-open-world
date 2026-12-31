@@ -284,7 +284,7 @@ namespace Idukki.Editor.World
             }
 
             Debug.Log($"IDUKKI_BOULDERS {name} {build.SceneName}: {stones.Count}");
-            Material rock = MaterialLibrary.Pbr("M_Boulder", "RockFace", 1.7f, new Color(0.60f, 0.57f, 0.52f));
+            Material rock = MaterialLibrary.Pbr("M_Boulder", "RockFace", 1.7f, Surfaces.Rock);
             if (!rock.enableInstancing)
             {
                 rock.enableInstancing = true;

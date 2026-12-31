@@ -34,7 +34,7 @@ namespace Idukki.Editor.World
             build.Meshes.Add(mesh, "Street Lamp");
             Material[] look =
             {
-                MaterialLibrary.Pbr("M_Concrete_Worn", "WornConcrete", 2.5f, new Color(0.80f, 0.79f, 0.76f)),
+                MaterialLibrary.Pbr("M_Concrete_Worn", "WornConcrete", 2.5f, Surfaces.Concrete),
                 MaterialLibrary.Plain("M_Street_Lamp_Arm", new Color(0.36f, 0.37f, 0.38f), 0.4f, 0.6f),
                 Glass(),
             };

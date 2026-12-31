@@ -6,9 +6,14 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 ## [Unreleased]
 
 ### Changed (2026-12-31, after the owner's first game on his phone)
+- **A fifth build: iPhone** (the owner, 01:21: "iPhone, okay"). Unity makes the Xcode project, a Mac on GitHub builds the app from it, unsigned: that proves it compiles. To play it on an iPhone
+  it has to be signed with an Apple ID first (`docs/BUILD.md`).
 - **The controls on a phone are made anew** (the owner, 01:24: "a complete redesign ... very easy to play"): signs instead of words in circles, the hit button under the right thumb and the
   others in a bow round it, upright pedals, speed at the foot of the picture. What can be done here ("Get in", "Talk", "Take passengers", "Sleep") is one green button that comes and goes, and what
   a house offers has a button for the first time. Each button says its word until it has been used three times. The small map is tapped for the large one. No name of a key anywhere.
+- **Towards a real look** (the owner, 00:07: "currently I feel it like cartoonish"): walls, concrete, stone, roads, roofs and earth give back as much light as real ones (P-0083), walls and iron
+  show years of rain and red earth, and only the front of a shop is painted.
+- Models are made with Blender 5.3.1 (Python 3.13), fetched by `Tools/dev/blender.sh`; what it makes was held against 4.1.1 (`docs/UPGRADE.md`).
 - **The forest costs the processor next to nothing** (the owner's phone spent 38 of 66 ms a picture going through trees): only trees in cells near the player are drawn one by one,
   all others are cards of a far forest, one shape for half a kilometre (P-0074).
 - **Auto holds at least 30 pictures a second wherever the device can** (the owner, 00:07): below that it goes down a whole level at once; "Measure this device" says which levels

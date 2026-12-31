@@ -36,8 +36,8 @@ namespace Idukki.Editor.World
 
             void GetReady()
             {
-                _rubble = MaterialLibrary.Pbr("M_Rubble_Wall", "RubbleMasonry", 1f, new Color(0.80f, 0.78f, 0.74f));
-                _cement = MaterialLibrary.Pbr("M_Roadside_Cement", "WornConcrete", 1f, new Color(0.62f, 0.61f, 0.58f));
+                _rubble = MaterialLibrary.Pbr("M_Rubble_Wall", "RubbleMasonry", 1f, Surfaces.Rubble);
+                _cement = MaterialLibrary.Pbr("M_Roadside_Cement", "WornConcrete", 1f, Surfaces.Cement);
                 _hole = MaterialLibrary.Plain("M_Weep_Hole", new Color(0.03f, 0.03f, 0.03f), 0.1f);
                 _white = MaterialLibrary.Plain("M_Guard_White", new Color(0.72f, 0.71f, 0.67f), 0.25f);
                 _black = MaterialLibrary.Plain("M_Guard_Black", new Color(0.045f, 0.045f, 0.048f), 0.3f);

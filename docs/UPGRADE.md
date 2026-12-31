@@ -21,5 +21,9 @@ What is already done for it (2026-12-31):
 - The rules of the game do not know Unity at all (decision 0009): they are not touched by an upgrade.
 
 ## Blender
-We make everything with 4.1.1 (its Python 3.11). A newer one means: run every script of `Tools/blender`, compare each model with the one in the game (size, number of
-points, pictures from eight sides), and the see-through and layers tests for the clothes. Until that is done nothing is made with a newer one.
+We make everything with the version in `Tools/versions.json`, always through `Tools/dev/blender.sh`: it fetches Blender as a Python module, with the Python it was built for. A newer one means:
+change the two numbers, then hold every model against what the version before makes (`BLENDER=<old> WITH=<new> Tools/dev/same-models.sh ...`), look at a dressed person of each kind, and run the
+see-through and layers tests for the clothes. Until that is done nothing is made with a newer one.
+
+**4.1.1 to 5.3.1, 2027-01-01** (the owner: "I want the latest"): no script had to be changed. Trees (52 parts), jeep's auto, bus, grass, home, crocodile and bird: the same to the last digit. Broom: the
+picture lies on it a little otherwise. A woman in a saree: the same body and cloth to the eye, some points of the cloth elsewhere by a millimetre. The models in the game were not made anew.

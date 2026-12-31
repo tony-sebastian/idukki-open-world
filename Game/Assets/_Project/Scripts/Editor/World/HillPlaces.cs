@@ -101,16 +101,9 @@ namespace Idukki.Editor.World
             Bricks stone = StoneOfTheHut(x, z);
             Bricks wood = WoodOfTheHut(x, z);
             Bricks tiles = TilesOfTheHut(x, z);
-            Put(build, root, "Stone", stone, MaterialLibrary.Pbr("M_Hut_Laterite", "Laterite", 2f, new Color(0.92f, 0.78f, 0.70f)), true);
-            Put(build, root, "Beams", wood, MaterialLibrary.Pbr("M_Hut_Wood", "WoodDoor", 1.1f, new Color(0.50f, 0.38f, 0.28f)), false);
-            Put(
-                build,
-                root,
-                "Tiles",
-                tiles,
-                MaterialLibrary.Pbr("M_Roof_ClayTiles", "ClayRoofTiles", 1.6f, new Color(0.92f, 0.82f, 0.78f)),
-                true
-            );
+            Put(build, root, "Stone", stone, MaterialLibrary.Pbr("M_Hut_Laterite", "Laterite", 2f, Surfaces.LateriteBlocks), true);
+            Put(build, root, "Beams", wood, MaterialLibrary.Pbr("M_Hut_Wood", "WoodDoor", 1.1f, Surfaces.Wood), false);
+            Put(build, root, "Tiles", tiles, MaterialLibrary.Pbr("M_Roof_ClayTiles", "ClayRoofTiles", 1.6f, Surfaces.ClayTiles), true);
             foreach (
                 var (sx, sz, turn) in new[]
                 {
@@ -227,14 +220,7 @@ namespace Idukki.Editor.World
             // the lip over which it runs out
             stone.Box(new Vector3(0f, High * 0.5f - 0.52f, Half + Thick * 0.5f), new Vector3(0.70f, High + 0.45f, Thick + 0.12f));
             stone.Box(new Vector3(0f, High * 0.95f, -Half + 0.05f), new Vector3(0.30f, 0.16f, 0.55f)); // the spout it comes from
-            Put(
-                build,
-                root,
-                "Stone",
-                stone,
-                MaterialLibrary.Pbr("M_Rubble_Wall", "RubbleMasonry", 1f, new Color(0.80f, 0.78f, 0.74f)),
-                true
-            );
+            Put(build, root, "Stone", stone, MaterialLibrary.Pbr("M_Rubble_Wall", "RubbleMasonry", 1f, Surfaces.Rubble), true);
             var water = new Bricks();
             water.Slope(
                 false,

@@ -1,10 +1,10 @@
 # One game for one platform: makes sure of the world, builds, uploads the game at once, then starts it on a machine of its own kind (job "starts").
-# Called four times side by side by build.yml: Windows, Linux, macOS and Android (the owner, 2026-12-31).
+# Called side by side by build.yml: Windows, Linux, macOS, Android (the owner, 2026-12-31) and iOS (2027-01-01).
 name: Game
 on:
   workflow_call:
     inputs:
-      platform: { type: string, required: true }        # Windows, Linux, macOS or Android: also the folder under Builds/
+      platform: { type: string, required: true }        # Windows, Linux, macOS, Android or iOS: also the folder under Builds/
       image: { type: string, required: true }           # which of Unity's modules the build image carries
       runner: { type: string, required: true }          # where the finished game is started or looked at
       rebuild_world: { type: boolean, default: false }
@@ -136,12 +136,12 @@ jobs:
           if-no-files-found: ignore
 
   # What a player does first: he starts it. The game runs for some minutes on a machine of its own kind without a graphics card; it has to come up, load the world and write
-  # no error. An Android package cannot be run here (Unity supports no emulator): what a phone checks before installing is checked instead.
+  # no error. An Android package cannot be run here (Unity supports no emulator): what a phone checks before installing is checked instead. For an iPhone Unity makes a project for Apple's Xcode: a Mac builds the app from it, unsigned.
   starts:
     name: starts
     needs: game
     runs-on: ${{ inputs.runner }}
-    timeout-minutes: 40
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
         with:
@@ -161,4 +161,5 @@ jobs:
           path: |
             player.log
             package.txt
+            IdukkiOpenWorld-unsigned.ipa
           if-no-files-found: ignore

@@ -197,6 +197,9 @@ namespace Idukki.Rules.Picture
         /// </summary>
         public float TreesOneByOne { get; private set; }
 
+        /// <summary>How far off a tree's card still goes softly from one of its pictures to the next, in metres: three pictures read instead of one.</summary>
+        public float TreesBlend { get; private set; } = 900f;
+
         /// <summary>How long things keep their fine shape as they go further off; 1 is as they were made.</summary>
         public float Detail { get; private set; }
 
@@ -257,6 +260,7 @@ namespace Idukki.Rules.Picture
             level.Light = true;
             level.Edges = level.Lines >= 810 ? Smoothing.Four : Smoothing.Two;
             level.Rate = 60;
+            level.TreesBlend = 300f;
             level.ShapeError = level.Lines >= 810 ? 3f : 5f;
             level.MirrorSees = 450f;
             level.SwapsAtOnce = 1f;

@@ -58,7 +58,9 @@ namespace Idukki.Rules.Touch
         public string Write()
         {
             IEnumerable<int> known = _pressed.Keys.Where(Knows).Select(c => (int)c);
-            known = known.Concat(KnowsTheStick ? new[] { -1 } : Array.Empty<int>()).Concat(KnowsLooking ? new[] { -2 } : Array.Empty<int>());
+            known = known
+                .Concat(KnowsTheStick ? new[] { -1 } : Array.Empty<int>())
+                .Concat(KnowsLooking ? new[] { -2 } : Array.Empty<int>());
             return string.Join(",", known.Select(n => n.ToString(CultureInfo.InvariantCulture)));
         }
 

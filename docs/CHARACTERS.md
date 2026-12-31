@@ -51,13 +51,13 @@ this file about MakeHuman, the generated body and its captures still describes t
 ```bash
 git clone --filter=blob:none --sparse https://github.com/microsoft/Microsoft-Rocketbox <rb>      # then sparse-checkout add the folders named below
 git -C <rb> sparse-checkout add Assets/Avatars/Professions/Sports_Male_01 Assets/Avatars/Adults/Male_Adult_11 Assets/Animations
-blender-4.2 -b --python Tools/blender/make_man.py -- <rb> <work> body        # his body in our frame and names; regions.json
+Tools/dev/blender.sh -b --python Tools/blender/make_man.py -- <rb> <work> body        # his body in our frame and names; regions.json
 python3 Tools/blender/skin_tone.py <rb>/Assets/Avatars/Professions/Sports_Male_01/Textures <work>/regions.json <work>/skin
-blender-4.2 -b --python Tools/blender/make_man.py -- <rb> <work> export      # shirt, mundu, chappals, parts, face shapes: <work>/out
+Tools/dev/blender.sh -b --python Tools/blender/make_man.py -- <rb> <work> export      # shirt, mundu, chappals, parts, face shapes: <work>/out
 cp <work>/human_a_rig.json Tools/blender/data/                               # the skeleton as numbers, for the three scripts below
-blender-4.2 -b --python Tools/blender/make_man.py -- <rb> <work> anims       # the library's walk, run, fast run and standing
-blender-4.2 -b --python Tools/blender/make_human_anims.py -- <captures> <work>/cap      # Drive, Sweep (and four clips the library's replace)
-blender-4.2 -b --python Tools/blender/make_action_clips.py -- <quaternius> <work>/cap   # jump, climb, swim, fight, sit ...
+Tools/dev/blender.sh -b --python Tools/blender/make_man.py -- <rb> <work> anims       # the library's walk, run, fast run and standing
+Tools/dev/blender.sh -b --python Tools/blender/make_human_anims.py -- <captures> <work>/cap      # Drive, Sweep (and four clips the library's replace)
+Tools/dev/blender.sh -b --python Tools/blender/make_action_clips.py -- <quaternius> <work>/cap   # jump, climb, swim, fight, sit ...
 # copy <work>/out/* and <work>/cap/* into Art/Characters/Human_A (the library's four clips last), then import
 ```
 
@@ -351,11 +351,11 @@ MakeHuman people so that the game reads them unchanged:
 ```bash
 git -C <rb> sparse-checkout add Assets/Avatars/Professions/Sports_Female_01
 export IDUKKI_BODY=Professions/Sports_Female_01 IDUKKI_HEIGHT=1.58
-blender-4.2 -b --python Tools/blender/make_man.py -- <rb> <work> body
+Tools/dev/blender.sh -b --python Tools/blender/make_man.py -- <rb> <work> body
 echo '{"fair": 1}' > <work>/tone.json          # her hair is fair: found by colour and made black; swimsuit painted over
 python3 Tools/blender/skin_tone.py <rb>/Assets/Avatars/Professions/Sports_Female_01/Textures <work>/regions.json <work>/skin <work>/tone.json
 for w in Woman_Saree Woman_SetMundu Woman_Stout Woman_Young Woman_Nightie Woman_Churidar; do
-  blender-4.2 -b --python Tools/blender/make_man.py -- <rb> <work> person $w          # <work>/people/$w, with look_front.png and look_back.png
+  Tools/dev/blender.sh -b --python Tools/blender/make_man.py -- <rb> <work> person $w          # <work>/people/$w, with look_front.png and look_back.png
 done          # then copy each folder's .fbx, T_*.png and materials.json over Art/Characters/People/$w (remove pictures no longer named)
 ```
 

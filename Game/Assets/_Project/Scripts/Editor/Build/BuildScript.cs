@@ -34,6 +34,14 @@ namespace Idukki.Editor.Build
             Build(BuildTarget.Android, "Android", "IdukkiOpenWorld.apk");
         }
 
+        /// <summary>For an iPhone Unity makes a project for Apple's Xcode; a Mac builds the app from it (Tools/ci/try_game.sh).</summary>
+        [MenuItem("Idukki/Build/iPhone")]
+        public static void BuildIos()
+        {
+            IosSettings.Apply();
+            Build(BuildTarget.iOS, "iOS", "Xcode");
+        }
+
         // Which commit a build was made from and when, for the first line of the game's log (Diagnostics/StartReport). Under Generated, which is never
         // committed.
         static void Stamp()

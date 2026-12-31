@@ -14,7 +14,7 @@ namespace Idukki.Editor.Art
     {
         public static Mesh Pack(Mesh m)
         {
-            if (EditorUserBuildSettings.activeBuildTarget == BuildTarget.Android)
+            if (Build.PhoneTextures.ForAPhone)
             {
                 return m; // on the owner's phone the roads shone in patches, their directions spoilt (P-0068)
             }

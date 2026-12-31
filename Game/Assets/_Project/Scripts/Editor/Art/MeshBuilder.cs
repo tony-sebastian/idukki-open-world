@@ -111,6 +111,26 @@ namespace Idukki.Editor.Art
             m.SetUVs(1, own);
         }
 
+        // Where dirt gathers (shader Idukki/Weathered), in the third texture coordinate: metres over the ground, and metres under the top of its own piece,
+        // from which the rain runs down. Every piece is four points or three, one after another.
+        void Heights(Mesh m)
+        {
+            var own = new Vector2[_v.Count];
+            foreach (List<int> part in _tris)
+            {
+                for (int i = 0; i + 2 < part.Count; i += 3)
+                {
+                    float top = Mathf.Max(_v[part[i]].y, Mathf.Max(_v[part[i + 1]].y, _v[part[i + 2]].y));
+                    for (int k = i; k < i + 3; k++)
+                    {
+                        own[part[k]] = new Vector2(_v[part[k]].y, top - _v[part[k]].y);
+                    }
+                }
+            }
+
+            m.SetUVs(2, own);
+        }
+
         /// <summary>Builds the mesh with only the parts that have something in them; <paramref name="used"/> says which.</summary>
         public Mesh Build(string name, out int[] used)
         {
@@ -147,6 +167,7 @@ namespace Idukki.Editor.Art
             }
 
             Number(m);
+            Heights(m);
             m.RecalculateNormals();
             m.RecalculateTangents();
             m.RecalculateBounds();

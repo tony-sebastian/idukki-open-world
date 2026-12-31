@@ -78,7 +78,8 @@ namespace Idukki.UI
             _faces[TouchControl.Weapon].Show(hands.IsDown(TouchControl.Weapon), sight.Armed);
             _faces[TouchControl.Wheel].Show(hands.WheelTurn != 0f, false);
             _faces[TouchControl.Wheel].Turn(hands.WheelTurn);
-            _hint.style.display = sight.Shows(TouchControl.Stick) && learned.KnowsTheStick && !learned.KnowsLooking ? DisplayStyle.Flex : DisplayStyle.None;
+            _hint.style.display =
+                sight.Shows(TouchControl.Stick) && learned.KnowsTheStick && !learned.KnowsLooking ? DisplayStyle.Flex : DisplayStyle.None;
             DrawStick(hands.Stick, layout, learned);
         }
 

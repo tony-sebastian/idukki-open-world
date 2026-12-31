@@ -81,7 +81,7 @@ namespace Idukki.Editor.World
                 }
                 _wall.RecalculateTangents();
                 _wall.RecalculateBounds();
-                Material rock = MaterialLibrary.Pbr("M_Cliff", "RockFace", 1f, new Color(1.05f, 1.02f, 0.96f));
+                Material rock = MaterialLibrary.Pbr("M_Cliff", "RockFace", 1f, Surfaces.Rock);
                 Part("Rock Face", _wall, rock, true);
             }
 

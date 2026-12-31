@@ -1,6 +1,6 @@
 #!/bin/bash
 # Runs inside the unityci/editor image on GitHub (see .github/workflows/build.yml and game.yml), in the four builds and in the tests:
-#   PART=game    makes sure of the world and builds the game for PLATFORM (Windows, Linux, macOS or Android), which the workflow uploads at once
+#   PART=game    makes sure of the world and builds the game for PLATFORM (Windows, Linux, macOS, Android or iOS), which the workflow uploads at once
 #   PART=tests   takes that same world and runs the automated tests on it
 # "Makes sure of the world": WorldImporter.ImportIfChanged uses the world from the last build if nothing it depends on has changed, and builds it anew otherwise.
 # Signs in to Unity's licensing service for a Personal seat, reports progress once a minute and always gives the seat back.
@@ -10,7 +10,7 @@ UNITY=/opt/unity/Editor/Unity
 LICENSING=/opt/unity/Editor/Data/Resources/Licensing/Client/Unity.Licensing.Client
 START=$(date +%s)
 PLATFORM=${PLATFORM:-Windows}
-case $PLATFORM in Windows) TARGET=StandaloneWindows64 METHOD=BuildWindows;; Linux) TARGET=StandaloneLinux64 METHOD=BuildLinux;; macOS) TARGET=StandaloneOSX METHOD=BuildMac;; Android) TARGET=Android METHOD=BuildAndroid;;
+case $PLATFORM in Windows) TARGET=StandaloneWindows64 METHOD=BuildWindows;; Linux) TARGET=StandaloneLinux64 METHOD=BuildLinux;; macOS) TARGET=StandaloneOSX METHOD=BuildMac;; Android) TARGET=Android METHOD=BuildAndroid;; iOS) TARGET=iOS METHOD=BuildIos;;
   *) echo "::error::No such platform: $PLATFORM"; exit 1;; esac
 say() { printf '[%3d min] %s\n' $(( ($(date +%s) - START) / 60 )) "$*"; }
 
@@ -66,8 +66,8 @@ run_unity() {
 }
 
 PART=${PART:-tests}
-if [ "$PART" = game ] && [ "$PLATFORM" = Android ]; then
-  say "Textures for phones"; run_unity "textures for phones" textures.log -quit -executeMethod Idukki.Editor.Build.AndroidSettings.Textures; grep -aE "IDUKKI_ANDROID|error CS" textures.log | cut -c1-300
+if [ "$PART" = game ] && [[ $PLATFORM = Android || $PLATFORM = iOS ]]; then
+  say "Textures for phones"; run_unity "textures for phones" textures.log -quit -executeMethod Idukki.Editor.Build.PhoneTextures.Set; grep -aE "IDUKKI_PHONE|error CS" textures.log | cut -c1-300
 fi
 say "1/2 The world: used again if nothing it depends on has changed, built anew otherwise"
 run_unity "1/2 the world" import.log -executeMethod Idukki.Editor.World.WorldImporter.ImportIfChanged
@@ -112,4 +112,6 @@ run_unity "2/2 building the game" build.log -executeMethod Idukki.Editor.Build.B
 say "Unity exited with code $?"
 grep -aE "IDUKKI_|error CS" build.log | cut -c1-300
 grep -q "IDUKKI_BUILD Succeeded" build.log || { echo "::error::Build did not succeed; the last lines of the editor log follow, the full log is in the logs artifact."; tail -n 60 build.log; exit 1; }
+# The Xcode project has programs in it; an upload forgets which files may be run, an archive does not.
+if [ "$PLATFORM" = iOS ]; then tar -C Builds/iOS -czf Builds/xcode.tar.gz Xcode && rm -rf Builds/iOS/Xcode && mv Builds/xcode.tar.gz Builds/iOS/Xcode.tar.gz; fi
 say "The $PLATFORM build is in Builds/$PLATFORM: $(du -sm "Builds/$PLATFORM" | cut -f1) MB"

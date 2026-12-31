@@ -46,12 +46,12 @@ namespace Idukki.Editor.World
             Dam gorge = Gorge(build);
             data.terrainLayers = new[]
             {
-                Layer("TL_LeafLitter", "LeafLitter", 2.1f, new Color(0.92f, 0.86f, 0.74f)),
+                Layer("TL_LeafLitter", "LeafLitter", 2.1f, new Color(1.45f, 1.6f, 1.9f)),
                 gorge != null
                     ? Layer("TL_RockFace", "RockFace", 15f, new Color(0.58f, 0.60f, 0.61f))
-                    : Layer("TL_MudSeedlings", "MudSeedlings", 2.7f, new Color(0.74f, 0.80f, 0.62f)),
-                Layer("TL_GrassGround", "GrassGround", 3.3f, new Color(0.46f, 0.60f, 0.34f)),
-                Layer("TL_Laterite", "Laterite", 3.0f, new Color(0.52f, 0.50f, 0.47f)),
+                    : Layer("TL_MudSeedlings", "MudSeedlings", 2.7f, new Color(0.95f, 1.0f, 1.1f)),
+                Layer("TL_GrassGround", "GrassGround", 3.3f, new Color(0.52f, 0.68f, 0.46f)),
+                Layer("TL_Laterite", "Laterite", 3.0f, new Color(1.15f, 1.38f, 1.36f)),
             };
             build.Terrain = data;
             Paint(build, from, gorge);

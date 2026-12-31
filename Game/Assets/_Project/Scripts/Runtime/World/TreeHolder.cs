@@ -12,6 +12,8 @@ namespace Idukki.World
     /// </summary>
     public sealed partial class TreeHolder
     {
+        const float Shown = 1000f; // any but 0: how far off the trees go is told by their cell
+
         [AutoStaticsCleanup]
         static readonly HashSet<Terrain> s_all = new HashSet<Terrain>();
 
@@ -35,6 +37,7 @@ namespace Idukki.World
             _terrain = go.AddComponent<Terrain>();
             _terrain.terrainData = _data;
             _terrain.drawHeightmap = false;
+            _terrain.treeDistance = Shown;
             _terrain.allowAutoConnect = false;
             _terrain.shadowCastingMode = ground.shadowCastingMode;
             _terrain.renderingLayerMask = ground.renderingLayerMask;

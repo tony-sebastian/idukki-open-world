@@ -1,6 +1,7 @@
 #!/bin/bash
-# try_game.sh <Windows|Linux|macOS|Android> <folder with the downloaded game>: starts the finished game on a machine of its own kind and reads its log,
-# or, for Android, looks the package over as a phone does before it installs one. Writes player.log or package.txt.
+# try_game.sh <Windows|Linux|macOS|Android|iOS> <folder with the downloaded game>: starts the finished game on a machine of its own kind and reads its log,
+# or, for Android, looks the package over as a phone does before it installs one; for an iPhone it builds the app from the Xcode project, unsigned.
+# Writes player.log or package.txt.
 set -uo pipefail
 kind=$1 folder=$2; bad=0
 fail() { echo "::error::$kind: $*"; bad=1; }
@@ -37,6 +38,16 @@ case $kind in
     exe=$(find "$app/Contents/MacOS" -type f | head -n 1); chmod +x "$exe"; xattr -cr "$app"; lipo -archs "$exe"
     # The download loses its signature's file rights: signed again for this machine alone.
     codesign --force --deep --sign - "$app" 2>&1 | tail -n 2; start "$exe" -screen-fullscreen 0 -screen-width 640 -screen-height 360 -idukki-quality 1; read_log ;;
+  iOS)
+    tar -xzf "$(find "$folder" -name Xcode.tar.gz | head -n 1)" || { fail "no Xcode project in the download"; exit 1; }
+    xcodebuild -version
+    xcodebuild -project Xcode/Unity-iPhone.xcodeproj -scheme Unity-iPhone -configuration Release -sdk iphoneos -derivedDataPath made \
+      CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" > package.txt 2>&1 || { grep -E "error:|BUILD FAILED" package.txt | sort -u | head -n 30; fail "Xcode could not build it"; exit 1; }
+    app=$(find made/Build/Products -maxdepth 2 -name "*.app" | head -n 1); [ -n "$app" ] || { fail "Xcode made no app"; exit 1; }
+    lipo -archs "$app/Frameworks/UnityFramework.framework/UnityFramework" | grep -q arm64 || fail "it is not for iPhones"
+    du -sm "$app"; /usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" -c "Print MinimumOSVersion" "$app/Info.plist"
+    # Unsigned: an iPhone takes it only after somebody with an Apple account has signed it.
+    mkdir -p Payload && cp -R "$app" Payload/ && zip -qry IdukkiOpenWorld-unsigned.ipa Payload ;;
   Android)
     apk=$(find "$folder" -maxdepth 2 -name "*.apk" | head -n 1); [ -n "$apk" ] || { fail "no .apk in the download"; exit 1; }
     tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1); size=$(( $(stat -c %s "$apk") / 1048576 ))

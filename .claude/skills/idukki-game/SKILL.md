@@ -132,12 +132,12 @@ python3 -I .claude/skills/idukki-game/external/gamedev-skills_awesome-gamedev-ag
 # art (only when the source scripts change)
 python3 Tools/assets/fetch_polyhaven.py --manifest Tools/assets/polyhaven.json
 python3 Tools/assets/make_foliage_textures.py <LeafSet022 dir> <Foliage008 dir> <Foliage001 dir> Game/Assets/_Project/Art/Vegetation/Textures
-/opt/blender-4.1.1-linux-x64/blender -b -P Tools/blender/make_leaf_sheet.py -- <out>     # then make_trees.py; python3 Tools/assets/make_grass_sheet.py, then make_grass.py
-/opt/blender-4.1.1-linux-x64/blender -b -P Tools/blender/make_trees.py     # and make_auto.py, convert_major.py (the jeep) -- <out> [preview.png]
-# people need Blender 4.2 LTS with the MPFB2 extension (docs/CHARACTERS.md)
-blender-4.2 -b --python Tools/blender/make_man.py -- <body files> <work folder> <stage>    # and make_people.py, make_human_anims.py
+Tools/dev/blender.sh -b -P Tools/blender/make_leaf_sheet.py -- <out>     # then make_trees.py; python3 Tools/assets/make_grass_sheet.py, then make_grass.py
+Tools/dev/blender.sh -b -P Tools/blender/make_trees.py     # and make_auto.py, convert_major.py (the jeep) -- <out> [preview.png]
+# (make_people.py for a new MakeHuman body still needs the program itself, 4.2 LTS with MPFB2: docs/CHARACTERS.md)
+Tools/dev/blender.sh -b --python Tools/blender/make_man.py -- <body files> <work folder> <stage>    # and make_people.py, make_human_anims.py
 # a change to these scripts that is meant to change nothing: hold the models side by side
-BLENDER=/opt/blender-4.1.1-linux-x64/blender Tools/dev/same-models.sh trees auto bus
+Tools/dev/same-models.sh trees auto bus
 ```
 The import log's `IDUKKI_FINGERPRINT` line sums up the terrain and every road mesh to the millimetre and repeats exactly
 from one import to the next on the same machine: a change meant to alter nothing in the world must leave it unchanged.
@@ -176,8 +176,8 @@ has a Rigidbody (kinematic if a script moves it); a body with interpolation on i
    `unity license activate --personal --accept-eula`; check with `unity license status`.
    The licence is bound to the machine. A licence file copied from another computer is refused, and the stored
    sign-in cannot be moved between workspaces. If `license status` shows none later, activate again.
-6. Python for world data and art tools: `pip install numpy scipy tifffile imagecodecs pillow`. Blender 4.1 for the
-   model scripts: the official Linux tarball extracted to `/opt/blender-4.1.1-linux-x64`.
+6. Python for world data and art tools: `pip install numpy scipy tifffile imagecodecs pillow`. Blender for the
+   model scripts comes by itself: `Tools/dev/blender.sh` (the version of `Tools/versions.json`).
 7. `apt-get install -y xvfb` for the virtual display.
 The workspace has 2 CPU cores, 7 GB of memory and no GPU: an import takes about 4 minutes, previews 2, a first
 build for a platform 10 or more. Baking lighting does not fit in this memory; do not try.

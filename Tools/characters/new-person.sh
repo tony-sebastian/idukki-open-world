@@ -2,13 +2,13 @@
 # A new person for the game, from a model made anywhere (docs/CHARACTERS.md, "A new person"): brought into our frame, on our skeleton, in the
 # clothes of somebody we have; then tried in Unity as the player, with pictures and the layers test.
 #   Tools/characters/new-person.sh <model.fbx|.glb|.gltf|.blend> <Name> --source "who made it, where, when" --licence "..." [--height 1.70] [--clothes Human_A]
-#   BLENDER=/path/to/blender-4.2/blender   UNITY=/path/to/Unity   QUICK=1 (no pressing in of skin, no Unity: a first look in two minutes)
+#   BLENDER=/path/to/blender (default: ours, Tools/dev/blender.sh)   UNITY=/path/to/Unity   QUICK=1 (no pressing in of skin, no Unity: a first look in two minutes)
 set -euo pipefail
 cd "$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 [ $# -ge 2 ] || { grep "^#  " "$0" >&2; exit 2; }
 model=$(realpath "$1"); name=$2; shift 2
 [[ $name =~ ^[A-Z][A-Za-z0-9_]*$ ]] || { echo "The name is one word that begins with a capital: Old_Fisherman" >&2; exit 2; }
-B=${BLENDER:-$(command -v blender || true)}; [ -x "$B" ] || { echo "Blender 4.2 is needed: set BLENDER" >&2; exit 2; }
+B=${BLENDER:-$PWD/Tools/dev/blender.sh}; [ -x "$B" ] || { echo "No Blender: $B" >&2; exit 2; }
 W=${WORK:-$(mktemp -d)}; to="Game/Assets/_Project/Art/Characters/$name"
 quick=(); [ -n "${QUICK:-}" ] && quick=(--quick)
 "$B" -b --python Tools/blender/new_person.py -- "$model" "$name" "$W" "$@" "${quick[@]}" > "$W/$name.log" 2>&1 || true

@@ -57,6 +57,37 @@ namespace Idukki.Editor.World
             _gen = gen;
             NextTile(null);
             Bazaar.Begin();
+            MixPaints();
+            _boards = MaterialLibrary.Plain(
+                "M_Sign_Shops",
+                MaterialLibrary.Load<Texture2D>("Assets/_Project/Art/Signs/T_Sign_Shops.png"),
+                0.45f,
+                0.12f
+            );
+            _goods = MaterialLibrary.Plain(
+                "M_Shop_Goods",
+                MaterialLibrary.Load<Texture2D>("Assets/_Project/Art/Signs/T_Shop_Goods.png"),
+                0.35f
+            );
+            _tiles = MaterialLibrary.Pbr("M_Roof_ClayTiles", "ClayRoofTiles", 1.6f, Surfaces.ClayTiles);
+            _wood = MaterialLibrary.Pbr("M_Wood_Door", "WoodDoor", 1.1f, Surfaces.Wood);
+            _glass = MaterialLibrary.Save(
+                new Material(MaterialLibrary.Load<Shader>("Assets/_Project/Art/Shaders/IdukkiWindow.shader"))
+                {
+                    name = "M_Window_Dark",
+                    enableInstancing = true,
+                },
+                "M_Window_Dark"
+            );
+            Weather();
+            FarHouse.Begin(_tiles, _glass);
+        }
+
+        static readonly Color s_black = new Color(0.10f, 0.10f, 0.085f);
+        static readonly Color s_rust = new Color(0.26f, 0.12f, 0.055f);
+
+        static void MixPaints()
+        {
             // Houses here are painted, and not shyly: a wall colour and the colour of its pillars, bands and frames. One in three has kept an old, faded coat.
             (Color wall, Color trim)[] paints =
             {
@@ -76,40 +107,46 @@ namespace Idukki.Editor.World
                 (C(0.40f, 0.86f, 0.66f), C(0.92f, 0.30f, 0.42f)),
                 (C(1.00f, 0.80f, 0.64f), C(0.50f, 0.22f, 0.58f)),
             };
-            // Paint that has stood a few monsoons: a little of its colour has gone.
-            static Color C(float r, float g, float b) =>
-                Color.Lerp(new Color(r, g, b), Color.white * (r * 0.3f + g * 0.59f + b * 0.11f), 0.16f) * 0.96f;
+            static Color C(float r, float g, float b) => Surfaces.OldPaint(new Color(r, g, b));
             _plaster = new Material[paints.Length];
             _trim = new Material[paints.Length];
             for (int i = 0; i < paints.Length; i++)
             {
-                _plaster[i] = MaterialLibrary.Pbr("M_Plaster_Tint" + i, "PaintedPlaster", 2.5f, paints[i].wall, 0.7f);
-                _trim[i] = MaterialLibrary.Pbr("M_Plaster_Trim" + i, "PaintedPlaster", 1.5f, paints[i].trim, 0.4f);
+                _plaster[i] = MaterialLibrary.Weathered(
+                    "M_Plaster_Tint" + i,
+                    "PaintedPlaster",
+                    2.5f,
+                    paints[i].wall,
+                    new Wear(0.85f, 0.55f + 0.1f * (i % 4), 0.55f + 0.1f * (i % 5), 0.6f, s_black, 0.86f),
+                    0.7f
+                );
+                _trim[i] = MaterialLibrary.Weathered(
+                    "M_Plaster_Trim" + i,
+                    "PaintedPlaster",
+                    1.5f,
+                    paints[i].trim,
+                    new Wear(0.85f, 0.6f, 0.8f, 0.5f, s_black, 0.84f),
+                    0.4f
+                );
             }
-            _boards = MaterialLibrary.Plain(
-                "M_Sign_Shops",
-                MaterialLibrary.Load<Texture2D>("Assets/_Project/Art/Signs/T_Sign_Shops.png"),
-                0.45f,
-                0.12f
+        }
+
+        static void Weather()
+        {
+            _concrete = MaterialLibrary.Weathered(
+                "M_Concrete_Weathered",
+                "WornConcrete",
+                2.5f,
+                Surfaces.Concrete,
+                new Wear(0.7f, 0.9f, 1f, 0f, s_black, 0.8f)
             );
-            _goods = MaterialLibrary.Plain(
-                "M_Shop_Goods",
-                MaterialLibrary.Load<Texture2D>("Assets/_Project/Art/Signs/T_Shop_Goods.png"),
-                0.35f
+            _iron = MaterialLibrary.Weathered(
+                "M_Iron_Weathered",
+                "CorrugatedIron",
+                1.2f,
+                Surfaces.Iron,
+                new Wear(0f, 0.3f, 1f, 0f, s_rust, 0.85f)
             );
-            _tiles = MaterialLibrary.Pbr("M_Roof_ClayTiles", "ClayRoofTiles", 1.6f, new Color(0.92f, 0.82f, 0.78f));
-            _wood = MaterialLibrary.Pbr("M_Wood_Door", "WoodDoor", 1.1f, new Color(0.62f, 0.50f, 0.40f));
-            _glass = MaterialLibrary.Save(
-                new Material(MaterialLibrary.Load<Shader>("Assets/_Project/Art/Shaders/IdukkiWindow.shader"))
-                {
-                    name = "M_Window_Dark",
-                    enableInstancing = true,
-                },
-                "M_Window_Dark"
-            );
-            _concrete = MaterialLibrary.Pbr("M_Concrete_Worn", "WornConcrete", 2.5f, new Color(0.80f, 0.79f, 0.76f));
-            _iron = MaterialLibrary.Pbr("M_Iron_Corrugated", "CorrugatedIron", 1.2f, new Color(0.72f, 0.74f, 0.76f));
-            FarHouse.Begin(_tiles, _glass);
         }
 
         /// <summary>Each tile keeps its building meshes in a file of its own.</summary>
@@ -142,7 +179,7 @@ namespace Idukki.Editor.World
                 MakeLevel(s, level, go, paint, lods);
             }
             var group = go.AddComponent<LODGroup>();
-            group.fadeMode = EditorUserBuildSettings.activeBuildTarget == BuildTarget.Android ? LODFadeMode.None : LODFadeMode.CrossFade;
+            group.fadeMode = Build.PhoneTextures.ForAPhone ? LODFadeMode.None : LODFadeMode.CrossFade;
             lods[0].fadeTransitionWidth = lods[1].fadeTransitionWidth = 0.25f;
             group.SetLODs(lods);
             group.RecalculateBounds();

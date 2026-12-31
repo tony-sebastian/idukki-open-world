@@ -33,14 +33,14 @@ namespace Idukki.Editor.World
                 string tag = _wanted.Name.Replace(" ", "");
                 _mats = new Dictionary<string, Material>
                 {
-                    ["Paint"] = MaterialLibrary.Pbr("M_Home_Paint_" + tag, "PaintedPlaster", 2.5f, _wanted.Paint, 0.6f),
-                    ["Band"] = MaterialLibrary.Pbr("M_Home_Band_" + tag, "PaintedPlaster", 2.5f, _wanted.Band, 0.6f),
+                    ["Paint"] = MaterialLibrary.Pbr("M_Home_Paint_" + tag, "PaintedPlaster", 2.5f, Surfaces.OldPaint(_wanted.Paint), 0.6f),
+                    ["Band"] = MaterialLibrary.Pbr("M_Home_Band_" + tag, "PaintedPlaster", 2.5f, Surfaces.OldPaint(_wanted.Band), 0.6f),
                     ["Inside"] = MaterialLibrary.Pbr("M_Home_Inside_" + tag, "PaintedPlaster", 2.5f, new Color(0.86f, 0.90f, 0.78f), 0.4f),
                     ["Floor"] = MaterialLibrary.Plain("M_Home_RedOxide_" + tag, new Color(0.34f, 0.055f, 0.035f), 0.72f),
-                    ["Roof"] = MaterialLibrary.Pbr("M_Home_Tiles_" + tag, "ClayRoofTiles", 1.6f, new Color(0.96f, 0.80f, 0.74f)),
-                    ["Wood"] = MaterialLibrary.Pbr("M_Home_Wood_" + tag, "WoodDoor", 1.1f, new Color(0.58f, 0.42f, 0.30f)),
-                    ["Laterite"] = MaterialLibrary.Pbr("M_Home_Laterite_" + tag, "Laterite", 2f, new Color(0.95f, 0.80f, 0.72f)),
-                    ["Concrete"] = MaterialLibrary.Pbr("M_Home_Concrete_" + tag, "WornConcrete", 2.5f, new Color(0.80f, 0.79f, 0.76f)),
+                    ["Roof"] = MaterialLibrary.Pbr("M_Home_Tiles_" + tag, "ClayRoofTiles", 1.6f, Surfaces.ClayTiles),
+                    ["Wood"] = MaterialLibrary.Pbr("M_Home_Wood_" + tag, "WoodDoor", 1.1f, Surfaces.Wood),
+                    ["Laterite"] = MaterialLibrary.Pbr("M_Home_Laterite_" + tag, "Laterite", 2f, Surfaces.LateriteBlocks),
+                    ["Concrete"] = MaterialLibrary.Pbr("M_Home_Concrete_" + tag, "WornConcrete", 2.5f, Surfaces.Concrete),
                     ["Glass"] = MaterialLibrary.Glass("M_Home_Glass_" + tag, new Color(0.55f, 0.66f, 0.68f, 0.28f)),
                     ["Iron"] = MaterialLibrary.Plain("M_Home_Iron_" + tag, new Color(0.42f, 0.44f, 0.45f), 0.4f, 0.6f),
                     ["Steel"] = MaterialLibrary.Plain("M_Home_Steel_" + tag, new Color(0.78f, 0.79f, 0.80f), 0.85f, 1f),

@@ -71,15 +71,18 @@ log names no person and no PC; a Windows user name can appear only inside a path
 build: `Tools/dev/shots.sh` leaves one in `Builds/Linux/Logs`.
 
 ## Continuous integration
-`.github/workflows/build.yml` builds the game for four platforms on every push to `main` and on demand (Actions tab, "Build", "Run workflow"). **Game Windows, Game Linux, Game macOS and
-Game Android start at the same time and none waits for another** (owner, 2026-12-31). Each is the same workflow, `game.yml`, with two jobs:
+`.github/workflows/build.yml` builds the game for five platforms on every push to `main` and on demand (Actions tab, "Build", "Run workflow"). **Game Windows, Game Linux, Game macOS,
+Game Android and Game iOS start at the same time and none waits for another** (owner, 2026-12-31). Each is the same workflow, `game.yml`, with two jobs:
 - **game**: makes sure of the world, builds, and uploads the game at once as the artifact `IdukkiOpenWorld-<platform>`; Android's is `IdukkiOpenWorld.apk` itself, not zipped, so that a phone can open it as it comes. From that moment it can be downloaded and played. Logs: `logs-<platform>`.
 - **starts** (`Tools/ci/try_game.sh`): starts the finished game on a machine of its own kind (Windows, Linux, macOS), waits until the world is there (`IDUKKI_READY` in its log) and reads the log for errors.
   Android cannot be run on these machines (Unity supports no emulator): its package is looked over as a phone does before installing one (signature, 64-bit code, oldest Android, permissions, size).
+  An iPhone app can only be finished on a Mac: Unity makes a project for Apple's Xcode, and a Mac of GitHub's builds the app from it, for iPhones, without a signature. That proves
+  the game builds; `started-iOS` holds the unsigned app.
 
 Beside them **tests**: starts when the Windows game is uploaded, is handed the very world that game was built with and runs every edit and play test on it. Results, logs and pictures: `logs-tests`.
 
 What is not signed: macOS says of an unsigned game that it cannot be checked (right click, Open); Android installs it when "install unknown apps" is allowed. Both need accounts of the owner's before a shop takes them.
+An iPhone takes no unsigned app at all: it has to be signed with an Apple ID first (a free one signs for one's own phone for a week at a time, a paid developer account for others and for the shop).
 
 **A failed test no longer holds the game back.** It turns the run red, its name appears as an error on the run page, and it is fixed in the next push. The owner chose this so that a build can be
 played as soon as it exists; before, the game was published only when every test had passed (decision 0003, changed in this point). The tests job also checks that it ran on the same world as is
