@@ -12,6 +12,8 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 - Letting the mundu down is seen now, as folding is, also when he was walking: he stands for it.
 - Phone: the stick walks him; a button "Sprint" above it makes him run (tap it, or slide the thumb up to it; let go up there and he runs on). It works
   in water too, as Shift does. The button for the mundu lies at the right, clear of the stick.
+- What follows from what on foot (jump, fall, landing, roll, slide, flip, along a wall, climb, water) is a rule with tests (`Rules/OnFoot/Afoot`):
+  `PlayerWalker` 95 decisions became 74 (N13).
 - The cardamom trader, the pepper and coffee shop, the rice mill, the provision store and the fish stall sell something; on a phone the button at a counter says "Buy".
 
 ### Changed (2026-12-31, women's clothes and the refactor)

@@ -1,4 +1,5 @@
 using Idukki.Rules.Body;
+using Idukki.Rules.OnFoot;
 using Idukki.Rules.Water;
 using UnityEngine;
 

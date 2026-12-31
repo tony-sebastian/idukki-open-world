@@ -5,6 +5,7 @@ using Idukki.Core;
 using Idukki.People;
 using Idukki.Player;
 using Idukki.Rules.Combat;
+using Idukki.Rules.OnFoot;
 using UnityEngine;
 
 namespace Idukki.Combat

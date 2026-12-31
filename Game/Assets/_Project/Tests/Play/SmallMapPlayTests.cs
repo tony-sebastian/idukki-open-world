@@ -2,6 +2,7 @@ using System.Collections;
 using System.Linq;
 using Idukki.Player;
 using Idukki.Rendering;
+using Idukki.Rules.OnFoot;
 using Idukki.World;
 using NUnit.Framework;
 using UnityEngine;

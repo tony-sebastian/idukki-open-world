@@ -1,6 +1,7 @@
 using Idukki.Controls;
 using Idukki.Player;
 using Idukki.Rules.Dress;
+using Idukki.Rules.OnFoot;
 using UnityEngine;
 
 namespace Idukki.People

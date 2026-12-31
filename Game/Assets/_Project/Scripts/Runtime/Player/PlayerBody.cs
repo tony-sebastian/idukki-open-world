@@ -1,6 +1,7 @@
 using Idukki.Cameras;
 using Idukki.People;
 using Idukki.Rules.Body;
+using Idukki.Rules.OnFoot;
 using Idukki.Vehicles;
 using UnityEngine;
 

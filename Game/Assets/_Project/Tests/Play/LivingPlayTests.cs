@@ -4,6 +4,7 @@ using Idukki.Core;
 using Idukki.People;
 using Idukki.Player;
 using Idukki.Rendering;
+using Idukki.Rules.OnFoot;
 using Idukki.UI;
 using Idukki.Vehicles;
 using Idukki.World;

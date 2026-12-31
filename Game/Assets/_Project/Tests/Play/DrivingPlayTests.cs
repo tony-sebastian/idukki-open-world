@@ -3,6 +3,7 @@ using System.Linq;
 using System.Collections;
 using Idukki.Core;
 using Idukki.Player;
+using Idukki.Rules.OnFoot;
 using Idukki.UI;
 using Idukki.Vehicles;
 using NUnit.Framework;

@@ -3,6 +3,7 @@ using Idukki.Controls;
 using Idukki.Core;
 using Idukki.People;
 using Idukki.Player;
+using Idukki.Rules.OnFoot;
 using Idukki.Rules.Touch;
 using UnityEngine;
 using UnityEngine.InputSystem;

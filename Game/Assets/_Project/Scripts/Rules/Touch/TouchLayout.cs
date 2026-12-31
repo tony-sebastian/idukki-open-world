@@ -42,7 +42,7 @@ namespace Idukki.Rules.Touch
             // The left thumb.
             { TouchControl.Stick, new TouchPlace(0.30f, 0.30f, 0.34f) },
             // Above the stick: tapped, or the thumb on the stick is slid up to it.
-            { TouchControl.Sprint, new TouchPlace(0.30f, 0.68f, 0.13f) },
+            { TouchControl.Sprint, new TouchPlace(0.35f, 0.66f, 0.13f) },
             { TouchControl.SteerLeft, new TouchPlace(0.17f, 0.22f, 0.19f) },
             { TouchControl.SteerRight, new TouchPlace(0.42f, 0.22f, 0.19f) },
             { TouchControl.Wheel, new TouchPlace(0.32f, 0.30f, 0.40f) },
