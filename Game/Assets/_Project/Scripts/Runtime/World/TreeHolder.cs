@@ -6,7 +6,8 @@ using UnityEngine;
 namespace Idukki.World
 {
     /// <summary>
-    /// A small terrain with nothing but the trees of one cell. The engine goes through every tree of a terrain in each picture, however far off it is and whatever the tree distance
+    /// A small terrain with nothing but the trees of one cell. The engine goes through every tree of a terrain in each picture, however far off it is
+    /// and whatever the tree distance
     /// says; so the ground itself draws none, and only the cells near him are handed to a few of these.
     /// </summary>
     public sealed partial class TreeHolder

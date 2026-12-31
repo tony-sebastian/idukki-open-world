@@ -9,7 +9,10 @@ namespace Idukki.Tests.Play
 {
     public sealed partial class DrivingPlayTests
     {
-        /// <summary>The engine goes through every tree of a terrain in each picture, whatever the tree distance: the owner's phone took 38 milliseconds for it (P-0074).</summary>
+        /// <summary>
+        /// The engine goes through every tree of a terrain in each picture, whatever the tree distance: the owner's phone took 38
+        /// milliseconds for it (P-0074).
+        /// </summary>
         [UnityTest, Timeout(600000)]
         public IEnumerator OnlyTheTreesNearHimAreHandedToTheEngine()
         {
@@ -30,7 +33,9 @@ namespace Idukki.Tests.Play
             Assert.That(trees, Is.InRange(50, 20000), "one by one");
             Vector3 eye = Camera.main.transform.position;
             Assert.IsTrue(
-                drawing.Any(t => new Bounds(t.transform.position + t.terrainData.size * 0.5f, t.terrainData.size + Vector3.up * 2000f).Contains(eye)),
+                drawing.Any(t =>
+                    new Bounds(t.transform.position + t.terrainData.size * 0.5f, t.terrainData.size + Vector3.up * 2000f).Contains(eye)
+                ),
                 "those of the place where he stands are among them"
             );
         }

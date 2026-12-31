@@ -22,6 +22,7 @@ namespace Idukki.Editor.Build
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel29;
             PlayerSettings.Android.useCustomKeystore = false; // signed with a debug key until he has an account for a shop
+            PlayerSettings.Android.optimizedFramePacing = true; // each picture as long on the screen as the next (P-0082)
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
             PlayerSettings.allowedAutorotateToPortrait = PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
             PlayerSettings.allowedAutorotateToLandscapeLeft = PlayerSettings.allowedAutorotateToLandscapeRight = true;

@@ -11,7 +11,8 @@ using UnityEngine.Rendering;
 namespace Idukki.Editor.World
 {
     /// <summary>
-    /// Puts the trees of a square together into stretches of far forest: one shape for half a kilometre, a card of four points for each tree, one material for all kinds
+    /// Puts the trees of a square together into stretches of far forest: one shape for half a kilometre, a card of four points for each tree, one
+    /// material for all kinds
     /// (shader Idukki/FarForest). The pictures are FarTreeBaker's, at half their size, in two texture arrays.
     /// </summary>
     public static class FarForestBaker
@@ -100,7 +101,9 @@ namespace Idukki.Editor.World
             Debug.Log($"IDUKKI_FOREST {square}: {places.Values.Sum(p => p.Count) / 4} far trees in {stretches.Count} stretches");
         }
 
-        /// <summary>Puts the ground's trees in order, cell after cell, so that those of a cell are a run of numbers; where each cell begins.</summary>
+        /// <summary>
+        /// Puts the ground's trees in order, cell after cell, so that those of a cell are a run of numbers; where each cell begins.
+        /// </summary>
         static int[] CellAfterCell(TerrainData ground)
         {
             int across = TreeCells.Across(ground.size.x);

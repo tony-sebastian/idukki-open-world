@@ -21,7 +21,9 @@ KINDS = ("method_declaration", "constructor_declaration", "local_function_statem
 
 
 def tracked(ending: str) -> list[str]:
-    listed = subprocess.run(["git", "ls-files", ending], cwd=ROOT, capture_output=True, text=True, check=True)
+    listed = subprocess.run(
+        ["git", "ls-files", "--cached", "--others", "--exclude-standard", ending], cwd=ROOT, capture_output=True, text=True, check=True
+    )
     return [f for f in listed.stdout.splitlines() if "/external/" not in f and (ROOT / f).exists()]
 
 

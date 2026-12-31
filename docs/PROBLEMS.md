@@ -236,6 +236,14 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
   an hour and a half (run 52942718287, stopped by hand). Four small pictures are enough: draws do not depend on the size.
 - **Guard:** the test's own lower limit of 50, which is what caught it: **a test that measures says what is too little as well as what is too much.**
 
+### P-0082 The pictures come in uneven steps on the phone, and Auto went down for nothing (2027-01-01, **to be confirmed on the owner's phone**)
+- **Seen:** in his measurements every level's time is 33.1, 49.7 or 66.2 ms: whole beats of a screen at 60 a second, though his screen can do 120. Auto took one small step in six seconds;
+  and on his phone it ended on Extra Low, though every level but the highest held 20 to 30 and the trees (P-0074) cost the same on each.
+- **Cause:** nothing told Android how long each picture should stay, so a picture that is a little late waits for a whole beat; and Auto went down by a third of a level at a time.
+- **Fix:** Android's own frame pacing (Swappy, `optimizedFramePacing` in `AndroidSettings`): 60, 45, 40 or 30 evenly, whichever is held. Auto goes down a whole level at once when it is below 30.
+  Near 30 it only takes fewer points; at 30 or more it never takes a level away (it wanted 40 before). "Measure this device" says for each level whether it holds 30, and which is the highest that does.
+- **Guard:** `BelowThirtyItGoesDownAWholeLevelAtATime`, `WhatHoldsThirtyPicturesASecond`.
+
 ### P-0074 The phone went through every tree of the world in each picture (2026-12-31)
 - **Seen:** the owner's phone, "Measure this device" on High: 66 ms a picture, the processor the limit; without trees and shrubs 38 ms less.
 - **Cause:** the engine goes through **every tree of a terrain that lies in the view, for each picture, whatever `Terrain.treeDistance` says**: trees with an LODGroup do not heed that

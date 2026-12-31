@@ -6,8 +6,10 @@ using UnityEngine;
 namespace Idukki.World
 {
     /// <summary>
-    /// The trees of a square of the world. Those in cells near him are drawn one by one (<see cref="TreeHolder"/>), all others as cards in stretches of forest, one shape each
-    /// (shader Idukki/FarForest, made by the importer's FarForestBaker). Which cell is near is looked at when he has gone some metres, for all squares and the shader at once.
+    /// The trees of a square of the world. Those in cells near him are drawn one by one (<see cref="TreeHolder"/>), all others as cards in stretches
+    /// of forest, one shape each
+    /// (shader Idukki/FarForest, made by the importer's FarForestBaker). Which cell is near is looked at when he has gone some metres, for all
+    /// squares and the shader at once.
     /// </summary>
     public sealed partial class FarForest : MonoBehaviour
     {

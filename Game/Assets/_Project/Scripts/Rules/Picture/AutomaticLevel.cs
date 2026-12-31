@@ -13,7 +13,12 @@ namespace Idukki.Rules.Picture
         /// <summary>The highest it chooses by itself; ultra is only ever chosen by hand.</summary>
         public const int Highest = 3;
 
-        const float TooSlow = 40f;
+        /// <summary>Pictures a second it holds as long as the device can on any level (the owner, 2027-01-01: "at least 30").</summary>
+        public const float AtLeast = 30f;
+
+        // Near to it the picture is made a little less sharp; only below it (and by more than a screen's beat may waver) is there less to see.
+        const float Uneasy = 34f;
+        const float Below = AtLeast * 0.96f;
         const float LooksFor = 3f;
         const int SlowLooksToGoDown = 2;
         const int GoodLooksToGoUp = 2;
@@ -25,6 +30,7 @@ namespace Idukki.Rules.Picture
         int _rung;
         int _tooMuch = int.MaxValue;
         int _slow;
+        int _bad;
         int _good;
         int _frames;
         float _seconds;
@@ -119,19 +125,25 @@ namespace Idukki.Rules.Picture
 
         bool Judge(float pace)
         {
-            _slow = pace < TooSlow ? _slow + 1 : 0;
+            _slow = pace < Uneasy ? _slow + 1 : 0;
+            _bad = pace < Below ? _bad + 1 : 0;
             _good = pace >= _plenty ? _good + 1 : 0;
-            if (_slow >= SlowLooksToGoDown && _rung > 0)
+            bool less = _bad >= SlowLooksToGoDown && _rung > 0;
+            if (less || (_slow >= SlowLooksToGoDown && _rung % s_sharp.Length > 0))
             {
                 _tooMuch = _rung;
-                return GoTo(_rung - 1);
+                return GoTo(less ? WholeLevelDown() : _rung - 1);
             }
 
             return _good >= GoodLooksToGoUp && _rung < Top && _rung + 1 < _tooMuch && GoTo(_rung + 1);
         }
 
+        // Less sharp is not enough when it is this slow, and step by step it would take a minute: the next level down, with all its points.
+        int WholeLevelDown() => Level > 0 ? _rung - _rung % s_sharp.Length - 1 : _rung - 1;
+
         bool GoTo(int rung)
         {
+            _bad = 0;
             _rung = rung;
             _slow = 0;
             _good = 0;

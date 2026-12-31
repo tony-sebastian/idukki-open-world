@@ -8,6 +8,7 @@ namespace Idukki.Tests
     public sealed class PictureLevelTests
     {
         const float Frame = 1f / 60f;
+        const float Slow = 1f / 31f; // close to thirty, but not below
         private static readonly float[] all = new[] { 8f, 9f, 250f };
 
         [TestCase(false)]
@@ -98,16 +99,51 @@ namespace Idukki.Tests
         public void OneBadMomentIsForgivenTwoAreNot()
         {
             var auto = new AutomaticLevel(3, 60);
-            Run(auto, 3.2f, 0.1f);
-            Run(auto, 3.2f, Frame);
-            Run(auto, 3.2f, 0.1f);
+            Run(auto, 3.01f, Slow);
+            Run(auto, 3.01f, Frame);
+            Run(auto, 3.01f, Slow);
             Assert.AreEqual(3, auto.Level);
-            Run(auto, 3.2f, 0.1f);
+            Run(auto, 3.01f, Slow);
             Assert.AreEqual(3, auto.Level, "first the same with fewer points");
             Assert.Less(auto.Sharpness, 1f);
-            Run(auto, 14f, 0.1f);
-            Assert.AreEqual(2, auto.Level, "and only then less");
+            Run(auto, 14f, Slow);
+            Assert.AreEqual(
+                3,
+                auto.Level,
+                "thirty are held: there is no less to see (on the owner's phone Auto had gone to the lowest level for nothing)"
+            );
+            Assert.AreEqual(0.72f, auto.Sharpness);
+        }
+
+        /// <summary>The owner, 2027-01-01: "at least 30". A step at a time took a minute from High to what a slow phone can do.</summary>
+        [Test]
+        public void BelowThirtyItGoesDownAWholeLevelAtATime()
+        {
+            var auto = new AutomaticLevel(3, 60);
+            Run(auto, 6.5f, 0.05f);
+            Assert.AreEqual(2, auto.Level);
             Assert.AreEqual(1f, auto.Sharpness);
+            Run(auto, 13f, 0.05f);
+            Assert.AreEqual(0, auto.Level);
+            Run(auto, 30f, 0.05f);
+            Assert.Less(auto.Sharpness, 0.8f, "at the bottom only fewer points are left");
+        }
+
+        [Test]
+        public void WhatHoldsThirtyPicturesASecond()
+        {
+            Assert.IsTrue(new PictureCost(1, 1, 33.4f, 9f).Holds(AutomaticLevel.AtLeast));
+            Assert.IsFalse(new PictureCost(1, 1, 49.7f, 9f).Holds(AutomaticLevel.AtLeast));
+            Assert.IsFalse(new PictureCost(1, 1, 0f, 0f).Holds(AutomaticLevel.AtLeast), "nothing was measured");
+            (string, PictureCost)[] levels =
+            {
+                ("Low", new PictureCost(1, 1, 25f, 9f)),
+                ("High", new PictureCost(1, 1, 33.1f, 9f)),
+                ("Ultra", new PictureCost(1, 1, 50f, 9f)),
+            };
+            Assert.AreEqual("High", PictureCost.Best(levels, AutomaticLevel.AtLeast));
+            Assert.AreEqual("none", PictureCost.Best(levels, 60f));
+            StringAssert.Contains("does NOT hold 30", levels[2].Item2.Against(30f));
         }
 
         [Test]
@@ -117,7 +153,7 @@ namespace Idukki.Tests
             Run(auto, 90f, Frame);
             Assert.AreEqual(AutomaticLevel.Highest, auto.Level);
             Assert.AreEqual(1f, auto.Sharpness);
-            Run(auto, 7f, 0.1f);
+            Run(auto, 7f, Slow);
             float eased = auto.Sharpness;
             Assert.Less(eased, 1f);
             Run(auto, 120f, Frame);

@@ -27,7 +27,6 @@ namespace Idukki.Rules.World
             return dx * dx + dz * dz < reach * reach;
         }
 
-        static float Gap(float at, int cell) =>
-            System.Math.Max(System.Math.Abs(at - (cell + 0.5f) * Side) - Side * 0.5f, 0f);
+        static float Gap(float at, int cell) => System.Math.Max(System.Math.Abs(at - (cell + 0.5f) * Side) - Side * 0.5f, 0f);
     }
 }

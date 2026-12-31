@@ -6,6 +6,7 @@ using System.Text;
 using Idukki.Diagnostics;
 using Idukki.Rendering;
 using Idukki.Rules.Diagnostics;
+using Idukki.Rules.Picture;
 using Idukki.World;
 using Unity.Profiling;
 using UnityEngine;
@@ -151,13 +152,19 @@ namespace Idukki.DevTools
         IEnumerator EveryLevel(QualityLevels levels)
         {
             Say("Every level:");
+            var all = new List<(string, PictureCost)>();
             foreach (QualityLevels.Level level in Enum.GetValues(typeof(QualityLevels.Level)))
             {
                 levels.Choose((int)level);
                 yield return new WaitForSecondsRealtime(1.5f);
                 yield return Measure();
-                Say($"    {QualityLevels.NameOf(level)}: {_last}");
+                all.Add((QualityLevels.NameOf(level), _last));
+                Say($"    {QualityLevels.NameOf(level)}: {_last.Against(AutomaticLevel.AtLeast)}");
             }
+
+            Say(
+                $"The highest that holds {AutomaticLevel.AtLeast:0} pictures a second here: {PictureCost.Best(all, AutomaticLevel.AtLeast)}"
+            );
         }
 
         // What keeps the processor busy, by the engine's own names for it: with nothing drawn, the forty longest and all that throws memory away.

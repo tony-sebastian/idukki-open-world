@@ -32,6 +32,16 @@ namespace Idukki.Rules.Diagnostics
         /// <summary>Handing the picture over to the chip: it grows with the number of draws.</summary>
         public float Hands { get; }
 
+        /// <summary>Whether as many pictures a second come as asked. The screen's beat is never quite even: a little over is let pass.</summary>
+        public bool Holds(float pace) => Frame > 0f && Frame <= 1000f / pace * 1.03f;
+
+        /// <summary>The last of these, from the plainest level to the richest, that holds the pace; "none" when none does.</summary>
+        public static string Best(IEnumerable<(string Name, PictureCost Cost)> levels, float pace) =>
+            levels.Where(l => l.Cost.Holds(pace)).Select(l => l.Name).DefaultIfEmpty("none").Last();
+
+        /// <summary>The same in words, for the table.</summary>
+        public string Against(float pace) => $"{this}, {(Holds(pace) ? "holds" : "does NOT hold")} {pace:0} pictures a second";
+
         /// <summary>What holds the pictures up: the graphics chip when it is at work nearly all the time, else the processor.</summary>
         public string Limit
         {
