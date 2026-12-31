@@ -106,6 +106,15 @@ folder, `Rules/Diagnostics` (how much is written, how a line reads, what the fra
 12 code tests), and a new component, `Diagnostics/Diary`, that decides 21 things, all of them "has it changed" and "is Unity ready".
 319 code tests run here. With Mixamo's swims came `Rules/Water/Strokes` (which movement he makes in the water; `PlayerBody` 133 down to 132): 320 code tests. With the dive and the rising in the shallows came `Rules/Water/HeadFirst` and `Rules/Water/Landfall` (`PlayerBody` 132 down to 131, though it does more): 325 code tests. With getting out of a vehicle in water came `Rules/Vehicles/Alighting` (`PlayerSession` 101 down to 100): 329 code tests. Diving by where he looks went into `Swimming.Pull` with one more: 330.
 
+**Finished 2026-12-31 (the owner: "by today night, I need to complete the refactor completely").** The list is empty: no component decides more than 25
+things, and `ArchitectureTests` refuse any that does. All 89 components together decide 1,221 things (3,186 at the start); 159 files of rules in 16 folders
+decide 1,232 and cannot see the engine; 707 code tests run. The largest, `PlayerWalker`, went from 95 that morning to 18: the order of things on foot is
+`Rules/OnFoot/Afoot`, and what moves him is in parts (`WalkParts`: on dry land, in the water, along a wall, up on something).
+
+What is left on the engine's side, said plainly: the parts beside the components (`...Parts` folders, meshes, effects, looking about in the world with rays)
+hold 1,356 decisions that are not rules of the game but the engine's work: is there ground here, is it in view, which bone, which sound. Another engine needs
+those written again. New behaviour still begins as a rule; a part that grows a rule of the game gives it to `Scripts/Rules`.
+
 ## What this does and does not buy (said to the owner, and accepted)
 
 - Tests of rules run in milliseconds instead of minutes, and a fault is either in a rule or in the glue.

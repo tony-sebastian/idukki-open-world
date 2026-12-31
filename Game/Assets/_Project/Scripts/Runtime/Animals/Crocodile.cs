@@ -19,8 +19,7 @@ namespace Idukki.Animals
         CrocodileBody _body;
         CrocodileGait _gait;
         CrocodilePrey _prey;
-        Vector3 _home;
-        Vector3 _goal;
+        CrocodileWay _way;
 
         public CrocodileMood Now => _mind.Now;
 
@@ -30,7 +29,7 @@ namespace Idukki.Animals
 
         public void Settle(Vector3 home, float heading, CrocodileMood mood)
         {
-            _home = _goal = home;
+            _way = new CrocodileWay(transform, home);
             _mind = new CrocodileMind(mood, new System.Random(Random.Range(0, int.MaxValue)));
             _gait = new CrocodileGait(heading, mood == CrocodileMood.Basking ? 0f : CrocodileMind.EyesOut);
             transform.SetPositionAndRotation(home, Quaternion.Euler(0f, heading, 0f));
@@ -53,11 +52,11 @@ namespace Idukki.Animals
             Vector3 at = transform.position;
             bool swims = CrocodileSurroundings.Deep(at, out Water water) > CrocodilePlaces.SwimsIn;
             Vector3 him = _prey.Look();
-            _mind.Step(_prey.Seen(water, swims, _goal), Mathf.PerlinNoise(Time.time * 0.05f, _home.x), dt);
+            _mind.Step(_prey.Seen(water, swims, _way.Goal), Mathf.PerlinNoise(Time.time * 0.05f, _way.Home.x), dt);
             if (_mind.FacesHim) Face(him, 70f, dt);
             if (_mind.Splashes) Splash(new Vector3(at.x, water.Surface, at.z) + transform.forward * 1.4f);
             if (_mind.Bite > 0f) Bite(him);
-            Choose(him);
+            _way.Choose(_mind, him);
             Move(at, swims, dt);
         }
 
@@ -82,36 +81,9 @@ namespace Idukki.Animals
             EffectSounds.Play("Splash_Big", at, 0.8f, 10f);
         }
 
-        void Choose(Vector3 him)
-        {
-            switch (_mind.Goal)
-            {
-                case CrocodileGoal.Him:
-                    _goal = him;
-                    break;
-                case CrocodileGoal.Anywhere:
-                    _goal = CrocodileSurroundings.Somewhere(_home, _mind.Wanders);
-                    break;
-                case CrocodileGoal.AwayFromHim:
-                    _goal = CrocodileSurroundings.AwayFrom(him, transform, _home);
-                    break;
-                case CrocodileGoal.ABank:
-                    bool lies = CrocodileSurroundings.Bank(transform.position, out Vector3 bank);
-                    if (lies) _goal = bank;
-                    _mind.FoundABank(lies);
-                    break;
-                case CrocodileGoal.DeepWater:
-                    bool deep = CrocodileSurroundings.NearestWater(transform.position, out Vector3 there);
-                    if (deep) _home = there;
-                    _goal = _home;
-                    _mind.FoundWater(deep);
-                    break;
-            }
-        }
-
         void Move(Vector3 at, bool swims, float dt)
         {
-            if (Now != CrocodileMood.Basking) Face(_goal, _mind.Turns, dt);
+            if (Now != CrocodileMood.Basking) Face(_way.Goal, _mind.Turns, dt);
             _gait.Quicken(_mind.Speed, _mind.Quickens, dt);
             Vector3 step = at + transform.forward * (Speed * dt);
             bool wet = CrocodileSurroundings.Deep(step, out Water water) > CrocodilePlaces.FloatsFrom(Now);
@@ -132,9 +104,9 @@ namespace Idukki.Animals
         Vector3 BackTowardsHome(Vector3 at, bool swims, float dt)
         {
             _gait.Stop();
-            _goal = _home;
-            Face(_home, 60f, dt);
-            return swims ? at : Vector3.MoveTowards(at, _home, 0.6f * dt);
+            _way.Turns();
+            Face(_way.Home, 60f, dt);
+            return swims ? at : Vector3.MoveTowards(at, _way.Home, 0.6f * dt);
         }
 
         Vector3 Up(Vector3 at, float bed)

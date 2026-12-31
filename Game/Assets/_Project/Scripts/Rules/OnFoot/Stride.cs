@@ -50,5 +50,8 @@ namespace Idukki.Rules.OnFoot
             bool more = secondsInTheAir > LongInTheAir || rising < DroppingFast;
             return more && rising < BarelyDropping;
         }
+
+        /// <summary>His speed up or down a moment later: he falls, or is pressed to the ground a little (slopes, steps).</summary>
+        public static float Falls(bool grounded, float up, float gravity, float seconds) => grounded ? -2f : up - gravity * seconds;
     }
 }

@@ -59,10 +59,16 @@ namespace Idukki.Tests.Play
             yield return Seconds(2f);
             float walking = new Vector2(him.Velocity.x, him.Velocity.z).magnitude;
             Assert.That(walking, Is.InRange(0.5f, 2.2f), "half pushed, he walks");
-            Put(glass, 1, 0.4f, 0.6f);
+            Put(glass, 1, 0.4f, 0.55f);
+            yield return Seconds(2f);
+            walking = new Vector2(him.Velocity.x, him.Velocity.z).magnitude;
+            Assert.That(walking, Is.InRange(1.0f, 2.2f), "the stick only walks him, to its rim too");
+            PutOn(glass, 7, TouchControl.Sprint);
+            yield return Seconds(0.1f);
+            Lift(glass, 7);
             yield return Seconds(2f);
             float running = new Vector2(him.Velocity.x, him.Velocity.z).magnitude;
-            Assert.Greater(running, walking + 1f, "at the rim he runs");
+            Assert.Greater(running, walking + 1f, "the button for it makes him run");
 
             float heading = Camera.main.transform.eulerAngles.y;
             Put(glass, 2, 1.2f, 0.6f);
@@ -79,6 +85,20 @@ namespace Idukki.Tests.Play
             Lift(glass, 1);
             yield return Seconds(1.5f);
             Assert.Less(new Vector2(him.Velocity.x, him.Velocity.z).magnitude, 0.3f, "both thumbs off: he stands");
+
+            him.Teleport(_startPosition + _startRotation * Vector3.right * 2.4f + Vector3.up * 0.3f, _startRotation.eulerAngles.y);
+            Put(glass, 1, 0.4f, 0.3f);
+            yield return Seconds(0.2f);
+            Put(glass, 1, 0.4f, 0.75f);
+            yield return Seconds(0.2f);
+            Lift(glass, 1);
+            yield return Seconds(1.5f);
+            Assert.Greater(new Vector2(him.Velocity.x, him.Velocity.z).magnitude, walking + 1f, "slid up and let go, he runs on by himself");
+            Put(glass, 1, 0.4f, 0.3f);
+            yield return Seconds(0.2f);
+            Lift(glass, 1);
+            yield return Seconds(1.5f);
+            Assert.Less(new Vector2(him.Velocity.x, him.Velocity.z).magnitude, 0.3f, "touched again, he stands");
 
             float ground = him.transform.position.y;
             PutOn(glass, 3, TouchControl.Jump);

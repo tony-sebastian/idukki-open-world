@@ -17,6 +17,13 @@ namespace Idukki.World
             return !hidden || (hit.point - at).sqrMagnitude < NearIt * NearIt;
         }
 
+        /// <summary>How far a place is from the eye of the player, in metres; 0 without one.</summary>
+        public static float Away(Vector3 at)
+        {
+            Camera eye = Camera.main;
+            return eye ? Vector3.Distance(eye.transform.position, at) : 0f;
+        }
+
         static bool InThePicture(Vector3 v) => v.z > 0f && Mathf.Abs(v.x - 0.5f) <= SeesAsFarAs && Mathf.Abs(v.y - 0.5f) <= SeesAsFarAs;
     }
 }

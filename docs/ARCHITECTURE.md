@@ -10,8 +10,8 @@ World data is engine-neutral on purpose: another engine can read the same height
 ## Unity project (`Game/`)
 - `Assets/_Project/Scripts/Rules` (assembly `Idukki.Rules`, **no engine references**): what the game decides, in plain C# with
   `System.Numerics`, by feature folder (`Water/` first). Nothing here can name `UnityEngine`; everything here has code tests.
-  The components below are being cut down to glue, system by system (decision 0009; the ones still holding rules are listed in
-  `docs/standards/components-holding-rules.txt`).
+  The components below are glue (decision 0009, finished 2026-12-31): none decides more than 25 things, and a test refuses one that does. A component's
+  larger jobs are parts of its own in a `...Parts` folder beside it: plain classes that know the engine but are no components.
 - `Assets/_Project/Scripts/Runtime` (assembly `Idukki.Runtime`): game code, by feature folder
   - `Vehicles/` `VehicleSpec` (the real vehicle's figures), `VehicleController` (physics driven by the spec), `VehicleInput` (what the driver is asking for), `SteeringWheel` (the wheel or handlebar the driver holds, and where the hands go on it), `VehicleCabin` (where a person fits in this vehicle: seat, eyes, door side, steering)
   - `People/` `Person` (somebody who lives here), `Talk` (speaking to them), `Lines` (what they say)

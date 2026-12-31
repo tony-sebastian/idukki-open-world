@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using System.Linq;
-using Idukki.Player;
 using Idukki.Rules.People;
 using Idukki.World;
 using UnityEngine;
@@ -16,9 +15,6 @@ namespace Idukki.People
     [RequireComponent(typeof(Animator)), DisallowMultipleComponent]
     public sealed class Person : MonoBehaviour
     {
-        const float RunsAt = 3.5f;
-        const float ErrandPace = 1.5f;
-
         static readonly List<Person> Everyone = new List<Person>();
 
         [SerializeField] Role _role;
@@ -32,21 +28,16 @@ namespace Idukki.People
         [SerializeField] bool _woman;
         [SerializeField] Habit _habit;
 
-        Face _face;
         PersonHarm _harm;
-        Umbrella _umbrella;
+        PersonUmbrella _umbrella;
         PersonLegs _legs;
         PersonBody _body;
         PersonWounds _wounds;
         PersonLookOut _lookOut;
         PersonPastime _pastime;
         PersonHealth _health;
-        Beat _beat;
-        Vector3 _beatStart;
-        Vector3? _errand;
-        bool _leaving;
+        PersonWays _ways;
         float _moving;
-        float _gone;
         float _owed;
         int _line;
 
@@ -94,7 +85,7 @@ namespace Idukki.People
 
         public Habit Does => _habit;
 
-        public bool OnABench => Pastime.Sits && Pastime.AtIt;
+        public bool OnABench => Pastime.OnABench;
 
         /// <summary>He rides in a vehicle.</summary>
         public bool Seated { get; private set; }
@@ -116,7 +107,7 @@ namespace Idukki.People
 
         PersonPastime Pastime => _pastime ??= new PersonPastime(_habit, _voice, _body);
 
-        Beat Beat => _beat ??= new Beat(_voice);
+        PersonWays Ways => _ways ??= new PersonWays(transform, _legs, _voice);
 
         public void Configure(Role role, int voice, bool walks, Vector3 beatEnd, float walkClipSpeed)
         {
@@ -127,7 +118,7 @@ namespace Idukki.People
             _walkClipSpeed = walkClipSpeed;
             _health = null;
             _pastime = null;
-            _beat = null;
+            _ways = null;
         }
 
         public void SetChild()
@@ -160,13 +151,10 @@ namespace Idukki.People
         public bool Struck(Wound wound) => _harm.Cut(wound);
 
         /// <summary>Hit with a fist or a stick. Returns whether he fell. Nothing happens to a child.</summary>
-        public bool Beaten(Vector3 from, BodyPart part, float force) => !Seated && _harm.Beat(from, part, force, Police || _voice % 2 == 0);
+        public bool Beaten(Vector3 from, BodyPart part, float force) => _harm.Beat(from, part, force, PersonHealth.TakesAStick(Police, _voice));
 
         /// <summary>A vehicle has run into him. A child is never touched: it is out of the way.</summary>
-        public void RunInto(Vector3 velocity, float straightAtHim, BodyPart highest)
-        {
-            if (!Seated) _harm.RunInto(velocity, straightAtHim, highest);
-        }
+        public void RunInto(Vector3 velocity, float straightAtHim, BodyPart highest) => _harm.RunInto(velocity, straightAtHim, highest);
 
         /// <summary>He has seen something terrible and runs from it.</summary>
         public void Frighten(Vector3 from) => _harm.Frighten(from);
@@ -187,19 +175,15 @@ namespace Idukki.People
         public void Face(Vector3 direction, float dt) => _legs.Face(direction, dt);
 
         /// <summary>He stops on his way for so long, and then goes on.</summary>
-        public void StandStill(float seconds) => Beat.StandStill(seconds);
+        public void StandStill(float seconds) => Ways.StandStill(seconds);
 
         /// <summary>Walks to a place of his own accord, or, with null, goes back to what he was doing.</summary>
-        public void GoTo(Vector3? place)
-        {
-            _errand = place;
-            if (place == null) BeginBeatHere();
-        }
+        public void GoTo(Vector3? place) => Ways.GoTo(place);
 
         /// <summary>Takes a seat in a vehicle and travels with it.</summary>
         public void Sit(Transform vehicle, Vector3 seat)
         {
-            _errand = null;
+            Ways.Forget();
             Seated = true;
             Attending = false;
             _body.Takes(false);
@@ -216,16 +200,12 @@ namespace Idukki.People
         public void GetDown(Vector3 at, Vector3 towards)
         {
             Seated = false;
-            _leaving = true;
             _walks = false;
             transform.SetParent(null, true);
-            Vector3 way = towards - at;
-            way.y = 0f;
-            transform.SetPositionAndRotation(_legs.OnTheGround(at), Quaternion.LookRotation(way.sqrMagnitude > 0.01f ? way : Vector3.forward));
+            Ways.Leave(at, towards);
             _body.Takes(true);
             _body.MovedUnseen(false);
             _body.Drive(false);
-            _errand = towards;
         }
 
         /// <summary>What he says when spoken to: the words as said, and what they mean. Each time, the next thing he has to say.</summary>
@@ -237,11 +217,11 @@ namespace Idukki.People
 
         void Awake()
         {
-            _face = GetComponent<Face>();
             _body = new PersonBody(gameObject);
             _legs = new PersonLegs(transform, _body.Own);
             _wounds = new PersonWounds(transform, _body, _legs, _woman);
             _lookOut = new PersonLookOut(transform, _body, _legs);
+            _umbrella = new PersonUmbrella(this);
             _harm = new PersonHarm(this, _body, _wounds, _lookOut);
         }
 
@@ -254,21 +234,16 @@ namespace Idukki.People
 
         void Start()
         {
-            if (Pastime.Sits && _body.Own is CapsuleCollider c)
-            {
-                c.center = new Vector3(0f, 0.62f, 0.12f);
-                c.height = 1.25f;
-            }
-
-            if (!Pastime.Sits) _legs.Step(Vector3.zero);
-            _beatStart = transform.position;
+            if (Pastime.Sits) _body.SitsLow();
+            else _legs.Step(Vector3.zero);
+            Ways.BeginHere();
             _line = _voice;
         }
 
         void Update()
         {
             float dt = Time.deltaTime;
-            if (Dead || Down)
+            if (Health.Lies)
             {
                 Attending = false;
                 _wounds.Lie(Health, dt);
@@ -276,45 +251,29 @@ namespace Idukki.People
             }
 
             if (Seated) return;
-            Camera eye = Camera.main;
-            float away = eye ? Vector3.Distance(eye.transform.position, transform.position) : 0f;
-            if (_leaving) _gone += dt;
-            if (Attention.IsGone(_gone, away)) Destroy(gameObject);
-            _body.Draw(away < _drawnWithin);
+            float away = InView.Away(transform.position);
+            if (Attention.IsGone(Ways.GoneFor(dt), away)) Destroy(gameObject);
             int every = Attention.Every(away, Health.Reeling > 0f || Fights);
-            bool own = Shown && every == 1;
-            _body.MovedEveryPicture(own);
-            if (!Shown) return;
-            _body.CastShadow(Attention.CastsAShadow(away));
-            _body.Plant(Attention.FeelsTheGround(away));
+            if (!_body.SeenFrom(away, _drawnWithin, every == 1)) return;
             _owed += dt;
             if ((Time.frameCount + _voice) % every != 0) return;
             dt = _owed;
             _owed = 0f;
             Live(dt);
-            if (!own) _body.Animator.Update(dt);
+            if (every > 1) _body.Animator.Update(dt);
         }
 
         void LateUpdate()
         {
-            if (OnABench && _body.Moves) _legs.ReachTheFloor(_body.Animator);
+            if (OnABench) _legs.ReachTheFloor(_body);
         }
 
         void Live(float dt)
         {
-            PlayerSession player = PlayerSession.Instance;
-            Vector3 toPlayer = player ? player.transform.position - transform.position : Vector3.zero;
-            toPlayer.y = 0f;
-            Attending = !Busy && player && player.Current == PlayerSession.Mode.OnFoot && toPlayer.magnitude < _noticesWithin;
-            HoldUmbrella();
-            if (_face) _face.Mood = Now().Mood();
-            if (Health.Reeling > 0f)
-            {
-                _body.Animator.speed = 1f;
-                if (Health.Steadies(dt)) _body.Play("Locomotion", 0.15f);
-                return;
-            }
-
+            Attending = ThePlayer.ComesUpTo(transform.position, _noticesWithin, out Vector3 toPlayer) && !Busy;
+            _umbrella.Step(Now().HandsAreFree, _voice);
+            _body.Looks(Now().Mood());
+            if (_wounds.Reels(Health, dt)) return;
             _lookOut.Look(_child, dt);
             PersonNow now = Now();
             if (KeepAtIt(now.HasTime, dt)) return;
@@ -331,11 +290,14 @@ namespace Idukki.People
                 Jumping = _lookOut.Jumping,
                 Fights = Fights,
                 Afraid = Afraid,
-                HasAnErrand = _errand != null,
+                HasAnErrand = Ways.HasAnErrand,
                 Attending = Attending,
                 WalksABeat = _walks,
                 Sits = Pastime.Sits,
-                Speaks = _face && _face.Speaks,
+                OnABench = OnABench,
+                Busy = Busy,
+                Reels = Health.Reeling > 0f,
+                Speaks = _body.Speaks,
             };
         }
 
@@ -351,54 +313,22 @@ namespace Idukki.People
                 case Turn.RunAway:
                     return RunAway(dt);
                 case Turn.Errand:
-                    return Errand(dt);
+                    return Ways.Errand(dt);
                 case Turn.Attend:
                     Face(toPlayer, dt);
                     return 0f;
                 case Turn.WalkBeat:
-                    return WalkBeat(dt);
+                    return Ways.Beat(_beatEnd, _pace, dt);
                 default:
                     return 0f;
             }
         }
 
-        void HoldUmbrella()
-        {
-            bool free = _role is Role.Bystander or Role.AutoDriver && !Busy && !OnABench && !Afraid && !Fights && Health.Reeling <= 0f;
-            bool wants = Weather.Instance && Attention.TakesAnUmbrella(Weather.Instance.Raining, free, _child, _voice);
-            if (wants && !_umbrella) _umbrella = gameObject.AddComponent<Umbrella>();
-            if (_umbrella) _umbrella.Want(wants);
-        }
-
         float RunAway(float dt)
         {
-            Vector3 way = transform.position - _harm.AwayFrom;
-            way.y = 0f;
-            _legs.Go(way.sqrMagnitude < 0.01f ? transform.forward : way, RunsAt, dt);
-            if (Health.CalmsDown(dt)) BeginBeatHere();
-            return RunsAt;
-        }
-
-        float Errand(float dt)
-        {
-            Vector3 to = _errand.Value - transform.position;
-            to.y = 0f;
-            if (to.magnitude > 0.35f) return _legs.Towards(to, ErrandPace, dt);
-            if (_leaving) _errand = null;
-            return 0f;
-        }
-
-        float WalkBeat(float dt)
-        {
-            Vector3 to = (Beat.Outbound ? _beatEnd : _beatStart) - transform.position;
-            to.y = 0f;
-            return Beat.Walks(to.magnitude, dt) ? _legs.Towards(to, _pace, dt) : 0f;
-        }
-
-        void BeginBeatHere()
-        {
-            _beatStart = transform.position;
-            Beat.Restart();
+            float speed = Ways.RunFrom(_harm.AwayFrom, dt);
+            if (Health.CalmsDown(dt)) Ways.BeginHere();
+            return speed;
         }
 
         // Keeps at what he passes the time with, and drops it when it cannot be done now. Returns whether he is at it: then he neither turns nor walks.
@@ -422,7 +352,7 @@ namespace Idukki.People
             SetHabit(Habit.None);
             _body.Feel(true);
             _legs.Step(transform.forward * 0.45f);
-            _beatStart = transform.position;
+            Ways.BeginHere();
         }
     }
 }

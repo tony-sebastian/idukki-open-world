@@ -96,5 +96,10 @@ namespace Idukki.Rules.OnFoot
             velocity.Y = rising - gravity * WeightOnAWall * dt;
             return velocity;
         }
+
+        /// <summary>A wall he can run along: upright, fixed, and not met head on.</summary>
+        /// <param name="up">How far it leans: the upward part of its normal.</param>
+        /// <param name="headOn">His way against its normal: -1 straight into it, 0 along it.</param>
+        public static bool CanRunAlong(float up, bool loose, float headOn) => System.Math.Abs(up) < 0.2f && !loose && headOn > -0.6f;
     }
 }

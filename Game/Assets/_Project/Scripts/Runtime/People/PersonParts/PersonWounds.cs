@@ -35,6 +35,15 @@ namespace Idukki.People
 
         public void Cry(float height, float loud, float near) => EffectSounds.Play(_cry, _he.position + Vector3.up * height, loud, near);
 
+        /// <summary>He staggers, until he stands steady again. Returns whether he still did.</summary>
+        public bool Reels(PersonHealth health, float dt)
+        {
+            if (health.Reeling <= 0f) return false;
+            _body.Animator.speed = 1f;
+            if (health.Steadies(dt)) _body.Play("Locomotion", 0.15f);
+            return true;
+        }
+
         public void Reel(string clip)
         {
             _body.Animator.enabled = true;

@@ -27,6 +27,8 @@ namespace Idukki.People
 
         public bool AtIt => _rule.AtIt;
 
+        public bool OnABench => _sits && _rule.AtIt;
+
         /// <summary>He is free for it, or not. Returns whether he got up from a bench just now: that is the end of it.</summary>
         public bool Step(bool free, float dt)
         {

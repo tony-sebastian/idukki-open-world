@@ -71,6 +71,7 @@ namespace Idukki.People
         /// <summary>He is hit with a fist or a stick. Returns whether he fell.</summary>
         public bool Beat(Vector3 from, BodyPart part, float force, bool takesAStick)
         {
+            if (_he.Seated) return false;
             Harm harm = Health.Beat(part, force, _he.Brave);
             if (harm == Harm.None) return false;
             AwayFrom = from;
@@ -91,6 +92,7 @@ namespace Idukki.People
         /// <param name="straightAtHim">How much of its speed goes straight at him, in metres a second.</param>
         public void RunInto(Vector3 velocity, float straightAtHim, BodyPart highest)
         {
+            if (_he.Seated) return;
             velocity.y = 0f;
             Harm harm = Health.RunInto(straightAtHim, highest);
             if (harm == Harm.StepsAside) _lookOut.Jump(Vector3.Cross(Vector3.up, velocity.normalized));

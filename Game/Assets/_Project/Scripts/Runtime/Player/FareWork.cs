@@ -1,6 +1,7 @@
 using Idukki.Controls;
 using Idukki.Core;
 using Idukki.People;
+using Idukki.Rules.Home;
 using Idukki.Rules.Work;
 using Idukki.UI;
 using Idukki.Vehicles;
@@ -21,11 +22,11 @@ namespace Idukki.Player
 
         const float ShortestRide = 700f;
         const float LongestRide = 7000f;
-        const float NoticeFor = 5f;
         const float TellFor = 8f;
 
         readonly System.Random _dice = new System.Random();
         readonly SomewhereToGo _to = new SomewhereToGo();
+        readonly Notice _told = new Notice();
         Ride _ride;
         GoodsWork _goods;
         PlayerSession _player;
@@ -33,7 +34,6 @@ namespace Idukki.Player
         VehicleController _vehicle;
         VehicleController _toldIn;
         VehicleDamage _damage;
-        float _until;
         float _tellUntil;
 
         public Stage Now => (Stage)(int)Course.Stage;
@@ -62,7 +62,7 @@ namespace Idukki.Player
         }
 
         /// <summary>What has just happened.</summary>
-        public string Notice { get; private set; } = "";
+        public string Notice => _told.Words;
 
         Ride Course => _ride ??= new Ride(this);
 
@@ -80,11 +80,7 @@ namespace Idukki.Player
             Follow(_vehicle.GetComponent<VehicleDamage>());
         }
 
-        public void Say(string notice)
-        {
-            Notice = notice;
-            _until = Time.time + NoticeFor;
-        }
+        public void Say(string notice) => _told.Say(notice);
 
         /// <summary>Something is said to him, and written what it comes to.</summary>
         public void Tell(Spoken words, string notice)
@@ -104,8 +100,8 @@ namespace Idukki.Player
 
         void Update()
         {
-            if (Notice.Length > 0 && Time.time > _until) Notice = "";
             if (GameState.MenuOpen) return;
+            _told.Step(Time.deltaTime);
             bool driving = _player.Vehicle;
             if (_player.Vehicle != _toldIn) _tellUntil = Time.time + TellFor;
             _toldIn = _player.Vehicle;
@@ -123,11 +119,9 @@ namespace Idukki.Player
         // A load to carry takes the key first; otherwise it begins or ends the taking of passengers.
         void PressTheWorkKey()
         {
-            bool off = Course.Stage == RideStage.Off;
-            if (off && _goods.Pressed()) return;
-            if (off)
+            if (Course.Stage == RideStage.Off)
             {
-                StartWork();
+                if (!_goods.Pressed()) StartWork();
                 return;
             }
 
@@ -191,7 +185,7 @@ namespace Idukki.Player
         {
             byJeep = _vehicle.GetComponent<VehicleCabin>().PassengerSeat.z > -0.5f;
             bool found = _to.Find(_vehicle.transform.position, ShortestRide, LongestRide, LongestRide, 8, _ => true);
-            metresByRoad = found ? _to.MetresByRoad : 0f;
+            metresByRoad = _to.MetresByRoad;
             return found;
         }
 

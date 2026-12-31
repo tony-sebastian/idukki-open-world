@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Linq;
 using Idukki.People;
+using Idukki.Player;
 using Idukki.World;
 using NUnit.Framework;
 using UnityEngine;
@@ -16,6 +17,7 @@ namespace Idukki.Tests.Play
             yield return OnFoot(); var wind = Object.FindAnyObjectByType<ClothInWind>(); Assert.IsNotNull(wind, "the player's clothes are cloth");
             // Cloth is only worked out for what a camera sees, and these tests run with a camera that draws nothing. So the test asks for it by name.
             foreach (Cloth c in wind.Cloth) if (c) c.GetComponent<SkinnedMeshRenderer>().updateWhenOffscreen = true;
+            Object.FindAnyObjectByType<PlayerBody>().GetComponent<Mundu>().Wear(false);          // folded up it is no cloth (P-0071), and another test may have left it so
             Weather.Instance.Set(Weather.Kind.Downpour, true, true); yield return Seconds(2f);
             Cloth[] worn = wind.Cloth.Where(c => c && c.enabled && c.gameObject.activeInHierarchy).ToArray(); Assert.GreaterOrEqual(worn.Length, 2, "his shirt and his mundu");
             foreach (Cloth cloth in worn)

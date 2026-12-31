@@ -1,3 +1,4 @@
+using Idukki.Rules.People;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -13,6 +14,7 @@ namespace Idukki.People
         readonly Renderer[] _renderers;
         readonly Collider _own;
         readonly FootPlacement _feet;
+        readonly Face _face;
         bool _shadow = true;
 
         public PersonBody(GameObject person)
@@ -21,6 +23,7 @@ namespace Idukki.People
             _renderers = person.GetComponentsInChildren<Renderer>();
             _own = person.GetComponent<Collider>();
             _feet = person.GetComponent<FootPlacement>();
+            _face = person.GetComponent<Face>();
         }
 
         public Animator Animator => _animator;
@@ -33,7 +36,37 @@ namespace Idukki.People
         /// <summary>Whether his bones, a human's, are moved in this picture.</summary>
         public bool Moves => _animator.isHuman && (_animator.cullingMode == AnimatorCullingMode.AlwaysAnimate || Seen);
 
+        public bool Speaks => _face && _face.Speaks;
+
         bool Seen => _renderers.Length > 0 && _renderers[0].isVisible;
+
+        /// <summary>
+        /// As much of him as is seen from so far away: drawn or not, a shadow, feet that feel the ground. Returns whether he is drawn at all.
+        /// </summary>
+        /// <param name="everyPicture">He moves in every picture, not in turns.</param>
+        public bool SeenFrom(float away, float drawnWithin, bool everyPicture)
+        {
+            Draw(away < drawnWithin);
+            MovedEveryPicture(Shown && everyPicture);
+            if (!Shown) return false;
+            CastShadow(Attention.CastsAShadow(away));
+            Plant(Attention.FeelsTheGround(away));
+            return true;
+        }
+
+        /// <param name="mood">-1 frightened or angry, 1 glad.</param>
+        public void Looks(float mood)
+        {
+            if (_face) _face.Mood = mood;
+        }
+
+        /// <summary>On a bench he takes less height.</summary>
+        public void SitsLow()
+        {
+            if (_own is not CapsuleCollider c) return;
+            c.center = new Vector3(0f, 0.62f, 0.12f);
+            c.height = 1.25f;
+        }
 
         public void Draw(bool shown)
         {

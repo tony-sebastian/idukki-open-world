@@ -19,7 +19,6 @@ namespace Idukki.Player
     {
         const float MiddleHigh = 0.95f;
         const float LeansOffAWall = 20f;
-        const float NeckTurns = 68f;
 
         static readonly int Speed = Animator.StringToHash("Speed");
         static readonly int Driving = Animator.StringToHash("Driving");
@@ -35,9 +34,8 @@ namespace Idukki.Player
         readonly Facing _facing = new Facing();
         Animator _animator;
         FootPlacement _feet;
-        HandGrip _leftGrip;
-        HandGrip _rightGrip;
-        HeadOutOfSight _head;
+        HandsAtWork _hands;
+        ThroughHisEyes _eyes;
         WayIntoASeat _climb;
         MovementOnFoot _moves;
         VehicleController _seatedIn;
@@ -50,13 +48,13 @@ namespace Idukki.Player
         public bool SeatedAtTheWheel => _seatedIn;
 
         /// <summary>True while the view is through his own eyes on foot: his hair and eyes are left out, the rest of him is there to look down on.</summary>
-        public bool SeenFromInside { get; private set; }
+        public bool SeenFromInside => _eyes?.OnFoot ?? false;
 
         /// <summary>True while the head is taken away because the view is from inside it.</summary>
-        public bool Headless { get; private set; }
+        public bool Headless => _eyes?.Headless ?? false;
 
         /// <summary>How closed the hands are, 0 (open, as animated) to 1 (holding the wheel or the grips).</summary>
-        public float Holding { get; private set; }
+        public float Holding => _hands?.Holding ?? 0f;
 
         /// <summary>True while he is on his way into or out of a seat.</summary>
         public bool Climbing => _climb.UnderWay;
@@ -81,11 +79,10 @@ namespace Idukki.Player
         {
             _animator = GetComponent<Animator>();
             _feet = GetComponent<FootPlacement>();
-            _head = new HeadOutOfSight(_animator);
+            _eyes = new ThroughHisEyes(_animator, _vehicleCamera, _footCamera);
+            _hands = new HandsAtWork(_animator);
             _climb = new WayIntoASeat(transform);
             _moves = new MovementOnFoot(_animator, _walker);
-            _leftGrip = new HandGrip(_animator, false);
-            _rightGrip = new HandGrip(_animator, true);
         }
 
         void LateUpdate()
@@ -96,8 +93,8 @@ namespace Idukki.Player
             if (vehicle) Sit(vehicle);
             else Stand();
             _climb.Step(vehicle, Time.deltaTime);
-            Hold(vehicle);
-            LookOut(vehicle);
+            _hands.Step(_cabin, _climb.HandsAreThere, Time.deltaTime);
+            _eyes.Step(vehicle);
         }
 
         void OnAnimatorIK(int layer)
@@ -108,7 +105,7 @@ namespace Idukki.Player
                 return;
             }
 
-            _pose.Apply(_animator, transform, _seatedIn, _cabin, Looks());
+            _pose.Apply(_animator, transform, _seatedIn, _cabin, _eyes.Turned);
             _climb.LoosenHandsAndFeet(_animator);
         }
 
@@ -154,28 +151,6 @@ namespace Idukki.Player
             _animator.speed = seated ? 1f : ShownMovement.LegsGo(_shownSpeed, _walkClipSpeed, _runClipSpeed);
         }
 
-        void Hold(VehicleController vehicle)
-        {
-            bool wheel = vehicle && _cabin && _cabin.Steering && _climb.HandsAreThere;
-            Holding = Mathf.MoveTowards(Holding, wheel ? 1f : 0f, Time.deltaTime * 4f);
-            if (Holding > 0.01f)
-            {
-                SeatedPose.Hold(_leftGrip, _rightGrip, _cabin, Holding);
-                return;
-            }
-
-            if (InHisHands.FistRight) _rightGrip.Close(1f);
-            if (InHisHands.FistLeft) _leftGrip.Close(1f);
-        }
-
-        void LookOut(VehicleController vehicle)
-        {
-            bool drivers = vehicle && _vehicleCamera && _vehicleCamera.enabled && _vehicleCamera.CurrentView == FollowCamera.View.Driver;
-            SeenFromInside = !vehicle && _footCamera && _footCamera.enabled && !_footCamera.ThirdPerson;
-            Headless = drivers || SeenFromInside;
-            _head.Show(Headless, SeenFromInside);
-        }
-
         float Heading()
         {
             Vector3 going = _walker.Now == Doing.Climbing ? _walker.Climbing : _walker.Velocity;
@@ -188,19 +163,11 @@ namespace Idukki.Player
                 SetDown = _justStood || _placed != _walker.Placed,
                 Pushes = _walker.Now == Doing.Pushing,
                 Strikes = InHisHands.Strikes,
-                SeenFromOutside = _footCamera && _footCamera.enabled && _footCamera.ThirdPerson,
+                SeenFromOutside = _eyes.FromOutside,
             };
             _justStood = false;
             _placed = _walker.Placed;
             return _facing.Step(sight, Time.deltaTime);
-        }
-
-        // He looks where the player looks, as far as a neck turns; looked at from in front he minds the road.
-        float? Looks()
-        {
-            if (!_vehicleCamera || !_vehicleCamera.enabled) return null;
-            float yaw = _vehicleCamera.LookYaw;
-            return Mathf.Abs(yaw) < 100f ? Mathf.Clamp(yaw, -NeckTurns, NeckTurns) : null;
         }
     }
 }

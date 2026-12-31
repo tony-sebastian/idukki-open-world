@@ -755,6 +755,14 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 - **Guard:** `docs/CHARACTERS.md`, "Licensed movements"; the cookie file never goes into the repository and its values are never
   printed.
 
+### P-0072 Play tests asked for what had been changed on purpose (2026-12-31)
+- **Seen:** round 52961937803: "at the rim he runs" and "his shirt and his mundu" failed, though nothing was broken.
+- **Cause:** the stick had been made to walk only (running has its button), and the folded mundu no longer is cloth (P-0071). The code tests went with the change; the
+  two play tests, which run only on GitHub, were forgotten. The cloth test also trusted that the test before it had left the mundu down.
+- **Fix:** they ask for what holds now: walking up to the rim, running by the button, running on after a slide; the cloth test lets the mundu down itself.
+- **Guard:** when behaviour changes, search `Tests/Play` for its words in the same change (`grep -rn "<control or garment>" Game/Assets/_Project/Tests/Play`). A play test
+  sets up what it needs and trusts nothing left by another.
+
 ### P-0020 The HUD is broken on the owner's PC (**open**, backlog N19)
 - **Seen:** the owner, 2026-12-30: text over the screen at the start, worse after Esc.
 - **Cause:** not known. Not reproduced here (the Linux game's log shows four UI documents with their style sheets loaded). Our own

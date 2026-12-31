@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Idukki.People
 {
     /// <summary>How somebody gets about on the ground: turns, steps, goes round what stands in his way; and his legs on a bench.</summary>
-    public sealed class PersonLegs
+    sealed class PersonLegs
     {
         const float TurnsASecond = 220f;
         const float BenchHigher = 0.07f;          // the clip was made on a low chair: on a bench the knees open until the feet reach the floor
@@ -75,8 +75,10 @@ namespace Idukki.People
         }
 
         /// <summary>On a bench: his feet down to the floor.</summary>
-        public void ReachTheFloor(Animator body)
+        public void ReachTheFloor(PersonBody he)
         {
+            if (!he.Moves) return;
+            Animator body = he.Animator;
             _bones ??= new[] { HumanBodyBones.LeftUpperLeg, HumanBodyBones.LeftLowerLeg, HumanBodyBones.LeftFoot, HumanBodyBones.RightUpperLeg, HumanBodyBones.RightLowerLeg, HumanBodyBones.RightFoot }
                 .Select(body.GetBoneTransform).ToArray();
             if (_bones.Any(b => !b)) return;

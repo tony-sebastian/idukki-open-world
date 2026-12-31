@@ -66,11 +66,17 @@ namespace Idukki.Rules.People
         /// <summary>Knocked down but alive, until he stands again.</summary>
         public bool Down => _downFor > 0f || _rising > 0f;
 
+        /// <summary>He lies there, dead or alive.</summary>
+        public bool Lies => Dead || Down;
+
         /// <summary>Seconds for which he still staggers.</summary>
         public float Reeling { get; private set; }
 
         /// <summary>Seconds for which he still runs.</summary>
         public float Fear { get; private set; }
+
+        /// <summary>Whether he takes up a stick when he hits back: a constable always, of the others one in two.</summary>
+        public static bool TakesAStick(bool police, int voice) => police || voice % 2 == 0;
 
         /// <summary>Whether he hits back rather than runs: constables, and two in five of the younger men.</summary>
         public static bool IsBrave(bool child, bool police, bool woman, bool old, int voice)
