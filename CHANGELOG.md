@@ -6,6 +6,9 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 ## [Unreleased]
 
 ### Changed (2026-12-31, the small map)
+- Fixed: people sitting in buses and driving threw an exception every picture; fish could swim into the bed on a slow machine (rule `FishDepth`); the driver's mundu touched the back of the jeep's seat.
+- The see-through test looks between the points of cloth too; hands are never pressed in by cloth; no face of a skin may turn over; the layers test runs straight from Blender (`Tools/dev/layers_islands.py`).
+- Women: the pavada cut anew from one smooth form, with the string's gathers; a real blouse (hook band, darts, set-in sleeves, piped neck). Not in the game yet: saree first.
 - **The road blends into its side.** From the edge of the tar, and round every junction, beaten earth now slopes down to the ground (which lies 12 cm lower), with a collider: a jeep that has slipped off rolls
   back up; before, its wheels stood against a step. The earth painted on the ground reaches past the foot of the slope, so no line shows between them.
 - **A new world, a place of our own:** hills and valleys of Idukki's kind, about four kilometres out from the middle, 48 square kilometres inside an uneven edge on the ridges, one small town

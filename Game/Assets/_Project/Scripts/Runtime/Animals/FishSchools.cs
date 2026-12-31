@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Idukki.Rules.Water;
 using Idukki.World;
 using UnityEngine;
 
@@ -14,7 +15,7 @@ namespace Idukki.Animals
 
         [SerializeField] Mesh _fish; [SerializeField] Material _skin;
 
-        struct Fish { public Vector3 At, Velocity, Place; public float Size, Stroke, Bright, Bed; }
+        struct Fish { public Vector3 At, Velocity, Place; public float Size, Stroke, Bright, Bed; public Vector2 Asked; }
         sealed class School { public Fish[] All; public Vector3 Middle, Goal; public float Surface, Bed, Pace, Until, Fright; public int Kind; }
 
         readonly List<School> _schools = new List<School>(); readonly Matrix4x4[] _where = new Matrix4x4[Schools * Largest]; readonly Vector4[] _look = new Vector4[Schools * Largest]; MaterialPropertyBlock _block; float _wait; int _turn; static readonly int FishId = Shader.PropertyToID("_Fish");
@@ -46,10 +47,10 @@ namespace Idukki.Animals
         {
             float a = Random.value * Mathf.PI * 2f, r = Random.Range(Near, Far); Vector3 at = here + new Vector3(Mathf.Cos(a) * r, 0f, Mathf.Sin(a) * r); if (!Deep(at, out Water water, out float bed)) return;
             var s = new School { Middle = new Vector3(at.x, Mathf.Lerp(bed, water.Surface, Random.Range(0.35f, 0.75f)), at.z), Surface = water.Surface, Bed = bed, Kind = Random.value < 0.6f ? 0 : 1, Pace = Random.Range(0.25f, 0.8f), All = new Fish[Random.Range(8, Largest + 1)] }; s.Goal = s.Middle; float size = s.Kind == 0 ? Random.Range(0.26f, 0.75f) : Random.Range(0.16f, 0.32f);
-            for (int i = 0; i < s.All.Length; i++) { Vector3 place = Random.insideUnitSphere * (0.6f + size * 2.4f); place.y *= 0.4f; s.All[i] = new Fish { Place = place, At = Under(s, s.Middle + place, bed), Velocity = Random.insideUnitSphere * 0.2f, Size = size * Random.Range(0.8f, 1.2f), Stroke = Random.value * 6f, Bright = Random.Range(0.75f, 1.1f), Bed = bed }; } _schools.Add(s);
+            for (int i = 0; i < s.All.Length; i++) { Vector3 place = Random.insideUnitSphere * (0.6f + size * 2.4f); place.y *= 0.4f; s.All[i] = new Fish { Place = place, At = Under(s, s.Middle, bed), Asked = new Vector2(at.x, at.z), Velocity = Random.insideUnitSphere * 0.2f, Size = size * Random.Range(0.8f, 1.2f), Stroke = Random.value * 6f, Bright = Random.Range(0.75f, 1.1f), Bed = bed }; } _schools.Add(s);
         }
 
-        static Vector3 Under(School s, Vector3 p, float bed) { p.y = Mathf.Clamp(p.y, bed + 0.18f, Mathf.Max(bed + 0.18f, s.Surface - 0.22f)); return p; }
+        static Vector3 Under(School s, Vector3 p, float bed) { p.y = FishDepth.Kept(p.y, bed, s.Surface); return p; }
 
         void Swim(School s, float dt)
         {
@@ -62,10 +63,10 @@ namespace Idukki.Animals
             _turn++;
             for (int i = 0; i < s.All.Length; i++)
             {
-                ref Fish f = ref s.All[i]; if ((i + _turn) % 9 == 0) f.Bed = Ground.Height(f.At, s.Bed); Vector3 place = s.Middle + Quaternion.LookRotation(way == Vector3.zero ? Vector3.forward : way) * f.Place + new Vector3(Mathf.Sin(Time.time * 0.37f + i), 0.4f * Mathf.Sin(Time.time * 0.53f + i * 2f), Mathf.Cos(Time.time * 0.41f + i * 1.7f)) * 0.35f;
+                ref Fish f = ref s.All[i]; Vector3 place = s.Middle + Quaternion.LookRotation(way == Vector3.zero ? Vector3.forward : way) * f.Place + new Vector3(Mathf.Sin(Time.time * 0.37f + i), 0.4f * Mathf.Sin(Time.time * 0.53f + i * 2f), Mathf.Cos(Time.time * 0.41f + i * 1.7f)) * 0.35f;
                 Vector3 want = Vector3.ClampMagnitude(place - f.At, 1f) * (0.45f + s.Pace); float most = 1.1f;
                 foreach (Vector3 danger in Feared) { Vector3 off = f.At - danger; float d = off.magnitude; if (d > 3.6f) continue; off.y *= 0.3f; want += off.normalized * (Mathf.InverseLerp(3.6f, 0.8f, d) * 5f); most = 3.4f; s.Fright = 1f; }
-                f.Velocity = Vector3.MoveTowards(f.Velocity, Vector3.ClampMagnitude(want, most), (most > 2f ? 14f : 1.6f) * dt); Vector3 next = f.At + f.Velocity * dt; if (next.y < f.Bed + 0.15f || s.Surface - f.Bed < 0.45f) { f.Velocity = Vector3.Lerp(f.Velocity, (s.Middle - f.At).normalized, 0.2f); } f.At = Under(s, next, f.Bed); f.Stroke += dt * (4f + 13f * Mathf.Min(1.6f, f.Velocity.magnitude / Mathf.Max(0.2f, f.Size * 2f)));
+                f.Velocity = Vector3.MoveTowards(f.Velocity, Vector3.ClampMagnitude(want, most), (most > 2f ? 14f : 1.6f) * dt); Vector3 next = f.At + f.Velocity * dt; float bed = f.Bed; if (FishDepth.LooksAgain(next.x - f.Asked.x, next.z - f.Asked.y)) { bed = Ground.Height(next, s.Bed); f.Asked = new Vector2(next.x, next.z); } if (FishDepth.TooShallow(bed, s.Surface)) { next = f.At; f.Asked = new Vector2(float.MaxValue, 0f); } else f.Bed = bed; if (FishDepth.Turns(next.y, bed, s.Surface)) { f.Velocity = Vector3.Lerp(f.Velocity, (s.Middle - f.At).normalized, 0.2f); } f.At = Under(s, next, f.Bed); f.Stroke += dt * (4f + 13f * Mathf.Min(1.6f, f.Velocity.magnitude / Mathf.Max(0.2f, f.Size * 2f)));
             }
         }
 

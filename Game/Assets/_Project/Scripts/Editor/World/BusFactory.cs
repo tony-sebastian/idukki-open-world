@@ -68,7 +68,7 @@ namespace Idukki.Editor.World
             for (int i = 0; i < places.Length; i++)
             {
                 var person = AssetDatabase.LoadAssetAtPath<GameObject>($"{gen}/Characters/PF_Person_{folk[(i + seed) % folk.Length]}.prefab"); if (!person) continue; var who = (GameObject)Object.Instantiate(person); who.name = "Passenger " + (i + 1);
-                foreach (System.Type extra in new[] { typeof(Person), typeof(FootPlacement), typeof(CapsuleCollider), typeof(Rigidbody), typeof(Face) }) { Component c = who.GetComponent(extra); if (c) Object.DestroyImmediate(c); }
+                foreach (System.Type extra in new[] { typeof(VillageMundu), typeof(Person), typeof(FootPlacement), typeof(CapsuleCollider), typeof(Rigidbody), typeof(Face) }) { Component c = who.GetComponent(extra); if (c) Object.DestroyImmediate(c); }
                 who.transform.SetParent(bus, false); who.transform.localPosition = places[i]; who.AddComponent<SeatedPassenger>().Configure(i); foreach (Renderer r in who.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
         }

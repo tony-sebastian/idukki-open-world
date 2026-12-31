@@ -9,6 +9,7 @@ namespace Idukki.People
     /// does so is a rule (<see cref="MunduHabit"/>); this tells the rule what is round him and shows what it answers.
     /// </summary>
     [RequireComponent(typeof(Mundu))]
+    [RequireComponent(typeof(Person))]
     public sealed class VillageMundu : MonoBehaviour
     {
         const float SeenWithin = 34f;          // further off nobody sees his hands, and he is not moved every frame: it is done at once

@@ -131,7 +131,7 @@ namespace Idukki.Editor.World
             foreach (float side in new[] { 1f, -1f }) AddMirror(t, new Vector3(side * 0.882f, 1.337f - RideHeight, 0.236f), eye, 0.095f, 0.160f, mats["Dark"]);
             // Right-hand drive: seat, eyes and door on the right.
             car.AddComponent<VehicleInWater>();
-            car.AddComponent<VehicleCabin>().Configure(new Vector3(0.367f, 0.22f, -0.18f), new Vector3(0.367f, -0.09f, -0.10f), eye, 1.50f, 7.5f, 1.3f, wheelInHand);
+            car.AddComponent<VehicleCabin>().Configure(new Vector3(0.367f, 0.22f, -0.18f), new Vector3(0.367f, -0.09f, -0.088f), eye, 1.50f, 7.5f, 1.3f, wheelInHand);
             car.GetComponent<VehicleCabin>().ConfigureFeet(new Vector3(0.22f, 0.11f, 0.24f), 10f, new Vector3(0.53f, 0.12f, 0.30f), 32f, 0.583f - RideHeight); car.GetComponent<VehicleCabin>().ConfigurePassenger(new Vector3(-0.41f, -0.09f, -0.10f));
             // One sound source at the engine; recordings mixed by engine speed (Audio/VehicleSoundSampler).
             var voice = new GameObject("Sound"); voice.transform.SetParent(car.transform, false); voice.transform.localPosition = new Vector3(0f, 0.9f, 1.1f);

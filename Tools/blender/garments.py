@@ -258,6 +258,40 @@ def lining(ob, me):
     return {v.index: tree.find(v.co)[1] for v in me.vertices if v.index not in known}
 
 
+def between(me):
+    """The middles of every edge and every face, as sets of points: skin can come out between a cloth's points and leave each of them clear (P-0045)."""
+    return [tuple(e.vertices) for e in me.edges] + [tuple(p.vertices) for p in me.polygons]
+
+
+def middle(points, sets): return [sum((points[i] for i in k), Vector()) / len(k) for k in sets]
+
+
+def hands(ob):
+    """Which points of a body are its hands (and fingers). Cloth never presses a hand in: a hand that touches a skirt is before it, not under it (P-0045)."""
+    named = {g.index for g in ob.vertex_groups if "Hand" in g.name or "Finger" in g.name}; out = np.zeros(len(ob.data.vertices), bool)
+    for v in ob.data.vertices: total = sum(g.weight for g in v.groups) or 1.0; out[v.index] = sum(g.weight for g in v.groups if g.group in named) > 0.3 * total
+    return out
+
+
+def facing(me): return [p.normal.copy() for p in me.polygons]
+
+
+def unfold(me, before, rounds=40):
+    """No face of a skin that is pressed may turn over (P-0045: in the hollow between her breasts points were pushed past each other, and a flap of skin turned inside out came out through
+    two garments). Points of faces that have turned against `before` are drawn to the middle of their neighbours until none is turned."""
+    near = [[] for _ in me.vertices]; keys = me.shape_keys.key_blocks if me.shape_keys else []; first = None
+    for e in me.edges: a, c = e.vertices; near[a].append(c); near[c].append(a)
+    for r in range(rounds):
+        me.update(); bad = {i for p, n in zip(me.polygons, before) if p.normal.dot(n) < 0.15 for i in p.vertices}; first = len(bad) if first is None else first
+        if not bad: break
+        for i in bad: bad = bad | set(near[i]) if r > 12 else bad          # (a stubborn fold: its surroundings help)
+        to = {i: sum((me.vertices[k].co for k in near[i]), Vector()) / len(near[i]) - me.vertices[i].co for i in bad}
+        for i, d in to.items():
+            me.vertices[i].co += d * 0.6
+            for k in keys: k.data[i].co += d * 0.6
+    if first: print("GARMENT %d points of %s had folded over and were laid flat, in %d rounds%s" % (first, me.name, r, "" if not bad else ", %d are left" % len(bad)))
+
+
 def press_under(under, cloth, deep=0.006, begins=0.002, full=0.018, reach=0.020, through=0.004, key=None):
     """What lies under cloth is pressed in by it: every point of `under` (her skin, or a garment nearer to her) that `cloth`
     covers goes in by up to `deep`, nothing at the cloth's edge (where it would show as a dent) and all of it from `full`
@@ -281,12 +315,14 @@ def press_under(under, cloth, deep=0.006, begins=0.002, full=0.018, reach=0.020,
         if hit is not None and cn.dot(n) < -0.3 and (q - hit).length < reach: cn = -cn          # (loose cloth may face either way)
         if hit is None or (q - hit).dot(cn) > through or (abs(n.dot(cn)) < 0.3 and (q - hit).length > 0.006): continue          # (by the nearest cloth and the way the cloth faces, not her own point's way: a point in a fold faces anywhere)
         go[i] = deep * float(smooth(begins, full, edge.find(hit)[2] if rim else 1.0)); way[i] = cn
+    go[hands(under)] = 0.0
     if key and not me.shape_keys: under.shape_key_add(name="Basis")
     layer = under.shape_key_add(name=key) if key else None; blocks = me.shape_keys.key_blocks if me.shape_keys else []
     pairs = lining(under, me)
     for i, j in pairs.items():
         go[i] = go[j]; way.pop(i, None)
         if j in way: way[i] = way[j]
+    before = facing(me)
     for i, g in enumerate(go):
         if g <= 0: continue
         n = way[i] + 0.6 * sum((way[j] for j in near[i] if j in way), Vector()) / max(sum(j in way for j in near[i]), 1); d = Bi.to_3x3() @ (n.normalized() * -float(g))
@@ -295,6 +331,7 @@ def press_under(under, cloth, deep=0.006, begins=0.002, full=0.018, reach=0.020,
             for k in blocks: k.data[i].co += d
             me.vertices[i].co += d
     if layer: layer.value = 1.0
+    elif not pairs: unfold(me, before)
     me.update(); say = "%d points of %s pressed in under %s, up to %.0f mm" % (int((go > 0).sum()), under.name, cloth.name, 1000 * go.max()); print("GARMENT " + say); return int((go > 0).sum())
 
 
@@ -309,18 +346,19 @@ def press_until_clear(under, cloth, rig, rounds=8, most=0.028, spare=0.002, edge
         for k in p.edge_keys: sides[k] = sides.get(k, 0) + 1
     closed = sum(n == 1 for n in sides.values()) < 60          # a body (her eyes and mouth have small openings); a garment is open, and has no inside to be in: there the side it faces decides
     for e in me.edges: a, c = e.vertices; near[a].append(c); near[c].append(a)
-    rest(rig); dg = bpy.context.evaluated_depsgraph_get(); dg.update(); f0 = outer(under, me); total = np.zeros(len(me.vertices)); used = {}; pairs = lining(under, me)
+    rest(rig); dg = bpy.context.evaluated_depsgraph_get(); dg.update(); f0 = outer(under, me); total = np.zeros(len(me.vertices)); used = {}; pairs = lining(under, me); palm = hands(under)
     for p in outside(cloth.data):
         for k in p.edge_keys: used[k] = used.get(k, 0) + 1
     ends = [cloth.matrix_world @ cloth.data.vertices[i].co for k, n in used.items() if n == 1 for i in k]; edge = kdtree.KDTree(max(1, len(ends))); [edge.insert(q, i) for i, q in enumerate(ends)]; edge.balance()
+    before = facing(me)
     for r in range(rounds):
-        need = np.zeros(len(me.vertices)); rest(rig); dg.update(); v0 = [B @ v.co for v in under.evaluated_get(dg).data.vertices]; t0 = BVHTree.FromPolygons(v0, f0); homes = [own_place(t0, f0, v0, cloth.matrix_world @ v.co) for v in cloth.evaluated_get(dg).data.vertices]
+        need = np.zeros(len(me.vertices)); rest(rig); dg.update(); v0 = [B @ v.co for v in under.evaluated_get(dg).data.vertices]; t0 = BVHTree.FromPolygons(v0, f0); still = [cloth.matrix_world @ v.co for v in cloth.evaluated_get(dg).data.vertices]; gaps = between(cloth.data); homes = [own_place(t0, f0, v0, q) for q in still + middle(still, gaps)]
         for move, aims in MOVES.items():
             if moves and move not in moves: continue
             rest(rig)
             for bone, child, to in aims: aim(rig, P + bone, P + child, to)
             sit(rig, float(move == "sitting")); dg = bpy.context.evaluated_depsgraph_get(); dg.update(); ev = under.evaluated_get(dg).data; now = [B @ v.co for v in ev.vertices]; tree = BVHTree.FromPolygons(now, f0); ce = cloth.evaluated_get(dg).data; cv = [cloth.matrix_world @ v.co for v in ce.vertices]; ct = BVHTree.FromPolygons(cv, outer(cloth, ce)); beyond = open_edge(me, now); R = B.to_3x3().normalized()
-            for i, q in enumerate(cv):
+            for i, q in enumerate(cv + middle(cv, gaps)):
                 loc, no, f, dist = tree.find_nearest(q, 0.05)
                 if loc is None or (q - loc).dot(no) >= 0.0008: continue
                 if not closed:
@@ -339,16 +377,19 @@ def press_until_clear(under, cloth, rig, rounds=8, most=0.028, spare=0.002, edge
         rest(rig)
         for j in np.nonzero(need)[0]:
             if ends and edge.find(v0[j])[2] < edge_free: need[j] = 0          # at the very edge it would be seen as a dent
+        need[palm] = 0
         if only is not None: need[~only] = 0
         if not need.any(): break
         soft = need.copy()
         for _ in range(2): soft = np.maximum(soft, [0.55 * max([soft[k] for k in nb], default=0) for nb in near])
+        soft[palm] = 0
         if only is not None: soft[~only] = 0
         give = np.minimum(soft, most - total); total += give; me.update(); ns = [v.normal.copy() for v in me.vertices]; keys = me.shape_keys.key_blocks if me.shape_keys else []
         for i, j in pairs.items(): give[i] = give[j]; ns[i] = ns[j]
         for j in np.nonzero(give > 0)[0]:
             d = Bi @ ((B.to_3x3() @ ns[j]).normalized() * -float(give[j])); me.vertices[j].co += d
             for k in keys: k.data[int(j)].co += d
+        if not pairs: unfold(me, before)
         me.update()
     print("GARMENT %s pressed until clear of %s: %d rounds, at most %.0f mm" % (under.name, cloth.name, r + 1, 1000 * total.max()))
 
@@ -395,8 +436,11 @@ def through(rig, body, layers, least=0.0005, say=print):
         folded = [o for o in obs if "lifted_from" in o]
         if not folded: split.append((name, obs)); continue
         low, up = zip(*[[h[0] for h in halves(o)] for o in folded]); made += low + up; split += [(name, [o for o in obs if o not in folded] + list(low)), (name + "'s lifted half", list(up))]
-    layers = split; found = {}; rest(rig); dg = bpy.context.evaluated_depsgraph_get(); dg.update(); ev = body.evaluated_get(dg).data; v0 = [body.matrix_world @ v.co for v in ev.vertices]; f0 = [tuple(p.vertices) for p in ev.polygons]; t0 = BVHTree.FromPolygons(v0, f0)
-    places = {name: [[own_place(t0, f0, v0, o.matrix_world @ v.co) for v in o.evaluated_get(dg).data.vertices] for o in obs] for name, obs in layers}
+    layers = split; found = {}; touched = {}; palm = hands(body); rest(rig); dg = bpy.context.evaluated_depsgraph_get(); dg.update(); ev = body.evaluated_get(dg).data; v0 = [body.matrix_world @ v.co for v in ev.vertices]; f0 = [tuple(p.vertices) for p in ev.polygons]; t0 = BVHTree.FromPolygons(v0, f0)
+    gaps = {o.name: between(o.data) for _, obs in layers for o in obs}; places = {}
+    for name, obs in layers:
+        places[name] = []
+        for o in obs: at = [o.matrix_world @ v.co for v in o.evaluated_get(dg).data.vertices]; places[name].append([own_place(t0, f0, v0, q) for q in at + middle(at, gaps[o.name])])
     for move, aims in MOVES.items():
         rest(rig)
         for bone, child, to in aims: aim(rig, P + bone, P + child, to)
@@ -412,9 +456,10 @@ def through(rig, body, layers, least=0.0005, say=print):
             for below, shapes in under:
                 for verts, tree, normals, beyond in shapes:
                     hers = below == "her body"
-                    for (pts, cloth, faces, _), place in zip(mine, places[name]):
-                        for q, home, way in zip(pts, place, faces):
-                            loc, no, _, dist = tree.find_nearest(q, 0.05)
+                    for (pts, cloth, faces, _), place, o in zip(mine, places[name], obs):
+                        sets = gaps[o.name]; ways = [None if any(faces[i] is None for i in k) else sum((faces[i] for i in k), Vector()).normalized() for k in sets]
+                        for q, home, way in zip(pts + middle(pts, sets), place, faces + ways):
+                            loc, no, f, dist = tree.find_nearest(q, 0.05)
                             if loc is None or way is None: continue          # (nothing near; or a point of its lining, which is not seen)
                             if not hers and dist > 0.003 and beyond(loc): continue
                             if way.dot(no) < -0.2: continue          # the cloth's own inner side, which faces her: what is seen is its outer side
@@ -424,9 +469,10 @@ def through(rig, body, layers, least=0.0005, say=print):
                                 if d < least and dist >= least: d = -dist if inside(tree, q) else dist
                             if d >= least or tree.ray_cast(loc + no * 0.0008, no, 0.03)[0] is not None: continue          # (under a fold of what is below, the crease of her hip as she sits: nobody can see in there, and no cloth could lie anywhere else)
                             if hers and d < 0 and pressed(tree, verts, home, q, f0, v0): continue
+                            if hers and palm[f0[f][0]]: touched[(name, move)] = max(touched.get((name, move), 0.0), -d); continue
                             bad(q, -d, "under " + below)
-                        for q, no in zip(verts, normals):
-                            if no is None: continue
+                        for at, (q, no) in enumerate(zip(verts, normals)):
+                            if no is None or hers and palm[at]: continue
                             hit, cn, _, far = cloth.ray_cast(q - no * 0.0002, -no, 0.012)
                             if hit is None or abs(cn.dot(no)) < 0.4 or tree.ray_cast(q + no * 0.0008, no, 0.03)[0] is not None: continue
                             if hers and not inside(tree, (q + hit) / 2): continue          # (between a point that stands out and the cloth under it there is flesh; if there is none, the point only faces the wrong way, in a fold)
@@ -436,7 +482,30 @@ def through(rig, body, layers, least=0.0005, say=print):
     for (name, move), (n, deep) in found.items():
         if n: worst.setdefault(name, []).append("%s %d (%.0f mm)" % (move, n, 1000 * deep))
     for name, _ in layers: say("GARMENT through: %s: %s" % (name, "; ".join(worst[name]) if name in worst else "nothing comes through it, in any of %d moves" % len(MOVES)))
+    for (name, move), deep in touched.items(): say("GARMENT through: her hand goes %.0f mm into the %s, %s (a matter of how the arm is held, not of the cloth)" % (1000 * deep, name, move))
     return found
+
+
+def layers_pictures(rig, layers, folder, size=(300, 560), high=0.80, span=1.75):
+    """Everything she wears in a flat colour of its own, from eight sides in every one of MOVES: what `Tools/dev/layers_islands.py` reads. through() counts points and
+    can be led astray by skin that has folded over itself; a picture cannot. `layers`: (name, objects), her body first."""
+    import json
+    tints = [(0.51, 0.35, 0.24), (0.95, 0.95, 0.95), (0.05, 0.05, 0.05), (0.90, 0.16, 0.16), (0.24, 0.43, 0.90), (0.98, 0.63, 0.16), (0.24, 0.86, 0.30), (0.60, 0.20, 0.80)]; table = {"air": (0.5, 0.5, 0.5)}; os.makedirs(folder, exist_ok=True); was = {}
+    for (name, obs), tint in zip(layers, tints):
+        table[name] = tint; m = bpy.data.materials.new("Flat " + name); m.use_nodes = True; nodes = m.node_tree; nodes.nodes.clear(); glow, end = nodes.nodes.new("ShaderNodeEmission"), nodes.nodes.new("ShaderNodeOutputMaterial"); glow.inputs[0].default_value = (*tint, 1); nodes.links.new(glow.outputs[0], end.inputs[0])
+        for o in obs: was[o] = [x.material for x in o.material_slots]; [setattr(x, "material", m) for x in o.material_slots]
+    json.dump({k: [round(255 * c) for c in v] for k, v in table.items()}, open(os.path.join(folder, "layers.json"), "w"))
+    scene = bpy.context.scene; hidden = [o for o in scene.objects if o.type == "MESH" and o not in was and not o.hide_render]; [setattr(o, "hide_render", True) for o in hidden]; w = bpy.data.worlds.new("flat"); w.color = (0.5, 0.5, 0.5); w.use_nodes = True; w.node_tree.nodes["Background"].inputs[0].default_value = (0.5, 0.5, 0.5, 1); old_world, scene.world = scene.world, w
+    cam = bpy.data.objects.new("flat", bpy.data.cameras.new("flat")); scene.collection.objects.link(cam); scene.camera = cam; cam.data.type = "ORTHO"; cam.data.ortho_scale = span; scene.render.engine = "CYCLES"; scene.cycles.samples = 1; scene.cycles.use_denoising = False; scene.cycles.max_bounces = 0; scene.cycles.filter_width = 0.01
+    scene.view_settings.view_transform = "Raw"; scene.render.resolution_x, scene.render.resolution_y = size; scene.render.image_settings.file_format = "PNG"
+    for move, aims in MOVES.items():
+        rest(rig)
+        for bone, child, to in aims: aim(rig, P + bone, P + child, to)
+        sit(rig, float(move == "sitting"))
+        for k in range(8):
+            turn = k * math.pi / 4; tilt = -0.12 if k % 2 else 0.12; cam.location = (math.sin(turn) * 6 * math.cos(tilt), -math.cos(turn) * 6 * math.cos(tilt), high + 6 * math.sin(tilt)); cam.rotation_euler = (math.pi / 2 - tilt, 0, turn); scene.render.filepath = os.path.join(folder, "layer_%s_%d.png" % (move.replace(",", "").replace(" ", "_"), k)); bpy.ops.render.render(write_still=True)
+    rest(rig); sit(rig, 0.0); scene.world = old_world; bpy.data.objects.remove(cam); scene.cycles.max_bounces = 12; scene.cycles.filter_width = 1.5; scene.view_settings.view_transform = "Standard"; [setattr(o, "hide_render", False) for o in hidden]
+    for o, old in was.items(): [setattr(x, "material", m) for x, m in zip(o.material_slots, old)]
 
 
 def bare(man, hidden):

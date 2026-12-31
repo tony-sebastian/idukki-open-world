@@ -171,6 +171,14 @@ def drape(b, name, image, x0, x1, front, back, off=0.022, columns=9, seed=2, end
     if front is None or end_behind: uvs = [[(u, 1 - v) for u, v in f] for f in uvs]
     s2, s1 = b.at("Spine2").z, b.at("Spine").z; weights = [{"Spine2": ease(s1, s2, z), "Hips": (1 - ease(s1, s2, z)) * 0.7, "Spine": (1 - ease(s1, s2, z)) * 0.3} for _, _, z in verts]; return finish(name, verts, faces, uvs, weights, image, b)
 
+def foot_top(b, side, floor):
+    """How high the upper side of a foot is at a place: the first skin met from above, below the ankle."""
+    from mathutils.bvhtree import BVHTree
+    mine = [m.startswith(side) and ("Foot" in m or "Toe" in m) for m in b.main]; faces = [tuple(p.vertices) for p in b.ob.data.polygons if all(mine[i] for i in p.vertices)]; tree = BVHTree.FromPolygons([Vector(q) for q in b.co], faces); lid = b.at(side + "Foot").z + 0.03
+    def top(x, y): hit = tree.ray_cast(Vector((x, y, lid)), Vector((0, 0, -1)), 0.3)[0]; return hit.z if hit is not None else floor + 0.004
+    return top
+
+
 def slippers(b, colour, strap):
     """Rubber slippers: a sole cut to the foot and a strap from between the toes to both sides."""
     made = []; img = cloth("T_rubber", colour); img2 = cloth("T_strap", strap)
@@ -178,11 +186,16 @@ def slippers(b, colour, strap):
         pick = np.array([m.startswith(side) and ("Foot" in m or "Toe" in m) for m in b.main]) & (b.co[:, 2] < b.at(side + "Foot").z * 0.45); foot = b.co[pick]; floor = foot[:, 2].min(); c = foot[:, :2].mean(0); ang = np.linspace(0, 2 * math.pi, 28, endpoint=False); r = outline(foot, c, ang) + 0.005; toe = b.at(side + "ToeBase").y
         verts = [(c[0] + math.cos(a) * d, c[1] + math.sin(a) * d, floor + z) for z in (-0.016, 0.001) for a, d in zip(ang, r)]; n = 28; faces = [tuple(range(n - 1, -1, -1)), tuple(range(n, 2 * n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]; uvs = [[(0.1, 0.5)] * len(f) for f in faces]; weigh = lambda y: {side + "Foot": ease(toe - 0.01, toe + 0.03, y), side + "ToeBase": 1 - ease(toe - 0.01, toe + 0.03, y)}
         made.append(finish("Shoes", verts, faces, uvs, [weigh(v[1]) for v in verts], img, b, False))
-        s = 1 if side == "Left" else -1; front = foot[:, 1].min(); fork = Vector((c[0] - s * 0.012, front + 0.052, floor + 0.002)); surface = lambda x, y: max([p[2] for p in b.co[np.array([m.startswith(side) and ("Foot" in m or "Toe" in m) for m in b.main])] if abs(p[0] - x) < 0.012 and abs(p[1] - y) < 0.014] or [floor + 0.03])
+        s = 1 if side == "Left" else -1; front = foot[:, 1].min(); fork = Vector((c[0] - s * 0.012, front + 0.052, floor + 0.002)); top = foot_top(b, side, floor)
         for edge in (-1, 1):
             sv, sf = [], []; end = Vector((c[0] + edge * (abs(foot[:, 0] - c[0]).max() - 0.004), front + 0.150, floor + 0.004))
+            # The strap lies on the foot: looked for from above at every place, then evened (point by point it went up and down like a saw).
+            way = [(fork.x + (end.x - fork.x) * (i / 8) ** 0.8, fork.y + (end.y - fork.y) * i / 8) for i in range(9)]; high = [top(x, y) for x, y in way]
+            for _ in range(2): high = [high[0]] + [max(high[i], (high[i - 1] + high[i + 1]) / 2) for i in range(1, 8)] + [high[8]]
+            for _ in range(2): high = [high[0]] + [max(high[i], 0.25 * high[i - 1] + 0.5 * high[i] + 0.25 * high[i + 1]) for i in range(1, 8)] + [high[8]]
+            line = [(x, y, h + 0.003 if 0 < i < 8 else floor + 0.004) for i, ((x, y), h) in enumerate(zip(way, high))]
             for i in range(9):
-                t = i / 8; x, y = fork.x + (end.x - fork.x) * t ** 0.8, fork.y + (end.y - fork.y) * t; z = max(surface(x, y) + 0.006, floor + 0.006) if 0 < i < 8 else (floor + 0.004 if i == 8 else surface(x, y) + 0.004); d = 0.0065
+                x, y, z = line[i]; d = 0.0065
                 sv += [(x - d, y + d * 0.6, z), (x + d, y - d * 0.6, z), (x, y, z + 0.005)]
                 if i: o = (i - 1) * 3; sf += [(o, o + 3, o + 5, o + 2), (o + 2, o + 5, o + 4, o + 1), (o + 1, o + 4, o + 3, o)]
             made.append(finish("Shoes", sv, sf, [[(0.5, 0.5)] * 4 for _ in sf], [weigh(v[1]) for v in sv], img2, b, False))

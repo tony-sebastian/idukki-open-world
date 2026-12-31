@@ -37,7 +37,7 @@ namespace Idukki.Editor.World
                         if (any) part.sharedMaterials = slots;
                     }
                 var person = AssetDatabase.LoadAssetAtPath<GameObject>($"{gen}/Characters/PF_Person_{who}.prefab"); var driver = (GameObject)Object.Instantiate(person); driver.name = "Driver";
-                foreach (System.Type extra in new[] { typeof(Person), typeof(FootPlacement), typeof(CapsuleCollider), typeof(Rigidbody) }) { Component c = driver.GetComponent(extra); if (c) Object.DestroyImmediate(c); }
+                foreach (System.Type extra in new[] { typeof(VillageMundu), typeof(Person), typeof(FootPlacement), typeof(CapsuleCollider), typeof(Rigidbody) }) { Component c = driver.GetComponent(extra); if (c) Object.DestroyImmediate(c); }
                 driver.transform.SetParent(car.transform, false); driver.AddComponent<SeatedDriver>(); driver.GetComponent<Animator>().cullingMode = AnimatorCullingMode.CullCompletely;
                 car.GetComponent<VehicleInput>().enabled = false; car.AddComponent<TrafficDriver>().Configure(driver, person, kmh, isBus ? 4.35f : isJeep ? 1.95f : 1.35f, isBus ? 1.22f : isJeep ? 0.86f : 0.65f); if (isBus) { car.GetComponent<TrafficDriver>().MakeBus(); BusFactory.Fill(car.transform, gen, 6, name.Length); }
                 if (name == "Police") Beacon(car.transform, gen); GameObject saved = PrefabUtility.SaveAsPrefabAsset(car, $"{gen}/Traffic/{car.name}.prefab"); Object.DestroyImmediate(car);

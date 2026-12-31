@@ -779,7 +779,8 @@ def person(who):
         if upto not in ("inners", "body"):
             woman = garments.Man(body, rig); tie = woman.waist + 0.005; under_cloth = tuple(0.80 * c for c in ground)
             made += womens_wear.pavada(woman, tie, tailor.material("M_pavada", tailor.cloth("T_pavada", under_cloth, border=[(0.026, 0.004, tuple(0.82 * c for c in under_cloth))])))          # its hem's row of stitches
-        if upto not in ("inners", "pavada", "body"): made += tailor.dress(b, dict(p, wear=["blouse"]))[0]          # (its rules for taking skin away are not used: her body stays whole)
+            garments.press_layers(rig, [body, made[1], made[2]], deep=(made[1],))          # her brief and her skin give way under it, in every way she moves; the cloth is not let out
+        if upto not in ("inners", "pavada", "body"): made += womens_wear.blouse(tailor, b, rig, made[0], p["blouse"])          # hooked, darted, with set-in sleeves; her body stays whole under it
     else: made, hidden = tailor.dress(b, p)
     if p["wear"] == ["churidar"]:
         # What makes a churidar one (docs/briefs/womens-dress.md): the kameez's side seams are open from the hip down, and the legs
@@ -807,6 +808,10 @@ def person(who):
     if as_worn and made:          # what comes through what, in every way she moves (reported; docs/briefs/womens-dress.md)
         kinds_ = [("inners", made[:2])] + ([("pavada", made[2:4])] if len(made) > 2 else []) + ([("what is over them", made[4:])] if len(made) > 4 else [])
         garments.through(rig, body, kinds_)
+        if os.environ.get("IDUKKI_KEEP"): bpy.ops.wm.save_as_mainfile(filepath=os.environ["IDUKKI_KEEP"], copy=True)          # dressed, to measure in
+        if os.environ.get("IDUKKI_LAYERS"):
+            worn_ = [("skin", [body]), ("bra", made[:1]), ("brief", made[1:2])] + ([("pavada", made[2:4])] if len(made) > 2 else []) + ([("blouse", made[4:5])] if len(made) > 4 else []) + ([("saree", made[5:])] if len(made) > 5 else [])
+            garments.layers_pictures(rig, worn_, os.path.join(WORK, "layers_" + who))
     if p.get("feet", 1): made += tailor.slippers(b, (0.14, 0.30, 0.62) if p["gender"] > 0.5 else (0.55, 0.12, 0.20), (0.94, 0.94, 0.90))
     for rule in hidden: b.__init__(body, rig); tailor.hide(b, rule)          # skin under cloth is taken away: nobody but the player changes clothes
     for g in [g for g in body.vertex_groups if g.name not in rig.data.bones]: body.vertex_groups.remove(g)
@@ -839,6 +844,7 @@ def person(who):
     if close: height, cam.data.ortho_scale = [float(x) for x in close.split(",")]; scene.render.resolution_x, scene.render.resolution_y = 920, 1280; scene.cycles.samples = 24
     if close and os.environ.get("IDUKKI_MOVE"):          # and in one of the ways she moves (garments.MOVES), to see what the numbers of garments.through say
         for bone, child, to in garments.MOVES[os.environ["IDUKKI_MOVE"]]: garments.aim(rig, P + bone, P + child, to)
+        garments.sit(rig, float(os.environ["IDUKKI_MOVE"] == "sitting"))          # what she wears has a shape of its own for sitting, as in the game
     if not close:
         for bone, turn in (("LeftUpLeg", -0.42), ("RightUpLeg", 0.38), ("RightLeg", 0.45)): pb = rig.pose.bones[P + bone]; pb.rotation_mode = "XYZ"; pb.rotation_euler.x = turn
     for side, turn in (("front", 0.5), ("back", 3.5)) + ((("side", 1.75),) if close else ()):

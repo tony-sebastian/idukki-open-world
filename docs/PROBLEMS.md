@@ -161,6 +161,23 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 - **Fix:** the land first, from real hills; then the water where the slopes send it; then roads, town and falls where that land has room (`Tools/geo/make_small_world.py`).
 - **Guard:** `docs/WORLD_DATA.md` says so step by step; a picture of the plan is sent as soon as there is one, not after everything on it is made.
 
+### P-0047 Bus passengers and drivers threw an exception every picture (2026-12-31)
+- **Seen:** GitHub's test round: `NullReferenceException` in `VillageMundu.HandsFree`, in two tests about traffic; code tests and pictures had shown nothing.
+- **Cause:** who sits in a bus or drives is a villager with his `Person` taken off. The villagers had just been given `VillageMundu`, which needs it, and the lists of what is taken off were not told.
+- **Fix:** both lists take it off first. **Guard:** `VillageMundu` requires `Person`, so Unity refuses to take the one off while the other is there; the two play tests.
+
+### P-0046 A fish swam in the mud (2026-12-31)
+- **Seen:** `FishSwimInTheReservoirAndFleeFromASwimmer`: a fish 0.34 m under the bed. Now and then, on a slow machine.
+- **Cause:** each fish asked for the bed every ninth picture. At few pictures a second a fleeing fish goes metres in that time, up a bank.
+- **Fix:** the rule `FishDepth`: it asks again by how far it has gone, and does not enter water too shallow for it. **Guard:** `FishDepthTests`.
+
+### P-0045 Cloth pressed her fingers in, and skin that no count saw (2026-12-31)
+- **Seen:** in pictures only, the see-through test said 0: torn finger-tips; a fleck of skin on her thigh; skin through blouse and brassiere between her breasts.
+- **Cause:** three: with arms down her hands touch the skirt, and what lies "under" cloth is pressed in; the count looked at the points of cloth and skin, never between them; the blouse, cut without room for the
+  brassiere, pressed it in, that pressed the skin, and the skin folded over itself.
+- **Fix:** hands are never pressed (`garments.hands`); the middles of edges and faces are looked at too (`garments.between`); the blouse is cut with room for what is under it.
+- **Guard:** the layers test straight from Blender: `IDUKKI_LAYERS=1` and `Tools/dev/layers_islands.py`, eight sides, all movements, every layer in a flat colour. It is run on each garment before the next is begun.
+
 ### P-0044 A wheel off the tar stood against a step (2026-12-31)
 - **Seen:** the owner: the road and its side "need to blend", so that a jeep that slips off gets back easily.
 - **Cause:** the ground lies 12 cm under the road's surface so that it never shows through the tar, and nothing joined the two; at junctions a vertical curtain stood there.
