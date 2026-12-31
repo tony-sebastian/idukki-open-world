@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Linq;
+using Idukki.Rules.Water;
 using Idukki.Animals;
 using Idukki.Player;
 using Idukki.World;
@@ -37,8 +38,8 @@ namespace Idukki.Tests.Play
         {
             yield return OnFoot(); WaterLife.On = false; var him = _player.GetComponent<PlayerWalker>(); Vector3 lake = default; yield return AtALake(him, 2f, 5f, p => lake = p); him.Teleport(lake - Vector3.up * 1.4f, 0f); yield return Seconds(2f); _health.Set(PlayerHealth.Max);
             Vector3 there = default; for (int k = 0; k < 16; k++) { Vector3 p = lake + Quaternion.Euler(0f, k * 22.5f, 0f) * Vector3.forward * 16f; if (WaterMap.Find(p, out Water w) && w.Surface - Ground.Height(new Vector3(p.x, w.Surface, p.z), w.Surface) > 1.5f) { there = p; break; } } Assert.AreNotEqual(Vector3.zero, there, "water for it"); there.y = lake.y - 0.245f;
-            Crocodile it = Object.FindAnyObjectByType<WaterLife>().Put(there, 0f, Crocodile.Mood.Drifting); yield return Seconds(1f); Assert.That(lake.y - it.transform.position.y, Is.InRange(0.15f, 1.2f), "it floats with its back out"); yield return ShowMe("crocodile", it.transform.position + new Vector3(2.6f, 1.3f, 2.2f), it.transform.position + Vector3.up * 0.15f);
-            bool stalked = false, rushed = false; float before = _health.Current; for (int i = 0; i < 2500 && it.Bites == 0; i++) { yield return Frame(); stalked |= it.Now == Crocodile.Mood.Stalking; rushed |= it.Now == Crocodile.Mood.Rushing; }
+            Crocodile it = Object.FindAnyObjectByType<WaterLife>().Put(there, 0f, CrocodileMood.Drifting); yield return Seconds(1f); Assert.That(lake.y - it.transform.position.y, Is.InRange(0.15f, 1.2f), "it floats with its back out"); yield return ShowMe("crocodile", it.transform.position + new Vector3(2.6f, 1.3f, 2.2f), it.transform.position + Vector3.up * 0.15f);
+            bool stalked = false, rushed = false; float before = _health.Current; for (int i = 0; i < 2500 && it.Bites == 0; i++) { yield return Frame(); stalked |= it.Now == CrocodileMood.Stalking; rushed |= it.Now == CrocodileMood.Rushing; }
             Assert.IsTrue(stalked, $"it comes after him ({it.Now} at {it.transform.position}, he {him.Now} {him.WaterDepth:0.0} m deep at {him.transform.position}, {_player.Current}, health {_health.Current:0})"); Assert.IsTrue(rushed, "and rushes"); Assert.AreEqual(1, it.Bites, "and bites"); Assert.That(before - _health.Current, Is.InRange(25f, 45f), "a bite is bad, not the end"); yield return Seconds(3f); Assert.AreEqual(1, it.Bites, "it lets go"); Assert.Greater(Vector3.Distance(it.transform.position, him.transform.position), 3f, "and swims off");
             // Out of the water it does not follow him.
             GameObject dock = Platform(him.transform.position + new Vector3(0f, 2.2f, 0f), new Vector3(5f, 0.5f, 5f)); _health.Set(PlayerHealth.Max); him.Teleport(dock.transform.position + Vector3.up * 0.4f, 0f); int bites = it.Bites; yield return Seconds(20f); Assert.AreEqual(bites, it.Bites, "a man out of the water is left alone");

@@ -26,7 +26,7 @@ namespace Idukki.Animals
 
         public void Configure(GameObject crocodile) => _crocodile = crocodile;
 
-        public Crocodile Put(Vector3 at, float heading, Crocodile.Mood mood)
+        public Crocodile Put(Vector3 at, float heading, CrocodileMood mood)
         {
             var c = Instantiate(_crocodile, transform).GetComponent<Crocodile>();
             c.Settle(at, heading, mood);
@@ -99,7 +99,7 @@ namespace Idukki.Animals
                 if (CrocodileWaters.TooFarToSay(away)) allSeen = false;
                 else if (Lies(ref at, away))
                 {
-                    _lives[square] = Put(at, (float)dice.NextDouble() * 360f, Crocodile.Mood.Drifting);
+                    _lives[square] = Put(at, (float)dice.NextDouble() * 360f, CrocodileMood.Drifting);
                     return;
                 }
             }

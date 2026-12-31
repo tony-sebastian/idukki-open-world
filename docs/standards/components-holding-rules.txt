@@ -5,7 +5,7 @@
 # decide more than its number; when it decides less the number is lowered, and at 25 or fewer it is taken off the list.
 # A fault fixed in an old component may raise its number by what the fix needs, said in the commit message; new
 # behaviour never does: new behaviour is a rule in Scripts/Rules.
-Animals/Crocodile.cs 123
+Animals/Crocodile.cs 62
 Animals/FishSchools.cs 34
 Animals/WaterLife.cs 28
 Audio/NatureSound.cs 37
@@ -16,7 +16,7 @@ DevTools/GodMode.cs 35
 Nature/BirdLife.cs 119
 People/Drummer.cs 32
 People/Face.cs 28
-People/Fighter.cs 55
+People/Fighter.cs 28
 People/Person.cs 207
 Player/FareWork.cs 57
 Player/GoodsWork.cs 42
@@ -41,4 +41,4 @@ World/StoneField.cs 45
 World/Traffic.cs 39
 World/WaterMap.cs 28
 World/Weather.cs 71
-World/WorldStreamer.cs 59
+World/WorldStreamer.cs 38

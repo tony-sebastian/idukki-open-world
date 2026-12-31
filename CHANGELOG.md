@@ -11,6 +11,8 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 - Rules out of the components (N13): the police (`Rules/People/Pursuit`), the traffic (`Rules/Vehicles/RoadTraffic`), bare fists
   (`Rules/Combat/Blows`), the crocodiles' waters (`Rules/Water/CrocodileWaters`), the lights of the evening (`Rules/World/LightRound`), each with code tests; and
   getting in and out, the doors and the last safe place (`Rules/Vehicles/Boarding`, `Rules/Home/SafeGround`), which leaves `PlayerSession` clean.
+- And next (N13): which squares of the world are there (`Rules/World/Squares`), who hits back and how (`Rules/Combat/Brawler`), the mind of a
+  crocodile (`Rules/Water/CrocodileMind`; its body is `CrocodileBody`), the strokes of the urumi (`Rules/Combat/Strokes`).
 - A driver's distance from his line is measured to the nearest piece of it (`Rules/Vehicles/LineKeeping`).
 
 ### Fixed (2026-12-31)
