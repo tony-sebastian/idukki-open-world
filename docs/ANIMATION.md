@@ -86,6 +86,8 @@ empty; he is never asked to mark a picture and never sent one with faults in it 
 **Old pictures are deleted before a test,** so that a test that did not run cannot look like one that did.
 **Look at the enlarged places, not only at the count.** Find and mend every one without waiting to be told; then run the whole test again. He sees the movement only when
 it finds nothing, or when what is left is named to him. A new garment gets its row here and its colours in the test **before** it is made.
+**Cloth that the engine moves is tested in the running game** (`ClothesInPlay.Begin`, `-idukki-clothes`; with `-idukki-as-he-is` in his real clothes): `Cloth` stands still
+while the game does, and all tests passed on a man whose legs came through on the owner's phone (P-0070).
 A test without everything he or she wears proves nothing: the first one had no shirt and missed the worst fault (P-0038).
 **A number that two steps need stands in one place** (`Tools/blender/hull.py` for the layers of clothes).
 

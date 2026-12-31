@@ -35,20 +35,57 @@ namespace Idukki.Tests
         }
 
         [Test]
-        public void AtTheRimHeRunsAndDoesNotFalterThere()
+        public void TheStickAloneWalksHimAndTheButtonMakesHimRun()
         {
             var stick = new TouchStick(100f);
             stick.Press(0f, 0f);
-            stick.Move(0f, 97f);
-            Assert.IsTrue(stick.Running, "at the rim");
-            stick.Move(0f, 88f);
-            Assert.IsTrue(stick.Running, "a little back he still runs");
-            stick.Move(0f, 70f);
-            Assert.IsFalse(stick.Running, "well back he walks");
             stick.Move(0f, 100f);
+            Assert.AreEqual(1f, stick.Y, 1e-3f);
+            Assert.IsFalse(stick.Running, "at the rim he walks");
+            stick.ToggleSprint();
+            Assert.IsTrue(stick.Running);
+            stick.Move(40f, 60f);
+            Assert.IsTrue(stick.Running, "whichever way he turns");
+            stick.ToggleSprint();
+            Assert.IsFalse(stick.Running, "once more and he walks");
+            stick.ToggleSprint();
             stick.Release();
+            Assert.IsFalse(stick.Running || stick.Sprints, "it ends with the thumb");
+        }
+
+        [Test]
+        public void SlidUpToTheButtonHeRunsAndTheButtonCanTakeItBack()
+        {
+            var stick = new TouchStick(0.17f);
+            stick.Press(0.3f, 0.3f);
+            stick.Move(0.3f, 0.55f);
+            Assert.IsFalse(stick.Running, "a little beyond the rim is nothing yet");
+            stick.Move(0.3f, 0.66f);
+            Assert.IsTrue(stick.Running, "the thumb is at the button");
+            stick.ToggleSprint();
+            stick.Move(0.3f, 0.67f);
             Assert.IsFalse(stick.Running);
-            Assert.AreEqual(0f, stick.Y);
+        }
+
+        [Test]
+        public void TheSprintButtonOfTheHandsWorksBeforeAndWhileHeGoes()
+        {
+            var hands = new TouchHands();
+            var layout = new TouchLayout();
+            TouchPlace button = layout.Of(TouchControl.Sprint);
+            var thumb = new Finger(1, 0.3f, 0.3f);
+            var ahead = new Finger(1, 0.3f, 0.45f);
+            var tap = new Finger(2, button.Side, button.Up);
+            hands.Read(new[] { tap }, layout, Sight(), 2f);
+            hands.Read(new Finger[0], layout, Sight(), 2f);
+            Assert.IsTrue(hands.Stick.Sprints);
+            Assert.IsFalse(hands.Stick.Running, "he stands");
+            hands.Read(new[] { thumb }, layout, Sight(), 2f);
+            hands.Read(new[] { ahead }, layout, Sight(), 2f);
+            Assert.IsTrue(hands.Stick.Running);
+            hands.Read(new[] { ahead, tap }, layout, Sight(), 2f);
+            hands.Read(new[] { ahead, tap }, layout, Sight(), 2f);
+            Assert.IsFalse(hands.Stick.Running, "one tap is one tap, however long it is held");
         }
 
         [Test]
@@ -153,8 +190,8 @@ namespace Idukki.Tests
         [Test]
         public void TheScreenIsNeverCrowded()
         {
-            Assert.LessOrEqual(Count(Sight()), 6, "on foot");
-            Assert.LessOrEqual(Count(Sight(vehicle: true, talk: true)), 8, "on foot with everything offered");
+            Assert.LessOrEqual(Count(Sight()), 7, "on foot (the seventh is the owner's wish of 2026-12-31: a control of its own to sprint)");
+            Assert.LessOrEqual(Count(Sight(vehicle: true, talk: true)), 9, "on foot with everything offered");
             Assert.LessOrEqual(Count(Sight(driving: true)), 7, "at the wheel");
         }
 
@@ -248,7 +285,7 @@ namespace Idukki.Tests
             hands.Read(new[] { new Finger(1, 0.4f, 0.3f), new Finger(2, 1.2f, 0.6f) }, layout, Sight(), Wide);
             hands.Read(new[] { new Finger(1, 0.4f, 0.5f), new Finger(2, 1.3f, 0.55f) }, layout, Sight(), Wide);
             Assert.AreEqual(1f, hands.Stick.Y, 1e-3f, "forward");
-            Assert.IsTrue(hands.Stick.Running);
+            Assert.IsFalse(hands.Stick.Running, "the stick alone walks him");
             Assert.AreEqual(0.1f, hands.LookX, 1e-3f);
             Assert.AreEqual(-0.05f, hands.LookY, 1e-3f);
             hands.Read(new[] { new Finger(2, 1.3f, 0.55f) }, layout, Sight(), Wide);

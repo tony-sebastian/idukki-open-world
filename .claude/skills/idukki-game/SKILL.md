@@ -69,6 +69,10 @@ every hit, not only the one the link named (P-0029).
 | `0x-wzw_fashion-design/SKILL.md` | 0x-wzw (MIT) | its section 3 and 4 only: a written spec for each garment (measurements, seams, grain of the cloth) before it is built. The rest is about running a clothing brand |
 | `freshtechbro_claudedesignskills/plugins/` | freshtechbro (MIT) | web 3D; here only `blender-web-pipeline` and `substance-3d-texturing` as background for cloth pictures |
 | `wrong-nebula_sculta/` | wrong-nebula (MIT) | small solid models from a few lines of text, checked for holes, with a picture, in a second: `Tools/dev/sculta.sh`. For kilometre stones, tanks, gates, benches, signs. Not for people, trees, cloth, ground or anything already built by `Tools/blender`. It does not make the game smaller |
+`git clone --depth 1 https://github.com/in0finite/SanAndreasUnity` (the owner's watch list, 2026-12-31) is an open-world game in Unity to read beside ours: streaming by areas
+and focus points (`World/WorldSystem`), states of a person on foot (`Ped/States`), who chases and flees (`PedAI`). Its code is MIT. **Its models, textures and sounds are not in it:** it reads
+them from the player's own copy of the original game, and nothing of that may come into ours.
+
 When Unity behaves in a way the manual does not explain, read Unity's own C# source before guessing:
 `git clone --depth 1 --branch 6000.7.1f1 https://github.com/Unity-Technologies/UnityCsReference /tmp/unity-source` (if that tag
 is missing, the nearest 6000.7 tag). It shows the C# side only, not the C++ core (PhysX, FMOD). Its licence is for reading:

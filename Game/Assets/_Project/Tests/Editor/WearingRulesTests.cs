@@ -115,90 +115,113 @@ namespace Idukki.Tests
             return drawn ? 1 : 0;
         }
 
-        [Test]
-        public void HeFoldsItToDoMoreThanWalkAndItIsNeverLetDownByItself()
-        {
-            var wearing = new Wearing(true, true, false);
-            wearing.Step(true, false, false);
-            Assert.IsFalse(wearing.Folded, "walking, it stays down");
-
-            wearing.Step(true, true, false);
-            Assert.IsTrue(wearing.Folded, "to run he folds it");
-
-            wearing.Step(true, false, false);
-            Assert.IsTrue(wearing.Folded, "walking again, it stays up until he lets it down");
-
-            var jumper = new Wearing(true, true, false);
-            jumper.Step(false, false, false);
-            Assert.IsTrue(jumper.Folded, "jumping, climbing or swimming too");
-        }
+        static readonly OnFootNow Stands = new OnFootNow(true, false, false, false);
+        static readonly OnFootNow Walks = new OnFootNow(true, false, true, false);
+        static readonly OnFootNow Runs = new OnFootNow(true, false, true, true);
+        static readonly OnFootNow Jumps = new OnFootNow(false, false, true, true);
+        static readonly OnFootNow Swims = new OnFootNow(false, true, true, false);
+        static readonly DressKeys FoldKey = new DressKeys(true, false, false);
 
         [Test]
-        public void BeforeHeRunsHeFoldsItWithHisHandsQuicklyAndStandsUntilItIsDone()
+        public void NothingButHisKeyFoldsIt()
         {
             var wearing = new Wearing(true, true, false);
-            wearing.Step(true, true, default);
-            Assert.IsTrue(wearing.HoldsHim);
-            Assert.IsTrue(wearing.Shown.MunduMoving, "the movement is seen");
-            wearing.Pass(0.1f, 1.4f);
-            Assert.IsTrue(wearing.HoldsHim, "he is still coming to a stand");
-            for (float t = 0f; t < Folding.QuicklySeconds; t += 0.05f)
+            foreach (OnFootNow does in new[] { Stands, Walks, Runs, Jumps })
             {
-                wearing.Step(true, true, default);
-                wearing.Pass(0.05f, 0f);
+                wearing.Step(does, default);
+                Assert.IsFalse(wearing.Folded, "it stays down");
+                Assert.IsFalse(wearing.HoldsHim);
             }
 
-            Assert.IsFalse(wearing.HoldsHim, "and off he goes");
-            Assert.IsTrue(wearing.Shown.MunduUpOverShirt);
-            wearing.Step(true, true, default);
-            Assert.IsFalse(wearing.HoldsHim, "once is enough");
+            wearing.Step(Stands, FoldKey);
+            wearing.Pass(Folding.UpSeconds);
+            foreach (OnFootNow does in new[] { Runs, Jumps, Swims, Walks, Stands })
+            {
+                wearing.Step(does, default);
+                Assert.IsTrue(wearing.Folded, "and up it stays until he lets it down");
+            }
         }
 
         [Test]
-        public void WithSomebodyAfterHimOrInTheAirThereIsNoTimeForThat()
-        {
-            var hunted = new Wearing(true, true, false);
-            hunted.Step(true, true, default, true);
-            Assert.IsTrue(hunted.Folded);
-            Assert.IsFalse(hunted.HoldsHim);
-
-            var jumper = new Wearing(true, true, false);
-            jumper.Step(true, true, default);
-            jumper.Step(false, true, default);
-            Assert.IsFalse(jumper.HoldsHim, "he jumps in the middle of it");
-        }
-
-        [Test]
-        public void HisKeyFoldsItAndLetsItDownOnlyWhileHeWalksOrStands()
+        public void HeRunsSlowerInItAtTheAnkle()
         {
             var wearing = new Wearing(true, true, false);
-            wearing.Step(true, false, true);
-            Assert.IsTrue(wearing.Folded);
-
-            wearing.Step(true, false, true);
-            Assert.IsFalse(wearing.Folded);
-
+            Assert.AreEqual(Wearing.RunsAtTheAnkle, wearing.Pace(true));
+            Assert.AreEqual(1f, wearing.Pace(false), "walking it is no hindrance");
             wearing.Fold(true);
-            wearing.Step(true, true, true);
-            Assert.IsTrue(wearing.Folded, "he cannot let it down at a run");
+            Assert.AreEqual(1f, wearing.Pace(true), "folded he runs as fast as he can");
+            wearing.Have(false, true);
+            wearing.Fold(false);
+            Assert.AreEqual(1f, wearing.Pace(true), "and without one too");
+        }
 
-            wearing.Step(false, false, true);
-            Assert.IsTrue(wearing.Folded, "nor in the air");
+        [Test]
+        public void WhileHeClimbsOrSwimsItIsUpAndThenAsItWas()
+        {
+            var wearing = new Wearing(true, true, false);
+            wearing.Step(Swims, default);
+            Assert.IsTrue(wearing.Shown.MunduUpOverShirt);
+            wearing.Step(Walks, default);
+            Assert.IsTrue(wearing.Shown.MunduDown);
+        }
+
+        [Test]
+        public void BothWaysAreSeenAlsoWhenHeWantsToGoOn([Values(true, false)] bool up, [Values(true, false)] bool running)
+        {
+            var wearing = new Wearing(true, true, !up);
+            OnFootNow goes = running ? Runs : Walks;
+            wearing.Step(goes, FoldKey);
+            Assert.AreEqual(up, wearing.Folded);
+            float seen = 0f;
+            for (; seen < 10f && wearing.HoldsHim; seen += 0.02f)
+            {
+                Assert.IsTrue(wearing.Shown.MunduMoving, "the movement is seen");
+                Assert.AreEqual(0f, wearing.Pace(running), "he stands for it");
+                wearing.Pass(0.02f);
+                wearing.Step(goes, default);
+            }
+
+            Assert.That(seen, Is.InRange(1f, 1.6f), "quicker, for he wants to go on, but to be seen");
+            Assert.IsFalse(wearing.Shown.MunduMoving);
+        }
+
+        [Test]
+        public void ToldToGoInTheMiddleOfItHeDoesTheRestQuickerWithoutAJump()
+        {
+            var wearing = new Wearing(true, true, false);
+            wearing.Step(Stands, FoldKey);
+            wearing.Pass(Folding.UpSeconds * 0.5f);
+            wearing.Step(Walks, default);
+            Assert.AreEqual(0.5f, wearing.Movement.Part, 1e-4f);
+            wearing.Pass(Folding.QuicklySeconds * 0.5f + 0.01f);
+            Assert.IsFalse(wearing.HoldsHim);
+        }
+
+        [Test]
+        public void InTheAirOrInWaterThereAreNoHandsForIt()
+        {
+            var wearing = new Wearing(true, true, false);
+            wearing.Step(Jumps, FoldKey);
+            Assert.IsFalse(wearing.Folded);
+            wearing.Step(Stands, FoldKey);
+            wearing.Step(Jumps, default);
+            Assert.IsFalse(wearing.HoldsHim, "he jumps in the middle of it");
+            Assert.IsTrue(wearing.Folded, "and it is as it was going to be");
         }
 
         [Test]
         public void HisKeysTakeTheShirtAndTheMunduOffAndPutThemOn()
         {
             var wearing = new Wearing(true, true, false);
-            wearing.Step(true, false, new DressKeys(false, true, false));
+            wearing.Step(Stands, new DressKeys(false, true, false));
             Assert.IsFalse(wearing.HasShirt, "shirt off");
             Assert.AreEqual(UnderCloth.Mundu, wearing.Shown.Under, "his chest is seen as it is");
 
-            wearing.Step(true, false, new DressKeys(false, false, true));
+            wearing.Step(Stands, new DressKeys(false, false, true));
             Assert.IsFalse(wearing.HasMundu, "mundu off");
             Assert.AreEqual(UnderCloth.Nothing, wearing.Shown.Under, "the boxer and the whole leg are seen as they are");
 
-            wearing.Step(true, false, new DressKeys(false, true, true));
+            wearing.Step(Stands, new DressKeys(false, true, true));
             Assert.IsTrue(wearing.HasShirt);
             Assert.IsTrue(wearing.HasMundu, "both on again");
         }
@@ -207,11 +230,11 @@ namespace Idukki.Tests
         public void ClothesAreChangedStandingOrAtAWalkNeverAtARunOrInTheAir()
         {
             var wearing = new Wearing(true, true, false);
-            wearing.Step(true, true, new DressKeys(false, true, true));
+            wearing.Step(Runs, new DressKeys(false, true, true));
             Assert.IsTrue(wearing.HasShirt, "not at a run");
             Assert.IsTrue(wearing.HasMundu);
 
-            wearing.Step(false, false, new DressKeys(false, true, true));
+            wearing.Step(Jumps, new DressKeys(false, true, true));
             Assert.IsTrue(wearing.HasShirt, "not in the air");
             Assert.IsTrue(wearing.HasMundu);
         }
@@ -220,10 +243,10 @@ namespace Idukki.Tests
         public void AMunduPutOnAgainIsLetDown()
         {
             var wearing = new Wearing(true, true, true);
-            wearing.Step(true, false, new DressKeys(false, false, true));
+            wearing.Step(Stands, new DressKeys(false, false, true));
             Assert.IsFalse(wearing.HasMundu);
 
-            wearing.Step(true, false, new DressKeys(false, false, true));
+            wearing.Step(Stands, new DressKeys(false, false, true));
             Assert.IsTrue(wearing.HasMundu);
             Assert.IsFalse(wearing.Folded, "he puts it on the way he goes about");
             Assert.IsTrue(wearing.Shown.MunduDown);
@@ -233,7 +256,7 @@ namespace Idukki.Tests
         public void WithNoMunduOnNothingIsFolded()
         {
             var wearing = new Wearing(false, true, false);
-            wearing.Step(true, true, true);
+            wearing.Step(Runs, FoldKey);
             Assert.IsFalse(wearing.Folded);
             Assert.IsFalse(wearing.Shown.MunduUp);
         }
@@ -242,29 +265,31 @@ namespace Idukki.Tests
         public void WhileHisHandsAreAtItOnlyTheMovingClothIsDrawn()
         {
             var wearing = new Wearing(true, true, false);
-            wearing.Step(true, false, true);
+            wearing.Step(Stands, FoldKey);
             Assert.IsTrue(wearing.Folded, "it is as good as folded");
             Shown shown = wearing.Shown;
             Assert.IsTrue(shown.MunduMoving);
             Assert.IsFalse(shown.MunduUp || shown.MunduUpOverShirt || shown.MunduDown || shown.MunduDownBare);
             Assert.IsTrue(shown.ShirtOut, "his shirt still hangs outside");
-            wearing.Pass(Folding.UpSeconds * 0.8f, 0f);
+            wearing.Pass(Folding.UpSeconds * 0.8f);
             Assert.IsTrue(wearing.Shown.ShirtTucked, "now the fold lies over it");
-            wearing.Pass(Folding.UpSeconds, 0f);
+            wearing.Pass(Folding.UpSeconds);
             Assert.IsFalse(wearing.Shown.MunduMoving);
             Assert.IsTrue(wearing.Shown.MunduUpOverShirt);
         }
 
         [Test]
-        public void AStepEndsItAndTheMunduIsFolded()
+        public void SkinUnderClothIsNotDrawnButWhileTheMunduMovesAndOnASeatHeIsWhole()
         {
-            var wearing = new Wearing(true, false, false);
-            wearing.Step(true, false, true);
-            wearing.Pass(0.5f, 0f);
-            Assert.IsTrue(wearing.Shown.MunduMoving);
-            wearing.Pass(0.02f, 1.3f);
-            Assert.IsFalse(wearing.Shown.MunduMoving);
-            Assert.IsTrue(wearing.Shown.MunduUp);
+            var wearing = new Wearing(true, true, false);
+            Assert.IsTrue(wearing.Shown.CoveredSkinLeftOut && wearing.Shown.BoxerLeftOut);
+            wearing.BeginToFold(true);
+            Assert.IsFalse(wearing.Shown.CoveredSkinLeftOut || wearing.Shown.BoxerLeftOut, "his legs are seen as he lifts it");
+            wearing.Pass(Folding.UpSeconds);
+            Assert.IsTrue(wearing.Shown.CoveredSkinLeftOut);
+            Assert.IsFalse(wearing.Shown.BoxerLeftOut, "folded, one can look in from below");
+            wearing.Sit(true);
+            Assert.IsFalse(wearing.Shown.CoveredSkinLeftOut);
         }
     }
 }

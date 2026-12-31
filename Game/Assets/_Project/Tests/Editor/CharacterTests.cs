@@ -64,12 +64,14 @@ namespace Idukki.Tests
                 SkinnedMeshRenderer Part(string name) => person.GetComponentsInChildren<SkinnedMeshRenderer>(true).First(r => r.name == name);
                 SkinnedMeshRenderer up = Part("Mundu"), down = Part("MunduDown"), shirt = Part("Clothes"), tucked = Part("ClothesTucked");
                 bool Drawn(string name) => Part(name).gameObject.activeSelf;
-                // His body is whole and always drawn, in its boxer (the owner, 2026-12-30); under clothes it takes the shape pressed in by them.
+                // His body is always drawn, without the faces that cloth covers (P-0070); his boxer too, but for a mundu to the ankle, which covers it whole. Both take the shape pressed in by his clothes.
+                mundu.Have(false, false); int whole = Part("Body").sharedMesh.triangles.Length; mundu.Have(true, true);
                 void WholeAndPressedBy(string way)
                 {
                     foreach (string name in new[] { "Body", "Head", "Boxer" })
                     {
-                        SkinnedMeshRenderer part = Part(name); Mesh mesh = part.sharedMesh; Assert.IsTrue(part.gameObject.activeSelf, name + " is always drawn"); int shapes = 0;
+                        SkinnedMeshRenderer part = Part(name); Mesh mesh = part.sharedMesh; Assert.AreEqual(name != "Boxer" || way is not ("Mundu" or "MunduAndShirt"), part.gameObject.activeSelf, $"{name}, dressed in {way ?? "his boxer"}: drawn or not"); int shapes = 0;
+                        if (name == "Body" && way != null) Assert.Less(mesh.triangles.Length, whole, "under cloth there is no skin that could come through it");
                         for (int i = 0; i < mesh.blendShapeCount; i++)
                         {
                             string shape = mesh.GetBlendShapeName(i); if (!shape.Contains("Worn_")) continue; shapes++;

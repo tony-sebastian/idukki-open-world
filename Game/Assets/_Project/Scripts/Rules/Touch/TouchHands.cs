@@ -94,11 +94,14 @@ namespace Idukki.Rules.Touch
                 held.Control = control;
             }
 
+            if (held.Job == Job.Button && held.Control == TouchControl.Sprint) _stick.ToggleSprint();
             if (held.Job == Job.Wheel) held.Angle = AngleOf(finger, layout.Of(TouchControl.Wheel), wide);
             // The left part of the screen, but for its buttons, is the stick's, wherever the thumb comes down.
             if (held.Job != Job.Look || !sight.Shows(TouchControl.Stick) || _stick.Held || finger.X > wide * 0.42f) return held;
             held.Job = Job.Stick;
+            bool sprints = _stick.Sprints && !_stick.RunsOn;
             _stick = new TouchStick(layout.Of(TouchControl.Stick).Size * 0.5f);
+            if (sprints) _stick.ToggleSprint();
             _stick.Press(finger.X, finger.Y);
             return held;
         }

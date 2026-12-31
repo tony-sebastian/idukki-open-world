@@ -41,6 +41,8 @@ namespace Idukki.Rules.Touch
         {
             // The left thumb.
             { TouchControl.Stick, new TouchPlace(0.30f, 0.30f, 0.34f) },
+            // Above the stick: tapped, or the thumb on the stick is slid up to it.
+            { TouchControl.Sprint, new TouchPlace(0.30f, 0.68f, 0.13f) },
             { TouchControl.SteerLeft, new TouchPlace(0.17f, 0.22f, 0.19f) },
             { TouchControl.SteerRight, new TouchPlace(0.42f, 0.22f, 0.19f) },
             { TouchControl.Wheel, new TouchPlace(0.32f, 0.30f, 0.40f) },
@@ -59,7 +61,7 @@ namespace Idukki.Rules.Touch
             { TouchControl.Talk, new TouchPlace(-0.62f, 0.16f, 0.15f) },
             { TouchControl.Work, new TouchPlace(-0.62f, 0.16f, 0.15f) },
             { TouchControl.Recover, new TouchPlace(-0.62f, 0.56f, 0.13f) },
-            { TouchControl.Mundu, new TouchPlace(0.12f, 0.62f, 0.11f) },
+            { TouchControl.Mundu, new TouchPlace(-0.17f, 0.60f, 0.12f) },
             // Seldom used: along the top.
             { TouchControl.Menu, new TouchPlace(-0.08f, 0.92f, 0.10f) },
             { TouchControl.Map, new TouchPlace(-0.21f, 0.92f, 0.10f) },

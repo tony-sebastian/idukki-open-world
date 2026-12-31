@@ -25,5 +25,5 @@ the editor goes. That is said to him with the first build.
   (now he runs on by himself) and striking while turning (now the striking thumb also turns).
 - **Touch (Epic's advice for Fortnite's makers):** not a gamepad drawn on glass; design from what the thumb wants to do; five or six active controls on the screen at once at most; vehicles have controls of their own.
   Apple's advice: join actions, such as walking and running, in one control. PUBG New State offers two sets for driving, one with a stick in place of the arrows. Microsoft's guide: the controls change with what is going on.
-- **So here:** on foot a floating stick at the left (pushed to its rim he runs), the right half looks about, buttons that appear only when they mean something (get in, talk, buy, dive), jump always. In a vehicle a choice of
+- **So here:** on foot a floating stick at the left (it walks him; to run there is a button of its own above it, which the thumb can also be slid up to, as in PUBG Mobile: the owner, 2026-12-31), the right half looks about, buttons that appear only when they mean something (get in, talk, buy, dive), jump always. In a vehicle a choice of
   wheel, arrows or tilt at the left, gas and brake at the right, handbrake, horn and gear small. In the settings a page where every control is dragged, made larger or smaller, more or less see-through, and put back.

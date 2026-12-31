@@ -173,6 +173,8 @@ namespace Idukki.UI
         {
             LayOut(sight.Shows);
             foreach (TouchFace face in _faces.Values) face.Show(_hands.IsDown(face.Control), Vector2.zero, 0f);
+            _faces[TouchControl.Talk].Say(_talk.AtCounter ? "Buy" : "Talk");
+            _faces[TouchControl.Sprint].Show(_hands.Stick.Sprints, Vector2.zero, 0f);
             _faces[TouchControl.Enter].Say(sight.Driving ? "Get out" : _player.CanRight ? "Lift" : "Get in");
             _faces[TouchControl.Wheel].Show(_hands.WheelTurn != 0f, Vector2.zero, _hands.WheelTurn);
             TouchFace stick = _faces[TouchControl.Stick];

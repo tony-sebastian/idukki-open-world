@@ -24,5 +24,6 @@ namespace Idukki.Rules.Touch
         View = 18,
         Map = 19,
         Menu = 20,
+        Sprint = 21,
     }
 }

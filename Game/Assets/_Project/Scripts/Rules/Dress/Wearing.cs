@@ -1,14 +1,17 @@
 namespace Idukki.Rules.Dress
 {
     /// <summary>
-    /// What a man has on and how he wears his mundu: let down to the ankle, which is how he goes about, or folded up and tucked at the
-    /// front over the shirt. Before he runs he folds it with his hands, quickly, and then goes; to jump, climb or swim, or when somebody is
-    /// after him, it is folded at once. It is never let down by itself.
+    /// What a man has on and how he wears his mundu: let down to the ankle, which is how he goes about, or folded up and tucked at the front over
+    /// the shirt. That is the player's choice, by its own button (owner, 2026-12-31): nothing folds it and nothing lets it down by itself. At the
+    /// ankle it holds his legs, so he runs slower in it. Only while he climbs, rolls or swims is it up for that long, and then as it was.
     /// </summary>
     public sealed class Wearing
     {
         /// <summary>Slower than this he stands, in metres a second.</summary>
         public const float StandingBelow = 0.3f;
+
+        /// <summary>The share of his running pace that a mundu at the ankle leaves him.</summary>
+        public const float RunsAtTheAnkle = 0.70f;
 
         /// <summary>He has a mundu on.</summary>
         public bool HasMundu { get; private set; }
@@ -16,8 +19,11 @@ namespace Idukki.Rules.Dress
         /// <summary>He has a shirt on.</summary>
         public bool HasShirt { get; private set; }
 
-        /// <summary>His mundu is folded up.</summary>
-        public bool Folded { get; private set; }
+        /// <summary>His mundu is up now: because he folded it, or for as long as what he does cannot be done in it.</summary>
+        public bool Folded => _folded || _upForNow;
+
+        bool _folded;
+        bool _upForNow;
 
         /// <summary>He sits (at a wheel): what lies on top of his lap lies otherwise than when he stands.</summary>
         public bool Sitting { get; private set; }
@@ -29,16 +35,23 @@ namespace Idukki.Rules.Dress
         {
             HasMundu = mundu;
             HasShirt = shirt;
-            Folded = folded;
+            _folded = folded;
         }
 
-        /// <summary>He means to run and is still folding it: his feet stand.</summary>
+        /// <summary>His hands are at it: his feet stand.</summary>
         public bool HoldsHim
         {
             get
             {
-                return Movement.Going && Movement.Quickly;
+                return Movement.Going;
             }
+        }
+
+        /// <summary>The share of his pace that his clothes leave him.</summary>
+        public float Pace(bool running)
+        {
+            if (HoldsHim) return 0f;
+            return running && HasMundu && !Folded ? RunsAtTheAnkle : 1f;
         }
 
         /// <summary>What is to be drawn of him and his clothes as he is dressed now.</summary>
@@ -50,25 +63,24 @@ namespace Idukki.Rules.Dress
             }
         }
 
-        /// <summary>Folds the mundu up or lets it down.</summary>
+        /// <summary>Folds the mundu up or lets it down, at once.</summary>
         public void Fold(bool up)
         {
-            Folded = up;
+            _folded = up;
         }
 
         /// <summary>He does it with his hands: from this moment the mundu is on its way there.</summary>
         public void BeginToFold(bool up)
         {
-            Folded = up;
+            _folded = up;
             Movement.Begin(up);
         }
 
-        /// <summary>Time passes for what his hands are doing. He does it standing: a step, or a seat, and it is over and done.</summary>
-        /// <param name="dt">Seconds since the last moment.</param><param name="speed">How fast he goes, in metres a second.</param>
-        public void Pass(float dt, float speed)
+        /// <summary>Time passes for what his hands are doing.</summary>
+        /// <param name="dt">Seconds since the last moment.</param><param name="handsFree">He has nothing else to do with them.</param>
+        public void Pass(float dt, bool handsFree = true)
         {
-            bool stands = speed < StandingBelow || Movement.Quickly;          // (he is just coming to a stand)
-            Movement.Step(dt, stands && HasMundu && !Sitting);
+            Movement.Step(dt, handsFree && HasMundu && !Sitting);
         }
 
         /// <summary>He sits down or gets up.</summary>
@@ -85,40 +97,29 @@ namespace Idukki.Rules.Dress
         }
 
         /// <summary>
-        /// One moment of his day. Nobody runs in a mundu at the ankle: as soon as he does more than walk it is folded. His own key folds
-        /// it and lets it down, only while he walks or stands.
+        /// One moment of his day with his keys: one folds the mundu or lets it down, one takes the shirt off or puts it on, one the mundu. All of it
+        /// on his feet only. A mundu put on again is let down.
         /// </summary>
-        public void Step(bool walkingOrStanding, bool running, bool foldKey)
+        /// <param name="wants">What he is doing and what he means to do.</param>
+        public void Step(OnFootNow wants, DressKeys keys)
         {
-            Step(walkingOrStanding, running, new DressKeys(foldKey, false, false));
-        }
-
-        /// <summary>
-        /// The same moment with all his keys: one folds the mundu, one takes the shirt off or puts it on, one the mundu. Clothes are
-        /// changed standing or at a walk, never at a run or in the air. A mundu put on again is let down.
-        /// </summary>
-        /// <param name="inAHurry">Somebody is after him, or he has a weapon in his hands: there is no time to fold it.</param>
-        public void Step(bool walkingOrStanding, bool running, DressKeys keys, bool inAHurry = false)
-        {
-            bool doingMore = running || !walkingOrStanding;
-            if (!doingMore && keys.Shirt) HasShirt = !HasShirt;
-            if (!doingMore && keys.Mundu) PutOnOrTakeOffTheMundu();
-            if (!HasMundu) return;
-            if (doingMore)
+            _upForNow = HasMundu && wants.HandsAndFeet;
+            if (!wants.OnHisFeet)
             {
-                if (walkingOrStanding && !Folded && !inAHurry) Movement.Begin(true, true);
-                if (!walkingOrStanding || inAHurry) Movement.End();
-                Folded = true;
+                Movement.End();
                 return;
             }
 
-            if (keys.Fold && !keys.Mundu) BeginToFold(!Folded);
+            if (wants.MeansToGo) Movement.Hurry();
+            if (!wants.Running && keys.Shirt) HasShirt = !HasShirt;
+            if (!wants.Running && keys.Mundu) PutOnOrTakeOffTheMundu();
+            if (HasMundu && keys.Fold && !keys.Mundu) BeginToFold(!_folded);
         }
 
         void PutOnOrTakeOffTheMundu()
         {
             HasMundu = !HasMundu;
-            Folded = false;
+            _folded = false;
         }
     }
 }

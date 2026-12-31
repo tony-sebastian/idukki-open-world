@@ -62,7 +62,7 @@ namespace Idukki.Editor.World
                 for (int i = 0; i < moments; i++)
                 {
                     float part = 0.999f * i / (moments - 1f);
-                    if (i > 0) worn.Pass(0.999f / (moments - 1f) * (up ? Folding.UpSeconds : Folding.DownSeconds), 0f);
+                    if (i > 0) worn.Pass(0.999f / (moments - 1f) * (up ? Folding.UpSeconds : Folding.DownSeconds));
                     movement.ShowAt(up, true, part);
                     GameObject frozen = CharacterPreview.Freeze(person);
                     Transform cloth = person.transform.Find("MunduMoving");
@@ -393,7 +393,7 @@ namespace Idukki.Editor.World
             renderer.sharedMaterials = new[] { Flat(s_firstOutside, OutsideOnly), Flat(s_firstInside, OutsideOnly), Flat(s_foldOutside, OutsideOnly), Flat(s_foldInside, OutsideOnly) };
         }
 
-        static Material Flat(Color32 colour, float hidden)
+        internal static Material Flat(Color32 colour, float hidden)
         {
             var material = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
             material.SetColor("_BaseColor", colour);

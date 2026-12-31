@@ -128,7 +128,17 @@ namespace Idukki.Editor.World
                     MunduUp = Worn("Mundu"), MunduUpOverShirt = Worn("MunduOverShirt"), MunduUpSitting = Worn("MunduSits"), MunduDown = Worn("MunduDown"), MunduDownBare = Worn("MunduBare"),
                     Shirt = Worn("Clothes"), ShirtSitting = Worn("ClothesSits"), ShirtTucked = Worn("ClothesTucked"),
                 };
-                person.AddComponent<Idukki.People.Mundu>().Configure(clothes, new[] { Worn("Body"), Worn("Head"), Worn("Boxer") });          // let down unless he folds it up
+                var dressed = person.AddComponent<Idukki.People.Mundu>();
+                dressed.Configure(clothes, new[] { Worn("Body"), Worn("Head"), Worn("Boxer") });          // let down unless he folds it up
+                string covered = gen + "/Characters";
+                Mesh under = CoveredSkin.UnderTheShirt(person, clothes.MunduDown, clothes.Shirt, covered);
+                dressed.LeaveOut(CoveredSkin.Bodies(person, Worn("Body"), clothes.Shirt, clothes.MunduDownBare, clothes.MunduUp, covered), Worn("Boxer"));
+                clothes.MunduDown.sharedMesh = under;
+                float ribs = person.transform.InverseTransformPoint(hips.position).y + 0.20f;
+                clothes.Shirt.sharedMesh = CoveredSkin.OneLayer(person, clothes.Shirt, ribs, covered);
+
+                // There is one of him and he is always near: no simpler shapes, for layers that lie on one another are not made simpler alike and come through (P-0071).
+                foreach (SkinnedMeshRenderer part in person.GetComponentsInChildren<SkinnedMeshRenderer>(true)) part.forceMeshLod = 0;
                 // The folding by hand is one of our own movements and kept locked (decision 0010): without the key he folds it at once.
                 var moves = AssetDatabase.LoadAssetAtPath<TextAsset>(MunduMoves);
                 if (moves) person.AddComponent<Idukki.People.MunduMovement>().Configure(moves, Worn("Mundu"), Worn("Body"));

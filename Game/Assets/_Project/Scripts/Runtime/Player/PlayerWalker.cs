@@ -76,6 +76,9 @@ namespace Idukki.Player
 
         public bool Running { get; private set; }
 
+        /// <summary>The player tells him to go somewhere.</summary>
+        public bool Steered { get; private set; }
+
         /// <summary>How freely his feet go: 0 while his hands have something to do first, and he stands.</summary>
         public float Freely { get; set; } = 1f;
 
@@ -191,6 +194,7 @@ namespace Idukki.Player
         {
             Vector2 stick = Vector2.ClampMagnitude(_controls.Walk.ReadValue<Vector2>(), 1f);
             bool steered = stick.sqrMagnitude > 0.01f;
+            Steered = steered;
             Running = _controls.Run.IsPressed() && steered;
             Vector3 way = transform.forward * stick.y + transform.right * stick.x;
             if (_goal == null) return way;

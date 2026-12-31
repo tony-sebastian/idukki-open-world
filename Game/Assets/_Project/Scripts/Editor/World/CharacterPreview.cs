@@ -148,7 +148,7 @@ namespace Idukki.Editor.World
                 eye.Render();          // (the first picture of a new scene comes out without its light)
                 for (int i = 0; i < Moments; i++)
                 {
-                    float part = 0.999f * i / (Moments - 1f); if (i > 0) worn.Pass(0.999f / (Moments - 1f) * (up ? Idukki.Rules.Dress.Folding.UpSeconds : Idukki.Rules.Dress.Folding.DownSeconds), 0f); movement.ShowAt(up, shirt, part); GameObject frozen = Freeze(person); Transform cloth = person.transform.Find("MunduMoving");
+                    float part = 0.999f * i / (Moments - 1f); if (i > 0) worn.Pass(0.999f / (Moments - 1f) * (up ? Idukki.Rules.Dress.Folding.UpSeconds : Idukki.Rules.Dress.Folding.DownSeconds)); movement.ShowAt(up, shirt, part); GameObject frozen = Freeze(person); Transform cloth = person.transform.Find("MunduMoving");
                     foreach (int view in new[] { 0, 1 })
                     {
                         eye.transform.position = Quaternion.Euler(0f, view * 180f, 0f) * (close ? new Vector3(0.25f, 1.05f, 2.3f) : new Vector3(0.6f, 1.1f, 5f)); eye.transform.LookAt(new Vector3(0f, close ? 0.90f : 0.86f, 0f)); eye.Render(); RenderTexture.active = target; sheet.ReadPixels(new Rect(0, 0, W, H), i * W, (1 - view) * H);

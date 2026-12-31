@@ -29,6 +29,10 @@ namespace Idukki.People
         [SerializeField] Clothes _clothes;
         [SerializeField] SkinnedMeshRenderer[] _body = new SkinnedMeshRenderer[0];
 
+        // His skin without what is covered, one for each way of being dressed (UnderCloth); the first is whole. None: he is always whole.
+        [SerializeField] Mesh[] _skin = new Mesh[0];
+        [SerializeField] SkinnedMeshRenderer _boxer;
+
         // How he was dressed when he was last shown: what the scene keeps, and what the rule starts from.
         [SerializeField] bool _folded;
         [SerializeField] bool _mundu = true;
@@ -57,6 +61,14 @@ namespace Idukki.People
             _clothes = clothes;
             _body = body;
             Wear(false);
+        }
+
+        /// <summary>What of him is left out under his clothes (P-0070).</summary>
+        public void LeaveOut(Mesh[] skin, SkinnedMeshRenderer boxer)
+        {
+            _skin = skin;
+            _boxer = boxer;
+            Show();
         }
 
         /// <summary>The player's own: the key folds it up and lets it down.</summary>
@@ -102,6 +114,8 @@ namespace Idukki.People
             Draw(_clothes.Shirt, shown.ShirtOut);
             Draw(_clothes.ShirtSitting, shown.ShirtOutSitting);
             Draw(_clothes.ShirtTucked, shown.ShirtTucked);
+            if (_skin.Length > 0) _body[0].sharedMesh = _skin[shown.CoveredSkinLeftOut ? (int)shown.Under : 0];
+            Draw(_boxer, !shown.BoxerLeftOut);
             foreach (SkinnedMeshRenderer part in _body) PressIn(part, "Worn_" + shown.Under);
         }
 
@@ -126,20 +140,17 @@ namespace Idukki.People
             GameControls controls = GameControls.Instance;
             DressKeys keys = controls == null ? default : Keys(controls);
             Wearing dressed = Dressed;
-            dressed.Step(_walker.Now == Doing.Walking, _walker.Running, keys, InAHurry);
-            _walker.Freely = dressed.HoldsHim ? 0f : 1f;
+            dressed.Step(Now(_walker), keys);
+            _walker.Freely = dressed.Pace(_walker.Running);
             dressed.Sit(_wearer && _wearer.SeatedAtTheWheel);
-            Pass(Time.deltaTime, _walker.Velocity.magnitude);
+            Pass(Time.deltaTime);
         }
 
-        static bool InAHurry
+        static OnFootNow Now(PlayerWalker walker)
         {
-            get
-            {
-                bool wanted = World.Law.Instance && World.Law.Instance.Level > 0;
-                bool armed = Combat.Urumi.Instance && Combat.Urumi.Instance.Drawn;
-                return wanted || armed;
-            }
+            bool onHisFeet = walker.Now is Doing.Walking or Doing.Landing or Doing.Pushing;
+            bool handsAndFeet = !onHisFeet && walker.Now is not (Doing.Jumping or Doing.Falling);
+            return new OnFootNow(onHisFeet, handsAndFeet, walker.Steered, walker.Running);
         }
 
         /// <summary>He folds it up or lets it down with his hands, where he stands.</summary>
@@ -150,9 +161,9 @@ namespace Idukki.People
         }
 
         /// <summary>Time passes for what his hands are doing with it.</summary>
-        public void Pass(float seconds, float speed)
+        public void Pass(float seconds, bool handsFree = true)
         {
-            Dressed.Pass(seconds, speed);
+            Dressed.Pass(seconds, handsFree);
             if (!Dressed.Shown.Equals(_drawn)) Show();
         }
     }

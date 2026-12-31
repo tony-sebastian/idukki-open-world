@@ -48,23 +48,25 @@ namespace Idukki.Tests.Play
         }
 
         [UnityTest]
-        public IEnumerator BeforeHeRunsHeFoldsHisMunduAndThenHeGoes()
+        public IEnumerator InAMunduAtTheAnkleHeRunsSlowerAndHisKeyFoldsItWhereHeStands()
         {
             yield return OnFoot();
+            yield return Settled();
             var walker = _player.GetComponent<PlayerWalker>();
             var worn = Object.FindAnyObjectByType<PlayerBody>().GetComponent<Idukki.People.Mundu>();
             worn.Wear(false);
-            yield return Seconds(0.3f);
-            Vector3 from = _player.transform.position;
             Hold(Key.W, Key.LeftShift);
-            yield return Seconds(0.7f);
-            Assert.AreEqual(0f, walker.Freely, "he folds it first");
-            Assert.Less(Flat(_player.transform.position - from), 0.6f, "where he stands");
-            yield return Seconds(2.3f);
-            Hold();
-            Assert.AreEqual(1f, walker.Freely);
+            yield return Seconds(1.5f);
+            Assert.IsFalse(worn.Folded, "nothing folds it but his key");
+            Assert.AreEqual(Idukki.Rules.Dress.Wearing.RunsAtTheAnkle, walker.Freely, 1e-3f);
+            Hold(Key.W, Key.LeftShift, Key.G);
+            yield return Seconds(0.8f);
+            Hold(Key.W, Key.LeftShift);
+            Assert.AreEqual(0f, walker.Freely, "he stands for it");
             Assert.IsTrue(worn.Folded);
-            Assert.Greater(Flat(_player.transform.position - from), 3f, "and then he runs");
+            yield return Seconds(1.6f);
+            Hold();
+            Assert.AreEqual(1f, walker.Freely, "and then he runs as fast as he can");
         }
 
         [UnityTest]

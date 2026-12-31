@@ -110,8 +110,11 @@ Decision 0007 says why the body stays and the clothes are made here. How they ar
   is pushed back out to where it was cut to hang: the solver knows only the body). `ClothesTucked` is the same shirt drawn in
   to the body from a hand above the waist down, its tail left out, for when the mundu is folded over it. Two parts and not a
   shape key, because cloth that moves in the game starts from one shape. `Idukki.People.Mundu` shows one mundu and one shirt.
-- **Nobody runs, jumps, climbs or swims in a mundu at the ankle**: `Idukki.People.Mundu` folds it up first, and the key (G) only lets it
-  down while he walks or stands. (Until 2026-12-30 his legs were not drawn under it; the owner ruled that out, and they are pressed in instead.)
+- **Let down is how he goes about; only the player's key folds it** (the owner, 2026-12-31; G, or the button "Mundu" on a phone). At the ankle he runs at
+  70 % of his pace, folded at all of it (`Rules/Dress/Wearing`). Folding and letting down are both seen: he stands for it, and does it quicker when he is
+  told to go on. While he climbs, rolls or swims it is up for that long, and then as it was.
+- **Skin under his clothes is not drawn** (`CoveredSkin`, P-0070), but he has his whole body: with the clothes off, on a seat and while he folds the
+  mundu all of it is there. It is also pressed in under cloth, as before.
 - **The solver works on twice the points the eye needs.** The let-down mundu keeps every second point; the shirt is not
   subdivided unless `fine=True`. He is about 45,000 triangles with both mundus in the file, some 30,000 on screen.
 - **The shirt is the skin of the trunk and upper arms moved out to where a shirt hangs**: the outline of the chest and of what is

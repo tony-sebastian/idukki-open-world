@@ -11,7 +11,7 @@ namespace Idukki.UI
         static readonly Color Ink = new Color(1f, 0.98f, 0.92f), Glass = new Color(0.05f, 0.08f, 0.06f), Lit = new Color(1f, 0.77f, 0.18f);
         static readonly Dictionary<TouchControl, string> Words = new Dictionary<TouchControl, string>
         {
-            { TouchControl.Jump, "Jump" }, { TouchControl.Dive, "Dive" }, { TouchControl.Strike, "Hit" }, { TouchControl.Weapon, "Urumi" }, { TouchControl.Talk, "Talk" }, { TouchControl.Enter, "Get in" }, { TouchControl.Mundu, "Mundu" },
+            { TouchControl.Jump, "Jump" }, { TouchControl.Sprint, "Sprint" }, { TouchControl.Dive, "Dive" }, { TouchControl.Strike, "Hit" }, { TouchControl.Weapon, "Urumi" }, { TouchControl.Talk, "Talk" }, { TouchControl.Enter, "Get in" }, { TouchControl.Mundu, "Mundu" },
             { TouchControl.Gas, "Go" }, { TouchControl.Brake, "Stop" }, { TouchControl.Handbrake, "Hold" }, { TouchControl.Horn, "Horn" }, { TouchControl.Lamps, "Lamps" }, { TouchControl.Work, "Fare" }, { TouchControl.Recover, "Upright" },
             { TouchControl.View, "View" }, { TouchControl.Map, "Map" }, { TouchControl.Menu, "Menu" },
         };

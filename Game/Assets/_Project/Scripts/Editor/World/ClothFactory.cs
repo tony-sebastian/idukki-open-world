@@ -15,6 +15,52 @@ namespace Idukki.Editor.World
         /// <summary>How far a point of a part may move, by where it is on the standing man (his own space: y up from his soles, x across him).</summary>
         delegate float Free(Vector3 at);
 
+        // How far the hem of a mundu to the ankle may go: the calf of the leg behind pushes it so far out.
+        const float LetDown = 0.12f;
+
+        /// <summary>
+        /// What the cloth lies on: a thigh and a calf on each side, a little thicker than the leg. Unity's Cloth stops at nothing else (P-0070). They touch nothing but the cloth.
+        /// </summary>
+        static CapsuleCollider[] Legs(System.Func<string, Transform> bone)
+        {
+            CapsuleCollider Along(string from, string to, float radius)
+            {
+                Vector3 a = bone(from).position, b = bone(to).position;
+                var go = new GameObject("Leg for the cloth") { layer = LayerMask.NameToLayer("Ignore Raycast") };
+                go.transform.SetParent(bone(from), true);
+                go.transform.SetPositionAndRotation((a + b) * 0.5f, Quaternion.FromToRotation(Vector3.up, b - a));
+                var leg = go.AddComponent<CapsuleCollider>();
+                leg.isTrigger = true;
+                leg.radius = radius;
+                leg.height = Vector3.Distance(a, b) + radius;
+                return leg;
+            }
+
+            return new[] { Along("LeftUpLeg", "LeftLeg", 0.080f), Along("RightUpLeg", "RightLeg", 0.080f), Along("LeftLeg", "LeftFoot", 0.062f), Along("RightLeg", "RightFoot", 0.062f) };
+        }
+
+        /// <summary>
+        /// And from leg to leg, at the knee, in the middle of the calf and at the ankle: between them the front and the back of the mundu would meet at every long step, and the far
+        /// one come through the near one.
+        /// </summary>
+        static ClothSphereColliderPair[] BetweenTheLegs(System.Func<string, Transform> bone)
+        {
+            SphereCollider At(string side, float down, float radius)
+            {
+                Transform knee = bone(side + "Leg");
+                var go = new GameObject("Leg for the cloth") { layer = LayerMask.NameToLayer("Ignore Raycast") };
+                go.transform.SetParent(knee, true);
+                go.transform.position = Vector3.Lerp(knee.position, bone(side + "Foot").position, down);
+                var ball = go.AddComponent<SphereCollider>();
+                ball.isTrigger = true;
+                ball.radius = radius;
+                return ball;
+            }
+
+            ClothSphereColliderPair Across(float down, float radius) => new ClothSphereColliderPair(At("Left", down, radius), At("Right", down, radius));
+            return new[] { Across(0f, 0.060f), Across(0.5f, 0.055f), Across(0.95f, 0.045f) };
+        }
+
         public static void Dress(GameObject person)
         {
             Transform Bone(string name) => person.GetComponentsInChildren<Transform>(true).First(b => b.name.EndsWith(":" + name));          // bones only: parts of the body have names too
@@ -24,18 +70,19 @@ namespace Idukki.Editor.World
             float Sleeve(Vector3 p) => Mathf.Abs(p.x) > shoulder + 0.02f && p.y > armpit - 0.14f ? 0.010f * Ramp(shoulder + 0.02f, shoulder + 0.12f, Mathf.Abs(p.x)) : -1f;          // -1: not on a sleeve
             var rules = new Dictionary<string, Free>
             {
-                // folded up: held from the waist to the seat, freer down to the fold at the knee
-                ["Mundu"] = p => 0.055f * Ramp(waist - 0.12f, knee, p.y),
-                ["MunduOverShirt"] = p => 0.055f * Ramp(waist - 0.12f, knee, p.y),
-                // let down: held at the waist, freest at the hem
-                ["MunduDown"] = p => 0.075f * Ramp(waist - 0.12f, ankle + 0.05f, p.y),
+                // Folded up it is several layers in one place. Moved as cloth each goes its own way and they come through one another in every picture: a flicker (P-0071). So
+                // that one follows his legs and is no cloth.
+                // let down: held as far as the shirt's tail reaches, or it would come out through it; freest at the hem
+                ["MunduDown"] = p => LetDown * Ramp(tail - 0.03f, ankle + 0.05f, p.y),
                 // the same, whole, as he wears it without a shirt
-                ["MunduBare"] = p => 0.075f * Ramp(waist - 0.12f, ankle + 0.05f, p.y),
+                ["MunduBare"] = p => LetDown * Ramp(waist - 0.12f, ankle + 0.05f, p.y),
                 // the shirt worn out: held at collar and shoulders, the tail free
                 ["Clothes"] = p => p.y > neck - 0.03f ? 0f : Sleeve(p) >= 0f ? Sleeve(p) : 0.035f * Ramp(armpit - 0.10f, tail, p.y),
                 // the shirt tucked in: held at the waist as well, a little play in the fullness above it
                 ["ClothesTucked"] = p => p.y > neck - 0.03f ? 0f : Sleeve(p) >= 0f ? Sleeve(p) : 0.016f * Ramp(armpit - 0.10f, waist + 0.10f, p.y) * Ramp(waist + 0.005f, waist + 0.06f, p.y),
             };
+            CapsuleCollider[] legs = Legs(Bone);
+            ClothSphereColliderPair[] between = BetweenTheLegs(Bone);
             var made = new List<Cloth>();
             foreach (SkinnedMeshRenderer part in person.GetComponentsInChildren<SkinnedMeshRenderer>(true))
             {
@@ -51,7 +98,13 @@ namespace Idukki.Editor.World
                 for (int i = 0; i < limits.Length; i++) { float d = Mathf.Max(0f, free(toPerson.MultiplyPoint3x4(places[i]))); limits[i].maxDistance = d; limits[i].collisionSphereDistance = inward; most = Mathf.Max(most, d); }
                 cloth.coefficients = limits;
                 cloth.stretchingStiffness = 1f; cloth.bendingStiffness = 0.65f; cloth.damping = 0.22f; cloth.useGravity = true; cloth.friction = 0.3f; cloth.worldVelocityScale = 0.6f; cloth.worldAccelerationScale = 0.8f;
-                cloth.clothSolverFrequency = 90f; cloth.sleepThreshold = 0f; cloth.useVirtualParticles = 0f; made.Add(cloth);
+                cloth.clothSolverFrequency = part.name.StartsWith("Mundu") ? 120f : 90f; if (part.name.StartsWith("Mundu")) cloth.bendingStiffness = 0.9f; cloth.sleepThreshold = 0f; cloth.useVirtualParticles = 0f; made.Add(cloth);
+                if (part.name.StartsWith("Mundu"))
+                {
+                    cloth.capsuleColliders = legs;
+                    cloth.sphereColliders = between;
+                }
+
                 Debug.Log($"IDUKKI_CLOTH {part.name}: {limits.Length} points, {limits.Count(l => l.maxDistance > 0.001f)} free, up to {most * 100f:0.0} cm");
             }
             if (made.Count > 0) person.AddComponent<ClothInWind>().Configure(made.ToArray());

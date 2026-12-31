@@ -46,6 +46,8 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 - A bone's own scale does not last: the Animator puts it back. A change of build goes into the mesh (its bind poses), as
   `PeopleFactory.Widen` does (P-0022).
 - The quick look at the men is `CharacterPreview.Men`, at the women `CharacterPreview.Women` (40 s each, `Builds/Previews/people_*.png`).
+- **What the game moves by itself (Unity's `Cloth`) is tested in the running game** (P-0070): `ClothesInPlay.Begin`, `-idukki-clothes`. One layer of cloth in a
+  place, never two (P-0071). Skin under cloth is not drawn on the player.
 - **The layers test, always** (P-0038, rule 13): every layer in its own test colour, all that is worn, eight sides, in Unity.
 - **Before any garment: P-0031, the five steps against skin showing through.** Never let cloth out to hide a hole; never even the
   cloth's weights without the body's.
@@ -198,6 +200,31 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 - **Fix:** `tight_form`: what is raised at a point is raised softly round about too. `last_pass`: at her side the cut is measured by how
   far back it lies. The second cloth of a set-mundu runs on over the pleats of the first; it was cut off beside them.
 - **Guard:** a new cut of cloth is looked at in plain white first. A print hides what the form does.
+
+### P-0071 The folded mundu and the shirt's hem flickered while he ran (2026-12-31)
+- **Seen:** the owner's recording from his phone: the folded mundu changes its creases and its outline in every picture, with holes near the hem;
+  dark patches tremble at the hem of the shirt ("huge reflection").
+- **Cause:** several layers of cloth in one place, moved by Unity's `Cloth`. Each layer goes its own way and they come through one another, another
+  way in every picture. The folded mundu is three to five layers; the shirt's hem is turned in and its front lies double, and the inner side is dark.
+  Simpler shapes for further off (Mesh LOD) made it worse: layers that touch are not made simpler alike.
+- **Not the cause:** two bones a point on a phone instead of four (measured: no difference).
+- **Fix:** the folded mundu follows his legs and is no cloth (`ClothFactory`); the shirt has one layer below the ribs (`CoveredSkin.OneLayer`); the
+  player's clothes are always drawn in their full shape (`forceMeshLod = 0`).
+- **Guard:** `ClothesInPlay` (below). **Only one layer of cloth in a place may be simulated.**
+- **Left:** in some steps a spot of thigh, a few points of the screen wide, at the hem of the folded mundu.
+
+### P-0070 Legs came through the mundu and the mundu through the shirt, in the game only (2026-12-31)
+- **Seen:** the owner on his phone, and the same on a computer. All tests of the clothes had passed.
+- **Cause, three things:** (1) his whole body was drawn under his clothes, so whatever moved a little came through; (2) Unity's `Cloth` stops only at
+  the colliders it is given, and it was given none; (3) **`Cloth` runs only while the game plays, and every test of ours looked at him with the game
+  standing still.** The tests were right about what they saw, and never saw the fault.
+- **Fix, as other games do it:** skin that cloth covers is not drawn (`CoveredSkin`: a body for each of the five ways he can be dressed; whole again
+  while his hands move the mundu and on a seat), nor what the shirt covers of the mundu, nor the boxer under a mundu to the ankle. The cloth
+  gets his thighs and calves to lie on, and something from leg to leg, or front and back meet between them at a long step (`ClothFactory`).
+- **Numbers:** skin seen over the mundu, points a picture, walking 1,363 to about 400 and jogging 2,054 to about 800. What is left is his heel and foot
+  under the lifted hem, which belong there; the pictures have to be looked at.
+- **Guard:** `Idukki.Editor.World.ClothesInPlay.Begin` with `-idukki-clothes`: the layers test in the running game, standing, walking, jogging, running,
+  at the quality of a computer and of a phone; with `-idukki-as-he-is` in his real clothes. And `CharacterTests`: under cloth there is less skin.
 
 ### P-0069 A play test counts 26 draws where there are 1,400 (2026-12-31)
 - **Seen:** `APictureOfTheTownIsNotTooManyDraws`: "it was counted. Expected: greater than 50. But was: 26", in two rounds.

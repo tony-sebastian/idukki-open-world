@@ -40,7 +40,7 @@ namespace Idukki.People
             bool free = HandsFree;
             MunduWish wish = _habit.Step(Time.deltaTime, free, metres, Vector3.Dot(to.normalized, transform.forward) > InFront);
             if (wish != MunduWish.Nothing) Do(wish == MunduWish.FoldUp, metres < SeenWithin && _person.Shown);
-            _mundu.Pass(Time.deltaTime, free ? 0f : float.MaxValue);
+            _mundu.Pass(Time.deltaTime, free);
         }
 
         void Do(bool fold, bool seen)

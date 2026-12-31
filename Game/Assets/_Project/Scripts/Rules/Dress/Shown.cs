@@ -64,6 +64,15 @@ namespace Idukki.Rules.Dress
         public readonly UnderCloth Under;
 
         /// <summary>
+        /// Skin that lies under cloth is left out, so that it cannot come through (P-0070). Not while his hands move the mundu, and not on a seat: there
+        /// more of him is seen than as he stands and walks.
+        /// </summary>
+        public readonly bool CoveredSkinLeftOut;
+
+        /// <summary>His boxer is not drawn: a mundu to the ankle covers it whole.</summary>
+        public readonly bool BoxerLeftOut;
+
+        /// <summary>
         /// The lifted edge comes to lie over the shirt's tail when so much of the folding is done. What hangs from his waist stays under the shirt.
         /// </summary>
         const float TailGoesUnder = 0.50f;
@@ -78,7 +87,8 @@ namespace Idukki.Rules.Dress
             bool mundu = MunduUp == other.MunduUp && MunduUpOverShirt == other.MunduUpOverShirt && MunduUpSitting == other.MunduUpSitting;
             bool down = MunduDown == other.MunduDown && MunduDownBare == other.MunduDownBare && MunduMoving == other.MunduMoving;
             bool shirt = ShirtOut == other.ShirtOut && ShirtOutSitting == other.ShirtOutSitting && ShirtTucked == other.ShirtTucked;
-            return mundu && down && shirt && Under == other.Under;
+            bool skin = Under == other.Under && CoveredSkinLeftOut == other.CoveredSkinLeftOut && BoxerLeftOut == other.BoxerLeftOut;
+            return mundu && down && shirt && skin;
         }
 
         public override bool Equals(object other)
@@ -94,6 +104,8 @@ namespace Idukki.Rules.Dress
         public Shown(bool mundu, bool folded, bool shirt, bool sitting, Folding movement = null)
         {
             MunduMoving = mundu && !sitting && movement != null && movement.Going;
+            CoveredSkinLeftOut = !MunduMoving && !sitting;
+            BoxerLeftOut = CoveredSkinLeftOut && mundu && !folded;
             if (MunduMoving)
             {
                 bool under = movement.Up ? movement.Part >= TailGoesUnder : movement.Part < TailComesOut;

@@ -4,26 +4,23 @@ namespace Idukki.Rules.Touch
 {
     /// <summary>
     /// The stick under the left thumb. It has no place of its own: it lies where the thumb comes down, and when the thumb goes further than
-    /// the stick reaches, the stick comes along, so that turning round never needs a long way back. Pushed to its rim, he runs. Pushed far
-    /// ahead and then let go, he runs on by himself until the stick is touched again, and the thumb is free.
+    /// the stick reaches, the stick comes along, so that turning round never needs a long way back. It only walks him: to run
+    /// there is a button of its own, or the thumb is slid on up to that button. Let go up there, he runs on by himself until the stick is touched again.
     /// </summary>
     public sealed class TouchStick
     {
         /// <summary>The share of the reach within which a resting thumb moves nothing.</summary>
         public const float Rest = 0.12f;
 
-        /// <summary>The share of the reach from which on he runs, and the one below which he walks again. Apart: he must not falter at the rim.</summary>
-        public const float RunsFrom = 0.94f;
-        public const float WalksFrom = 0.80f;
-
-        /// <summary>How far beyond the rim, in reaches, the thumb goes ahead for him to run on by himself, and how straight ahead it must be.</summary>
-        public const float RunsOnFrom = 1.4f;
+        /// <summary>How far beyond the rim, in reaches, the thumb goes ahead for him to run, and how straight ahead it must be.</summary>
+        public const float RunsFrom = 1.0f;
         public const float StraightAhead = 0.85f;
 
         readonly float _reach;
         float _cameDownY;
         float _middleX;
         float _middleY;
+        bool _wasFarAhead;
 
         /// <param name="reach">How far the thumb pushes from the middle to the rim, in the same measure as the positions given.</param>
         public TouchStick(float reach)
@@ -33,7 +30,12 @@ namespace Idukki.Rules.Touch
         }
 
         public bool Held { get; private set; }
-        public bool Running { get; private set; }
+
+        /// <summary>The player wants him to run: by the button, or by the thumb slid far ahead.</summary>
+        public bool Sprints { get; private set; }
+
+        /// <summary>He is to run now: that is wanted and he is to go somewhere.</summary>
+        public bool Running => Sprints && (X != 0f || Y != 0f);
 
         /// <summary>He runs on by himself, with no thumb on the stick.</summary>
         public bool RunsOn { get; private set; }
@@ -45,10 +47,18 @@ namespace Idukki.Rules.Touch
         public float MiddleX => _middleX;
         public float MiddleY => _middleY;
 
+        /// <summary>The button for running: once to run, once more to walk. It may be pressed before he goes.</summary>
+        public void ToggleSprint()
+        {
+            Sprints = !Sprints;
+        }
+
         public void Press(float x, float y)
         {
+            if (RunsOn) Sprints = false;
             Held = true;
             RunsOn = false;
+            _wasFarAhead = false;
             _cameDownY = y;
             _middleX = x;
             _middleY = y;
@@ -72,14 +82,18 @@ namespace Idukki.Rules.Touch
             }
 
             Set(dx / _reach, dy / _reach);
+            bool farAhead = FarAhead;
+            if (farAhead && !_wasFarAhead) Sprints = true;          // once: the button can still take it back
+            _wasFarAhead = farAhead;
         }
+
+        bool FarAhead => _middleY - _cameDownY >= _reach * RunsFrom && Y >= StraightAhead;
 
         public void Release()
         {
-            bool farAhead = _middleY - _cameDownY >= _reach * RunsOnFrom;
-            RunsOn = Held && farAhead && Y >= StraightAhead;
+            RunsOn = Held && Sprints && FarAhead;
             Held = false;
-            Running = false;
+            Sprints = RunsOn;
             Set(0f, RunsOn ? 1f : 0f);
         }
 
@@ -88,15 +102,13 @@ namespace Idukki.Rules.Touch
         {
             Held = false;
             RunsOn = false;
-            Running = false;
+            Sprints = false;
             Set(0f, 0f);
         }
 
         void Set(float x, float y)
         {
             float push = Length(x, y);
-            if (push > RunsFrom) Running = true;
-            else if (push < WalksFrom) Running = false;
             if (push <= Rest)
             {
                 X = Y = 0f;

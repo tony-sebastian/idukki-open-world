@@ -68,6 +68,7 @@ namespace Idukki.Rules.Touch
                 case TouchControl.Menu:
                     return true;
                 case TouchControl.Stick:
+                case TouchControl.Sprint:
                 case TouchControl.Dive:
                     return !Driving;
                 case TouchControl.Jump:

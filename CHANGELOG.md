@@ -5,6 +5,15 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 
 ## [Unreleased]
 
+### Changed (2026-12-31, after the owner's first game on his phone)
+- No leg comes through the mundu any more and no mundu through the shirt, walking, jogging or running (P-0070); the folded mundu and the hem of the shirt
+  no longer flicker (P-0071).
+- The mundu is let down unless the player folds it with its own key or button; nothing folds it by itself. Let down he runs slower, folded at full pace.
+- Letting the mundu down is seen now, as folding is, also when he was walking: he stands for it.
+- Phone: the stick walks him; a button "Sprint" above it makes him run (tap it, or slide the thumb up to it; let go up there and he runs on). It works
+  in water too, as Shift does. The button for the mundu lies at the right, clear of the stick.
+- The cardamom trader, the pepper and coffee shop, the rice mill, the provision store and the fish stall sell something; on a phone the button at a counter says "Buy".
+
 ### Changed (2026-12-31, women's clothes and the refactor)
 - Much faster, on phones above all: trees and shrubs are drawn in groups (27,782 draws a picture became 1,610), people and vehicles have
   simpler shapes for further off, phones have graphics levels of their own, and Auto no longer judges while the world loads (P-0061).
