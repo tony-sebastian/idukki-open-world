@@ -77,6 +77,12 @@ namespace Idukki.Rules.Vehicles
             }
         }
 
+        /// <summary>
+        /// Whether a knock is felt at all: by how many metres a second it changed the speed; and not while the vehicle is just being
+        /// put down somewhere (<paramref name="quietFor"/>: seconds that are left of that).
+        /// </summary>
+        public static bool Felt(float changeOfSpeed, float quietFor) => quietFor <= 0f && changeOfSpeed >= 0.8f;
+
         /// <summary>Health a blow costs for the speed it takes from the vehicle, before it matters where it lands.</summary>
         public static float Cost(float changeOfSpeed)
         {

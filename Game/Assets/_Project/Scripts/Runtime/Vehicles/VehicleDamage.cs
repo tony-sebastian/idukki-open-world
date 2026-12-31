@@ -49,7 +49,10 @@ namespace Idukki.Vehicles
         /// <summary>How much health a sudden change of speed costs, in points: nothing below a parking knock, everything at about 75 km/h into a wall.</summary>
         public static float Cost(float changeOfSpeed) => Condition.Cost(changeOfSpeed);
 
-        void OnCollisionEnter(Collision hit) { if (Somebody(hit)) return; Struck(hit); }
+        void OnCollisionEnter(Collision hit)
+        {
+            if (!Somebody(hit)) Struck(hit);
+        }
 
         // People are not walls: what happens to them is theirs to say, and the vehicle takes no harm.
         Vector3 _going; void FixedUpdate() => _going = _body.linearVelocity;
@@ -60,10 +63,14 @@ namespace Idukki.Vehicles
         }
         void OnCollisionStay(Collision hit) { if (hit.impulse.sqrMagnitude > 9f * _body.mass * _body.mass) if (!hit.collider.GetComponentInParent<People.Person>()) Struck(hit); }
 
+        // The player on foot is no wall either: however he comes to stand against it, or in it, it takes no harm.
         void Struck(Collision hit)
         {
-            if (_quiet > 0f || hit.contactCount == 0) return; float change = hit.impulse.magnitude / _body.mass; if (change < 0.8f) return; Knocked?.Invoke(change);
-            ContactPoint contact = hit.GetContact(0); Hit(contact.point, hit.impulse.normalized * Mathf.Sign(Vector3.Dot(hit.impulse, _body.worldCenterOfMass - contact.point)), change);
+            float change = hit.impulse.magnitude / _body.mass;
+            if (hit.collider is CharacterController || hit.contactCount == 0 || !Condition.Felt(change, _quiet)) return;
+            Knocked?.Invoke(change);
+            ContactPoint contact = hit.GetContact(0);
+            Hit(contact.point, hit.impulse.normalized * Mathf.Sign(Vector3.Dot(hit.impulse, _body.worldCenterOfMass - contact.point)), change);
         }
 
         /// <summary>A blow at a place, pushing in a direction, that changes the vehicle's speed by so many metres a second.</summary>

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Idukki.Player;
 using Idukki.Rules.Touch;
 using Idukki.UI;
+using Idukki.Vehicles;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -48,7 +49,8 @@ namespace Idukki.Tests.Play
             TouchScreen screen = TouchScreen.Make();
             Assert.IsNotNull(screen, "the controls on the glass");
             var him = _player.GetComponent<PlayerWalker>();
-            him.Teleport(_startPosition + Vector3.up * 0.3f, _startRotation.eulerAngles.y);
+            // Beside the jeep, never in it.
+            him.Teleport(_startPosition + _startRotation * Vector3.right * 2.4f + Vector3.up * 0.3f, _startRotation.eulerAngles.y);
             yield return Seconds(1f);
 
             Put(glass, 1, 0.4f, 0.3f);
@@ -97,7 +99,10 @@ namespace Idukki.Tests.Play
             Vector3 from = _jeep.transform.position;
             PutOn(glass, 4, TouchControl.Gas);
             yield return Seconds(3f);
-            Assert.Greater(_jeep.SpeedKmh, 6f, "the right thumb gives gas");
+            Gamepad thumbs = Gamepad.current;
+            string how = $"{_player.Current}, throttle {_jeep.Throttle01:0.00}, trigger {(thumbs == null ? -1f : thumbs.rightTrigger.ReadValue()):0.00}, fingers {screen.Fingers.Count}, "
+                + $"engine {_jeep.EngineRunning}, jeep's health {_jeep.GetComponent<VehicleDamage>().Health:0}, gear {_jeep.Gear}, went {(_jeep.transform.position - from).magnitude:0.0} m, at {_jeep.transform.position}, upright {_jeep.transform.up.y:0.00}";
+            Assert.Greater(_jeep.SpeedKmh, 6f, "the right thumb gives gas: " + how);
             PutOn(glass, 5, TouchControl.SteerRight);
             yield return Seconds(0.8f);
             Assert.Greater(_jeep.SteerAngle, 2f, "the left thumb steers");

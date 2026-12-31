@@ -102,8 +102,9 @@ namespace Idukki.Editor.World
                     {
                         Vector2 along = (road.P[Mathf.Min(road.Count - 1, i + 1)] - road.P[Mathf.Max(0, i - 1)]).normalized, across = new Vector2(-along.y, along.x) * side, rim = road.P[i] + across * (half + out_[3]);
                         if (build.OverWater[r][i] || InJunction(build, rim) || others.AnotherRoadNear(rim, self)) { last = -1; continue; }
-                        float low = Mathf.Clamp(build.Ground.Sample(rim) - 0.02f, road.H[i] - 0.45f, road.H[i] - 0.03f); int row = v.Count;
-                        for (int k = 0; k < out_.Length; k++) { float ragged = k == 0 ? 0f : (Mathf.PerlinNoise((road.P[i].x + build.Shift.x) * 0.31f + 9f * k, (road.P[i].y + build.Shift.y) * 0.31f + 5f * side + 20f) - 0.5f) * 0.28f; Vector2 p = road.P[i] + across * (half + out_[k] + ragged); v.Add(new Vector3(p.x, Mathf.Lerp(road.H[i] - 0.015f, low, down[k]), p.y)); uv.Add(p + build.Shift); }
+                        int row = v.Count; float Ragged(int k) => k == 0 ? 0f : (Mathf.PerlinNoise((road.P[i].x + build.Shift.x) * 0.31f + 9f * k, (road.P[i].y + build.Shift.y) * 0.31f + 5f * side + 20f) - 0.5f) * 0.28f;
+                        Vector2 foot = road.P[i] + across * (half + out_[3] + Ragged(3)); float low = Mathf.Clamp(build.Ground.Sample(foot) - 0.02f, road.H[i] - 0.95f, road.H[i] - 0.03f);          // where its foot really lies: on a steep bank a hand further out is a hand lower
+                        for (int k = 0; k < out_.Length; k++) { Vector2 p = road.P[i] + across * (half + out_[k] + Ragged(k)); v.Add(new Vector3(p.x, Mathf.Lerp(road.H[i] - 0.015f, low, down[k]), p.y)); uv.Add(p + build.Shift); }
                         if (last >= 0) for (int k = 0; k + 1 < out_.Length; k++) { int a = last + k, b = row + k; t.AddRange(side > 0f ? new[] { a, a + 1, b, b, a + 1, b + 1 } : new[] { a, b, a + 1, b, b + 1, a + 1 }); } last = row;
                     }
                     if (t.Count == 0) continue; var m = new Mesh { indexFormat = v.Count > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16 }; m.SetVertices(v); m.SetUVs(0, uv); m.SetTriangles(t, 0); m.RecalculateNormals(); if (m.normals[t[0]].y < 0f) { t.Reverse(); m.SetTriangles(t, 0); m.RecalculateNormals(); } m.RecalculateTangents(); m.RecalculateBounds();

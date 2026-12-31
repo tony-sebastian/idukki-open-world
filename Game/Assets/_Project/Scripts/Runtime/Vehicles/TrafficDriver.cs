@@ -1,5 +1,6 @@
 using Idukki.Rules.Vehicles;
 using System.Collections.Generic;
+using System.Linq;
 using Idukki.World;
 using UnityEngine;
 
@@ -42,8 +43,18 @@ namespace Idukki.Vehicles
         public bool Driving => _driver && _driver.activeSelf;
         /// <summary>Seconds it has been trying to go and not moving.</summary>
         public float StuckFor => _stuckFor;
-        /// <summary>How far to the left of the middle of the road it is, in metres, and how far off its line. For tests.</summary>
-        public float OffLine { get; private set; }
+        /// <summary>How far he is off the line he means to keep, in metres: the nearest piece of it, those he has just passed and those to come. For tests.</summary>
+        public float OffLine => _line.Off(Enumerable.Range(0, Mathf.Min(8, _way.Count)).Select(Lane).Select(p => (p.x, p.z)), transform.position.x, transform.position.z);
+
+        readonly LineKeeping _line = new LineKeeping();
+
+        // The first points of the way lie behind him.
+        void Pass(int points)
+        {
+            _line.Pass(Enumerable.Range(0, points).Select(Lane).Select(p => (p.x, p.z)));
+            _way.RemoveRange(0, points);
+        }
+
         public bool Lost => _way.Count < 4;
         /// <summary>What he is about, in a line. For tests.</summary>
         public string State => $"at {transform.position:0}, {_vehicle.SpeedKmh:0} km/h, {_way.Count} points ahead, off his line by {OffLine:0.0} m, clear for {_clear:0.0} m, blocked {_blockedFor:0.0} s, stuck {_stuckFor:0.0} s, backing {_backing:0.0}, passing {_passing:0.0}, heading {transform.eulerAngles.y:0}, spot {_spot:0} at {_turned:0} degrees";
@@ -78,7 +89,7 @@ namespace Idukki.Vehicles
         /// <summary>Sets off from a point of the road towards the next one.</summary>
         public void SetOff(int at, int towards, int seed)
         {
-            _chance = new System.Random(seed); _way.Clear(); _way.Add(at); _way.Add(towards); RoadGraph road = RoadGraph.Instance; _toEnd = road.Point(towards) - road.Point(at); _from = at; LookAhead(); _blockedFor = _stuckFor = _passing = _over = _backing = 0f; _clear = 99f;
+            _chance = new System.Random(seed); _line.Forget(); _way.Clear(); _way.Add(at); _way.Add(towards); RoadGraph road = RoadGraph.Instance; _toEnd = road.Point(towards) - road.Point(at); _from = at; LookAhead(); _blockedFor = _stuckFor = _passing = _over = _backing = 0f; _clear = 99f;
             Vector3 along = road.Point(towards) - road.Point(at); Quaternion heading = Quaternion.LookRotation(along);
             _vehicle.Teleport(Lane(0) + heading * Vector3.up * (_vehicle.GetComponent<VehicleCabin>().Floor < 0f ? 0.45f : 0.62f), heading); _driver.SetActive(true); _input.Autopilot = true; _input.enabled = true;
             _body.linearVelocity = heading * Vector3.forward * (_cruiseKmh / 3.6f * 0.6f);
@@ -121,9 +132,9 @@ namespace Idukki.Vehicles
         {
             if (_parked) { _input.Drive(0f, 0f, true, false); return; } if (!_input.Autopilot || _way.Count < 2) return; if (Hunting is { } him) Follow(him);
             float dt = Time.fixedDeltaTime, speed = Vector3.Dot(_body.linearVelocity, transform.forward); Vector3 me = transform.position, nose = transform.forward; nose.y = 0f; nose.Normalize();
-            while (_way.Count > 2) { Vector3 on = Lane(1) - me; on.y = 0f; Vector3 along = Lane(1) - Lane(0); along.y = 0f; if (on.sqrMagnitude > 0.3f && Vector3.Dot(on, along) > 0f && on.sqrMagnitude < 900f) break; _way.RemoveAt(0); }
+            while (_way.Count > 2) { Vector3 on = Lane(1) - me; on.y = 0f; Vector3 along = Lane(1) - Lane(0); along.y = 0f; if (on.sqrMagnitude > 0.3f && Vector3.Dot(on, along) > 0f && on.sqrMagnitude < 900f) break; Pass(1); }
             // In a sharp turn he may already be nearer to where the road goes on than to the corner he has swung round.
-            { int nearest = 0; float least = float.MaxValue; for (int k = 0; k < Mathf.Min(9, _way.Count - 2); k++) { Vector3 d = RoadGraph.Instance.Point(_way[k]) - me; d.y = 0f; if (d.sqrMagnitude < least) { least = d.sqrMagnitude; nearest = k; } } if (nearest > 1) _way.RemoveRange(0, nearest); }
+            { int nearest = 0; float least = float.MaxValue; for (int k = 0; k < Mathf.Min(9, _way.Count - 2); k++) { Vector3 d = RoadGraph.Instance.Point(_way[k]) - me; d.y = 0f; if (d.sqrMagnitude < least) { least = d.sqrMagnitude; nearest = k; } } if (nearest > 1) Pass(nearest); }
             if (Hunting == null || _way.Count < 6) LookAhead();
 
             // Steer for a spot on the lane, further off the faster he goes.
@@ -131,7 +142,7 @@ namespace Idukki.Vehicles
             for (; i < _way.Count; i++) { Vector3 p = Lane(i); gone += Vector3.Distance(last, p); last = p; if (gone >= reach) { aim = p; break; } }
             Vector3 to = aim - me; to.y = 0f; _spot = aim; _turned = Vector3.SignedAngle(nose, to, Vector3.up); float angle = _turned, lockNow = Mathf.Max(6f, _vehicle.LockNow);
             float wheel = Mathf.Atan(2f * _vehicle.Wheelbase * Mathf.Sin(angle * Mathf.Deg2Rad) / Mathf.Max(2f, to.magnitude)) * Mathf.Rad2Deg; float steer = Mathf.Clamp(wheel / lockNow, -1f, 1f);
-            Vector3 line = Lane(1) - Lane(0), off = me - Lane(0); line.y = 0f; off.y = 0f; line.Normalize(); OffLine = Mathf.Abs(line.x * off.z - line.z * off.x);
+           
 
             // How fast: the sharpest bend within braking distance, the end of the road, and whatever stands in the way.
             float wanted = (Hunting != null ? HuntKmh : _cruiseKmh) / 3.6f * Mathf.Lerp(1f, VehicleSpec.ClimbSpeed, _vehicle.ClimbHelp), on2 = 0f; RoadGraph road = RoadGraph.Instance;

@@ -7,10 +7,9 @@
 # behaviour never does: new behaviour is a rule in Scripts/Rules.
 Animals/Crocodile.cs 123
 Animals/FishSchools.cs 34
-Animals/WaterLife.cs 29
+Animals/WaterLife.cs 28
 Audio/NatureSound.cs 37
 Cameras/FollowCamera.cs 27
-Combat/Fists.cs 29
 Combat/Urumi.cs 102
 DevTools/AutoScreenshot.cs 64
 DevTools/GodMode.cs 35
@@ -23,7 +22,7 @@ Player/FareWork.cs 57
 Player/GoodsWork.cs 42
 Player/HomeLife.cs 35
 Player/PlayerBody.cs 131
-Player/PlayerSession.cs 100
+Player/PlayerSession.cs 69
 Player/PlayerWalker.cs 135
 Rendering/QualityLevels.cs 30
 UI/DressShop.cs 28
@@ -35,12 +34,12 @@ Vehicles/TrafficDriver.cs 101
 Vehicles/VehicleController.cs 74
 Vehicles/VehicleDamage.cs 93
 World/Daylight.cs 28
-World/Law.cs 111
+World/Law.cs 71
 World/NightLights.cs 44
 World/Passersby.cs 46
 World/RoadGraph.cs 26
 World/StoneField.cs 45
-World/Traffic.cs 48
+World/Traffic.cs 39
 World/WaterMap.cs 28
 World/Weather.cs 71
 World/WorldStreamer.cs 59

@@ -44,7 +44,31 @@ Read the same day. A **kameez**: a tunic cut straight, here to about the knee, w
 the leg from the knee down, cut longer than the leg so that the spare length gathers in rings above the ankle (the "bangles" it is
 named for). A **dupatta**, a long shawl, over one shoulder or across the chest over both.
 
-## How they are made
+## How they are made now (2026-12-31; this wins over the older notes below)
+
+One way for all six: **every garment is cut from a form drawn tight over what she already has on**, never from her own surface moved outwards, and never thrown
+over her by a cloth solver (that gave a rag: P-0048). In order, for each piece:
+
+1. *Form* (`womens_wear.cloth_form`, `saree.tight_form`): a net of small squares over her body, a closed block of the shape a skirt falls in (`saree.solid`,
+   `gown.falling`) and the garments under this one; pulled tight and each time kept clear of all of it.
+2. *Cut* along a line given as a formula (`level`, `saree.cut_out`), so the edge is an even curve.
+3. *Folds* laid into it along its normal; hung cloth (pallu, dupatta) is laid as lines that fall straight and never go back in towards her.
+4. *Picture* in metres of real cloth; seams, darts, stitches and borders drawn where they are sewn (`close_piece`, `dyed`, `sewn`).
+5. *Weights*: close pieces as the skin under them; skirts as the mundu; **two skirts over one another share one set, point for point** (the pavada takes the saree's).
+6. *Press* what is under by a few millimetres in every movement. Never deep: a lined piece crumples. Never the hands. No face may turn over.
+7. *Lighter*: fewer points where nobody looks. Then the see-through test **and** the layers test from Blender, and the pictures looked at by eye.
+
+| Who | What she has on, from the skin out | Code |
+|---|---|---|
+| `Woman_Saree`, `Woman_Stout` | brassiere, brief, pavada with its string, blouse, saree | `saree.drape` |
+| `Woman_SetMundu` | the same, but a mundu and, over it, the neriyathu | `saree.drape(two=True)` |
+| `Woman_Churidar`, `Woman_Young` | brassiere, brief, churidar with rings above the ankle, kameez open at the sides, dupatta | `gown.gown`, `gown.churidar`, `gown.dupatta` |
+| `Woman_Nightie` | brassiere, brief, nightie with yoke and button band | `gown.gown(home=True)` |
+
+One woman: `make_man.py ... person <Name>` with `IDUKKI_SKIN=skin_<Name>`; `IDUKKI_LAYERS=1` makes the pictures that `Tools/dev/layers_islands.py` reads; `IDUKKI_KEEP=<file>`
+keeps her dressed, to measure in.
+
+## How they were made at first
 
 As the mundu and the shirt were: each garment starts as the shape the cloth would hang in, is let fall by the cloth solver against
 her body, and is then given its edges, its picture and the bones it follows (`Tools/blender/garments.py`). Not the body's own

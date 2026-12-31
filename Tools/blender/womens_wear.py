@@ -444,7 +444,7 @@ def fits_in_every_move(body, rig, ob, least=0.0009, rounds=3, most=0.0008, say="
         me.update(); print("WOMEN %s let out for her moves, round %d: %d points, up to %.1f mm" % (say, r + 1, int((need > 0).sum()), 1000 * need.max()))
 
 
-def close_piece(tailor, b, form, name, title, colour, level, sewn, band=0.010, size=(2048, 768), arms=None):
+def close_piece(tailor, b, form, name, title, colour, level, sewn, band=0.010, size=(2048, 768), arms=None, dyed=None):
     """A piece worn tight on the skin (an inner): the part of her surface where level(point, bone) is above zero, made finer,
     cut along the line where it is zero (points are moved onto that line, so the edge is a clean curve and not the zigzag of
     her skin's faces), moved off her skin and never nearer to it than that, with an elastic's width along every edge standing a
@@ -526,8 +526,8 @@ def close_piece(tailor, b, form, name, title, colour, level, sewn, band=0.010, s
         R[gy[ok], gx[ok] % W] = (l0 * e0 + l1 * e1 + l2 * e2)[ok]
     bm.to_mesh(ob.data); bm.free()
     bare = np.isnan(P[..., 0]); P = np.nan_to_num(P); grain = (np.sin(P[..., 0] * 9123.0 + P[..., 1] * 7411.0 + P[..., 2] * 8377.0) * 43758.5453) % 1.0          # the grain of knitted cotton, the same size everywhere on her
-    tone = np.where(bare, 1.0, sewn(P, R) * (0.985 + 0.03 * grain))
-    img = bpy.data.images.new("T_" + title, W, H); px = np.ones((H, W, 4), np.float32); px[..., :3] = np.clip(np.array(colour, np.float32) * tone[..., None], 0, 1)[::-1]; img.pixels.foreach_set(px.ravel())
+    tone = np.where(bare, 1.0, sewn(P, R) * (0.985 + 0.03 * grain)); ground = np.array(colour, np.float32) if dyed is None else np.where(bare[..., None], np.array(colour, np.float32), dyed(P, R))          # dyed: a colour for every place (a print, a border)
+    img = bpy.data.images.new("T_" + title, W, H); px = np.ones((H, W, 4), np.float32); px[..., :3] = np.clip(ground * tone[..., None], 0, 1)[::-1]; img.pixels.foreach_set(px.ravel())
     ob.data.materials.clear(); ob.data.materials.append(tailor.material("M_" + title, img)); cotton_look(ob.data.materials[0], 2 * math.pi * float(np.mean([math.hypot(q.x, q.y - cy) for q in pts.values()])), (z1 - z0) / share_)
     for poly in ob.data.polygons: poly.use_smooth = True; poly.material_index = 0
     ob["laid"] = 1          # it lies on her skin and is not let out; what is worn over it clears her skin by more than it stands off it
@@ -851,6 +851,23 @@ def inners(tailor, b, rig, colour=(0.87, 0.84, 0.79)):
     return made
 
 
+def neck_on_her(ob, b, from_z, S, wide=0.032, off=0.0030):
+    """A neckline lies on the skin: drawn tight across the hollow of the collar bone it stands off, and one looks in beside it, at a strap."""
+    from mathutils import kdtree
+    from mathutils.bvhtree import BVHTree
+    skin = BVHTree.FromPolygons([b.ob.matrix_world @ v.co for v in b.ob.data.vertices], [tuple(p_.vertices) for p_ in b.ob.data.polygons]); W = ob.matrix_world; inv = W.inverted(); me = ob.data; used = {}
+    for p_ in me.polygons:
+        for k in p_.edge_keys: used[k] = used.get(k, 0) + 1
+    at = [W @ v.co for v in me.vertices]; rim = [at[i].lerp(at[j], t / 3) for (i, j), n in used.items() if n == 1 for t in range(3) if at[i].z > from_z and abs(at[i].x) < 0.75 * S.x]; tree = kdtree.KDTree(max(1, len(rim))); [tree.insert(q, i) for i, q in enumerate(rim)]; tree.balance()
+    for v, q in zip(me.vertices, at):
+        if not rim or q.z < from_z - wide or abs(q.x) > S.x: continue
+        far = tree.find(q)[2]; f = float(smooth(wide, wide * 0.45, far))
+        if f <= 0: continue
+        loc, no, _, d = skin.find_nearest(q, 0.05)
+        if loc is not None and (q - loc).dot(no) > off: v.co = inv @ q.lerp(loc + no * off, f)
+    me.update()
+
+
 def blouse(tailor, b, rig, bra, colour):
     """The blouse under a saree: short, close, ending a hand's breadth above the pavada; sewn as the real one is. Hooked down its front, the edge of the hook band
     laid over; a dart up to each breast and one in from each side; sleeves set in at the shoulder, to the middle of the upper arm; a round neck in front, a
@@ -879,8 +896,8 @@ def blouse(tailor, b, rig, bra, colour):
         t = t * np.where(body & (z > S.z - 0.01), line(y - (mid + 0.004), dark=0.86), 1.0)          # shoulder seams
         t = t * np.where((x > 0.72 * S.x), line(down - 0.004, dark=0.76) * stitches(down + 0.003, y + z), 1.0)          # the sleeves, set in
         return t
-    form, _ = cloth_form(b, low - 0.04, S.z + 0.12, off=0.0038, pulls=40, reach=E.x - 0.01, over=[bra], taut=(under + 0.012, apex + 0.012, 0.10, mid - 0.03)); ob = close_piece(tailor, b, form, "Clothes", "Blouse", colour, level, sewn, band=0.007, size=(2048, 1408), arms=(origins, dirs, long_)); bpy.data.objects.remove(form)
-    garments.press_until_clear(bra, ob, rig, most=0.003)          # (cut with room for the brassiere: pressed in as deep as under a mundu, the brassiere pressed her skin, and that folded over itself in the hollow between her breasts and came out)
+    form, _ = cloth_form(b, low - 0.04, S.z + 0.12, off=0.0038, pulls=40, reach=E.x - 0.01, over=[bra], taut=(under + 0.012, apex + 0.012, 0.10, mid - 0.03)); ob = close_piece(tailor, b, form, "Clothes", "Blouse", colour, level, sewn, band=0.007, size=(2048, 1408), arms=(origins, dirs, long_)); bpy.data.objects.remove(form); neck_on_her(ob, b, cup - 0.03, S)
+    garments.press_until_clear(bra, ob, rig, most=0.004)          # (cut with room for the brassiere: pressed in as deep as under a mundu, the brassiere pressed her skin, and that folded over itself in the hollow between her breasts and came out)
     garments.press_under(b.ob, ob, deep=0.006, through=0.010); garments.press_until_clear(b.ob, bra, rig, most=0.004); garments.press_until_clear(b.ob, ob, rig, most=0.010); lined(ob)
     print("WOMEN blouse: from %.2f to %.2f m, neck to %.2f in front and %.2f behind, sleeves %.2f m, %d triangles" % (low - b.co[:, 2].min(), S.z - b.co[:, 2].min(), front_low - b.co[:, 2].min(), back_low - b.co[:, 2].min(), long_, sum(len(p_.vertices) - 2 for p_ in ob.data.polygons)))
     return [ob]
@@ -937,6 +954,8 @@ def pavada(man, tie, image, name="Clothes", around=132, flare=0.085, bow_at=332.
     for i in range(around):
         f = bm.faces.new((low[i], inner[i], inner[(i + 1) % around], low[(i + 1) % around])); f.smooth = True
         for loop in f.loops: loop[uv].uv = (i / around * round(girth / 0.5), 0.0)
+    bm.normal_update()
+    if sum((f.normal.x * f.calc_center_median().x + f.normal.y * (f.calc_center_median().y - cy)) * f.calc_area() for f in bm.faces) < 0: bmesh.ops.reverse_faces(bm, faces=bm.faces[:])          # its outer side out: light, and what is pressed in under a saree, go by it
     bm.to_mesh(ob.data); bm.free(); pts = np.array([v.co for v in ob.data.vertices])
     # Over her hips and seat it is tight and goes exactly as her skin goes there (so nothing under it can come through when she
     # moves); below, it hangs free of her and goes with her legs as a skirt does.

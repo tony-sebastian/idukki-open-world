@@ -161,6 +161,47 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 - **Fix:** the land first, from real hills; then the water where the slopes send it; then roads, town and falls where that land has room (`Tools/geo/make_small_world.py`).
 - **Guard:** `docs/WORLD_DATA.md` says so step by step; a picture of the plan is sent as soon as there is one, not after everything on it is made.
 
+### P-0056 "The right thumb gives gas": the jeep did not move, it was on fire (2026-12-31)
+- **Seen:** the touch test: gas held for three seconds, 0.003 km/h. Everything from the thumb to the pedal was right.
+- **Cause:** the log had it, one line further on: `hurt by 200.0 | in PF_Vehicle_Jeep_A`, which is the blast of the vehicle he sits in. The test
+  had put him where the jeep stood. The two bodies pushed each other apart, and the jeep took that push for a crash, burned, and a
+  burning engine has no power. The rule "people are not walls" knew every person but the player.
+- **Fix:** `VehicleDamage.Struck` leaves out the player's own body as well; the test puts him beside the jeep.
+- **Guard:** `TouchToPedalTests` (from the glass to the pedal, without a vehicle), and the play test now says throttle, engine, health and
+  place when it fails. When something does not move, read who was hurt and by how much, just after, before doubting the controls.
+
+### P-0055 A shawl clear at every point, and a hole in it (2026-12-31)
+- **Seen:** the women in churidar had a coin of the kameez showing through the dupatta at the bust, the same in every movement.
+- **Cause:** the shawl was laid clear of her at its own points, two centimetres apart. Between them it is flat, and she is round:
+  a point of the gown between two points of the shawl came through.
+- **Fix:** `off_her` in `Tools/blender/gown.py` goes the other way about: from every point of the gown outward, and the face of the
+  shawl that lies too near is raised.
+- **Guard:** the layers test (rule 13) finds it: a fault at the same spot in *every* pose is one of the shape at rest, not of the
+  movement; look for it in how the cloth was laid, not in its weights.
+
+### P-0054 The front of the set-mundu was dented like plaster (2026-12-31)
+- **Seen:** small dents over her chest and a jagged edge under the arm. The sarees had the same; their print hid it.
+- **Cause:** the form drawn tight over her was put clear of her point by point, only where it touched: each touch a dent. And the edge
+  under her arm was cut where her side runs *along* the cut, so that a hair's breadth in the form moved the edge by a finger.
+- **Fix:** `tight_form`: what is raised at a point is raised softly round about too. `last_pass`: at her side the cut is measured by how
+  far back it lies. The second cloth of a set-mundu runs on over the pleats of the first; it was cut off beside them.
+- **Guard:** a new cut of cloth is looked at in plain white first. A print hides what the form does.
+
+### P-0053 The shoulder of the road ended in the air on a steep bank (2026-12-31)
+- **Seen:** the test of the wheel off the tar: a step of 16 cm from the shoulder to the ground, at one place of the map.
+- **Cause:** the shoulder's foot was held to 45 cm below the road at most; and the ground was measured at the even line of the foot,
+  while the foot itself runs raggedly, a hand further out or in.
+- **Fix:** the ground is measured where the foot lies, and the foot may go down 95 cm (`RoadAndWaterBuilder.CreateShoulders`).
+- **Guard:** `AWheelRollsOffTheTarAndOnAgainWithoutAStep` walks along all roads near the start.
+
+### P-0052 The traffic "was off its line" where it turned, and an assertion that never ran (2026-12-31)
+- **Seen:** on the small map 370 of 2100 looks more than 1.4 m off the line, all of them in turnings, none stuck, none overturned.
+- **Cause:** the distance was measured to the *next* piece of the line only, drawn out straight. In the middle of a turning that piece
+  already points down the new road. The small map has more turnings, so what was a moment became a sixth of the time. Beside it: the
+  assertion that nobody is stuck stood behind a `//` in the same line and had never run (as in P-0027).
+- **Fix:** the rule `Rules/Vehicles/LineKeeping` measures to the nearest piece of the line, those just passed and those to come.
+- **Guard:** `LineKeepingTests`; and one statement on a line, as the standard says: nothing can vanish behind a comment then.
+
 ### P-0051 A swimmer beside the mirror: "Screen position out of view frustum" (2026-12-31)
 - **Cause:** the mirror's camera is cut off at the surface of the water; with his eye at the water the cut runs through the camera itself. **Fix:** under 45 cm it is not cut. **Guard:** `MirroringTests`, `HeFloatsSwimsDivesAndNeedsAir`.
 

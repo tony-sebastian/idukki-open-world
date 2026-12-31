@@ -507,6 +507,10 @@ Look at junctions after any change to roads: `Idukki > Build > Capture Junctions
   When the owner says "run the see-through test" (or see-through, clipping, holes in the dress), all of steps 5, 6 and 7 are done on
   what he names, and he gets the numbers and the pictures. Say to the owner exactly which ways of wearing and which moves were looked at, and which were not.
 
+- **How a garment for a woman is made** (2026-12-31): from a form drawn tight over all she has on, cut, folds laid in, weights shared with what is under it. Step by step in
+  `docs/briefs/womens-dress.md`, "How they are made now". Not by moving her own surface out, and not by a cloth solver.
+- **Look at the picture after every count.** On one morning the counts said 0 for torn fingers, for skin in a blouse and for a pavada lying over the saree.
+
 ## Model from pictures, never from a guess (the owner, 2026-12-30, 18:09)
 "From now on whenever you model, always use Chrome dev tools or your image search, download images from the net and model only
 from those. When you guess, terrible issues arise." Before a garment, a body, a vehicle part or any thing of the real world is

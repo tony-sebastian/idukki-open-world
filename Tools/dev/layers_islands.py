@@ -34,6 +34,10 @@ for path in sorted(glob.glob(f"{folder}/layer_*.png")):
                 continue
             heat[box] |= one
             said.append(f"{name} in {names[round_]} ({int(one.sum())} points at {box[1].start},{box[0].start})")
+    if "saree" in names and "pavada" in names:          # not only patches: a pavada lying over the saree is one great patch (it was, on 2026-12-31, and only the eye saw it)
+        under, over = int((near == names.index("pavada")).sum()), int((near == names.index("saree")).sum())
+        if under > 0.12 * over:
+            said.append(f"the pavada is seen as {100 * under // max(over, 1)} parts in 100 of the saree")
     total += len(said)
     if said:
         print(os.path.basename(path)[6:-4] + ": " + "; ".join(said[:6]))

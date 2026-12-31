@@ -99,5 +99,13 @@ namespace Idukki.Tests
             while (vehicle.Step(Step) != WhatBecameOfIt.Explodes) time += Step;
             return time;
         }
+
+        [Test]
+        public void AParkingKnockIsNotFeltAndBeingPutDownIsNoCrash()
+        {
+            Assert.IsFalse(Condition.Felt(0.5f, 0f));
+            Assert.IsTrue(Condition.Felt(2f, 0f));
+            Assert.IsFalse(Condition.Felt(20f, 0.3f), "it is just being put down");
+        }
     }
 }

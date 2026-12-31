@@ -5,6 +5,18 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 
 ## [Unreleased]
 
+### Changed (2026-12-31, women's clothes and the refactor)
+- **The six women of the village wear real clothes.** Sarees with pleats and pallu, set-mundu, churidar with kameez and dupatta, and the
+  long house gown: every garment is cut from a form drawn tight over all she already has on, over her inners (`docs/briefs/womens-dress.md`).
+- Rules out of the components (N13): the police (`Rules/People/Pursuit`), the traffic (`Rules/Vehicles/RoadTraffic`), bare fists
+  (`Rules/Combat/Blows`), the crocodiles' waters (`Rules/Water/CrocodileWaters`), each with code tests; and
+  getting in and out, the doors and the last safe place (`Rules/Vehicles/Boarding`, `Rules/Home/SafeGround`), which leaves `PlayerSession` clean.
+- A driver's distance from his line is measured to the nearest piece of it (`Rules/Vehicles/LineKeeping`).
+
+### Fixed (2026-12-31)
+- The shoulder of the road meets the ground on steep banks too.
+- A parked vehicle takes no harm from the player standing against it or in it; it could catch fire.
+
 ### Changed (2026-12-31, the small map)
 - Fixed, found by the test round on the small map: the jeeps of the traffic and the police were pink (no material); a lamp post stood in his gateway; no village had a bus shelter; loads could be taken nowhere, because the
   hamlets did not count as places to bring them; the words on the touch buttons threw an exception every picture; the water's mirror failed for a swimmer; the house in Elathottam can be afforded.

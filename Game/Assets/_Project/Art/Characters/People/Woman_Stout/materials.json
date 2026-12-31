@@ -11,8 +11,10 @@
    "part": "Clothes",
    "textures": [
     "T_Woman_Stout_Clothes.png",
+    "T_Woman_Stout_Clothes1.png",
     "T_Woman_Stout_Clothes2.png",
-    "T_Woman_Stout_Clothes1.png"
+    "T_Woman_Stout_Clothes3.png",
+    "T_Woman_Stout_Clothes4.png"
    ]
   },
   {

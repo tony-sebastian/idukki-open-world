@@ -770,9 +770,10 @@ def person(who):
     # right, one by one"; "inner should be there, always; it should not be something hollow"): inners, pavada, blouse, saree.
     # IDUKKI_UPTO=inners|pavada|blouse stops after that piece, to look at it alone.
     upto = os.environ.get("IDUKKI_UPTO", "")
-    if as_worn: import womens_wear
+    sewn = p["wear"] in (["churidar"], ["nightie"])          # cut and sewn: a gown (gown.py) over her inners
+    if as_worn or sewn: import womens_wear
     if as_worn and os.environ.get("IDUKKI_UNSTRING"): womens_wear.unstring(body, rig)          # parked (owner, 2026-12-30 20:31: "this is not reaching anywhere, skip it"): she keeps the library's body and always wears her inners on it; PROBLEMS P-0032
-    if as_worn: womens_wear.flush_strings(body); womens_wear.even_hips(body, rig)
+    if as_worn or sewn: womens_wear.flush_strings(body); womens_wear.even_hips(body, rig)
     b = tailor.Body(body, rig)
     if as_worn:
         made, hidden = (womens_wear.inners(tailor, b, rig) if upto != "body" else []), []; ground = p["cloth"][0]
@@ -781,8 +782,14 @@ def person(who):
             made += womens_wear.pavada(woman, tie, tailor.material("M_pavada", tailor.cloth("T_pavada", under_cloth, border=[(0.026, 0.004, tuple(0.82 * c for c in under_cloth))])))          # its hem's row of stitches
             garments.press_layers(rig, [body, made[1], made[2]], deep=(made[1],))          # her brief and her skin give way under it, in every way she moves; the cloth is not let out
         if upto not in ("inners", "pavada", "body"): made += womens_wear.blouse(tailor, b, rig, made[0], p["blouse"])          # hooked, darted, with set-in sleeves; her body stays whole under it
+    elif sewn:
+        import gown
+        made, hidden = womens_wear.inners(tailor, b, rig), []; woman = garments.Man(body, rig)
+        if p["wear"] == ["churidar"]: made.append(gown.churidar(tailor, b, rig, made[1], p["second"]))
+        made.append(gown.gown(tailor, b, woman, rig, list(made), p["cloth"], home=p["wear"] == ["nightie"]))
+        if p["wear"] == ["churidar"]: made.append(gown.dupatta(tailor, b, woman, made[-1], p["second"], p["cloth"][1][0][2]))
     else: made, hidden = tailor.dress(b, p)
-    if p["wear"] == ["churidar"]:
+    if p["wear"] == ["churidar"] and not sewn:
         # What makes a churidar one (docs/briefs/womens-dress.md): the kameez's side seams are open from the hip down, and the legs
         # are cut longer than the leg, so the spare length gathers in rings above the ankle. Done here on the stand-in tailoring.
         legs, skirt = made[0], made[2]; hip = rig.data.bones[P + "LeftUpLeg"].head_local; bm = bmesh.new(); bm.from_mesh(skirt.data)
@@ -798,8 +805,7 @@ def person(who):
         ground, border, pattern = p["cloth"]; woman = garments.Man(body, rig)
         border = list(border or []) + [(1.0 - w0 - w, w, c) for w0, w, c in (border or [])]          # a saree has its border along both long edges: one is at the floor, the other is the line across her chest
         cloth = tailor.cloth("T_cloth", ground, border, pattern, seed=len(p["hair"]) * 7 + int(p["age"] * 100)); image = tailor.material("M_saree", cloth)
-        if set_mundu: worn, tie = womens_wear.saree(woman, cloth, two=True, pleats=3); worn.data.materials.append(image)
-        else: import saree; worn, tie = saree.drape(woman, body, rig, dict(pavada=made[2], blouse=made[4]), image)
+        import saree; worn, tie = saree.drape(woman, body, rig, dict(pavada=made[2], blouse=made[4]), image, two=set_mundu)          # (the set-mundu: a mundu, and the neriyathu over it)
         made += [worn]
     # Sewn cloth is her own surface moved out and smoothed. On this body, which has shoulder blades and a spine, the smoothing takes
     # it in under the skin in places: every garment is let out until it clears her by four millimetres.
@@ -807,6 +813,19 @@ def person(who):
     # And what is worn over something else clears that too: a pallu lies over a blouse, and the blouse came through it at the breast.
     for i in range(1, len(made)):
         for below in made[:i]: eased += outside(made[i], below, 0.005) if not (made[i].get("laid") or below.get("laid")) else 0          # (a pavada is laid inside the saree and stays there)
+    if sewn:
+        for o in made[:4]:          # (not the dupatta: its net is as coarse as it may be)
+            m = o.modifiers.new("Lighter", "DECIMATE"); m.ratio = 0.30 if o in made[:2] else 0.40; o.modifiers.move(len(o.modifiers) - 1, 0); bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier=m.name)
+        print("MAN worn: %s triangles" % [sum(len(f.vertices) - 2 for f in o.data.polygons) for o in made]); garments.through(rig, body, [(o.data.materials[0].name, [o]) for o in made])
+        if os.environ.get("IDUKKI_KEEP"): bpy.ops.wm.save_as_mainfile(filepath=os.environ["IDUKKI_KEEP"], copy=True)
+        if os.environ.get("IDUKKI_LAYERS"): garments.layers_pictures(rig, [("skin", [body]), ("bra", made[:1]), ("brief", made[1:2])] + [(n_, [o]) for n_, o in zip(("churidar", "kameez", "dupatta") if len(made) > 3 else ("nightie",), made[2:])], os.path.join(WORK, "layers_" + who))
+    if as_worn and upto == "":          # made fine so that they fit; worn, far fewer points say the same (what is wholly covered needs fewest)
+        for o, share in zip(made, (0.30, 0.30, 1.0, 1.0, 0.45)):
+            if share == 1.0: continue
+            m = o.modifiers.new("Lighter", "DECIMATE"); m.ratio = share; o.modifiers.move(len(o.modifiers) - 1, 0); bpy.context.view_layer.objects.active = o
+            if o.data.shape_keys: o.modifiers.remove(m); continue          # (a shape for sitting would be lost)
+            bpy.ops.object.modifier_apply(modifier=m.name)
+        print("MAN worn: %s triangles" % [sum(len(f.vertices) - 2 for f in o.data.polygons) for o in made])
     if as_worn and made:          # what comes through what, in every way she moves (reported; docs/briefs/womens-dress.md)
         kinds_ = [("inners", made[:2])] + ([("pavada", made[2:4])] if len(made) > 2 else []) + ([("what is over them", made[4:])] if len(made) > 4 else [])
         garments.through(rig, body, kinds_)

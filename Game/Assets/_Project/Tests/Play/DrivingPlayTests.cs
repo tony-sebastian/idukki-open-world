@@ -138,11 +138,11 @@ namespace Idukki.Tests.Play
                 foreach (TrafficDriver t in traffic.Vehicles)
                 {
                     if (!t) continue; Vector3 at = t.transform.position; if (was.TryGetValue(t, out Vector3 before) && Vector3.Distance(at, before) < 8f) gone[t] = gone.GetValueOrDefault(t) + Vector3.Distance(at, before); was[t] = at;
-                    samples++; worst = Mathf.Max(worst, t.OffLine); if (t.OffLine > 1.4f) { off++; if (log.Length < 1500) log += $"{t.name} {t.OffLine:0.0} m off at {at:0.0}, {t.GetComponent<VehicleController>().SpeedKmh:0} km/h; "; } if (t.transform.up.y < 0.6f) over++; if (t.StuckFor > 15f) { stuck++; if (log.Length < 1500 && i % 100 == 0) log += $"{t.name} stuck at {at:0}; "; }
+                    samples++; worst = Mathf.Max(worst, t.OffLine); if (t.OffLine > 1.4f) { off++; if (log.Length < 2500 && off % 6 == 1) log += t.name + " " + t.State + "; "; } if (t.transform.up.y < 0.6f) over++; if (t.StuckFor > 15f) { stuck++; if (log.Length < 1500 && i % 100 == 0) log += $"{t.name} stuck at {at:0}; "; }
                 }
             }
             traffic.On = false; string told = $"{samples} looks, worst {worst:0.0} m off its line, {off} off, {over} overturned, {stuck} stuck; {log}"; Debug.Log("TRAFFIC " + told + string.Join(" ", gone.Values.Select(g => g.ToString("0"))));
-            Assert.Greater(gone.Values.Average(), 200f, "they get about: metres in a minute, on average. " + told); Assert.Less(over / (float)samples, 0.01f, told); Assert.Less(off / (float)samples, 0.08f, told);        // the line is measured straight on where a corner is cut, so a sharp turn counts as off for a moment Assert.Less(stuck / (float)samples, 0.1f, told);
+            Assert.Greater(gone.Values.Average(), 200f, "they get about: metres in a minute, on average. " + told); Assert.Less(over / (float)samples, 0.01f, told); Assert.Less(off / (float)samples, 0.08f, told); Assert.Less(stuck / (float)samples, 0.1f, told);
         }
 
         [UnityTest] public IEnumerator TheGameStartsWithHimComingOutOfHisHouse() { yield return null; Assert.IsEmpty(_start); }

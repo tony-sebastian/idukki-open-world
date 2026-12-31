@@ -10,7 +10,9 @@
   {
    "part": "Clothes",
    "textures": [
-    "T_Woman_Nightie_Clothes.png"
+    "T_Woman_Nightie_Clothes.png",
+    "T_Woman_Nightie_Clothes1.png",
+    "T_Woman_Nightie_Clothes2.png"
    ]
   },
   {
