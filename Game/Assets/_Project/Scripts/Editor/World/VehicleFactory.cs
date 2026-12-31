@@ -13,37 +13,6 @@ namespace Idukki.Editor.World
         const string Dir = "Assets/_Project/Art/Vehicles/Jeep/";
         const float AxleHeight = 0.36f, HalfTrack = 0.737f, HalfWheelbase = 1.1555f, RideHeight = 0.57f;   // model metres; RideHeight = body origin above ground at rest
 
-        /// <summary>
-        /// A round instrument facing the driver: a face with tick marks (left out where the model already has a face) and a red needle
-        /// that reads the vehicle. <paramref name="towardsDriver"/> is the way the face looks, in the parent's space.
-        /// </summary>
-        internal static Dial AddDial(Transform parent, Vector3 at, Vector3 towardsDriver, float radius, bool face, VehicleController vehicle, float fullScale, Material faceMaterial, Material markMaterial, Material needleMaterial, Dial.Reading reads = Dial.Reading.Speed)
-        {
-            Mesh cube = Resources.GetBuiltinResource<Mesh>("Cube.fbx"), disc = Resources.GetBuiltinResource<Mesh>("Cylinder.fbx");
-            bool speed = reads == Dial.Reading.Speed; float sweep = speed ? 270f : 100f; string figures = speed ? fullScale.ToString() : reads.ToString(); var dial = new GameObject(speed ? "Speedometer" : reads + " Gauge"); dial.transform.SetParent(parent, false); dial.transform.localPosition = at; dial.transform.localRotation = Quaternion.LookRotation(-towardsDriver.normalized, Vector3.up);
-            GameObject Piece(string name, Mesh mesh, Material material, Vector3 position, Quaternion rotation, Vector3 scale, Transform under)
-            {
-                var go = new GameObject(name); go.transform.SetParent(under, false); go.transform.localPosition = position; go.transform.localRotation = rotation; go.transform.localScale = scale;
-                go.AddComponent<MeshFilter>().sharedMesh = mesh; var r = go.AddComponent<MeshRenderer>(); r.sharedMaterial = material; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; return go;
-            }
-            if (face)
-            {
-                Piece("Bezel", disc, markMaterial, new Vector3(0f, 0f, 0.004f), Quaternion.Euler(90f, 0f, 0f), new Vector3(radius * 2.2f, 0.006f, radius * 2.2f), dial.transform);        // the built-in cylinder is 1 across and 2 tall
-                Piece("Face", disc, faceMaterial, Vector3.zero, Quaternion.Euler(90f, 0f, 0f), new Vector3(radius * 2f, 0.005f, radius * 2f), dial.transform);
-            }
-            for (int i = 0; i <= 8; i += speed ? 1 : 2)        // nine marks round the scale of a speedometer, five on a gauge
-            {
-                float a = Dial.AngleFor(i, 8f, sweep) * Mathf.Deg2Rad; Vector3 dir = new Vector3(Mathf.Sin(a), Mathf.Cos(a), 0f);
-                Piece("Mark", cube, markMaterial, dir * radius * 0.84f + Vector3.back * 0.006f, Quaternion.LookRotation(Vector3.forward, dir), new Vector3(radius * (i % 2 == 0 ? 0.07f : 0.04f), radius * 0.18f, 0.001f), dial.transform);
-            }
-            // The numbers, as many as there are long marks: every quarter of the scale, drawn by Tools/assets/make_dial_numbers.py.
-            Piece("Numbers", Resources.GetBuiltinResource<Mesh>("Quad.fbx"), MaterialLibrary.Character("M_Dial_" + figures, MaterialLibrary.Load<Texture2D>($"Assets/_Project/Art/Vehicles/T_Dial_{figures}.png"), null, 0.3f, true, false), Vector3.back * 0.0065f, Quaternion.identity, new Vector3(radius * 2f, radius * 2f, 1f), dial.transform);
-            var needle = new GameObject("Needle").transform; needle.SetParent(dial.transform, false); needle.localPosition = Vector3.back * 0.008f;
-            Piece("Pointer", cube, needleMaterial, new Vector3(0f, radius * 0.36f, 0f), Quaternion.identity, new Vector3(radius * 0.06f, radius * 0.92f, 0.0015f), needle);
-            Piece("Hub", disc, markMaterial, Vector3.zero, Quaternion.Euler(90f, 0f, 0f), new Vector3(radius * 0.26f, 0.003f, radius * 0.26f), needle);
-            var component = dial.AddComponent<Dial>(); component.Configure(vehicle, needle, reads, fullScale, sweep); return component;
-        }
-
         /// <summary>A mirror in its frame, set for the driver's eye: it looks half way between him and straight back.</summary>
         internal static void AddMirror(Transform car, Vector3 at, Vector3 eye, float across, float high, Material frame)
         {
@@ -124,7 +93,7 @@ namespace Idukki.Editor.World
             steering.AddComponent<MeshFilter>().sharedMesh = rim.GetComponentInChildren<MeshFilter>().sharedMesh; steering.AddComponent<MeshRenderer>().sharedMaterials = Resolve(rim);
             var wheelInHand = steering.AddComponent<SteeringWheel>(); wheelInHand.Configure(car.GetComponent<VehicleController>()); wheelInHand.ConfigureRim(0.186f);
             // The five holes of the Major's own instrument panel, in the middle of the dashboard: speed large, then temperature and charge above, oil and fuel below.
-            void Gauge(float across, float up, float radius, Dial.Reading reads) => AddDial(t, new Vector3(across, up - RideHeight, 0.289f), Vector3.back, radius, true, car.GetComponent<VehicleController>(), reads == Dial.Reading.Speed ? 120f : 1f, mats["Plate"], mats["Dark"], mats["RedLight"], reads);
+            void Gauge(float across, float up, float radius, Dial.Reading reads) => GaugeFactory.Add(t, new Vector3(across, up - RideHeight, 0.289f), Vector3.back, radius, true, car.GetComponent<VehicleController>(), reads == Dial.Reading.Speed ? 120f : 1f, mats["Plate"], mats["Dark"], mats["RedLight"], reads);
             Gauge(0f, 1.111f, 0.042f, Dial.Reading.Speed); Gauge(-0.097f, 1.133f, 0.021f, Dial.Reading.Heat); Gauge(0.097f, 1.133f, 0.021f, Dial.Reading.Charge); Gauge(-0.0755f, 1.081f, 0.021f, Dial.Reading.Oil); Gauge(0.0755f, 1.081f, 0.021f, Dial.Reading.Fuel);
             Plate(t, "PlateFront", new Vector3(0f, 0.565f - RideHeight, 1.6695f), false, 0.56f, 1); Plate(t, "PlateBack", new Vector3(-0.330f, 0.8045f - RideHeight, -1.8065f), true, 0.27f, 1);
             Vector3 eye = new Vector3(0.367f, 0.90f, -0.06f);          /* 4 cm ahead of where he is sat, as in the auto: set for the old body it was 10 cm behind, inside the new man's collar */ AddMirror(t, new Vector3(0f, 1.561f - RideHeight, 0.180f), eye, 0.17f, 0.050f, mats["Dark"]);
@@ -213,7 +182,7 @@ namespace Idukki.Editor.World
             Show("Mesh", barPivot.transform, Vector3.zero, barPart); var bar = barPivot.AddComponent<SteeringWheel>(); bar.ConfigureHandlebar(controller, new Vector3(0.345f, 0.028f, -0.182f));       // the wrist: a palm's length behind the middle of the grip
             // The driver sits in the middle and can step out either side.
             // The speedometer's needle, on the face modelled into the handlebar's pod.
-            AddDial(barPivot.transform, new Vector3(0f, 0.058f, -0.040f), new Vector3(0f, 0.45f, -0.89f), 0.036f, false, controller, 80f, mats["Dial"], mats["Dark"], mats["RedLight"]);
+            GaugeFactory.Add(barPivot.transform, new Vector3(0f, 0.058f, -0.040f), new Vector3(0f, 0.45f, -0.89f), 0.036f, false, controller, 80f, mats["Dial"], mats["Dark"], mats["RedLight"]);
             AddMirror(t, new Vector3(0.56f, 0.74f, 0.74f), new Vector3(0f, 0.83f, 0.12f), 0.12f, 0.085f, mats["Dark"]); AddMirror(t, new Vector3(-0.56f, 0.74f, 0.74f), new Vector3(0f, 0.83f, 0.12f), 0.12f, 0.085f, mats["Dark"]);
             // The driver sits well forward on the bench, close to the bars, as auto drivers do: arms bent, not stretched.
             car.AddComponent<VehicleInWater>().Configure(new Vector3(1.2f, 0.6f, 2.3f), new Vector3(0f, -0.1f, -0.1f), new Vector3(0f, -0.05f, -0.95f), 7f);

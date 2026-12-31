@@ -47,7 +47,8 @@ ultra low ... At least High should work." On High "it started getting too much s
 | Fewer points when it gets slow, 70 to 80% | most games on phones | since today, Auto eases to 85 and 72% before it draws less |
 | Leaves: a simple light, no relief, a bent normal | Horizon, Unreal practice | yes (`Idukki/Foliage`) |
 | Leaves smoothed by the samples of the chip (alpha to coverage) | games with MSAA | phones: next, for calm edges |
-| People further off move and think less often | Unreal's Significance Manager | not yet; next, once the phone's own numbers are here |
+| People further off move and think less often | Unreal's Significance Manager | yes (`Rules/People/Attention.Every`) |
+| Small things inside a vehicle are left out from outside | all | since 2026-12-31: gauges beyond about six metres (`GaugeFactory`), 140 draws less at the bus stop |
 | Only what is near is in memory, brought in as one goes | all open worlds | yes (`WorldStreamer`, texture streaming) |
 | What stands behind a hill or a wall is not drawn | all; mostly on the chip | not yet: Unity's GPU Resident Drawer could do it for houses; it does not take terrain trees |
 

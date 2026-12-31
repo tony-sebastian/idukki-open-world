@@ -12,6 +12,8 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 - Letting the mundu down is seen now, as folding is, also when he was walking: he stands for it.
 - Phone: the stick walks him; a button "Sprint" above it makes him run (tap it, or slide the thumb up to it; let go up there and he runs on). It works
   in water too, as Shift does. The button for the mundu lies at the right, clear of the stick.
+- A dashboard's instruments are a few shapes and are drawn only from close by; every one of a jeep's 60 pieces was a draw of its own, from across the street
+  too (a jeep 100 draws became 58, the parked autos 101 became 64; High 1,715 became about 1,450).
 - "Measure this device" works on a PC as on a phone: it reads the time of the graphics chip there too, runs without a frame limit, writes its table into the
   `Logs` folder beside the game and opens that folder (the owner's wish).
 - What follows from what on foot (jump, fall, landing, roll, slide, flip, along a wall, climb, water) is a rule with tests (`Rules/OnFoot/Afoot`):
