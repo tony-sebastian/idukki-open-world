@@ -30,6 +30,7 @@ namespace Idukki.Rules.Picture
                 Grass = 0f,
                 GrassShare = 0f,
                 Trees = 1200f,
+                TreesOneByOne = 130f,
                 Detail = 0.4f,
                 Scale = 0.6f,
                 GroundError = 16f,
@@ -44,6 +45,7 @@ namespace Idukki.Rules.Picture
                 Grass = 28f,
                 GrassShare = 0.4f,
                 Trees = 2200f,
+                TreesOneByOne = 130f,
                 Detail = 0.65f,
                 Scale = 0.8f,
                 GroundError = 10f,
@@ -58,6 +60,7 @@ namespace Idukki.Rules.Picture
                 Grass = 50f,
                 GrassShare = 0.7f,
                 Trees = 3800f,
+                TreesOneByOne = 170f,
                 Detail = 1f,
                 Scale = 1f,
                 GroundError = 6f,
@@ -72,6 +75,7 @@ namespace Idukki.Rules.Picture
                 Grass = 80f,
                 GrassShare = 1f,
                 Trees = 5000f,
+                TreesOneByOne = 230f,
                 Detail = 1.4f,
                 Scale = 1f,
                 GroundError = 4f,
@@ -86,6 +90,7 @@ namespace Idukki.Rules.Picture
                 Grass = 120f,
                 GrassShare = 1f,
                 Trees = 7000f,
+                TreesOneByOne = 330f,
                 Detail = 2f,
                 Scale = 1f,
                 GroundError = 3f,
@@ -105,6 +110,7 @@ namespace Idukki.Rules.Picture
                     Grass = 0f,
                     GrassShare = 0f,
                     Trees = 600f,
+                    TreesOneByOne = 60f,
                     Detail = 0.22f,
                     Lines = 540,
                     GroundError = 20f,
@@ -118,6 +124,7 @@ namespace Idukki.Rules.Picture
                     Grass = 14f,
                     GrassShare = 0.35f,
                     Trees = 900f,
+                    TreesOneByOne = 70f,
                     Detail = 0.30f,
                     Lines = 630,
                     GroundError = 14f,
@@ -131,6 +138,7 @@ namespace Idukki.Rules.Picture
                     Grass = 22f,
                     GrassShare = 0.5f,
                     Trees = 1500f,
+                    TreesOneByOne = 80f,
                     Detail = 0.42f,
                     Lines = 720,
                     GroundError = 11f,
@@ -144,6 +152,7 @@ namespace Idukki.Rules.Picture
                     Grass = 32f,
                     GrassShare = 0.7f,
                     Trees = 2500f,
+                    TreesOneByOne = 110f,
                     Detail = 0.52f,
                     Lines = 810,
                     GroundError = 8f,
@@ -158,6 +167,7 @@ namespace Idukki.Rules.Picture
                     Grass = 50f,
                     GrassShare = 1f,
                     Trees = 4000f,
+                    TreesOneByOne = 160f,
                     Detail = 0.9f,
                     Lines = 1080,
                     GroundError = 6f,
@@ -180,6 +190,12 @@ namespace Idukki.Rules.Picture
 
         /// <summary>How far trees are drawn, in metres.</summary>
         public float Trees { get; private set; }
+
+        /// <summary>
+        /// How far each tree is drawn for itself, in metres; beyond that it is a card in a stretch of far forest (World/FarForest). Going through the trees one
+        /// by one took the owner's phone 38 of the 60 milliseconds of a picture (P-0074). At least as far as shadows are: a card throws none.
+        /// </summary>
+        public float TreesOneByOne { get; private set; }
 
         /// <summary>How long things keep their fine shape as they go further off; 1 is as they were made.</summary>
         public float Detail { get; private set; }

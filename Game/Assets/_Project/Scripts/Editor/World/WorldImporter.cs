@@ -142,6 +142,8 @@ namespace Idukki.Editor.World
             VegetationPlanter.PlantGrass(build);
             terrain.Flush();
             StepClock.Lap("grass");
+            FarForestBaker.Plant(WorldBuild.Gen, build.SceneName, terrain);
+            StepClock.Lap("far forest");
             Texture2D map = MapBaker.Bake(build, WorldBuild.BedHalf);
             StepClock.Lap("map picture");
             GameObject[] all = scene.GetRootGameObjects();

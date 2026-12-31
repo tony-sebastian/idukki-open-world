@@ -64,3 +64,9 @@ Sources: adriancourreges.com (GTA V graphics study, parts 1 and 2); GDC and SIGG
 (gpuopen.com); notes on miHoYo's talk about Genshin Impact (nugglet.github.io); unity.com blog (Homestead, "Rendering at scale"); Epic's
 documentation (Significance Manager, HLOD); Unity's manual (removing SRP Batcher compatibility, Mesh LOD, URP for better performance,
 on-tile rendering); Qualcomm's Adreno game developer guide; discussions.unity.com, "Unity 6 Mobile Graphics Optimization Tips and Tricks".
+
+## Trees, 2027-01-01
+
+What others do: SpeedTree's own library cuts a forest into cells and goes through the trees one by one only in cells that are near (docs.unity.com, SpeedTree Runtime SDK, "CPU performance");
+Taken from it: the cells. The engine's own terrain stays, in small pieces, because our leaves, wind, shadows and the change from one shape to the
+next hang on it. What was measured and why a shorter tree distance does nothing: P-0074.

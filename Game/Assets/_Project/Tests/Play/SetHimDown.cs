@@ -140,7 +140,7 @@ namespace Idukki.Tests.Play
                     .Where(x => x.d.x >= 0f && x.d.z >= 0f && x.d.x <= x.t.terrainData.size.x && x.d.z <= x.t.terrainData.size.z)
                     .Select(x => x.t.SampleHeight(at) + x.t.transform.position.y)
                     .DefaultIfEmpty(1f)
-                    .First() + 0.1f,
+                    .Max() + 0.1f,
                 at.z
             );
         }

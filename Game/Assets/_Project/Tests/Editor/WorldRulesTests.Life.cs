@@ -1,4 +1,5 @@
 using System.Linq;
+using Idukki.Rules.World;
 using Idukki.Vehicles;
 using Idukki.World;
 using NUnit.Framework;
@@ -10,6 +11,27 @@ namespace Idukki.Tests
 {
     public sealed partial class WorldRulesTests
     {
+        /// <summary>The trees of a cell are a run of numbers: that is how those near him are found without going through all (P-0074).</summary>
+        [Test]
+        public void EveryTreeLiesInTheRunOfItsCell()
+        {
+            FarForest forest = _terrain.GetComponentInChildren<FarForest>(true);
+            Assert.IsNotNull(forest, "the ground has its far forest");
+            TerrainData ground = _terrain.terrainData;
+            TreeInstance[] trees = ground.treeInstances;
+            int across = TreeCells.Across(ground.size.x);
+            Assert.AreEqual(across * across + 1, forest.FirstOfCell.Count);
+            Assert.AreEqual(trees.Length, forest.FirstOfCell[across * across], "none is left over");
+            for (int cell = 0; cell < across * across; cell++)
+            {
+                for (int i = forest.FirstOfCell[cell]; i < forest.FirstOfCell[cell + 1]; i++)
+                {
+                    Vector3 at = Vector3.Scale(trees[i].position, ground.size);
+                    Assert.IsTrue(TreeCells.Near(at.x, at.z, cell % across, cell / across, 0.01f), $"tree {i} at {at} in cell {cell}");
+                }
+            }
+        }
+
         [Test]
         public void PeopleStandOnTheGroundClearOfWallsAndVehicles()
         {

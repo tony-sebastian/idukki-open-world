@@ -266,12 +266,17 @@ namespace Idukki.DevTools
         {
             Camera eye = Camera.main;
             UniversalAdditionalCameraData how = eye.GetUniversalAdditionalCameraData();
-            Terrain[] grounds = Terrain.activeTerrains;
+            Terrain[] grounds = Ground.There().ToArray();
+            FarForest[] forests = FindObjectsByType<FarForest>();
             QualityLevels levels = QualityLevels.Instance;
             yield return ("shadows", there => how.renderShadows = there);
             yield return ("colours, bloom", there => how.renderPostProcessing = there);
             yield return ("grass", there => Without(levels, there, grounds, t => t.detailObjectDistance = 0f));
-            yield return ("trees and shrubs", there => Without(levels, there, grounds, t => t.treeDistance = 0f));
+            yield return ("trees and shrubs", there =>
+            {
+                Without(levels, there, grounds, t => t.treeDistance = 0f);
+                Each(forests, f => f.enabled = there);
+            });
             yield return ("ground", there => Each(grounds, t => t.drawHeightmap = there));
             yield return ("water mirror", there => eye.GetComponent<WaterMirror>().enabled = there);
             foreach (IGrouping<string, Renderer> kind in FindObjectsByType<Renderer>().Where(r => r.enabled && r.isVisible).GroupBy(Kind))

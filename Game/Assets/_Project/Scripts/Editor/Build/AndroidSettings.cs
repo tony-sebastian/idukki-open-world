@@ -87,6 +87,11 @@ namespace Idukki.Editor.Build
         static (int most, TextureImporterFormat format) For(string path, TextureImporter importer)
         {
             int own = importer.maxTextureSize;
+            if (importer.textureShape == TextureImporterShape.Texture2DArray)
+            {
+                return (own, TextureImporterFormat.ASTC_5x5); // a sheet of many pictures: its size is that of all together
+            }
+
             if (path.Contains("/Signs/") || path.Contains("/UI/"))
             {
                 return (Mathf.Min(own, 4096), TextureImporterFormat.ASTC_4x4);

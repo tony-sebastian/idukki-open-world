@@ -1,0 +1,210 @@
+using System.Collections.Generic;
+using Idukki.Rules.World;
+using Unity.Scripting.LifecycleManagement;
+using UnityEngine;
+
+namespace Idukki.World
+{
+    /// <summary>
+    /// The trees of a square of the world. Those in cells near him are drawn one by one (<see cref="TreeHolder"/>), all others as cards in stretches of forest, one shape each
+    /// (shader Idukki/FarForest, made by the importer's FarForestBaker). Which cell is near is looked at when he has gone some metres, for all squares and the shader at once.
+    /// </summary>
+    public sealed partial class FarForest : MonoBehaviour
+    {
+        static readonly int BallId = Shader.PropertyToID("_IdukkiForestBall");
+        static readonly int ReachId = Shader.PropertyToID("_IdukkiForestReach");
+        static readonly int RangeId = Shader.PropertyToID("_IdukkiForestRange");
+        static readonly int EyeId = Shader.PropertyToID("_IdukkiForestEye");
+
+        [AutoStaticsCleanup]
+        static readonly List<FarForest> s_all = new List<FarForest>();
+
+        [AutoStaticsCleanup]
+        static float s_from = 110f;
+
+        [AutoStaticsCleanup]
+        static float s_to = 2500f;
+
+        [AutoStaticsCleanup]
+        static Vector3 s_eye;
+
+        [AutoStaticsCleanup]
+        static bool s_again = true;
+
+        [SerializeField]
+        Terrain _ground;
+
+        [SerializeField]
+        Renderer[] _stretches = System.Array.Empty<Renderer>();
+
+        [SerializeField]
+        Vector4[] _ball = System.Array.Empty<Vector4>();
+
+        [SerializeField]
+        Vector4[] _reach = System.Array.Empty<Vector4>();
+
+        [SerializeField]
+        int[] _firstOfCell = System.Array.Empty<int>(); // the ground's trees lie cell after cell; one more at the end
+
+        readonly Stack<TreeHolder> _spare = new Stack<TreeHolder>();
+        TreeHolder[] _held = System.Array.Empty<TreeHolder>();
+
+        public IReadOnlyList<Renderer> Stretches => _stretches;
+
+        /// <summary>With which number of the ground's trees each cell begins; one more at the end.</summary>
+        public IReadOnlyList<int> FirstOfCell => _firstOfCell;
+
+        /// <summary>How many cells have their trees drawn one by one now.</summary>
+        public int CellsNear
+        {
+            get
+            {
+                int near = 0;
+                foreach (TreeHolder holder in _held)
+                {
+                    near += holder != null ? 1 : 0;
+                }
+
+                return near;
+            }
+        }
+
+        public void Configure(Terrain ground, Renderer[] stretches, Vector4[] ball, Vector4[] reach, int[] firstOfCell)
+        {
+            _ground = ground;
+            _stretches = stretches;
+            _ball = ball;
+            _reach = reach;
+            _firstOfCell = firstOfCell;
+        }
+
+        /// <summary>How far off the trees are at least drawn one by one, and how far they are drawn at all.</summary>
+        public static void Reach(float from, float to)
+        {
+            s_from = from + TreeCells.Step;
+            s_to = to;
+            Shader.SetGlobalVector(RangeId, new Vector4(s_from, to, 0f, 0f));
+            s_again = true;
+        }
+
+        /// <summary>The tree distance for a ground: none where its trees are drawn here.</summary>
+        public static float LeftToTheGround(Terrain ground, float distance)
+        {
+            foreach (FarForest forest in s_all)
+            {
+                if (ReferenceEquals(forest._ground, ground))
+                {
+                    return 0f;
+                }
+            }
+
+            return distance;
+        }
+
+        void OnEnable()
+        {
+            s_all.Add(this);
+            Shader.SetGlobalVectorArray(BallId, _ball);
+            Shader.SetGlobalVectorArray(ReachId, _reach);
+            Shader.SetGlobalVector(RangeId, new Vector4(s_from, s_to, 0f, 0f));
+            _held = new TreeHolder[Mathf.Max(_firstOfCell.Length - 1, 0)];
+            _ground.treeDistance = 0f;
+            s_again = true;
+        }
+
+        void OnDisable()
+        {
+            s_all.Remove(this);
+            for (int cell = 0; cell < _held.Length; cell++)
+            {
+                LetGo(cell);
+            }
+
+            foreach (Renderer stretch in _stretches)
+            {
+                if (stretch)
+                {
+                    stretch.enabled = false;
+                }
+            }
+        }
+
+        void OnDestroy()
+        {
+            foreach (TreeHolder holder in _spare)
+            {
+                holder.Destroy();
+            }
+        }
+
+        // The first of them looks for all: the shader is told of one place, and what it leaves out has to be there one by one in the same picture.
+        void Update()
+        {
+            if (s_all[0] != this)
+            {
+                return;
+            }
+
+            Camera eye = Camera.main;
+            if (!eye)
+            {
+                return;
+            }
+
+            Vector3 at = eye.transform.position;
+            if (!s_again && (at - s_eye).sqrMagnitude < TreeCells.Step * TreeCells.Step)
+            {
+                return;
+            }
+
+            s_again = false;
+            s_eye = at;
+            Shader.SetGlobalVector(EyeId, at);
+            foreach (FarForest forest in s_all)
+            {
+                forest.Arrange(at);
+            }
+        }
+
+        void Arrange(Vector3 eye)
+        {
+            foreach (Renderer stretch in _stretches)
+            {
+                stretch.enabled = Mathf.Sqrt(stretch.bounds.SqrDistance(eye)) < s_to + TreeCells.Step;
+            }
+
+            Vector3 from = eye - transform.position;
+            int across = TreeCells.Across(_ground.terrainData.size.x);
+            for (int cell = 0; cell < _held.Length; cell++)
+            {
+                if (_held[cell] != null && !TreeCells.Near(from.x, from.z, cell % across, cell / across, s_from))
+                {
+                    LetGo(cell);
+                }
+            }
+
+            for (int cell = 0; cell < _held.Length; cell++)
+            {
+                int trees = _firstOfCell[cell + 1] - _firstOfCell[cell];
+                if (trees > 0 && _held[cell] == null && TreeCells.Near(from.x, from.z, cell % across, cell / across, s_from))
+                {
+                    TreeHolder holder = _spare.Count > 0 ? _spare.Pop() : new TreeHolder(_ground, transform);
+                    holder.Fill(_ground.terrainData, cell % across, cell / across, _firstOfCell[cell], _firstOfCell[cell + 1]);
+                    _held[cell] = holder;
+                }
+            }
+        }
+
+        void LetGo(int cell)
+        {
+            if (_held[cell] == null)
+            {
+                return;
+            }
+
+            _held[cell].Empty();
+            _spare.Push(_held[cell]);
+            _held[cell] = null;
+        }
+    }
+}

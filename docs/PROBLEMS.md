@@ -236,6 +236,17 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
   an hour and a half (run 52942718287, stopped by hand). Four small pictures are enough: draws do not depend on the size.
 - **Guard:** the test's own lower limit of 50, which is what caught it: **a test that measures says what is too little as well as what is too much.**
 
+### P-0074 The phone went through every tree of the world in each picture (2026-12-31)
+- **Seen:** the owner's phone, "Measure this device" on High: 66 ms a picture, the processor the limit; without trees and shrubs 38 ms less.
+- **Cause:** the engine goes through **every tree of a terrain that lies in the view, for each picture, whatever `Terrain.treeDistance` says**: trees with an LODGroup do not heed that
+  distance at all (only 0 stops them). Measured without a graphics chip (`-nographics`), nine squares, one view from a hill: 251 ms with a tree distance of 1 m, 246 ms with 2500 m, 15 ms with none.
+- **Not the way:** a shorter tree distance. The first far forest was built on it, drew every tree twice, and its pictures were "the same" for that reason. Its cost was measured before it went out.
+- **Fix:** the ground draws no trees (`treeDistance` 0; they stay in it for bumping into). Those of the cells near him, 128 m each, are handed to small terrains with nothing else in them
+  (`TreeHolder`); all others are cards, one shape for half a kilometre (`FarForest`, `Idukki/FarForest`). Which cell is which is one rule (`Rules/World/TreeCells`), and the shader has the same.
+  In a trial of the same view: 256 ms before, 17 to 19 ms after.
+- **Guard:** `TreeCellsTests` (nearer than asked is always one by one; the shader has the same cells), `EveryTreeLiesInTheRunOfItsCell`, and in play `OnlyTheTreesNearHimAreHandedToTheEngine`.
+  To measure the processor alone here: `-nographics`; with a software chip its share is lost in the noise.
+
 ### P-0068 Shining patches on the roads of a phone (2026-12-31, **to be confirmed on the owner's phone**)
 - **Seen:** the owner's two pictures: white, black and golden patches on the tarmac by the bus stop, from one point of the road's shape to the next.
 - **What it is:** the road was wet and smooth, and its directions (normals) differ from point to point, so each point mirrors another piece of sky.
@@ -754,6 +765,13 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
   `Tools/dev/mixamo_fetch.py` uses them in an ordinary headless Chrome: `probe`, `search "<words>"`, `get "<Name>|<description>"`.
 - **Guard:** `docs/CHARACTERS.md`, "Licensed movements"; the cookie file never goes into the repository and its values are never
   printed.
+
+### P-0081 The check before a push said "clean" with an error in the code (2027-01-01)
+- **Seen:** a class that could not be found (`FarForest`), told by another tool; `Tools/lint/lint.sh` said "ok C# types, clean" two times running.
+- **Cause:** the errors went through `tee | grep -q .`. With `pipefail`, `grep -q` ends at the first line, `tee` then fails on the closed pipe, and the failing pipe was read as "nothing
+  found". It depends on timing, so it had worked when it was tried.
+- **Fix:** the errors are kept first and looked at after.
+- **Guard:** `Tools/tests/test_checks.py` gives the check a wrong file and wants it refused. GitHub's Unity compile stands behind it.
 
 ### P-0080 The second man took the first one's skin (2026-12-31)
 - **Seen:** by `CharacterTests` after another person had been tried as the player: "under cloth there is no skin that could come through it", 64,698 where 12,444 was the whole man.

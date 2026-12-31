@@ -239,7 +239,7 @@ is, locally; 3. N30, the new small map: "the map is the priority" (`docs/briefs/
   has been swapped in, dressed, and has passed the same checks as the present man. Known to stay handwork: the folding of the mundu by his fingers.
 - [ ] **N39 Look real without costing more (owner, 2027-01-01, 00:07: "currently I feel it like cartoonish"; "without increasing the GPU"; "find an open source project that has already done this").**
   Comes after the tree speed-up for the phone, for that pays for it. For each point first a brief: what is on the internet about doing it cheaply in Unity's URP, which open projects
-  made after 2020 have done it, what we take. Then measured before and after on every level; what costs too much on a level is not on that level.
+  made after 2020 have done it, what we take. Then measured before and after on every level; what costs too much on a level is not on that level. First look round: `docs/briefs/real-look.md`.
   - [ ] a. **Mirrors on all water.** There: a planar mirror on the river and the pool on the higher levels (`WaterMirror`). Missing: puddles on the road after rain, brooks and small
     ponds, the lower levels. One mirror at a time (the water nearest to him), few things drawn in it, or the screen's own picture mirrored; puddles only where the road is low.
   - [ ] b. **Materials (PBR).** All are URP's physically based ones already; 47 pictures for bumps and gloss. Missing: gloss and shade pictures on much of the houses, shops and

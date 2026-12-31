@@ -151,7 +151,8 @@ namespace Idukki.Rendering
             Terrain.GetActiveTerrains(s_terrains);
             foreach (Terrain t in s_terrains)
             {
-                bool has = t.treeDistance == l.Trees && t.detailObjectDistance == l.Grass && t.heightmapPixelError == l.GroundError;
+                float trees = FarForest.LeftToTheGround(t, l.Trees);
+                bool has = t.treeDistance == trees && t.detailObjectDistance == l.Grass && t.heightmapPixelError == l.GroundError;
                 if (has)
                 {
                     continue;
@@ -160,7 +161,7 @@ namespace Idukki.Rendering
                 t.detailObjectDistance = l.Grass;
                 t.detailObjectDensity = l.GrassShare;
                 t.heightmapPixelError = l.GroundError;
-                t.treeDistance = l.Trees;
+                t.treeDistance = trees;
             }
         }
 
@@ -175,6 +176,7 @@ namespace Idukki.Rendering
             Shader.SetGlobalFloat("_GrassReach", l.Grass); // grass grows smaller towards the end of its range
             Shader.SetGlobalFloat("_IdukkiFarViews", level == Level.ExtraLow ? 1f : 3f);
             ToTerrains();
+            FarForest.Reach(l.TreesOneByOne, l.Trees);
 
             // One tree goes over into the next in scattered points, which a computer smooths away over time. A phone does not: there it would stay speckled.
             QualitySettings.enableLODCrossFade = l.SwapsAtOnce == 0f;

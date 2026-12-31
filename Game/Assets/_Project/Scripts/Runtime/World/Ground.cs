@@ -18,6 +18,7 @@ namespace Idukki.World
         public static List<Terrain> There()
         {
             Terrain.GetActiveTerrains(Squares);
+            TreeHolder.LeaveOut(Squares);
             return Squares;
         }
 

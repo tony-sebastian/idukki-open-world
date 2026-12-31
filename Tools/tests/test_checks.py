@@ -9,6 +9,7 @@ import numpy as np
 import size
 from PIL import Image
 
+LINT = Path(__file__).resolve().parents[1] / "lint"
 LAYERS = Path(__file__).resolve().parents[1] / "dev" / "layers_check.py"
 SHIRT, SHIRT_IN, FIRST, FOLD, BOXER, AIR = (60, 110, 230), (60, 220, 230), (230, 40, 40), (250, 160, 40), (0, 0, 0), (200, 205, 210)
 
@@ -31,6 +32,26 @@ def test_a_long_method_may_be_carried_to_another_file_but_not_grow():
     assert size.moved(known, {"b.cs::Long": 88, "a.cs::Other": 70}) == {"b.cs::Long": 88, "a.cs::Other": 70}
     assert "b.cs::Long" not in size.moved(known, {"b.cs::Long": 91, "a.cs::Other": 70})
     assert "b.cs::New" not in size.moved(known, {"a.cs::Long": 90, "a.cs::Other": 70, "b.cs::New": 61})
+
+
+def types_check(tmp_path, *said):
+    """The part of lint.sh that reads what the C# compiler says, with a compiler that says this."""
+    compiler = tmp_path / "dotnet"
+    compiler.write_text("#!/bin/bash\n" + "".join(f"echo '{line}'\n" for line in said))
+    compiler.chmod(0o755)
+    script = (LINT / "lint.sh").read_text(encoding="utf-8")
+    function = script[script.index("types() {") : script.index("\n}\n", script.index("types() {")) + 3]
+    asked = f"set -uo pipefail; DOTNET={compiler}; UNITY_DATA=/nowhere; {function}types A.csproj"
+    return subprocess.run(["bash", "-c", asked], capture_output=True, text=True, check=False)
+
+
+def test_an_error_of_the_compiler_is_never_read_as_clean(tmp_path):
+    errors = [f"/a/B{i}.cs({i},1): error CS0246: The type could not be found [/a/A.csproj]" for i in range(300)]
+    for some in (errors[:1], errors[:4], errors):
+        ran = types_check(tmp_path, "  Determining projects to restore...", *some)
+        assert ran.returncode == 1, len(some)
+        assert ran.stdout.count("error CS0246") == len(some)
+    assert types_check(tmp_path, "  A -> /a/A.dll", "Build succeeded.").returncode == 0
 
 
 def layers(folder, faults=()):

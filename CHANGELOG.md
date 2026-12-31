@@ -6,6 +6,8 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 ## [Unreleased]
 
 ### Changed (2026-12-31, after the owner's first game on his phone)
+- **The forest costs the processor next to nothing** (the owner's phone spent 38 of 66 ms a picture going through trees): only trees in cells near the player are drawn one by one,
+  all others are cards of a far forest, one shape for half a kilometre (P-0074).
 - **A new person is a small job** (the owner, 22:51: "it should not be a very large change ... new characters should be able to wear that dress also"): `Tools/characters/new-person.sh`
   takes a model from anywhere with any skeleton, puts our clothes on it and tries it as the player; `Art/Characters/cast.json` says who the player is. No tool knows anybody by
   name any more (`CastTests`). `docs/CHARACTERS.md`, "A new person".

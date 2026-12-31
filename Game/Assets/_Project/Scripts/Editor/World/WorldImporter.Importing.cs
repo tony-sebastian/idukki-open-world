@@ -73,6 +73,7 @@ namespace Idukki.Editor.World
                 MaterialLibrary.Begin(WorldBuild.Gen);
                 Light sun = SkyAndLighting.Apply(WorldBuild.Gen);
                 _vegetation = VegetationFactory.Build(WorldBuild.Gen);
+                FarForestBaker.Begin(WorldBuild.Gen, _vegetation);
                 BuildingFactory.Begin(WorldBuild.Gen);
                 VehicleFactory.CreateJeep(WorldBuild.Gen);
                 VehicleFactory.CreateAuto(WorldBuild.Gen);

@@ -43,6 +43,24 @@ namespace Idukki.Tests
         }
 
         [Test]
+        public void OnlyTreesCloseByAreDrawnOneByOneButAllThatThrowAShadow()
+        {
+            foreach (bool phone in new[] { false, true })
+            {
+                for (int i = 0; i < 5; i++)
+                {
+                    PictureLevel level = PictureLevel.Of(i, phone);
+                    Assert.GreaterOrEqual(level.TreesOneByOne, level.Shadows, $"level {i}, phone {phone}: a card throws no shadow");
+                    Assert.Less(
+                        level.TreesOneByOne,
+                        level.Trees * 0.12f,
+                        $"level {i}, phone {phone}: this is what a phone cannot do for all of them"
+                    );
+                }
+            }
+        }
+
+        [Test]
         public void TheWorldIsDrawnWithAsManyLinesAsTheLevelSaysWhateverTheScreenHas()
         {
             PictureLevel high = PictureLevel.Of(3, true);
