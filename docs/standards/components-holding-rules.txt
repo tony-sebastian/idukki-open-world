@@ -27,7 +27,6 @@ UI/DressShop.cs 28
 UI/PauseMenu.cs 32
 Vehicles/Headlamps.cs 26
 Vehicles/TrafficDriver.cs 33
-Vehicles/VehicleController.cs 74
 Vehicles/VehicleDamage.cs 37
 World/Daylight.cs 28
 World/Passersby.cs 46

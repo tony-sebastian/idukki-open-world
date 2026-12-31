@@ -21,6 +21,9 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
   window, its keys). It is made of small parts now (N13: `PauseMenu` 83 decisions became 32).
 - A villager is made of small parts (body, look-out, pastime, wounds: `Person` 128 decisions became 82), and so is the player's session (his vehicle,
   the way out, the pushing upright, the last safe place: 69 became 36); who is switched on is a rule with tests (N13).
+- How a vehicle drives is written as rules with tests (engine, gears, hands, tank, ground, shaking): `VehicleController` 74 decisions became 11. It
+  drives exactly as before: old and new sums ran side by side over a million steps with jeep, auto and bus, and never differed (N13).
+- The player's body is made of parts (head, way into a seat, movements, what is in his hands): 68 became 39 (N13).
 - The police: jeeps, constables, sight and station are parts of their own (N13: `Law` 71 decisions became 19).
 - The weather is made of parts (light, wet roads, rain, its sound, the roof over one's head) and its colours are rules with tests (N13: `Weather` 71
   decisions became 16).

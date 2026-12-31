@@ -279,6 +279,16 @@ namespace Idukki.Rules.Vehicles
         }
 
         /// <summary>
+        /// Air, tyres and soft ground together, in newtons, at the speed it has now. These, not a speed limit, set the top speed. In the air nothing rolls.
+        /// </summary>
+        public float HeldBack(float metresPerSecond, bool grounded, float softGround)
+        {
+            float air = 0.5f * AirDensity * DragArea * metresPerSecond * metresPerSecond;
+            float rolling = grounded ? RollingResistance * MassKg * Gravity : 0f;
+            return air + rolling + softGround * Maths.Clamp(metresPerSecond, 0f, 1f);
+        }
+
+        /// <summary>
         /// The gear a driver would be in after this instant: up near peak power, down when the engine labours. <paramref name="hill"/> is
         /// the force the slope pulls back with, in newtons. Nobody changes up into a gear that cannot hold the hill, nor into one that
         /// will be labouring once the speed lost during the change is gone, so on a climb the vehicle stays in first at full song
