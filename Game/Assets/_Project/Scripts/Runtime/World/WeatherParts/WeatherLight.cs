@@ -54,6 +54,7 @@ namespace Idukki.World
             }
 
             Daylight.Look look = Now();
+            EyesOpen.Show(Overcast.EyesOpen(air.Cloud, air.Dark, look.Level));
             _sun.intensity = _sunFull * look.Strength * Overcast.Sun(air.Cloud, air.Dark) + flash * Overcast.FlashOnTheSun;
             _sun.shadowStrength = look.Shadow * Overcast.Shadow(air.Cloud);
             _sun.color = Overcast.SunColour(look.Sun.ToRule(), air.Cloud).ToColour();

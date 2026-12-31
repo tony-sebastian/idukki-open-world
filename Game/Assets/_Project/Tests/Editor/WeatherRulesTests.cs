@@ -161,6 +161,9 @@ namespace Idukki.Tests.Editor
             Assert.Less(Overcast.Shadow(1f), 0.5f, "under cloud shadows are faint");
             Assert.Less(Overcast.SkyLight(1f), 1f);
             Assert.Less(Overcast.HazeLight(1f), 0.5f);
+            Assert.AreEqual(0f, Overcast.EyesOpen(0f, 0f, 1f), "on a fair day the picture is as it was made");
+            Assert.That(Overcast.EyesOpen(1f, 1f, 1f), Is.InRange(0.8f, 1.5f), "in a downpour by day his eyes open");
+            Assert.AreEqual(0f, Overcast.EyesOpen(1f, 1f, 0.1f), "at night they do not make a day of it");
             Assert.IsFalse(Mirroring.OnTheRoads(0f), "a dry road mirrors nothing");
             Assert.IsTrue(Mirroring.OnTheRoads(1f), "a wet one what stands by it");
         }
