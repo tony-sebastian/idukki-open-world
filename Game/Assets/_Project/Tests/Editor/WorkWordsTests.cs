@@ -50,5 +50,14 @@ namespace Idukki.Tests
             Assert.IsNull(Load.Of("Barber"));
             StringAssert.Contains("kurumulaku", Load.Of("Pepper and coffee").WhereTo("Meenmutty").Said);
         }
+
+        [Test]
+        public void A_load_that_waits_is_offered_before_passengers_and_those_only_for_a_moment()
+        {
+            Assert.AreEqual("Load pepper", RideWords.Offer(true, "Load pepper", true));
+            Assert.AreEqual("Take passengers", RideWords.Offer(true, "", true));
+            Assert.AreEqual("", RideWords.Offer(true, "", false));
+            Assert.AreEqual("", RideWords.Offer(false, "Load pepper", true), "he has somebody or something with him");
+        }
     }
 }

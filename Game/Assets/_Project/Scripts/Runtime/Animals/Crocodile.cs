@@ -1,9 +1,6 @@
 using System.Collections.Generic;
-using System.Linq;
 using Idukki.Audio;
-using Idukki.Player;
 using Idukki.Rules.Water;
-using Idukki.Vehicles;
 using Idukki.World;
 using UnityEngine;
 
@@ -16,17 +13,12 @@ namespace Idukki.Animals
     /// </summary>
     public sealed class Crocodile : MonoBehaviour
     {
-        const float Snout = 1.62f;
-        const float NoOne = 999f;
-
         public static readonly List<Crocodile> All = new List<Crocodile>();
 
         CrocodileMind _mind;
         CrocodileBody _body;
         CrocodileGait _gait;
-        PlayerSession _session;
-        PlayerWalker _man;
-        PlayerHealth _health;
+        CrocodilePrey _prey;
         Vector3 _home;
         Vector3 _goal;
 
@@ -44,7 +36,11 @@ namespace Idukki.Animals
             transform.SetPositionAndRotation(home, Quaternion.Euler(0f, heading, 0f));
         }
 
-        void Awake() => _body = new CrocodileBody(transform);
+        void Awake()
+        {
+            _body = new CrocodileBody(transform);
+            _prey = new CrocodilePrey(transform);
+        }
 
         void OnEnable() => All.Add(this);
 
@@ -56,8 +52,8 @@ namespace Idukki.Animals
             if (dt <= 0f || _mind == null) return;
             Vector3 at = transform.position;
             bool swims = CrocodileSurroundings.Deep(at, out Water water) > CrocodilePlaces.SwimsIn;
-            bool man = Man(out Vector3 him);
-            _mind.Step(See(at, water, swims, man, him), Mathf.PerlinNoise(Time.time * 0.05f, _home.x), dt);
+            Vector3 him = _prey.Look();
+            _mind.Step(_prey.Seen(water, swims, _goal), Mathf.PerlinNoise(Time.time * 0.05f, _home.x), dt);
             if (_mind.FacesHim) Face(him, 70f, dt);
             if (_mind.Splashes) Splash(new Vector3(at.x, water.Surface, at.z) + transform.forward * 1.4f);
             if (_mind.Bite > 0f) Bite(him);
@@ -71,38 +67,11 @@ namespace Idukki.Animals
             _body.Pose(Speed, _gait.Dry, _gait.Bend, _mind.Holds ? 3f : _mind.Jaw, Mathf.Min(Time.deltaTime, 0.05f));
         }
 
-        bool Man(out Vector3 at)
-        {
-            if (!_session)
-            {
-                _session = PlayerSession.Instance;
-                _man = _session ? _session.GetComponent<PlayerWalker>() : null;
-                _health = _session ? _session.GetComponent<PlayerHealth>() : null;
-            }
-
-            at = _session ? _session.transform.position : default;
-            return _session && _session.Current == PlayerSession.Mode.OnFoot && !_health.IsDown;
-        }
-
-        CrocodileSight See(Vector3 at, Water water, bool swims, bool man, Vector3 him)
-        {
-            bool sameWater = man && swims && _man.WaterDepth > 0.7f && WaterMap.Find(him, out Water his) && Mathf.Abs(his.Surface - water.Surface) < 0.5f;
-            return new CrocodileSight
-            {
-                Away = man ? CrocodileSurroundings.Flat(at, him) : NoOne,
-                FromTheSnout = man ? CrocodileSurroundings.Flat(at + transform.forward * (Snout - 0.35f), him) : NoOne,
-                Prey = sameWater,
-                Swimming = swims,
-                ToTheGoal = CrocodileSurroundings.Flat(at, _goal),
-                Noise = VehicleController.All.Any(v => v && v.Occupied && CrocodileSurroundings.Flat(v.transform.position, at) < 13f),
-            };
-        }
-
         void Bite(Vector3 him)
         {
             Bites++;
             _body.Snap();
-            _health.Damage(_mind.Bite);
+            _prey.Bitten(_mind.Bite);
             EffectSounds.Play("Splash_Small", him, 0.7f, 8f);
             if (WaterMap.Find(him, out Water w)) WaterEffects.Splash(new Vector3(him.x, w.Surface, him.z), 0.55f);
         }

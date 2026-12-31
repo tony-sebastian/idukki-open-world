@@ -11,6 +11,7 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
   the head counts more. A vehicle counts by how straight and how high up it meets him: a graze pushes him aside (`Rules/People/BodyPart`). Children: never.
 - Seven more components are glue: roads (`RoadNet`), the camera behind a vehicle (`EyesOnTheRoad`), crocodile waters, drummers, fighters, goods, the urumi;
   what is done to a villager is a part of its own (`PersonHarm`): `Person` 75 decisions became 59 (N13).
+- And seven more: the traffic and the drivers' eyes, the people on the roads, getting in and out, the menu, the squares of the world, a vehicle's harm; then flying about freely (F1), passengers, the player's houses (N13).
 - No leg comes through the mundu any more and no mundu through the shirt, walking, jogging or running (P-0070); the folded mundu and the hem of the shirt
   no longer flicker (P-0071). No thigh shows at the hem of the folded one.
 - The mundu is let down unless the player folds it with its own key or button; nothing folds it by itself. Let down he runs slower, folded at full pace.

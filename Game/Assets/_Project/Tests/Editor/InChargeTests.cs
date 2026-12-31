@@ -52,5 +52,15 @@ namespace Idukki.Tests
             Assert.IsFalse(now.Wheel && now.Legs);
             Assert.IsFalse(now.RoadCamera && now.FootCamera);
         }
+
+        [Test]
+        public void TheKeyToGetInOrOutIsHeardOnlyByAManWhoIsFreeForIt()
+        {
+            Assert.IsTrue(InCharge.MayGetInOrOut(false, false, false, false));
+            Assert.IsFalse(InCharge.MayGetInOrOut(true, false, false, false), "the player is suspended");
+            Assert.IsFalse(InCharge.MayGetInOrOut(false, true, false, false), "a menu is open");
+            Assert.IsFalse(InCharge.MayGetInOrOut(false, false, true, false), "he is down");
+            Assert.IsFalse(InCharge.MayGetInOrOut(false, false, false, true), "he pushes a vehicle upright");
+        }
     }
 }

@@ -10,6 +10,15 @@ namespace Idukki.Rules.Work
             new Spoken("{0}, pathukke poyal mathi.", "{0}. No hurry, go gently."),
         };
 
+        /// <summary>What can be done at the wheel of something that carries: a load that waits here first; passengers are offered only for a moment.</summary>
+        /// <param name="free">He carries nobody and nothing.</param>
+        public static string Offer(bool free, string load, bool justGotIn)
+        {
+            if (!free) return "";
+            if (load.Length > 0) return load;
+            return justGotIn ? "Take passengers" : "";
+        }
+
         /// <summary>What the player reads. A ride that begins or ends is told with its figures (<see cref="To"/>, <see cref="Earned"/>).</summary>
         public static string Notice(RideNews news)
         {

@@ -7,7 +7,6 @@ using Idukki.Core;
 using Idukki.People;
 using Idukki.Rules.Home;
 using Idukki.UI;
-using Idukki.Vehicles;
 using Idukki.World;
 using UnityEngine;
 
@@ -22,12 +21,13 @@ namespace Idukki.Player
     public sealed class HomeLife : MonoBehaviour
     {
         readonly Notice _told = new Notice();
+        readonly Night _night = new Night();
+        readonly HisVehicle _own = new HisVehicle();
         readonly List<HouseNear> _near = new List<HouseNear>();
         PlayerSession _player;
         PlayerWalker _walker;
         PlayerHealth _health;
         GameControls _controls;
-        VehicleController _own;
 
         /// <summary>What can be done here, for the HUD ("Sleep and save"); empty if nothing.</summary>
         public string Offer { get; private set; } = "";
@@ -36,7 +36,7 @@ namespace Idukki.Player
         public string Notice => _told.Words;
 
         /// <summary>1 while the screen is dark, asleep.</summary>
-        public float Dark { get; private set; }
+        public float Dark => _night.Dark;
 
         /// <summary>The shop at whose counter he stands, if it has something for him.</summary>
         public Shop At { get; private set; }
@@ -55,13 +55,13 @@ namespace Idukki.Player
         /// <summary>The screen goes dark, something is done, and it is light again.</summary>
         public IEnumerator Blackout(Action meanwhile, string words)
         {
-            yield return GoesDark();
+            yield return _night.Falls();
             meanwhile();
             yield return null;
             while (!WorldIsThere) yield return null;
             yield return new WaitForSeconds(0.9f);
             Tell(words);
-            yield return GetsLight();
+            yield return _night.Lifts();
         }
 
         /// <summary>Stands him inside the front door and has him walk out. The player can take over at any moment.</summary>
@@ -72,19 +72,7 @@ namespace Idukki.Player
         }
 
         /// <summary>Has his own vehicle standing in the yard of the house he is at, repaired, unless it is there already and whole.</summary>
-        public void BringVehicleHome()
-        {
-            House home = Home();
-            if (!_own || !home) return;
-            Transform its = _own.transform;
-            bool hurt = _own.TryGetComponent(out VehicleDamage damage) && damage.Health < VehicleDamage.Full;
-            bool there = Yard.StandsThere(_own.gameObject.activeSelf, Vector3.Distance(its.position, home.Parking.position), its.up.y);
-            if (!Yard.MustBeBrought(there, hurt)) return;
-            _own.gameObject.SetActive(true);
-            if (damage) damage.Repair();
-            _own.Refuel();
-            _own.Teleport(home.Parking.position, home.Parking.rotation);
-        }
+        public void BringVehicleHome() => _own.BringTo(Home());
 
         /// <summary>Heals, remembers the house and writes the save. False if it could not be written.</summary>
         public bool SleepNow(House house)
@@ -118,8 +106,7 @@ namespace Idukki.Player
             while (!WorldIsThere) yield return null;
             House home = Home();
             if (!home) yield break;
-            _own = _player.FirstVehicle;
-            if (_own && _own.TryGetComponent(out VehicleDamage damage)) damage.KeepWhenCleared = true;
+            _own.Is(_player.FirstVehicle);
             _health.Set(SaveGame.Current.Health);
             ComeOutOf(home);
         }
@@ -187,20 +174,10 @@ namespace Idukki.Player
 
         IEnumerator Sleep(House house)
         {
-            yield return GoesDark();
+            yield return _night.Falls();
             Tell(HomeWords.AfterSleep(SleepNow(house)));
             yield return new WaitForSeconds(0.8f);
-            yield return GetsLight();
-        }
-
-        IEnumerator GoesDark()
-        {
-            for (Dark = Darkness.Begins; Dark < 1f; Dark = Darkness.Darker(Dark, Time.deltaTime)) yield return null;
-        }
-
-        IEnumerator GetsLight()
-        {
-            for (; Dark > 0f; Dark = Darkness.Lighter(Dark, Time.deltaTime)) yield return null;
+            yield return _night.Lifts();
         }
     }
 }

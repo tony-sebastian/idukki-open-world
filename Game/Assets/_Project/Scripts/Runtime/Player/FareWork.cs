@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-using System.Linq;
 using Idukki.Controls;
 using Idukki.Core;
 using Idukki.People;
@@ -21,8 +19,6 @@ namespace Idukki.Player
     {
         public enum Stage { Off, Looking, ToPassenger, Boarding, Carrying }
 
-        const float NearestCall = 40f;
-        const float FurthestCall = 900f;
         const float ShortestRide = 700f;
         const float LongestRide = 7000f;
         const float NoticeFor = 5f;
@@ -60,10 +56,8 @@ namespace Idukki.Player
         {
             get
             {
-                bool nothingToOffer = !_player || !_player.Vehicle || Now != Stage.Off || (_goods && _goods.Now != GoodsWork.Stage.None);
-                if (nothingToOffer) return "";
-                if (_goods && _goods.Offer.Length > 0) return _goods.Offer;
-                return Time.time > _tellUntil ? "" : "Take passengers";
+                if (!_player || !_player.Vehicle) return "";
+                return RideWords.Offer(Now == Stage.Off && _goods.Now == GoodsWork.Stage.None, _goods.Offer, Time.time <= _tellUntil);
             }
         }
 
@@ -113,12 +107,8 @@ namespace Idukki.Player
             if (Notice.Length > 0 && Time.time > _until) Notice = "";
             if (GameState.MenuOpen) return;
             bool driving = _player.Vehicle;
-            if (_player.Vehicle != _toldIn)
-            {
-                _toldIn = _player.Vehicle;
-                _tellUntil = Time.time + TellFor;
-            }
-
+            if (_player.Vehicle != _toldIn) _tellUntil = Time.time + TellFor;
+            _toldIn = _player.Vehicle;
             if (driving && _controls.Work.WasPressedThisFrame())
             {
                 PressTheWorkKey();
@@ -134,7 +124,7 @@ namespace Idukki.Player
         void PressTheWorkKey()
         {
             bool off = Course.Stage == RideStage.Off;
-            if (off && _goods && _goods.Pressed()) return;
+            if (off && _goods.Pressed()) return;
             if (off)
             {
                 StartWork();
@@ -156,10 +146,10 @@ namespace Idukki.Player
             Vector3 at = _vehicle.transform.position;
             sight.SpeedKmh = _vehicle.SpeedKmh;
             sight.ToDestination = SomewhereToGo.Flat(Destination - at);
-            sight.PassengerThere = Passenger && !Passenger.Dead;
-            sight.PassengerWaits = Waiting(Passenger);
+            sight.PassengerWaits = ByTheRoad.Waits(Passenger);
             if (!Passenger) return sight;
 
+            sight.PassengerThere = !Passenger.Dead;
             sight.ToPassenger = SomewhereToGo.Flat(Passenger.transform.position - at);
             sight.PassengerToDoor = SomewhereToGo.Flat(Passenger.transform.position - Door());
             return sight;
@@ -189,27 +179,12 @@ namespace Idukki.Player
             return Door() + left.normalized * 2.5f - _vehicle.transform.forward * 9f;
         }
 
-        static bool Waiting(Person p) => p && p.isActiveAndEnabled && !p.Dead && !p.IsChild && !p.Afraid;
-
         // ---- What the rule asks of the world.
 
-        // Grown people standing by a road, not too near and not too far; not those who are at work.
         bool IRideWorld.FindPassenger()
         {
-            Vector3 me = _vehicle.transform.position;
-            RoadGraph road = RoadGraph.Instance;
-            if (!road) return false;
-            bool Wants(Person p)
-            {
-                if (!Waiting(p) || p.Is != Person.Role.Bystander) return false;
-                if (SomewhereToGo.Flat(p.transform.position - me) is not (> NearestCall and < FurthestCall)) return false;
-                return Route.Nearest(road, p.transform.position, Ride.StopWithin - 3f) >= 0;
-            }
-
-            List<Person> all = Person.All.Where(Wants).ToList();
-            if (all.Count == 0) return false;
-            Passenger = all.OrderBy(p => SomewhereToGo.Flat(p.transform.position - me) * (0.6f + (float)_dice.NextDouble())).First();
-            return true;
+            Passenger = ByTheRoad.Somebody(_vehicle.transform.position, _dice);
+            return Passenger;
         }
 
         bool IRideWorld.FindDestination(out float metresByRoad, out bool byJeep)
@@ -237,7 +212,7 @@ namespace Idukki.Player
         void IRideWorld.SetDown()
         {
             if (Passenger && _vehicle) Passenger.GetDown(Door(), Away());
-            else if (Passenger) Passenger.GoTo(null);
+            else ((IRideWorld)this).LetGo();
             Passenger = null;
         }
 
