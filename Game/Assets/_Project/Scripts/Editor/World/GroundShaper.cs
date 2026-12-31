@@ -31,7 +31,7 @@ namespace Idukki.Editor.World
             CutGroundOffRoads(build); StepClock.Lap("ground: CutGroundOffRoads");
             KeepGroundUnderTarmac(build); StepClock.Lap("ground: KeepGroundUnderTarmac");
             GiveUpUnevenSites(build); StepClock.Lap("ground: GiveUpUnevenSites");
-            Waterfall.Shape(build); StepClock.Lap("ground: Waterfall");
+            Waterfall.Shape(build); HillPlaces.Shape(build); StepClock.Lap("ground: Waterfall and hill places");
         }
 
         // The ten-metre heights round a dam's wall are a smear between the lake's bed and the valley. The wall is put on clean ground: the valley floor runs level up to

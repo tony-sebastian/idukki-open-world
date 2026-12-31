@@ -176,8 +176,8 @@ namespace Idukki.Editor.World
             float earth = 0f;
             if (road.Reaches(z, x))
             {
-                float raggedEdge = road.Flat[z, x] + 0.1f + 0.9f * Mathf.PerlinNoise(wx / 5f + 41f, wz / 5f + 3f);      // not a ruled stripe
-                earth = Fade(road.Flat[z, x] - 0.7f, raggedEdge, road.Distance[z, x]);
+                float raggedEdge = road.Flat[z, x] + 0.7f + 1.5f * Mathf.PerlinNoise(wx / 5f + 41f, wz / 5f + 3f);      // not a ruled stripe; past the foot of the shoulder
+                earth = Fade(road.Flat[z, x] + 0.2f, raggedEdge, road.Distance[z, x]);
                 float cutOrFilled = Mathf.Abs(build.Untouched[z, x] - build.Ground.H[z, x]);
                 earth = Mathf.Max(earth, 0.9f * Rise(0.7f, 2.2f, cutOrFilled));
             }

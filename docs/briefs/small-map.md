@@ -56,10 +56,9 @@ His words are the brief; this is what was understood and said back to him. It re
 
 ## Where it stands (2026-12-31)
 Built: the land, 35 km of roads, one town and two hamlets, 125 houses among the trees, the river with two bridges, the waterfall with its pool, the mirror on the water, the edge, the off-road track as the only way
-to Kattumadam, estate, pepper garden, holdings behind the houses, thick grass, grass hills, new names on signs, buses and map, no teleport.
+to the open hut of Kattumadam, the stone tank at the spring, estate, pepper garden, holdings behind the houses, thick grass, grass hills, new names on signs, buses and map, no teleport.
 
 Still open:
-- The spring (Thenurava) is a stream that begins; it has no stone basin yet. Kattumadam has no hut yet.
 - A paddy field and the backwater of the older list (rice is a plant we do not have yet). The dam is left out.
 - Blend of road and roadside: as it was (a verge of earth level with the tar); to be driven and felt by him.
 - What the mirror costs is not measured on a real graphics card.

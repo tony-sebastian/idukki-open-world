@@ -161,6 +161,12 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 - **Fix:** the land first, from real hills; then the water where the slopes send it; then roads, town and falls where that land has room (`Tools/geo/make_small_world.py`).
 - **Guard:** `docs/WORLD_DATA.md` says so step by step; a picture of the plan is sent as soon as there is one, not after everything on it is made.
 
+### P-0044 A wheel off the tar stood against a step (2026-12-31)
+- **Seen:** the owner: the road and its side "need to blend", so that a jeep that slips off gets back easily.
+- **Cause:** the ground lies 12 cm under the road's surface so that it never shows through the tar, and nothing joined the two; at junctions a vertical curtain stood there.
+- **Fix:** a shoulder of beaten earth with a collider, from the tar down to the ground (`RoadAndWaterBuilder.CreateShoulders`, and the skirt in `JunctionBuilder`); the painted earth reaches past its foot.
+- **Guard:** the play test `AWheelRollsOffTheTarAndOnAgainWithoutAStep`.
+
 ### P-0043 The layers check took six gigabytes and stood still (2026-12-31)
 - **Seen:** `Tools/dev/layers_check.py` on twenty moments ran for minutes, the machine swapping.
 - **Cause:** every point of the picture was compared with every colour at once, in double precision.

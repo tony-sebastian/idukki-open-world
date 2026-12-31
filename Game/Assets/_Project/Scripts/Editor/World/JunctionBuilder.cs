@@ -269,12 +269,14 @@ namespace Idukki.Editor.World
                 mesh.RecalculateNormals(); Vector3[] n3 = mesh.normals; for (int i = 0; i < n3.Length; i++) if (normals[i].HasValue) n3[i] = normals[i].Value; mesh.normals = n3; mesh.RecalculateTangents(); mesh.RecalculateBounds();
                 patch.Surface = mesh; patch.Centre = centre; foreach (Vector3 p in v) patch.Reach = Mathf.Max(patch.Reach, (new Vector2(p.x, p.z) - centre).magnitude);
 
-                // A curtain under the outline, so that no daylight shows where the ground falls away.
-                var sv = new List<Vector3>(); var st = new List<int>(); var suv = new List<Vector2>();
+                // Beaten earth sloping down from the outline to the ground beside it, so that a wheel rolls on and off, and under its foot a curtain, so that no daylight shows where the ground falls away.
+                var sv = new List<Vector3>(); var st = new List<int>(); var suv = new List<Vector2>(); var away = new Dictionary<int, Vector3>(); float[] reach = { -0.05f, 0.30f, 0.80f, 1.35f, 1.35f }, down = { 0.015f, 0.03f, 0.08f, 0.15f, 2.5f };
+                foreach (var (ia, ib, over) in outline) { if (over) continue; Vector3 d = v[ib] - v[ia], left = new Vector3(-d.z, 0f, d.x).normalized; foreach (int k in new[] { ia, ib }) away[k] = away.TryGetValue(k, out Vector3 was) ? was + left : left; }
                 foreach (var (ia, ib, over) in outline)
                 {
-                    if (over) continue; Vector3 a = v[ia], b = v[ib], drop = Vector3.down * 2.5f; int s = sv.Count; sv.AddRange(new[] { a, b, a + drop, b + drop });
-                    suv.AddRange(new[] { new Vector2(a.x + a.z, a.y), new Vector2(b.x + b.z, b.y), new Vector2(a.x + a.z, a.y - 2.5f), new Vector2(b.x + b.z, b.y - 2.5f) }); st.AddRange(new[] { s, s + 2, s + 1, s + 1, s + 2, s + 3, s, s + 1, s + 2, s + 1, s + 3, s + 2 });          // seen from either side
+                    if (over) continue; int s = sv.Count, rows = reach.Length;
+                    foreach (int k in new[] { ia, ib }) for (int row = 0; row < rows; row++) { Vector3 at = v[k] + away[k].normalized * reach[row] + Vector3.down * down[row]; sv.Add(at); suv.Add(new Vector2(at.x, row == rows - 1 ? at.z + down[row] : at.z)); }
+                    for (int row = 0; row + 1 < rows; row++) { int a = s + row, b = a + 1, c = a + rows, e = c + 1; st.AddRange(new[] { a, b, c, c, b, e }); if (row == rows - 2) st.AddRange(new[] { a, c, b, c, e, b }); }          // the curtain is seen from either side
                 }
                 if (sv.Count > 0) { patch.Skirt = new Mesh { indexFormat = sv.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 }; patch.Skirt.SetVertices(sv); patch.Skirt.SetUVs(0, suv); patch.Skirt.SetTriangles(st, 0); patch.Skirt.RecalculateNormals(); patch.Skirt.RecalculateBounds(); }
                 for (int z = 0; z < nz; z += 2) for (int x = 0; x < nx; x += 2) { int i = z * nx + x; if (f[i] < 0f && !wet[i]) patch.Ground.Add((At(i), h[i])); }

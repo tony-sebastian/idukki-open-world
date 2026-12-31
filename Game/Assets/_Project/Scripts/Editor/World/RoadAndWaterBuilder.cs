@@ -27,6 +27,7 @@ namespace Idukki.Editor.World
             }
             CreateJunctions(build, roads, asphalt, dirt);
             RecordCentreLines(build, roads);
+            CreateShoulders(build);
             PaintMainRoads(build);
             CreateWater(build);
             CreateBridges(build);
@@ -50,7 +51,7 @@ namespace Idukki.Editor.World
         /// <summary>A junction is tarmac if any road at it is; where two earth tracks meet it is earth.</summary>
         static void CreateJunctions(WorldBuild build, Transform roads, Material asphalt, Material dirt)
         {
-            // Where the ground falls away beside a junction, what shows under its edge is a bank of laterite, as beside any hill road.
+            // Beside a junction the earth slopes from the tar down to the ground, as along the road (CreateShoulders), and falls away under that.
             Transform skirts = new GameObject("Junction Skirts").transform;
             Material bank = MaterialLibrary.Pbr("M_Road_Bank", "Laterite", 3f, new Color(0.52f, 0.50f, 0.47f));
             for (int j = 0; j < build.Junctions.Count; j++)
@@ -59,7 +60,7 @@ namespace Idukki.Editor.World
                 {
                     if (!build.Owns(patch.Centre)) continue;
                     Spawn(build, roads, "Junction", patch.Surface, patch.Tar ? asphalt : dirt, true).GetComponent<MeshRenderer>().sharedMaterials = patch.Surface.subMeshCount == 2 ? new[] { asphalt, dirt } : new[] { patch.Tar ? asphalt : dirt };
-                    if (patch.Skirt) Spawn(build, skirts, "Skirt", patch.Skirt, bank, false);
+                    if (patch.Skirt) Spawn(build, skirts, "Skirt", patch.Skirt, bank, true);
                 }
                 else if (build.DiscOf.TryGetValue(j, out Mesh disc))
                 {
@@ -82,6 +83,34 @@ namespace Idukki.Editor.World
                     if (build.Owns(road.P[i]) && !build.OverWater[r][i]) points.Add(new Vector3(road.P[i].x, road.H[i], road.P[i].y));
             }
             roads.gameObject.AddComponent<RoadSamples>().Configure(points.ToArray());
+        }
+
+        /// <summary>
+        /// The shoulder: a strip of beaten earth from the edge of the tar down to the ground beside it (which lies twelve centimetres lower, so that it never shows through the tar). A jeep that has slipped off
+        /// rolls up it again; before, its wheels stood against a step. (The owner, 2026-12-31: "it needs to blend".)
+        /// </summary>
+        static void CreateShoulders(WorldBuild build)
+        {
+            Material earth = MaterialLibrary.Pbr("M_Road_Bank", "Laterite", 3f, new Color(0.52f, 0.50f, 0.47f)); Transform root = new GameObject("Road Shoulders").transform; var others = new RoadPointGrid(build.Roads); float[] out_ = { -0.07f, 0.30f, 0.80f, 1.35f }, down = { 0f, 0.10f, 0.55f, 1f }; int made = 0;
+            for (int r = 0; r < build.Roads.Count; r++)
+            {
+                Run road = build.Roads[r]; if (!WorldBuild.Paved(road)) continue; int self = r; float half = road.Way.width * 0.5f;
+                foreach (var (from, to) in RoadNetwork.Spans(road, build.InJunction[r])) foreach (var (start, end) in build.Own(road, from, to)) foreach (float side in new[] { 1f, -1f })
+                {
+                    var v = new List<Vector3>(); var uv = new List<Vector2>(); var t = new List<int>(); int last = -1;
+                    for (int i = start; i <= end; i++)
+                    {
+                        Vector2 along = (road.P[Mathf.Min(road.Count - 1, i + 1)] - road.P[Mathf.Max(0, i - 1)]).normalized, across = new Vector2(-along.y, along.x) * side, rim = road.P[i] + across * (half + out_[3]);
+                        if (build.OverWater[r][i] || InJunction(build, rim) || others.AnotherRoadNear(rim, self)) { last = -1; continue; }
+                        float low = Mathf.Clamp(build.Ground.Sample(rim) - 0.02f, road.H[i] - 0.45f, road.H[i] - 0.03f); int row = v.Count;
+                        for (int k = 0; k < out_.Length; k++) { float ragged = k == 0 ? 0f : (Mathf.PerlinNoise((road.P[i].x + build.Shift.x) * 0.31f + 9f * k, (road.P[i].y + build.Shift.y) * 0.31f + 5f * side + 20f) - 0.5f) * 0.28f; Vector2 p = road.P[i] + across * (half + out_[k] + ragged); v.Add(new Vector3(p.x, Mathf.Lerp(road.H[i] - 0.015f, low, down[k]), p.y)); uv.Add(p + build.Shift); }
+                        if (last >= 0) for (int k = 0; k + 1 < out_.Length; k++) { int a = last + k, b = row + k; t.AddRange(side > 0f ? new[] { a, a + 1, b, b, a + 1, b + 1 } : new[] { a, b, a + 1, b, b + 1, a + 1 }); } last = row;
+                    }
+                    if (t.Count == 0) continue; var m = new Mesh { indexFormat = v.Count > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16 }; m.SetVertices(v); m.SetUVs(0, uv); m.SetTriangles(t, 0); m.RecalculateNormals(); if (m.normals[t[0]].y < 0f) { t.Reverse(); m.SetTriangles(t, 0); m.RecalculateNormals(); } m.RecalculateTangents(); m.RecalculateBounds();
+                    Spawn(build, root, "Shoulder " + road.Way.id, m, earth, true); made++;
+                }
+            }
+            Debug.Log($"IDUKKI_SHOULDERS {made} strips");
         }
 
         /// <summary>

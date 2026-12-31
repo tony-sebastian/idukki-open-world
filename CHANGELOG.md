@@ -6,6 +6,8 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 ## [Unreleased]
 
 ### Changed (2026-12-31, the small map)
+- **The road blends into its side.** From the edge of the tar, and round every junction, beaten earth now slopes down to the ground (which lies 12 cm lower), with a collider: a jeep that has slipped off rolls
+  back up; before, its wheels stood against a step. The earth painted on the ground reaches past the foot of the slope, so no line shows between them.
 - **A new world, a place of our own:** hills and valleys of Idukki's kind, about four kilometres out from the middle, 48 square kilometres inside an uneven edge on the ridges, one small town
   (Kunnimanikkavu), two hamlets, 35 km of good roads and hardly a lane, one river with two bridges. No real name, road or house is left in the game (`docs/briefs/small-map.md`,
   `Tools/geo/make_small_world.py`). The old world of 530 square kilometres stays in the history of this repository.
@@ -22,6 +24,7 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 - A waterfall of 46 metres (Mazhavilchattam): a wall of ledged rock, water that tears as it falls, spray, mist and a pool one can swim in.
 - The water mirrors what really stands round it, from the medium quality level up.
 - Behind two houses of three a holding of its own, pepper on its trees or cardamom; a cardamom estate under shade trees at Elathottam and a pepper garden at Vadakkumala.
+- An open rest house on the hill of Kattumadam, and a stone tank at the spring the river begins from.
 - More grass, tall and thick on slopes, verges and banks; it bends in the wind as before. Bare grass hills on the ridges.
 
 ### Changed (2026-12-31, the seated mundu)

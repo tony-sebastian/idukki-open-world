@@ -49,6 +49,45 @@ namespace Idukki.Tests.Play
             yield return SetDown(falls.transform.position + new Vector3(-26f, 0f, 26f));
         }
 
+        [UnityTest, Timeout(600000)]
+        public IEnumerator AWheelRollsOffTheTarAndOnAgainWithoutAStep()
+        {
+            yield return OnFoot();
+            Physics.SyncTransforms();
+            Vector3 me = Object.FindAnyObjectByType<PlayerBody>().transform.position;
+            int edges = 0, feet = 0;
+            foreach (RoadSamples road in Object.FindObjectsByType<RoadSamples>())
+            {
+                Vector3[] line = road.Points;
+                for (int i = 1; i + 1 < line.Length; i += 3)
+                {
+                    Vector3 along = line[i + 1] - line[i - 1];
+                    if ((line[i] - me).magnitude > 260f || along.magnitude > 40f || along.magnitude < 0.5f) continue;
+                    Vector3 across = new Vector3(-along.z, 0f, along.x).normalized;
+                    foreach (float side in new[] { -1f, 1f })
+                    {
+                        string was = null;
+                        float high = 0f;
+                        for (float out_ = 2f; out_ < 6f; out_ += 0.05f)
+                        {
+                            Vector3 from = line[i] + across * (side * out_) + Vector3.up * 1.2f;
+                            if (!Physics.Raycast(from, Vector3.down, out RaycastHit hit, 4f, ~0, QueryTriggerInteraction.Ignore)) break;
+                            string now = hit.collider is TerrainCollider ? "ground" : hit.collider.name.StartsWith("Shoulder") ? "shoulder" : hit.collider.transform.parent && hit.collider.transform.parent.name == "Roads" ? "tar" : "other";
+                            if (now == "other") break;
+                            bool onOff = was != null && now != was && (now == "shoulder" || was == "shoulder");
+                            if (onOff) Assert.Less(Mathf.Abs(hit.point.y - high), 0.07f, $"from {was} to {now} at {hit.point}");
+                            if (onOff && was == "tar") edges++;
+                            if (onOff && now == "ground") feet++;
+                            was = now;
+                            high = hit.point.y;
+                        }
+                    }
+                }
+            }
+            Assert.Greater(edges, 20, "the tar's edge leads to a shoulder");
+            Assert.Greater(feet, 15, "the shoulder ends on the ground");
+        }
+
         [UnityTest, Timeout(900000)]
         public IEnumerator NobodyLeavesTheWorldOnFootOrInTheJeep()
         {
