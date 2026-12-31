@@ -35,6 +35,8 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 - The urumi's blade and the form it is swung by are plain rules with tests, free of Unity: the same blade to 0.002 mm, old and new side by side over
   2,700 pictures; one way of bringing an arm to a place for drummer and swordsman (N13).
 - A living face and setting a vehicle upright are rules with tests; `Face` 28 decisions became 10, `Headlamps` 26 became 17 (N13).
+- Where water is, how high it lies and how fast it runs is a rule with tests, the same at 200,000 places as before, and a question throws no memory
+  away any more: `WaterMap` 28 decisions became 5 (N13).
 - The player's body is made of parts (head, way into a seat, movements, what is in his hands): 68 became 39 (N13).
 - The police: jeeps, constables, sight and station are parts of their own (N13: `Law` 71 decisions became 19).
 - The weather is made of parts (light, wet roads, rain, its sound, the roof over one's head) and its colours are rules with tests (N13: `Weather` 71
