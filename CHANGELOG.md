@@ -13,6 +13,8 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
   a house offers has a button for the first time. Each button says its word until it has been used three times. The small map is tapped for the large one. No name of a key anywhere.
 - **Leaves of their real size** (P-0085): the sprays of every tree and shrub are drawn anew, with branching twigs, tufts in light and shade and air between them; waxed leaves shine in the sun. The sky
   is the paler blue of damp hill air.
+- **Cardamom looks like cardamom**: clumps of leafy canes that lean outwards, in place of dark flat straps. **Steep banks are green**: ferns and tufts grow on cuts and stream banks up to 68 degrees, and
+  the bare earth there is broken by moss.
 - **Water mirrors what stands by it, everywhere** (N39 a): after rain the roads darken and puddles gather where they lie flat, clear on tar and brown on earth, with rings of drops, and the shops,
   people and trees beside them are seen in them (Unity's own screen reflections, drawn only while the roads are wet; Medium and up on computers, the sky alone on phones). Brooks, small ponds and the
   river on the lower levels mirror their banks from the picture that is there already, on phones from Medium up. On a phone water further off than 90 m no longer shows an empty picture as its bed.

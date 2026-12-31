@@ -326,7 +326,9 @@ namespace Idukki.Editor.World
             }
 
             float steepness = build.Ground.SlopeDegrees(x, z) + (Noise(wx, wz, 9f, 61f) - 0.5f) * 10f;
-            return Mathf.Max(earth, 0.85f * Rise(43f, 56f, steepness));
+            // A steep bank is not bare all over: moss and seedlings hold wherever the rain does not run.
+            float runs = Mathf.Lerp(0.35f, 1f, Rise(0.38f, 0.62f, Noise(wx, wz, 5f, 71f) * 0.6f + Noise(wx, wz, 1.7f, 23f) * 0.4f));
+            return Mathf.Max(earth, 0.85f * Rise(43f, 56f, steepness) * runs);
         }
 
         /// <summary>Sunlit roadsides grow grass.</summary>

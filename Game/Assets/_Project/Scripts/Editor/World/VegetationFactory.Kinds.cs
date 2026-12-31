@@ -66,7 +66,7 @@ namespace Idukki.Editor.World
                         _gen,
                         "Shrub_Cardamom_A",
                         _bark,
-                        Garden("Cardamom", "T_Cardamom_Fan", new Color(0.86f, 1.0f, 0.80f)),
+                        Garden("Cardamom", "T_Cardamom_Shoot", new Color(0.58f, 0.70f, 0.54f)),
                         0.20f,
                         0.018f,
                         0.018f,

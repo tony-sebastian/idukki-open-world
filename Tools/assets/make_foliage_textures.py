@@ -2,10 +2,9 @@
 """Compose game foliage card textures (RGBA) from CC0 ambientCG leaf scans.
 
   T_LeafCluster_Broadleaf_Albedo.png  a twig with ~50 broad leaves   (source: ambientCG LeafSet022)
-  T_Cardamom_Fan_Albedo.png           a fan of long lance leaves      (source: ambientCG Foliage008)
   T_Palm_Frond_Albedo.png             one coconut frond, drawn procedurally
   T_Grass_Strip_Albedo.png            a metre-wide strip of grass     (source: ambientCG Foliage001)
-Usage: make_foliage_textures.py <LeafSet022 dir> <Foliage008 dir> <Foliage001 dir> <out dir>
+Usage: make_foliage_textures.py <LeafSet022 dir> <Foliage001 dir> <out dir>
 """
 
 import glob
@@ -157,9 +156,8 @@ def frond(out, w=256, h=1024):
 
 
 if __name__ == "__main__":
-    broad, long_, blades, out = sys.argv[1:5]
+    broad, blades, out = sys.argv[1:4]
     cluster(cut_leaves(broad), out + "/T_LeafCluster_Broadleaf_Albedo.png")
-    fan(cut_leaves(long_, 2500), out + "/T_Cardamom_Fan_Albedo.png")
     frond(out + "/T_Palm_Frond_Albedo.png")
     strip([b for b in cut_leaves(blades, 1500) if b.height > 3 * b.width], out + "/T_Grass_Strip_Albedo.png")
     print("foliage textures written to", out)

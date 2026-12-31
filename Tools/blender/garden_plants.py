@@ -69,16 +69,24 @@ def tea(seed, lod):
 
 
 def cardamom(seed, lod):
+    """A clump: canes that stand close at the foot and lean outwards, each a bent card with one shoot on it (T_Cardamom_Shoot)."""
     rnd = random.Random(seed)
     B = Builder()
-    n = 5 if lod == 0 else 3
+    near = lod == 0
+    n, k = (10, 4) if near else (6, 2)
     for j in range(n):
-        az = math.pi * j / n + rnd.uniform(-0.2, 0.2)
-        right = Vector((math.cos(az), math.sin(az), 0))
-        tilt = rnd.uniform(-0.12, 0.12)
-        up = (Vector((0, 0, 1)) + right.cross(Vector((0, 0, 1))) * tilt).normalized()
-        s = rnd.uniform(2.3, 3.0)
-        B.card(Vector((rnd.uniform(-0.15, 0.15), rnd.uniform(-0.15, 0.15), -0.1)), up, right, s, s, Vector((0, 0, 1)))
+        az = j * 2.399963 + rnd.uniform(-0.3, 0.3)
+        out = Vector((math.cos(az), math.sin(az), 0))
+        inner = j < n // 3
+        length = rnd.uniform(2.3, 2.8) if inner else rnd.uniform(1.7, 2.4)
+        lean = rnd.uniform(0.05, 0.18) if inner else rnd.uniform(0.25, 0.5)
+        p, d = out * rnd.uniform(0.05, 0.32) - Vector((0, 0, 0.12)), (Vector((0, 0, 1)) + out * lean).normalized()
+        line = [p]
+        for _ in range(k):
+            line.append(line[-1] + d * length / k)
+            d = (d + out * (0.10 + lean * 0.5) * 3 / k - Vector((0, 0, 0.05 * 4 / k))).normalized()
+        turn = az + rnd.uniform(0.7, 2.4)
+        B.strip(line, Vector((math.cos(turn), math.sin(turn), 0)), [length * 0.5] * (k + 1), (Vector((0, 0, 1)) + out * 0.35).normalized())
     return B
 
 

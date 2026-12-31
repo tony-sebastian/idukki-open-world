@@ -8,6 +8,7 @@ namespace Idukki.Editor.World
         sealed class GrassPlanting
         {
             // grass grows in patches; a lone tuft on bare ground looks planted
+            const float Sheer = 68f; // degrees: on steeper ground nothing holds
             const float Thinnest = 0.20f;
             const int Cells = 1024;
             readonly WorldBuild _build;
@@ -70,7 +71,7 @@ namespace Idukki.Editor.World
                 }
 
                 float slope = ground.SlopeDegrees(hx, hz);
-                if (slope > 50f)
+                if (slope > Sheer)
                 {
                     return;
                 }
@@ -78,7 +79,7 @@ namespace Idukki.Editor.World
                 float verge = VergeAt(hx, hz);
                 float open = WorldBuild.Openness(_build.CoverAt(new Vector2(wx, wz)));
                 float patches = Mathf.SmoothStep(0.48f, 0.68f, TerrainBuilder.Noise(nx, nz, 31f, 5f)) * 0.8f;
-                float thickness = ThicknessAt(nx, nz, verge, open, patches);
+                float thickness = ThicknessAt(nx, nz, verge, open, patches) * Mathf.InverseLerp(Sheer, 46f, slope);
                 float chance = (float)random.NextDouble();
                 float other = (float)random.NextDouble();
 
@@ -86,10 +87,10 @@ namespace Idukki.Editor.World
                 float fern = FernsAt(wx, wz, nx, nz, slope, open);
                 if (other < fern)
                 {
-                    Grow(3, 1.5f, grown, z, x, chance);
+                    Grow(3, 1.5f + Mathf.InverseLerp(38f, 52f, slope), grown, z, x, chance);
                 }
 
-                if (thickness < Thinnest || slope > 46f)
+                if (thickness < Thinnest)
                 {
                     return; // Tall, thick grass in stands: on open slopes, back from the road on its verges, and along the water.
                 }
@@ -144,7 +145,7 @@ namespace Idukki.Editor.World
             {
                 float damp = Mathf.Max(
                     Mathf.InverseLerp(26f, 5f, _build.WaterNear.Distance(new Vector2(wx, wz))),
-                    Mathf.InverseLerp(20f, 40f, slope) * 0.8f
+                    Mathf.InverseLerp(20f, 52f, slope) * 1.4f // in the rain hills a cut bank is green within a year, ferns first
                 );
                 float fern = (1f - open) * Mathf.SmoothStep(0.50f, 0.72f, TerrainBuilder.Noise(nx, nz, 17f, 61f)) * 0.5f + damp * 0.35f;
                 return fern;
