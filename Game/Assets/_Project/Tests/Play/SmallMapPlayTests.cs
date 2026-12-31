@@ -187,9 +187,11 @@ namespace Idukki.Tests.Play
             Camera eye = Camera.main;
             var picture = new RenderTexture(640, 360, 24);
             eye.targetTexture = picture;
+            int mask = eye.cullingMask;
+            eye.cullingMask = ~0;          // every play test begins with a camera that sees nothing, to save time (P-0069)
             using var draws = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, "Draw Calls Count");
             yield return Seconds(1f);
-            long seen = 0;          // the most of many frames: in some nothing is drawn
+            long seen = 0;          // the most of many frames
             for (int i = 0; i < 60; i++)
             {
                 yield return Frame();
@@ -197,10 +199,11 @@ namespace Idukki.Tests.Play
             }
 
             eye.targetTexture = null;
+            eye.cullingMask = mask;
             picture.Release();
             levels.Choose((int)had);
             Debug.Log("IDUKKI_DRAWS " + seen);
-            Assert.Greater(seen, 50, "it was counted");
+            Assert.Greater(seen, 50, "it was counted (a camera with cullingMask 0 sees nothing, P-0069)");
             Assert.Less(seen, 6000, "trees one at a time were 27 000 (P-0061)");
         }
 

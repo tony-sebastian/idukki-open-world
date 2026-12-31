@@ -19,6 +19,8 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
   `WorldMap` 101 decisions became 21).
 - The menu has a layout for phones: rows for fingers, larger words, the levels told in a phone's terms, and nothing that only a computer has (its
   window, its keys). It is made of small parts now (N13: `PauseMenu` 83 decisions became 32).
+- A villager is made of small parts (body, look-out, pastime, wounds: `Person` 128 decisions became 82), and so is the player's session (his vehicle,
+  the way out, the pushing upright, the last safe place: 69 became 36); who is switched on is a rule with tests (N13).
 - The police: jeeps, constables, sight and station are parts of their own (N13: `Law` 71 decisions became 19).
 - The weather is made of parts (light, wet roads, rain, its sound, the roof over one's head) and its colours are rules with tests (N13: `Weather` 71
   decisions became 16).

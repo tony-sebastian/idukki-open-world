@@ -20,7 +20,7 @@ People/Person.cs 82
 Player/FareWork.cs 57
 Player/GoodsWork.cs 42
 Player/HomeLife.cs 35
-Player/PlayerBody.cs 68
+Player/PlayerBody.cs 39
 Player/PlayerSession.cs 36
 Player/PlayerWalker.cs 95
 UI/DressShop.cs 28

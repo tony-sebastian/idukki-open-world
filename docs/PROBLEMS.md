@@ -199,6 +199,14 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
   far back it lies. The second cloth of a set-mundu runs on over the pleats of the first; it was cut off beside them.
 - **Guard:** a new cut of cloth is looked at in plain white first. A print hides what the form does.
 
+### P-0069 A play test counts 26 draws where there are 1,400 (2026-12-31)
+- **Seen:** `APictureOfTheTownIsNotTooManyDraws`: "it was counted. Expected: greater than 50. But was: 26", in two rounds.
+- **Cause:** `DrivingPlayTests` begins every test with `cullingMask = 0`: the camera sees nothing, which saves most of the round's time. The test
+  counted an empty picture. The first mend (reading the most of 60 frames) was a guess, and wrong. The clue was in the log all along: 89 pictures a
+  second from a processor that draws by itself.
+- **Fix:** the test lets the camera see while it counts, and shuts its eyes again.
+- **Guard:** the test's own lower limit of 50, which is what caught it: **a test that measures says what is too little as well as what is too much.**
+
 ### P-0068 Shining patches on the roads of a phone (2026-12-31, **to be confirmed on the owner's phone**)
 - **Seen:** the owner's two pictures: white, black and golden patches on the tarmac by the bus stop, from one point of the road's shape to the next.
 - **What it is:** the road was wet and smooth, and its directions (normals) differ from point to point, so each point mirrors another piece of sky.
