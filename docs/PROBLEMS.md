@@ -176,6 +176,8 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
   a point of the gown between two points of the shawl came through.
 - **Fix:** `off_her` in `Tools/blender/gown.py` goes the other way about: from every point of the gown outward, and the face of the
   shawl that lies too near is raised.
+- **Beside it:** both dupattas were dark in the game and right in Blender: their outer side looked at her. Blender lights both sides of a
+  cloth alike, the game does not. `gown.py` turns it now; the last look at any garment is in Unity.
 - **Guard:** the layers test (rule 13) finds it: a fault at the same spot in *every* pose is one of the shape at rest, not of the
   movement; look for it in how the cloth was laid, not in its weights.
 

@@ -9,7 +9,7 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 - **The six women of the village wear real clothes.** Sarees with pleats and pallu, set-mundu, churidar with kameez and dupatta, and the
   long house gown: every garment is cut from a form drawn tight over all she already has on, over her inners (`docs/briefs/womens-dress.md`).
 - Rules out of the components (N13): the police (`Rules/People/Pursuit`), the traffic (`Rules/Vehicles/RoadTraffic`), bare fists
-  (`Rules/Combat/Blows`), the crocodiles' waters (`Rules/Water/CrocodileWaters`), each with code tests; and
+  (`Rules/Combat/Blows`), the crocodiles' waters (`Rules/Water/CrocodileWaters`), the lights of the evening (`Rules/World/LightRound`), each with code tests; and
   getting in and out, the doors and the last safe place (`Rules/Vehicles/Boarding`, `Rules/Home/SafeGround`), which leaves `PlayerSession` clean.
 - A driver's distance from his line is measured to the nearest piece of it (`Rules/Vehicles/LineKeeping`).
 
