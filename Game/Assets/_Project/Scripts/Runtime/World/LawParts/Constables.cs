@@ -68,7 +68,7 @@ namespace Idukki.World
                 Vector2 way = Random.insideUnitCircle.normalized;
                 Vector3 above = him + new Vector3(way.x * ComesFrom, 60f, way.y * ComesFrom);
                 bool ground = Physics.Raycast(above, Vector3.down, out RaycastHit hit, 160f, ~0, QueryTriggerInteraction.Ignore);
-                if (ground && !Traffic.Seen(hit.point)) Add(hit.point, MapHeading(-way));
+                if (ground && !InView.Sees(hit.point)) Add(hit.point, MapHeading(-way));
             }
         }
 

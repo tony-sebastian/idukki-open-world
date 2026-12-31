@@ -30,6 +30,7 @@ namespace Idukki.Player
         CharacterController _body;
         GameControls _controls;
         PlayersVehicle _his;
+        WakingUp _waking;
         DoorOut _door;
         PushingUpright _pushing;
         bool _suspended;
@@ -151,6 +152,7 @@ namespace Idukki.Player
             _pushing = new PushingUpright(_walker, Stand);
             _his = new PlayersVehicle(gameObject, _followCamera, _health.ForgetMotion);
             _his.Take(_vehicle);
+            _waking = new WakingUp(_walker, _safe);
             _health.KnockedOut += Apply;
             _health.Restored += ReturnToSafety;
         }
@@ -167,8 +169,7 @@ namespace Idukki.Player
         {
             if (Vehicle) transform.SetPositionAndRotation(_his.SeatInTheWorld, Quaternion.Euler(0f, _his.Heading, 0f));
             FindNearby();
-            bool free = !_suspended && !GameState.MenuOpen && !_health.IsDown && !Righting;
-            if (!free || !_controls.EnterExit.WasPressedThisFrame()) return;
+            if (!InCharge.MayGetInOrOut(_suspended, GameState.MenuOpen, _health.IsDown, Righting) || !_controls.EnterExit.WasPressedThisFrame()) return;
             if (Current == Mode.Driving) GetOut();
             else if (!PushUpright()) GetIn();
         }
@@ -204,28 +205,19 @@ namespace Idukki.Player
             _his.Answers(now.Wheel);
             _body.enabled = now.Body;
             _walker.enabled = now.Legs;
-            if (_followCamera) _followCamera.enabled = now.RoadCamera;
-            if (_footCamera) _footCamera.enabled = now.FootCamera;
+            Switch(_followCamera, now.RoadCamera);
+            Switch(_footCamera, now.FootCamera);
+        }
+
+        static void Switch(Behaviour part, bool on)
+        {
+            if (part) part.enabled = on;
         }
 
         void ReturnToSafety()
         {
-            if (!WakesAtHome() && _safe.Known)
-            {
-                if (Vehicle) Vehicle.Teleport(_safe.Position + Vector3.up * 0.4f, Quaternion.Euler(0f, _safe.Heading, 0f));
-                else _walker.Teleport(_safe.Position + Vector3.up * 0.05f, _safe.Heading);
-            }
-
+            _waking.Up(Vehicle);
             Apply();
-        }
-
-        // His vehicle has gone up in flames round him: he wakes at home.
-        bool WakesAtHome()
-        {
-            if (!Vehicle || PlayersVehicle.Usable(Vehicle) || !HomeLife.Home() || !TryGetComponent(out HomeLife life)) return false;
-            life.ComeOutOf(HomeLife.Home());
-            life.BringVehicleHome();
-            return true;
         }
     }
 }

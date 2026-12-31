@@ -19,6 +19,12 @@ namespace Idukki.Rules.OnFoot
             _awake = _live && !down;
         }
 
+        /// <summary>Whether the key to get in or out is listened to.</summary>
+        public static bool MayGetInOrOut(bool suspended, bool menuOpen, bool down, bool pushesAVehicle)
+        {
+            return !suspended && !menuOpen && !down && !pushesAVehicle;
+        }
+
         /// <summary>The vehicle answers his hands.</summary>
         public bool Wheel => _awake && _driving;
 

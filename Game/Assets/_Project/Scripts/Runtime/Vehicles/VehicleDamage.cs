@@ -104,8 +104,7 @@ namespace Idukki.Vehicles
 
             Vector3 lift = Vector3.up * (_body.mass * 4.6f) + UnityEngine.Random.insideUnitSphere * _body.mass;
             _body.AddForceAtPosition(lift, middle + transform.forward * (_engineAt * -0.35f), ForceMode.Impulse);
-            foreach (VehicleController other in VehicleController.All.Where(v => v != _vehicle).ToList()) Throw(other, middle);
-            Harm(PlayerSession.Instance, middle);
+            Blast.Of(_vehicle, middle);
             Exploded?.Invoke(this);
         }
 
@@ -157,7 +156,7 @@ namespace Idukki.Vehicles
         void OnCollisionEnter(Collision hit)
         {
             var person = hit.collider.GetComponentInParent<People.Person>();
-            if (person) RunInto(person, hit);
+            if (person) SomebodyRunInto.By(_vehicle, _body, _going, person, hit);
             else Struck(hit);
         }
 
@@ -168,33 +167,6 @@ namespace Idukki.Vehicles
 
         // Being put down is not a crash.
         void Calm() => _quiet = 0.6f;
-
-        // People are not walls: what happens to them is theirs to say, and the vehicle takes no harm.
-        void RunInto(People.Person person, Collision hit)
-        {
-            bool was = person.Dead || person.Down;
-            person.RunInto(_going, StraightAt(hit), Strike.AtHeight(Highest(hit)));
-            if (!person.Dead && !person.Down) return;
-            _body.linearVelocity = _going * 0.88f;
-            PlayerSession player = PlayerSession.Instance;
-            if (!was && player && player.Vehicle == _vehicle && World.Law.Instance) World.Law.Instance.RunOver(person);
-        }
-
-        // How much of its speed goes straight at what it met: along the side of the vehicle it is next to nothing.
-        float StraightAt(Collision hit)
-        {
-            Vector3 into = hit.GetContact(0).normal;
-            into.y = 0f;
-            return Mathf.Abs(Vector3.Dot(_going, into.normalized));
-        }
-
-        // How far up him it reaches, as a share of his height.
-        static float Highest(Collision hit)
-        {
-            Bounds he = hit.collider.bounds;
-            float top = Enumerable.Range(0, hit.contactCount).Max(i => hit.GetContact(i).point.y);
-            return Mathf.InverseLerp(he.min.y, he.max.y, top);
-        }
 
         // The player on foot is no wall either: however he comes to stand against it, or in it, it takes no harm.
         void Struck(Collision hit)
@@ -233,21 +205,5 @@ namespace Idukki.Vehicles
             else Destroy(gameObject);
         }
 
-        static void Throw(VehicleController other, Vector3 middle)
-        {
-            Vector3 push = other.transform.position - middle;
-            float force = Condition.BlastAt(push.magnitude);
-            if (force <= 0f) return;
-            push.Normalize();
-            other.GetComponent<Rigidbody>().AddForce((push + Vector3.up * 0.5f) * (other.Spec.MassKg * 5f * force), ForceMode.Impulse);
-            if (other.TryGetComponent(out VehicleDamage damage)) damage.Hit(other.transform.position - push, push, Condition.BlastBlow * force);
-        }
-
-        void Harm(PlayerSession player, Vector3 middle)
-        {
-            if (!player) return;
-            float harm = Condition.BlastHarm(Vector3.Distance(player.transform.position, middle), player.Vehicle == _vehicle);
-            if (harm > 0f) player.GetComponent<PlayerHealth>().Damage(harm);
-        }
     }
 }

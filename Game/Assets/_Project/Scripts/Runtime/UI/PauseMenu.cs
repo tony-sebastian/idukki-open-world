@@ -57,17 +57,6 @@ namespace Idukki.UI
         /// <summary>The menu's root element, for tests.</summary>
         public VisualElement Root { get; private set; }
 
-        // Whoever else has the Esc key while he is open, and in the picture in which he closed.
-        static bool SomebodyElseIsOpen
-        {
-            get
-            {
-                bool map = WorldMap.Instance && WorldMap.Instance.Open;
-                bool shop = DressShop.Instance && DressShop.Instance.Open;
-                return map || shop || Time.frameCount == WorldMap.ClosedOnFrame || Time.frameCount == DressShop.ClosedOnFrame;
-            }
-        }
-
         public void Configure(TextAsset credits) => _creditsText = credits;
 
         void OnEnable()
@@ -97,7 +86,7 @@ namespace Idukki.UI
             form.Volume("vol-vehicles", GameSettings.EffectsVolume, v => GameSettings.EffectsVolume = v);
             form.Volume("vol-nature", GameSettings.NatureVolume, v => GameSettings.NatureVolume = v);
             form.Volume("vol-music", GameSettings.MusicVolume, v => GameSettings.MusicVolume = v);
-            Credits(Root.Q<ScrollView>("credits"));
+            MenuCredits.Fill(Root.Q<ScrollView>("credits"), _creditsText.text);
             Present();
         }
 
@@ -125,25 +114,12 @@ namespace Idukki.UI
             foreach (KeyValuePair<Page, string> tab in Tabs) form.Click("tab-" + tab.Value, () => Show(tab.Key));
         }
 
-        // Credits.txt (Tools/dev/make_credits.py): "# " starts a heading, every other line is one entry.
-        void Credits(ScrollView list)
-        {
-            const string Heading = "# ";
-            list.Clear();
-            foreach (string line in _creditsText.text.Split('\n', StringSplitOptions.RemoveEmptyEntries))
-            {
-                bool heading = line.StartsWith(Heading);
-                var label = new Label(line.Trim().TrimStart('#', ' '));
-                label.AddToClassList(heading ? "keys__group" : "credit");
-                list.Add(label);
-            }
-        }
-
         void Update()
         {
             if (Root == null) return;
-            _corner.There(Current == Page.Closed && !SomebodyElseIsOpen);
-            if (SomebodyElseIsOpen) return;
+            bool another = OtherScreens.HaveTheKeys;
+            _corner.There(Current == Page.Closed && !another);
+            if (another) return;
             if (!_keys.Busy && _controls.Pause.WasPressedThisFrame()) Back();
             if (Time.unscaledTime < _nextStatus) return;
             _nextStatus = Time.unscaledTime + StatusEvery;

@@ -15,18 +15,16 @@ namespace Idukki.World
     /// </summary>
     public sealed class Passersby : MonoBehaviour
     {
-        const int Tries = 24;
-
         [SerializeField] GameObject[] _prefabs = new GameObject[0];
         [SerializeField] Material[] _umbrellas = new Material[0];
         [SerializeField] int _inVillage = 9;
         [SerializeField] int _outside = 3;
 
         readonly List<WalkAlongARoad> _out = new List<WalkAlongARoad>();
-        readonly List<int> _near = new List<int>();
         readonly List<int> _next = new List<int>();
         readonly System.Random _dice = new System.Random(20261229);
         WalkersAtHand _people;
+        SettingOff _setOff;
         float _wait = 1f;
         bool _on = true;
 
@@ -62,6 +60,7 @@ namespace Idukki.World
         {
             Instance = this;
             _people = new WalkersAtHand(_prefabs, transform);
+            _setOff = new SettingOff(_people, _dice);
         }
 
         void OnDestroy()
@@ -79,7 +78,7 @@ namespace Idukki.World
             Vector3 player = PlayerSession.Instance.transform.position;
             int wanted = Wanted(player);
             TakeAway(player, wanted);
-            if (_out.Count < wanted) SetOff(player);
+            if (_out.Count < wanted) _setOff.Somebody(player, _out);
         }
 
         void Walk()
@@ -101,12 +100,7 @@ namespace Idukki.World
 
         static bool InAVillage(Vector3 player)
         {
-            foreach (Shop s in Shop.All)
-            {
-                if (Vector3.Distance(s.transform.position, player) < RoadWalkers.VillageWithin) return true;
-            }
-
-            return false;
+            return Shop.All.Exists(s => Vector3.Distance(s.transform.position, player) < RoadWalkers.VillageWithin);
         }
 
         void TakeAway(Vector3 player, int wanted)
@@ -126,52 +120,5 @@ namespace Idukki.World
             _people?.Clear();
         }
 
-        void SetOff(Vector3 player)
-        {
-            RoadGraph road = RoadGraph.Instance;
-            road.Around(player, RoadWalkers.Furthest, _near);
-            for (int go = 0; go < Tries && _near.Count > 0; go++)
-            {
-                int at = _near[_dice.Next(_near.Count)];
-                if (!CanAppear(road.Point(at), player)) continue;
-                road.Next(at, _next);
-                if (_next.Count == 0) continue;
-                int on = _next[_dice.Next(Mathf.Min(2, _next.Count))];
-                Vector3 way = road.Point(on) - road.Point(at);
-                if (!WalkAlongARoad.Leads(way)) continue;
-                SetOff(at, on, way);
-                return;
-            }
-        }
-
-        static bool CanAppear(Vector3 at, Vector3 player)
-        {
-            bool loaded = !WorldStreamer.Instance || WorldStreamer.Instance.IsLoaded(at);
-            return loaded && RoadWalkers.FarEnoughToAppear(Vector3.Distance(at, player)) && !Traffic.Seen(at);
-        }
-
-        // One, or two together, one a little behind the other.
-        void SetOff(int from, int to, Vector3 way)
-        {
-            int together = RoadWalkers.Pair(_dice.Next(5)) ? 2 : 1;
-            float side = RoadWalkers.Side(_dice.Next(4));
-            Quaternion facing = Quaternion.LookRotation(new Vector3(way.x, 0f, way.z));
-            for (int k = 0; k < together; k++)
-            {
-                var walk = new WalkAlongARoad(from, to, way, side);
-                if (!Stands(walk.Spot - way.normalized * (0.2f + 0.9f * k), out Vector3 feet)) return;
-                walk.Begin(_people.Take(feet, facing));
-                _out.Add(walk);
-            }
-        }
-
-        // On ground that is neither steep nor moving, with room for him.
-        static bool Stands(Vector3 at, out Vector3 feet)
-        {
-            bool hit = Physics.Raycast(at + Vector3.up * 3f, Vector3.down, out RaycastHit ground, 6f, ~0, QueryTriggerInteraction.Ignore);
-            feet = ground.point;
-            if (!hit || ground.normal.y < 0.7f || ground.collider.attachedRigidbody) return false;
-            return !Physics.CheckSphere(feet + Vector3.up, 0.3f, ~0, QueryTriggerInteraction.Ignore);
-        }
     }
 }

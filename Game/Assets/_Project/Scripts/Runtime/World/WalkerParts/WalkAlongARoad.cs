@@ -83,7 +83,7 @@ namespace Idukki.World
             Vector3 at = Who.transform.position;
             _stood = RoadWalkers.Stood(_stood, Vector3.Distance(at, _was));
             _was = at;
-            return RoadWalkers.TakenAway(Vector3.Distance(at, player), _stood, Traffic.Seen(at), tooMany);
+            return RoadWalkers.TakenAway(Vector3.Distance(at, player), _stood, InView.Sees(at), tooMany);
         }
     }
 }

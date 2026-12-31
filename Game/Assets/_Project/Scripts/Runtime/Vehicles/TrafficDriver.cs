@@ -17,16 +17,16 @@ namespace Idukki.Vehicles
         [SerializeField] float _cruiseKmh = 34f, _halfLength = 1.8f, _halfWidth = 0.8f;
         [SerializeField] bool _bus;
 
-        readonly RaycastHit[] _seen = new RaycastHit[12];
         readonly BusService _service = new BusService();
         VehicleController _vehicle;
         VehicleInput _input;
         Rigidbody _body;
         RoadAhead _road;
+        EyesAhead _eyes;
         Patience _patience = new Patience();
         Vector3 _spot;
-        float _look, _clear = 99f, _route, _turned;
-        bool _meets, _parked;
+        float _look, _route, _turned;
+        bool _parked;
 
         public float NeedsHalfWidth => _bus ? 2.7f : 2.2f;
 
@@ -45,7 +45,7 @@ namespace Idukki.Vehicles
 
         /// <summary>What he is about, in a line. For tests.</summary>
         public string State => $"at {transform.position:0}, {_vehicle.SpeedKmh:0} km/h, {_road.Count} points ahead, off his line by {OffLine:0.0} m, "
-            + $"clear for {_clear:0.0} m{(_meets ? " and meets somebody" : "")}, blocked {_patience.BlockedFor:0.0} s, stuck {StuckFor:0.0} s, "
+            + $"clear for {_eyes.Clear:0.0} m{(_eyes.Meets ? " and meets somebody" : "")}, blocked {_patience.BlockedFor:0.0} s, stuck {StuckFor:0.0} s, "
             + $"backs {_patience.Backs}, over {_patience.Over:0.0}, at the edge {_patience.Edge:0.0}, heading {transform.eulerAngles.y:0}, spot {_spot:0} at {_turned:0} degrees";
 
         /// <summary>Whom he is after, if anybody: he then takes the shortest way there, and faster than others drive.</summary>
@@ -76,7 +76,7 @@ namespace Idukki.Vehicles
             _patience = new Patience();
             _road.Over = _road.Edge = 0f;
             _road.Begin(at, towards, seed);
-            _clear = 99f;
+            _eyes.Forget();
             Quaternion heading = Quaternion.LookRotation(_road.Point(1) - _road.Point(0));
             float floor = GetComponent<VehicleCabin>().Floor < 0f ? 0.45f : 0.62f;
             _vehicle.Teleport(_road.Lane(0) + heading * Vector3.up * floor, heading);
@@ -105,6 +105,7 @@ namespace Idukki.Vehicles
             _input = GetComponent<VehicleInput>();
             _body = GetComponent<Rigidbody>();
             _road = new RoadAhead(_halfWidth);
+            _eyes = new EyesAhead(_body, _halfLength, _halfWidth);
         }
 
         void FixedUpdate()
@@ -127,9 +128,14 @@ namespace Idukki.Vehicles
             }
 
             _look -= dt;
-            if (_look <= 0f) See(speed);
-            wanted = Mathf.Min(wanted, AtTheWheel.ToStandWithin(_clear - AtTheWheel.Gap));
-            _patience.Step(dt, _clear, _meets, speed, _turned, to.magnitude);
+            if (_look <= 0f)
+            {
+                _look = SeesEvery;
+                _eyes.Look(_spot, speed);
+            }
+
+            wanted = Mathf.Min(wanted, AtTheWheel.ToStandWithin(_eyes.Clear - AtTheWheel.Gap));
+            _patience.Step(dt, _eyes.Clear, _eyes.Meets, speed, _turned, to.magnitude);
             _road.Over = _patience.Over;
             _road.Edge = _patience.Edge;
             if (_patience.Backs) _input.Drive(-0.6f, -steer, false, false);
@@ -171,35 +177,5 @@ namespace Idukki.Vehicles
             return _bus ? Mathf.Min(wanted, _service.Speed(transform, _vehicle.SpeedKmh, dt)) : wanted;
         }
 
-        // The nearest thing in the way within stopping distance. The road itself and what grows beside it do not count.
-        void See(float speed)
-        {
-            _look = SeesEvery;
-            _clear = 99f;
-            _meets = false;
-            Vector3 from = transform.TransformPoint(new Vector3(0f, 0.35f, _halfLength * 0.5f)), way = _spot - transform.position;
-            way.y = transform.forward.y * way.magnitude;
-            float far = AtTheWheel.Looks(speed, _halfLength);
-            int n = Physics.SphereCastNonAlloc(from, _halfWidth * 0.8f, way.normalized, _seen, far, ~0, QueryTriggerInteraction.Ignore);
-            for (int i = 0; i < n; i++)
-            {
-                // Walls and trees are beside the road, and his line keeps him off them.
-                Rigidbody other = _seen[i].collider.attachedRigidbody;
-                bool moves = other ? other != _body : _seen[i].collider is CharacterController;
-                if (!moves || _seen[i].distance <= 0f || _seen[i].normal.y > 0.5f) continue;
-                float along = other && !other.isKinematic ? Vector3.Dot(other.linearVelocity, transform.forward) : 0f;
-                float gap = _seen[i].distance - _halfLength * 0.5f + Mathf.Max(0f, along) * 0.8f;
-                if (gap >= _clear) continue;
-                _clear = gap;
-                _meets = other && ComesTowards(other);
-            }
-        }
-
-        // Somebody drives it, the other way. One that is parked facing him is only a thing.
-        bool ComesTowards(Rigidbody other)
-        {
-            bool driven = other.TryGetComponent(out VehicleInput input) && input.enabled;
-            return driven && Vector3.Dot(other.transform.forward, transform.forward) < -0.3f;
-        }
     }
 }

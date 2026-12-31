@@ -64,7 +64,7 @@ namespace Idukki.World
             {
                 Vector3 from = road.Point(starts[Random.Range(0, starts.Count)]);
                 bool taken = Physics.CheckSphere(from + Vector3.up * 2.2f, 1.8f, ~0, QueryTriggerInteraction.Ignore);
-                if (taken || Traffic.Seen(from)) continue;
+                if (taken || InView.Sees(from)) continue;
                 var way = new List<int>();
                 if (!Route.Find(road, from, him, way) || way.Count < 3) continue;
                 var jeep = Object.Instantiate(_kind, new Vector3(0f, -500f, 0f), Quaternion.identity, _parent).GetComponent<TrafficDriver>();
