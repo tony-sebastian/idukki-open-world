@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Idukki.World
@@ -8,10 +9,19 @@ namespace Idukki.World
     /// </summary>
     public static class Ground
     {
+        static readonly List<Terrain> Squares = new List<Terrain>();
+
+        /// <summary>The ground's squares that are there now. The list is one and the same each time: Terrain.activeTerrains makes a new one whenever it is asked.</summary>
+        public static List<Terrain> There()
+        {
+            Terrain.GetActiveTerrains(Squares);
+            return Squares;
+        }
+
         public static bool TryHeight(Vector3 position, out float height)
         {
             height = float.MinValue; bool found = false;
-            foreach (Terrain t in Terrain.activeTerrains)
+            foreach (Terrain t in There())
             {
                 Vector3 local = position - t.transform.position, size = t.terrainData.size;
                 if (local.x < 0f || local.z < 0f || local.x > size.x || local.z > size.z) continue;

@@ -86,7 +86,7 @@ namespace Idukki.Audio
             float litter = 0f; int n = 0, wet = 0; for (int k = 0; k < 9; k++)
             {
                 Vector3 p = k == 0 ? at : at + Quaternion.Euler(0f, k * 45f, 0f) * Vector3.forward * (k % 2 == 0 ? 90f : 45f); if (World.WaterMap.Find(p, out float _)) wet++;
-                foreach (Terrain t in Terrain.activeTerrains) { TerrainData d = t.terrainData; Vector3 local = p - t.transform.position; if (d.alphamapLayers < 1 || t.name != "Terrain" || local.x < 0f || local.z < 0f || local.x >= d.size.x || local.z >= d.size.z) continue; litter += d.GetAlphamaps((int)(local.x / d.size.x * d.alphamapWidth), (int)(local.z / d.size.z * d.alphamapHeight), 1, 1)[0, 0, 0]; n++; break; }
+                foreach (Terrain t in World.Ground.There()) { TerrainData d = t.terrainData; Vector3 local = p - t.transform.position; if (d.alphamapLayers < 1 || t.name != "Terrain" || local.x < 0f || local.z < 0f || local.x >= d.size.x || local.z >= d.size.z) continue; litter += d.GetAlphamaps((int)(local.x / d.size.x * d.alphamapWidth), (int)(local.z / d.size.z * d.alphamapHeight), 1, 1)[0, 0, 0]; n++; break; }
             }
             float shops = 0f; foreach (World.Shop s in World.Shop.All) if ((s.transform.position - at).sqrMagnitude < 160f * 160f) shops += 0.25f; _schedule.Forest = n > 0 ? Mathf.Clamp01(litter / n * 1.4f) : 0.5f; _schedule.Village = Mathf.Clamp01(shops + (1f - _schedule.Forest) * 0.35f); _schedule.Water = Mathf.Clamp01(wet / 3f);
         }

@@ -13,6 +13,9 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
   for further off.
 - A vehicle's sound fades out with the distance and none is made beyond its reach; before, every engine on the map was worked out all the time
   and heard faintly everywhere (P-0062).
+- Twelve times less memory is thrown away in every picture (13.9 KB, now 1.1), so the game stops less often to clear it up (P-0064). What throws it away
+  is listed with `-idukki-garbage` (`Editor/Build/GarbageList`).
+- The hanging end of a saree flows over the shoulder and down the back in one piece (P-0063).
 - On the screen of a phone: push the stick far ahead and let go, and he runs on by himself until it is touched again; the thumb that strikes
   also turns him.
 - "Measure this device" (Settings > Graphics) and `-idukki-cost`: what each part of the picture costs.

@@ -1,3 +1,5 @@
+using System;
+
 namespace Idukki.Rules.Dress
 {
     /// <summary>
@@ -28,7 +30,7 @@ namespace Idukki.Rules.Dress
     /// <summary>
     /// Which clothes of a man are drawn, and how his body lies under them. His body is whole and always drawn, in its boxer.
     /// </summary>
-    public readonly struct Shown
+    public readonly struct Shown : IEquatable<Shown>
     {
         /// <summary>The mundu folded up over his skin.</summary>
         public readonly bool MunduUp;
@@ -68,6 +70,26 @@ namespace Idukki.Rules.Dress
 
         /// <summary>The tail comes out again when so much of the letting down is done.</summary>
         const float TailComesOut = 0.45f;
+
+        /// <summary>Whether the same is drawn. Asked for every man in every picture: without this it is done by looking the fields up by name, which throws
+        /// memory away each time.</summary>
+        public bool Equals(Shown other)
+        {
+            bool mundu = MunduUp == other.MunduUp && MunduUpOverShirt == other.MunduUpOverShirt && MunduUpSitting == other.MunduUpSitting;
+            bool down = MunduDown == other.MunduDown && MunduDownBare == other.MunduDownBare && MunduMoving == other.MunduMoving;
+            bool shirt = ShirtOut == other.ShirtOut && ShirtOutSitting == other.ShirtOutSitting && ShirtTucked == other.ShirtTucked;
+            return mundu && down && shirt && Under == other.Under;
+        }
+
+        public override bool Equals(object other)
+        {
+            return other is Shown shown && Equals(shown);
+        }
+
+        public override int GetHashCode()
+        {
+            return HashCode.Combine(MunduUp, MunduUpOverShirt, MunduDown, MunduDownBare, MunduMoving, ShirtOut, ShirtTucked, (int)Under);
+        }
 
         public Shown(bool mundu, bool folded, bool shirt, bool sitting, Folding movement = null)
         {

@@ -199,7 +199,7 @@ def pallu(man, worn, near, cy, floor, tie, image, along, where):
     """Down her back from the shoulder to below her knee: the folds pinned on the shoulder, hanging, sliding out a little from under one another."""
     mx, hand, end, sz, over = where; points, faces = [], []
     for o in worn: n = len(points); points += [o.matrix_world @ v.co for v in o.data.vertices]; faces += [tuple(i + n for i in p.vertices) for p in o.data.polygons]
-    tree = BVHTree.FromPolygons(points, faces); foot = man.knee - 0.06; zs = np.concatenate([np.linspace(end + 0.018, end, 4), np.linspace(end - 0.008, end - 0.09, 9), np.linspace(end - 0.12, foot, 23)]); folds, per = 7, 8; back = []
+    tree = BVHTree.FromPolygons(points, faces); foot = man.knee - 0.06; zs = np.concatenate([np.linspace(end + 0.018, end, 4), np.linspace(end - 0.006, end - 0.024, 4), np.linspace(end - 0.034, end - 0.11, 8), np.linspace(end - 0.14, foot, 22)]); folds, per = 7, 8; back = []
     points, faces = [], []
     for o in near: n = len(points); points += [o.matrix_world @ v.co for v in o.data.vertices]; faces += [tuple(i + n for i in p.vertices) for p in o.data.polygons]
     inner = BVHTree.FromPolygons(points, faces)          # (above the end of the last pass it lies under it)
@@ -210,20 +210,24 @@ def pallu(man, worn, near, cy, floor, tie, image, along, where):
     for _ in range(6): back = [back[0]] + [max(back[k], (back[k - 1] + back[k + 1]) / 2) for k in range(1, len(back) - 1)] + [back[-1]]
     rows, uvs = [], []; far = np.linspace(0, 1, folds * per + 1)
     last = worn[-1]; cloth = BVHTree.FromPolygons([last.matrix_world @ v.co for v in last.data.vertices], [tuple(p.vertices) for p in last.data.polygons])
-    tops = []
-    for x in np.linspace(mx - hand, mx + hand, 25):          # how high the cloth over her shoulder is where it ends, from her neck outwards (the cloth alone: her head is over it)
-        hit = cloth.ray_cast(Vector((x, over - 0.006, sz + 0.25)), Vector((0, 0, -1)), 0.5)[0]
-        if hit is not None: tops.append((x, hit.z))
-    crest = lambda x: float(np.interp(x, *zip(*tops))) if tops else end
+    def top(which, x, y, start):          # how high a cloth lies at a place on her shoulder; beyond its border, as at its border
+        for k in range(13):
+            hit = which.ray_cast(Vector((x + (mx - x) * k / 12, y, start)), Vector((0, 0, -1)), 0.2)[0]
+            if hit is not None: return hit.z
+        return sz
     def behind(x, z, which, other):
         hit = which.ray_cast(Vector((x, cy + 0.6, z)), Vector((0, -1, 0)), 0.75)[0]; return hit.y if hit is not None else other
     for s in far:
         k = min(int(s * folds), folds - 1); q = s * folds - k; pts, tx = [], []
         for n, z in enumerate(zs):
             f = float(smooth(end, foot, z)); w = hand * (1.0 + 1.05 * f); hang = z + f ** 3 * (0.045 * (s - 0.5) + 0.004 * math.sin(math.pi * 2 * q)); x = mx + w - 2 * w * ((k + (q / 0.78 if q < 0.78 else 1.0 - (q - 0.78) / 0.22 * 0.35)) / folds) * 1.0
-            near_ = float(smooth(end - 0.11, end - 0.03, z)); hang += near_ * (crest(x) - 0.002 - end); lie = back[n] * (1 - near_) + near_ * max(behind(x, hang, inner if z > end else tree, over), over - 0.012) if near_ > 0 else back[n]          # up there it follows the shoulder's own slope
+            if n == 0: shoulder = sz
+            # Its first rows go forward under the cloth over her shoulder, the next turn over the crest with it, and then it falls.
+            if n < 4: lie = over - 0.002 - (z - end); hang = top(cloth, x, lie, sz + 0.12) - 0.003
+            elif n < 8: lie = over + end - z; hang = shoulder = top(inner, x, lie, top(cloth, x, over - 0.004, sz + 0.12) + 0.02) + 0.005
+            else: near_ = float(smooth(end - 0.17, end - 0.034, z)); hang += near_ * (shoulder - (end - 0.024)); lie = back[n] * (1 - near_) + near_ * max(behind(x, hang, tree, over + 0.024), over + 0.026)
             lift = (0.0035 + 0.0125 * f) * float(smooth(end + 0.004, end - 0.03, z)) * (float(smooth(0, 0.78, q)) if q < 0.78 else 1 - (q - 0.78) / 0.22); sway = 0.012 * f * math.sin(6.3 * s + 1.1)
-            pts.append((x + 0.010 * f * math.sin(3 * z), lie + 0.0045 * float(smooth(end + 0.01, end - 0.02, z)) + lift + sway + 0.004 * float(smooth(end + 0.006, end - 0.012, z)) + 0.0008, hang)); tx.append(((along + (sz + 0.03 - z)) / 0.5, min(max(s, 0.03), 0.97) if z - foot > 0.13 else min(max(s, 0.03), 0.5, (z - foot) / 0.13 * 0.10 + 0.002) if s < 0.5 else max(s if s < 0.97 else 0.97, 0.5, 1 - ((z - foot) / 0.13 * 0.10 + 0.002))))
+            pts.append((x + 0.010 * f * math.sin(3 * z), lie + (0.0093 + lift if n > 7 else 0.0) + sway, hang + (lift if 3 < n < 8 else 0.0))); tx.append(((along + (sz + 0.03 - z)) / 0.5, min(max(s, 0.03), 0.97) if z - foot > 0.13 else min(max(s, 0.03), 0.5, (z - foot) / 0.13 * 0.10 + 0.002) if s < 0.5 else max(s if s < 0.97 else 0.97, 0.5, 1 - ((z - foot) / 0.13 * 0.10 + 0.002))))
         rows.append(pts); uvs.append(tx)
     m = len(zs); verts = [p for r in rows for p in r]; faces = [(j * m + i, j * m + i + 1, (j + 1) * m + i + 1, (j + 1) * m + i) for j in range(len(rows) - 1) for i in range(m - 1)]
     ob = new_object("Clothes", verts, faces, [t for r in uvs for t in r]); ob.data.materials.append(image); bm = bmesh.new(); bm.from_mesh(ob.data); bm.normal_update()

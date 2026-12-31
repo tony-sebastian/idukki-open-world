@@ -7,6 +7,28 @@ namespace Idukki.Tests
     public sealed class WearingRulesTests
     {
         [Test]
+        public void TwoLooksAreTheSameWhenEveryPieceIs()
+        {
+            var looks = new System.Collections.Generic.List<Shown>();
+            for (int k = 0; k < 16; k++) looks.Add(new Shown((k & 1) > 0, (k & 2) > 0, (k & 4) > 0, (k & 8) > 0));
+            foreach (Shown one in looks)
+            {
+                foreach (Shown other in looks) Assert.AreEqual(Pieces(one) == Pieces(other), one.Equals(other));
+            }
+        }
+
+        static string Pieces(Shown shown)
+        {
+            var text = new System.Text.StringBuilder();
+            foreach (System.Reflection.FieldInfo field in typeof(Shown).GetFields())
+            {
+                if (!field.IsStatic) text.Append(field.GetValue(shown)).Append(' ');
+            }
+
+            return text.ToString();
+        }
+
+        [Test]
         public void HeGoesAboutWithTheMunduLetDownAndTheShirtOutside()
         {
             Shown shown = new Wearing(true, true, false).Shown;

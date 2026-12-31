@@ -199,6 +199,14 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
   far back it lies. The second cloth of a set-mundu runs on over the pleats of the first; it was cut off beside them.
 - **Guard:** a new cut of cloth is looked at in plain white first. A print hides what the form does.
 
+### P-0064 14 KB of memory thrown away in every picture (2026-12-31)
+- **Seen:** `-idukki-cost`: the game's own code threw away 14 KB a picture; every so often the game stands still to clear that up.
+- **Cause:** two lines made 93% of it. Every man of the village compared what he wears (`Shown`, a struct) with `Equals`, which for a struct without
+  its own looks each field up by name; and `Terrain.activeTerrains`, asked for each bird, makes a new list every time.
+- **Fix:** `Shown` has its own `Equals`; the ground's squares are asked for with `World.Ground.There()`, which fills one and the same list.
+- **Guard:** `TwoLooksAreTheSameWhenEveryPieceIs`. And how to look: the start option `-idukki-garbage` with `PlayHere.Begin` prints who throws away how
+  much. A struct that is compared every picture has its own `Equals`; Unity's properties that return arrays are never asked in a loop.
+
 ### P-0063 The hanging end of a saree began with a square edge in the middle of her back (2026-12-31)
 - **Seen:** the assistant, in the look from behind: a hand under the shoulder the pallu began as if cut out of paper.
 - **Cause:** the cloth over the shoulder ended 5.5 cm below the crest, and the pallu's first rows, meant to lie under it, were set 5 mm further
