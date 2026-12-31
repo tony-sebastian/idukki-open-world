@@ -13,7 +13,7 @@ DevTools/AutoScreenshot.cs 64
 DevTools/GodMode.cs 35
 People/Drummer.cs 28
 People/Fighter.cs 28
-People/Person.cs 82
+People/Person.cs 75
 Player/FareWork.cs 46
 Player/GoodsWork.cs 30
 Player/HomeLife.cs 31

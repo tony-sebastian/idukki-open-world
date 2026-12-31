@@ -349,7 +349,7 @@ namespace Idukki.People
             toPlayer.y = 0f;
             Attending = !Busy && player && player.Current == PlayerSession.Mode.OnFoot && toPlayer.magnitude < _noticesWithin;
             HoldUmbrella();
-            if (_face) _face.Mood = Mood();
+            if (_face) _face.Mood = Now().Mood();
             if (Health.Reeling > 0f)
             {
                 _body.Animator.speed = 1f;
@@ -358,18 +358,50 @@ namespace Idukki.People
             }
 
             _lookOut.Look(_child, dt);
-            bool pressed = _lookOut.Jumping || Fights || Afraid || _errand != null;
-            if (KeepAtIt(!pressed && (Pastime.Sits || !Attending), dt)) return;
-            float speed = pressed ? Hurry(dt) : Attending ? Attend(toPlayer, dt) : _walks ? WalkBeat(dt) : 0f;
+            PersonNow now = Now();
+            if (KeepAtIt(now.HasTime, dt)) return;
+            if (now.Pressed) Attending = false;
+            float speed = Do(now.Which(), toPlayer, dt);
             _moving = Mathf.Lerp(_moving, speed, 1f - Mathf.Exp(-8f * dt));
             _body.Walk(_moving, Attention.LegsGo(_moving, _walkClipSpeed));
         }
 
-        float Mood()
+        PersonNow Now()
         {
-            if (Afraid || Fights) return -1f;
-            if (_face.Speaks) return 0.7f;
-            return Attending ? 0.35f : 0f;
+            return new PersonNow
+            {
+                Jumping = _lookOut.Jumping,
+                Fights = Fights,
+                Afraid = Afraid,
+                HasAnErrand = _errand != null,
+                Attending = Attending,
+                WalksABeat = _walks,
+                Sits = Pastime.Sits,
+                Speaks = _face && _face.Speaks,
+            };
+        }
+
+        // Returns how fast he goes by it.
+        float Do(Turn turn, Vector3 toPlayer, float dt)
+        {
+            switch (turn)
+            {
+                case Turn.JumpAside:
+                    return _lookOut.Step(_child, dt);
+                case Turn.Fight:
+                    return _fighter.Step(dt);
+                case Turn.RunAway:
+                    return RunAway(dt);
+                case Turn.Errand:
+                    return Errand(dt);
+                case Turn.Attend:
+                    Face(toPlayer, dt);
+                    return 0f;
+                case Turn.WalkBeat:
+                    return WalkBeat(dt);
+                default:
+                    return 0f;
+            }
         }
 
         void HoldUmbrella()
@@ -378,21 +410,6 @@ namespace Idukki.People
             bool wants = Weather.Instance && Attention.TakesAnUmbrella(Weather.Instance.Raining, free, _child, _voice);
             if (wants && !_umbrella) _umbrella = gameObject.AddComponent<Umbrella>();
             if (_umbrella) _umbrella.Want(wants);
-        }
-
-        float Attend(Vector3 toPlayer, float dt)
-        {
-            Face(toPlayer, dt);
-            return 0f;
-        }
-
-        // Something will not wait: a vehicle, a fight, a fright, or where he has to go; in that order.
-        float Hurry(float dt)
-        {
-            Attending = false;
-            if (_lookOut.Jumping) return _lookOut.Step(_child, dt);
-            if (Fights) return _fighter.Step(dt);
-            return Afraid ? RunAway(dt) : Errand(dt);
         }
 
         float RunAway(float dt)

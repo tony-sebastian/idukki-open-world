@@ -15,7 +15,7 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 - "Measure this device" works on a PC as on a phone: it reads the time of the graphics chip there too, runs without a frame limit, writes its table into the
   `Logs` folder beside the game and opens that folder (the owner's wish).
 - What follows from what on foot (jump, fall, landing, roll, slide, flip, along a wall, climb, water) is a rule with tests (`Rules/OnFoot/Afoot`):
-  `PlayerWalker` 95 decisions became 74 (N13).
+  `PlayerWalker` 95 decisions became 74. What a villager turns to first is one too (`PersonNow`): `Person` 82 became 75 (N13).
 - The cardamom trader, the pepper and coffee shop, the rice mill, the provision store and the fish stall sell something; on a phone the button at a counter says "Buy".
 
 ### Changed (2026-12-31, women's clothes and the refactor)
