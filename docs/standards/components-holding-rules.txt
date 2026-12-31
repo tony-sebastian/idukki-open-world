@@ -16,7 +16,7 @@ DevTools/GodMode.cs 35
 People/Drummer.cs 32
 People/Face.cs 28
 People/Fighter.cs 28
-People/Person.cs 128
+People/Person.cs 82
 Player/FareWork.cs 57
 Player/GoodsWork.cs 42
 Player/HomeLife.cs 35
