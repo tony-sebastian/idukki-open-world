@@ -42,3 +42,4 @@ InitTestScene*.unity.meta
 .debs/
 
 Tools/lint/types/.out/
+.tools/

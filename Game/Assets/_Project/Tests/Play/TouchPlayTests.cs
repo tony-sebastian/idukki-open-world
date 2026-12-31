@@ -56,6 +56,27 @@ namespace Idukki.Tests.Play
             Put(glass, id, TouchLayout.FromLeft(place, Screen.width / (float)Screen.height), place.Up);
         }
 
+        IEnumerator TheOtherThumbLooksAbout(Touchscreen glass)
+        {
+            float heading = Camera.main.transform.eulerAngles.y;
+            // Where no button lies, on a narrow screen too (at 1.2 and 0.6 the thumb came down on the button for the mundu).
+            Put(glass, 2, 0.72f, 0.75f);
+            yield return Seconds(0.1f);
+            for (int i = 1; i <= 10; i++)
+            {
+                Put(glass, 2, 0.72f + i * 0.03f, 0.75f);
+                yield return Frame();
+            }
+
+            yield return Seconds(0.5f);
+            Assert.Greater(
+                Mathf.Abs(Mathf.DeltaAngle(heading, Camera.main.transform.eulerAngles.y)),
+                15f,
+                "the other thumb looks about while he runs"
+            );
+            Lift(glass, 2);
+        }
+
         [UnityTest, Timeout(900000)]
         public IEnumerator WithThumbsAloneHeWalksRunsLooksJumpsAndDrives()
         {
@@ -87,23 +108,7 @@ namespace Idukki.Tests.Play
             float running = new Vector2(him.Velocity.x, him.Velocity.z).magnitude;
             Assert.Greater(running, walking + 1f, "the button for it makes him run");
 
-            float heading = Camera.main.transform.eulerAngles.y;
-            // Where no button lies, on a narrow screen too (at 1.2 and 0.6 the thumb came down on the button for the mundu).
-            Put(glass, 2, 0.72f, 0.75f);
-            yield return Seconds(0.1f);
-            for (int i = 1; i <= 10; i++)
-            {
-                Put(glass, 2, 0.72f + i * 0.03f, 0.75f);
-                yield return Frame();
-            }
-
-            yield return Seconds(0.5f);
-            Assert.Greater(
-                Mathf.Abs(Mathf.DeltaAngle(heading, Camera.main.transform.eulerAngles.y)),
-                15f,
-                "the other thumb looks about while he runs"
-            );
-            Lift(glass, 2);
+            yield return TheOtherThumbLooksAbout(glass);
             Lift(glass, 1);
             yield return Seconds(1.5f);
             Assert.Less(new Vector2(him.Velocity.x, him.Velocity.z).magnitude, 0.3f, "both thumbs off: he stands");

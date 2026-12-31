@@ -9,6 +9,7 @@ set -uo pipefail
 cd "$(git -C "$(dirname "$0")" rev-parse --show-toplevel)" || exit 2
 all=0; fix=0; fast=0
 for a in "$@"; do case "$a" in --all) all=1;; --fix) fix=1;; --fast) fast=1;; *) echo "unknown: $a" >&2; exit 2;; esac; done
+export VIRTUAL_ENV="$PWD/.tools/venv" PATH="$PWD/.tools/venv/bin:$PATH"
 UNITY_DATA=${UNITY_DATA:-/opt/unity/Editor/Data}
 DOTNET=${DOTNET:-$(command -v dotnet || echo "$UNITY_DATA/DotNetSdk/dotnet")}
 export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 DOTNET_ROOT=${DOTNET_ROOT:-$(dirname "$(readlink -f "$DOTNET")")}
