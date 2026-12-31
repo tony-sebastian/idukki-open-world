@@ -21,7 +21,7 @@ Player/FareWork.cs 57
 Player/GoodsWork.cs 42
 Player/HomeLife.cs 35
 Player/PlayerBody.cs 68
-Player/PlayerSession.cs 69
+Player/PlayerSession.cs 36
 Player/PlayerWalker.cs 95
 UI/DressShop.cs 28
 UI/PauseMenu.cs 32
