@@ -409,7 +409,7 @@ namespace Idukki.Tests.Play
 
         [UnityTest] public IEnumerator HeFlipsRollsSlidesLeapsAndRunsAlongAWall()
         {
-            yield return OnFoot(); var walker = _player.GetComponent<PlayerWalker>(); Vector3 high = _startPosition + Vector3.up * 60f; GameObject floor = Platform(high, new Vector3(60f, 1f, 60f)), wall = null, beam = null; Press(); walker.Teleport(high + new Vector3(0f, 0.1f, -20f), 0f); yield return Seconds(0.4f);
+            yield return OnFoot(); MunduUp(); var walker = _player.GetComponent<PlayerWalker>(); Vector3 high = _startPosition + Vector3.up * 60f; GameObject floor = Platform(high, new Vector3(60f, 1f, 60f)), wall = null, beam = null; Press(); walker.Teleport(high + new Vector3(0f, 0.1f, -20f), 0f); yield return Seconds(0.4f);
             // A flip: up, a second push in the air, once round, and on his feet unhurt.
             yield return Tap(Key.Space); yield return Seconds(0.24f); yield return Tap(Key.Space); float round = 0f, top = 0f; bool flipped = false; for (int i = 0; i < 80; i++) { yield return Frame(); flipped |= walker.Now == Doing.Flipping; round = Mathf.Max(round, Mathf.Abs(walker.Spin)); top = Mathf.Max(top, _player.transform.position.y - high.y); }
             Assert.IsTrue(flipped, "he flips"); Assert.Greater(round, 300f, "right round"); Assert.That(top, Is.InRange(0.8f, 1.8f), "higher than a jump, but no superman"); Assert.AreEqual(Doing.Walking, walker.Now); Assert.AreEqual(0f, walker.Spin, 0.01f); Assert.AreEqual(PlayerHealth.Max, _health.Current, 0.01f);
@@ -531,7 +531,7 @@ namespace Idukki.Tests.Play
 
         [UnityTest] public IEnumerator AHardLandingAtARunIsRolledOut()
         {
-            yield return OnFoot(); var walker = _player.GetComponent<PlayerWalker>(); Vector3 high = _startPosition + Vector3.up * 60f; GameObject step = Platform(high + Vector3.up * 3.2f, new Vector3(4f, 1f, 8f)), floor = Platform(high, new Vector3(20f, 1f, 60f));
+            yield return OnFoot(); MunduUp(); var walker = _player.GetComponent<PlayerWalker>(); Vector3 high = _startPosition + Vector3.up * 60f; GameObject step = Platform(high + Vector3.up * 3.2f, new Vector3(4f, 1f, 8f)), floor = Platform(high, new Vector3(20f, 1f, 60f));
             walker.Teleport(high + new Vector3(0f, 3.3f, -2f), 0f); yield return Seconds(0.4f); Hold(Key.W, Key.LeftShift); bool fell = false, rolled = false;
             for (int i = 0; i < 180; i++) { yield return Frame(); fell |= walker.Now == Doing.Falling; rolled |= walker.Now == Doing.Rolling; }
             Hold(); Assert.IsTrue(fell, "he fell"); Assert.IsTrue(rolled, "and rolled as he landed"); Assert.That(_health.Current, Is.InRange(80f, 99.9f), "a 3 m drop rolled out hurts a little"); Assert.AreEqual(Doing.Walking, walker.Now, "up and running again");
