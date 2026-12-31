@@ -67,7 +67,7 @@ namespace Idukki.Editor.World
             GameObject Part(string name, Mesh mesh, Material look, bool solid) { build.Meshes.Add(mesh, name); var go = new GameObject(name) { isStatic = true }; go.transform.SetParent(root, true); go.AddComponent<MeshFilter>().sharedMesh = mesh; var draw = go.AddComponent<MeshRenderer>(); draw.sharedMaterial = look; if (solid) go.AddComponent<MeshCollider>().sharedMesh = mesh; else draw.shadowCastingMode = ShadowCastingMode.Off; return go; }
 
             // The rock: ledges and cracks, wet and dark where the water keeps it so.
-            float N(float x, float y) => Mathf.PerlinNoise(x + 57.3f, y + 11.9f) - 0.5f; const float Fine = 0.9f; int wide = Mathf.RoundToInt(2f * WallHalf / Fine), tall = Mathf.Max(8, Mathf.RoundToInt((f.Tall + 4f) / Fine)); var v = new List<Vector3>(); var uv = new List<Vector2>(); var wet = new List<int>(); var dry = new List<int>();
+            float N(float x, float y) => Mathf.PerlinNoise(x + 57.3f, y + 11.9f) - 0.5f; const float Fine = 0.9f; int wide = Mathf.RoundToInt(2f * WallHalf / Fine), tall = Mathf.Max(8, Mathf.RoundToInt((f.Tall + 4f) / Fine)); var v = new List<Vector3>(); var uv = new List<Vector2>(); var stone = new List<int>();
             for (int j = 0; j <= tall; j++) for (int i = 0; i <= wide; i++)
             {
                 float side = -WallHalf + i * 2f * WallHalf / wide, up = j / (float)tall, back = Bend(side); Vector2 behind = f.Out(back - 5f, side); float crest = Mathf.Max(f.Level, build.Ground.Sample(behind)) + 0.05f; if (Mathf.Abs(side) < 3.2f) crest = Mathf.Min(crest, f.Top - 0.18f);
@@ -75,10 +75,19 @@ namespace Idukki.Editor.World
                 float bulge = 1.25f + ledge * 1.0f + N(side * 0.13f, y * 0.10f) * 3.0f + N(side * 0.38f, y * 0.24f) * 1.3f + N(side * 0.9f, y * 1.1f) * 0.55f + Mathf.Max(0f, 6f - (y - f.Level)) * 0.18f; bulge *= Mathf.SmoothStep(1f, 0.05f, Mathf.InverseLerp(0.90f, 1f, up)); if (j == tall) bulge = -1.3f;
                 v.Add(At(back + Mathf.Max(bulge, j == tall ? -1.4f : -0.3f), side + N(y * 0.2f, side * 0.3f) * 0.9f, y)); uv.Add(new Vector2(side, y) / 5f);
             }
-            for (int j = 0; j < tall; j++) for (int i = 0; i < wide; i++) { int a = j * (wide + 1) + i, b = a + 1, c = a + wide + 1, d = c + 1; float side = -WallHalf + (i + 0.5f) * 2f * WallHalf / wide; (Mathf.Abs(side) < 7.5f + 3f * N(j * 0.4f, 2f) ? wet : dry).AddRange(new[] { a, b, c, b, d, c }); }
-            var wall = new Mesh { indexFormat = IndexFormat.UInt32 }; wall.SetVertices(v); wall.SetUVs(0, uv); wall.subMeshCount = 2; wall.SetTriangles(dry, 0); wall.SetTriangles(wet, 1); wall.RecalculateNormals();
-            if (Vector2.Dot(new Vector2(wall.normals[wall.vertexCount / 2].x, wall.normals[wall.vertexCount / 2].z), f.Way) < 0f) { dry.Reverse(); wet.Reverse(); wall.SetTriangles(dry, 0); wall.SetTriangles(wet, 1); wall.RecalculateNormals(); } wall.RecalculateTangents(); wall.RecalculateBounds();
-            Material rock = MaterialLibrary.Pbr("M_Cliff", "RockFace", 1f, new Color(1.05f, 1.02f, 0.96f)), dark = MaterialLibrary.Pbr("M_Cliff_Wet", "RockFace", 1f, new Color(0.50f, 0.51f, 0.48f)); dark.SetFloat("_Smoothness", 0.72f); GameObject face = Part("Rock Face", wall, rock, true); face.GetComponent<MeshRenderer>().sharedMaterials = new[] { rock, dark };
+            for (int j = 0; j < tall; j++) for (int i = 0; i < wide; i++) { int a = j * (wide + 1) + i, b = a + 1, c = a + wide + 1, d = c + 1; stone.AddRange(new[] { a, b, c, b, d, c }); }
+            var wall = new Mesh { indexFormat = IndexFormat.UInt32 }; wall.SetVertices(v); wall.SetUVs(0, uv); wall.SetTriangles(stone, 0); wall.RecalculateNormals();
+            if (Vector2.Dot(new Vector2(wall.normals[wall.vertexCount / 2].x, wall.normals[wall.vertexCount / 2].z), f.Way) < 0f) { stone.Reverse(); wall.SetTriangles(stone, 0); wall.RecalculateNormals(); } wall.RecalculateTangents(); wall.RecalculateBounds();
+            Material rock = MaterialLibrary.Pbr("M_Cliff", "RockFace", 1f, new Color(1.05f, 1.02f, 0.96f)); Part("Rock Face", wall, rock, true);
+            // Dark and mossy where the water keeps it wet, running down in streaks and fading out into the dry stone: a film over the rock, not another rock beside it.
+            var damp = new Mesh { indexFormat = IndexFormat.UInt32 }; var film = new List<Vector3>(); var tint = new List<Color>(); Vector3[] outward = wall.normals; Color wet = new Color(0.36f, 0.38f, 0.35f), moss = new Color(0.62f, 0.74f, 0.52f);
+            for (int k = 0; k < v.Count; k++)
+            {
+                float side = uv[k].x * 5f, y = uv[k].y * 5f, edge = 7f + N(side * 0.02f + 3f, y * 0.10f) * 5f + N(side * 0.9f, y * 0.06f) * 6f, much = Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(edge - 3.5f, edge + 4.5f, Mathf.Abs(side))); if (k > v.Count - wide - 2) much = 0f;
+                film.Add(v[k] + outward[k] * 0.02f); tint.Add(Color.Lerp(Color.white, Color.Lerp(moss, wet, Mathf.SmoothStep(0f, 1f, much)), Mathf.Clamp01(much * 2.2f)));
+            }
+            damp.SetVertices(film); damp.SetColors(tint); var over = new List<int>(); for (int k = 0; k < stone.Count; k += 3) if (tint[stone[k]] != Color.white || tint[stone[k + 1]] != Color.white || tint[stone[k + 2]] != Color.white) over.AddRange(new[] { stone[k], stone[k + 1], stone[k + 2] });
+            damp.SetTriangles(over, 0); damp.RecalculateBounds(); Part("Wet Rock", damp, MaterialLibrary.Save(new Material(Shader.Find("Idukki/WetRock")), "M_Wet_Rock"), false);
 
             // The water in the air: as far out as it was thrown, as low as it has fallen. Three sheets, each torn in its own way.
             var falls = new Material(Shader.Find("Idukki/Waterfall")); falls.SetTexture("_Patterns", MaterialLibrary.Load<Texture2D>("Assets/_Project/Art/Environment/T_Water_Patterns.png")); falls = MaterialLibrary.Save(falls, "M_Waterfall"); float down = Mathf.Sqrt(2f * f.Tall / Gravity);

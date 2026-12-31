@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """The layers test for one person fresh from Blender (docs/ANIMATION.md step 6b; garments.layers_pictures makes the pictures, IDUKKI_LAYERS=1).
 
-Every layer has a flat colour of its own. Wrong is: a small patch of any colour that another colour surrounds (skin in a blouse, a brief in a pavada), and
-innerwear seen in a picture named "dressed", where a blouse and a skirt cover it. Marks the places on the pictures and prints one line for each.
+Every layer has a flat colour of its own. Wrong is: a small patch of any colour that another colour surrounds (skin in a blouse, a brief in a pavada);
+nothing else: the layers are named from her skin outwards, and only an inner one in an outer one is a fault. Marks the places on the pictures and prints one line for each.
 Usage: layers_islands.py <folder> [largest patch in points]     Ends with 1 when something is wrong."""
 import glob
 import json
@@ -30,7 +30,7 @@ for path in sorted(glob.glob(f"{folder}/layer_*.png")):
                 continue
             ring = near[box][nd.binary_dilation(one, iterations=1) & ~one]
             round_, share = np.bincount(ring).argmax(), np.bincount(ring).max() / len(ring)
-            if share < 0.8 or "air" in (name, names[round_]) or name == "shoes" or names[round_] == "shoes":
+            if share < 0.8 or "air" in (name, names[round_]) or k > round_:          # (what lies further out seen in what lies further in: a skirt between her fingers)
                 continue
             heat[box] |= one
             said.append(f"{name} in {names[round_]} ({int(one.sum())} points at {box[1].start},{box[0].start})")

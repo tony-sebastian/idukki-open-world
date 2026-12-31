@@ -10,7 +10,7 @@ namespace Idukki.People
     /// stands or walks his beat, turns to whoever comes up to him, and has something to say when spoken to. People far from the
     /// camera are neither drawn nor animated.
     /// </summary>
-    [RequireComponent(typeof(Animator))]
+    [RequireComponent(typeof(Animator)), DisallowMultipleComponent]
     public sealed class Person : MonoBehaviour
     {
         public enum Role { Bystander, AutoDriver, Shopkeeper, Police }

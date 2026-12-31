@@ -93,15 +93,28 @@ namespace Idukki.Editor.World
                 sites.Add(new Site { P = p, Yaw = Mathf.Atan2(toRoad.x, toRoad.y) * Mathf.Rad2Deg, PadHeight = pad, Width = w, Depth = depth, Shop = shop, Seed = (int)(b.id & 0x7fffffff), Storeys = Mathf.Max(Mathf.Min(b.levels, 3), Storeys(p, shop, (int)(b.id % 97))) });
             }
             // What gives a junction its face, before the shops along the road take the places: Bazaar says what, here it finds room beside the road.
+            // Every village has its shelter where the bus stops, junction or not; the other junctions get what falls to them.
+            foreach (var village in build.Plan.Villages)
+            {
+                Vector2 middle = build.Local(village.at);
+                if (Outside(middle) <= 0.9f) Landmark(middle, 0f, 90f, "Shed");
+            }
+
             foreach (Junction j in build.Junctions)
             {
-                if (j.Nodes.Count == 0 || j.Width < 4.2f || Outside(j.P) > 0.9f || sites.Exists(s => s.Landmark != null && Vector2.Distance(s.P, j.P) < 110f)) continue; string face = Bazaar.LandmarkOf(j.P + build.Shift); bool done = false;
+                if (j.Nodes.Count == 0 || j.Width < 4.2f || Outside(j.P) > 0.9f || sites.Exists(s => s.Landmark != null && Vector2.Distance(s.P, j.P) < 110f)) continue;
+                Landmark(j.P, j.Width * 0.6f + 6f, 34f, Bazaar.LandmarkOf(j.P + build.Shift));
+            }
+
+            void Landmark(Vector2 middle, float from, float to, string face)
+            {
+                bool done = false;
                 foreach (Run r in roads)
                 {
                     if (r.Way.bridge || r.Way.cls is "path" or "steps" or "track") continue;
                     for (int i = 2; i < r.Count - 2 && !done; i++)
                     {
-                        float away = Vector2.Distance(r.P[i], j.P); if (away < j.Width * 0.6f + 6f || away > 34f || !r.Inside[i]) continue; Vector2 dir = (r.P[i + 1] - r.P[i - 1]).normalized, normal = new Vector2(-dir.y, dir.x);
+                        float away = Vector2.Distance(r.P[i], middle); if (away < from || away > to || !r.Inside[i]) continue; Vector2 dir = (r.P[i + 1] - r.P[i - 1]).normalized, normal = new Vector2(-dir.y, dir.x);
                         foreach (float side in new[] { 1f, -1f })
                         {
                             Vector2 p = r.P[i] + normal * side * (r.Way.width * 0.5f + 3.1f); float ground = hf.Sample(p); if (!Free(p, 8.5f) || Mathf.Abs(ground - r.H[i]) > 1.2f || build.Junctions.Exists(o => Vector2.Distance(o.P, p) < o.Width * 0.6f + 4f)) continue; Vector2 face2 = -normal * side;

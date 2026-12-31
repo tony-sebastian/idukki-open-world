@@ -158,7 +158,7 @@ namespace Idukki.Tests.Play
             yield return OnFoot(); var walker = _player.GetComponent<PlayerWalker>(); var life = _player.GetComponent<HomeLife>(); var home = Idukki.World.House.All.First(h => h.Price == 0);
             _health.Damage(30f); walker.Teleport(home.Bed.position, 90f); yield return Seconds(0.4f); Assert.AreEqual("Sleep and save", life.Offer); yield return Tap(Key.E); yield return Seconds(4f);
             Assert.AreEqual(PlayerHealth.Max, _health.Current, 0.01f, "rested"); Assert.IsTrue(System.IO.File.Exists(Idukki.Core.SaveGame.FilePath), "the game is saved"); Assert.AreEqual(0f, life.Dark, 0.01f, "awake again");
-            var sale = Idukki.World.House.All.Where(h => h.Price > 0).OrderBy(h => h.Price).First(); Assert.IsFalse(sale.Owned); walker.Teleport(sale.Outside.position, 0f); yield return Seconds(0.6f); Assert.Less(sale.DoorOpen, 0.01f, "another man's door stays shut"); StringAssert.Contains("Buy", life.Offer);
+            var sale = Idukki.World.House.All.Where(h => h.Price > 0).OrderBy(h => h.Price).First(); Assert.IsFalse(sale.Owned); walker.Teleport(sale.Outside.position, 0f); yield return Settled(); sale = Idukki.World.House.All.Where(h => h.Price > 0).OrderBy(h => h.Price).First(); walker.Teleport(sale.Outside.position, 0f); yield return Seconds(0.6f); Assert.Less(sale.DoorOpen, 0.01f, "another man's door stays shut"); StringAssert.Contains("Buy", life.Offer);
             int had = Idukki.Core.SaveGame.Current.Money; yield return Tap(Key.E); Assert.IsTrue(sale.Owned, "bought"); Assert.AreEqual(had - sale.Price, Idukki.Core.SaveGame.Current.Money); yield return Seconds(1f); Assert.Greater(sale.DoorOpen, 0.9f, "and now it opens for him");
             string path = Idukki.Core.SaveGame.FilePath; Idukki.Core.SaveGame.FilePath = path; Assert.IsTrue(sale.Owned, "still his after loading the game again"); Assert.AreEqual(home.Name, Idukki.Core.SaveGame.Current.Home);
             System.IO.File.Delete(path); Idukki.Core.SaveGame.FilePath = path; walker.Teleport(_startPosition + Vector3.up * 0.3f, 0f); yield return Seconds(0.3f);
@@ -537,7 +537,7 @@ namespace Idukki.Tests.Play
 
         [UnityTest] public IEnumerator OverABridgeParapetIsDownIntoTheRiverAndHeSwimsOut()
         {
-            yield return OnFoot(); var walker = _player.GetComponent<PlayerWalker>(); Vector4[] p = Idukki.World.WaterMap.All.Where(m => m.name == "Water").SelectMany(m => m.Points).ToArray(); Assert.IsNotEmpty(p, "the world knows where its water is");
+            yield return OnFoot(); yield return SetDown(RiverBridge()); var walker = _player.GetComponent<PlayerWalker>(); Vector4[] p = Idukki.World.WaterMap.All.Where(m => m.name == "Water").SelectMany(m => m.Points).ToArray(); Assert.IsNotEmpty(p, "the world knows where its water is");
             // Every river bridge of the map: from the middle of the deck, over the wall on one side.
             int tried = 0;
             foreach (MeshCollider bridge in Object.FindObjectsByType<MeshCollider>())
@@ -652,7 +652,7 @@ namespace Idukki.Tests.Play
             }
             VehicleController auto = _auto; Assert.IsNotNull(auto, "an auto"); var chosen = new List<(float grade, int at, int way)>();
             foreach (var c in climbs.OrderByDescending(c => c.grade)) { if (chosen.All(o => (p[o.at] - p[c.at]).sqrMagnitude > 6400f)) chosen.Add(c); if (chosen.Count == 4) break; }
-            Assert.Greater(chosen[0].grade, 0.2f, "there is a steep road to try"); Vector3 home = _vehicle.transform.position; string failed = "";
+            Assert.Greater(chosen[0].grade, 0.15f, "there is a steep road to try (the good roads of the small map are gentler; its steep way is the off-road track)"); Vector3 home = _vehicle.transform.position; string failed = "";
             foreach (bool threeWheels in new[] { false, true })
             {
                 // The first drive may have taken the auto's own square out of the world for a while.

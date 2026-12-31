@@ -353,7 +353,7 @@ def even_hips(body, rig, times=10):
     bm.to_mesh(body.data); bm.free(); body.data.update(); print("WOMEN hips evened: %d points" % int((share > 0).sum()))
 
 
-def cloth_form(b, low, high, cell=0.0065, off=0.0032, pulls=40, reach=0.26, over=(), room=0.0030):
+def cloth_form(b, low, high, cell=0.0065, off=0.0032, pulls=40, reach=0.26, over=(), room=0.0030, taut=None):
     """What stretch cloth makes of her: an even skin of small squares over her trunk between two heights, drawn tight again and
     again and each time kept `off` clear of her. So it runs straight across a hollow (between the breasts, down the spine) and
     has no trace of the large flat faces she is made of. Every tight piece is cut from this, never from her own surface.
@@ -395,6 +395,14 @@ def cloth_form(b, low, high, cell=0.0065, off=0.0032, pulls=40, reach=0.26, over
     for k in range(pulls): X = even(X, 0.6); X[rim] = held[rim]; X = clear(X)
     for _ in range(3): X = even(X, 0.5); X[rim] = held[rim]
     X = clear(X)
+    if taut:          # (from height, to height, how far to either side, before which y): woven cloth is drawn straight across the hollow between her breasts, it does not go down into it
+        z0, z1, wide, y0 = taut; mine = np.nonzero((X[:, 1] < y0) & (np.abs(X[:, 0]) < wide) & (X[:, 2] > z0 - 0.03) & (X[:, 2] < z1 + 0.03))[0]; new = X.copy()
+        for i in mine:
+            x, _, z = X[i]; row = mine[np.abs(X[mine, 2] - z) < 0.005]; l, r_ = row[X[row, 0] <= x], row[X[row, 0] > x]
+            if not len(l) or not len(r_): continue
+            xl, yl, xr, yr = X[l, 0][:, None], X[l, 1][:, None], X[r_, 0][None], X[r_, 1][None]; line_ = yl + (yr - yl) * (x - xl) / np.maximum(xr - xl, 1e-6); share = 0.85 * float(smooth(z0 - 0.03, z0, z)) * float(smooth(z1 + 0.03, z1, z)); new[i, 1] = min(X[i, 1], X[i, 1] + (float(line_.min()) - X[i, 1]) * share)
+        X = new; soft = np.zeros(len(X)); soft[mine] = [float(smooth(z0 - 0.02, z0, X[i, 2])) * float(smooth(z1 + 0.02, z1, X[i, 2])) * float(smooth(wide, wide * 0.6, abs(X[i, 0]))) for i in mine]
+        for k in range(70): X = X + (even(X, 0.5) - X) * (soft * (np.abs(X[:, 0]) < (0.2 if k < 12 else 0.035)))[:, None]          # (longest in the middle, where the squares had crowded together)
     for v, q in zip(bm.verts, X): v.co = q
     bm.to_mesh(ob.data); bm.free(); ob.hide_render = True; print("WOMEN form: %d points" % len(X)); return ob, skin
 
@@ -851,7 +859,7 @@ def blouse(tailor, b, rig, bra, colour):
     S, E = b.at("LeftArm"), b.at("LeftForeArm"); mid = float(S.y); trunk = b.co[~b.limb & ~b.head]; ease = tailor.ease
     breast = trunk[(np.abs(np.abs(trunk[:, 0]) - 0.085) < 0.04) & (trunk[:, 2] > b.waist + 0.08) & (trunk[:, 2] < S.z - 0.03) & (trunk[:, 1] < S.y)]
     tip = breast[np.argmin(breast[:, 1])]; apex, apex_x = float(tip[2]), abs(float(tip[0])); under, cup = apex - 0.078, apex + 0.062
-    low, top, half = under - 0.030, S.z + 0.030, 0.42 * S.x; front_low, back_low = cup + 0.004, cup - 0.012
+    low, top, half = under - 0.030, S.z + 0.030, 0.36 * S.x; front_low, back_low = cup + 0.010, cup - 0.004
     ways = [(Vector((s_ * S.x, S.y, S.z)), Vector((s_ * (E.x - S.x), E.y - S.y, E.z - S.z))) for s_ in (1, -1)]; long_ = ways[0][1].length * 0.56; origins, dirs = [w[0] for w in ways], [w[1].normalized() for w in ways]
     along = lambda c: (Vector(c) - origins[0 if c[0] > 0 else 1]).dot(dirs[0 if c[0] > 0 else 1])
     def level(c, m):
@@ -871,7 +879,7 @@ def blouse(tailor, b, rig, bra, colour):
         t = t * np.where(body & (z > S.z - 0.01), line(y - (mid + 0.004), dark=0.86), 1.0)          # shoulder seams
         t = t * np.where((x > 0.72 * S.x), line(down - 0.004, dark=0.76) * stitches(down + 0.003, y + z), 1.0)          # the sleeves, set in
         return t
-    form, _ = cloth_form(b, low - 0.04, S.z + 0.12, off=0.0062, pulls=30, reach=E.x - 0.01, over=[bra]); ob = close_piece(tailor, b, form, "Clothes", "Blouse", colour, level, sewn, band=0.007, size=(2048, 1408), arms=(origins, dirs, long_)); bpy.data.objects.remove(form)
+    form, _ = cloth_form(b, low - 0.04, S.z + 0.12, off=0.0038, pulls=40, reach=E.x - 0.01, over=[bra], taut=(under + 0.012, apex + 0.012, 0.10, mid - 0.03)); ob = close_piece(tailor, b, form, "Clothes", "Blouse", colour, level, sewn, band=0.007, size=(2048, 1408), arms=(origins, dirs, long_)); bpy.data.objects.remove(form)
     garments.press_until_clear(bra, ob, rig, most=0.003)          # (cut with room for the brassiere: pressed in as deep as under a mundu, the brassiere pressed her skin, and that folded over itself in the hollow between her breasts and came out)
     garments.press_under(b.ob, ob, deep=0.006, through=0.010); garments.press_until_clear(b.ob, bra, rig, most=0.004); garments.press_until_clear(b.ob, ob, rig, most=0.010); lined(ob)
     print("WOMEN blouse: from %.2f to %.2f m, neck to %.2f in front and %.2f behind, sleeves %.2f m, %d triangles" % (low - b.co[:, 2].min(), S.z - b.co[:, 2].min(), front_low - b.co[:, 2].min(), back_low - b.co[:, 2].min(), long_, sum(len(p_.vertices) - 2 for p_ in ob.data.polygons)))

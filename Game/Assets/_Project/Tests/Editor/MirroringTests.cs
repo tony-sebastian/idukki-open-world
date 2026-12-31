@@ -37,5 +37,12 @@ namespace Idukki.Tests
             Assert.AreEqual(0f, Mirroring.Strength(0f, -0.5f));
             Assert.AreEqual(0f, Mirroring.Strength(0f, 0f));
         }
+
+        [Test]
+        public void ASwimmersMirrorIsNotCutAtTheSurface()
+        {
+            Assert.IsFalse(Mirroring.CutsAtTheSurface(0.15f), "his eye is at the water");
+            Assert.IsTrue(Mirroring.CutsAtTheSurface(1.6f), "standing beside it");
+        }
     }
 }

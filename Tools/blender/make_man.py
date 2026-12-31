@@ -797,8 +797,10 @@ def person(who):
     if as_worn and upto == "":
         ground, border, pattern = p["cloth"]; woman = garments.Man(body, rig)
         border = list(border or []) + [(1.0 - w0 - w, w, c) for w0, w, c in (border or [])]          # a saree has its border along both long edges: one is at the floor, the other is the line across her chest
-        cloth = tailor.cloth("T_cloth", ground, border, pattern, seed=len(p["hair"]) * 7 + int(p["age"] * 100)); worn, tie = womens_wear.saree(woman, cloth, two=set_mundu, pleats=3 if set_mundu else 6)
-        worn.data.materials.append(tailor.material("M_saree", cloth)); made += [worn]
+        cloth = tailor.cloth("T_cloth", ground, border, pattern, seed=len(p["hair"]) * 7 + int(p["age"] * 100)); image = tailor.material("M_saree", cloth)
+        if set_mundu: worn, tie = womens_wear.saree(woman, cloth, two=True, pleats=3); worn.data.materials.append(image)
+        else: import saree; worn, tie = saree.drape(woman, body, rig, dict(pavada=made[2], blouse=made[4]), image)
+        made += [worn]
     # Sewn cloth is her own surface moved out and smoothed. On this body, which has shoulder blades and a spine, the smoothing takes
     # it in under the skin in places: every garment is let out until it clears her by four millimetres.
     eased = sum(outside(o, body, 0.004) for o in made if not o.get("laid") for _ in range(2))

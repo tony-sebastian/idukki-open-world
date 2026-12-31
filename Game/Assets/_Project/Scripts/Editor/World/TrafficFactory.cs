@@ -29,11 +29,12 @@ namespace Idukki.Editor.World
             {
                 var car = (GameObject)PrefabUtility.InstantiatePrefab(vehicle); car.name = "PF_Traffic_" + name; bool isJeep = vehicle == jeep, isBus = name.StartsWith("Bus");
                 if (isJeep) { plate++; foreach (MeshRenderer part in car.GetComponentsInChildren<MeshRenderer>()) if (part.name.StartsWith("Plate")) part.sharedMaterial = VehicleFactory.PlateNumber(plate, part.name == "PlateBack"); }          // 1 is the player's own
+                Material dyed = null;          // one for the whole car: made anew for every part it wrote over itself, and the parts painted before lost theirs and stood there in pink
                 if (paint.HasValue)
                     foreach (MeshRenderer part in car.GetComponentsInChildren<MeshRenderer>())
                     {
                         Material[] slots = part.sharedMaterials; bool any = false;
-                        for (int i = 0; i < slots.Length; i++) if (slots[i] && slots[i].name == "M_Jeep_Paint") { var dyed = new Material(slots[i]) { name = "M_Traffic_" + name }; dyed.SetColor("_BaseColor", paint.Value); AssetDatabase.CreateAsset(dyed, $"{gen}/Traffic/{dyed.name}.mat"); slots[i] = dyed; any = true; }
+                        for (int i = 0; i < slots.Length; i++) if (slots[i] && slots[i].name == "M_Jeep_Paint") { if (!dyed) { dyed = new Material(slots[i]) { name = "M_Traffic_" + name }; dyed.SetColor("_BaseColor", paint.Value); AssetDatabase.CreateAsset(dyed, $"{gen}/Traffic/{dyed.name}.mat"); } slots[i] = dyed; any = true; }
                         if (any) part.sharedMaterials = slots;
                     }
                 var person = AssetDatabase.LoadAssetAtPath<GameObject>($"{gen}/Characters/PF_Person_{who}.prefab"); var driver = (GameObject)Object.Instantiate(person); driver.name = "Driver";

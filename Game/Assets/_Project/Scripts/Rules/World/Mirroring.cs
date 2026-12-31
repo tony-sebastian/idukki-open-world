@@ -31,5 +31,14 @@ namespace Idukki.Rules.World
             if (eyeAboveWater <= 0.02f || metresToWater >= Reach) return 0f;
             return Maths.Clamp((Reach - metresToWater) / FadesIn, 0f, 1f);
         }
+
+        /// <summary>
+        /// Whether the look from below is cut off exactly at the surface. Close to the water that cut runs almost through the eye, and
+        /// the engine can no longer say what is seen (a swimmer's error, docs/PROBLEMS.md, P-0051): there it looks uncut.
+        /// </summary>
+        public static bool CutsAtTheSurface(float eyeAboveWater)
+        {
+            return eyeAboveWater > 0.45f;
+        }
     }
 }

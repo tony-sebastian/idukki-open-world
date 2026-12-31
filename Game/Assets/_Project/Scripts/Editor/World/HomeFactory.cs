@@ -28,7 +28,7 @@ namespace Idukki.Editor.World
         {
             var all = new List<Wanted>(); WorldPlan plan = build.Plan; Vector2 Village(string name) { var v = plan.Villages.Find(x => x.name == name); return v.name == null ? new Vector2(-9999f, -9999f) : v.at; }
             all.AddRange(Listed(plan, plan.Start));
-            all.Add(new("House in Elathottam", Village("Elathottam"), 30f, 900f, 1800000, new Color(0.92f, 0.47f, 0.36f), new Color(0.98f, 0.93f, 0.80f)));
+            all.Add(new("House in Elathottam", Village("Elathottam"), 30f, 900f, 450000, new Color(0.92f, 0.47f, 0.36f), new Color(0.98f, 0.93f, 0.80f)));
             all.Add(new("House in Vadakkumala", Village("Vadakkumala"), 30f, 900f, 2200000, new Color(0.42f, 0.34f, 0.66f), new Color(0.94f, 0.78f, 0.30f)));
             // Only those of this tile, in the window's own metres.
             var here = new List<Wanted>(); foreach (Wanted w in all) if (build.Owns(build.Local(w.Near))) here.Add(new Wanted(w.Name, build.Local(w.Near), w.From, w.To, w.Price, w.Paint, w.Band)); return here;

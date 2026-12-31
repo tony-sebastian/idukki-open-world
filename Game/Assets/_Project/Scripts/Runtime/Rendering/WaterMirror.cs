@@ -127,6 +127,7 @@ namespace Idukki.Rendering
             _below.backgroundColor = _eye.backgroundColor;
             _below.cullingMask = _eye.cullingMask & ~(1 << LayerMask.NameToLayer("Water"));
             _below.ResetProjectionMatrix();
+            if (!Mirroring.CutsAtTheSurface(at.y - _level)) return;
             Vector3 surface = _below.worldToCameraMatrix.MultiplyPoint(new Vector3(at.x, _level - UnderTheSurface, at.z));
             Vector3 up = _below.worldToCameraMatrix.MultiplyVector(Vector3.up).normalized;
             _below.projectionMatrix = _below.CalculateObliqueMatrix(new Vector4(up.x, up.y, up.z, -Vector3.Dot(surface, up)));

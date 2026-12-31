@@ -170,7 +170,7 @@ namespace Idukki.Player
             Vector3 me = _player.Vehicle.transform.position;
             var way = new List<Vector3>();
             byAuto = _player.Vehicle.GetComponent<VehicleCabin>().PassengerSeat.z < -0.5f;
-            bool InReach(WorldPlace p) => p.Kind is "town" or "village" && Vector3.Distance(p.transform.position, me) is > Nearest * 0.6f and < Furthest;
+            bool InReach(WorldPlace p) => p.Kind is "town" or "village" or "hamlet" && Vector3.Distance(p.transform.position, me) is > Nearest * 0.6f and < Furthest;
             foreach (WorldPlace place in FindObjectsByType<WorldPlace>().Where(InReach).OrderBy(_ => _dice.Next()).Take(6))
             {
                 if (!Route.Find(road, me, place.transform.position, way)) continue;

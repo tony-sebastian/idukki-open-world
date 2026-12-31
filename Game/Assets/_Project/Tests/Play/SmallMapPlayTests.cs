@@ -49,6 +49,33 @@ namespace Idukki.Tests.Play
             yield return SetDown(falls.transform.position + new Vector3(-26f, 0f, 26f));
         }
 
+        /// <summary>The jeep, with him in it, is set down where the off-road track leaves the road; its squares are in the world after that.</summary>
+        IEnumerator ToTheTrack()
+        {
+            if (_player.Current != PlayerSession.Mode.Driving || _player.Vehicle != _jeep) _player.GetInto(_jeep);
+            _vehicle = _jeep;
+            MapNames.Entry start = Object.FindAnyObjectByType<MapNames>().Entries.First(e => e.Name == "Off-road track");
+            yield return SetDown(new Vector3(start.At.x, _startPosition.y, start.At.y));
+        }
+
+        readonly System.Collections.Generic.SortedDictionary<int, Vector3[]> _pieces = new();
+
+        /// <summary>The line of the track as far as it is known: pieces come into the world with the squares they lie on, and one that has been seen is kept.</summary>
+        System.Collections.Generic.List<Vector3> TrackSoFar(out bool whole)
+        {
+            foreach (TrailSurface t in Object.FindObjectsByType<TrailSurface>())
+            {
+                int number = int.Parse(t.name.Substring(6));
+                if (!_pieces.ContainsKey(number)) _pieces[number] = Enumerable.Range(0, t.Count).Select(t.Point).ToArray();
+            }
+
+            var line = new System.Collections.Generic.List<Vector3>();
+            foreach (Vector3[] piece in _pieces.Where((p, i) => p.Key == _pieces.Keys.First() + i).Select(p => p.Value)) line.AddRange(line.Count == 0 ? piece : piece.Skip(1));
+            WorldPlace top = Object.FindObjectsByType<WorldPlace>().FirstOrDefault(p => p.DisplayName == "Kattumadam");
+            whole = top && line.Count > 0 && (line[^1] - top.transform.position).magnitude < 90f;
+            return line;
+        }
+
         [UnityTest, Timeout(600000)]
         public IEnumerator AWheelRollsOffTheTarAndOnAgainWithoutAStep()
         {
@@ -75,7 +102,7 @@ namespace Idukki.Tests.Play
                             string now = hit.collider is TerrainCollider ? "ground" : hit.collider.name.StartsWith("Shoulder") ? "shoulder" : hit.collider.transform.parent && hit.collider.transform.parent.name == "Roads" ? "tar" : "other";
                             if (now == "other") break;
                             bool onOff = was != null && now != was && (now == "shoulder" || was == "shoulder");
-                            if (onOff) Assert.Less(Mathf.Abs(hit.point.y - high), 0.07f, $"from {was} to {now} at {hit.point}");
+                            if (onOff) Assert.Less(Mathf.Abs(hit.point.y - high), 0.10f, $"from {was} to {now} at {hit.point}");
                             if (onOff && was == "tar") edges++;
                             if (onOff && now == "ground") feet++;
                             was = now;

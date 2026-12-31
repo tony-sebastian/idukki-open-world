@@ -37,7 +37,20 @@ namespace Idukki.Editor.World
         static bool Try(WorldBuild build, Run road, int at, float along, int side, Vector2 middle, float reach, List<(Vector3 foot, Vector3 towards)> places)
         {
             if (!FestivalGround.Along(road, at, along, out Vector2 p, out float h, out Vector2 way) || Vector2.Distance(p, middle) > reach) return false; if (along < 0f) way = -way; Vector2 o = new Vector2(way.y, -way.x) * side, q = p + o * (road.Way.width * 0.5f + Out); if (!build.Owns(q) || places.Any(k => (new Vector2(k.foot.x, k.foot.z) - q).sqrMagnitude < 23f * 23f)) return false;
-            if (!FestivalGround.Floor(q, h, out Vector3 foot) || Mathf.Abs(foot.y - h) > 0.6f || !FestivalGround.Clear(foot, 0.25f, High - 0.2f) || Roadside.Beside(build, build.Roads.IndexOf(road), q, 0.5f) || build.WaterNear.Distance(q) < 6f || build.SignNear.Distance(q) < 2f) return false; places.Add((new Vector3(q.x, foot.y, q.y), new Vector3(-o.x, 0f, -o.y))); return true;
+            if (!FestivalGround.Floor(q, h, out Vector3 foot) || Mathf.Abs(foot.y - h) > 0.6f || !FestivalGround.Clear(foot, 0.25f, High - 0.2f) || Roadside.Beside(build, build.Roads.IndexOf(road), q, 0.5f) || build.WaterNear.Distance(q) < 6f || build.SignNear.Distance(q) < 2f || InAGateway(build, q)) return false; places.Add((new Vector3(q.x, foot.y, q.y), new Vector3(-o.x, 0f, -o.y))); return true;
+        }
+
+        /// <summary>Whether a place is before the gateway of a house with a yard, where a vehicle comes out. (One stood in the middle of his own: PROBLEMS P-0050.)</summary>
+        static bool InAGateway(WorldBuild build, Vector2 q)
+        {
+            foreach (BuildingFactory.Site site in build.Sites)
+            {
+                if (!site.Home.HasValue) continue;
+                Vector3 at = Quaternion.Euler(0f, -site.Yaw, 0f) * new Vector3(q.x - site.P.x, 0f, q.y - site.P.y);
+                if (Mathf.Abs(at.x) < HomeFactory.HalfWidth - 0.5f && at.z > HomeFactory.Gate - 1f && at.z < HomeFactory.Gate + 8f) return true;
+            }
+
+            return false;
         }
 
         static Mesh Shape()

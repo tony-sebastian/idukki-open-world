@@ -6,6 +6,9 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 ## [Unreleased]
 
 ### Changed (2026-12-31, the small map)
+- Fixed, found by the test round on the small map: the jeeps of the traffic and the police were pink (no material); a lamp post stood in his gateway; no village had a bus shelter; loads could be taken nowhere, because the
+  hamlets did not count as places to bring them; the words on the touch buttons threw an exception every picture; the water's mirror failed for a swimmer; the house in Elathottam can be afforded.
+- The rock beside the waterfall darkens softly where the water keeps it wet (`Idukki/WetRock`), instead of a strip of other rock with a jagged edge.
 - Fixed: people sitting in buses and driving threw an exception every picture; fish could swim into the bed on a slow machine (rule `FishDepth`); the driver's mundu touched the back of the jeep's seat.
 - The see-through test looks between the points of cloth too; hands are never pressed in by cloth; no face of a skin may turn over; the layers test runs straight from Blender (`Tools/dev/layers_islands.py`).
 - Women: the pavada cut anew from one smooth form, with the string's gathers; a real blouse (hook band, darts, set-in sleeves, piped neck). Not in the game yet: saree first.

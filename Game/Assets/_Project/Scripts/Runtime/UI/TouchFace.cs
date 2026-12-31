@@ -31,20 +31,23 @@ namespace Idukki.UI
         /// <param name="high">The height of the panel in its own points.</param>
         public void Lie(TouchPlace place, float solid, float high, float wide)
         {
-            float size = place.Size * high; style.width = size; style.height = size; style.left = TouchLayout.FromLeft(place, wide / high) * high - size * 0.5f; style.top = high - place.Up * high - size * 0.5f; _solid = solid;
+            float size = place.Size * high; style.width = size; style.height = size; style.left = TouchLayout.FromLeft(place, wide / high) * high - size * 0.5f; style.top = high - place.Up * high - size * 0.5f; _solid = solid; Shade();
             if (_word != null) _word.style.fontSize = Mathf.Max(10f, size * 0.19f); MarkDirtyRepaint();
         }
 
         /// <summary>The stick where the thumb came down, in panel points from the top left.</summary>
         public void LieAt(Vector2 middle) { style.left = middle.x - resolvedStyle.width * 0.5f; style.top = middle.y - resolvedStyle.height * 0.5f; }
 
-        public void Show(bool down, Vector2 knob, float turn) { if (_down == down && _knob == knob && Mathf.Approximately(_turn, turn)) return; _down = down; _knob = knob; _turn = turn; MarkDirtyRepaint(); }
+        public void Show(bool down, Vector2 knob, float turn) { if (_down == down && _knob == knob && Mathf.Approximately(_turn, turn)) return; _down = down; _knob = knob; _turn = turn; Shade(); MarkDirtyRepaint(); }
+
+        // Never from Draw: while a panel is drawn nothing on it may be changed, or it throws an exception every picture.
+        void Shade() { if (_word != null) _word.style.opacity = Mathf.Min(1f, (_down ? Mathf.Min(1f, _solid + 0.35f) : _solid) + 0.25f); }
 
         void Draw(MeshGenerationContext context)
         {
             Painter2D p = context.painter2D; Vector2 m = contentRect.center; float r = Mathf.Min(contentRect.width, contentRect.height) * 0.5f - 2f; if (r <= 4f) return; float strong = _down ? Mathf.Min(1f, _solid + 0.35f) : _solid;
             p.fillColor = new Color(Glass.r, Glass.g, Glass.b, strong * 0.55f); p.BeginPath(); p.Arc(m, r, 0f, 360f); p.Fill(); p.lineWidth = Mathf.Max(2f, r * 0.05f); Color rim = _down ? Lit : Ink; p.strokeColor = new Color(rim.r, rim.g, rim.b, strong); p.BeginPath(); p.Arc(m, r, 0f, 360f); p.Stroke();
-            if (_word != null) { _word.style.opacity = Mathf.Min(1f, strong + 0.25f); return; }
+            if (_word != null) return;
             p.fillColor = p.strokeColor;
             if (_control == TouchControl.Stick) { p.fillColor = new Color(Ink.r, Ink.g, Ink.b, strong * 0.8f); p.BeginPath(); p.Arc(m + new Vector2(_knob.x, -_knob.y) * r * 0.72f, r * 0.36f, 0f, 360f); p.Fill(); }
             else if (_control == TouchControl.Wheel)

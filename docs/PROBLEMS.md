@@ -161,10 +161,27 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 - **Fix:** the land first, from real hills; then the water where the slopes send it; then roads, town and falls where that land has room (`Tools/geo/make_small_world.py`).
 - **Guard:** `docs/WORLD_DATA.md` says so step by step; a picture of the plan is sent as soon as there is one, not after everything on it is made.
 
+### P-0051 A swimmer beside the mirror: "Screen position out of view frustum" (2026-12-31)
+- **Cause:** the mirror's camera is cut off at the surface of the water; with his eye at the water the cut runs through the camera itself. **Fix:** under 45 cm it is not cut. **Guard:** `MirroringTests`, `HeFloatsSwimsDivesAndNeedsAir`.
+
+### P-0050 A lamp post stood in his gateway (2026-12-31)
+- **Seen:** `HeDrivesOutOfTheYardOntoTheRoad`: the jeep came to a stop at the gate and he was hurt. In a picture of the yard the post is plain to see.
+- **Cause:** posts look for free ground, and the yard's walls are built after them. **Fix:** no post before the front of a house with a yard. **Guard:** that test.
+
+### P-0049 The jeeps of the traffic, the police's too, were bright pink (2026-12-31)
+- **Seen:** in a picture of GitHub's test round (`look_police.png`). No test had failed; the pictures of the rounds had not been looked at.
+- **Cause:** a car's new paint was made anew, under the same name, for every part that wears it. Writing it the second time threw the first away, and the part painted with that had no material.
+- **Fix:** one paint for the whole car. **Guard:** `PaintTests`: no prefab we make has a part without a material. And: after every test round its pictures are looked at, not only its list.
+
+### P-0048 The saree thrown over her by the cloth solver was a rag (2026-12-31)
+- **Seen:** crumpled heaps on her chest and back, skin and blouse through it everywhere.
+- **Cause:** five metres of cloth as a net of 5 cm squares, folded and carried by hand-made holds: too coarse for folds a hand wide, and every finer net took hours.
+- **Fix:** `Tools/blender/saree.py`: the last pass is cut from a form drawn tight over all she has on, its folds laid into it. **Guard:** the layers test on her.
+
 ### P-0047 Bus passengers and drivers threw an exception every picture (2026-12-31)
 - **Seen:** GitHub's test round: `NullReferenceException` in `VillageMundu.HandsFree`, in two tests about traffic; code tests and pictures had shown nothing.
 - **Cause:** who sits in a bus or drives is a villager with his `Person` taken off. The villagers had just been given `VillageMundu`, which needs it, and the lists of what is taken off were not told.
-- **Fix:** both lists take it off first. **Guard:** `VillageMundu` requires `Person`, so Unity refuses to take the one off while the other is there; the two play tests.
+- **Fix:** both lists take it off first. **Guard:** the code test `WhoeverFoldsHisMunduIsSomebody`; the two play tests. (Not `RequireComponent`: put on before its `Person`, it made Unity add a second, empty one, and men on benches stood in walls.)
 
 ### P-0046 A fish swam in the mud (2026-12-31)
 - **Seen:** `FishSwimInTheReservoirAndFleeFromASwimmer`: a fish 0.34 m under the bed. Now and then, on a slow machine.
