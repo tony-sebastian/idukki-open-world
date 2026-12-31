@@ -87,7 +87,9 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: IdukkiOpenWorld-${{ inputs.platform }}
-          path: Builds/${{ inputs.platform }}
+          # A phone cannot install from inside a zip (P-0058): the package goes up as it is, one file, under its own name.
+          path: ${{ inputs.platform == 'Android' && 'Builds/Android/IdukkiOpenWorld.apk' || format('Builds/{0}', inputs.platform) }}
+          archive: ${{ inputs.platform != 'Android' }}
           if-no-files-found: error
       # The world this game holds, by name, for the tests that follow.
       - id: made
@@ -144,9 +146,10 @@ jobs:
       - uses: actions/checkout@v7
         with:
           sparse-checkout: Tools/ci
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
-          name: IdukkiOpenWorld-${{ inputs.platform }}
+          name: ${{ inputs.platform == 'Android' && 'IdukkiOpenWorld.apk' || format('IdukkiOpenWorld-{0}', inputs.platform) }}
+          skip-decompress: ${{ inputs.platform == 'Android' }}
           path: game
       - name: Start it, or look the package over
         shell: bash

@@ -863,8 +863,8 @@ def neck_on_her(ob, b, from_z, S, wide=0.032, off=0.0030):
         if not rim or q.z < from_z - wide or abs(q.x) > S.x: continue
         far = tree.find(q)[2]; f = float(smooth(wide, wide * 0.45, far))
         if f <= 0: continue
-        loc, no, _, d = skin.find_nearest(q, 0.05)
-        if loc is not None and (q - loc).dot(no) > off: v.co = inv @ q.lerp(loc + no * off, f)
+        loc, no, _, d = skin.find_nearest(q, 0.05); here = 0.0007 + (off - 0.0007) * float(smooth(0.003, 0.014, far))          # the very edge touches her: beside a gap of three millimetres one looks in at a strap, seen from the other side
+        if loc is not None and (q - loc).dot(no) > here: v.co = inv @ q.lerp(loc + no * here, f)
     me.update()
 
 

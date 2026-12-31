@@ -6,6 +6,10 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 ## [Unreleased]
 
 ### Changed (2026-12-31, women's clothes and the refactor)
+- The Android game is downloaded from GitHub as the `.apk` itself, no longer in a zip (P-0058).
+- Birds: how they fly, soar, stand about and are startled is a rule with tests (`Rules/Nature`); `BirdLife` went from 119 decisions to 20.
+- A crash: how deep a dent goes, how it sounds, and what smoke and flames show are rules with tests (`Rules/Vehicles/Dent`); the metal
+  (`Bodywork`) and the fire (`VehicleFire`) are apart from `VehicleDamage`.
 - **The six women of the village wear real clothes.** Sarees with pleats and pallu, set-mundu, churidar with kameez and dupatta, and the
   long house gown: every garment is cut from a form drawn tight over all she already has on, over her inners (`docs/briefs/womens-dress.md`).
 - Rules out of the components (N13): the police (`Rules/People/Pursuit`), the traffic (`Rules/Vehicles/RoadTraffic`), bare fists

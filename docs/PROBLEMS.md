@@ -595,6 +595,14 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 
 ## GitHub build
 
+### P-0058 "There was a problem parsing the package" on the owner's phone (2026-12-31, **to be confirmed by him**)
+- **Seen:** iQOO Neo7 Pro, Android 16: the APK tapped inside the downloaded zip, in the RAR app.
+- **Cause:** most likely the zip: GitHub wraps every download in one, and Android's installer could not read 460 MB out of it. The file
+  itself was looked over and is sound (every part whole, signed for Android 7 and later, `resources.arsc` stored and aligned, arm64,
+  Android 10 and later, its activity exported).
+- **Fix:** the Android job uploads `IdukkiOpenWorld.apk` as it is (`archive: false`), so the phone downloads the package itself.
+- **Guard:** the start check takes down that same bare file and looks it over with Android's own tools.
+
 ### P-0023 No full test round finished all day (2026-12-30)
 - **Seen:** six pushes in one day; every run's `tests` job ended "cancelled". Faults in play tests stayed unknown.
 - **Cause:** `concurrency: cancel-in-progress` stood on the whole workflow, so each push stopped the run before it, test round and

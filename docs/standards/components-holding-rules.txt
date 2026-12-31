@@ -13,7 +13,6 @@ Cameras/FollowCamera.cs 27
 Combat/Urumi.cs 32
 DevTools/AutoScreenshot.cs 64
 DevTools/GodMode.cs 35
-Nature/BirdLife.cs 119
 People/Drummer.cs 32
 People/Face.cs 28
 People/Fighter.cs 28
@@ -32,7 +31,7 @@ UI/WorldMap.cs 101
 Vehicles/Headlamps.cs 26
 Vehicles/TrafficDriver.cs 101
 Vehicles/VehicleController.cs 74
-Vehicles/VehicleDamage.cs 93
+Vehicles/VehicleDamage.cs 37
 World/Daylight.cs 28
 World/Law.cs 71
 World/Passersby.cs 46
