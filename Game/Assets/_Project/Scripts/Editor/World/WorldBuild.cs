@@ -80,7 +80,7 @@ namespace Idukki.Editor.World
         public static float BedHalf(Run r, int i) => r.Bed != null && i < r.Bed.Count ? r.Bed[i] : BedHalf(r);
 
         /// <summary>How far a waterway's bank slopes up from the edge of its bed.</summary>
-        public static float BankReach(Run r) => r.Way.cls == "river" ? 7.5f : 2.2f;
+        public static float BankReach(Run r) => r.Way.cls == "river" ? Idukki.Rules.Water.RiverSize.RiverBank : Idukki.Rules.Water.RiverSize.StreamBank;
 
         /// <summary>Tarmac on these; the rest are earth tracks.</summary>
         public static bool Paved(Run r) => r.Way.cls is "primary" or "secondary" or "tertiary" or "unclassified" or "residential";

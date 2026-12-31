@@ -755,6 +755,15 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 - **Guard:** `docs/CHARACTERS.md`, "Licensed movements"; the cookie file never goes into the repository and its values are never
   printed.
 
+### P-0075 The river could not be swum in, and he never dived (2026-12-31)
+- **Seen:** the owner, 19:58: "there is no way to swim in that ... and I didn't see any dive animation".
+- **Cause:** the river was 14 m wide on paper, a road beside it squeezed it further, and the bed was cut 1 to 2 m deep: he stood everywhere. A dive asked for a run-up and for
+  1.8 m of water ahead, so it could never begin.
+- **Fix:** `Rules/Water/RiverSize`: 36 to 54 m from bank to bank (never under 28), 3.6 to 6 m deep; a road makes room for the river, not the other way round. Jumping while he goes
+  towards deep water, or the key or button for diving on the bank, takes him in head first (`HeadFirst.TakesOff`).
+- **Guard:** `RiverSizeTests`; every import writes for each square how broad the river is where a man must swim (`IDUKKI_RIVERS`); play test
+  `FromTheBankOfTheRiverHeJumpsInHeadFirstSwimsAndTreadsWater`.
+
 ### P-0073 The first picture of a throw-away scene is unlit and black (2026-12-31)
 - **Seen:** the layers test counted 39,517 points of innerwear on one woman, in the very first picture.
 - **Cause:** not innerwear: the whole figure is black there, because the first render of a new scene has no light yet.

@@ -6,6 +6,8 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 ## [Unreleased]
 
 ### Changed (2026-12-31, after the owner's first game on his phone)
+- **The river is a river** (the owner, 19:58): some 45 m broad and 3.6 to 6 m deep where it was 14 m and knee to chest deep; one has to swim it. From its bank he dives in
+  head first: jump while going towards it, or the key or button for diving (`Rules/Water/RiverSize`, `HeadFirst`; P-0075).
 - **And it is seen where he is hit** (the owner, 19:01: "based on the injury, the animations are required ... use Mixamo"): 25 movements, chosen by the part, the
   side it came from and what did it (`Rules/People/ShownHarm`): his head snaps back or to the side, he doubles over, goes on his knees with a cut in the belly, falls on his
   back or his face and gets up from there; a vehicle throws him. Whoever was cut in the leg or run into limps from then on, and with a cut arm he holds it.

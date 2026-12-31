@@ -59,6 +59,25 @@ namespace Idukki.Editor.World
         /// air, then the channel cut into it (lower only). The water surface is wider than the channel and its edges are buried in the bank,
         /// so the shoreline is wherever the ground meets the water, not a ruled line.
         /// </summary>
+        // What came of it: how broad the river is where one can swim in it. Written to the log, so that a river that is only broad on paper is seen.
+        static void Measure(WorldBuild build)
+        {
+            var broad = new System.Collections.Generic.List<float>(); var deep = new System.Collections.Generic.List<float>();
+            foreach (Run water in build.Waters)
+            {
+                if (water.Way.cls != "river") continue;
+                for (int i = 2; i + 2 < water.Count; i += 5)
+                {
+                    if (!water.Inside[i]) continue; Vector2 along = (water.P[i + 1] - water.P[i - 1]).normalized, side = new Vector2(-along.y, along.x); float swims = 0f, most = 0f;
+                    for (float off = -40f; off <= 40f; off += 1f) { float d = water.H[i] - build.Ground.Sample(water.P[i] + side * off); if (d > 1.5f) swims += 1f; most = Mathf.Max(most, d); }
+                    broad.Add(swims); deep.Add(most);
+                }
+            }
+
+            if (broad.Count == 0) return; broad.Sort(); deep.Sort();
+            Debug.Log($"IDUKKI_RIVERS {build.SceneName}: {broad.Count} places; deep enough to swim over {broad[0]:0} m at the narrowest, {broad[broad.Count / 2]:0} m in the middle case; deepest point {deep[0]:0.0} to {deep[deep.Count - 1]:0.0} m");
+        }
+
         static void CutChannels(WorldBuild build)
         {
             HeightField ground = build.Ground;
@@ -88,6 +107,7 @@ namespace Idukki.Editor.World
                 }
                 ground.EndCarve(true);
             }
+            Measure(build);
             // Lakes count as water too: nothing is built or planted in them.
             Lakes lakes = build.Plan.Region.Lakes; for (float z = 5f; z < ground.SizeZ; z += 10f) for (float x = 5f; x < ground.SizeX; x += 10f) { int inside = lakes.Inside(x + build.Shift.x, z + build.Shift.y); if (inside > 0) build.WaterNear.Stamp(new Vector2(x, z), inside < 3 ? NearWater : 16f, 7.5f); }
             // Where the water is, both kinds together.

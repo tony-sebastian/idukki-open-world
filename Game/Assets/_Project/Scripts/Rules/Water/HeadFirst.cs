@@ -18,6 +18,23 @@ namespace Idukki.Rules.Water
         /// <summary>Shallower than this, in metres, nobody goes in head first.</summary>
         public const float DeepEnough = 1.8f;
 
+        /// <summary>He throws himself forward at no less than this, in metres a second, however slowly he came to the bank; and up.</summary>
+        public const float LeapSpeed = 5.5f;
+
+        public const float LeapUp = 3.1f;
+
+        /// <summary>So far ahead of him the water is asked how deep it is: about where he goes in.</summary>
+        public const float GoesInAfter = LeapSpeed * 0.7f;
+
+        /// <summary>
+        /// He takes off for a dive: asked for it with the key for diving, or jumping while he goes towards the water; standing on the ground, and not
+        /// already deep in it.
+        /// </summary>
+        public static bool TakesOff(bool dives, bool jumps, bool goes, float depthHere, float depthAhead)
+        {
+            return (dives || (jumps && goes)) && depthHere < 0.6f && depthAhead >= DeepEnough;
+        }
+
         /// <summary>How fast his body can turn to follow his flight, in degrees a second.</summary>
         public const float TurnsPerSecond = 260f;
 

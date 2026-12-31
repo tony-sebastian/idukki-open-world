@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Idukki.Editor.Art;
+using Idukki.Rules.Water;
 using Idukki.World;
 using UnityEditor;
 using UnityEngine;
@@ -32,7 +33,7 @@ namespace Idukki.Editor.World
             for (int w = 0; w < waters.Count; w++)
             {
                 Run water = waters[w]; int n = water.Count; float least = WorldBuild.BedHalf(water), bank = WorldBuild.BankReach(water); var half = new float[n]; float gone = 0f; bool river = water.Way.cls == "river";
-                for (int i = 0; i < n; i++) { if (i > 0) gone += Vector2.Distance(water.P[i], water.P[i - 1]); float km = (above[w] + gone) * 0.001f; half[i] = river ? Mathf.Clamp(9f + 0.75f * Mathf.Sqrt(km), 10f, 17f) : water.Way.cls == "stream" ? Mathf.Clamp(1.0f + 1.15f * Mathf.Sqrt(km), 1.2f, 6f) : least; half[i] *= 0.88f + 0.30f * Mathf.PerlinNoise(water.P[i].x * 0.021f + 7f, water.P[i].y * 0.021f + 3f); }        // and no river is a ruled channel
+                for (int i = 0; i < n; i++) { if (i > 0) gone += Vector2.Distance(water.P[i], water.P[i - 1]); float km = (above[w] + gone) * 0.001f; half[i] = river ? RiverSize.RiverHalf(km) : water.Way.cls == "stream" ? RiverSize.StreamHalf(km) : least; half[i] *= 0.88f + 0.30f * Mathf.PerlinNoise(water.P[i].x * 0.021f + 7f, water.P[i].y * 0.021f + 3f); }        // and no river is a ruled channel
                 // Where a road crosses.
                 var crossed = new List<(int at, int road, int sample)>();
                 for (int i = 0; i + 1 < n; i++) { var k = (Mathf.FloorToInt(water.P[i].x / Cell), Mathf.FloorToInt(water.P[i].y / Cell)); for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) if (near.TryGetValue((k.Item1 + dx, k.Item2 + dz), out var l)) foreach (var (r, s) in l) if (s + 1 < roads[r].Count && (roads[r].P[s] - water.P[i]).sqrMagnitude < 16f && Meet(water.P[i], water.P[i + 1], roads[r].P[s], roads[r].P[s + 1])) crossed.Add((i, r, s)); }
@@ -44,7 +45,7 @@ namespace Idukki.Editor.World
                     {
                         float d = Vector2.Distance(roads[r].P[s], water.P[i]) - roads[r].Way.width * 0.5f - bank - RoadRoom - Mathf.Clamp(roads[r].H[s] - water.H[i] - 2f, 0f, 9f) * 0.8f; if (d >= room) continue; bool over = false; foreach (var (at, road, sample) in crossed) if (road == r && Mathf.Abs(at - i) < 24 && Mathf.Abs(sample - s) < 13) { over = true; break; } if (!over) room = d;
                     }
-                    half[i] = Mathf.Max(river ? least * 0.6f : least, room);
+                    half[i] = Mathf.Max(river ? RiverSize.LeastHalf : least, room);
                 }
                 // The narrowest within ten metres, then evened out, so that the banks run smoothly in and out.
                 var low = new float[n]; for (int i = 0; i < n; i++) { low[i] = half[i]; for (int k = Mathf.Max(0, i - 5); k <= Mathf.Min(n - 1, i + 5); k++) low[i] = Mathf.Min(low[i], half[k]); }
@@ -120,13 +121,13 @@ namespace Idukki.Editor.World
         // The map draws a river as a line that is good to some ten metres. Where that puts it at the foot of a road's bank, the line moves over, away from the road.
         static void MakeRoom(Run water, List<Run> roads, Dictionary<(int, int), List<(int run, int idx)>> near, float cell, List<(int at, int road, int sample)> crossed, float bank)
         {
-            const float Most = 11f; int n = water.Count; var push = new Vector2[n];
+            const float Most = 24f; int n = water.Count; var push = new Vector2[n];
             for (int i = 0; i < n; i++)
             {
                 float worst = 0f; Vector2 away = Vector2.zero; Vector2 along = (water.P[Mathf.Min(n - 1, i + 2)] - water.P[Mathf.Max(0, i - 2)]).normalized, side = new Vector2(-along.y, along.x); var k = (Mathf.FloorToInt(water.P[i].x / cell), Mathf.FloorToInt(water.P[i].y / cell));
                 for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) if (near.TryGetValue((k.Item1 + dx, k.Item2 + dz), out var l)) foreach (var (r, s) in l)
                 {
-                    Vector2 off = water.P[i] - roads[r].P[s]; float need = roads[r].Way.width * 0.5f + bank + RoadRoom + 9f + Mathf.Clamp(roads[r].H[s] - water.H[i] - 2f, 0f, 9f) * 0.9f - off.magnitude; if (need <= worst) continue;
+                    Vector2 off = water.P[i] - roads[r].P[s]; float need = roads[r].Way.width * 0.5f + bank + RoadRoom + RiverSize.LeastHalf + 3f + Mathf.Clamp(roads[r].H[s] - water.H[i] - 2f, 0f, 9f) * 0.9f - off.magnitude; if (need <= worst) continue;
                     bool over = false; foreach (var (at, road, sample) in crossed) if (road == r && Mathf.Abs(at - i) < 24 && Mathf.Abs(sample - s) < 13) { over = true; break; } if (over) continue; worst = need; away = side * Mathf.Sign(Vector2.Dot(off, side));
                 }
                 float ends = Mathf.Clamp01(Mathf.Min(i, n - 1 - i) / 10f); foreach (var (at, _, _) in crossed) ends = Mathf.Min(ends, Mathf.Clamp01((Mathf.Abs(at - i) - 3) / 8f)); push[i] = away * (Mathf.Min(worst, Most) * ends);
@@ -136,7 +137,7 @@ namespace Idukki.Editor.World
         }
 
         /// <summary>How deep the bed is cut under the surface: pools and shallows by turns, deeper where it is wide. By the place in the world, so both sides of a seam agree.</summary>
-        public static float Depth(Run water, int i, Vector2 shift) { Vector2 p = water.P[i] + shift; float pool = Mathf.PerlinNoise(p.x * 0.017f + 40f, p.y * 0.017f + 90f); return water.Way.cls == "river" ? 2.3f + 1.9f * pool : Mathf.Lerp(0.42f, 0.42f + 0.24f * WorldBuild.BedHalf(water, i), 0.35f + 0.65f * pool); }
+        public static float Depth(Run water, int i, Vector2 shift) { Vector2 p = water.P[i] + shift; float pool = Mathf.PerlinNoise(p.x * 0.017f + 40f, p.y * 0.017f + 90f); return water.Way.cls == "river" ? RiverSize.RiverDepth(pool) : RiverSize.StreamDepth(WorldBuild.BedHalf(water, i), pool); }
 
         /// <summary>
         /// The surface of a stretch, bank to bank. For the shader each point carries how deep the water is there (red), how white it runs (green), and the current.

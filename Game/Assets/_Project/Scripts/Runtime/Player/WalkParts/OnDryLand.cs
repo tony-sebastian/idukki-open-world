@@ -1,5 +1,6 @@
 using Idukki.Core;
 using Idukki.Rules.OnFoot;
+using Idukki.Rules.Water;
 using UnityEngine;
 
 namespace Idukki.Player
@@ -43,10 +44,17 @@ namespace Idukki.Player
             Hurt = 0f;
             _he.Course.Pass(dt);
             if (_he.Course.WouldGetUp(_he.Body.isGrounded)) _he.Course.GetsUp(_stature.HasRoom());
-            Try(way, jump, dive);
+            bool intoWater = IntoWater(way, jump, dive);
+            Try(way, jump, dive && !intoWater);
             if (_he.Course.Now == Doing.WallRunning)
             {
                 Footfall = _wall.Step(jump, _feet, dt);
+                return;
+            }
+
+            if (intoWater && !_he.Course.Busy)
+            {
+                Dive(_he.Ahead(way), dt);
                 return;
             }
 
@@ -56,6 +64,23 @@ namespace Idukki.Player
             Vector3 moved = _he.Body.velocity;
             float weight = _feet.Move(new Vector2(moved.x, moved.z).magnitude * dt, _he.Course.Stood, _he.Course.Now == Doing.Walking, runs);
             Footfall = Mathf.Max(Footfall, weight);
+        }
+
+        bool IntoWater(Vector3 way, bool jump, bool dive)
+        {
+            if (!_he.Body.isGrounded || !(jump || dive)) return false;
+            float ahead = WaterAround.Depth(_he.It.position + _he.Ahead(way) * HeadFirst.GoesInAfter);
+            return HeadFirst.TakesOff(dive, jump, way.sqrMagnitude > 0.01f, _water.Depth, ahead);
+        }
+
+        // Off the bank, a rock or a bridge, head first (Rules/Water/HeadFirst turns him in the air).
+        void Dive(Vector3 ahead, float dt)
+        {
+            Vector3 along = ahead * Mathf.Max(HeadFirst.LeapSpeed, _he.Flat.magnitude);
+            _he.Velocity = new Vector3(along.x, HeadFirst.LeapUp, along.z);
+            _he.Course.Jumps();
+            _he.Body.Move(_he.Velocity * dt);
+            _he.Course.InTheAir(_he.Velocity.y, dt);
         }
 
         void Go(Vector3 wanted, bool jump, float dt)

@@ -3,6 +3,7 @@ using System.Linq;
 using Idukki.Player;
 using Idukki.Rendering;
 using Idukki.Rules.OnFoot;
+using Idukki.Rules.Water;
 using Idukki.World;
 using NUnit.Framework;
 using UnityEngine;
@@ -143,6 +144,66 @@ namespace Idukki.Tests.Play
             Assert.Greater(after, -4f, "he has not left the world");
             him.Teleport(_startPosition + Vector3.up * 0.3f, 0f);
             yield return Settled();
+        }
+
+        /// <summary>From the middle of the river at the bridge: the side on which the bank is reached first, and where dry ground begins there.</summary>
+        static Vector3 RiverBank(Vector3 bridge, out Vector3 into)
+        {
+            Vector4[] river = WaterMap.All
+                .SelectMany(m => m.Points)
+                .Where(p => p.w > 14f && Vector3.Distance(p, bridge) < 200f)
+                .OrderBy(p => Mathf.Abs(Vector3.Distance(p, bridge) - 60f))
+                .ToArray();
+            Assert.IsNotEmpty(river, "a river at the bridge, at least 28 m from bank to bank");
+            Vector3 middle = river[0];
+            Vector3 next = river.Skip(1).OrderBy(p => Vector3.Distance(p, middle)).First();
+            Vector3 along = Vector3.ProjectOnPlane(next - middle, Vector3.up).normalized;
+            into = -Vector3.Cross(Vector3.up, along);
+            for (float off = 0f; off < 60f; off += 0.25f)
+            {
+                Vector3 at = middle - into * off;
+                at.y = Ground.Height(at, middle.y);
+                if (at.y > middle.y + 0.15f) return at;
+            }
+
+            Assert.Fail("no bank within sixty metres of the middle of the river");
+            return middle;
+        }
+
+        // The owner's find of 2026-12-31: the river was too narrow and too shallow to swim in, and he never dived (docs/PROBLEMS.md P-0075).
+        [UnityTest, Timeout(900000)]
+        public IEnumerator FromTheBankOfTheRiverHeJumpsInHeadFirstSwimsAndTreadsWater()
+        {
+            yield return OnFoot();
+            Vector3 bridge = RiverBridge();
+            yield return SetDown(bridge);
+            Vector3 bank = RiverBank(bridge, out Vector3 into);
+            Vector3 back = bank - into * 4f;
+            back.y = Ground.Height(back, bank.y) + 0.2f;
+            _player.StandAt(back, Quaternion.LookRotation(into).eulerAngles.y);
+            yield return Seconds(1f);
+            var him = _player.GetComponent<PlayerWalker>();
+            Animator body = Object.FindAnyObjectByType<PlayerBody>().GetComponent<Animator>();
+            bool dived = false;
+            for (int i = 0; i < 400 && !dived; i++)
+            {
+                bool atTheEdge = Vector3.Dot(him.transform.position - bank, into) > -0.4f;
+                Hold(atTheEdge ? new[] { Key.W, Key.Space } : new[] { Key.W });
+                yield return Frame();
+                dived = body.GetCurrentAnimatorStateInfo(0).IsName(HeadFirst.Movement);
+                if (dived) yield return ShowMe("river_dive", him.transform.position + Vector3.Cross(Vector3.up, into) * 6f + Vector3.up * 1.5f, him.transform.position + Vector3.up);
+            }
+
+            Assert.IsTrue(dived, $"he goes in head first; he is {him.Now} at {him.transform.position}, the bank at {bank}");
+            Hold(Key.W);
+            yield return Seconds(5f);
+            Assert.AreEqual(Doing.Swimming, him.Now, $"he swims; the water is {him.WaterDepth:0.0} m deep where he is");
+            yield return ShowMe("river_swim", him.transform.position - into * 9f + Vector3.up * 4f, him.transform.position);
+            Hold();
+            yield return Seconds(4f);
+            Assert.AreEqual(Doing.Swimming, him.Now, "with nothing pressed he treads water: he cannot stand here");
+            Assert.That(him.WaterDepth, Is.InRange(1.2f, 1.6f), "head out of the water");
+            yield return ShowMe("river_tread", him.transform.position - into * 5f + Vector3.up * 2f, him.transform.position);
         }
 
         [UnityTest, Timeout(900000)]
