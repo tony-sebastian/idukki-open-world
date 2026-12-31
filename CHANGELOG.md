@@ -26,6 +26,8 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 - How a crocodile gets about and which places suit it are rules with tests: `Crocodile` 62 decisions became 41 (N13).
 - What is said and written about passengers and loads is a rule with tests, and both look for places in one way: `FareWork` 57 decisions became 46,
   `GoodsWork` 42 became 30 (N13).
+- Passers-by who fall behind are set on the road again and not made anew (a hitch less on a phone); `Passersby` 46 decisions became 36, the boulders'
+  `StoneField` 45 became 6 (N13).
 - The player's body is made of parts (head, way into a seat, movements, what is in his hands): 68 became 39 (N13).
 - The police: jeeps, constables, sight and station are parts of their own (N13: `Law` 71 decisions became 19).
 - The weather is made of parts (light, wet roads, rain, its sound, the roof over one's head) and its colours are rules with tests (N13: `Weather` 71

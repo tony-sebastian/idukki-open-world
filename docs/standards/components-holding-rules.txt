@@ -29,9 +29,8 @@ Vehicles/Headlamps.cs 26
 Vehicles/TrafficDriver.cs 33
 Vehicles/VehicleDamage.cs 37
 World/Daylight.cs 28
-World/Passersby.cs 46
+World/Passersby.cs 36
 World/RoadGraph.cs 26
-World/StoneField.cs 45
 World/Traffic.cs 39
 World/WaterMap.cs 28
 World/WorldStreamer.cs 38
