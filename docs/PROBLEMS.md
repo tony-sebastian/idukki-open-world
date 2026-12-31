@@ -199,11 +199,28 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
   far back it lies. The second cloth of a set-mundu runs on over the pleats of the first; it was cut off beside them.
 - **Guard:** a new cut of cloth is looked at in plain white first. A print hides what the form does.
 
+### P-0060 Two vehicles that met in a turning drove into each other's side (2026-12-31)
+- **Seen:** the traffic test after P-0052: still 354 of 2100 looks off the line, by up to 4 m, nearly all in one turning of the small map.
+- **Cause:** a real one this time. Into a sharp left turn everybody swung out to the far side, also when somebody came. The two stood
+  nose to nose; after three seconds each "drove round what stands there", on his right: again into the other, and so on.
+- **Fix:** `Rules/Vehicles/Patience`: whoever comes towards him is met on the left, each at his own edge of the road, turning or not. Only
+  what stands is driven round. P-0052 had mended how the distance is measured, not why it was there.
+- **Guard:** `DrivingRulesTests`; the traffic test.
+
+### P-0059 The petticoat came through the lap of the saree (2026-12-31)
+- **Seen:** the layers test in the poses of the game: pavada through saree on her lap, blouse through pallu when she runs, a sliver of strap.
+- **Cause:** two cloths a few millimetres apart, both bent by the same bones, cross in a deep fold. Pressing them apart in one pose
+  moves the crossing to another.
+- **Fix:** what a garment covers for good is left out of the one under it when she is finished (`garments.leave_out_unseen`).
+- **Guard:** the layers test, which runs on what is left.
+
 ### P-0053 The shoulder of the road ended in the air on a steep bank (2026-12-31)
 - **Seen:** the test of the wheel off the tar: a step of 16 cm from the shoulder to the ground, at one place of the map.
 - **Cause:** the shoulder's foot was held to 45 cm below the road at most; and the ground was measured at the even line of the foot,
   while the foot itself runs raggedly, a hand further out or in.
 - **Fix:** the ground is measured where the foot lies, and the foot may go down 95 cm (`RoadAndWaterBuilder.CreateShoulders`).
+- **And again** at another place, 11 cm: the foot runs straight between two points of the road while the ground dips between them. It now
+  goes as low as the lowest ground a metre before, behind and just outside it (`LowestRound`).
 - **Guard:** `AWheelRollsOffTheTarAndOnAgainWithoutAStep` walks along all roads near the start.
 
 ### P-0052 The traffic "was off its line" where it turned, and an assertion that never ran (2026-12-31)

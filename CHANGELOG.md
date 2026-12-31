@@ -7,6 +7,9 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 
 ### Changed (2026-12-31, women's clothes and the refactor)
 - The Android game is downloaded from GitHub as the `.apk` itself, no longer in a zip (P-0058).
+- Traffic: how others drive is a rule with tests (`Rules/Vehicles/AtTheWheel`, `Patience`); two who meet in a turning each keep to their own
+  edge of the road (P-0060). `TrafficDriver` went from 101 decisions to 33.
+- The foot of the road's shoulder lies in the ground also where the ground dips between two points of the road (P-0053).
 - Birds: how they fly, soar, stand about and are startled is a rule with tests (`Rules/Nature`); `BirdLife` went from 119 decisions to 20.
 - A crash: how deep a dent goes, how it sounds, and what smoke and flames show are rules with tests (`Rules/Vehicles/Dent`); the metal
   (`Bodywork`) and the fire (`VehicleFire`) are apart from `VehicleDamage`.

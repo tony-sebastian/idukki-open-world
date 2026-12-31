@@ -85,6 +85,15 @@ namespace Idukki.Editor.World
             roads.gameObject.AddComponent<RoadSamples>().Configure(points.ToArray());
         }
 
+        // The lowest ground at a place and a metre before, behind and just outside it: the foot of a shoulder runs straight from one point
+        // of the road to the next, and must be in the ground all the way.
+        static float LowestRound(WorldBuild build, Vector2 foot, Vector2 along, Vector2 out_)
+        {
+            float low = build.Ground.Sample(foot + out_ * 0.25f);
+            for (int k = -1; k <= 1; k++) low = Mathf.Min(low, build.Ground.Sample(foot + along * k));
+            return low;
+        }
+
         /// <summary>
         /// The shoulder: a strip of beaten earth from the edge of the tar down to the ground beside it (which lies twelve centimetres lower, so that it never shows through the tar). A jeep that has slipped off
         /// rolls up it again; before, its wheels stood against a step. (The owner, 2026-12-31: "it needs to blend".)
@@ -103,7 +112,7 @@ namespace Idukki.Editor.World
                         Vector2 along = (road.P[Mathf.Min(road.Count - 1, i + 1)] - road.P[Mathf.Max(0, i - 1)]).normalized, across = new Vector2(-along.y, along.x) * side, rim = road.P[i] + across * (half + out_[3]);
                         if (build.OverWater[r][i] || InJunction(build, rim) || others.AnotherRoadNear(rim, self)) { last = -1; continue; }
                         int row = v.Count; float Ragged(int k) => k == 0 ? 0f : (Mathf.PerlinNoise((road.P[i].x + build.Shift.x) * 0.31f + 9f * k, (road.P[i].y + build.Shift.y) * 0.31f + 5f * side + 20f) - 0.5f) * 0.28f;
-                        Vector2 foot = road.P[i] + across * (half + out_[3] + Ragged(3)); float low = Mathf.Clamp(build.Ground.Sample(foot) - 0.02f, road.H[i] - 0.95f, road.H[i] - 0.03f);          // where its foot really lies: on a steep bank a hand further out is a hand lower
+                        Vector2 foot = road.P[i] + across * (half + out_[3] + Ragged(3)); float low = Mathf.Clamp(LowestRound(build, foot, along, across) - 0.03f, road.H[i] - 0.95f, road.H[i] - 0.03f);          // where its foot really lies: on a steep bank a hand further out is a hand lower
                         for (int k = 0; k < out_.Length; k++) { Vector2 p = road.P[i] + across * (half + out_[k] + Ragged(k)); v.Add(new Vector3(p.x, Mathf.Lerp(road.H[i] - 0.015f, low, down[k]), p.y)); uv.Add(p + build.Shift); }
                         if (last >= 0) for (int k = 0; k + 1 < out_.Length; k++) { int a = last + k, b = row + k; t.AddRange(side > 0f ? new[] { a, a + 1, b, b, a + 1, b + 1 } : new[] { a, b, a + 1, b, b + 1, a + 1 }); } last = row;
                     }
