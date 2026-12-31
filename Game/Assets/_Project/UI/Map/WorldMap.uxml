@@ -17,6 +17,7 @@
             <ui:VisualElement class="map__key" picking-mode="Ignore"><ui:VisualElement class="dot dot--goal" /><ui:Label text="Marked spot" /></ui:VisualElement>
             <ui:VisualElement class="map__space" picking-mode="Ignore" />
             <ui:Label name="money" text="" class="map__money" picking-mode="Ignore" />
+            <ui:Button name="map-close" text="Close" class="map__close" />
         </ui:VisualElement>
         <ui:VisualElement class="map__foot" picking-mode="Ignore">
             <ui:VisualElement class="map__scale" picking-mode="Ignore"><ui:VisualElement name="scale-line" class="map__line" /><ui:Label name="scale-text" text="500 m" /></ui:VisualElement>

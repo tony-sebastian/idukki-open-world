@@ -16,7 +16,8 @@ namespace Idukki.DevTools
     /// <summary>
     /// What a picture costs on this device, and which part of the world costs it: it measures the view as it is, then leaves out one kind of
     /// thing after another. Started with "Measure this device" in Settings > Graphics, or with the start option -idukki-cost 1,4 (the levels
-    /// to go through; 0: the game's own parts instead, with nothing drawn); it writes IDUKKI_COST lines to the log and shows the table on the screen, to be photographed.
+    /// to go through; 0: the game's own parts instead, with nothing drawn); it writes IDUKKI_COST lines to the log and
+    /// keeps the table as a text file (<see cref="SavedFile"/>); on the screen is only how far it has come and where the file lies.
     /// </summary>
     public sealed class CostProbe : MonoBehaviour
     {
@@ -29,7 +30,9 @@ namespace Idukki.DevTools
         PictureCost _last;
         string _processor;
         float _wasted;
+        int _lines;
         bool _done;
+        string _news = "";
 
         /// <summary>Goes through the levels and shows what each costs.</summary>
         public static void Begin(IEnumerable<int> levels) => new GameObject("Cost Probe").AddComponent<CostProbe>()._levels = levels.ToList();
@@ -51,6 +54,8 @@ namespace Idukki.DevTools
             if (Application.isBatchMode) Camera.main.targetTexture = new RenderTexture(1200, 540, 24);          // without a window nothing is drawn by itself
             QualityLevels levels = QualityLevels.Instance;
             int had = levels.Automatic ? -1 : (int)levels.Current;
+            Say($"{System.DateTime.Now:yyyy-MM-dd HH:mm}, version {Application.version}, {SystemInfo.operatingSystem}, {SystemInfo.systemMemorySize} MB, {SystemInfo.graphicsMemorySize} MB for pictures");
+            Say($"{SystemInfo.processorType}, {SystemInfo.processorCount} cores");
             Say($"{SystemInfo.deviceModel}, {SystemInfo.graphicsDeviceName}, {SystemInfo.graphicsDeviceType}, {Screen.width}x{Screen.height}");
             foreach (int level in _levels)
             {
@@ -77,7 +82,7 @@ namespace Idukki.DevTools
             }
 
             levels.Choose(had);
-            Say("(touch or click to close)");
+            _news = "Saved: " + SavedFile.Keep($"measure {System.DateTime.Now:yyyy-MM-dd HH.mm.ss}.txt", _table.ToString()) + "\nTouch to close";
             _done = true;
             Debug.Log("IDUKKI_COST done");
         }
@@ -96,8 +101,8 @@ namespace Idukki.DevTools
 
         void OnGUI()
         {
-            var look = new GUIStyle(GUI.skin.box) { alignment = TextAnchor.UpperLeft, fontSize = Mathf.Max(11, Screen.height / 46), wordWrap = false };
-            GUI.Box(new Rect(Screen.width * 0.05f, 10f, Screen.width * 0.9f, Screen.height - 20f), _table.ToString(), look);
+            var look = new GUIStyle(GUI.skin.box) { alignment = TextAnchor.MiddleCenter, fontSize = Mathf.Max(11, Screen.height / 46), wordWrap = false };
+            GUI.Box(new Rect(Screen.width * 0.2f, Screen.height * 0.16f, Screen.width * 0.6f, Screen.height * 0.12f), _news, look);
         }
 
         // What keeps the processor busy, by the engine's own names for it: with nothing drawn, the forty longest and all that throws memory away.
@@ -162,6 +167,7 @@ namespace Idukki.DevTools
         void Say(string line)
         {
             _table.AppendLine(line);
+            _news = $"Measuring: please do not touch the screen ({++_lines})";
             Debug.Log("IDUKKI_COST " + line);
         }
 

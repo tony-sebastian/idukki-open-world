@@ -89,13 +89,13 @@ namespace Idukki.UI
 
         void LayTheWay()
         {
-            if (_wayShown == WorldMap.WayVersion) return;
-            _wayShown = WorldMap.WayVersion;
+            if (_wayShown == MarkedSpot.Version) return;
+            _wayShown = MarkedSpot.Version;
             var line = new List<Vector2>();
-            foreach (Vector3 point in WorldMap.Way) line.Add(MapProjection.ToMap(point, _world));
+            foreach (Vector3 point in MarkedSpot.Way) line.Add(MapProjection.ToMap(point, _world));
             _way.Show(line, 6f);
-            _goal.There(WorldMap.Goal != null);
-            if (WorldMap.Goal is { } goal) Put(_goal, goal);
+            _goal.There(MarkedSpot.Goal != null);
+            if (MarkedSpot.Goal is { } goal) Put(_goal, goal);
         }
 
         void Put(VisualElement element, Vector3 place)

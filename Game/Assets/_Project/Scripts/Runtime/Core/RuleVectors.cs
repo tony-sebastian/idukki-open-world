@@ -9,6 +9,16 @@ namespace Idukki.Core
             return new System.Numerics.Vector3(vector.x, vector.y, vector.z);
         }
 
+        public static System.Numerics.Vector2 ToRule(this UnityEngine.Vector2 vector)
+        {
+            return new System.Numerics.Vector2(vector.x, vector.y);
+        }
+
+        public static UnityEngine.Vector2 ToEngine(this System.Numerics.Vector2 vector)
+        {
+            return new UnityEngine.Vector2(vector.X, vector.Y);
+        }
+
         /// <summary>A colour as the rules see it: red, green and blue.</summary>
         public static System.Numerics.Vector3 ToRule(this UnityEngine.Color colour)
         {

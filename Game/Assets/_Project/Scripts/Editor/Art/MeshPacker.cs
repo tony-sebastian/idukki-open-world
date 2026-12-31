@@ -13,6 +13,7 @@ namespace Idukki.Editor.Art
     {
         public static Mesh Pack(Mesh m)
         {
+            if (EditorUserBuildSettings.activeBuildTarget == BuildTarget.Android) return m;          // on the owner's phone the roads shone in patches, their directions spoilt (P-0068)
             int n = m.vertexCount; if (n == 0 || m.boneWeights.Length > 0 || m.blendShapeCount > 0) return m; Vector3[] at = m.vertices, facing = m.normals; Vector4[] along = m.tangents; Color[] colour = m.colors; bool hasFacing = facing.Length == n, hasAlong = along.Length == n, hasColour = colour.Length == n;
             if (!hasFacing && !hasColour) return m; if (hasColour) foreach (Color c in colour) if (c.r < 0f || c.g < 0f || c.b < 0f || c.a < 0f || c.r > 1f || c.g > 1f || c.b > 1f || c.a > 1f) { hasColour = false; break; }          // not a colour but numbers of some other kind: left as they are
             if (colour.Length == n && !hasColour) return m; var uvs = new System.Collections.Generic.List<Vector2>[4]; Bounds b = m.bounds; int sets = 0;

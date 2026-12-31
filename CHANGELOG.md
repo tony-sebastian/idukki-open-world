@@ -13,6 +13,12 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
   for further off.
 - A vehicle's sound fades out with the distance and none is made beyond its reach; before, every engine on the map was worked out all the time
   and heard faintly everywhere (P-0062).
+- **High on a phone: 43,000 trees were still drawn one by one there** (the owner's own measurement: 480 of 513 ms); now in groups (P-0067).
+- "Measure this device" keeps its table as a text file in the phone's Downloads (the owner's wish) and no longer covers the screen with it.
+- The large map can be closed and pinched on a phone; it had neither a button to close it nor a way to zoom. Its rules are apart and tested (N13:
+  `WorldMap` 101 decisions became 21).
+- Houses on a phone go over to their simpler shapes in one step, not in dots.
+- A skirt is closed inside: who lies on the ground shows petticoat and not innerwear from her feet's end.
 - What lies over the picture has a layout for phones: the small map and his health at the top left, the speed at the right over the pedals; it lay
   under his thumbs. No key is named on a phone, and the computer's gear and "Esc" are gone from there (P-0065).
 - Trees on a phone go over from one shape to the next in one step; they stayed speckled (P-0066).

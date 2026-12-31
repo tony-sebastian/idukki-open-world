@@ -125,7 +125,10 @@ namespace Idukki.Editor.World
             Set("m_SoftShadowsSupported", 1);
             Set("m_SoftShadowQuality", 1);
             Set("m_AdditionalLightsPerObjectLimit", 2);
-            foreach (string off in new[] { "m_SupportsTerrainHoles", "m_SupportsLightCookies", "m_ReflectionProbeBlending", "m_ReflectionProbeBoxProjection", "m_EnableLODCrossFade", "m_MixedLightingSupported" }) Set(off, 0);
+            foreach (string off in new[] { "m_SupportsTerrainHoles", "m_SupportsLightCookies", "m_ReflectionProbeBlending", "m_ReflectionProbeBoxProjection", "m_MixedLightingSupported" }) Set(off, 0);
+
+            // Never off: the build then leaves out the shaders' versions for it, and without them Unity draws every tree by itself (43 000 draws on a phone, P-0067).
+            Set("m_EnableLODCrossFade", 1);
             so.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(so.targetObject);
         }

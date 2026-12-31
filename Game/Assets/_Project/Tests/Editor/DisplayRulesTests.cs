@@ -1,5 +1,7 @@
+using System.Numerics;
 using Idukki.Rules.Display;
 using Idukki.Rules.Vehicles;
+using Idukki.Rules.World;
 using NUnit.Framework;
 
 namespace Idukki.Tests
@@ -58,6 +60,90 @@ namespace Idukki.Tests
             Assert.AreEqual("Engine failing", EngineReport.Of(Condition.Fails - 1f, false, false).Words);
             Assert.AreEqual("On fire: get out", EngineReport.Of(10f, true, false).Words);
             Assert.AreEqual("Wrecked", EngineReport.Of(0f, true, true).Words);
+        }
+
+        static MapSheet Sheet()
+        {
+            var sheet = new MapSheet(new Vector2(4000f, 4000f), 0.5f);
+            sheet.Fit(new Vector2(1000f, 500f));
+            return sheet;
+        }
+
+        [Test]
+        public void WhatLiesUnderTheHandStaysThereAsTheMapGrows()
+        {
+            MapSheet sheet = Sheet();
+            var hand = new Vector2(700f, 120f);
+            Vector2 under = sheet.ToSheet(hand);
+            sheet.Grow(2f, hand);
+            Assert.AreEqual(1f, sheet.Zoom, 0.001f);
+            Assert.Less(Vector2.Distance(hand, sheet.ToWindow(under)), 0.5f);
+        }
+
+        [Test]
+        public void TwoFingersKeepWhatLiesUnderThem()
+        {
+            MapSheet sheet = Sheet();
+            Vector2 one = new Vector2(400f, 250f), other = new Vector2(600f, 250f);
+            Vector2 underOne = sheet.ToSheet(one), underOther = sheet.ToSheet(other);
+            var apart = new Vector2(200f, 250f);
+            sheet.Pinch(one, apart, other);
+            Assert.AreEqual(1f, sheet.Zoom, 0.01f, "twice as far apart, twice as large");
+            Assert.Less(Vector2.Distance(apart, sheet.ToWindow(underOne)), 1f);
+            Assert.Less(Vector2.Distance(other, sheet.ToWindow(underOther)), 1f);
+        }
+
+        [Test]
+        public void TheMapAlwaysFillsItsWindow()
+        {
+            MapSheet sheet = Sheet();
+            sheet.Slide(new Vector2(99999f, -99999f));
+            Assert.AreEqual(0f, sheet.ToSheet(Vector2.Zero).X, 0.5f);
+            Assert.AreEqual(4000f, sheet.ToSheet(sheet.Window).Y, 0.5f);
+            sheet.Grow(0.0001f, sheet.Window * 0.5f);
+            Assert.AreEqual(0.25f, sheet.Zoom, 0.001f);
+        }
+
+        [Test]
+        public void ANameGivesWayAndAnImportantPlaceKeepsItsMark()
+        {
+            var room = new MapNamesRoom();
+            var window = new Vector2(1000f, 500f);
+            var at = new Vector2(500f, 250f);
+            room.Begin();
+            Assert.AreEqual((true, true), room.Ask(MapMark.Spot, 10, at, 1f, 0f, window));
+            Assert.AreEqual((true, true), room.Ask(MapMark.Spot, 10, at, 1f, 0f, window), "his house is never left out");
+            Assert.AreEqual((true, false), room.Ask(MapMark.Important, 10, at, 1f, 0f, window));
+            Assert.AreEqual((false, false), room.Ask(MapMark.Road, 10, at, 1f, 0f, window));
+            Assert.AreEqual((true, true), room.Ask(MapMark.Road, 10, new Vector2(100f, 100f), 1f, 0f, window));
+            Assert.AreEqual((false, false), room.Ask(MapMark.Road, 10, new Vector2(900f, 100f), 0.2f, 0.5f, window), "only from a zoom on");
+            Assert.AreEqual((true, false), room.Ask(MapMark.Spot, 0, at, 1f, 0f, window), "no name");
+        }
+
+        [Test]
+        public void TheScaleIsARoundLengthThatFits([Values(0.05f, 0.2f, 0.7f, 3f)] float zoom)
+        {
+            float metres = MapScale.Metres(zoom);
+            CollectionAssert.Contains(new[] { 100f, 200f, 500f, 1000f, 2000f, 5000f }, metres);
+            Assert.LessOrEqual(metres * zoom, 300f);
+            Assert.AreEqual("2 km", MapScale.Words(2000f));
+        }
+
+        [Test]
+        public void TheWayIsKeptUpAsHeGoes()
+        {
+            Assert.AreEqual(WayNews.Reached, MarkedWay.Judge(10f, 3, 2f));
+            Assert.AreEqual(WayNews.Same, MarkedWay.Judge(500f, 2, 5f));
+            Assert.AreEqual(WayNews.Shorter, MarkedWay.Judge(500f, 9, 5f));
+            Assert.AreEqual(WayNews.Lost, MarkedWay.Judge(500f, 9, 90f));
+            Assert.AreEqual(WayNews.Lost, MarkedWay.Judge(500f, -1, float.MaxValue));
+        }
+
+        [Test]
+        public void TheMapsHelpNamesNoWheelOnAPhone()
+        {
+            StringAssert.DoesNotContain("Wheel", MapHelp.Words("M", true));
+            StringAssert.Contains("M to close", MapHelp.Words("M", false));
         }
     }
 }

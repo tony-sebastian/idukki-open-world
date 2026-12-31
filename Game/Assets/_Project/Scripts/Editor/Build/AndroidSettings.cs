@@ -28,8 +28,17 @@ namespace Idukki.Editor.Build
             PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[] { GraphicsDeviceType.Vulkan, GraphicsDeviceType.OpenGLES3 });
             EditorUserBuildSettings.androidBuildSubtarget = MobileTextureSubtarget.ASTC;
             EditorUserBuildSettings.buildAppBundle = false;
+            DirectionsAsTheyAre();
             PlayerSettings.enableFrameTimingStats = true;          // "Measure this device" reads what the graphics chip takes
             Debug.Log("IDUKKI_ANDROID settings applied: " + Package);
+        }
+
+        // Unity packs directions and picture coordinates of a build's shapes to half their size. Not on a phone (P-0068).
+        static void DirectionsAsTheyAre()
+        {
+            var settings = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset")[0]);
+            settings.FindProperty("VertexChannelCompressionMask").intValue = 0;
+            settings.ApplyModifiedPropertiesWithoutUndo();
         }
 
         /// <summary>

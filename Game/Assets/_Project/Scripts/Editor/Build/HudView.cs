@@ -4,6 +4,7 @@ using System.Linq;
 using Idukki.Player;
 using Idukki.UI;
 using Idukki.Vehicles;
+using Idukki.World;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -12,7 +13,8 @@ namespace Idukki.Editor.Build
 {
     /// <summary>
     /// Pictures of the running game with everything that lies over it, as a long phone shows it: with <see cref="PlayHere"/> and the start options
-    /// -idukki-hud -idukki-touch -idukki-phone. On foot, beside a vehicle, and driving. They come to Builds/Previews/hud_*.png.
+    /// -idukki-hud -idukki-touch -idukki-phone. On foot, beside a vehicle, driving, and the large map. With -idukki-wet it has just rained.
+    /// They come to Builds/Previews/hud_*.png.
     /// </summary>
     public static class HudView
     {
@@ -57,10 +59,23 @@ namespace Idukki.Editor.Build
             foreach (UIDocument document in Object.FindObjectsByType<UIDocument>()) document.panelSettings.clearColor = false;
             var player = Object.FindAnyObjectByType<PlayerSession>();
             VehicleController near = VehicleController.All.Where(v => v && !v.Occupied).OrderBy(v => Vector3.Distance(v.transform.position, player.transform.position)).First();
-            Steps.Enqueue(("", null));
+            if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-idukki-wet") >= 0)
+            {
+                Weather.Instance.Set(Weather.Kind.Downpour, true);          // the ground is wet with it
+                Weather.Instance.Set(Weather.Kind.Clear);
+                Time.timeScale = 12f;          // the clouds go; the road is still wet
+            }
+
+            BusStop stop = BusStop.All.OrderBy(b => Vector3.Distance(b.transform.position, player.transform.position)).First();
+            RoadGraph road = RoadGraph.Instance;
+            Vector3 middle = Enumerable.Range(0, road.Count).Select(road.Point).OrderBy(p => Vector3.Distance(p, stop.transform.position)).First();
+            Steps.Enqueue(("", () => Time.timeScale = 1f));
+            Steps.Enqueue(("", () => player.StandAt(middle, stop.transform.eulerAngles.y + 90f)));
+            Steps.Enqueue(("hud_on_the_road", null));
             Steps.Enqueue(("hud_on_foot", () => player.StandAt(near.transform.TransformPoint(new Vector3(1.6f, 0f, 0.4f)), near.transform.eulerAngles.y)));
             Steps.Enqueue(("hud_beside_a_vehicle", () => player.GetInto(near)));
-            Steps.Enqueue(("hud_driving", null));
+            Steps.Enqueue(("hud_driving", () => WorldMap.Instance.Show(true)));
+            Steps.Enqueue(("hud_map", null));
             _next = Time.realtimeSinceStartup + 10f;
         }
 

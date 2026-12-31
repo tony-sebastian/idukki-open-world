@@ -165,7 +165,7 @@ namespace Idukki.Editor.World
                 if (level == 0 && s.Shop) for (int u = 0; u < s.Trades.Length; u++) if ((s.Open >> u & 1) != 0) shown.Add(Bazaar.Fit(go.transform, s.Trades[u], ShopFront(s, u)));
                 lods[level] = new LOD(level == 0 ? 0.075f : 0.006f, shown.ToArray());
             }
-            var group = go.AddComponent<LODGroup>(); group.fadeMode = LODFadeMode.CrossFade; lods[0].fadeTransitionWidth = lods[1].fadeTransitionWidth = 0.25f; group.SetLODs(lods); group.RecalculateBounds(); return go;
+            var group = go.AddComponent<LODGroup>(); group.fadeMode = EditorUserBuildSettings.activeBuildTarget == BuildTarget.Android ? LODFadeMode.None : LODFadeMode.CrossFade; lods[0].fadeTransitionWidth = lods[1].fadeTransitionWidth = 0.25f; group.SetLODs(lods); group.RecalculateBounds(); return go;
         }
 
         // One plain shape casts the shadow of the whole house: its walls and roofs, in one draw. With ten paints and stuffs a house was ten draws in every step of the shadow.

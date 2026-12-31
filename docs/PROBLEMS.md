@@ -199,6 +199,23 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
   far back it lies. The second cloth of a set-mundu runs on over the pleats of the first; it was cut off beside them.
 - **Guard:** a new cut of cloth is looked at in plain white first. A print hides what the form does.
 
+### P-0068 Shining patches on the roads of a phone (2026-12-31, **to be confirmed on the owner's phone**)
+- **Seen:** the owner's two pictures: white, black and golden patches on the tarmac by the bus stop, from one point of the road's shape to the next.
+- **What it is:** the road was wet and smooth, and its directions (normals) differ from point to point, so each point mirrors another piece of sky.
+- **Not the cause:** the ground coming through, the rain, Vulkan: the same place, hour and wetness are even here, on Vulkan and on OpenGL
+  (`-idukki-hud -idukki-wet`). Only a phone's *build* does it.
+- **Fix, by exclusion:** the two things that pack directions are off for Android: `MeshPacker` and Unity's vertex compression.
+- **Guard:** none yet; the owner's next picture of a wet road.
+
+### P-0067 Trees one by one on the phone, in groups everywhere else (2026-12-31)
+- **Seen:** the owner's "Measure this device" on High: 44,907 draws, 43,462 of them trees, 480 of 513 ms. Here the same view had 1,432.
+- **Cause:** `m_EnableLODCrossFade` was off for phones. Unity then leaves the shaders' `LOD_FADE_CROSSFADE` versions out of the build; the trees still
+  ask for them, and without them each is drawn by itself. The editor leaves nothing out, so nothing was seen here.
+- **Proof:** with that `#pragma` taken out of the three tree shaders the editor too draws 25,244 times.
+- **Fix:** it stays on; trees still go over in one step (P-0066).
+- **Guard:** `TheShadersVersionsForGoingOverFromTreeToTreeStayInAPhonesBuild`. And the lesson: **what a build leaves out is not seen in the editor.**
+  "Compiling shader ... After settings filtering" in the build's log says what went. Vulkan can be tried here: Mesa's software driver.
+
 ### P-0066 Trees on a phone were speckled (2026-12-31)
 - **Seen:** the assistant, in a picture as a phone shows it: the crowns of trees at middle distance stood in loose dots.
 - **Cause:** one shape of a tree goes over into the next in scattered points. A computer smooths those over time (TAA); a phone has no such thing, and
