@@ -83,6 +83,9 @@ namespace Idukki.Editor.Art
             return Save(m, name);
         }
 
+        /// <summary>The one picture of dirt: clouds, streaks, specks (Tools/assets/make_grime.py).</summary>
+        public static Texture2D Grime => Load<Texture2D>(Own + "Grime/T_Grime_Mask.png");
+
         /// <summary>The same surface after years in the rain (shader Idukki/Weathered); only for shapes of <see cref="MeshBuilder"/>, which say how
         /// high each point lies.</summary>
         public static Material Weathered(string name, string set, float metresPerTile, Color seen, Wear wear, float normalScale = 1f)
@@ -95,7 +98,7 @@ namespace Idukki.Editor.Art
             m.SetTexture("_BumpMap", Load<Texture2D>(b + "_Normal.jpg"));
             m.SetFloat("_BumpScale", normalScale);
             m.SetTexture("_MetallicGlossMap", Load<Texture2D>(b + "_Mask.png"));
-            m.SetTexture("_Grime", Load<Texture2D>(Own + "Grime/T_Grime_Mask.png"));
+            m.SetTexture("_Grime", Grime);
             m.SetFloat("_Mud", wear.Mud);
             m.SetFloat("_Damp", wear.Damp);
             m.SetFloat("_Streaks", wear.Streaks);
@@ -115,7 +118,7 @@ namespace Idukki.Editor.Art
             m.SetColor("_BaseColor", PictureColour.TintFor(m.GetTexture("_BaseMap"), seen));
             m.SetTexture("_BumpMap", Load<Texture2D>(b + "_Normal.jpg"));
             m.SetTexture("_MetallicGlossMap", Load<Texture2D>(b + "_Mask.png"));
-            m.SetTexture("_Grime", Load<Texture2D>(Own + "Grime/T_Grime_Mask.png"));
+            m.SetTexture("_Grime", Grime);
             m.SetFloat("_Drinks", wet.Drinks);
             m.SetFloat("_Puddles", wet.Puddles);
             m.SetColor("_Soup", wet.Water);

@@ -244,7 +244,7 @@ is, locally; 3. N30, the new small map: "the map is the priority" (`docs/briefs/
     ponds, the lower levels. One mirror at a time (the water nearest to him), few things drawn in it, or the screen's own picture mirrored; puddles only where the road is low.
   - [ ] b. **Materials (PBR).** All are URP's physically based ones already; 47 pictures for bumps and gloss. Missing: gloss and shade pictures on much of the houses, shops and
     goods, and wear and dirt that differ from house to house. Go through all, worst first.
-  - [ ] c. **Hands and feet by IK.** There: both hands on the wheel, feet on the pedals and on the ground. Missing: one hand on the wheel and the other on the gear lever, the door or
+  - [ ] c. **Hands and feet by IK.** *(2027-01-01: stands still. Rule 12 asks to see it really done first; YouTube has signed the owner's cookies out and then asked for a check that is not ours to pass. Needed: fresh cookies, or a minute filmed by him: a driver's hands in a jeep, and people holding on in an auto and a bus. The code to extend: `SeatedPose`, `SeatedPassenger`, `VehicleCabin`.)* There: both hands on the wheel, feet on the pedals and on the ground. Missing: one hand on the wheel and the other on the gear lever, the door or
     his lap; passengers who hold on to the bar and sway in bends; a hand on a rail or a wall.
   - [x] d. **Light through skin and leaves** *(Built 2027-01-01, docs/briefs/real-look.md; the owner has not judged it yet.)* (subsurface scattering). None yet. The cheap way: a look-up picture for skin, light through the ears and through leaves against the sun.
   - [x] e. **Light in the air** *(Built 2027-01-01, docs/briefs/real-look.md; the owner has not judged it yet.)* (volumetric lighting). None yet: mist is a colour. Shafts through trees, morning mist in the valley, headlamps in rain. At a quarter of the size.
@@ -255,6 +255,9 @@ is, locally; 3. N30, the new small map: "the map is the priority" (`docs/briefs/
 - [ ] **N36 Every big system held against the best that is open to read (owner, 2026-12-31, 21:46: "did you take any reference ... released after 2024 or 2023?").** The roads were made without
   one. For each system: what recent work does (2023 or later, open source, talks, Unity's own samples), what we take, what we mend, in a brief. Order: far trees and phone speed, roads, water,
   traffic, climbing and movement. Code is taken only where its licence allows a sold game.
+- [ ] **N40 PS5 (owner, 2027-01-01, 01:21: "PS5 also, I'm okay, if that is possible").** Not possible yet: Sony has to accept him as a developer first (PlayStation Partners); only then does he get
+  Unity's PlayStation module and may buy a development kit. None of it can lie in a public repository. What we can do before, and what stands: the game can be played with a controller (`GameControls`), menus
+  included; no console is named in the rules. Missing: a level for a console (between High and Ultra), saves without a file path, and a look at every page of the menu with a controller alone.
 - [ ] **N37 A core for the next game (owner, 2026-12-31, 21:46: "we are planning to reuse this engine").** What any game can use (rules, movement, vehicles, water, saves, menus, touch) in packages of
   its own under `Game/Packages`, Idukki's map, people and story on top. Then: Burst where a measurement asks for it; a speed check on GitHub that fails when a change makes the game slower. No
   Rust in the game (reasons told to the owner the same evening): Burst does the same work without a build for every platform. Online missions later: a server in C# with the same `Idukki.Rules`.

@@ -13,6 +13,7 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
   a house offers has a button for the first time. Each button says its word until it has been used three times. The small map is tapped for the large one. No name of a key anywhere.
 - **Leaves of their real size** (P-0085): the sprays of every tree and shrub are drawn anew, with branching twigs, tufts in light and shade and air between them; waxed leaves shine in the sun. The sky
   is the paler blue of damp hill air.
+- **Houses further off keep their years of rain**: streaks and a green foot on their walls too, where they were flat boxes from 60 m on (one more picture read, no more draws).
 - **A rainy morning is dim, not dusk**: under dark cloud the picture opens up by about a stop, by day only, as eyes and cameras do.
 - **Cardamom looks like cardamom**: clumps of leafy canes that lean outwards, in place of dark flat straps. **Steep banks are green**: ferns and tufts grow on cuts and stream banks up to 68 degrees, and
   the bare earth there is broken by moss.

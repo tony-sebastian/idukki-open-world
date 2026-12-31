@@ -31,6 +31,7 @@ namespace Idukki.Editor.World
             made.SetTexture("_Tiles", tiles.GetTexture("_BaseMap"));
             made.SetFloat("_TilesPerMetre", tiles.GetTextureScale("_BaseMap").x);
             made.SetColor("_TilesMean", PictureColour.Mean(tiles.GetTexture("_BaseMap"), new Rect(0f, 0f, 1f, 1f)).gamma);
+            made.SetTexture("_Grime", MaterialLibrary.Grime);
             _all = MaterialLibrary.Save(made, "M_House_Far");
         }
 

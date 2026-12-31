@@ -3,7 +3,7 @@
 // Windows light up at night by the same numbers as those of the near shape (IdukkiWindow).
 Shader "Idukki/Far House"
 {
-    Properties { [NoScaleOffset] _Tiles ("Tiles of a roof, as a share of their mean colour", 2D) = "gray" {} _TilesPerMetre ("Tiles a metre", Float) = 0.6 _TilesMean ("Their mean", Color) = (0.5,0.5,0.5,1) }
+    Properties { [NoScaleOffset] _Tiles ("Tiles of a roof, as a share of their mean colour", 2D) = "gray" {} _TilesPerMetre ("Tiles a metre", Float) = 0.6 _TilesMean ("Their mean", Color) = (0.5,0.5,0.5,1) [NoScaleOffset] _Grime ("Dirt, as on the near shape", 2D) = "black" {} }
     SubShader
     {
         Tags { "RenderType" = "Opaque" "Queue" = "Geometry" "RenderPipeline" = "UniversalPipeline" }
@@ -11,13 +11,13 @@ Shader "Idukki/Far House"
         #pragma target 3.5
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
-        TEXTURE2D(_Tiles); SAMPLER(sampler_Tiles);
+        TEXTURE2D(_Tiles); SAMPLER(sampler_Tiles); TEXTURE2D(_Grime); SAMPLER(sampler_Grime);
         CBUFFER_START(UnityPerMaterial)
         half4 _TilesMean; float _TilesPerMetre;
         CBUFFER_END
         float4 _IdukkiNight;          // x: how much the lamps are on, y: how many have gone to bed
-        struct Attributes { float4 position : POSITION; float3 normal : NORMAL; half4 colour : COLOR; float2 uv : TEXCOORD0; float2 own : TEXCOORD1; };
-        struct Varyings { float4 clip : SV_POSITION; float3 world : TEXCOORD0; half4 normalFog : TEXCOORD1; half4 colour : TEXCOORD2; float3 uvOwn : TEXCOORD3; };
+        struct Attributes { float4 position : POSITION; float3 normal : NORMAL; half4 colour : COLOR; float2 uv : TEXCOORD0; float2 own : TEXCOORD1; float2 heights : TEXCOORD2; };
+        struct Varyings { float4 clip : SV_POSITION; float3 world : TEXCOORD0; half4 normalFog : TEXCOORD1; half4 colour : TEXCOORD2; float3 uvOwn : TEXCOORD3; float4 wall : TEXCOORD4; };
         Varyings Vert(Attributes v)
         {
             Varyings o;
@@ -26,6 +26,7 @@ Shader "Idukki/Far House"
             o.normalFog = half4(TransformObjectToWorldNormal(v.normal), ComputeFogFactor(o.clip.z));
             o.colour = half4(v.colour.rgb * v.colour.rgb, v.colour.a);
             o.uvOwn = float3(v.uv * _TilesPerMetre, v.own.x);
+            o.wall = float4((v.uv + dot(TransformObjectToWorld(float3(0, 0, 0)).xz, float2(0.37, 0.61))) / float2(2.6, 7.1), v.heights);          // the same piece of dirt as on the near shape (IdukkiWeathered)
             return o;
         }
         ENDHLSL
@@ -46,6 +47,10 @@ Shader "Idukki/Far House"
                 half roof = saturate(1 - abs(i.colour.a - 0.5) * 4);
                 half3 tiles = SAMPLE_TEXTURE2D(_Tiles, sampler_Tiles, i.uvOwn.xy).rgb / _TilesMean.rgb;
                 albedo *= lerp(1, tiles, roof);
+                // What years of rain have done to a wall, in one look: streaks under its top, green and earth at its foot.
+                half upright = saturate(1.6 - 1.8 * abs(n.y)) * step(0.9, i.colour.a) * step(0.02, i.wall.z + i.wall.w); half4 dirt = SAMPLE_TEXTURE2D(_Grime, sampler_Grime, i.wall.xy); float over = max(i.wall.z, 0), under = max(i.wall.w, 0);
+                half streak = smoothstep(0.50, 0.95, dirt.g) * exp(-under * 0.75) * smoothstep(0.0, 0.05, under), foot = saturate(1.1 - over / 1.3) * smoothstep(0.25, 0.75, dirt.r);
+                albedo = lerp(albedo, albedo * half3(1.10, 1.09, 1.06) * (0.88 + 0.24 * dirt.r), upright); albedo *= 1 - upright * streak * 0.55; albedo = lerp(albedo, albedo * half3(0.42, 0.42, 0.32) + half3(0.020, 0.012, 0.006), foot * upright * 0.6);
                 half3 c = albedo * (SampleSH(n) + sun.color * (saturate(dot(n, sun.direction)) * sun.shadowAttenuation * sun.distanceAttenuation));
                 half glass = step(i.colour.a, 0.2);
                 half3 view = GetWorldSpaceNormalizeViewDir(i.world);
