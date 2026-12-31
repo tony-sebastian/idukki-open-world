@@ -88,11 +88,12 @@ namespace Idukki.Tests.Play
             Assert.Greater(running, walking + 1f, "the button for it makes him run");
 
             float heading = Camera.main.transform.eulerAngles.y;
-            Put(glass, 2, 1.2f, 0.6f);
+            // Where no button lies, on a narrow screen too (at 1.2 and 0.6 the thumb came down on the button for the mundu).
+            Put(glass, 2, 0.72f, 0.75f);
             yield return Seconds(0.1f);
             for (int i = 1; i <= 10; i++)
             {
-                Put(glass, 2, 1.2f + i * 0.03f, 0.6f);
+                Put(glass, 2, 0.72f + i * 0.03f, 0.75f);
                 yield return Frame();
             }
 

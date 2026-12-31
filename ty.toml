@@ -5,7 +5,7 @@ root = ["./Tools/blender", "./Tools/assets", "./Tools/geo", "./Tools/audio", "./
 
 [analysis]
 # Only inside Blender with MakeHuman's add-on, or in the sound models' own surroundings (Tools/audio/moss_sfx.py says how they are made).
-allowed-unresolved-imports = ["bl_ext.**", "moss_soundeffect_v2.**", "accelerate.**"]
+allowed-unresolved-imports = ["bl_ext.**", "moss_soundeffect_v2.**", "accelerate.**", "torch.**", "safetensors.**"]
 
 [[overrides]]
 # Blender says of almost everything that it may be missing or one of fourteen kinds of thing, and its description is of the newest version, not of ours. What is

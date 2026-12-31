@@ -14,9 +14,11 @@ DOTNET=${DOTNET:-$(command -v dotnet || echo "$UNITY_DATA/DotNetSdk/dotnet")}
 export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 DOTNET_ROOT=${DOTNET_ROOT:-$(dirname "$(readlink -f "$DOTNET")")}
 for tool in ast-grep ruff ty "$DOTNET"; do command -v "$tool" >/dev/null || { echo "$tool is missing: run Tools/dev/setup.sh" >&2; exit 2; }; done
 
+# Since when: what the other side has (the hook says it), or origin/main; if neither is known here, everything is looked at.
+since=${LINT_SINCE:-origin/main}; git cat-file -e "$since^{commit}" 2>/dev/null || { [ $all = 1 ] || echo "($since is not known here: everything is checked)"; all=1; }
 changed() {
   if [ $all = 1 ]; then git ls-files -- "$1"
-  else { git diff --name-only --diff-filter=d origin/main -- "$1"; git ls-files --others --exclude-standard -- "$1"; } | sort -u; fi | grep -v "/external/" | while read -r f; do [ -f "$f" ] && echo "$f"; done
+  else { git diff --name-only --diff-filter=d "$since" -- "$1"; git ls-files --others --exclude-standard -- "$1"; } | sort -u; fi | grep -v "/external/" | while read -r f; do [ -f "$f" ] && echo "$f"; done
 }
 mapfile -t cs < <(changed 'Game/Assets/_Project/*.cs'); mapfile -t py < <(changed '*.py'); bad=0
 step() { local name=$1 from=$SECONDS; shift; local said; if said=$("$@" 2>&1); then echo "ok    $name ($((SECONDS - from)) s)"; else echo "WRONG $name"; echo "$said" | grep -v "^$" | head -60; bad=1; fi; }

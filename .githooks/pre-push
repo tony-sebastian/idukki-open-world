@@ -1,3 +1,5 @@
 #!/bin/bash
 # Nothing leaves this machine with a warning in it (the owner, 2026-12-31). Switched on by Tools/dev/setup.sh. GitHub runs the same check first of all, so leaving this out gains nothing.
+# Git says on the standard input, a line for each branch: its name here, its commit, its name there, the commit that is there now.
+while read -r _ _ _ there; do [ "${there//0/}" ] && export LINT_SINCE=$there; done
 exec "$(git rev-parse --show-toplevel)/Tools/lint/lint.sh"
