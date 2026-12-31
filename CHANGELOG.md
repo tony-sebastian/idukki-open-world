@@ -19,6 +19,7 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
   `WorldMap` 101 decisions became 21).
 - The menu has a layout for phones: rows for fingers, larger words, the levels told in a phone's terms, and nothing that only a computer has (its
   window, its keys). It is made of small parts now (N13: `PauseMenu` 83 decisions became 32).
+- The police: jeeps, constables, sight and station are parts of their own (N13: `Law` 71 decisions became 19).
 - The weather is made of parts (light, wet roads, rain, its sound, the roof over one's head) and its colours are rules with tests (N13: `Weather` 71
   decisions became 16).
 - Houses on a phone go over to their simpler shapes in one step, not in dots.

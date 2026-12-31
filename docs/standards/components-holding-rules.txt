@@ -30,7 +30,6 @@ Vehicles/TrafficDriver.cs 33
 Vehicles/VehicleController.cs 74
 Vehicles/VehicleDamage.cs 37
 World/Daylight.cs 28
-World/Law.cs 71
 World/Passersby.cs 46
 World/RoadGraph.cs 26
 World/StoneField.cs 45

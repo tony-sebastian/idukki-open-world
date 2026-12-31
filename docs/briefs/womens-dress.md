@@ -172,3 +172,10 @@ the finished saree in each (Depth Anything V2). Frames and depth maps are kept o
   thigh**, pinned on the shoulder; the end thrown over and let go. (The thigh pin was missing; without it the cloth had
   nothing to fan from.)
 - The lower edge must come out as one straight border line from her right shin to her left shoulder. That line is the check.
+
+## Where it stands (2026-12-31, 14:10)
+
+All six are in the game. The layers test in Unity (264 pictures of each: every movement, eight sides): **no innerwear in any picture.** What is still counted is
+natural (feet in sandals, legs in the slits of a kameez, the neck between dupatta and kameez) or a hair's breadth: the blouse between two folds of
+the pallu at the shoulder (up to 42 points of a picture 512 wide, in 10 of 264), the petticoat's edge at the waist (up to 20).
+Skirts are closed inside at 0.56 m (`garments.close_inside`), as wide as the skirt itself: who lies on the ground shows cloth from her feet's end.
