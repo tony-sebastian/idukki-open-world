@@ -50,6 +50,8 @@ Shader "Idukki/Sky"
                     float s = dot(d, _SkySun.xyz), rise = smoothstep(-0.03, 0.0, d.y); half thin = 1 - cloud * 0.86; sky += _SkyLight.rgb * (smoothstep(0.99993, 0.99997, s) * 16 + pow(saturate(s), 1400) * 1.6) * thin * rise * smoothstep(-0.04, 0.0, _SkySun.y);
                     float m = dot(d, _SkyMoon.xyz); if (m > 0.9 && _SkyMoon.w > 0.001) { float3 x = normalize(cross(_SkyMoon.xyz, float3(0, 1, 0.01))), y = cross(x, _SkyMoon.xyz); float2 at = float2(dot(d, x), dot(d, y)) / 0.0165; float face = smoothstep(1.03, 0.97, length(at)), seas = smoothstep(0.35, 0.70, Heap(at * 1.7 + 4.3)); sky = lerp(sky, half3(0.95, 0.96, 0.92) * lerp(2.2, 1.15, seas), face * _SkyMoon.w * thin * rise); sky += half3(0.55, 0.68, 1.0) * (pow(saturate(m), 900) * 0.10 + pow(saturate(m), 60) * 0.018) * _SkyMoon.w * rise; }
                 }
+                // The air of the hills is damp: the blue over him is paler than over a desert, where such photographs are often taken, and paler still lower down.
+                half pale = dot(sky, half3(0.2126, 0.7152, 0.0722)); sky = lerp(pale.xxx, sky, 0.76) * half3(1.00, 1.05, 1.02) + half3(0.030, 0.045, 0.055) * (_SkySun.w > 0.5 ? saturate(_SkyDay.y) : 1) * (0.5 + 0.8 * pow(1 - saturate(d.y), 2));
                 float shut = _SkyWeather.x;
                 if (shut > 0.004)
                 {

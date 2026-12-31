@@ -50,7 +50,9 @@ Shader "Idukki/Foliage"
             {
                 FADE(i) half4 c = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv); clip(c.a - _Cutoff); half3 leaf = c.rgb * _BaseColor.rgb; Light sun = GetMainLight(TransformWorldToShadowCoord(i.world)); half shade = sun.shadowAttenuation;
                 half lit = saturate(dot(normalize(i.normal), sun.direction) * 0.72 + 0.28), against = saturate(dot(GetWorldSpaceNormalizeViewDir(i.world), -sun.direction)); against *= against; half3 through = leaf * half3(1.15, 1.25, 0.45) * (against * against * _Through);
-                half3 colour = leaf * i.lightFog.rgb + (leaf * lit + through) * sun.color * shade; return half4(MixFog(colour, i.lightFog.w), 1);
+                // Leaves of the tropics are waxed: those that lie right for it throw the sun back as it is, white; the bright ones of the picture are those.
+                half3 half_ = SafeNormalize(sun.direction + GetWorldSpaceNormalizeViewDir(i.world)); half wax = pow(saturate(dot(normalize(i.normal), half_)), 9) * saturate(c.g * 5 - 0.35) * 0.055;
+                half3 colour = leaf * i.lightFog.rgb + (leaf * lit + through + wax) * sun.color * shade; return half4(MixFog(colour, i.lightFog.w), 1);
             }
             ENDHLSL
         }

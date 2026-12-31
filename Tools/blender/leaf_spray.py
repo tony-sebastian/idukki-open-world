@@ -18,6 +18,21 @@ class Spray:
 
     def __init__(self):
         self.v, self.f, self.c = [], [], []
+        self.tufts = [[rnd.random() for _ in range(12)] for _ in range(24)]
+
+    def tuft(self, at, fine=7.0):
+        """0 to 1, slowly changing over the field: what lies in light and what in shade. From afar a leaf is no longer seen, a tuft is."""
+        x, y = (at[0] + 0.6) * fine, max(0.0, at[1]) * fine
+        i, j = int(x) % 11, int(y) % 23
+        u, w = x % 1, y % 1
+        u, w = u * u * (3 - 2 * u), w * w * (3 - 2 * w)
+        a, b = self.tufts[j], self.tufts[j + 1]
+        return (a[i] * (1 - u) + a[i + 1] * u) * (1 - w) + (b[i] * (1 - u) + b[i + 1] * u) * w
+
+    def airy(self, spots, share):
+        """The spots without those where the air shows through: whole tufts are missing, not single leaves."""
+        lowest = sorted(self.tuft((q[1], q[0] + 0.5), 5.0) for q in spots)[int(len(spots) * share)]
+        return [q for q in spots if self.tuft((q[1], q[0] + 0.5), 5.0) >= lowest]
 
     def poly(self, pts, colour):
         i = len(self.v)
@@ -61,6 +76,7 @@ class Spray:
         }[shape]
         w = [max(0.0, prof(i / n)) * width * 0.5 for i in range(n + 1)]
         light = rnd.uniform(0.74, 1.18) if rnd.random() < 0.8 else rnd.uniform(1.15, 1.5)  # one in five lies flat to the sky and shines
+        light *= 0.50 + 0.95 * self.tuft(at)
         side = 1 if math.cos(a) > 0 else -1
         for s in (1, -1):
             k = light * (1.10 if s * side > 0 else 0.84)

@@ -95,6 +95,12 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 
 ## Movements and characters
 
+### P-0086 The editor is killed while it takes pictures (2027-01-01, this workspace only)
+- **Seen:** a run ends in the middle, no error in its log; `dmesg` says "Memory cgroup out of memory". The workspace gives the shell 6 GB.
+- **Cause:** beside the editor (4 to 5 GB with the world open) stand helpers that only wait: Burst's compiler (0.9 GB), a standby importer (0.9 GB), the search index, and shared memory left by a killed editor.
+- **Fix:** `--burst-disable-compilation` for picture runs, `indexOnEditorStartup = false` in `UserSettings/Search.settings`, leftovers named `udsMem*` in `/dev/shm` removed once no editor runs.
+- **Guard:** look at the date of a picture before believing it: a run that was killed leaves the old ones lying there.
+
 ### P-0085 Leaves as large as plates (2027-01-01)
 - **Seen:** the owner, 00:07: "currently I feel it like cartoonish". In the game's own pictures the crowns are lumps of large flat leaves with a closed outline.
 - **Cause:** a card of 1.8 m carried a spray whose leaves were 20 to 30 cm long, twice a real mango's or jackfruit's, closed to one mass, all of nearly one green.

@@ -8,6 +8,8 @@ namespace Idukki.Editor.Art
     /// <summary>Import settings by naming convention (docs/standards/ART.md): _Normal, _Mask, HDR_, HDRCube_, foliage alpha, models.</summary>
     public sealed class AssetImportRules : AssetPostprocessor
     {
+        const float CrispLeaves = -0.7f; // leaves stay leaves a little further off, and do not run into one even green
+
         const string Root = "Assets/_Project/";
 
         /// <summary>Raise this with every change to a rule. Unity keeps earlier import results, here and on the build server, until it changes.</summary>
@@ -52,10 +54,11 @@ namespace Idukki.Editor.Art
             bool foliage =
                 (path.Contains("/Vegetation/") && n.EndsWith("_Albedo", StringComparison.Ordinal))
                 || n.EndsWith("_Far_Colour", StringComparison.Ordinal);
-            if (foliage && !ti.mipMapsPreserveCoverage)
+            if (foliage && (!ti.mipMapsPreserveCoverage || !Mathf.Approximately(ti.mipMapBias, CrispLeaves)))
             {
                 ti.alphaIsTransparency = true;
                 ti.mipMapsPreserveCoverage = true;
+                ti.mipMapBias = CrispLeaves;
                 ti.alphaTestReferenceValue = 0.35f;
                 ti.wrapMode = TextureWrapMode.Clamp;
                 changed = true;

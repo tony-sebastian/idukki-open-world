@@ -11,7 +11,7 @@ def leafy(
 ):
     def draw():
         s = Spray()
-        spots = [q for q in twigs(s, count, reach, spread, h, finer=True) if rnd.random() < 0.9]
+        spots = s.airy(twigs(s, count, reach, spread, h, finer=True), 0.28)
         rnd.shuffle(spots)
         n = len(spots) * per
         i = 0
@@ -41,6 +41,7 @@ def rosettes(colour, size, width, shape, count, leaves, reach=0.40, young=None, 
     def draw():
         s = Spray()
         ends = [(x, y, a) for x, y, a, u in twigs(s, count, reach, finer=fine < 0.5) if u > 0.97 or (u > 0.3 and rnd.random() < 0.10)]
+        ends = s.airy(ends, 0.22)
         rnd.shuffle(ends)
         i, _n = 0, len(ends) * leaves
         for e, (x, y, a) in enumerate(ends):
