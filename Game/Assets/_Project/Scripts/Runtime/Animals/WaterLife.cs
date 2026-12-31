@@ -43,21 +43,21 @@ namespace Idukki.Animals
             _wait = CrocodileWaters.LooksEvery;
             Vector3 here = eye.transform.position;
             TakeAway(here);
-            if (On && _crocodile) LookRound(here);
+            if (On) LookRound(here);
         }
 
         bool FindHim()
         {
-            _session = FindAnyObjectByType<PlayerSession>();
-            if (_session) _man = _session.GetComponent<PlayerWalker>();
+            _man = FindAnyObjectByType<PlayerWalker>();
+            _session = PlayerSession.Instance;
             return _session;
         }
 
         void TellTheFish()
         {
             FishSchools.Feared.Clear();
-            bool wades = CrocodileWaters.FishFear(_man.WaterDepth, out float height);
-            if (wades && _session.Current == PlayerSession.Mode.OnFoot) FishSchools.Feared.Add(_man.transform.position + Vector3.up * height);
+            bool wades = CrocodileWaters.FishFear(_man.isActiveAndEnabled ? _man.WaterDepth : 0f, out float height);
+            if (wades) FishSchools.Feared.Add(_man.transform.position + Vector3.up * height);
             foreach (Crocodile c in Crocodile.All) FishSchools.Feared.Add(c.transform.position + c.transform.forward);
         }
 
@@ -76,14 +76,10 @@ namespace Idukki.Animals
 
         void LookRound(Vector3 here)
         {
-            int x = CrocodileWaters.SquareOf(here.x), z = CrocodileWaters.SquareOf(here.z);
-            for (int dx = -CrocodileWaters.Around; dx <= CrocodileWaters.Around; dx++)
+            foreach ((int X, int Z) square in CrocodileWaters.Round(here.x, here.z))
             {
-                for (int dz = -CrocodileWaters.Around; dz <= CrocodileWaters.Around; dz++)
-                {
-                    (int X, int Z) square = (x + dx, z + dz);
-                    if (_lives.Count < CrocodileWaters.Most && !_lives.ContainsKey(square) && !_none.Contains(square)) LookAt(square, here);
-                }
+                if (_lives.Count >= CrocodileWaters.Most) return;
+                if (!_lives.ContainsKey(square) && !_none.Contains(square)) LookAt(square, here);
             }
         }
 

@@ -1,3 +1,4 @@
+using Idukki.Rules.Combat;
 using Idukki.Rules.People;
 using NUnit.Framework;
 
@@ -18,9 +19,9 @@ namespace Idukki.Tests
                 var child = new PersonHealth(true, false, voice);
                 for (int i = 0; i < 50; i++)
                 {
-                    Assert.AreEqual(Harm.None, child.Cut(i % 2 == 0, false), "a blade");
-                    Assert.AreEqual(Harm.None, child.Beat(1000f, false), "a blow");
-                    Assert.AreEqual(Harm.StepsAside, child.RunInto(i * 2f), "a vehicle");
+                    Assert.AreEqual(Harm.None, child.Cut((BodyPart)(i % 6), 30f, i % 2 == 0, false), "a blade");
+                    Assert.AreEqual(Harm.None, child.Beat((BodyPart)(i % 6), 1000f, false), "a blow");
+                    Assert.AreEqual(Harm.StepsAside, child.RunInto(i * 2f, (BodyPart)(i % 6)), "a vehicle");
                 }
 
                 Assert.IsFalse(child.Dead);
@@ -30,29 +31,52 @@ namespace Idukki.Tests
         }
 
         [Test]
-        public void TheSecondCutKillsAConstablesThirdAndOneThatBeheads()
+        public void WhereTheBladeMeetsHimDecidesWhatItDoes()
+        {
+            Assert.AreEqual(Harm.Dies, Man().Cut(BodyPart.Neck, 10f, false, false));
+            Assert.AreEqual(Harm.Dies, Man().Cut(BodyPart.Head, 10f, false, false));
+            Assert.AreEqual(Harm.Reels, Man().Cut(BodyPart.Chest, 30f, false, false), "one in the chest he survives");
+            Assert.AreEqual(Harm.Reels, Man().Cut(BodyPart.Arm, 30f, false, false));
+            PersonHealth lame = Man();
+            Assert.AreEqual(Harm.Falls, lame.Cut(BodyPart.Leg, 20f, false, false), "a cut leg does not carry him");
+            Assert.IsTrue(lame.Down);
+        }
+
+        [Test]
+        public void WoundsAddUp()
         {
             PersonHealth man = Man();
-            Assert.AreEqual(Harm.Reels, man.Cut(false, false));
+            Assert.AreEqual(Harm.Reels, man.Cut(BodyPart.Chest, 15f, false, false));
             Assert.Greater(man.Fear, 0f, "he runs");
-            Assert.AreEqual(Harm.Dies, man.Cut(false, false));
-            Assert.AreEqual(Harm.None, man.Cut(false, false), "he is dead already");
-            Assert.AreEqual(Harm.Dies, Man().Cut(true, false));
+            Assert.AreEqual(Harm.Dies, man.Cut(BodyPart.Belly, 15f, false, false));
+            Assert.AreEqual(Harm.None, man.Cut(BodyPart.Chest, 15f, false, false), "he is dead already");
             PersonHealth constable = Constable();
-            constable.Cut(false, true);
-            Assert.AreEqual(Harm.Reels, constable.Cut(false, true));
+            constable.Cut(BodyPart.Chest, 15f, false, true);
+            Assert.AreEqual(Harm.Reels, constable.Cut(BodyPart.Chest, 15f, false, true), "his vest helps him");
             Assert.AreEqual(0f, constable.Fear);
-            Assert.AreEqual(Harm.Dies, constable.Cut(false, true));
+            Assert.AreEqual(Harm.Dies, constable.Cut(BodyPart.Chest, 15f, false, true));
+        }
+
+        [Test]
+        public void OnlyAtTheNeckOrInTheLeapIsAHeadTaken()
+        {
+            Assert.IsTrue(Strike.Beheads(BodyPart.Neck, 20f, false));
+            Assert.IsFalse(Strike.Beheads(BodyPart.Neck, 8f, false), "too slow");
+            Assert.IsTrue(Strike.Beheads(BodyPart.Head, 20f, true));
+            Assert.IsFalse(Strike.Beheads(BodyPart.Chest, 30f, true));
+            Assert.IsTrue(Edge.GoesOnToTheHead(Strokes.Leap, false, true, false), "through the shoulder on to the neck");
+            Assert.IsFalse(Edge.GoesOnToTheHead(Strokes.Leap, true, true, false), "never a child");
+            Assert.IsFalse(Edge.GoesOnToTheHead(0, false, true, false));
         }
 
         [Test]
         public void EnoughBlowsKnockHimDownAndHeGetsUpAgainAndRuns()
         {
             PersonHealth man = Man(3);
-            Assert.AreEqual(Harm.Reels, man.Beat(60f, true));
-            Assert.AreEqual(Harm.Falls, man.Beat(60f, true));
+            Assert.AreEqual(Harm.Reels, man.Beat(BodyPart.Chest, 60f, true));
+            Assert.AreEqual(Harm.Falls, man.Beat(BodyPart.Chest, 60f, true));
             Assert.IsTrue(man.Down);
-            Assert.AreEqual(Harm.None, man.Beat(60f, true), "nobody is beaten who lies there");
+            Assert.AreEqual(Harm.None, man.Beat(BodyPart.Chest, 60f, true), "nobody is beaten who lies there");
             float lay = 0f;
             Rising now = Rising.Lies;
             bool gotUp = false;
@@ -71,9 +95,24 @@ namespace Idukki.Tests
         [Test]
         public void AVehiclePushesHimAsideKnocksHimDownOrKillsHimByItsSpeed()
         {
-            Assert.AreEqual(Harm.StepsAside, Man().RunInto(1f));
-            Assert.AreEqual(Harm.Falls, Man().RunInto(8f));
-            Assert.AreEqual(Harm.Dies, Man().RunInto(14f), "at 50 km/h");
+            Assert.AreEqual(Harm.StepsAside, Man().RunInto(1f, BodyPart.Head), "it grazes him");
+            Assert.AreEqual(Harm.Falls, Man().RunInto(8f, BodyPart.Chest));
+            Assert.AreEqual(Harm.Falls, Man().RunInto(12f, BodyPart.Leg), "43 km/h at his legs");
+            Assert.AreEqual(Harm.Dies, Man().RunInto(12f, BodyPart.Chest), "the same with the bonnet at his chest");
+            Assert.AreEqual(Harm.Dies, Man().RunInto(9f, BodyPart.Head), "and the front of a bus takes less");
+            Assert.AreEqual(BodyPart.Leg, Strike.AtHeight(0.3f));
+            Assert.AreEqual(BodyPart.Chest, Strike.AtHeight(0.7f));
+            Assert.AreEqual(BodyPart.Head, Strike.AtHeight(0.95f));
+        }
+
+        [Test]
+        public void ABlowToTheHeadCountsMoreThanOneToTheArm()
+        {
+            PersonHealth head = Man();
+            head.Beat(BodyPart.Head, 42f, true);
+            Assert.AreEqual(Harm.Falls, head.Beat(BodyPart.Head, 24f, true));
+            PersonHealth arm = Man();
+            for (int i = 0; i < 3; i++) Assert.AreEqual(Harm.Reels, arm.Beat(BodyPart.Arm, 42f, true));
         }
 
         [Test]

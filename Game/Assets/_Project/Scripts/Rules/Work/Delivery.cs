@@ -17,6 +17,7 @@ namespace Idukki.Rules.Work
         /// <summary>However rough the road, this share of a load arrives.</summary>
         public const float LeastLeftWhole = 0.3f;
 
+        const float LeftFarBehind = 60f;
         const float LoadsFor = 5f;
         const float DroveOffKmh = 6f;
         const float AKnockSpoilsAbove = 4f;
@@ -40,6 +41,18 @@ namespace Idukki.Rules.Work
 
         /// <summary>How much of the load is still good, 1 down to <see cref="LeastLeftWhole"/>.</summary>
         public float Whole { get; private set; } = 1f;
+
+        /// <summary>He stands before a trader ready to load: his vehicle stands, and nobody rides in it for money.</summary>
+        public static bool MayLoad(float speedKmh, bool drivesForFares, bool hasAPassenger)
+        {
+            return speedKmh <= StandingKmh && !drivesForFares && !hasAPassenger;
+        }
+
+        /// <summary>The vehicle with the load is lost to him: left far behind, or burning.</summary>
+        public static bool IsLost(bool drivesIt, float metresFromIt, bool burning)
+        {
+            return burning || (!drivesIt && metresFromIt > LeftFarBehind);
+        }
 
         /// <summary>
         /// The work key. With a load, it is given back. Without one, before a trader's shop, a load is taken. True if the key was

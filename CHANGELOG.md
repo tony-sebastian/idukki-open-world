@@ -6,6 +6,11 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 ## [Unreleased]
 
 ### Changed (2026-12-31, after the owner's first game on his phone)
+- **Where somebody is hit decides what it does** (the owner's wish): head, neck, chest, belly, arms and legs have a capsule each that goes with the bones
+  (`BodyShape`), for the urumi and for fists. A cut at the neck or head kills, one in the chest or belly wounds badly, one in the leg brings him down; a blow to
+  the head counts more. A vehicle counts by how straight and how high up it meets him: a graze pushes him aside (`Rules/People/BodyPart`). Children: never.
+- Seven more components are glue: roads (`RoadNet`), the camera behind a vehicle (`EyesOnTheRoad`), crocodile waters, drummers, fighters, goods, the urumi;
+  what is done to a villager is a part of its own (`PersonHarm`): `Person` 75 decisions became 59 (N13).
 - No leg comes through the mundu any more and no mundu through the shirt, walking, jogging or running (P-0070); the folded mundu and the hem of the shirt
   no longer flicker (P-0071). No thigh shows at the hem of the folded one.
 - The mundu is let down unless the player folds it with its own key or button; nothing folds it by itself. Let down he runs slower, folded at full pace.

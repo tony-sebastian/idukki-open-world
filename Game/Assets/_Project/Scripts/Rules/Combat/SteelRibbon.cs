@@ -20,6 +20,7 @@ namespace Idukki.Rules.Combat
         /// <summary>Slower than this, in metres a second, it slides off him.</summary>
         public const float CutsFrom = 6.5f;
 
+        const int FirstThrown = 6;
         const float Link = Length / (Nodes - 1);
         const float Density = 7850f;
         const float Stiffness = 2.0e11f;
@@ -52,6 +53,18 @@ namespace Idukki.Rules.Combat
         public List<BladeHit> Hits { get; } = new List<BladeHit>();
 
         public float TipSpeed => Velocity[Nodes - 1].Length();
+
+        /// <summary>Thrown outwards from a place, the end more than the beginning, by so many metres a second.</summary>
+        public void ThrowOut(Vector3 from, float much)
+        {
+            if (much <= 0f) return;
+            for (int i = FirstThrown; i < Nodes; i++)
+            {
+                Vector3 away = At[i] - from;
+                away.Y = 0f;
+                if (away.LengthSquared() > 1e-10f) Velocity[i] += Vector3.Normalize(away) * (much * i / Nodes);
+            }
+        }
 
         /// <summary>Hanging from the hand, at rest: let go straight out, away from bodies, and given time to come down.</summary>
         public void Begin(BladeGrip hand)
@@ -186,18 +199,18 @@ namespace Idukki.Rules.Combat
                 float along = Maths.Clamp(Vector3.Dot(At[i] - a, ab) / square, 0f, 1f);
                 Vector3 off = At[i] - (a + ab * along);
                 float away = off.Length();
-                if (away >= post.Radius || away < 1e-5f || Cuts(post.Man, i, h)) continue;
+                if (away >= post.Radius || away < 1e-5f || Cuts(post, i, h)) continue;
                 At[i] += off * (post.Radius / away - 1f);
             }
         }
 
         // Through him, a little slower.
-        bool Cuts(int man, int i, float h)
+        bool Cuts(in BladePost post, int i, float h)
         {
-            if (man < 0) return false;
+            if (post.Man < 0) return false;
             Vector3 v = (At[i] - _was[i]) / h;
             if (v.Length() <= CutsFrom) return false;
-            if (!IsHit(man)) Hits.Add(new BladeHit { Man = man, Node = i, At = At[i], Velocity = v });
+            if (!IsHit(post.Man)) Hits.Add(new BladeHit { Man = post.Man, Part = post.Part, Node = i, At = At[i], Velocity = v });
             At[i] = Directions.Between(At[i], _was[i], 0.05f);
             return true;
         }

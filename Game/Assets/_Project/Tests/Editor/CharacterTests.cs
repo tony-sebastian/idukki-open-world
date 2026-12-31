@@ -221,5 +221,63 @@ namespace Idukki.Tests
                 Assert.Less(farthest, 0.22f, $"{clip}: some of the skin ({part}) is {farthest:0.00} m from the nearest bone"); Assert.Less(bounds.size.y, 1.9f, clip + ": height");
             }
         }
+
+        [Test]
+        public void ClothThatMovesByItselfHasLegsToLieOn()
+        {
+            int found = 0;
+            foreach (string guid in AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/_Project/Generated/Characters" }))
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GUIDToAssetPath(guid));
+                foreach (Cloth cloth in prefab.GetComponentsInChildren<Cloth>(true).Where(c => c.name.StartsWith("Mundu")))
+                {
+                    found++;
+                    Assert.AreEqual(4, cloth.capsuleColliders.Count(c => c), $"{prefab.name}, {cloth.name}: a capsule for each thigh and calf, or his legs come through (P-0070)");
+                    Assert.GreaterOrEqual(cloth.sphereColliders.Count(p => p.first && p.second), 3, $"{prefab.name}, {cloth.name}: something from leg to leg");
+                }
+            }
+
+            if (found == 0) Assert.Ignore("no person has been made here");
+        }
+
+        [Test]
+        public void TheShapesABladeMeetsLieOnThePersonFromHeadToFoot()
+        {
+            int people = 0;
+            foreach (string guid in AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/_Project/Generated/Characters" }))
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GUIDToAssetPath(guid));
+                if (!prefab.TryGetComponent(out Idukki.People.Person _) || !prefab.TryGetComponent(out Animator animator) || !animator.isHuman) continue;
+                GameObject he = Object.Instantiate(prefab);
+                try
+                {
+                    people++;
+                    var posts = new List<Idukki.Rules.Combat.BladePost>();
+                    new Idukki.People.BodyShape(he.GetComponent<Animator>()).AddTo(posts, 0, false);
+                    float top = posts.Max(p => Mathf.Max(p.A.Y, p.B.Y) + p.Radius) - he.transform.position.y;
+                    float low = posts.Min(p => Mathf.Min(p.A.Y, p.B.Y) - p.Radius) - he.transform.position.y;
+                    float tall = he.GetComponentsInChildren<SkinnedMeshRenderer>().Max(High) - he.transform.position.y;
+                    Assert.AreEqual(12, posts.Count, prefab.name);
+                    Assert.That(top, Is.InRange(tall - 0.10f, tall + 0.08f), prefab.name + ": the crown of the head");
+                    Assert.Less(low, 0.12f, prefab.name + ": down to the ankles");
+                    Assert.IsTrue(posts.All(p => (p.A - p.B).Length() is > 0.03f and < 0.8f), prefab.name + ": no piece is missing or lies across him");
+                }
+                finally
+                {
+                    Object.DestroyImmediate(he);
+                }
+            }
+
+            if (people == 0) Assert.Ignore("nobody has been made here");
+
+            float High(SkinnedMeshRenderer part)
+            {
+                var now = new Mesh();
+                part.BakeMesh(now, true);
+                float high = now.vertices.Length == 0 ? 0f : now.vertices.Max(v => part.transform.TransformPoint(v).y);
+                Object.DestroyImmediate(now);
+                return high;
+            }
+        }
     }
 }

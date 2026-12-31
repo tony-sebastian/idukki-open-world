@@ -43,13 +43,12 @@ namespace Idukki.Rules.People
     {
         const float FallsAt = 100f;
         const float OnlyPushesBelow = 2.5f;
-        const float KillsFrom = 12.5f;          // 45 km/h
         const float RisesIn = 1.5f;
 
         readonly bool _child;
         readonly bool _police;
         readonly int _voice;
-        int _wounds;
+        float _wounds;
         float _hurt;
         float _downFor;
         float _rising;
@@ -80,32 +79,39 @@ namespace Idukki.Rules.People
             return police || (!woman && !old && (voice * 7 + 3) % 5 < 2);
         }
 
-        /// <summary>He is cut by a blade. The second wound kills, a constable's third; so does one that beheads.</summary>
-        public Harm Cut(bool beheads, bool brave)
+        /// <summary>
+        /// He is cut by a blade, by where it met him and how fast it went. Wounds add up; one in the leg brings him down, and one that takes the head
+        /// is the last.
+        /// </summary>
+        public Harm Cut(BodyPart part, float speed, bool beheads, bool brave)
         {
             if (_child || Dead) return Harm.None;
-            _wounds++;
-            if (beheads || _wounds >= (_police ? 3 : 2)) return Die();
+            _wounds += Strike.ByABlade(part, speed, _police);
+            if (beheads || _wounds >= Strike.Bears) return Die();
+            if (part == BodyPart.Leg && !Down) return Fall();
             Reel(0.35f, brave ? 0f : 14f);
             return Harm.Reels;
         }
 
-        /// <summary>He is hit with a fist or a stick. Enough of it knocks him down.</summary>
-        public Harm Beat(float force, bool brave)
+        /// <summary>He is hit with a fist or a stick. Enough of it knocks him down, and the head bears less.</summary>
+        public Harm Beat(BodyPart part, float force, bool brave)
         {
             if (_child || Dead || Down) return Harm.None;
-            _hurt += force;
+            _hurt += force * Strike.ByAFist(part);
             if (_hurt >= FallsAt) return Fall();
             Reel(0.32f, brave ? 0f : 12f);
             return Harm.Reels;
         }
 
-        /// <summary>A vehicle meets him, at so many metres a second. Slowly it only pushes him aside.</summary>
-        public Harm RunInto(float speed)
+        /// <summary>
+        /// A vehicle meets him, at so many metres a second straight at him: one that grazes him counts little. Slowly it only pushes him aside; and
+        /// the higher it reaches up him, the less it takes to kill.
+        /// </summary>
+        public Harm RunInto(float speed, BodyPart highest)
         {
             if (Dead || Down) return Harm.None;
             if (_child || speed < OnlyPushesBelow) return Harm.StepsAside;
-            return speed < KillsFrom ? Fall() : Die();
+            return speed < Strike.AVehicleKillsFrom(highest) ? Fall() : Die();
         }
 
         /// <summary>He has seen something terrible and runs. A constable does not, nor one who is in a fight.</summary>

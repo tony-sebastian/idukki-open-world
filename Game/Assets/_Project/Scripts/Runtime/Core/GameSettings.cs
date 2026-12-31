@@ -68,6 +68,9 @@ namespace Idukki.Core
     {
         public static bool MenuOpen { get; set; }
 
+        /// <summary>Nothing moves: a menu is open, or the world waits for its ground.</summary>
+        public static bool Stands => MenuOpen || Time.timeScale <= 0f;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Reset() => MenuOpen = false;
     }

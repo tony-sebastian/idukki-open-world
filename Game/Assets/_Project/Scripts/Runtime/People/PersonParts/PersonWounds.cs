@@ -42,14 +42,14 @@ namespace Idukki.People
         }
 
         /// <summary>Cut, and alive.</summary>
-        public void Cut(Vector3 way)
+        public void Cut(Vector3 at, Vector3 way)
         {
-            Bleed(way, 0.45f);
+            Bleed(at, way, 0.45f);
             Cry(1.25f, 1f, 5f);
             Reel("Struck");
         }
 
-        public void DieOfACut(Vector3 way, bool beheaded)
+        public void DieOfACut(Vector3 at, Vector3 way, bool beheaded)
         {
             Die(0.1f, 0f);
             _fallen = FallsFor;
@@ -59,7 +59,7 @@ namespace Idukki.People
                 return;
             }
 
-            Bleed(way, 0.9f);
+            Bleed(at, way, 0.9f);
             Cry(1.25f, 1f, 5f);
         }
 
@@ -101,9 +101,9 @@ namespace Idukki.People
             }
         }
 
-        void Bleed(Vector3 way, float much)
+        static void Bleed(Vector3 at, Vector3 way, float much)
         {
-            if (GameSettings.Gore) Gore.Spray(Chest, way, much);
+            if (GameSettings.Gore) Gore.Spray(at, way, much);
         }
 
         void Die(float fade, float from)

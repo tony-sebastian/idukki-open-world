@@ -24,7 +24,6 @@ namespace Idukki.Player
         const float Nearest = 1500f;
         const float Furthest = 14000f;
         const float FurthestByRoad = Furthest * 1.4f;
-        const float LeftFarBehind = 60f;
         const float LooksForATraderEvery = 0.4f;
         const float LooksAgainAfterALoad = 3f;
 
@@ -106,11 +105,10 @@ namespace Idukki.Player
         {
             var sight = new DeliverySight();
             sight.WayIsShown = WorldMap.Goal != null;
-            bool leftBehind = _vehicle && _player.Vehicle != _vehicle && Vector3.Distance(_player.transform.position, _vehicle.transform.position) > LeftFarBehind;
-            bool burning = _damage && _damage.Health <= 0f;
-            sight.VehicleLost = !_vehicle || leftBehind || burning;
+            sight.VehicleLost = true;
             if (!_vehicle) return sight;
-
+            float away = Vector3.Distance(_player.transform.position, _vehicle.transform.position);
+            sight.VehicleLost = Delivery.IsLost(_player.Vehicle == _vehicle, away, _damage && _damage.Health <= 0f);
             sight.ToDestination = SomewhereToGo.Flat(Destination - _vehicle.transform.position);
             sight.SpeedKmh = _vehicle.SpeedKmh;
             return sight;
@@ -122,14 +120,9 @@ namespace Idukki.Player
         Load Trader()
         {
             VehicleController v = _player.Vehicle;
-            if (!v || v.SpeedKmh > Delivery.StandingKmh || _fares.Now != FareWork.Stage.Off || v.GetComponentInChildren<SeatedPassenger>()) return null;
-            foreach (Shop shop in Shop.All)
-            {
-                Load load = Load.Of(shop.Trade);
-                if (load != null && SomewhereToGo.Flat(shop.transform.position - v.transform.position) < NearShop) return load;
-            }
-
-            return null;
+            if (!v || !Delivery.MayLoad(v.SpeedKmh, _fares.Now != FareWork.Stage.Off, v.GetComponentInChildren<SeatedPassenger>())) return null;
+            Shop trader = Shop.All.Find(s => Load.Of(s.Trade) != null && SomewhereToGo.Flat(s.transform.position - v.transform.position) < NearShop);
+            return trader ? Load.Of(trader.Trade) : null;
         }
 
         // ---- What the rule asks of the world.

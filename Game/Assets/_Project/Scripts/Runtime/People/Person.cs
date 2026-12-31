@@ -33,7 +33,7 @@ namespace Idukki.People
         [SerializeField] Habit _habit;
 
         Face _face;
-        Fighter _fighter;
+        PersonHarm _harm;
         Umbrella _umbrella;
         PersonLegs _legs;
         PersonBody _body;
@@ -43,7 +43,6 @@ namespace Idukki.People
         PersonHealth _health;
         Beat _beat;
         Vector3 _beatStart;
-        Vector3 _awayFrom;
         Vector3? _errand;
         bool _leaving;
         float _moving;
@@ -88,7 +87,7 @@ namespace Idukki.People
         /// <summary>Running from something.</summary>
         public bool Afraid => Health.Fear > 0f;
 
-        public bool Fights => _fighter && _fighter.Active;
+        public bool Fights => _harm.Fights;
 
         /// <summary>Whether he hits back rather than runs.</summary>
         public bool Brave => PersonHealth.IsBrave(_child, Police, _woman, name.Contains("Old"), _voice);
@@ -113,7 +112,7 @@ namespace Idukki.People
 
         bool Police => _role == Role.Police;
 
-        PersonHealth Health => _health ??= new PersonHealth(_child, Police, _voice);
+        internal PersonHealth Health => _health ??= new PersonHealth(_child, Police, _voice);
 
         PersonPastime Pastime => _pastime ??= new PersonPastime(_habit, _voice, _body);
 
@@ -151,75 +150,32 @@ namespace Idukki.People
         /// <summary>His beat has been moved with the square of the world he lives in (the importer).</summary>
         public void MoveBeat(Vector3 by) => _beatEnd += by;
 
-        /// <summary>He is cut. Returns whether he died. Nothing happens to a child.</summary>
-        public bool Struck(Vector3 from, Vector3 way, bool beheads)
-        {
-            Harm harm = Health.Cut(beheads, Brave);
-            if (harm == Harm.None) return Dead;
-            _awayFrom = from;
-            FrightenOthers(30f, from);
-            if (harm == Harm.Reels)
-            {
-                _wounds.Cut(way);
-                HitsBack(true);
-                return false;
-            }
+        /// <summary>His body in its parts, for a blade or a fist that comes near; none for one without a human's bones.</summary>
+        public BodyShape Shape => _harm.Shape;
 
-            Die();
-            _wounds.DieOfACut(way, beheads);
-            return true;
-        }
+        /// <summary>Everybody within so many metres of a place, now.</summary>
+        public static Person[] Within(Vector3 at, float metres) => Everyone.Where(p => Vector3.Distance(p.transform.position, at) < metres).ToArray();
+
+        /// <summary>He is cut. Returns whether he died. Nothing happens to a child.</summary>
+        public bool Struck(Wound wound) => _harm.Cut(wound);
 
         /// <summary>Hit with a fist or a stick. Returns whether he fell. Nothing happens to a child.</summary>
-        public bool Beaten(Vector3 from, float force)
-        {
-            Harm harm = Seated ? Harm.None : Health.Beat(force, Brave);
-            if (harm == Harm.None) return false;
-            _awayFrom = from;
-            _wounds.Cry(1.5f, 0.8f, 4f);
-            FrightenOthers(14f, from);
-            if (harm == Harm.Falls)
-            {
-                Fall(Vector3.zero);
-                return true;
-            }
-
-            _wounds.Reel("Reel");
-            HitsBack(Police || _voice % 2 == 0);
-            return false;
-        }
+        public bool Beaten(Vector3 from, BodyPart part, float force) => !Seated && _harm.Beat(from, part, force, Police || _voice % 2 == 0);
 
         /// <summary>A vehicle has run into him. A child is never touched: it is out of the way.</summary>
-        public void RunInto(Vector3 velocity)
+        public void RunInto(Vector3 velocity, float straightAtHim, BodyPart highest)
         {
-            velocity.y = 0f;
-            Harm harm = Seated ? Harm.None : Health.RunInto(velocity.magnitude);
-            if (harm == Harm.StepsAside) _lookOut.Jump(Vector3.Cross(Vector3.up, velocity.normalized));
-            if (harm is Harm.None or Harm.StepsAside) return;
-            _wounds.Cry(1f, 1f, 5f);
-            FrightenOthers(25f, transform.position);
-            if (harm == Harm.Falls)
-            {
-                Fall(velocity * 0.45f);
-                return;
-            }
-
-            Die();
-            _wounds.DieOfAVehicle(velocity);
+            if (!Seated) _harm.RunInto(velocity, straightAtHim, highest);
         }
 
         /// <summary>He has seen something terrible and runs from it.</summary>
-        public void Frighten(Vector3 from)
-        {
-            if (Health.Frighten(Fights)) _awayFrom = from;
-        }
+        public void Frighten(Vector3 from) => _harm.Frighten(from);
 
         /// <summary>A constable goes for the player with his stick, or is called off.</summary>
-        public void Chase(bool on)
-        {
-            if (on) _fighter = Fighter.Begin(this, true, true);
-            else if (_fighter) _fighter.End();
-        }
+        public void Chase(bool on) => _harm.Chase(on);
+
+        /// <summary>He is dead: nobody meets him any more.</summary>
+        internal void IsGone() => Everyone.Remove(this);
 
         /// <summary>Goes a way at a speed, round what stands in it. Returns the speed.</summary>
         public float Go(Vector3 way, float speed, float dt)
@@ -286,6 +242,7 @@ namespace Idukki.People
             _legs = new PersonLegs(transform, _body.Own);
             _wounds = new PersonWounds(transform, _body, _legs, _woman);
             _lookOut = new PersonLookOut(transform, _body, _legs);
+            _harm = new PersonHarm(this, _body, _wounds, _lookOut);
         }
 
         void OnEnable()
@@ -313,6 +270,7 @@ namespace Idukki.People
             float dt = Time.deltaTime;
             if (Dead || Down)
             {
+                Attending = false;
                 _wounds.Lie(Health, dt);
                 return;
             }
@@ -389,7 +347,7 @@ namespace Idukki.People
                 case Turn.JumpAside:
                     return _lookOut.Step(_child, dt);
                 case Turn.Fight:
-                    return _fighter.Step(dt);
+                    return _harm.Fight(dt);
                 case Turn.RunAway:
                     return RunAway(dt);
                 case Turn.Errand:
@@ -414,7 +372,7 @@ namespace Idukki.People
 
         float RunAway(float dt)
         {
-            Vector3 way = transform.position - _awayFrom;
+            Vector3 way = transform.position - _harm.AwayFrom;
             way.y = 0f;
             _legs.Go(way.sqrMagnitude < 0.01f ? transform.forward : way, RunsAt, dt);
             if (Health.CalmsDown(dt)) BeginBeatHere();
@@ -465,32 +423,6 @@ namespace Idukki.People
             _body.Feel(true);
             _legs.Step(transform.forward * 0.45f);
             _beatStart = transform.position;
-        }
-
-        void HitsBack(bool withAStick)
-        {
-            if (Brave) _fighter = Fighter.Begin(this, withAStick, Police);
-        }
-
-        void Fall(Vector3 thrown)
-        {
-            if (_fighter) _fighter.End();
-            Attending = false;
-            _wounds.Fall(thrown);
-        }
-
-        void Die()
-        {
-            Attending = false;
-            Everyone.Remove(this);
-        }
-
-        void FrightenOthers(float within, Vector3 from)
-        {
-            foreach (Person other in Everyone.ToArray())
-            {
-                if (other != this && Vector3.Distance(other.transform.position, transform.position) < within) other.Frighten(from);
-            }
         }
     }
 }

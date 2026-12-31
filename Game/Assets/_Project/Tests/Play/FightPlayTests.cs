@@ -3,6 +3,7 @@ using System.Linq;
 using Idukki.Combat;
 using Idukki.People;
 using Idukki.Player;
+using Idukki.Rules.People;
 using Idukki.World;
 using NUnit.Framework;
 using UnityEngine;
@@ -55,7 +56,7 @@ namespace Idukki.Tests.Play
                 for (int i = 0; i < 7 * FramesPerSecond && _vehicle.transform.position.z < high.z + 40f; i++) { yield return Frame(); Vector3 d = who.transform.position - _vehicle.transform.position; least = Mathf.Min(least, d.magnitude); } Hold(); Assert.IsFalse(who.Dead || who.Down, kind + " is unhurt"); Assert.Greater(Mathf.Abs(who.transform.position.x - high.x), 0.95f, kind + " has stepped aside"); Object.Destroy(who.gameObject); yield return null;
             }
             // Even when there is no time to look: a child is let by, a man is knocked down.
-            Person child = Somebody("Boy_School", high + Vector3.forward * 5f, Vector3.right), man = Somebody("Man_Mundu", high + Vector3.forward * 9f, Vector3.right); yield return null; child.RunInto(Vector3.forward * 15f); Assert.IsFalse(child.Dead || child.Down); man.RunInto(Vector3.forward * 8f); Assert.IsTrue(man.Down); Assert.IsFalse(man.Dead); man.RunInto(Vector3.forward * 20f); Assert.IsFalse(man.Dead, "he already lies there"); Object.Destroy(child.gameObject); Object.Destroy(man.gameObject); Object.Destroy(floor); _vehicle.Teleport(_startPosition + Vector3.up * 0.2f, _startRotation); yield return Seconds(0.5f);
+            Person child = Somebody("Boy_School", high + Vector3.forward * 5f, Vector3.right), man = Somebody("Man_Mundu", high + Vector3.forward * 9f, Vector3.right); yield return null; child.RunInto(Vector3.forward * 15f, 15f, BodyPart.Chest); Assert.IsFalse(child.Dead || child.Down); man.RunInto(Vector3.forward * 8f, 8f, BodyPart.Chest); Assert.IsTrue(man.Down); Assert.IsFalse(man.Dead); man.RunInto(Vector3.forward * 20f, 20f, BodyPart.Chest); Assert.IsFalse(man.Dead, "he already lies there"); Object.Destroy(child.gameObject); Object.Destroy(man.gameObject); Object.Destroy(floor); _vehicle.Teleport(_startPosition + Vector3.up * 0.2f, _startRotation); yield return Seconds(0.5f);
         }
 
         /// <summary>The way from the east goes round a turn of more than a right angle onto a bridge: he who cuts it lands in the river.</summary>

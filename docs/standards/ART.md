@@ -55,4 +55,6 @@ Every garment, on anybody, is made and checked by the seven steps in the project
 - **the layers test** (`docs/ANIMATION.md` step 6b) finds nothing: every layer in its own test colour, all that is worn, eight sides, in Unity;
 - **the see-through test** (`garments.through`) reports nothing: skin under it, every garment under it and its own folds, in all eight moves, in every way it is worn;
 - it has been looked at close, sitting, in a high step, in a stride and from below;
-- the body under it is whole, and the cloth has an inside at every edge.
+- the body under it is whole, and the cloth has an inside at every edge;
+- **if Unity's `Cloth` moves it, it has capsules to lie on** (P-0070; the owner, 2026-12-31: "a major rule"): one along each thigh and calf, spheres from leg to leg, and
+  only one layer of cloth in a place. `CharacterTests.ClothThatMovesByItselfHasLegsToLieOn` fails without them. Cloth that only follows the bones needs none.

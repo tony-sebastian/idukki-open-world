@@ -3,6 +3,7 @@ using Idukki.Audio;
 using Idukki.Core;
 using Idukki.People;
 using Idukki.Rules.Combat;
+using Idukki.Rules.People;
 using UnityEngine;
 
 namespace Idukki.Combat
@@ -19,6 +20,8 @@ namespace Idukki.Combat
         const float SingsFrom = 11f;
         const int FloorEvery = 4;
 
+        static readonly Vector3 Low = Vector3.up * 0.25f;
+        static readonly Vector3 High = Vector3.up * 1.6f;
         static readonly RaycastHit[] Under = new RaycastHit[8];
 
         readonly SteelRibbon _blade;
@@ -26,7 +29,7 @@ namespace Idukki.Combat
         readonly Vector3[] _before = new Vector3[SteelRibbon.Nodes];
         readonly List<Person> _near = new List<Person>();
         readonly Dictionary<Person, float> _cutAt = new Dictionary<Person, float>();
-        readonly Dictionary<Person, Vector3> _stood = new Dictionary<Person, Vector3>();
+        readonly HashSet<Person> _headMet = new HashSet<Person>();
         float _clashed;
         float _sang;
         float _tipBefore;
@@ -38,7 +41,11 @@ namespace Idukki.Combat
         }
 
         /// <summary>A new stroke: whoever the last one cut can be cut again.</summary>
-        public void NewStroke() => _cutAt.Clear();
+        public void NewStroke()
+        {
+            _cutAt.Clear();
+            _headMet.Clear();
+        }
 
         /// <summary>The ground is taken to be level with his feet, before the first look.</summary>
         public void LevelGround()
@@ -54,8 +61,6 @@ namespace Idukki.Combat
             {
                 if (p && !p.Dead && Vector3.Distance(p.transform.position, _man.position) <= Within) Meet(p, stroke);
             }
-
-            if (_stood.Count > 40) _stood.Clear();
         }
 
         /// <summary>The ground under the blade, felt at every fourth node and even between.</summary>
@@ -79,6 +84,7 @@ namespace Idukki.Combat
             Person p = _near[hit.Man];
             if (!p || p.Dead || p.IsChild) return null;
             _cutAt[p] = Time.time;
+            if (Strike.IsAbove(hit.Part)) _headMet.Add(p);
             EffectSounds.Play("Cut", hit.At.ToEngine(), 1f, 3f, 0.1f);
             return p;
         }
@@ -114,24 +120,14 @@ namespace Idukki.Combat
         void Meet(Person p, int stroke)
         {
             Vector3 at = p.transform.position;
-            bool known = _stood.TryGetValue(p, out Vector3 was) && Vector3.Distance(was, at) <= 1f;
-            if (!known) was = at;
-            _stood[p] = at;
             bool cutBefore = _cutAt.TryGetValue(p, out float when);
             bool cuts = Edge.MayCut(stroke, p.IsChild, cutBefore ? Time.time - when : null, Behind(at));
-            if (cutBefore && !cuts) return;          // the steel has gone through him already
+            bool forTheHead = Edge.GoesOnToTheHead(stroke, p.IsChild, cutBefore, _headMet.Contains(p));
+            if (cutBefore && !cuts && !forTheHead) return;          // the steel has gone through him already
             _near.Add(p);
-            Vector3 low = Vector3.up * 0.25f;
-            Vector3 high = Vector3.up * (p.IsChild ? 1.15f : 1.6f);
-            _blade.Posts.Add(new BladePost
-            {
-                A = (at + low).ToRule(),
-                B = (at + high).ToRule(),
-                A0 = (was + low).ToRule(),
-                B0 = (was + high).ToRule(),
-                Radius = 0.21f,
-                Man = cuts ? _near.Count - 1 : -1,
-            });
+            int man = cuts || forTheHead ? _near.Count - 1 : -1;
+            if (p.Shape != null) p.Shape.AddTo(_blade.Posts, man, cutBefore && !cuts);
+            else _blade.Posts.Add(new BladePost { A = (at + Low).ToRule(), B = (at + High).ToRule(), A0 = (at + Low).ToRule(), B0 = (at + High).ToRule(), Radius = 0.21f, Man = man, Part = BodyPart.Chest });
         }
 
         // Nobody is cut through a wall.

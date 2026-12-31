@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Idukki.Rules.Water
 {
@@ -35,6 +36,13 @@ namespace Idukki.Rules.Water
 
         /// <summary>The number of the square a coordinate lies in.</summary>
         public static int SquareOf(float metres) => (int)MathF.Floor(metres / Square);
+
+        /// <summary>The squares round a place that are looked at.</summary>
+        public static IEnumerable<(int X, int Z)> Round(float x, float z)
+        {
+            int side = 2 * Around + 1;
+            for (int i = 0; i < side * side; i++) yield return (SquareOf(x) + i / side - Around, SquareOf(z) + i % side - Around);
+        }
 
         /// <summary>The dice of a square: always the same ones.</summary>
         public static Random DiceOf(int x, int z) => new Random(unchecked(x * 73856093 ^ z * 19349663));

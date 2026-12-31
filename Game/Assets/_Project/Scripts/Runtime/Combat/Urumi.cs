@@ -6,6 +6,7 @@ using Idukki.People;
 using Idukki.Player;
 using Idukki.Rules.Combat;
 using Idukki.Rules.OnFoot;
+using Idukki.Rules.People;
 using UnityEngine;
 
 namespace Idukki.Combat
@@ -148,7 +149,7 @@ namespace Idukki.Combat
             if (!_begun) TakeInHand(grip);
             _hilt.transform.SetPositionAndRotation((grip.At - grip.Way * 0.06f).ToEngine(), Quaternion.LookRotation(grip.Edge.ToEngine(), grip.Way.ToEngine()));
             _unwinding.Step(Striking == Strokes.Whirl, _strokes.Time, FurthestTip, dt);
-            ThrowOut(_unwinding.Throws * ThrownOut * dt);
+            _blade.ThrowOut(_walker.transform.position.ToRule(), _unwinding.Throws * ThrownOut * dt);
             _blade.Posts.Clear();
             if (!_unwinding.LetsBy) _rig.Own(_blade.Posts);
             _touch.People(Striking);
@@ -162,8 +163,7 @@ namespace Idukki.Combat
 
         bool HandsFree()
         {
-            if (!OnFoot || GameState.MenuOpen || !_walker.enabled || Time.timeScale <= 0f) return false;
-            return _walker.Now is not (Doing.Swimming or Doing.Climbing or Doing.Pushing);
+            return OnFoot && _walker.enabled && !GameState.Stands && Afoot.HandsAreFree(_walker.Now);
         }
 
         void Show(bool drawn)
@@ -193,10 +193,15 @@ namespace Idukki.Combat
                 _pose = UrumiPose.Blend(_from, to, Mathf.SmoothStep(0f, 1f, time / 0.12f));
             }
 
-            Turn = Aiming ? _pose.Turn : 0f;
-            Lift = Aiming ? _pose.Lift : 0f;
-            _pose.Lift = Lift;
-            _much = Mathf.MoveTowards(_much, Aiming ? 1f : 0f, dt / (Aiming ? 0.10f : 0.45f));
+            else
+            {
+                _pose.Turn = 0f;
+                _pose.Lift = 0f;
+            }
+
+            Turn = _pose.Turn;
+            Lift = _pose.Lift;
+            _much = Strokes.HandGoes(_much, Aiming, dt);
             return _rig.Pose(_pose, Mathf.SmoothStep(0f, 1f, _much), dt);
         }
 
@@ -209,24 +214,22 @@ namespace Idukki.Combat
             _begun = true;
         }
 
-        void ThrowOut(float much)
-        {
-            if (much <= 0f) return;
-            for (int i = 6; i < SteelRibbon.Nodes; i++)
-            {
-                Vector3 away = _blade.At[i].ToEngine() - _walker.transform.position;
-                away.y = 0f;
-                _blade.Velocity[i] += (away.normalized * (much * i / SteelRibbon.Nodes)).ToRule();
-            }
-        }
-
         void Bite(BladeHit hit)
         {
             Person p = _touch.Cut(hit);
             if (!p) return;
             Vector3 way = hit.Velocity.ToEngine();
             way.y *= 0.3f;
-            bool dies = p.Struck(_walker.transform.position + Vector3.up * 1.15f, way.normalized, Striking == Strokes.Leap);
+            var wound = new Wound
+            {
+                Part = hit.Part,
+                At = hit.At,
+                Way = way.normalized.ToRule(),
+                Speed = hit.Velocity.Length(),
+                From = _walker.transform.position.ToRule(),
+                Leaps = Striking == Strokes.Leap,
+            };
+            bool dies = p.Struck(wound);
             Cut?.Invoke(p, dies);
         }
 

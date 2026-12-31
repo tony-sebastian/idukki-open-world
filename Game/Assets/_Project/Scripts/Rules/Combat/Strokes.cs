@@ -17,6 +17,8 @@ namespace Idukki.Rules.Combat
         /// <summary>The figure of eight, for as long as the button is held.</summary>
         public const int Whirl = 3;
 
+        const float IntoIt = 0.10f;
+        const float BackFromIt = 0.45f;
         const int InAChain = 3;
         const float ChainsWithin = 0.45f;
         const float HeldAfter = 0.26f;
@@ -39,6 +41,12 @@ namespace Idukki.Rules.Combat
 
         /// <summary>Seconds since it began.</summary>
         public float Time { get; private set; }
+
+        /// <summary>How far the hand has gone from his side into the stroke, 0 to 1: quick into it, slower back.</summary>
+        public static float HandGoes(float much, bool strikes, float seconds)
+        {
+            return strikes ? Maths.Towards(much, 1f, seconds / IntoIt) : Maths.Towards(much, 0f, seconds / BackFromIt);
+        }
 
         /// <summary>He lets the blade hang: it is put away, or his hands are needed.</summary>
         public void Stop()
@@ -104,6 +112,12 @@ namespace Idukki.Rules.Combat
         {
             if (child || stroke == Strokes.None || behindAWall) return false;
             return cutBefore == null || (stroke == Strokes.Whirl && cutBefore >= WhirlsBackAfter);
+        }
+
+        /// <summary>The leaping stroke goes on through an arm or a shoulder and can still take the head; no other does.</summary>
+        public static bool GoesOnToTheHead(int stroke, bool child, bool cutBefore, bool headMet)
+        {
+            return stroke == Strokes.Leap && !child && cutBefore && !headMet;
         }
     }
 

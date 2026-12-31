@@ -41,6 +41,9 @@ namespace Idukki.Rules.OnFoot
         /// <summary>Taken up with a landing, a roll or a slide.</summary>
         public bool Busy => _busy > 0f;
 
+        /// <summary>Whether his hands are free while he does this: for a weapon, for his clothes.</summary>
+        public static bool HandsAreFree(Doing now) => now != Doing.Swimming && now != Doing.Climbing && now != Doing.Pushing;
+
         /// <summary>Set down somewhere, standing still.</summary>
         public void SetDown()
         {

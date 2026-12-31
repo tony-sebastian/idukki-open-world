@@ -15,12 +15,11 @@ namespace Idukki.People
     public sealed class Fighter : MonoBehaviour
     {
         static readonly List<Fighter> All = new List<Fighter>();
-        static Material _wood;
 
         Person _me;
         Animator _animator;
         HandGrip _hand;
-        Transform _stick;
+        StickInHand _stick;
         Brawler _brawler;
 
         public bool Active { get; private set; }
@@ -91,6 +90,7 @@ namespace Idukki.People
             _me = GetComponent<Person>();
             _animator = GetComponent<Animator>();
             _hand = new HandGrip(_animator, true);
+            _stick = new StickInHand(transform);
         }
 
         void OnEnable() => All.Add(this);
@@ -103,10 +103,7 @@ namespace Idukki.People
 
         void LateUpdate()
         {
-            if (!HasStick || !_stick || !_animator.enabled) return;
-            _hand.Close(1f);
-            Vector3 way = _hand.ThumbSide;
-            _stick.SetPositionAndRotation(_hand.Fist + way * 0.34f, Quaternion.FromToRotation(Vector3.up, way));
+            if (HasStick && _animator.enabled) _stick.Hold(_hand);
         }
 
         FightSight See(Vector3 to, PlayerSession player, PlayerHealth health)
@@ -114,12 +111,8 @@ namespace Idukki.People
             float up = to.y;
             to.y = 0f;
             float far = to.magnitude;
-            int nearer = 0;
-            foreach (Fighter f in All)
-            {
-                if (f != this && f.Active && Vector3.Distance(f.transform.position, player.transform.position) < far) nearer++;
-            }
-
+            Vector3 him = player.transform.position;
+            int nearer = All.Count(f => f.Active && f != this && Vector3.Distance(f.transform.position, him) < far);
             return new FightSight(far, up, Vector3.Angle(transform.forward, to), health.IsDown, player.Current == PlayerSession.Mode.Driving, nearer);
         }
 
@@ -137,27 +130,7 @@ namespace Idukki.People
         void Take(bool stick)
         {
             HasStick = stick;
-            if (stick && !_stick) _stick = MakeStick();
-            if (_stick) _stick.gameObject.SetActive(stick);
-        }
-
-        Transform MakeStick()
-        {
-            var go = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            go.name = "Stick";
-            Destroy(go.GetComponent<Collider>());
-            go.transform.SetParent(transform, false);
-            go.transform.localScale = new Vector3(0.028f, 0.52f, 0.028f);
-            var look = go.GetComponent<MeshRenderer>();
-            if (!_wood)
-            {
-                _wood = new Material(look.sharedMaterial);
-                _wood.SetColor("_BaseColor", new Color(0.36f, 0.22f, 0.10f));
-                _wood.SetFloat("_Smoothness", 0.35f);
-            }
-
-            look.sharedMaterial = _wood;
-            return go.transform;
+            _stick.Show(stick);
         }
     }
 }

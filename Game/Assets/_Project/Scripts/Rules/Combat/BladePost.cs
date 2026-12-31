@@ -1,4 +1,5 @@
 using System.Numerics;
+using Idukki.Rules.People;
 
 namespace Idukki.Rules.Combat
 {
@@ -13,12 +14,16 @@ namespace Idukki.Rules.Combat
 
         /// <summary>The caller's number for somebody who can be cut, or -1.</summary>
         public int Man;
+
+        /// <summary>Which part of him it is.</summary>
+        public BodyPart Part;
     }
 
     /// <summary>Where the blade struck somebody fast enough to cut.</summary>
     public struct BladeHit
     {
         public int Man;
+        public BodyPart Part;
         public int Node;
         public Vector3 At;
         public Vector3 Velocity;

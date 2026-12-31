@@ -6,6 +6,7 @@ using Idukki.People;
 using Idukki.Player;
 using Idukki.Rules.Combat;
 using Idukki.Rules.OnFoot;
+using Idukki.Rules.People;
 using UnityEngine;
 
 namespace Idukki.Combat
@@ -24,6 +25,7 @@ namespace Idukki.Combat
         PlayerSession _player;
         PlayerWalker _walker;
         GameControls _controls;
+        HandGrip _hand;
 
         /// <summary>Somebody was hit, and whether it knocked him down.</summary>
         public static event Action<Person, bool> Hit;
@@ -39,7 +41,7 @@ namespace Idukki.Combat
         {
             get
             {
-                if (_player.Current != PlayerSession.Mode.OnFoot || GameState.MenuOpen || Time.timeScale <= 0f) return false;
+                if (_player.Current != PlayerSession.Mode.OnFoot || GameState.Stands) return false;
                 bool swordInHand = Urumi.Instance && Urumi.Instance.Drawn;
                 return _walker.enabled && _walker.Now == Doing.Walking && !swordInHand;
             }
@@ -52,6 +54,8 @@ namespace Idukki.Combat
             _walker = GetComponent<PlayerWalker>();
             _controls = GameControls.Instance;
         }
+
+        void Start() => _hand = new HandGrip(FindAnyObjectByType<PlayerBody>().GetComponent<Animator>(), true);
 
         void OnDestroy()
         {
@@ -77,8 +81,10 @@ namespace Idukki.Combat
                 return;
             }
 
-            bool fell = met.Beaten(transform.position, Blows.Force(_blows.Now));
-            EffectSounds.Play("Knock", chest + way * 0.8f, 1f, 3f, 0.12f);
+            Vector3 fist = _hand.Fist;
+            BodyPart part = met.Shape?.Nearest(fist) ?? BodyPart.Chest;
+            bool fell = met.Beaten(transform.position, part, Blows.Force(_blows.Now));
+            EffectSounds.Play("Knock", fist, 1f, 3f, 0.12f);
             Hit?.Invoke(met, fell);
         }
 

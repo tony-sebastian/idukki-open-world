@@ -10,6 +10,16 @@ namespace Idukki.Rules.World
 
         const float Highest = 0.17f;
 
+        /// <summary>
+        /// Which beats a hand plays: every so many, from which on. Of the beats he plays, a drummer's hands take turns; cymbals need both hands for each.
+        /// </summary>
+        public static (int Every, int From) Beats(bool drum, bool left, int every, int shift)
+        {
+            int apart = drum ? every * 2 : every;
+            int first = drum && left ? shift + every : shift;
+            return (apart, first % apart);
+        }
+
         /// <summary>Metres over the hide.</summary>
         public static float Height(Stroke stroke)
         {

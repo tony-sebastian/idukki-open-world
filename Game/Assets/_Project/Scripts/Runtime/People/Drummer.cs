@@ -111,13 +111,11 @@ namespace Idukki.People
             if (_neck) _neck.rotation = Quaternion.AngleAxis(4f + 7f * _nod, transform.right) * _neck.rotation;
         }
 
-        // Of the beats he plays, a drummer's hands take turns; cymbals need both.
         bool Next(DrummersArm arm, out Stroke stroke)
         {
             stroke = default;
-            int every = _drum ? _every * 2 : _every;
-            int from = _drum && arm.Side < 0f ? _shift + _every : _shift;
-            if (!_festival || !_festival.Beat(every, from % every, _least, out float since, out float until, out float force)) return false;
+            (int every, int from) = DrummersHand.Beats(_drum, arm.Side < 0f, _every, _shift);
+            if (!_festival || !_festival.Beat(every, from, _least, out float since, out float until, out float force)) return false;
             stroke = new Stroke(since, until, force);
             return true;
         }

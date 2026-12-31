@@ -8,6 +8,10 @@ This comes before everything else in this file. It is checked by the compiler an
 - **A component is glue.** A `MonoBehaviour` reads input and the scene, hands the rule plain numbers, and applies what comes back to
   the transform, the animator and the sound. It decides nothing about the game. An `if` in a component that is about the game, and
   not about Unity being ready, belongs in a rule.
+- **What collides has the simplest shape that will do** (the owner, 2026-12-31). A person: one capsule to walk with and be run into, and a capsule for each part of the
+  body (`BodyShape`), worked out only for whoever stands within reach of a blade or a fist; what a hit does goes by the part (`Rules/People/BodyPart`). A vehicle: a few
+  boxes and wheel colliders, never its own mesh. What never moves (ground, houses, bridges): its mesh or boxes. Cloth: capsules under it. Read for this:
+  SanAndreasUnity (a collider on every bone, damage by bone) and Unity's FPSSample (the same, switched on only when it is asked).
 - **The engine keeps what it is good at**: physics contacts and queries, animation, cloth, rendering, audio. A rule is told the result
   as numbers ("the water here is 1.4 m deep and flows east at 0.6 m/s"), never handed a `Transform` or a `Collider`. No interface per
   engine call; a rule that truly must ask the world something gets one small interface.
