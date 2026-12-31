@@ -1,6 +1,4 @@
-using System.Linq;
 using Idukki.Rules.People;
-using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace Idukki.People

@@ -26,6 +26,13 @@ def test_a_file_one_line_too_long_is_found(tmp_path, monkeypatch):
     assert size.files(["good.cs", "long.cs"]) == {"long.cs": 401}
 
 
+def test_a_long_method_may_be_carried_to_another_file_but_not_grow():
+    known = {"a.cs::Long": 90, "a.cs::Other": 70}
+    assert size.moved(known, {"b.cs::Long": 88, "a.cs::Other": 70}) == {"b.cs::Long": 88, "a.cs::Other": 70}
+    assert "b.cs::Long" not in size.moved(known, {"b.cs::Long": 91, "a.cs::Other": 70})
+    assert "b.cs::New" not in size.moved(known, {"a.cs::Long": 90, "a.cs::Other": 70, "b.cs::New": 61})
+
+
 def layers(folder, faults=()):
     """One picture of a man with a shirt above and a folded mundu below, eight sides, one moment; faults: (colour, y, x, size)."""
     seen = np.full((8 * 200, 120, 3), AIR, np.uint8)

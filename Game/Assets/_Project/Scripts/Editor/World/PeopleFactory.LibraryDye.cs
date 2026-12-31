@@ -24,7 +24,7 @@ namespace Idukki.Editor.World
         static Color32[] Halved(string picture, out int width)
         {
             var source = new Texture2D(2, 2, TextureFormat.RGBA32, false);
-            source.LoadImage(File.ReadAllBytes(OwnPictures + picture + "_Albedo.png"));
+            source.LoadImage(File.ReadAllBytes(Cast.Picture(Cast.Village, picture, "Albedo")));
             Color32[] full = source.GetPixels32();
             int size = source.width;
             Object.DestroyImmediate(source);
@@ -154,7 +154,7 @@ namespace Idukki.Editor.World
                 return;
             }
 
-            string picture = from.name.Replace("M_Human_A_", "");
+            string picture = from.name.Replace($"M_{Cast.Village}_", "");
             if (picture == "Body")
             {
                 part.sharedMaterial = Own(from, picture, m => m.SetColor("_BaseColor", man.Skin), made, look, gen);

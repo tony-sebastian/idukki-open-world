@@ -19,7 +19,7 @@ namespace Idukki.Editor.World
         /// What the cloth lies on: a thigh and a calf on each side, a little thicker than the leg. Unity's Cloth stops at nothing else (P-0070). They touch
         /// nothing but the cloth.
         /// </summary>
-        static CapsuleCollider[] Legs(System.Func<string, Transform> bone)
+        static CapsuleCollider[] Legs(System.Func<string, Transform> bone, float thigh, float calf)
         {
             CapsuleCollider Along(string from, string to, float radius)
             {
@@ -37,10 +37,10 @@ namespace Idukki.Editor.World
 
             return new[]
             {
-                Along("LeftUpLeg", "LeftLeg", 0.080f),
-                Along("RightUpLeg", "RightLeg", 0.080f),
-                Along("LeftLeg", "LeftFoot", 0.062f),
-                Along("RightLeg", "RightFoot", 0.062f),
+                Along("LeftUpLeg", "LeftLeg", 0.080f * thigh),
+                Along("RightUpLeg", "RightLeg", 0.080f * thigh),
+                Along("LeftLeg", "LeftFoot", 0.062f * calf),
+                Along("RightLeg", "RightFoot", 0.062f * calf),
             };
         }
 
@@ -49,7 +49,7 @@ namespace Idukki.Editor.World
         /// long step, and the far
         /// one come through the near one.
         /// </summary>
-        static ClothSphereColliderPair[] BetweenTheLegs(System.Func<string, Transform> bone)
+        static ClothSphereColliderPair[] BetweenTheLegs(System.Func<string, Transform> bone, float calf)
         {
             SphereCollider At(string side, float down, float radius)
             {
@@ -65,7 +65,7 @@ namespace Idukki.Editor.World
 
             ClothSphereColliderPair Across(float down, float radius) =>
                 new ClothSphereColliderPair(At("Left", down, radius), At("Right", down, radius));
-            return new[] { Across(0f, 0.060f), Across(0.5f, 0.055f), Across(0.95f, 0.045f) };
+            return new[] { Across(0f, 0.060f * calf), Across(0.5f, 0.055f * calf), Across(0.95f, 0.045f * calf) };
         }
 
         public static void Dress(GameObject person) => new Dressing(person).Run();

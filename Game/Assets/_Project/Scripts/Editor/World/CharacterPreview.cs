@@ -26,7 +26,7 @@ namespace Idukki.Editor.World
         public static void Remake()
         {
             Idukki.Editor.Art.MaterialLibrary.Begin(WorldBuild.Gen);
-            CharacterFactory.CreateHuman(WorldBuild.Gen, out _);
+            CharacterFactory.CreateHuman(WorldBuild.Gen, Cast.Player, out _);
             AssetDatabase.SaveAssets();
             Debug.Log("IDUKKI_PREVIEW character made again");
         }
@@ -146,7 +146,7 @@ namespace Idukki.Editor.World
         {
             Stage(out GameObject player, out Camera eye);
             Idukki.Editor.Art.MaterialLibrary.Begin(WorldBuild.Gen);
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Generated/Characters/PF_Character_Human_A.prefab");
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Cast.Prefab(WorldBuild.Gen, Cast.Player));
             Object.DestroyImmediate(player);
             const int w = 300;
             const int h = 660;
@@ -193,7 +193,7 @@ namespace Idukki.Editor.World
         internal static void Stage(out GameObject person, out Camera eye)
         {
             UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene);
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Generated/Characters/PF_Character_Human_A.prefab");
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Cast.Prefab(WorldBuild.Gen, Cast.Player));
             person = (GameObject)Object.Instantiate(prefab);
             var sun = new GameObject("Sun").AddComponent<Light>();
             sun.type = LightType.Directional;

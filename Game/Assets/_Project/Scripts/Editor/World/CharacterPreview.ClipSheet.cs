@@ -32,8 +32,8 @@ namespace Idukki.Editor.World
             void ChooseClips()
             {
                 Stage(out _person, out _eye);
-                const string folder = "Assets/_Project/Art/Characters/Human_A/Animations";
-                const string licensed = "Assets/_Project/Art/Characters/Licensed/Animations";
+                string folder = Cast.Movements.TrimEnd('/');
+                string licensed = Cast.LicensedMovements.TrimEnd('/');
                 _files = Directory.GetFiles(folder, "*.fbx");
                 System.Array.Sort(_files);
                 // IDUKKI_CLIPS=Swim,Tread shows only those; a licensed clip (docs/CHARACTERS.md) is shown in the row under our own of the same name.

@@ -59,7 +59,7 @@ namespace Idukki.Editor.World
                 // The model's clothes are one picture: blue jeans and a dark striped shirt. The two are told apart by colour and each is
                 // dyed, keeping the cloth's own light and shade (trousers) or its stripes (shirt), at half size: nobody inspects a passer-by's seams.
                 var source = new Texture2D(2, 2, TextureFormat.RGBA32, false);
-                source.LoadImage(File.ReadAllBytes("Assets/_Project/Art/Characters/Human_A/T_Human_A_Clothes_Albedo.png"));
+                source.LoadImage(File.ReadAllBytes(Cast.Picture(Cast.Village, "Clothes", "Albedo")));
                 _cloth = source.GetPixels32();
                 _size = source.width;
                 Object.DestroyImmediate(source);

@@ -6,6 +6,9 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 ## [Unreleased]
 
 ### Changed (2026-12-31, after the owner's first game on his phone)
+- **A new person is a small job** (the owner, 22:51: "it should not be a very large change ... new characters should be able to wear that dress also"): `Tools/characters/new-person.sh`
+  takes a model from anywhere with any skeleton, puts our clothes on it and tries it as the player; `Art/Characters/cast.json` says who the player is. No tool knows anybody by
+  name any more (`CastTests`). `docs/CHARACTERS.md`, "A new person".
 - **No long methods and files in the game and its tools** (the owner, 20:18: "I want this first"): 180 methods of over 60 lines (the longest had 700) and the files over 400 are divided
   into parts with names, in C# and Python. The world, the trees, vehicles, shops, animals and clothes made with them were held against those made before: the same.
   Scripts nobody used any more are gone (the first man, painted hair, the first shirt). Quick tests for the Python calculations; `Tools/dev/same-models.sh`.

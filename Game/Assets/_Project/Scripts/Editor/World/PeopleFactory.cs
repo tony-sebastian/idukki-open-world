@@ -104,8 +104,6 @@ namespace Idukki.Editor.World
 
         static Color Rgb(float r, float g, float b) => new Color(r, g, b);
 
-        const string OwnPictures = "Assets/_Project/Art/Characters/Human_A/T_Human_A_";
-
         /// <summary>The men made on the library's body, by the names they have had since they were MakeHuman bodies.</summary>
         public static IEnumerable<string> LibraryMenNames => LibraryMen.Keys;
 

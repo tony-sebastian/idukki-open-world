@@ -21,9 +21,7 @@ namespace Idukki.Editor.World
             {
                 Directory.CreateDirectory("Builds/Previews");
                 float[] speeds = { 0f, 1.45f, 2.7f, 4f, Sitting };
-                var sitting = UnityEditor.AssetDatabase.LoadAllAssetsAtPath(
-                    "Assets/_Project/Art/Characters/Human_A/Animations/ANIM_Human_Drive.fbx"
-                );
+                var sitting = UnityEditor.AssetDatabase.LoadAllAssetsAtPath(Cast.Movements + "ANIM_Human_Drive.fbx");
                 AnimationClip drive =
                     System.Array.Find(sitting, asset =>
                         asset is AnimationClip clip && !clip.name.StartsWith("__", StringComparison.Ordinal)

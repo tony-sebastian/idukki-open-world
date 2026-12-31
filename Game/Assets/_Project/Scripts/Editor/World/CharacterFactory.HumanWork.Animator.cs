@@ -20,12 +20,12 @@ namespace Idukki.Editor.World
                     AssetDatabase.CreateFolder(_gen, "Characters");
                 }
 
-                _model = MaterialLibrary.Load<GameObject>(Dir + "SM_Character_Human_A.fbx");
-                _avatar = AssetDatabase.LoadAllAssetsAtPath(Dir + "SM_Character_Human_A.fbx").OfType<Avatar>().FirstOrDefault();
+                _model = MaterialLibrary.Load<GameObject>(Cast.Model(_who));
+                _avatar = AssetDatabase.LoadAllAssetsAtPath(Cast.Model(_who)).OfType<Avatar>().FirstOrDefault();
                 if (!_avatar || !_avatar.isValid || !_avatar.isHuman)
                 {
                     throw new System.InvalidOperationException(
-                        "The character has no valid Humanoid avatar: check the import log for SM_Character_Human_A.fbx."
+                        _who + " has no valid Humanoid avatar: check the import log for " + Cast.Model(_who)
                     );
                 }
                 LoadMoves();
@@ -138,12 +138,12 @@ namespace Idukki.Editor.World
                 // A movement under a licence that lets it be in the game but not handed out (Mixamo) lies in a folder that is never committed
                 // (Art/Characters/Licensed, see docs/CHARACTERS.md) and is taken in place of our own of the same name where it is there.
                 // Where we have no clip of our own for a movement, another of ours stands in (under water he swims as at the surface).
-                string licensed = Licensed + "ANIM_Human_" + name + ".fbx";
-                string own = Dir + "Animations/ANIM_Human_" + name + ".fbx";
+                string licensed = Cast.LicensedMovements + "ANIM_Human_" + name + ".fbx";
+                string own = Cast.Movements + "ANIM_Human_" + name + ".fbx";
                 string file =
                     File.Exists(licensed) ? licensed
                     : File.Exists(own) ? own
-                    : Dir + "Animations/ANIM_Human_" + StandIn(name) + ".fbx";
+                    : Cast.Movements + "ANIM_Human_" + StandIn(name) + ".fbx";
                 if (file == licensed)
                 {
                     // always by the import rules as they are now (its lift, AssetImportRules)

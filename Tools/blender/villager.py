@@ -6,6 +6,7 @@ import sys
 
 import bmesh
 import bpy
+import fit_clothes
 from mathutils import Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # Blender does not look beside the script for our own
@@ -363,6 +364,9 @@ def person(who):
         poses.moves_of_the_game()
         library_woman.flush_strings(body)
         library_woman.even_hips(body, rig)
+    if os.environ.get("IDUKKI_WHOLE"):
+        fit_clothes.keep_whole(body, os.environ["IDUKKI_WHOLE"])
+        return
     b, eased, hidden, made, worn = made_for_her(body, rig, as_worn, sewn, upto, p, set_mundu)
     finish_the_gown(sewn, made, rig, body, who)
     if as_worn and upto == "":  # made fine so that they fit; worn, far fewer points say the same (what is wholly covered needs fewest)

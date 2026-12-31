@@ -15,7 +15,13 @@ namespace Idukki.Player
     [RequireComponent(typeof(CharacterController))]
     public sealed class PlayerWalker : MonoBehaviour
     {
-        public const float EyeHeight = 1.62f;
+        [SerializeField]
+        float _eyes = 1.62f;
+
+        /// <summary>How high his eyes are as he stands: the camera's place in his own view.</summary>
+        public float EyeHeight => _eyes;
+
+        public void SeeFrom(float eyes) => _eyes = eyes;
 
         /// <summary>What a person gets up on or over without a run-up: from a step too high to walk up, to a wall they can just reach the top of.</summary>
         public const float LowestClimb = ClimbOver.Lowest;

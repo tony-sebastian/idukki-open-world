@@ -71,9 +71,7 @@ namespace Idukki.Editor.World
             CharacterPreview.Stage(out GameObject man, out Camera _);
             Object.DestroyImmediate(man);
             Idukki.Editor.Art.MaterialLibrary.Begin(WorldBuild.Gen);
-            var human = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(
-                "Assets/_Project/Generated/Characters/PF_Character_Human_A.prefab"
-            );
+            var human = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(Cast.Prefab(WorldBuild.Gen, Cast.Village));
             GameObject her = PeopleFactory.SomebodyForALook(WorldBuild.Gen, human, "Woman_Saree");
             var rest = (GameObject)
                 Object.Instantiate(

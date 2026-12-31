@@ -232,11 +232,26 @@ is, locally; 3. N30, the new small map: "the map is the priority" (`docs/briefs/
 - [ ] **N22 Birds over deep water (found reading the code, 2026-12-30; not yet seen).** `BirdLife.Ground` gives the highest terrain under a bird; over a reservoir that is the bed, and every party's height is counted from it. Look at the birds over the Idukki reservoir and Anchuruli (`-idukki-shot`, long lens); if any is under the surface, let `Ground` count the water (`WaterMap.Find`, the lakes) and measure what that costs a frame.
 - [ ] **N35 The whole code at the standard of a studio (owner, 2026-12-31, 20:16: "is it studio level"; 20:18: "I want this first").** Done: one form, no warnings, checks before every push
   (`docs/standards/CHECKS.md`). Open: `Tools/lint/known-too-long.txt` down to nothing (methods over 60 lines, files over 400), quick tests for the Python calculations.
-- [ ] **N38 A new person is a small job (owner, 2026-12-31, 22:51: "if I just want to change the character ... it should not be a very large change"; "new characters should be able to wear that
+- [x] **(Done 2027-01-01: `Tools/characters/new-person.sh`, `cast.json`; tried with a man of 1.85 m on another skeleton. Open: his own folding of the mundu by hand; the women's clothes on another woman.) N38 A new person is a small job (owner, 2026-12-31, 22:51: "if I just want to change the character ... it should not be a very large change"; "new characters should be able to wear that
   dress also"; "you can test it by swapping another character").** Comes straight after the splitting of N35. One folder and one settings file for each person (model, height, skin, clothes, movements);
   no tool names `Human_A`; one command takes in a model (FBX or GLB): scale, facing, bones matched to ours, measured, capsules for each body part; movements by the Humanoid skeleton; the clothes made
   again from the new body's measures, with the see-through test at the end; a guide in `docs/CHARACTERS.md` with what a model must be like. **Done when** another body of another height and build
   has been swapped in, dressed, and has passed the same checks as the present man. Known to stay handwork: the folding of the mundu by his fingers.
+- [ ] **N39 Look real without costing more (owner, 2027-01-01, 00:07: "currently I feel it like cartoonish"; "without increasing the GPU"; "find an open source project that has already done this").**
+  Comes after the tree speed-up for the phone, for that pays for it. For each point first a brief: what is on the internet about doing it cheaply in Unity's URP, which open projects
+  made after 2020 have done it, what we take. Then measured before and after on every level; what costs too much on a level is not on that level.
+  - [ ] a. **Mirrors on all water.** There: a planar mirror on the river and the pool on the higher levels (`WaterMirror`). Missing: puddles on the road after rain, brooks and small
+    ponds, the lower levels. One mirror at a time (the water nearest to him), few things drawn in it, or the screen's own picture mirrored; puddles only where the road is low.
+  - [ ] b. **Materials (PBR).** All are URP's physically based ones already; 47 pictures for bumps and gloss. Missing: gloss and shade pictures on much of the houses, shops and
+    goods, and wear and dirt that differ from house to house. Go through all, worst first.
+  - [ ] c. **Hands and feet by IK.** There: both hands on the wheel, feet on the pedals and on the ground. Missing: one hand on the wheel and the other on the gear lever, the door or
+    his lap; passengers who hold on to the bar and sway in bends; a hand on a rail or a wall.
+  - [ ] d. **Light through skin and leaves** (subsurface scattering). None yet. The cheap way: a look-up picture for skin, light through the ears and through leaves against the sun.
+  - [ ] e. **Light in the air** (volumetric lighting). None yet: mist is a colour. Shafts through trees, morning mist in the valley, headlamps in rain. At a quarter of the size.
+  - [ ] f. **Blur of what moves** (per-object motion blur). None yet. Only for higher levels and with a switch in Settings; never on phones by default.
+  - [x] g. Film colours (ACES): in the game since the first weeks (`SkyAndLighting`). Look at them again when d and e are in.
+  - [ ] h. **Automatic never below 30 pictures a second.** There: it goes down when it falls under 40 for some seconds. Missing: when the lowest level is still under 30 it must draw
+    fewer points still; "Measure this device" says plainly whether 30 is held on each level and what costs most.
 - [ ] **N36 Every big system held against the best that is open to read (owner, 2026-12-31, 21:46: "did you take any reference ... released after 2024 or 2023?").** The roads were made without
   one. For each system: what recent work does (2023 or later, open source, talks, Unity's own samples), what we take, what we mend, in a brief. Order: far trees and phone speed, roads, water,
   traffic, climbing and movement. Code is taken only where its licence allows a sold game.

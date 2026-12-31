@@ -3,6 +3,45 @@
 How the people in the game are made, where every part comes from, and the mistakes that are easy to make and hard to see.
 `Human_A` is the player; ten others live in the world ("Other people" below).
 
+## A new person
+
+Another body can take the player's place, or join him, without his clothes, his movements or the game's code being made again (the owner, 2026-12-31).
+
+**What the model must be like** (Tripo 3D, Mixamo, Character Creator, MakeHuman, a sculptor):
+
+- FBX, GLB, glTF or .blend, **with a skeleton**. Names do not matter: Mixamo's, Unreal's, 3ds Max's, VRM's and the image-to-3D services' are known (`Tools/blender/bone_names.py`).
+  A model without one goes through Mixamo's auto-rigger first. A skeleton that does not lie in the body is refused, with the joints that stand outside.
+- Standing with the arms out (T or A), fingers apart. Bare, or in tight shorts painted on; **no clothes, shoes or long hair joined to the body**: they would come through ours.
+- One material and one picture for the body, up to 2048 px (more is made smaller). Eyes, hair, brows and lashes may be meshes of their own, named so.
+- 10,000 to 30,000 triangles. An invented face, not a real person's (the movement brief). A licence that allows a game that is sold.
+
+**What to do**
+
+```bash
+Tools/characters/new-person.sh ravi.glb Ravi --height 1.76 --source "Tripo 3D, made by the owner, 2027-01-05" --licence "Tripo, paid plan"
+```
+
+Some ten minutes. It turns him to face our way, scales him, stands him as our clothes were made to be put on, lays our skeleton in his joints, puts on him everything `Human_A` has
+(`--clothes` names somebody else), presses his skin in under each way of wearing it, measures how thick he is, and writes `Art/Characters/Ravi/` with his model, pictures and
+`person.json`. Then Unity makes him the player for a look: `Builds/Previews/person_round.png`, `person_face.png`, and the layers test standing, walking, running and sitting.
+`QUICK=1` shows him dressed in a minute or two, without the pressing and without Unity.
+
+To make him the player for good: `"player": "Ravi"` in `Art/Characters/cast.json`, a row in `docs/ATTRIBUTION.md`, and import the world. `CharacterTests` then test him.
+`IDUKKI_PLAYER=Ravi` tries him in any run without changing anything.
+
+**What goes with him by itself.** Movements: Unity's Humanoid carries every clip over. What a blade or a fist meets of him (`BodyShape`) and what holds the mundu off his legs follow his
+bones and are as thick as he is (`person.json`, `build`). The camera of his own view stands at his eyes (`eyes`).
+
+**What does not.**
+
+- The folding of the mundu by hand was recorded on one body, fingers and cloth together. Somebody else folds it at once, until his own is made (`docs/ANIMATION.md`):
+  `Licensed/Animations/MunduMoves_<Name>.bytes`.
+- Faces: he blinks and speaks only if his model has the shapes `Blink`, `Speak`, `Smile` and `Frown`.
+- A body very unlike the one the clothes were made on (a child, a very heavy man) needs looking at: the layers test says where.
+
+**How the clothes find him** (`body_match.py`, `fit_clothes.py`): each limb of the body they were made on is brought to his length and girth, that skin is laid on his, and the
+cloth goes where the skin beneath it has gone, keeping the distance from the skin that it had. So folds, layers and pictures stay what was approved.
+
 ## The player's body since decision 0008 (2026-12-30)
 
 The player is the man in a boxer of the Microsoft Rocketbox library (`Professions/Sports_Male_01`, MIT), dressed by us. What follows in

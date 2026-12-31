@@ -8,15 +8,12 @@ using StringComparison = System.StringComparison;
 namespace Idukki.Editor.World
 {
     /// <summary>
-    /// Builds the people prefabs from the models made by Tools/blender/make_human.py (MakeHuman base, CC0) and the motion-capture clips
+    /// Builds the people prefabs from the models in Art/Characters (who is who: Cast) and the motion-capture clips
     /// made by make_human_anims.py (CMU, free for any use): materials, a Humanoid animator with standing, walking, jogging, running and driving,
     /// and the prefab. Sources and licences: docs/CHARACTERS.md and docs/ATTRIBUTION.md.
     /// </summary>
     public static partial class CharacterFactory
     {
-        const string Dir = "Assets/_Project/Art/Characters/Human_A/";
-        const string Licensed = "Assets/_Project/Art/Characters/Licensed/Animations/";
-
         /// <summary>Clip speeds in metres per second, as captured: the game matches its walking and running to these so feet do not slide.</summary>
         public struct Gait
         {
@@ -92,15 +89,15 @@ namespace Idukki.Editor.World
                 _ => movement,
             };
 
-        public static GameObject CreateHuman(string gen, out Gait gait)
+        /// <summary>One of those who can be the player, with everything he can wear and do.</summary>
+        public static GameObject CreateHuman(string gen, string who, out Gait gait)
         {
-            var work = new HumanWork(gen);
+            var work = new HumanWork(gen, who);
             GameObject made = work.Run();
             gait = work.Gait;
             return made;
         }
 
-        const string MunduMoves = "Assets/_Project/Art/Characters/Licensed/Animations/MunduMoves.bytes";
         const string PeopleDir = "Assets/_Project/Art/Characters/People/";
 
         [System.Serializable]
@@ -154,7 +151,7 @@ namespace Idukki.Editor.World
         {
             Part part = list.parts.First(p => skin.name.StartsWith(p.part, StringComparison.Ordinal));
             bool cloth = part.part == "Clothes";
-            bool hair = part.part is "Hair" or "Eyebrows";
+            bool hair = part.part is "Hair" or "Eyebrows" or "Eyelashes";
             if (part.textures.Length != skin.sharedMesh.subMeshCount)
             {
                 throw new System.InvalidOperationException(
@@ -171,7 +168,7 @@ namespace Idukki.Editor.World
                     null,
                     part.part switch
                     {
-                        "Body" => 0.22f,
+                        "Body" or "Head" => 0.22f,
                         "Eyes" => 0.85f,
                         "Shoes" => 0.3f,
                         _ => 0.08f,

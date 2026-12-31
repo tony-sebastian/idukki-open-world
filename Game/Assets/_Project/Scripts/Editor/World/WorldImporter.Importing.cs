@@ -19,7 +19,8 @@ namespace Idukki.Editor.World
             Scene _main;
             List<VegetationFactory.Prototype> _vegetation;
             CharacterFactory.Gait _gait;
-            GameObject _human;
+            GameObject _human; // the player
+            GameObject _villager; // whose body the men of the village have
             WorldPlan _plan;
             WorldRegion _world;
             int _sx;
@@ -75,7 +76,8 @@ namespace Idukki.Editor.World
                 BuildingFactory.Begin(WorldBuild.Gen);
                 VehicleFactory.CreateJeep(WorldBuild.Gen);
                 VehicleFactory.CreateAuto(WorldBuild.Gen);
-                _human = CharacterFactory.CreateHuman(WorldBuild.Gen, out _gait);
+                _human = CharacterFactory.CreateHuman(WorldBuild.Gen, Cast.Player, out _gait);
+                _villager = Cast.Village == Cast.Player ? _human : CharacterFactory.CreateHuman(WorldBuild.Gen, Cast.Village, out _);
                 EditorSceneManager.SaveScene(_main, MainScene);
                 Debug.Log("IDUKKI_SHARED ready at " + Took());
             }
@@ -121,7 +123,7 @@ namespace Idukki.Editor.World
                             continue;
                         }
 
-                        (int p, int b) = BuildTile(_plan, tx, tz, _vegetation, _human, _gait.Walk);
+                        (int p, int b) = BuildTile(_plan, tx, tz, _vegetation, _villager, _gait.Walk);
                         _plants += p;
                         _buildings += b;
                         _made++;

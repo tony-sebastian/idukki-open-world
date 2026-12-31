@@ -67,6 +67,15 @@ def long_lines(paths: list[str]) -> list[str]:
     return [f"{f}:{n}: a line of {len(line)} characters (at most {LONGEST_LINE})" for f, n, line in numbered if len(line) > LONGEST_LINE]
 
 
+def moved(known: dict[str, int], now: dict[str, int]) -> dict[str, int]:
+    """The list with the methods that were carried to another file under their new place: a file divided is no new long method, as long as
+    none of them has grown."""
+    gone = {k.split("::")[1]: k for k in known if "::" in k and k not in now}
+    new = [k for k in now if "::" in k and k not in known and k.split("::")[1] in gone and now[k] <= known[gone[k.split("::")[1]]]]
+    left = {k: n for k, n in known.items() if k not in {gone[k2.split("::")[1]] for k2 in new}}
+    return left | {k: now[k] for k in new}
+
+
 def main() -> int:
     python, csharp = tracked("*.py"), tracked("Game/Assets/_Project/*.cs")
     now = files(csharp) | files(python) | csharp_methods() | python_functions(python)
@@ -74,7 +83,7 @@ def main() -> int:
     known: dict[str, int] = {}
     if not first:
         rows = [line.rsplit(" ", 1) for line in KNOWN.read_text(encoding="utf-8").splitlines() if line and not line.startswith("#")]
-        known = {name: int(lines) for name, lines in rows}
+        known = moved({name: int(lines) for name, lines in rows}, now)
     if "--write" in sys.argv:
         kept = {k: n for k, n in now.items() if first or k in known}
         kept = {k: min(n, known.get(k, n)) for k, n in kept.items()}

@@ -168,7 +168,7 @@ namespace Idukki.Cameras
             _sway = Mathf.Lerp(_sway, target, 1f - Mathf.Exp(-8f * dt));
             float phase = _walker.Distance / 0.72f * Mathf.PI;
             Vector3 offset =
-                Vector3.up * (PlayerWalker.EyeHeight + Mathf.Abs(Mathf.Sin(phase)) * -_swayHeight * _sway)
+                Vector3.up * (_walker.EyeHeight + Mathf.Abs(Mathf.Sin(phase)) * -_swayHeight * _sway)
                 + _walker.transform.right * (Mathf.Sin(phase) * _swaySide * _sway);
             transform.SetPositionAndRotation(_walker.transform.position + offset, view);
             _camera.nearClipPlane = 0.08f;

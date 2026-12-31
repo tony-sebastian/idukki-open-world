@@ -1,6 +1,4 @@
 using System;
-using Unity.Scripting.LifecycleManagement;
-using UnityEngine;
 using UnityEngine.InputSystem;
 
 namespace Idukki.Controls

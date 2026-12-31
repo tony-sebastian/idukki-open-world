@@ -42,3 +42,6 @@ This file is for any AI coding agent (Claude Code, Codex, Cursor, Copilot and ot
 14. **No warnings (owner's rule, 2026-12-31).** `Tools/dev/setup.sh` once on a machine; `Tools/lint/lint.sh` before every push (the hook runs it) must say "clean", for C# and Python alike. A
     warning is mended at its cause, never silenced in the code. Methods have at most 60 lines, files 400; `Tools/lint/known-too-long.txt` only gets shorter. How and why:
     [docs/standards/CHECKS.md](docs/standards/CHECKS.md). Newer versions are looked for every working day and follow [docs/UPGRADE.md](docs/UPGRADE.md).
+15. **First see how others have done it (owner's rule, 2027-01-01: "going forward, whatever I asked, this is how you have to do it").** Before a feature he asks for is built: search the internet for
+    how it is done well and cheaply in Unity today, and look for an open project made after 2020 that already has it; say in the brief what was found, what is taken and why. Take code
+    only where the licence allows a sold game. Everything is built the optimised way: its cost is measured on every level, before and after.

@@ -42,15 +42,18 @@ namespace Idukki.People
         readonly float _size; // beside a man of 1.71 m
         readonly Transform[] _from = new Transform[Pieces.Length];
         readonly Transform[] _to = new Transform[Pieces.Length];
+        readonly float[] _radius = new float[Pieces.Length];
         readonly BladePost[] _posts = new BladePost[Pieces.Length];
         int _picture = -10;
 
         public BodyShape(Animator animator)
         {
+            float[] thick = animator.TryGetComponent(out BodyBuild his) ? OfEachPiece(his.Build) : null;
             for (int i = 0; i < Pieces.Length; i++)
             {
                 _from[i] = animator.GetBoneTransform(Pieces[i].From);
                 _to[i] = Pieces[i].To == None ? null : animator.GetBoneTransform(Pieces[i].To);
+                _radius[i] = Pieces[i].Radius * (thick != null && thick[i] > 0f ? thick[i] : 1f);
             }
 
             // Bones keep their length however he stands or lies: the trunk with the neck, and one leg.
@@ -73,7 +76,7 @@ namespace Idukki.People
                 {
                     A = a.ToRule(),
                     B = b.ToRule(),
-                    Radius = Pieces[i].Radius * _size,
+                    Radius = _radius[i] * _size,
                     Man = man,
                     Part = Pieces[i].Part,
                 };
@@ -96,7 +99,7 @@ namespace Idukki.People
                 Vector3 a = _from[i].position;
                 Vector3 along = End(i) - a;
                 float share = Mathf.Clamp01(Vector3.Dot(at - a, along) / Mathf.Max(1e-6f, along.sqrMagnitude));
-                float away = Vector3.Distance(at, a + along * share) - Pieces[i].Radius * _size;
+                float away = Vector3.Distance(at, a + along * share) - _radius[i] * _size;
                 if (away >= least)
                 {
                     continue;
@@ -108,6 +111,10 @@ namespace Idukki.People
 
             return part;
         }
+
+        // In the order of the pieces.
+        static float[] OfEachPiece(BodyBuild.Thickness b) =>
+            new[] { b.head, b.neck, b.chest, b.belly, b.upperArm, b.lowerArm, b.upperArm, b.lowerArm, b.thigh, b.calf, b.thigh, b.calf };
 
         float Long(int i) => Vector3.Distance(_from[i].position, _to[i].position);
 

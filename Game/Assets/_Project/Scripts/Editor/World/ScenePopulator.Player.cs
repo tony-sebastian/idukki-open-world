@@ -35,6 +35,7 @@ namespace Idukki.Editor.World
                 gait.Run
             );
             person.AddComponent<Idukki.People.Face>();
+            session.GetComponent<PlayerWalker>().SeeFrom(person.GetComponent<Idukki.People.BodyBuild>().Eyes);
             if (person.TryGetComponent(out Idukki.People.Mundu mundu))
             {
                 mundu.BelongTo(session.GetComponent<PlayerWalker>());

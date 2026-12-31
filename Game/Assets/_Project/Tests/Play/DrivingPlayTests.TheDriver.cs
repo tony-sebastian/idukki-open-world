@@ -1,0 +1,249 @@
+using System.Collections;
+using Idukki.Player;
+using Idukki.Vehicles;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.TestTools;
+
+namespace Idukki.Tests.Play
+{
+    public sealed partial class DrivingPlayTests
+    {
+        [UnityTest]
+        public IEnumerator AHardLandingHurts()
+        {
+            _vehicle.Teleport(_startPosition + Vector3.up * 9f, _startRotation);
+            yield return Seconds(4f);
+            Assert.Less(_health.Current, 95f, "a nine-metre drop must hurt");
+            Assert.Greater(_health.Current, 0f, "but not kill");
+        }
+
+        [UnityTest]
+        public IEnumerator NothingOfTheDriverGoesThroughTheFloorOfTheJeepOrTheAuto()
+        {
+            var body = Object.FindAnyObjectByType<PlayerBody>();
+            var animator = body.GetComponent<Animator>();
+            animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            string wrong = "";
+            foreach (VehicleController vehicle in new[] { _vehicle, _auto })
+            {
+                _player.GetInto(vehicle);
+                vehicle.Teleport(_startPosition + Vector3.up * 0.2f, _startRotation);
+                if (vehicle == _auto)
+                {
+                    _jeep.gameObject.SetActive(false);
+                }
+
+                yield return Seconds(1.5f);
+                var cabin = vehicle.GetComponent<VehicleCabin>();
+                for (int part = 0; part < 3; part++) // standing still, foot down, turning
+                {
+                    if (part == 1)
+                    {
+                        Hold(Key.W);
+                    }
+
+                    if (part == 2)
+                    {
+                        Hold(Key.W, Key.A);
+                    }
+
+                    yield return Seconds(0.8f);
+                    foreach (
+                        (HumanBodyBones bone, float above) in new[]
+                        {
+                            (HumanBodyBones.LeftFoot, 0.05f),
+                            (HumanBodyBones.RightFoot, 0.05f),
+                            (HumanBodyBones.LeftToes, 0.005f),
+                            (HumanBodyBones.RightToes, 0.005f),
+                            (HumanBodyBones.LeftLowerLeg, 0.2f),
+                            (HumanBodyBones.RightLowerLeg, 0.2f),
+                        }
+                    )
+                    {
+                        Vector3 at = vehicle.transform.InverseTransformPoint(animator.GetBoneTransform(bone).position);
+                        if (at.y < cabin.Floor + above || at.y > cabin.Floor + 0.75f)
+                        {
+                            wrong += $"{vehicle.Spec.Name} part {part}: {bone} at {at:0.00}, floor {cabin.Floor:0.00}; ";
+                        }
+                    }
+                    if (part == 0)
+                    {
+                        Picture(vehicle, cabin);
+                    }
+
+                    if (vehicle != _vehicle)
+                    {
+                        continue;
+                    }
+                    // The jeep's seat back: its front is 0.31 m behind the middle of the axles; a little of him sinks into the foam, nothing comes out behind.
+                    float back = 0f;
+                    foreach (SkinnedMeshRenderer skin in body.GetComponentsInChildren<SkinnedMeshRenderer>())
+                    {
+                        if (!skin.enabled)
+                        {
+                            continue;
+                        }
+
+                        var now = new Mesh();
+                        skin.BakeMesh(now, true);
+                        foreach (Vector3 v in now.vertices)
+                        {
+                            Vector3 at = cabin.BodySeat + body.transform.InverseTransformPoint(skin.transform.TransformPoint(v));
+                            if (at.y > 0.36f && at.y < 0.78f && Mathf.Abs(at.x - 0.367f) < 0.2f)
+                            {
+                                back = Mathf.Min(back, at.z);
+                            }
+                        }
+                        Object.Destroy(now);
+                    }
+                    Debug.Log($"IDUKKI_SEAT part {part}: his back is at {back:0.000}");
+                    if (back < -0.36f)
+                    {
+                        wrong += $"part {part}: his back at {back:0.000} comes through the seat; ";
+                    }
+                }
+                Hold(Key.Space);
+                yield return Seconds(3f);
+                Hold();
+            }
+            _jeep.gameObject.SetActive(true);
+            _player.GetInto(_vehicle);
+            Assert.IsEmpty(wrong);
+        }
+
+        // The driver from six sides, for looking at: Builds/Previews/seated_[vehicle].png.
+        static void Picture(VehicleController vehicle, VehicleCabin cabin)
+        {
+            var eye = new GameObject("Eye").AddComponent<Camera>();
+            eye.clearFlags = CameraClearFlags.SolidColor;
+            eye.backgroundColor = new Color(0.62f, 0.68f, 0.74f);
+            eye.farClipPlane = 25f;
+            const int w = 640;
+            const int h = 480;
+            var target = new RenderTexture(w, h, 24);
+            eye.targetTexture = target;
+            var sheet = new Texture2D(w * 3, h * 2, TextureFormat.RGB24, false);
+            Vector3 middle = cabin.BodySeat + new Vector3(0f, 0.65f, 0.25f);
+            int n = 0;
+            foreach (
+                (Vector3 from, Vector3 at, float fov) in new[]
+                {
+                    (middle + new Vector3(3f, 0.2f, 0f), middle, 32f),
+                    (middle + new Vector3(-3f, 0.2f, 0f), middle, 32f),
+                    (middle + new Vector3(1.6f, 0.4f, 2.6f), middle, 32f),
+                    (middle + new Vector3(-0.6f, 0.35f, 0.75f), middle + new Vector3(0f, -0.25f, 0f), 75f),
+                    (middle + new Vector3(-0.55f, 0.55f, -0.55f), middle + new Vector3(0f, -0.1f, 0.2f), 65f),
+                    (cabin.DriverEye + new Vector3(0f, 0.02f, 0.14f), cabin.DriverEye + new Vector3(0f, -0.65f, 1f), 70f),
+                }
+            )
+            {
+                eye.transform.position = vehicle.transform.TransformPoint(from);
+                eye.transform.LookAt(vehicle.transform.TransformPoint(at), vehicle.transform.up);
+                eye.fieldOfView = fov;
+                eye.nearClipPlane = fov < 50f ? 0.5f : 0.08f;
+                eye.Render();
+                RenderTexture.active = target;
+                sheet.ReadPixels(new Rect(0, 0, w, h), n % 3 * w, (1 - n / 3) * h);
+                RenderTexture.active = null;
+                n++;
+            }
+            sheet.Apply();
+            System.IO.Directory.CreateDirectory("Builds/Previews");
+            System.IO.File.WriteAllBytes($"Builds/Previews/seated_{vehicle.name.Replace("(Clone)", "")}.png", sheet.EncodeToPNG());
+            Object.Destroy(eye.gameObject);
+            Object.Destroy(target);
+            Object.Destroy(sheet);
+        }
+
+        [UnityTest]
+        public IEnumerator TheDriverSitsInsideTheVehicleWithHandsOnTheWheel()
+        {
+            var body = Object.FindAnyObjectByType<PlayerBody>();
+            var animator = body.GetComponent<Animator>();
+            animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            yield return Seconds(1.5f);
+            Assert.IsTrue(body.SeatedAtTheWheel);
+            Vector3 In(HumanBodyBones bone) => _vehicle.transform.InverseTransformPoint(animator.GetBoneTransform(bone).position);
+            Assert.That(In(HumanBodyBones.Head).y, Is.InRange(0.55f, 1.15f), "the head is under the roof and above the dashboard");
+            Assert.That(In(HumanBodyBones.Hips).y, Is.InRange(0.15f, 0.6f), "the hips are on the seat");
+            Assert.That(In(HumanBodyBones.Hips).x, Is.InRange(0.15f, 0.6f), "on the right-hand seat");
+            Transform column = _vehicle.GetComponent<VehicleCabin>().Steering.transform.parent;
+            Vector3 left = column.InverseTransformPoint(animator.GetBoneTransform(HumanBodyBones.LeftHand).position);
+            Vector3 right = column.InverseTransformPoint(animator.GetBoneTransform(HumanBodyBones.RightHand).position);
+            Assert.That(new Vector2(left.x, left.y).magnitude, Is.InRange(0.12f, 0.30f), "left wrist at the rim");
+            Assert.That(new Vector2(right.x, right.y).magnitude, Is.InRange(0.12f, 0.30f), "right wrist at the rim");
+            Assert.Less(left.x, -0.08f, "left hand on the left of the wheel");
+            Assert.Greater(right.x, 0.08f, "right hand on the right of the wheel");
+            Assert.Less(Mathf.Abs(left.z) + Mathf.Abs(right.z), 0.3f, "both wrists in the plane of the wheel, not through it");
+            Assert.Less(
+                Mathf.Abs(In(HumanBodyBones.LeftFoot).x) + Mathf.Abs(In(HumanBodyBones.RightFoot).x),
+                1.4f,
+                "both feet inside the cabin"
+            );
+            // Fingers closed round the rim at the wheel, open again on foot.
+            float Reach(HumanBodyBones tip, HumanBodyBones wrist) =>
+                Vector3.Distance(animator.GetBoneTransform(tip).position, animator.GetBoneTransform(wrist).position);
+            Assert.AreEqual(1f, body.Holding, 0.01f, "holding the wheel");
+            // Unity's own reading of the pose: a finger's "Stretched" muscle is +1 with the finger straight out and -1 with it closed into the palm.
+            var pose = new HumanPose();
+            var reader = new HumanPoseHandler(animator.avatar, animator.transform);
+            reader.GetHumanPose(ref pose);
+            reader.Dispose();
+            foreach (
+                string muscle in new[]
+                {
+                    "Left Index 1 Stretched",
+                    "Left Middle 2 Stretched",
+                    "Right Index 1 Stretched",
+                    "Right Middle 2 Stretched",
+                }
+            )
+            {
+                Assert.Less(
+                    pose.muscles[System.Array.IndexOf(HumanTrait.MuscleName, muscle)],
+                    -0.25f,
+                    muscle + ": the fingers close towards the palm, not backwards"
+                );
+            }
+
+            float closedLeft = Reach(HumanBodyBones.LeftIndexDistal, HumanBodyBones.LeftHand);
+            float closedRight = Reach(HumanBodyBones.RightMiddleDistal, HumanBodyBones.RightHand);
+            Hold(Key.W);
+            yield return Seconds(3f);
+            Hold();
+            Dial dial = _vehicle.GetComponentInChildren<Dial>();
+            Assert.IsNotNull(dial, "a speedometer on the dashboard");
+            Assert.AreEqual(_vehicle.SpeedKmh, dial.Shown, 6f, "the needle shows the speed");
+            Hold(Key.Space);
+            yield return Seconds(4f);
+            Hold();
+            yield return Tap(Key.F);
+            yield return Seconds(1f);
+            Assert.AreEqual(PlayerSession.Mode.OnFoot, _player.Current);
+            Assert.Less(
+                closedLeft,
+                0.8f * Reach(HumanBodyBones.LeftIndexDistal, HumanBodyBones.LeftHand),
+                "the left hand's fingers were closed at the wheel"
+            );
+            Assert.Less(
+                closedRight,
+                0.8f * Reach(HumanBodyBones.RightMiddleDistal, HumanBodyBones.RightHand),
+                "the right hand's fingers were closed at the wheel"
+            );
+        }
+
+        [UnityTest]
+        public IEnumerator OrdinaryDrivingDoesNotHurt()
+        {
+            Hold(Key.W);
+            yield return Seconds(3f);
+            Hold(Key.S);
+            yield return Seconds(2.5f);
+            Hold();
+            yield return Seconds(0.5f);
+            Assert.AreEqual(PlayerHealth.Max, _health.Current, 0.01f, "accelerating and braking hard must cost nothing");
+        }
+    }
+}

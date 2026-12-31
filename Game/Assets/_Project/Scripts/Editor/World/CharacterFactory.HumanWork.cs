@@ -14,6 +14,7 @@ namespace Idukki.Editor.World
         sealed partial class HumanWork
         {
             readonly string _gen;
+            readonly string _who;
             GameObject _model;
             Avatar _avatar;
             AnimationClip _idle;
@@ -27,9 +28,10 @@ namespace Idukki.Editor.World
 
             public Gait Gait { get; private set; }
 
-            public HumanWork(string gen)
+            public HumanWork(string gen, string who)
             {
                 _gen = gen;
+                _who = who;
             }
 
             public GameObject Run()
@@ -43,7 +45,7 @@ namespace Idukki.Editor.World
             void DressTheSkin()
             {
                 _person = (GameObject)Object.Instantiate(_model);
-                _person.name = "PF_Character_Human_A";
+                _person.name = "PF_Character_" + _who;
                 var look = new Dictionary<string, (float smoothness, bool cutout)>
                 {
                     ["Body"] = (0.22f, false),
@@ -64,7 +66,7 @@ namespace Idukki.Editor.World
                 }
             }
 
-            static void DressPart(Dictionary<string, (float smoothness, bool cutout)> look, SkinnedMeshRenderer part)
+            void DressPart(Dictionary<string, (float smoothness, bool cutout)> look, SkinnedMeshRenderer part)
             {
                 string key = look.Keys.FirstOrDefault(k => part.name.StartsWith(k, StringComparison.Ordinal));
                 if (key == null)
@@ -82,7 +84,7 @@ namespace Idukki.Editor.World
                 // other.
                 bool twoSided = part.name is "Mundu" or "MunduOverShirt";
                 part.sharedMaterial = MaterialLibrary.Character(
-                    "M_Human_A_" + picture + (twoSided ? "Tied" : ""),
+                    $"M_{_who}_" + picture + (twoSided ? "Tied" : ""),
                     albedo,
                     key is "Eyebrows" or "Boxer" ? null : Tex(picture, "Normal"),
                     look[key].smoothness,
@@ -177,6 +179,35 @@ namespace Idukki.Editor.World
                 }
             }
 
+            void LetHimFoldByHand()
+            {
+                // The folding by hand is one of our own movements and kept locked (decision 0010): without the key he folds it at once.
+                var moves = AssetDatabase.LoadAssetAtPath<TextAsset>(Cast.FoldingByHand(_who));
+                if (moves)
+                {
+                    _person.AddComponent<Idukki.People.MunduMovement>().Configure(moves, Worn("Mundu"), Worn("Body"));
+                }
+            }
+
+            /// <summary>Under each way of wearing his clothes the faces that cloth covers are not drawn (P-0070).</summary>
+            void LeaveOutWhatIsCovered(Idukki.People.Mundu dressed, Idukki.People.Mundu.Clothes clothes)
+            {
+                string covered = $"{_gen}/Characters/{_who}"; // a folder for each: the player and the village's man may be two
+                if (!AssetDatabase.IsValidFolder(covered))
+                {
+                    AssetDatabase.CreateFolder(_gen + "/Characters", _who);
+                }
+
+                Mesh under = CoveredSkin.UnderTheShirt(_person, clothes.MunduDown, clothes.Shirt, covered);
+                dressed.LeaveOut(
+                    CoveredSkin.Bodies(_person, Worn("Body"), clothes.Shirt, clothes.MunduDownBare, clothes.MunduUp, covered),
+                    Worn("Boxer")
+                );
+                clothes.MunduDown.sharedMesh = under;
+                float ribs = _person.transform.InverseTransformPoint(_hips.position).y + 0.20f;
+                clothes.Shirt.sharedMesh = CoveredSkin.OneLayer(_person, clothes.Shirt, ribs, covered);
+            }
+
             GameObject PutClothesOn()
             {
                 if (Worn("Mundu") && Worn("MunduDown"))
@@ -193,30 +224,16 @@ namespace Idukki.Editor.World
                         ShirtTucked = Worn("ClothesTucked"),
                     };
                     var dressed = _person.AddComponent<Idukki.People.Mundu>();
-                    dressed.Configure(clothes, new[] { Worn("Body"), Worn("Head"), Worn("Boxer") }); // let down unless he folds it up
-                    string covered = _gen + "/Characters";
-                    Mesh under = CoveredSkin.UnderTheShirt(_person, clothes.MunduDown, clothes.Shirt, covered);
-                    dressed.LeaveOut(
-                        CoveredSkin.Bodies(_person, Worn("Body"), clothes.Shirt, clothes.MunduDownBare, clothes.MunduUp, covered),
-                        Worn("Boxer")
-                    );
-                    clothes.MunduDown.sharedMesh = under;
-                    float ribs = _person.transform.InverseTransformPoint(_hips.position).y + 0.20f;
-                    clothes.Shirt.sharedMesh = CoveredSkin.OneLayer(_person, clothes.Shirt, ribs, covered);
+                    dressed.Configure(clothes, new[] { Worn("Body"), Worn("Head"), Worn("Boxer") }.Where(r => r).ToArray()); // let down unless he folds it up
+                    LeaveOutWhatIsCovered(dressed, clothes);
 
-                    // There is one of him and he is always near: no simpler shapes, for layers that lie on one another are not made simpler alike and
-                    // come through
-                    // (P-0071).
+                    // There is one of him and he is always near: no simpler shapes, for layers that lie on one another are not made simpler alike
+                    // and come through (P-0071).
                     foreach (SkinnedMeshRenderer part in _person.GetComponentsInChildren<SkinnedMeshRenderer>(true))
                     {
                         part.forceMeshLod = 0;
                     }
-                    // The folding by hand is one of our own movements and kept locked (decision 0010): without the key he folds it at once.
-                    var moves = AssetDatabase.LoadAssetAtPath<TextAsset>(MunduMoves);
-                    if (moves)
-                    {
-                        _person.AddComponent<Idukki.People.MunduMovement>().Configure(moves, Worn("Mundu"), Worn("Body"));
-                    }
+                    LetHimFoldByHand();
                 }
                 var animator = _person.GetComponent<Animator>();
                 if (!animator)
@@ -224,12 +241,14 @@ namespace Idukki.Editor.World
                     animator = _person.AddComponent<Animator>();
                 }
 
+                Cast.About about = Cast.Of(_who);
+                _person.AddComponent<Idukki.People.BodyBuild>().Configure(about.build, about.eyes);
                 animator.avatar = _avatar;
                 animator.runtimeAnimatorController = _controller;
                 animator.applyRootMotion = false;
                 animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
                 _person.AddComponent<Idukki.People.FootPlacement>();
-                var prefab = PrefabUtility.SaveAsPrefabAsset(_person, _gen + "/Characters/PF_Character_Human_A.prefab");
+                var prefab = PrefabUtility.SaveAsPrefabAsset(_person, Cast.Prefab(_gen, _who));
                 Object.DestroyImmediate(_person);
                 Debug.Log(
                     $"IDUKKI_HUMAN avatar ok, walk {Gait.Walk:0.00} m/s, jog {_jog.averageSpeed.magnitude:0.00} m/s, run {Gait.Run:0.00} m/s, "
@@ -238,8 +257,7 @@ namespace Idukki.Editor.World
                 return prefab;
             }
 
-            static Texture2D Tex(string part, string kind) =>
-                AssetDatabase.LoadAssetAtPath<Texture2D>(Dir + "T_Human_A_" + part + "_" + kind + ".png");
+            Texture2D Tex(string part, string kind) => AssetDatabase.LoadAssetAtPath<Texture2D>(Cast.Picture(_who, part, kind));
 
             SkinnedMeshRenderer Worn(string part) =>
                 _person.GetComponentsInChildren<SkinnedMeshRenderer>(true).FirstOrDefault(r => r.name == part);

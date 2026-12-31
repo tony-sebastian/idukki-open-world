@@ -1,0 +1,9 @@
+{
+  "name": "Human_A",
+  "height": 1.71,
+  "eyes": 1.62,
+  "clothesOf": "",
+  "source": "Microsoft Rocketbox, Sports_Male_01; dressed by Tools/blender/make_man.py",
+  "licence": "MIT",
+  "build": { "head": 1, "neck": 1, "chest": 1, "belly": 1, "upperArm": 1, "lowerArm": 1, "thigh": 1, "calf": 1 }
+}

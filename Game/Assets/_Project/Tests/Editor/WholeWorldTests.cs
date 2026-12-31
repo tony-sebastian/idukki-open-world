@@ -69,60 +69,7 @@ namespace Idukki.Tests
             {
                 foreach (WorldTile b in tiles)
                 {
-                    bool east = b.X == a.X + 1 && b.Z == a.Z;
-                    bool north = b.X == a.X && b.Z == a.Z + 1;
-                    if (!east && !north)
-                    {
-                        continue;
-                    }
-
-                    Terrain ta = a.GetComponentInChildren<Terrain>();
-                    Terrain tb = b.GetComponentInChildren<Terrain>();
-                    for (float s = 1f; s < size; s += 2f)
-                    {
-                        var p = east ? new Vector3(b.Corner.x, 0f, a.Corner.y + s) : new Vector3(a.Corner.x + s, 0f, b.Corner.y);
-                        float gap = Mathf.Abs(ta.SampleHeight(p) + ta.transform.position.y - tb.SampleHeight(p) - tb.transform.position.y);
-                        if (gap > worst)
-                        {
-                            worst = gap;
-                            where = $"{a.name} and {b.name} at {p}";
-                        }
-                    }
-                    // Where a road crosses the seam there is tarmac on both sides of it and between them.
-                    Vector3[] pa = Near(a, b, east),
-                        pb = Near(b, b, east);
-                    foreach (Vector3 p in pa)
-                    {
-                        if (pb.Length == 0)
-                        {
-                            break;
-                        }
-
-                        Vector3 q = pb.OrderBy(r => (r - p).sqrMagnitude).First();
-                        if ((q - p).magnitude > 2.6f)
-                        {
-                            continue;
-                        }
-
-                        crossings++;
-                        for (float t = 0f; t <= 1f; t += 0.25f)
-                        {
-                            Vector3 on = Vector3.Lerp(p, q, t);
-                            if (
-                                !Physics
-                                    .RaycastAll(on + Vector3.up * 2f, Vector3.down, 4f)
-                                    .Any(h =>
-                                        h.collider.transform.parent
-                                        && !(h.collider is TerrainCollider)
-                                        && Mathf.Abs(h.point.y - on.y) < 0.3f
-                                    )
-                            )
-                            {
-                                holes++;
-                                hole = on.ToString();
-                            }
-                        }
-                    }
+                    LookAlongASeam(b, a, size, ref worst, ref where, ref crossings, ref holes, ref hole);
                 }
             }
 
@@ -130,6 +77,74 @@ namespace Idukki.Tests
             Assert.Less(worst, 0.05f, "a step in the ground between " + where);
             Assert.Greater(crossings, 3, "roads that cross a seam");
             Assert.AreEqual(0, holes, "a gap in the tarmac at a seam, at " + hole);
+        }
+
+        static void LookAlongASeam(
+            WorldTile b,
+            WorldTile a,
+            float size,
+            ref float worst,
+            ref string where,
+            ref int crossings,
+            ref int holes,
+            ref string hole
+        )
+        {
+            bool east = b.X == a.X + 1 && b.Z == a.Z;
+            bool north = b.X == a.X && b.Z == a.Z + 1;
+            if (!east && !north)
+            {
+                return;
+            }
+
+            Terrain ta = a.GetComponentInChildren<Terrain>();
+            Terrain tb = b.GetComponentInChildren<Terrain>();
+            GroundMeets(b, a, size, ref worst, ref where, east, ta, tb);
+            // Where a road crosses the seam there is tarmac on both sides of it and between them.
+            Vector3[] pa = Near(a, b, east),
+                pb = Near(b, b, east);
+            foreach (Vector3 p in pa)
+            {
+                if (pb.Length == 0)
+                {
+                    break;
+                }
+
+                Vector3 q = pb.OrderBy(r => (r - p).sqrMagnitude).First();
+                if ((q - p).magnitude > 2.6f)
+                {
+                    continue;
+                }
+
+                crossings++;
+                for (float t = 0f; t <= 1f; t += 0.25f)
+                {
+                    Vector3 on = Vector3.Lerp(p, q, t);
+                    if (
+                        !Physics
+                            .RaycastAll(on + Vector3.up * 2f, Vector3.down, 4f)
+                            .Any(h => h.collider.transform.parent && !(h.collider is TerrainCollider) && Mathf.Abs(h.point.y - on.y) < 0.3f)
+                    )
+                    {
+                        holes++;
+                        hole = on.ToString();
+                    }
+                }
+            }
+        }
+
+        static void GroundMeets(WorldTile b, WorldTile a, float size, ref float worst, ref string where, bool east, Terrain ta, Terrain tb)
+        {
+            for (float s = 1f; s < size; s += 2f)
+            {
+                var p = east ? new Vector3(b.Corner.x, 0f, a.Corner.y + s) : new Vector3(a.Corner.x + s, 0f, b.Corner.y);
+                float gap = Mathf.Abs(ta.SampleHeight(p) + ta.transform.position.y - tb.SampleHeight(p) - tb.transform.position.y);
+                if (gap > worst)
+                {
+                    worst = gap;
+                    where = $"{a.name} and {b.name} at {p}";
+                }
+            }
         }
 
         static Vector3[] Near(WorldTile tile, WorldTile beyond, bool east) =>

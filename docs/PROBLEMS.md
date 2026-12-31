@@ -755,6 +755,13 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 - **Guard:** `docs/CHARACTERS.md`, "Licensed movements"; the cookie file never goes into the repository and its values are never
   printed.
 
+### P-0080 The second man took the first one's skin (2026-12-31)
+- **Seen:** by `CharacterTests` after another person had been tried as the player: "under cloth there is no skin that could come through it", 64,698 where 12,444 was the whole man.
+- **Cause:** the parts of a body that the importer makes (what is left of the skin under each way of dressing) were written under one name for everybody. With one man that
+  never showed; with a player and a village man of different bodies the later one overwrote the earlier.
+- **Fix:** each person's parts lie in a folder of his own (`Generated/Characters/<Name>/`).
+- **Guard:** the same test, for whoever the player is; trying a second person is part of `docs/CHARACTERS.md`, "A new person".
+
 ### P-0079 Forty-seven settings could no longer be stored (2026-12-31)
 - **Seen:** while the files were being divided, not in the game: `[SerializeField] readonly float`.
 - **Cause:** the clean-up of the same day followed an analyser's advice, "make it readonly", on fields only Unity writes to. Unity does not store a readonly field: a value set

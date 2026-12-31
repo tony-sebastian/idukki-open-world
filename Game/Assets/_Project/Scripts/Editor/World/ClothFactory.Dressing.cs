@@ -59,8 +59,11 @@ namespace Idukki.Editor.World
 
             void HangCloth()
             {
-                CapsuleCollider[] legs = Legs(Bone);
-                ClothSphereColliderPair[] between = BetweenTheLegs(Bone);
+                BodyBuild.Thickness build = _person.TryGetComponent(out BodyBuild his) ? his.Build : default;
+                float thigh = build.thigh > 0f ? build.thigh : 1f;
+                float calf = build.calf > 0f ? build.calf : 1f;
+                CapsuleCollider[] legs = Legs(Bone, thigh, calf);
+                ClothSphereColliderPair[] between = BetweenTheLegs(Bone, calf);
                 var made = new List<Cloth>();
                 foreach (SkinnedMeshRenderer part in _person.GetComponentsInChildren<SkinnedMeshRenderer>(true))
                 {
