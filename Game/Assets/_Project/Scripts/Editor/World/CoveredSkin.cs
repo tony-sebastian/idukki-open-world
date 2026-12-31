@@ -15,19 +15,26 @@ namespace Idukki.Editor.World
     /// </summary>
     public static class CoveredSkin
     {
-        const float OverTheAnkle = 0.17f;          // his heel comes out behind when he walks, and his foot must have a leg
+        const float OverTheAnkle = 0.17f; // his heel comes out behind when he walks, and his foot must have a leg
         const float OverTheKnee = 0.05f;
         const float FromAnEdge = 0.045f;
-        const float FromTheTailBehind = 0.038f;          // he leans forward when he goes, and the shirt's tail goes up behind
-        const float FromTheTailInFront = 0.012f;          // and in front his thigh lifts the mundu against it
+        const float FromTheTailBehind = 0.038f; // he leans forward when he goes, and the shirt's tail goes up behind
+        const float FromTheTailInFront = 0.012f; // and in front his thigh lifts the mundu against it
         const float FromTheHemOfTheMundu = 0.008f;
         const float SlimmerAtTheHem = 0.014f;
         const float ClothWithin = 0.09f;
         const float DoubleWithin = 0.012f;
-        const int Shapes = 3;          // simpler shapes for further off
+        const int Shapes = 3; // simpler shapes for further off
 
         /// <returns>His body for each way of being dressed, in the order of <see cref="UnderCloth"/>.</returns>
-        public static Mesh[] Bodies(GameObject person, SkinnedMeshRenderer body, SkinnedMeshRenderer shirt, SkinnedMeshRenderer down, SkinnedMeshRenderer up, string folder)
+        public static Mesh[] Bodies(
+            GameObject person,
+            SkinnedMeshRenderer body,
+            SkinnedMeshRenderer shirt,
+            SkinnedMeshRenderer down,
+            SkinnedMeshRenderer up,
+            string folder
+        )
         {
             Vector3[] at = Places(person, body);
             bool[] legs = Legs(body);
@@ -77,7 +84,12 @@ namespace Idukki.Editor.World
             Vector3[] at = Places(person, shirt);
             Vector3 middle = Box(at).center;
             var outer = new GameObject("Shirt to feel for");
-            var shape = new Mesh { indexFormat = UnityEngine.Rendering.IndexFormat.UInt32, vertices = at, triangles = shirt.sharedMesh.triangles };
+            var shape = new Mesh
+            {
+                indexFormat = UnityEngine.Rendering.IndexFormat.UInt32,
+                vertices = at,
+                triangles = shirt.sharedMesh.triangles,
+            };
             var collider = outer.AddComponent<MeshCollider>();
             collider.sharedMesh = shape;
             bool before = Physics.queriesHitBackfaces;
@@ -110,7 +122,11 @@ namespace Idukki.Editor.World
         static Bounds Box(Vector3[] at)
         {
             var box = new Bounds(at[0], Vector3.zero);
-            foreach (Vector3 p in at) box.Encapsulate(p);
+            foreach (Vector3 p in at)
+            {
+                box.Encapsulate(p);
+            }
+
             return box;
         }
 
@@ -133,7 +149,11 @@ namespace Idukki.Editor.World
             Vector3[] outwards = body.sharedMesh.normals;
             for (int i = 0; i < places.Length; i++)
             {
-                if (!legs[i]) continue;
+                if (!legs[i])
+                {
+                    continue;
+                }
+
                 float much = Mathf.SmoothStep(0f, SlimmerAtTheHem, Mathf.InverseLerp(hem - 0.05f, hem + 0.03f, at[i].y));
                 places[i] -= body.transform.InverseTransformVector(body.transform.TransformDirection(outwards[i]) * much);
             }
@@ -175,12 +195,21 @@ namespace Idukki.Editor.World
 
         static bool[] AwayFromTheOpen(Vector3[] at, bool[] covered, float margin)
         {
-            (int, int, int) Key(Vector3 p) => (Mathf.FloorToInt(p.x / margin), Mathf.FloorToInt(p.y / margin), Mathf.FloorToInt(p.z / margin));
+            (int, int, int) Key(Vector3 p) =>
+                (Mathf.FloorToInt(p.x / margin), Mathf.FloorToInt(p.y / margin), Mathf.FloorToInt(p.z / margin));
             var open = new Dictionary<(int, int, int), List<Vector3>>();
             for (int i = 0; i < at.Length; i++)
             {
-                if (covered[i]) continue;
-                if (!open.TryGetValue(Key(at[i]), out List<Vector3> here)) open[Key(at[i])] = here = new List<Vector3>();
+                if (covered[i])
+                {
+                    continue;
+                }
+
+                if (!open.TryGetValue(Key(at[i]), out List<Vector3> here))
+                {
+                    open[Key(at[i])] = here = new List<Vector3>();
+                }
+
                 here.Add(at[i]);
             }
 
@@ -189,8 +218,15 @@ namespace Idukki.Editor.World
                 (int x, int y, int z) = Key(p);
                 for (int k = 0; k < 27; k++)
                 {
-                    if (!open.TryGetValue((x + k % 3 - 1, y + k / 3 % 3 - 1, z + k / 9 - 1), out List<Vector3> near)) continue;
-                    if (near.Any(o => (o - p).sqrMagnitude < margin * margin)) return true;
+                    if (!open.TryGetValue((x + k % 3 - 1, y + k / 3 % 3 - 1, z + k / 9 - 1), out List<Vector3> near))
+                    {
+                        continue;
+                    }
+
+                    if (near.Any(o => (o - p).sqrMagnitude < margin * margin))
+                    {
+                        return true;
+                    }
                 }
 
                 return false;
@@ -205,7 +241,11 @@ namespace Idukki.Editor.World
         static Mesh Without(Mesh whole, Func<int, int, int, bool> hidden, string path, Vector3[] places = null)
         {
             Mesh mesh = Object.Instantiate(whole);
-            if (places != null) mesh.vertices = places;
+            if (places != null)
+            {
+                mesh.vertices = places;
+            }
+
             mesh.name = System.IO.Path.GetFileNameWithoutExtension(path);
             int faces = 0;
             int kept = 0;
@@ -216,7 +256,11 @@ namespace Idukki.Editor.World
                 var left = new List<int>(corners.Length);
                 for (int i = 0; i < corners.Length; i += 3)
                 {
-                    if (hidden(corners[i], corners[i + 1], corners[i + 2])) continue;
+                    if (hidden(corners[i], corners[i + 1], corners[i + 2]))
+                    {
+                        continue;
+                    }
+
                     left.Add(corners[i]);
                     left.Add(corners[i + 1]);
                     left.Add(corners[i + 2]);
@@ -228,9 +272,17 @@ namespace Idukki.Editor.World
             }
 
             mesh.lodCount = 1;
-            for (int part = 0; part < parts.Count; part++) mesh.SetTriangles(parts[part], part, false);
+            for (int part = 0; part < parts.Count; part++)
+            {
+                mesh.SetTriangles(parts[part], part, false);
+            }
+
             mesh.bounds = whole.bounds;
-            if (whole.lodCount > 1) MeshLodUtility.GenerateMeshLods(mesh, Shapes);
+            if (whole.lodCount > 1)
+            {
+                MeshLodUtility.GenerateMeshLods(mesh, Shapes);
+            }
+
             Debug.Log($"IDUKKI_COVERED {mesh.name}: {kept} of {faces} faces are drawn, {mesh.lodCount} shapes");
             AssetDatabase.DeleteAsset(path);
             AssetDatabase.CreateAsset(mesh, path);

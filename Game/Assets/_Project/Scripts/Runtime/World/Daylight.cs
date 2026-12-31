@@ -22,7 +22,8 @@ namespace Idukki.World
         public const float Dusk = DayClock.Dusk;
         public const float MorningHour = DayClock.MorningHour;
 
-        [SerializeField] ReflectionProbe _probe;
+        [SerializeField]
+        ReflectionProbe _probe;
 
         readonly RidgeBeforeTheSun _ridge = new RidgeBeforeTheSun();
         DayClock _clock = new DayClock(9.6f);
@@ -102,7 +103,10 @@ namespace Idukki.World
         /// <summary>Sleeps until the morning.</summary>
         public void ToMorning()
         {
-            if (!Held) Hour = MorningHour;
+            if (!Held)
+            {
+                Hour = MorningHour;
+            }
         }
 
         void Awake()
@@ -114,7 +118,11 @@ namespace Idukki.World
 
         void OnDestroy()
         {
-            if (Instance == this) Instance = null;
+            if (Instance == this)
+            {
+                Instance = null;
+            }
+
             Dark = 0f;
             PaintedSky.Clear();
             _mirrored.Restore();
@@ -138,15 +146,26 @@ namespace Idukki.World
 
         void GoOn(float dt)
         {
-            if (Held || dt <= 0f) return;
+            if (Held || dt <= 0f)
+            {
+                return;
+            }
+
             _clock.Step(dt);
             SaveGame.Current.Hour = _clock.Hour;
         }
 
         void Shine(Vector3 from)
         {
-            if (!_light) _light = RenderSettings.sun;
-            if (_light) _light.transform.rotation = Quaternion.LookRotation(-from, Vector3.up);
+            if (!_light)
+            {
+                _light = RenderSettings.sun;
+            }
+
+            if (_light)
+            {
+                _light.transform.rotation = Quaternion.LookRotation(-from, Vector3.up);
+            }
         }
 
         /// <summary>The light of a moment, before any cloud.</summary>

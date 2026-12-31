@@ -44,13 +44,25 @@ namespace Idukki.Rules.Body
         {
             if (sight.SetDown || sight.Pushes)
             {
-                if (sight.SetDown) _turning = 0f;
+                if (sight.SetDown)
+                {
+                    _turning = 0f;
+                }
+
                 Heading = sight.View;
                 return Heading;
             }
 
-            if (sight.Strikes) return Turn(sight.View, 0.07f, 1400f, seconds);
-            if (sight.Goes) return Turn(sight.Going, 0.13f, 720f, seconds);
+            if (sight.Strikes)
+            {
+                return Turn(sight.View, 0.07f, 1400f, seconds);
+            }
+
+            if (sight.Goes)
+            {
+                return Turn(sight.Going, 0.13f, 720f, seconds);
+            }
+
             if (sight.SeenFromOutside)
             {
                 _comesAlong = false;
@@ -58,8 +70,16 @@ namespace Idukki.Rules.Body
                 return Heading;
             }
 
-            if (Math.Abs(Maths.DeltaAngle(Heading, sight.View)) > ComesAlongFrom) _comesAlong = true;
-            if (!_comesAlong) return Heading;
+            if (Math.Abs(Maths.DeltaAngle(Heading, sight.View)) > ComesAlongFrom)
+            {
+                _comesAlong = true;
+            }
+
+            if (!_comesAlong)
+            {
+                return Heading;
+            }
+
             Turn(sight.View, 0.22f, 260f, seconds);
             _comesAlong = Math.Abs(Maths.DeltaAngle(Heading, sight.View)) >= ComesAlongTo;
             return Heading;

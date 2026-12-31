@@ -36,7 +36,8 @@ namespace Idukki.UI
             { Page.Sound, "sound" },
         };
 
-        [SerializeField] TextAsset _creditsText;
+        [SerializeField]
+        TextAsset _creditsText;
 
         GameControls _controls;
         VisualElement _overlay;
@@ -50,7 +51,16 @@ namespace Idukki.UI
         /// <summary>Raised when the player presses any menu button: the hook for click sounds.</summary>
         public event Action Clicked;
 
-        public enum Page { Closed, Pause, Graphics, Controls, Sound, ConfirmQuit, Credits }
+        public enum Page
+        {
+            Closed,
+            Pause,
+            Graphics,
+            Controls,
+            Sound,
+            ConfirmQuit,
+            Credits,
+        }
 
         public Page Current { get; private set; } = Page.Closed;
 
@@ -63,7 +73,11 @@ namespace Idukki.UI
         {
             _controls = GameControls.Instance;
             Root = GetComponent<UIDocument>().rootVisualElement;
-            if (Root == null) return;
+            if (Root == null)
+            {
+                return;
+            }
+
             Root.style.flexGrow = 1;
             Root.pickingMode = PickingMode.Ignore;
             Root.EnableInClassList("touch", TouchScreen.Asked);
@@ -93,7 +107,11 @@ namespace Idukki.UI
         void OnDisable()
         {
             _keys?.Stop();
-            if (Current == Page.Closed) return;
+            if (Current == Page.Closed)
+            {
+                return;
+            }
+
             Current = Page.Closed;
             Pause(false);
         }
@@ -111,21 +129,43 @@ namespace Idukki.UI
             form.Click("quit", () => Show(Page.ConfirmQuit));
             form.Click("quit-no", () => Show(Page.Pause));
             form.Click("quit-yes", Quit);
-            foreach (KeyValuePair<Page, string> tab in Tabs) form.Click("tab-" + tab.Value, () => Show(tab.Key));
+            foreach (KeyValuePair<Page, string> tab in Tabs)
+            {
+                form.Click("tab-" + tab.Value, () => Show(tab.Key));
+            }
         }
 
         void Update()
         {
-            if (Root == null) return;
+            if (Root == null)
+            {
+                return;
+            }
+
             bool another = OtherScreens.HaveTheKeys;
             _corner.There(Current == Page.Closed && !another);
-            if (another) return;
-            if (!_keys.Busy && _controls.Pause.WasPressedThisFrame()) Back();
-            if (Time.unscaledTime < _nextStatus) return;
+            if (another)
+            {
+                return;
+            }
+
+            if (!_keys.Busy && _controls.Pause.WasPressedThisFrame())
+            {
+                Back();
+            }
+
+            if (Time.unscaledTime < _nextStatus)
+            {
+                return;
+            }
+
             _nextStatus = Time.unscaledTime + StatusEvery;
             bool shown = GameSettings.ShowFps && Current == Page.Closed;
             _fps.text = shown ? Mathf.RoundToInt(QualityLevels.Instance.Fps) + " fps" : "";
-            if (Current == Page.Graphics) _graphics.Refresh();
+            if (Current == Page.Graphics)
+            {
+                _graphics.Refresh();
+            }
         }
 
         /// <summary>One step back: from the pause page to the game, from the game and from every other page to the pause page.</summary>
@@ -137,11 +177,19 @@ namespace Idukki.UI
         /// <summary>Shows a page, or closes the menu with <see cref="Page.Closed"/>. Pauses the world while anything is open.</summary>
         public void Show(Page page)
         {
-            if (Root == null || page == Current) return;
+            if (Root == null || page == Current)
+            {
+                return;
+            }
+
             Diagnostics.GameLog.Say("menu", "page " + page + " (was " + Current + ")");
             _keys.Stop();
             Current = page;
-            if (Tabs.ContainsKey(page)) _settingsTab = page;
+            if (Tabs.ContainsKey(page))
+            {
+                _settingsTab = page;
+            }
+
             Pause(page != Page.Closed);
             Present();
         }
@@ -152,7 +200,11 @@ namespace Idukki.UI
             Time.timeScale = paused ? 0f : 1f;
             AudioListener.pause = paused;
             _controls.Paused = paused;
-            if (!paused) return;
+            if (!paused)
+            {
+                return;
+            }
+
             UnityEngine.Cursor.lockState = CursorLockMode.None;
             UnityEngine.Cursor.visible = true;
         }
@@ -163,7 +215,11 @@ namespace Idukki.UI
             _overlay.There(open);
             _overlay.schedule.Execute(() => _overlay.EnableInClassList("overlay--shown", Current != Page.Closed));
             Pages.TryGetValue(Current, out string shown);
-            foreach (string page in Pages.Values) Root.Q(page).There(page == shown);
+            foreach (string page in Pages.Values)
+            {
+                Root.Q(page).There(page == shown);
+            }
+
             foreach (KeyValuePair<Page, string> tab in Tabs)
             {
                 Root.Q("tabpage-" + tab.Value).There(tab.Key == Current);

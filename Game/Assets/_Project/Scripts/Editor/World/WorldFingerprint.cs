@@ -18,21 +18,36 @@ namespace Idukki.Editor.World
         public static void Log(WorldBuild build)
         {
             ulong terrain = Seed;
-            foreach (float height in build.Ground.H) Mix(ref terrain, height);
+            foreach (float height in build.Ground.H)
+            {
+                Mix(ref terrain, height);
+            }
 
             var meshes = new List<Mesh>();
-            foreach (var strip in build.Strips) meshes.Add(strip.mesh);
-            foreach (JunctionPatch patch in build.Patches) meshes.Add(patch.Surface);
+            foreach (var strip in build.Strips)
+            {
+                meshes.Add(strip.mesh);
+            }
+
+            foreach (JunctionPatch patch in build.Patches)
+            {
+                meshes.Add(patch.Surface);
+            }
+
             meshes.AddRange(build.DiscOf.Values);
             ulong roads = Seed;
             foreach (Mesh mesh in meshes)
+            {
                 foreach (Vector3 vertex in mesh.vertices)
                 {
                     Mix(ref roads, vertex.x);
                     Mix(ref roads, vertex.y);
                     Mix(ref roads, vertex.z);
                 }
-            Debug.Log($"IDUKKI_FINGERPRINT terrain {terrain:x16} roads {roads:x16}"); Lines.Add($"{build.SceneName} terrain {terrain:x16} roads {roads:x16} houses {build.Sites.Count}");
+            }
+
+            Debug.Log($"IDUKKI_FINGERPRINT terrain {terrain:x16} roads {roads:x16}");
+            Lines.Add($"{build.SceneName} terrain {terrain:x16} roads {roads:x16} houses {build.Sites.Count}");
         }
 
         static void Mix(ref ulong print, float metres)

@@ -15,7 +15,11 @@ namespace Idukki.Rules
         /// <summary>How far a value has come from one end to the other, between 0 and 1.</summary>
         public static float InverseLerp(float from, float to, float value)
         {
-            if (from == to) return 0f;
+            if (from == to)
+            {
+                return 0f;
+            }
+
             float share = (value - from) / (to - from);
             return Clamp(share, 0f, 1f);
         }
@@ -39,15 +43,27 @@ namespace Idukki.Rules
         public static float Towards(float value, float goal, float step)
         {
             float left = goal - value;
-            if (MathF.Abs(left) <= step) return goal;
+            if (MathF.Abs(left) <= step)
+            {
+                return goal;
+            }
+
             return value + MathF.Sign(left) * step;
         }
 
         /// <summary>A value kept inside two limits.</summary>
         public static float Clamp(float value, float least, float most)
         {
-            if (value < least) return least;
-            if (value > most) return most;
+            if (value < least)
+            {
+                return least;
+            }
+
+            if (value > most)
+            {
+                return most;
+            }
+
             return value;
         }
 
@@ -75,7 +91,11 @@ namespace Idukki.Rules
             speed = (speed - omega * step) * decay;
             float now = kept + (change + step) * decay;
             bool past = goal - from > 0f == now > goal;
-            if (!past) return now;
+            if (!past)
+            {
+                return now;
+            }
+
             speed = 0f;
             return goal;
         }

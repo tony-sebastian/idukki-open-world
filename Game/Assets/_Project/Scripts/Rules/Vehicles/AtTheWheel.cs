@@ -36,7 +36,11 @@ namespace Idukki.Rules.Vehicles
         public static float ForABend(float turn, float length, float metresAway)
         {
             float radians = turn * MathF.PI / 180f;
-            if (radians < 0.03f) return float.MaxValue;
+            if (radians < 0.03f)
+            {
+                return float.MaxValue;
+            }
+
             float slowly = SidewaysG * 9.81f * MathF.Max(3f, length / radians);
             return MathF.Sqrt(slowly + 2f * Braking * 0.6f * metresAway);
         }
@@ -62,7 +66,8 @@ namespace Idukki.Rules.Vehicles
         }
 
         /// <summary>How far ahead he looks for what stands in his way.</summary>
-        public static float Looks(float speed, float halfLength) => halfLength * 0.5f + Gap + 2f + speed * speed / (2f * Braking) + speed * 0.4f;
+        public static float Looks(float speed, float halfLength) =>
+            halfLength * 0.5f + Gap + 2f + speed * speed / (2f * Braking) + speed * 0.4f;
 
         /// <summary>
         /// Where he keeps on the road, to the left of its middle. Into a sharp left turn he swings out to the far side first: no vehicle

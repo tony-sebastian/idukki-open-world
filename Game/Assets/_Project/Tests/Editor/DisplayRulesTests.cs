@@ -16,7 +16,11 @@ namespace Idukki.Tests
             Assert.AreEqual(MapSight.FarMetres, MapSight.Metres(MapSight.FarAtKmh));
             Assert.AreEqual(MapSight.FarMetres, MapSight.Metres(300f));
             float metres = MapSight.NearMetres;
-            for (int i = 0; i < 600; i++) metres = MapSight.Ease(metres, 90f, 1f / 60f);
+            for (int i = 0; i < 600; i++)
+            {
+                metres = MapSight.Ease(metres, 90f, 1f / 60f);
+            }
+
             Assert.AreEqual(MapSight.FarMetres, metres, 0.1f);
         }
 
@@ -27,7 +31,11 @@ namespace Idukki.Tests
             Assert.AreEqual(0f, edge.Step(0.016f, 1f));
             edge.Hit(20f);
             Assert.Greater(edge.Step(0.016f, 1f), 0.5f);
-            for (int i = 0; i < 90; i++) edge.Step(0.016f, 1f);
+            for (int i = 0; i < 90; i++)
+            {
+                edge.Step(0.016f, 1f);
+            }
+
             Assert.AreEqual(0f, edge.Step(0.016f, 1f));
             Assert.Greater(edge.Step(0.016f, 0.1f), 0.2f);
         }
@@ -84,8 +92,10 @@ namespace Idukki.Tests
         public void TwoFingersKeepWhatLiesUnderThem()
         {
             MapSheet sheet = Sheet();
-            Vector2 one = new Vector2(400f, 250f), other = new Vector2(600f, 250f);
-            Vector2 underOne = sheet.ToSheet(one), underOther = sheet.ToSheet(other);
+            Vector2 one = new Vector2(400f, 250f),
+                other = new Vector2(600f, 250f);
+            Vector2 underOne = sheet.ToSheet(one),
+                underOther = sheet.ToSheet(other);
             var apart = new Vector2(200f, 250f);
             sheet.Pinch(one, apart, other);
             Assert.AreEqual(1f, sheet.Zoom, 0.01f, "twice as far apart, twice as large");
@@ -149,7 +159,11 @@ namespace Idukki.Tests
         [Test]
         public void TheLevelsAreToldInTheWordsOfTheDevice()
         {
-            for (int choice = -1; choice < 5; choice++) StringAssert.DoesNotContain("PC", QualityWords.Note(choice, true));
+            for (int choice = -1; choice < 5; choice++)
+            {
+                StringAssert.DoesNotContain("PC", QualityWords.Note(choice, true));
+            }
+
             Assert.AreEqual("Gaming PC", QualityWords.Note(3, false));
             Assert.AreEqual("measuring the frame rate", QualityWords.Rate(0f));
             Assert.AreEqual("1 frame a second", QualityWords.Rate(1.2f));

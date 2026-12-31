@@ -18,10 +18,14 @@ namespace Idukki.DevTools
         /// <summary>Shows the player the folder with his files. Only a computer has a window for that.</summary>
         public static void ShowFolder()
         {
-            if (!Application.isMobilePlatform && !Application.isBatchMode) Application.OpenURL(new Uri(Folder).AbsoluteUri);
+            if (!Application.isMobilePlatform && !Application.isBatchMode)
+            {
+                Application.OpenURL(new Uri(Folder).AbsoluteUri);
+            }
         }
 
-        static string Folder => GameLog.FilePath != null ? Path.GetDirectoryName(GameLog.FilePath) : Path.Combine(Application.persistentDataPath, "Reports");
+        static string Folder =>
+            GameLog.FilePath != null ? Path.GetDirectoryName(GameLog.FilePath) : Path.Combine(Application.persistentDataPath, "Reports");
 
         /// <returns>Where it lies, in words for the player.</returns>
         public static string Keep(string name, string text)
@@ -30,7 +34,7 @@ namespace Idukki.DevTools
             {
                 return Application.platform == RuntimePlatform.Android ? InDownloads(name, text) : BesideTheLog(name, text);
             }
-            catch (Exception e)          // a full or locked phone must not stop the game for a report
+            catch (Exception e) // a full or locked phone must not stop the game for a report
             {
                 Debug.LogWarning("IDUKKI_FILE not saved: " + e.Message);
                 return BesideTheLog(name, text);

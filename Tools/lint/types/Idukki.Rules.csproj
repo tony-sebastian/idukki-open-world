@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>Idukki.Rules</AssemblyName>
+
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(Code)Scripts/Rules/**/*.cs" />
+
+  </ItemGroup>
+</Project>

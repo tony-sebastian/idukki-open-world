@@ -25,9 +25,19 @@ namespace Idukki.Audio
             _visit.Tick(dt);
             _voice.volume = HillsChorus.Insects(_visit.Level, night, Mathf.PerlinNoise(Time.time * 0.07f, 9.1f));
             bool heard = HillsChorus.InsectsAreOut(_visit.Level, night);
-            if (heard == _voice.isPlaying) return;
-            if (heard) Begin();
-            else _voice.Stop();
+            if (heard == _voice.isPlaying)
+            {
+                return;
+            }
+
+            if (heard)
+            {
+                Begin();
+            }
+            else
+            {
+                _voice.Stop();
+            }
         }
 
         // Another recording each time, and not from its beginning.

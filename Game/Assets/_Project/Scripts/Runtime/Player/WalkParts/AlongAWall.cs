@@ -8,7 +8,7 @@ namespace Idukki.Player
     sealed class AlongAWall
     {
         const float Reach = 0.62f;
-        const float Further = 0.15f;          // once on it he does not lose it at the first unevenness
+        const float Further = 0.15f; // once on it he does not lose it at the first unevenness
 
         static readonly float[] Sides = { 1f, -1f };
 
@@ -30,7 +30,11 @@ namespace Idukki.Player
             foreach (float side in Sides)
             {
                 bool there = Beside(right * side, 0f, out RaycastHit wall);
-                if (!there || !Acrobatics.CanRunAlong(wall.normal.y, wall.rigidbody, Vector3.Dot(on, wall.normal))) continue;
+                if (!there || !Acrobatics.CanRunAlong(wall.normal.y, wall.rigidbody, Vector3.Dot(on, wall.normal)))
+                {
+                    continue;
+                }
+
                 _normal = wall.normal;
                 _he.Course.RunsAlongAWall(side);
                 _he.Velocity.y = Mathf.Max(_he.Velocity.y, Acrobatics.WallRunLift);
@@ -46,12 +50,16 @@ namespace Idukki.Player
             if (jump)
             {
                 _he.Velocity = Acrobatics.KickOff(along.ToRule(), _normal.ToRule()).ToEngine();
-                _he.Course.KicksOff();          // and a flip is his again
+                _he.Course.KicksOff(); // and a flip is his again
                 return 1f;
             }
 
             bool there = Beside(-_normal, Further, out RaycastHit wall);
-            if (!_he.Course.GoesOnAlongIt(there, _he.Body.isGrounded, dt)) return 0f;
+            if (!_he.Course.GoesOnAlongIt(there, _he.Body.isGrounded, dt))
+            {
+                return 0f;
+            }
+
             _normal = wall.normal;
             _he.Velocity = Acrobatics.AlongWall(along.ToRule(), _normal.ToRule(), pace, _he.Velocity.y, _gravity, dt).ToEngine();
             _he.Body.Move(_he.Velocity * dt);

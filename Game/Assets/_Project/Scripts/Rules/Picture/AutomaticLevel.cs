@@ -56,7 +56,11 @@ namespace Idukki.Rules.Picture
 
             _seconds += seconds;
             _frames++;
-            if (_seconds < LooksFor) return false;
+            if (_seconds < LooksFor)
+            {
+                return false;
+            }
+
             float pace = _frames / _seconds;
             _seconds = 0f;
             _frames = 0;
@@ -67,23 +71,47 @@ namespace Idukki.Rules.Picture
         public static int BeginsAt(string chip, int megabytes, bool phone)
         {
             string name = chip ?? "";
-            if (!phone) return IsBuiltIn(name) || megabytes < 1500 ? 1 : 2;
+            if (!phone)
+            {
+                return IsBuiltIn(name) || megabytes < 1500 ? 1 : 2;
+            }
+
             int number = NumberIn(name);
-            if (name.Contains("Adreno")) return number >= 730 ? 3 : number >= 640 ? 2 : 1;
-            if (name.Contains("Immortalis") || name.Contains("Xclipse") || name.Contains("Apple")) return 3;
+            if (name.Contains("Adreno"))
+            {
+                return number >= 730 ? 3
+                    : number >= 640 ? 2
+                    : 1;
+            }
+
+            if (name.Contains("Immortalis") || name.Contains("Xclipse") || name.Contains("Apple"))
+            {
+                return 3;
+            }
+
             return name.Contains("Mali-G7") || name.Contains("Mali-G6") ? 2 : 1;
         }
 
-        static bool IsBuiltIn(string name) => name.Contains("Intel") || name.Contains("UHD") || name.Contains("Iris") || name.Contains("Vega");
+        static bool IsBuiltIn(string name) =>
+            name.Contains("Intel") || name.Contains("UHD") || name.Contains("Iris") || name.Contains("Vega");
 
         static int NumberIn(string name)
         {
             int number = 0;
             foreach (char c in name)
             {
-                if (char.IsDigit(c)) number = number * 10 + (c - '0');
-                else if (number >= 100) break;
-                else number = 0;
+                if (char.IsDigit(c))
+                {
+                    number = number * 10 + (c - '0');
+                }
+                else if (number >= 100)
+                {
+                    break;
+                }
+                else
+                {
+                    number = 0;
+                }
             }
 
             return number;

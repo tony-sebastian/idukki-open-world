@@ -93,7 +93,10 @@ namespace Idukki.Rules.World
             for (int i = 0; i < next.Length; i++)
             {
                 roll -= next[i];
-                if (roll <= 0f && next[i] > 0f) return (WeatherKind)i;
+                if (roll <= 0f && next[i] > 0f)
+                {
+                    return (WeatherKind)i;
+                }
             }
             return WeatherKind.Clear;
         }
@@ -110,7 +113,11 @@ namespace Idukki.Rules.World
             _from = Air;
             _over = atOnce ? 1f : 0f;
             _until = Maths.Lerp(AtLeast[(int)kind], AtMost[(int)kind], lasts) * 60f;
-            if (!atOnce) return;
+            if (!atOnce)
+            {
+                return;
+            }
+
             Air = Full[(int)kind];
             Wet = Air.Rain > 0f ? 1f : 0f;
         }
@@ -124,7 +131,11 @@ namespace Idukki.Rules.World
         /// <summary>Counts the time this weather has left. True when it is over and another is due.</summary>
         public bool Due(float dt)
         {
-            if (Held) return false;
+            if (Held)
+            {
+                return false;
+            }
+
             _until -= dt;
             return _until <= 0f;
         }

@@ -33,7 +33,11 @@ namespace Idukki.Tests.Editor
                 Assert.Less(step.Length(), 0.02f, $"the sky at {height:0.0} degrees");
                 Vector3 haze = HourLight.Haze(height + 0.1f, NoonSky) - HourLight.Haze(height, NoonSky);
                 Assert.Less(haze.Length(), 0.02f, $"the haze at {height:0.0} degrees");
-                Assert.Less(System.Math.Abs(HourLight.SunStrength(height + 0.1f) - HourLight.SunStrength(height)), 0.08f, $"the sun's strength at {height:0.0} degrees");
+                Assert.Less(
+                    System.Math.Abs(HourLight.SunStrength(height + 0.1f) - HourLight.SunStrength(height)),
+                    0.08f,
+                    $"the sun's strength at {height:0.0} degrees"
+                );
             }
         }
 
@@ -65,7 +69,11 @@ namespace Idukki.Tests.Editor
             Assert.AreEqual(0f, HourLight.MoonShows(5f));
             Assert.AreEqual(1f, HourLight.MoonShows(-8f));
             Assert.Greater(HourLight.SkyBrightness(40f), HourLight.SkyBrightness(0f));
-            Assert.Greater(HourLight.Brightness(HourLight.Glow(0f)), HourLight.Brightness(HourLight.Glow(35f)), "the glow round the sun belongs to dawn and dusk");
+            Assert.Greater(
+                HourLight.Brightness(HourLight.Glow(0f)),
+                HourLight.Brightness(HourLight.Glow(35f)),
+                "the glow round the sun belongs to dawn and dusk"
+            );
             Assert.Greater(HourLight.Zenith(35f).Z, HourLight.Zenith(-18f).Z * 20f, "a blue sky by day, near black at night");
         }
 

@@ -100,7 +100,11 @@ namespace Idukki.Tests
                 Assert.GreaterOrEqual(at.Y, before - 0.0001f, "he only goes up");
                 Assert.LessOrEqual(at.Y, to.Y + 0.0001f, "and never above where he ends");
                 bool beyondTheWall = at.Z > top.Z + 0.01f;
-                if (beyondTheWall) Assert.Greater(at.Y, top.Y * 0.5f, "he is not past the face of the wall while still low");
+                if (beyondTheWall)
+                {
+                    Assert.Greater(at.Y, top.Y * 0.5f, "he is not past the face of the wall while still low");
+                }
+
                 before = at.Y;
             }
         }
@@ -143,7 +147,12 @@ namespace Idukki.Tests
             Assert.AreEqual(5f - 0.8f * 0.02f, running.Z, 0.001f, "he loses a little pace");
             Assert.AreEqual(-0.5f, running.X, 0.001f, "pressed to the wall");
             Assert.AreEqual(1f - Gravity * 0.32f * 0.02f, running.Y, 0.0001f, "a third of his weight pulls him down");
-            Assert.AreEqual(3.4f, Acrobatics.AlongWall(along, outOfTheWall, 2f, 0f, Gravity, 0.02f).Z, 0.001f, "never slower than a run along it");
+            Assert.AreEqual(
+                3.4f,
+                Acrobatics.AlongWall(along, outOfTheWall, 2f, 0f, Gravity, 0.02f).Z,
+                0.001f,
+                "never slower than a run along it"
+            );
 
             Vector3 kicked = Acrobatics.KickOff(along, outOfTheWall);
             Assert.AreEqual(3.2f, kicked.X, 0.001f, "away from the wall");

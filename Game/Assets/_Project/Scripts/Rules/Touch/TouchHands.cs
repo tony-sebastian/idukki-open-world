@@ -34,7 +34,13 @@ namespace Idukki.Rules.Touch
         const float FullTilt = 28f;
         const float Level = 2.5f;
 
-        enum Job { Look, Stick, Button, Wheel }
+        enum Job
+        {
+            Look,
+            Stick,
+            Button,
+            Wheel,
+        }
 
         sealed class Held
         {
@@ -67,13 +73,27 @@ namespace Idukki.Rules.Touch
         {
             LookX = LookY = 0f;
             _down.Clear();
-            foreach (Held held in _held.Values) held.Seen = false;
+            foreach (Held held in _held.Values)
+            {
+                held.Seen = false;
+            }
+
             foreach (Finger finger in fingers)
             {
-                if (!_held.TryGetValue(finger.Id, out Held held)) _held[finger.Id] = held = Begin(finger, layout, sight, wide);
-                else Go(held, finger, layout, wide);
+                if (!_held.TryGetValue(finger.Id, out Held held))
+                {
+                    _held[finger.Id] = held = Begin(finger, layout, sight, wide);
+                }
+                else
+                {
+                    Go(held, finger, layout, wide);
+                }
+
                 held.Seen = true;
-                if (held.Job == Job.Button && sight.Shows(held.Control)) _down.Add(held.Control);
+                if (held.Job == Job.Button && sight.Shows(held.Control))
+                {
+                    _down.Add(held.Control);
+                }
             }
 
             LetGo(sight);
@@ -81,27 +101,55 @@ namespace Idukki.Rules.Touch
 
         Held Begin(Finger finger, TouchLayout layout, TouchSight sight, float wide)
         {
-            var held = new Held { Job = Job.Look, X = finger.X, Y = finger.Y };
+            var held = new Held
+            {
+                Job = Job.Look,
+                X = finger.X,
+                Y = finger.Y,
+            };
             float nearest = float.MaxValue;
             foreach (TouchControl control in TouchLayout.All)
             {
-                if (control == TouchControl.Stick || !sight.Shows(control)) continue;
+                if (control == TouchControl.Stick || !sight.Shows(control))
+                {
+                    continue;
+                }
+
                 TouchPlace place = layout.Of(control);
                 float away = Away(finger, place, wide) / (place.Size * 0.5f);
-                if (away > Kind || away >= nearest) continue;
+                if (away > Kind || away >= nearest)
+                {
+                    continue;
+                }
+
                 nearest = away;
                 held.Job = control == TouchControl.Wheel ? Job.Wheel : Job.Button;
                 held.Control = control;
             }
 
-            if (held.Job == Job.Button && held.Control == TouchControl.Sprint) _stick.ToggleSprint();
-            if (held.Job == Job.Wheel) held.Angle = AngleOf(finger, layout.Of(TouchControl.Wheel), wide);
+            if (held.Job == Job.Button && held.Control == TouchControl.Sprint)
+            {
+                _stick.ToggleSprint();
+            }
+
+            if (held.Job == Job.Wheel)
+            {
+                held.Angle = AngleOf(finger, layout.Of(TouchControl.Wheel), wide);
+            }
             // The left part of the screen, but for its buttons, is the stick's, wherever the thumb comes down.
-            if (held.Job != Job.Look || !sight.Shows(TouchControl.Stick) || _stick.Held || finger.X > wide * 0.42f) return held;
+            if (held.Job != Job.Look || !sight.Shows(TouchControl.Stick) || _stick.Held || finger.X > wide * 0.42f)
+            {
+                return held;
+            }
+
             held.Job = Job.Stick;
             bool sprints = _stick.Sprints && !_stick.RunsOn;
             _stick = new TouchStick(layout.Of(TouchControl.Stick).Size * 0.5f);
-            if (sprints) _stick.ToggleSprint();
+            if (sprints)
+            {
+                _stick.ToggleSprint();
+            }
+
             _stick.Press(finger.X, finger.Y);
             return held;
         }
@@ -110,7 +158,7 @@ namespace Idukki.Rules.Touch
         {
             switch (held.Job)
             {
-                case Job.Button when held.Control == TouchControl.Strike:          // he strikes and turns to whom he strikes with the one thumb
+                case Job.Button when held.Control == TouchControl.Strike: // he strikes and turns to whom he strikes with the one thumb
                 case Job.Look:
                     LookX += finger.X - held.X;
                     LookY += finger.Y - held.Y;
@@ -121,8 +169,16 @@ namespace Idukki.Rules.Touch
                 case Job.Wheel:
                     float now = AngleOf(finger, layout.Of(TouchControl.Wheel), wide);
                     float turned = now - held.Angle;
-                    if (turned > 180f) turned -= 360f;
-                    if (turned < -180f) turned += 360f;
+                    if (turned > 180f)
+                    {
+                        turned -= 360f;
+                    }
+
+                    if (turned < -180f)
+                    {
+                        turned += 360f;
+                    }
+
                     _wheel = Maths.Clamp(_wheel + turned, -FullLock, FullLock);
                     held.Angle = now;
                     break;
@@ -138,18 +194,35 @@ namespace Idukki.Rules.Touch
             bool turning = false;
             foreach (KeyValuePair<int, Held> pair in _held)
             {
-                if (!pair.Value.Seen) _gone.Add(pair.Key);
-                else turning |= pair.Value.Job == Job.Wheel;
+                if (!pair.Value.Seen)
+                {
+                    _gone.Add(pair.Key);
+                }
+                else
+                {
+                    turning |= pair.Value.Job == Job.Wheel;
+                }
             }
 
             foreach (int id in _gone)
             {
-                if (_held[id].Job == Job.Stick) _stick.Release();
+                if (_held[id].Job == Job.Stick)
+                {
+                    _stick.Release();
+                }
+
                 _held.Remove(id);
             }
 
-            if (!sight.Shows(TouchControl.Stick)) _stick.Stop();
-            if (!turning) _wheel = 0f;          // let go of, it turns back; how fast the front wheels follow is the vehicle's affair
+            if (!sight.Shows(TouchControl.Stick))
+            {
+                _stick.Stop();
+            }
+
+            if (!turning)
+            {
+                _wheel = 0f; // let go of, it turns back; how fast the front wheels follow is the vehicle's affair
+            }
         }
 
         /// <summary>The steering from -1 to 1, from whichever way of steering he has chosen.</summary>
@@ -162,7 +235,11 @@ namespace Idukki.Rules.Touch
                     return _wheel / FullLock;
                 case Steering.Tilt:
                     float beyond = Math.Abs(tilt) - Level;
-                    if (beyond <= 0f) return 0f;
+                    if (beyond <= 0f)
+                    {
+                        return 0f;
+                    }
+
                     return Math.Sign(tilt) * Maths.Clamp(beyond / (FullTilt - Level), 0f, 1f);
                 default:
                     return (IsDown(TouchControl.SteerRight) ? 1f : 0f) - (IsDown(TouchControl.SteerLeft) ? 1f : 0f);

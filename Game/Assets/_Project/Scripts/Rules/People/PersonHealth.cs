@@ -83,7 +83,11 @@ namespace Idukki.Rules.People
         /// <summary>Whether he hits back rather than runs: constables, and two in five of the younger men.</summary>
         public static bool IsBrave(bool child, bool police, bool woman, bool old, int voice)
         {
-            if (child) return false;
+            if (child)
+            {
+                return false;
+            }
+
             return police || (!woman && !old && (voice * 7 + 3) % 5 < 2);
         }
 
@@ -93,12 +97,32 @@ namespace Idukki.Rules.People
         /// </summary>
         public Harm Cut(BodyPart part, float speed, bool beheads, bool brave)
         {
-            if (_child || Dead) return Harm.None;
+            if (_child || Dead)
+            {
+                return Harm.None;
+            }
+
             _wounds += Strike.ByABlade(part, speed, _police);
-            if (beheads || _wounds >= Strike.Bears) return Die();
-            if (part == BodyPart.Leg) Goes = Goes.Limps;
-            if (part == BodyPart.Arm && Goes == Goes.Well) Goes = Goes.HoldsHisArm;
-            if (part == BodyPart.Leg && !Down) return Fall();
+            if (beheads || _wounds >= Strike.Bears)
+            {
+                return Die();
+            }
+
+            if (part == BodyPart.Leg)
+            {
+                Goes = Goes.Limps;
+            }
+
+            if (part == BodyPart.Arm && Goes == Goes.Well)
+            {
+                Goes = Goes.HoldsHisArm;
+            }
+
+            if (part == BodyPart.Leg && !Down)
+            {
+                return Fall();
+            }
+
             Reel(brave ? 0f : 14f);
             return Harm.Reels;
         }
@@ -106,9 +130,17 @@ namespace Idukki.Rules.People
         /// <summary>He is hit with a fist or a stick. Enough of it knocks him down, and the head bears less.</summary>
         public Harm Beat(BodyPart part, float force, bool brave)
         {
-            if (_child || Dead || Down) return Harm.None;
+            if (_child || Dead || Down)
+            {
+                return Harm.None;
+            }
+
             _hurt += force * Strike.ByAFist(part);
-            if (_hurt >= FallsAt) return Fall();
+            if (_hurt >= FallsAt)
+            {
+                return Fall();
+            }
+
             Reel(brave ? 0f : 12f);
             return Harm.Reels;
         }
@@ -119,9 +151,21 @@ namespace Idukki.Rules.People
         /// </summary>
         public Harm RunInto(float speed, BodyPart highest)
         {
-            if (Dead || Down) return Harm.None;
-            if (_child || speed < OnlyPushesBelow) return Harm.StepsAside;
-            if (speed >= Strike.AVehicleKillsFrom(highest)) return Die();
+            if (Dead || Down)
+            {
+                return Harm.None;
+            }
+
+            if (_child || speed < OnlyPushesBelow)
+            {
+                return Harm.StepsAside;
+            }
+
+            if (speed >= Strike.AVehicleKillsFrom(highest))
+            {
+                return Die();
+            }
+
             Goes = Goes.Limps;
             return Fall();
         }
@@ -129,7 +173,11 @@ namespace Idukki.Rules.People
         /// <summary>He has seen something terrible and runs. A constable does not, nor one who is in a fight.</summary>
         public bool Frighten(bool fights)
         {
-            if (Dead || Down || fights || _police) return false;
+            if (Dead || Down || fights || _police)
+            {
+                return false;
+            }
+
             Fear = Math.Max(Fear, 10f + _voice % 5);
             return true;
         }
@@ -158,13 +206,21 @@ namespace Idukki.Rules.People
             if (_downFor > 0f)
             {
                 _downFor -= seconds;
-                if (_downFor > 0f) return Rising.Lies;
+                if (_downFor > 0f)
+                {
+                    return Rising.Lies;
+                }
+
                 _rising = risesIn;
                 return Rising.GetsUp;
             }
 
             _rising -= seconds;
-            if (_rising > 0f) return Rising.IsRising;
+            if (_rising > 0f)
+            {
+                return Rising.IsRising;
+            }
+
             _rising = 0f;
             Fear = _police ? 0f : 9f;
             return Rising.Stands;

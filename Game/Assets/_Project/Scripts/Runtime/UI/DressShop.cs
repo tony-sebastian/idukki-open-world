@@ -38,29 +38,50 @@ namespace Idukki.UI
         public void Show(Shop shop)
         {
             bool open = shop;
-            if (Root == null || open == Open || !Find()) return;
+            if (Root == null || open == Open || !Find())
+            {
+                return;
+            }
+
             Open = open;
             GameState.MenuOpen = open;
             GameControls.Instance.Paused = open;
             _screen.style.display = open ? DisplayStyle.Flex : DisplayStyle.None;
             _screen.pickingMode = open ? PickingMode.Position : PickingMode.Ignore;
             _dragging = false;
-            if (_view) _view.FromInFront = open;
-            if (open) Enter(shop);
-            else Leave();
+            if (_view)
+            {
+                _view.FromInFront = open;
+            }
+
+            if (open)
+            {
+                Enter(shop);
+            }
+            else
+            {
+                Leave();
+            }
         }
 
         void Awake() => Instance = this;
 
         void OnDestroy()
         {
-            if (Instance == this) Instance = null;
+            if (Instance == this)
+            {
+                Instance = null;
+            }
         }
 
         void OnEnable()
         {
             Root = GetComponent<UIDocument>().rootVisualElement;
-            if (Root == null) return;
+            if (Root == null)
+            {
+                return;
+            }
+
             Root.style.flexGrow = 1;
             Root.pickingMode = PickingMode.Ignore;
             _screen = Root.Q("dress");
@@ -78,9 +99,16 @@ namespace Idukki.UI
 
         void Update()
         {
-            if (!Open) return;
+            if (!Open)
+            {
+                return;
+            }
+
             bool leaves = !_player || _player.Current != PlayerSession.Mode.OnFoot;
-            if (leaves || GameControls.Instance.Pause.WasPressedThisFrame()) Show(null);
+            if (leaves || GameControls.Instance.Pause.WasPressedThisFrame())
+            {
+                Show(null);
+            }
         }
 
         static Vector3 Level(Vector3 v)
@@ -101,7 +129,11 @@ namespace Idukki.UI
         void Enter(Shop shop)
         {
             _player.transform.rotation = Quaternion.LookRotation(Level(shop.Stand.position - shop.Keeper.position));
-            if (_view) _view.TurnRound = 14f;
+            if (_view)
+            {
+                _view.TurnRound = 14f;
+            }
+
             _list.Fill(_clothes, TryOn);
             _note.text = ClothesWords.HowTo;
             Refresh();
@@ -115,7 +147,10 @@ namespace Idukki.UI
 
         void TurnHim(float by)
         {
-            if (_dragging && _view) _view.TurnRound += by * 0.4f;
+            if (_dragging && _view)
+            {
+                _view.TurnRound += by * 0.4f;
+            }
         }
 
         void TryOn(int piece)

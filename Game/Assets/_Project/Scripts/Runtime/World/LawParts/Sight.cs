@@ -9,8 +9,19 @@ namespace Idukki.World
         public static bool Clear(Vector3 eye, Vector3 head)
         {
             Vector3 to = head - eye;
-            if (to.magnitude > Pursuit.Sees) return false;
-            bool something = Physics.Raycast(eye, to.normalized, out RaycastHit hit, to.magnitude - 0.6f, ~0, QueryTriggerInteraction.Ignore);
+            if (to.magnitude > Pursuit.Sees)
+            {
+                return false;
+            }
+
+            bool something = Physics.Raycast(
+                eye,
+                to.normalized,
+                out RaycastHit hit,
+                to.magnitude - 0.6f,
+                ~0,
+                QueryTriggerInteraction.Ignore
+            );
             return !something || hit.collider is CharacterController || hit.collider.attachedRigidbody;
         }
     }

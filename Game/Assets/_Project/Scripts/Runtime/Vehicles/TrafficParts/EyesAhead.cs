@@ -45,7 +45,10 @@ namespace Idukki.Vehicles
             int n = Physics.SphereCastNonAlloc(from, _halfWidth * 0.8f, way.normalized, _seen, far, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < n; i++)
             {
-                if (Counts(_seen[i])) Note(_seen[i].distance, _seen[i].collider.attachedRigidbody);
+                if (Counts(_seen[i]))
+                {
+                    Note(_seen[i].distance, _seen[i].collider.attachedRigidbody);
+                }
             }
         }
 
@@ -61,7 +64,11 @@ namespace Idukki.Vehicles
         {
             float along = other && !other.isKinematic ? Vector3.Dot(other.linearVelocity, _it.forward) : 0f;
             float gap = distance - _halfLength * 0.5f + Mathf.Max(0f, along) * GoesWithHim;
-            if (gap >= Clear) return;
+            if (gap >= Clear)
+            {
+                return;
+            }
+
             Clear = gap;
             Meets = other && ComesTowards(other);
         }

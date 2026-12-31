@@ -43,7 +43,11 @@ namespace Idukki.Tests.Editor
         public void StandingIsCountedLookByLookAndStartsAgainWhenHeMoves()
         {
             float stood = 0f;
-            for (int i = 0; i < 4; i++) stood = RoadWalkers.Stood(stood, 0.05f);
+            for (int i = 0; i < 4; i++)
+            {
+                stood = RoadWalkers.Stood(stood, 0.05f);
+            }
+
             Assert.AreEqual(4f * RoadWalkers.LooksEvery, stood, 0.0001f);
             Assert.AreEqual(0f, RoadWalkers.Stood(stood, 0.6f), "a step, and the count starts again");
         }
@@ -59,8 +63,16 @@ namespace Idukki.Tests.Editor
             Assert.IsFalse(RoadWalkers.Arrived(3f));
             int pairs = 0;
             int left = 0;
-            for (int roll = 0; roll < 5; roll++) pairs += RoadWalkers.Pair(roll) ? 1 : 0;
-            for (int roll = 0; roll < 4; roll++) left += RoadWalkers.Side(roll) < 0f ? 1 : 0;
+            for (int roll = 0; roll < 5; roll++)
+            {
+                pairs += RoadWalkers.Pair(roll) ? 1 : 0;
+            }
+
+            for (int roll = 0; roll < 4; roll++)
+            {
+                left += RoadWalkers.Side(roll) < 0f ? 1 : 0;
+            }
+
             Assert.AreEqual(2, pairs, "two times in five they walk in twos");
             Assert.AreEqual(1, left, "one in four keeps to the left");
         }

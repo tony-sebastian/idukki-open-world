@@ -28,8 +28,16 @@ namespace Idukki.Tests
         {
             Assert.AreEqual(WayOut.OnFoot, Alighting.At(true, 0.6f, true, 0f));
             Assert.AreEqual(WayOut.None, Alighting.At(false, 0f, true, 0f), "nothing to stand on");
-            Assert.AreEqual(WayOut.None, Alighting.At(true, Alighting.StepDownAtMost + 0.2f, true, 0f), "a drop beside the road is no way out");
-            Assert.AreEqual(WayOut.OnFoot, Alighting.At(true, 2.4f, false, 0f), "out of one that lies on its side he climbs down as far as he must");
+            Assert.AreEqual(
+                WayOut.None,
+                Alighting.At(true, Alighting.StepDownAtMost + 0.2f, true, 0f),
+                "a drop beside the road is no way out"
+            );
+            Assert.AreEqual(
+                WayOut.OnFoot,
+                Alighting.At(true, 2.4f, false, 0f),
+                "out of one that lies on its side he climbs down as far as he must"
+            );
             Assert.AreEqual(WayOut.OnFoot, Alighting.At(true, 0.5f, true, 0.4f), "shallow water is ground with wet feet");
         }
 
@@ -37,7 +45,11 @@ namespace Idukki.Tests
         public void BesideItInDeepWaterHeSwims()
         {
             Assert.AreEqual(WayOut.Swimming, Alighting.At(false, 0f, true, 6f), "no ground within reach, and none needed");
-            Assert.AreEqual(WayOut.Swimming, Alighting.At(true, 3.0f, true, Wading.SwimDepth + 0.2f), "the bed far below does not hold him in");
+            Assert.AreEqual(
+                WayOut.Swimming,
+                Alighting.At(true, 3.0f, true, Wading.SwimDepth + 0.2f),
+                "the bed far below does not hold him in"
+            );
         }
     }
 }

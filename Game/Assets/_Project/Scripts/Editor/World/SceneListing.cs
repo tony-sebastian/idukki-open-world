@@ -18,15 +18,20 @@ namespace Idukki.Editor.World
     {
         const ulong Seed = 14695981039346656037UL;
 
-        static readonly Dictionary<Object, ulong> Sums = new Dictionary<Object, ulong>();       // meshes and materials are shared by many objects
+        static readonly Dictionary<Object, ulong> Sums = new Dictionary<Object, ulong>(); // meshes and materials are shared by many objects
 
         [MenuItem("Idukki/World/List Scene")]
         public static void Write()
         {
-            WorldScenes.OpenStart(); var scene = EditorSceneManager.GetSceneAt(0);
+            WorldScenes.OpenStart();
+            var scene = EditorSceneManager.GetSceneAt(0);
             Sums.Clear();
             var lines = new List<string>();
-            foreach (GameObject root in scene.GetRootGameObjects()) List(root.transform, "", lines);
+            foreach (GameObject root in scene.GetRootGameObjects())
+            {
+                List(root.transform, "", lines);
+            }
+
             string path = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "Builds", "scene-listing.txt"));
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             File.WriteAllLines(path, lines);
@@ -48,13 +53,20 @@ namespace Idukki.Editor.World
                 string where = component is Transform ? $" at {t.position.ToString("F4", CultureInfo.InvariantCulture)}" : "";
                 lines.Add($"{path} : {component.GetType().Name} {Sum(component):x16}{where}");
             }
-            foreach (Transform child in t) List(child, path, lines);
+            foreach (Transform child in t)
+            {
+                List(child, path, lines);
+            }
         }
 
         /// <summary>A sum of every setting of an object; what it refers to counts by content for meshes, materials and terrain, by name for the rest.</summary>
         static ulong Sum(Object target)
         {
-            if (Sums.TryGetValue(target, out ulong known)) return known;
+            if (Sums.TryGetValue(target, out ulong known))
+            {
+                return known;
+            }
+
             ulong sum = Seed;
             var property = new SerializedObject(target).GetIterator();
             bool enter = true;
@@ -64,9 +76,21 @@ namespace Idukki.Editor.World
                 Mix(ref sum, property.propertyPath);
                 Mix(ref sum, Value(property));
             }
-            if (target is Mesh mesh) sum = MeshSum(mesh, sum);
-            if (target is TerrainData terrain) sum = TerrainSum(terrain, sum);
-            if (!(target is Component)) Sums[target] = sum;
+            if (target is Mesh mesh)
+            {
+                sum = MeshSum(mesh, sum);
+            }
+
+            if (target is TerrainData terrain)
+            {
+                sum = TerrainSum(terrain, sum);
+            }
+
+            if (!(target is Component))
+            {
+                Sums[target] = sum;
+            }
+
             return sum;
         }
 
@@ -75,48 +99,96 @@ namespace Idukki.Editor.World
             var c = CultureInfo.InvariantCulture;
             switch (p.propertyType)
             {
-                case SerializedPropertyType.Float: return p.doubleValue.ToString("R", c);
+                case SerializedPropertyType.Float:
+                    return p.doubleValue.ToString("R", c);
                 case SerializedPropertyType.Integer:
                 case SerializedPropertyType.LayerMask:
                 case SerializedPropertyType.ArraySize:
-                case SerializedPropertyType.Character: return p.longValue.ToString(c);
-                case SerializedPropertyType.Enum: return p.intValue.ToString(c);
-                case SerializedPropertyType.Boolean: return p.boolValue ? "1" : "0";
-                case SerializedPropertyType.String: return p.stringValue;
-                case SerializedPropertyType.Color: return p.colorValue.ToString("F5", c);
-                case SerializedPropertyType.Vector2: return p.vector2Value.ToString("F5", c);
-                case SerializedPropertyType.Vector3: return p.vector3Value.ToString("F5", c);
-                case SerializedPropertyType.Vector4: return p.vector4Value.ToString("F5", c);
-                case SerializedPropertyType.Quaternion: return p.quaternionValue.ToString("F5", c);
-                case SerializedPropertyType.Rect: return p.rectValue.ToString("F5", c);
-                case SerializedPropertyType.Bounds: return p.boundsValue.ToString("F5", c);
-                case SerializedPropertyType.ObjectReference: return Reference(p.objectReferenceValue);
-                default: return p.propertyType.ToString();
+                case SerializedPropertyType.Character:
+                    return p.longValue.ToString(c);
+                case SerializedPropertyType.Enum:
+                    return p.intValue.ToString(c);
+                case SerializedPropertyType.Boolean:
+                    return p.boolValue ? "1" : "0";
+                case SerializedPropertyType.String:
+                    return p.stringValue;
+                case SerializedPropertyType.Color:
+                    return p.colorValue.ToString("F5", c);
+                case SerializedPropertyType.Vector2:
+                    return p.vector2Value.ToString("F5", c);
+                case SerializedPropertyType.Vector3:
+                    return p.vector3Value.ToString("F5", c);
+                case SerializedPropertyType.Vector4:
+                    return p.vector4Value.ToString("F5", c);
+                case SerializedPropertyType.Quaternion:
+                    return p.quaternionValue.ToString("F5", c);
+                case SerializedPropertyType.Rect:
+                    return p.rectValue.ToString("F5", c);
+                case SerializedPropertyType.Bounds:
+                    return p.boundsValue.ToString("F5", c);
+                case SerializedPropertyType.ObjectReference:
+                    return Reference(p.objectReferenceValue);
+                default:
+                    return p.propertyType.ToString();
             }
         }
 
         static string Reference(Object o)
         {
-            if (!o) return "none";
+            if (!o)
+            {
+                return "none";
+            }
+
             bool byContent = o is Mesh || o is Material || o is TerrainData;
             return byContent ? $"{o.name} {Sum(o):x16}" : $"{o.GetType().Name} {o.name}";
         }
 
         static ulong MeshSum(Mesh mesh, ulong sum)
         {
-            foreach (Vector3 v in mesh.vertices) Mix(ref sum, v);
-            foreach (Vector3 n in mesh.normals) Mix(ref sum, n);
-            foreach (Vector2 uv in mesh.uv) Mix(ref sum, uv);
-            foreach (int i in mesh.triangles) Mix(ref sum, i);
+            foreach (Vector3 v in mesh.vertices)
+            {
+                Mix(ref sum, v);
+            }
+
+            foreach (Vector3 n in mesh.normals)
+            {
+                Mix(ref sum, n);
+            }
+
+            foreach (Vector2 uv in mesh.uv)
+            {
+                Mix(ref sum, uv);
+            }
+
+            foreach (int i in mesh.triangles)
+            {
+                Mix(ref sum, i);
+            }
+
             return sum;
         }
 
         static ulong TerrainSum(TerrainData t, ulong sum)
         {
-            foreach (float h in t.GetHeights(0, 0, t.heightmapResolution, t.heightmapResolution)) Mix(ref sum, h);
-            foreach (float a in t.GetAlphamaps(0, 0, t.alphamapWidth, t.alphamapHeight)) Mix(ref sum, a);
+            foreach (float h in t.GetHeights(0, 0, t.heightmapResolution, t.heightmapResolution))
+            {
+                Mix(ref sum, h);
+            }
+
+            foreach (float a in t.GetAlphamaps(0, 0, t.alphamapWidth, t.alphamapHeight))
+            {
+                Mix(ref sum, a);
+            }
+
             for (int layer = 0; layer < t.detailPrototypes.Length; layer++)
-                foreach (int blades in t.GetDetailLayer(0, 0, t.detailWidth, t.detailHeight, layer)) Mix(ref sum, blades);
+            {
+                foreach (int blades in t.GetDetailLayer(0, 0, t.detailWidth, t.detailHeight, layer))
+                {
+                    Mix(ref sum, blades);
+                }
+            }
+
             foreach (TreeInstance tree in t.treeInstances)
             {
                 Mix(ref sum, tree.position);
@@ -143,7 +215,10 @@ namespace Idukki.Editor.World
 
         static void Mix(ref ulong sum, string text)
         {
-            foreach (byte b in Encoding.UTF8.GetBytes(text ?? "")) Mix(ref sum, b);
+            foreach (byte b in Encoding.UTF8.GetBytes(text ?? ""))
+            {
+                Mix(ref sum, b);
+            }
         }
     }
 }

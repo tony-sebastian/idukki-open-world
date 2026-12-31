@@ -121,7 +121,10 @@ namespace Idukki.Rules.Vehicles
 
             float ratio = (Backwards ? Spec.ReverseRatio : Spec.GearRatios[Gear - 1]) * Spec.FinalDrive;
             float lever = _lever.Step(dt, MathF.Abs(now.Throttle), now.Forward, now.Slip, now.Handbrake);
-            if (Lowest) ratio *= Spec.CrawlWith(geared, pull, lever);
+            if (Lowest)
+            {
+                ratio *= Spec.CrawlWith(geared, pull, lever);
+            }
 
             _shift -= dt;
             bool cut = againstMotion || _shift > 0f || !now.EngineRuns;
@@ -146,11 +149,23 @@ namespace Idukki.Rules.Vehicles
                 return;
             }
 
-            if (Backwards) Gear = 1;
+            if (Backwards)
+            {
+                Gear = 1;
+            }
+
             float slope = now.Uphill * Spec.MassKg * Gravity;
-            if (now.Grounded) _hill = Maths.Lerp(_hill, slope, 1f - MathF.Exp(-3f * dt));          // the slope he feels, not every bump
+            if (now.Grounded)
+            {
+                _hill = Maths.Lerp(_hill, slope, 1f - MathF.Exp(-3f * dt)); // the slope he feels, not every bump
+            }
+
             int next = Spec.NextGear(MathF.Max(0f, now.Forward), Gear - 1, _hill) + 1;
-            if (next == Gear) return;
+            if (next == Gear)
+            {
+                return;
+            }
+
             _way = next > Gear ? 1 : -1;
             Gear = next;
             _shift = VehicleSpec.ShiftSeconds;
@@ -169,7 +184,11 @@ namespace Idukki.Rules.Vehicles
         {
             float stronger = Maths.Lerp(1f, VehicleSpec.ClimbTorque, ClimbHelp);
             float torque = Spec.TorqueAt(Rpm) * now.PowerLeft * Pedal * ratio * stronger * Spec.DrivelineEfficiency / _drivenWheels;
-            if (ClimbHelp <= 0f || Pedal <= 0f || !now.EngineRuns) return torque;
+            if (ClimbHelp <= 0f || Pedal <= 0f || !now.EngineRuns)
+            {
+                return torque;
+            }
+
             float least = Spec.LeastPull(MathF.Max(0f, now.Forward * way), hill) * Spec.TyreRadius * now.PowerLeft * Pedal / _drivenWheels;
             return MathF.Max(torque, least);
         }
@@ -177,10 +196,22 @@ namespace Idukki.Rules.Vehicles
         // With the pedal up the engine holds the vehicle back, more in the low gears: this is what makes hill descents safe.
         float Brake(OnTheRoad now, float ratio, bool againstMotion)
         {
-            if (now.Handbrake) return _brakeTorque;
-            if (againstMotion) return _brakeTorque * FootBrake;
+            if (now.Handbrake)
+            {
+                return _brakeTorque;
+            }
+
+            if (againstMotion)
+            {
+                return _brakeTorque * FootBrake;
+            }
+
             float rolls = MathF.Abs(now.Throttle) < PedalDown ? DragsWithoutAPedal : 0f;
-            if (Pedal > PedalUp || _shift > 0f) return rolls;
+            if (Pedal > PedalUp || _shift > 0f)
+            {
+                return rolls;
+            }
+
             return Spec.EngineBrakingNm * Maths.InverseLerp(Spec.IdleRpm, Spec.GovernedRpm, Rpm) * ratio / _drivenWheels + rolls;
         }
     }

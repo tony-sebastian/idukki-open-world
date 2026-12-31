@@ -77,7 +77,12 @@ namespace Idukki.Tests
             Assert.Greater(morning.X, 0.5f, "in the east in the morning");
             Assert.Less(evening.X, -0.5f, "in the west in the evening");
             Assert.Less(noon.Z, 0f, "to the south at noon, in this season");
-            Assert.AreEqual(90f - (SunAndMoon.Latitude - SunAndMoon.SunSouth), SunAndMoon.Elevation(SunAndMoon.SolarNoon), 0.05f, "as high as the latitude allows");
+            Assert.AreEqual(
+                90f - (SunAndMoon.Latitude - SunAndMoon.SunSouth),
+                SunAndMoon.Elevation(SunAndMoon.SolarNoon),
+                0.05f,
+                "as high as the latitude allows"
+            );
             Assert.Less(SunAndMoon.Elevation(0.35f), -60f, "far below at midnight");
             Assert.AreEqual(1f, morning.Length(), 0.0001f);
         }
@@ -91,8 +96,15 @@ namespace Idukki.Tests
             {
                 bool wasUp = SunAndMoon.Elevation(hour - 0.01f) > 0f;
                 bool isUp = SunAndMoon.Elevation(hour) > 0f;
-                if (!wasUp && isUp) rises = hour;
-                if (wasUp && !isUp) sets = hour;
+                if (!wasUp && isUp)
+                {
+                    rises = hour;
+                }
+
+                if (wasUp && !isUp)
+                {
+                    sets = hour;
+                }
             }
 
             Assert.That(sets - rises, Is.InRange(11.3f, 12.3f), "hours of daylight");
@@ -110,7 +122,10 @@ namespace Idukki.Tests
         static void Pass(DayClock clock, float seconds)
         {
             const float step = 0.05f;
-            for (float time = 0f; time < seconds; time += step) clock.Step(step);
+            for (float time = 0f; time < seconds; time += step)
+            {
+                clock.Step(step);
+            }
         }
     }
 }

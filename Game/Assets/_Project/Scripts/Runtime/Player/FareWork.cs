@@ -18,7 +18,14 @@ namespace Idukki.Player
     [RequireComponent(typeof(PlayerSession))]
     public sealed class FareWork : MonoBehaviour, IRideWorld
     {
-        public enum Stage { Off, Looking, ToPassenger, Boarding, Carrying }
+        public enum Stage
+        {
+            Off,
+            Looking,
+            ToPassenger,
+            Boarding,
+            Carrying,
+        }
 
         const float ShortestRide = 700f;
         const float LongestRide = 7000f;
@@ -56,7 +63,11 @@ namespace Idukki.Player
         {
             get
             {
-                if (!_player || !_player.Vehicle) return "";
+                if (!_player || !_player.Vehicle)
+                {
+                    return "";
+                }
+
                 return RideWords.Offer(Now == Stage.Off && _goods.Now == GoodsWork.Stage.None, _goods.Offer, Time.time <= _tellUntil);
             }
         }
@@ -75,7 +86,11 @@ namespace Idukki.Player
         public void StartWork()
         {
             _vehicle = _player.Vehicle;
-            if (!_vehicle || Course.Stage != RideStage.Off) return;
+            if (!_vehicle || Course.Stage != RideStage.Off)
+            {
+                return;
+            }
+
             Course.Start();
             Follow(_vehicle.GetComponent<VehicleDamage>());
         }
@@ -100,10 +115,18 @@ namespace Idukki.Player
 
         void Update()
         {
-            if (GameState.MenuOpen) return;
+            if (GameState.MenuOpen)
+            {
+                return;
+            }
+
             _told.Step(Time.deltaTime);
             bool driving = _player.Vehicle;
-            if (_player.Vehicle != _toldIn) _tellUntil = Time.time + TellFor;
+            if (_player.Vehicle != _toldIn)
+            {
+                _tellUntil = Time.time + TellFor;
+            }
+
             _toldIn = _player.Vehicle;
             if (driving && _controls.Work.WasPressedThisFrame())
             {
@@ -111,9 +134,16 @@ namespace Idukki.Player
                 return;
             }
 
-            if (Course.Stage == RideStage.Off) return;
+            if (Course.Stage == RideStage.Off)
+            {
+                return;
+            }
+
             Course.Step(Sight(driving), Time.deltaTime);
-            if (Course.Stage == RideStage.Off) Follow(null);
+            if (Course.Stage == RideStage.Off)
+            {
+                Follow(null);
+            }
         }
 
         // A load to carry takes the key first; otherwise it begins or ends the taking of passengers.
@@ -121,7 +151,11 @@ namespace Idukki.Player
         {
             if (Course.Stage == RideStage.Off)
             {
-                if (!_goods.Pressed()) StartWork();
+                if (!_goods.Pressed())
+                {
+                    StartWork();
+                }
+
                 return;
             }
 
@@ -135,13 +169,19 @@ namespace Idukki.Player
             sight.VehicleThere = _vehicle;
             sight.AtTheWheel = driving && _player.Vehicle == _vehicle;
             sight.WayIsShown = WorldMap.Goal != null;
-            if (!_vehicle) return sight;
+            if (!_vehicle)
+            {
+                return sight;
+            }
 
             Vector3 at = _vehicle.transform.position;
             sight.SpeedKmh = _vehicle.SpeedKmh;
             sight.ToDestination = SomewhereToGo.Flat(Destination - at);
             sight.PassengerWaits = ByTheRoad.Waits(Passenger);
-            if (!Passenger) return sight;
+            if (!Passenger)
+            {
+                return sight;
+            }
 
             sight.PassengerThere = !Passenger.Dead;
             sight.ToPassenger = SomewhereToGo.Flat(Passenger.transform.position - at);
@@ -152,9 +192,16 @@ namespace Idukki.Player
         // The bumps are counted from what the vehicle itself feels.
         void Follow(VehicleDamage damage)
         {
-            if (_damage) _damage.Knocked -= OnStruck;
+            if (_damage)
+            {
+                _damage.Knocked -= OnStruck;
+            }
+
             _damage = damage;
-            if (_damage) _damage.Knocked += OnStruck;
+            if (_damage)
+            {
+                _damage.Knocked += OnStruck;
+            }
         }
 
         void OnStruck(float strength) => Course.Struck(strength);
@@ -197,7 +244,11 @@ namespace Idukki.Player
 
         void IRideWorld.LetGo()
         {
-            if (Passenger) Passenger.GoTo(null);
+            if (Passenger)
+            {
+                Passenger.GoTo(null);
+            }
+
             Passenger = null;
         }
 
@@ -205,8 +256,15 @@ namespace Idukki.Player
 
         void IRideWorld.SetDown()
         {
-            if (Passenger && _vehicle) Passenger.GetDown(Door(), Away());
-            else ((IRideWorld)this).LetGo();
+            if (Passenger && _vehicle)
+            {
+                Passenger.GetDown(Door(), Away());
+            }
+            else
+            {
+                ((IRideWorld)this).LetGo();
+            }
+
             Passenger = null;
         }
 
@@ -218,16 +276,34 @@ namespace Idukki.Player
 
         void IRideWorld.ShowTheWay(RideStage to)
         {
-            if (to == RideStage.ToPassenger) SomewhereToGo.Mark(Passenger.transform.position);
-            else if (to == RideStage.Carrying) SomewhereToGo.Mark(Destination);
-            else SomewhereToGo.Unmark();
+            if (to == RideStage.ToPassenger)
+            {
+                SomewhereToGo.Mark(Passenger.transform.position);
+            }
+            else if (to == RideStage.Carrying)
+            {
+                SomewhereToGo.Mark(Destination);
+            }
+            else
+            {
+                SomewhereToGo.Unmark();
+            }
         }
 
         void IRideWorld.Tell(RideNews news, int rupees, int bumps)
         {
-            if (news == RideNews.WhereTo) Tell(RideWords.WhereTo(DestinationName, _dice.Next()), RideWords.To(DestinationName, SaveGame.Rupees(rupees)));
-            else if (news == RideNews.Earned) Tell(RideWords.Thanks(bumps), RideWords.Earned(SaveGame.Rupees(rupees)));
-            else Say(RideWords.Notice(news));
+            if (news == RideNews.WhereTo)
+            {
+                Tell(RideWords.WhereTo(DestinationName, _dice.Next()), RideWords.To(DestinationName, SaveGame.Rupees(rupees)));
+            }
+            else if (news == RideNews.Earned)
+            {
+                Tell(RideWords.Thanks(bumps), RideWords.Earned(SaveGame.Rupees(rupees)));
+            }
+            else
+            {
+                Say(RideWords.Notice(news));
+            }
         }
     }
 }

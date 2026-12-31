@@ -47,7 +47,11 @@ namespace Idukki.Diagnostics
 
         static void Write(Detail level, string area, string text)
         {
-            if (!LogDetail.Writes(Chosen, level)) return;
+            if (!LogDetail.Writes(Chosen, level))
+            {
+                return;
+            }
+
             Debug.Log(LogLine.Of(Seconds, area, text));
         }
 
@@ -79,7 +83,11 @@ namespace Idukki.Diagnostics
         // In the editor these are the developer's own settings and are left alone.
         static void ShowWhereErrorsHappen()
         {
-            if (Application.isEditor) return;
+            if (Application.isEditor)
+            {
+                return;
+            }
+
             Application.SetStackTraceLogType(LogType.Log, StackTraceLogType.None);
             Application.SetStackTraceLogType(LogType.Warning, StackTraceLogType.ScriptOnly);
             Application.SetStackTraceLogType(LogType.Error, StackTraceLogType.ScriptOnly);
@@ -92,8 +100,14 @@ namespace Idukki.Diagnostics
         {
             string beside = Path.Combine(Path.GetFullPath(Path.Combine(Application.dataPath, "..")), "Logs");
             string own = Path.Combine(Application.persistentDataPath, "Logs");
-            string folder = OpenIn(beside) ? beside : OpenIn(own) ? own : null;
-            if (folder != null) Tidy(folder);
+            string folder =
+                OpenIn(beside) ? beside
+                : OpenIn(own) ? own
+                : null;
+            if (folder != null)
+            {
+                Tidy(folder);
+            }
         }
 
         static bool OpenIn(string folder)
@@ -106,7 +120,12 @@ namespace Idukki.Diagnostics
                 FilePath = path;
                 return true;
             }
-            catch (Exception) { _file = null; FilePath = null; return false; }      // read-only folder, full disk: the next place, or Unity's log alone
+            catch (Exception)
+            {
+                _file = null;
+                FilePath = null;
+                return false;
+            } // read-only folder, full disk: the next place, or Unity's log alone
         }
 
         // Only the newest runs are kept. A file that cannot be deleted (open in an editor) is left for next time.
@@ -115,7 +134,10 @@ namespace Idukki.Diagnostics
             try
             {
                 string[] names = Array.ConvertAll(Directory.GetFiles(folder), Path.GetFileName);
-                foreach (string old in LogFiles.TooMany(names)) File.Delete(Path.Combine(folder, old));
+                foreach (string old in LogFiles.TooMany(names))
+                {
+                    File.Delete(Path.Combine(folder, old));
+                }
             }
             catch (Exception) { }
         }
@@ -125,13 +147,28 @@ namespace Idukki.Diagnostics
         {
             lock (Door)
             {
-                if (type == LogType.Warning) Warnings++;
+                if (type == LogType.Warning)
+                {
+                    Warnings++;
+                }
+
                 bool wrong = type == LogType.Error || type == LogType.Exception || type == LogType.Assert;
-                if (wrong) Errors++;
-                if (_file == null) return;
+                if (wrong)
+                {
+                    Errors++;
+                }
+
+                if (_file == null)
+                {
+                    return;
+                }
+
                 bool ours = text.StartsWith(LogLine.Mark, StringComparison.Ordinal);
                 _file.WriteLine(ours ? text : LogLine.Of(Seconds, type.ToString().ToLowerInvariant(), text));
-                if (type != LogType.Log && !string.IsNullOrEmpty(trace)) _file.WriteLine(trace.TrimEnd());
+                if (type != LogType.Log && !string.IsNullOrEmpty(trace))
+                {
+                    _file.WriteLine(trace.TrimEnd());
+                }
             }
         }
 

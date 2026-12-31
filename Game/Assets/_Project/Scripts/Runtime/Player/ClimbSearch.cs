@@ -22,13 +22,28 @@ namespace Idukki.Player
             way.y = 0f;
             way.Normalize();
             Vector3 feet = body.transform.position;
-            if (!Wall(feet, way, body.radius + 0.75f, out RaycastHit wall)) return false;
+            if (!Wall(feet, way, body.radius + 0.75f, out RaycastHit wall))
+            {
+                return false;
+            }
+
             Vector3 lip = new Vector3(wall.point.x, feet.y + ClimbOver.Highest + 0.25f, wall.point.z) + way * 0.10f;
-            if (!Physics.Raycast(lip, Vector3.down, out RaycastHit edge, ClimbOver.Highest + 0.25f, ~0, NoTriggers) || edge.normal.y < 0.7f) return false;
+            if (!Physics.Raycast(lip, Vector3.down, out RaycastHit edge, ClimbOver.Highest + 0.25f, ~0, NoTriggers) || edge.normal.y < 0.7f)
+            {
+                return false;
+            }
+
             height = edge.point.y - feet.y;
-            if (!ClimbOver.CanBeClimbed(height)) return false;
+            if (!ClimbOver.CanBeClimbed(height))
+            {
+                return false;
+            }
+
             bool overhead = Physics.Raycast(feet + Vector3.up, Vector3.up, height + 0.75f, ~0, NoTriggers);
-            if (overhead) return false;
+            if (overhead)
+            {
+                return false;
+            }
 
             // Does the top go on, or is there nothing behind it? Over a thin wall he goes on down the other side.
             var rim = new Vector3(wall.point.x, edge.point.y, wall.point.z);
@@ -36,7 +51,8 @@ namespace Idukki.Player
             bool thin = !Physics.Raycast(beyond + Vector3.up * 0.4f, Vector3.down, 0.7f, ~0, NoTriggers);
             top = rim - way * 0.12f;
             to = thin ? beyond + Vector3.up * 0.06f : rim + Vector3.up * 0.03f + way * (body.radius + 0.12f);
-            Vector3 low = to + Vector3.up * (body.radius + 0.1f), high = to + Vector3.up * (body.height - body.radius);
+            Vector3 low = to + Vector3.up * (body.radius + 0.1f),
+                high = to + Vector3.up * (body.height - body.radius);
             return !Physics.CheckCapsule(low, high, body.radius * 0.85f, ~0, NoTriggers);
         }
 
@@ -47,9 +63,17 @@ namespace Idukki.Player
             bool found = false;
             foreach (float at in FeelsAt)
             {
-                if (!Physics.Raycast(feet + Vector3.up * at, way, out RaycastHit hit, reach, ~0, NoTriggers)) continue;
+                if (!Physics.Raycast(feet + Vector3.up * at, way, out RaycastHit hit, reach, ~0, NoTriggers))
+                {
+                    continue;
+                }
+
                 bool upright = hit.normal.y < 0.55f && hit.collider is not CharacterController;
-                if (!upright || (found && hit.distance >= wall.distance)) continue;
+                if (!upright || (found && hit.distance >= wall.distance))
+                {
+                    continue;
+                }
+
                 wall = hit;
                 found = true;
             }

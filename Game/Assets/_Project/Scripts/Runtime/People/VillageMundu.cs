@@ -11,8 +11,8 @@ namespace Idukki.People
     [RequireComponent(typeof(Mundu))]
     public sealed class VillageMundu : MonoBehaviour
     {
-        const float SeenWithin = 34f;          // further off nobody sees his hands, and he is not moved every frame: it is done at once
-        const float InFront = 0.3f;            // the player is before him, not beside or behind
+        const float SeenWithin = 34f; // further off nobody sees his hands, and he is not moved every frame: it is done at once
+        const float InFront = 0.3f; // the player is before him, not beside or behind
 
         Person _person;
         Mundu _mundu;
@@ -29,17 +29,34 @@ namespace Idukki.People
             _habit = new MunduHabit(Mathf.RoundToInt(home.x * 7f + home.z * 13f), _mundu.Folded);
         }
 
-        bool HandsFree => !(_person.Busy || _person.Dead || _person.Down || _person.Afraid || _person.Fights || _person.Seated || _person.Does != Person.Habit.None);
+        bool HandsFree =>
+            !(
+                _person.Busy
+                || _person.Dead
+                || _person.Down
+                || _person.Afraid
+                || _person.Fights
+                || _person.Seated
+                || _person.Does != Person.Habit.None
+            );
 
         void Update()
         {
             PlayerSession player = PlayerSession.Instance;
-            if (!player) return;
+            if (!player)
+            {
+                return;
+            }
+
             Vector3 to = player.transform.position - transform.position;
             float metres = to.magnitude;
             bool free = HandsFree;
             MunduWish wish = _habit.Step(Time.deltaTime, free, metres, Vector3.Dot(to.normalized, transform.forward) > InFront);
-            if (wish != MunduWish.Nothing) Do(wish == MunduWish.FoldUp, metres < SeenWithin && _person.Shown);
+            if (wish != MunduWish.Nothing)
+            {
+                Do(wish == MunduWish.FoldUp, metres < SeenWithin && _person.Shown);
+            }
+
             _mundu.Pass(Time.deltaTime, free);
         }
 

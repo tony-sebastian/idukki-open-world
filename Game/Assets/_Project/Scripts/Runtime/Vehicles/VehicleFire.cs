@@ -7,7 +7,10 @@ namespace Idukki.Vehicles
     /// <summary>The smoke, the flames, the splinters and the blast of one vehicle, made when they are first wanted. How much of each is the rules' (SmokeAndFlames).</summary>
     public sealed class VehicleFire
     {
-        readonly ParticleSystem _smoke, _flames, _blast, _shards;
+        readonly ParticleSystem _smoke,
+            _flames,
+            _blast,
+            _shards;
         readonly Light _glow;
         readonly AudioSource _sound;
 
@@ -44,13 +47,21 @@ namespace Idukki.Vehicles
 
         public void Show(SmokeAndFlames look)
         {
-            ParticleSystem.EmissionModule smoke = _smoke.emission, flames = _flames.emission;
+            ParticleSystem.EmissionModule smoke = _smoke.emission,
+                flames = _flames.emission;
             ParticleSystem.MainModule puff = _smoke.main;
             smoke.rateOverTime = look.Smoke;
             flames.rateOverTime = look.Flames;
             puff.startColor = new Color(look.Grey, look.Grey, look.Grey, look.Thick);
-            if (look.Smokes && !_smoke.isPlaying) _smoke.Play();
-            if (look.Burns && !_flames.isPlaying) _flames.Play();
+            if (look.Smokes && !_smoke.isPlaying)
+            {
+                _smoke.Play();
+            }
+
+            if (look.Burns && !_flames.isPlaying)
+            {
+                _flames.Play();
+            }
         }
 
         public void Flicker(bool burns)
@@ -62,8 +73,14 @@ namespace Idukki.Vehicles
         public void Crackle(bool on)
         {
             _sound.clip = on && SoundSet.Instance ? SoundSet.Instance.Pick("Fire") : null;
-            if (_sound.clip) _sound.Play();
-            else _sound.Stop();
+            if (_sound.clip)
+            {
+                _sound.Play();
+            }
+            else
+            {
+                _sound.Stop();
+            }
         }
 
         ParticleSystem Part(string name) => Root.Find(name).GetComponent<ParticleSystem>();

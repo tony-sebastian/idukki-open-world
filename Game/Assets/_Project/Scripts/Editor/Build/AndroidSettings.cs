@@ -20,7 +20,7 @@ namespace Idukki.Editor.Build
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel29;
-            PlayerSettings.Android.useCustomKeystore = false;          // signed with a debug key until he has an account for a shop
+            PlayerSettings.Android.useCustomKeystore = false; // signed with a debug key until he has an account for a shop
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
             PlayerSettings.allowedAutorotateToPortrait = PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
             PlayerSettings.allowedAutorotateToLandscapeLeft = PlayerSettings.allowedAutorotateToLandscapeRight = true;
@@ -53,10 +53,18 @@ namespace Idukki.Editor.Build
                 foreach (string guid in AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets/_Project/Art", "Assets/_Project/UI" }))
                 {
                     string path = AssetDatabase.GUIDToAssetPath(guid);
-                    if (AssetImporter.GetAtPath(path) is not TextureImporter importer) continue;
+                    if (AssetImporter.GetAtPath(path) is not TextureImporter importer)
+                    {
+                        continue;
+                    }
+
                     TextureImporterPlatformSettings phone = importer.GetPlatformTextureSettings("Android");
                     (int most, TextureImporterFormat format) = For(path, importer);
-                    if (phone.overridden && phone.maxTextureSize == most && phone.format == format) continue;
+                    if (phone.overridden && phone.maxTextureSize == most && phone.format == format)
+                    {
+                        continue;
+                    }
+
                     phone.overridden = true;
                     phone.maxTextureSize = most;
                     phone.format = format;
@@ -77,9 +85,21 @@ namespace Idukki.Editor.Build
         static (int most, TextureImporterFormat format) For(string path, TextureImporter importer)
         {
             int own = importer.maxTextureSize;
-            if (path.Contains("/Signs/") || path.Contains("/UI/")) return (Mathf.Min(own, 4096), TextureImporterFormat.ASTC_4x4);
-            if (path.Contains("/Characters/") || path.Contains("/Vegetation/")) return (Mathf.Min(own, 2048), TextureImporterFormat.ASTC_4x4);
-            if (importer.textureType == TextureImporterType.NormalMap) return (Mathf.Min(own, 1024), TextureImporterFormat.ASTC_5x5);
+            if (path.Contains("/Signs/") || path.Contains("/UI/"))
+            {
+                return (Mathf.Min(own, 4096), TextureImporterFormat.ASTC_4x4);
+            }
+
+            if (path.Contains("/Characters/") || path.Contains("/Vegetation/"))
+            {
+                return (Mathf.Min(own, 2048), TextureImporterFormat.ASTC_4x4);
+            }
+
+            if (importer.textureType == TextureImporterType.NormalMap)
+            {
+                return (Mathf.Min(own, 1024), TextureImporterFormat.ASTC_5x5);
+            }
+
             return (Mathf.Min(own, 1024), TextureImporterFormat.ASTC_6x6);
         }
     }

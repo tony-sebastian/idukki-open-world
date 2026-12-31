@@ -19,10 +19,18 @@ namespace Idukki.Vehicles
             float least = float.MaxValue;
             foreach (VehicleController v in VehicleController.All)
             {
-                if (Boarding.GoesBy(v.SpeedKmh)) continue;
+                if (Boarding.GoesBy(v.SpeedKmh))
+                {
+                    continue;
+                }
+
                 bool overturned = VehicleRighting.Overturned(v);
                 float away = overturned ? Mathf.Sqrt(VehicleRighting.Box(v).SqrDistance(feet + Vector3.up * 0.8f)) : ToTheDoor(v, feet);
-                if (away >= least || !Boarding.InReach(away, overturned)) continue;
+                if (away >= least || !Boarding.InReach(away, overturned))
+                {
+                    continue;
+                }
+
                 least = away;
                 best = v;
             }
@@ -50,7 +58,11 @@ namespace Idukki.Vehicles
             }
 
             Vector3 roof = VehicleRighting.PushFrom(v);
-            for (int i = 0; i < 8; i++) ways.Add(v.transform.position + Quaternion.Euler(0f, i * 45f, 0f) * roof * 2.5f + Vector3.up * 1.6f);
+            for (int i = 0; i < 8; i++)
+            {
+                ways.Add(v.transform.position + Quaternion.Euler(0f, i * 45f, 0f) * roof * 2.5f + Vector3.up * 1.6f);
+            }
+
             return ways;
         }
 

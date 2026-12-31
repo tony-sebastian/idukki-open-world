@@ -20,7 +20,11 @@ namespace Idukki.Editor.Build
                     int down = n.Count(v => v.y < 0f);
                     string form = string.Join(" ", mesh.GetVertexAttributes().Select(a => $"{a.attribute}:{a.format}{a.dimension}"));
                     if (badN + badT > 0 || mesh.name.Contains("oad") || mesh.name.Contains("unction"))
-                        Debug.Log($"IDUKKI_MESH {mesh.name}: {mesh.vertexCount} points, no normals {badN}, no tangents {badT}, down {down}, {form}, bounds {mesh.bounds.size}");
+                    {
+                        Debug.Log(
+                            $"IDUKKI_MESH {mesh.name}: {mesh.vertexCount} points, no normals {badN}, no tangents {badT}, down {down}, {form}, bounds {mesh.bounds.size}"
+                        );
+                    }
                 }
             }
 

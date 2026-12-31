@@ -1,0 +1,27 @@
+<Project>
+  <!-- The game's code compiled by Microsoft's own compiler, without starting Unity, so that its analysers can look at it with every type known. Nothing built here is used. -->
+  <PropertyGroup>
+    <Root>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../../../'))</Root>
+    <Code>$(Root)Game/Assets/_Project/</Code>
+    <UnityData Condition="'$(UnityData)' == ''">/opt/unity/Editor/Data</UnityData>
+    <Out Condition="'$(IDUKKI_LINT_OUT)' == ''">$(MSBuildThisFileDirectory).out/</Out>
+    <Out Condition="'$(IDUKKI_LINT_OUT)' != ''">$(IDUKKI_LINT_OUT)/</Out>
+    <BaseIntermediateOutputPath>$(Out)obj/$(MSBuildProjectName)/</BaseIntermediateOutputPath>
+    <OutputPath>$(Out)bin/</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <AnalysisLevel>latest</AnalysisLevel>
+    <AnalysisMode>Default</AnalysisMode>
+    <ProduceReferenceAssembly>false</ProduceReferenceAssembly>
+    <DebugType>none</DebugType>
+    <NoWarn>$(NoWarn);CS1591;CS0649;CS0169;NU1701</NoWarn>
+  </PropertyGroup>
+</Project>

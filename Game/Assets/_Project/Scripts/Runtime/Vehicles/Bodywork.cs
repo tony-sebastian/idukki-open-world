@@ -7,15 +7,18 @@ namespace Idukki.Vehicles
     /// <summary>The metal and the glass of one vehicle: dented, broken, charred, and made as new again. How deep a dent goes is the rules' (Dent).</summary>
     public sealed class Bodywork
     {
-        const string GlassEnding = "_Glass", BrokenGlass = "Broken Glass";
+        const string GlassEnding = "_Glass",
+            BrokenGlass = "Broken Glass";
 
         static Material _nothing;
 
         readonly Component _vehicle;
         readonly MeshFilter _metal;
         readonly Dictionary<Renderer, Material[]> _were = new Dictionary<Renderer, Material[]>();
-        Mesh _mine, _original;
-        Vector3[] _shape, _bent;
+        Mesh _mine,
+            _original;
+        Vector3[] _shape,
+            _bent;
 
         public Bodywork(Component vehicle, MeshFilter metal)
         {
@@ -33,8 +36,16 @@ namespace Idukki.Vehicles
         {
             get
             {
-                if (_nothing) return _nothing;
-                _nothing = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit")) { name = BrokenGlass, renderQueue = 3000 };
+                if (_nothing)
+                {
+                    return _nothing;
+                }
+
+                _nothing = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit"))
+                {
+                    name = BrokenGlass,
+                    renderQueue = 3000,
+                };
                 _nothing.SetFloat("_Surface", 1f);
                 _nothing.SetFloat("_SrcBlend", 0f);
                 _nothing.SetFloat("_DstBlend", 1f);
@@ -46,19 +57,31 @@ namespace Idukki.Vehicles
 
         public void Destroy()
         {
-            if (_mine) Object.Destroy(_mine);
+            if (_mine)
+            {
+                Object.Destroy(_mine);
+            }
         }
 
         /// <summary>Pushes the metal in round a place.</summary>
         public void Push(Vector3 at, Vector3 push, float change)
         {
             var dent = new Dent(change);
-            if (dent.Depth <= 0f || !Bends()) return;
-            Vector3 centre = _metal.transform.InverseTransformPoint(at), way = _metal.transform.InverseTransformDirection(push).normalized;
+            if (dent.Depth <= 0f || !Bends())
+            {
+                return;
+            }
+
+            Vector3 centre = _metal.transform.InverseTransformPoint(at),
+                way = _metal.transform.InverseTransformDirection(push).normalized;
             for (int i = 0; i < _bent.Length; i++)
             {
                 float away = (_bent[i] - centre).magnitude;
-                if (away >= dent.Reach) continue;
+                if (away >= dent.Reach)
+                {
+                    continue;
+                }
+
                 Vector3 s = _shape[i];
                 float goes = dent.At(away, Mathf.PerlinNoise(s.x * 7f + s.y * 5f + 30f, s.z * 7f + 30f));
                 Vector3 moved = Vector3.ClampMagnitude(_bent[i] + way * goes - s, Dent.Deepest);
@@ -73,7 +96,11 @@ namespace Idukki.Vehicles
 
         public void BreakGlass()
         {
-            if (GlassGone) return;
+            if (GlassGone)
+            {
+                return;
+            }
+
             GlassGone = true;
             Change(null, slot => slot && slot.name.EndsWith(GlassEnding), Nothing);
         }
@@ -87,10 +114,17 @@ namespace Idukki.Vehicles
             DeepestSoFar = 0f;
             foreach (KeyValuePair<Renderer, Material[]> was in _were)
             {
-                if (was.Key) was.Key.sharedMaterials = was.Value;
+                if (was.Key)
+                {
+                    was.Key.sharedMaterials = was.Value;
+                }
             }
 
-            if (!_mine) return;
+            if (!_mine)
+            {
+                return;
+            }
+
             _metal.sharedMesh = _original;
             Object.Destroy(_mine);
             _mine = null;
@@ -99,8 +133,16 @@ namespace Idukki.Vehicles
         // Its own copy of the metal, made at the first dent.
         bool Bends()
         {
-            if (_mine) return true;
-            if (!_metal || !_metal.sharedMesh.isReadable) return false;
+            if (_mine)
+            {
+                return true;
+            }
+
+            if (!_metal || !_metal.sharedMesh.isReadable)
+            {
+                return false;
+            }
+
             _original = _metal.sharedMesh;
             _mine = Object.Instantiate(_original);
             _mine.name = _original.name + " (dented)";
@@ -115,13 +157,28 @@ namespace Idukki.Vehicles
         {
             foreach (MeshRenderer r in _vehicle.GetComponentsInChildren<MeshRenderer>())
             {
-                if (but && r.transform.IsChildOf(but)) continue;
+                if (but && r.transform.IsChildOf(but))
+                {
+                    continue;
+                }
+
                 Material[] slots = r.sharedMaterials;
-                if (!System.Array.Exists(slots, which)) continue;
-                if (!_were.ContainsKey(r)) _were[r] = r.sharedMaterials;
+                if (!System.Array.Exists(slots, which))
+                {
+                    continue;
+                }
+
+                if (!_were.ContainsKey(r))
+                {
+                    _were[r] = r.sharedMaterials;
+                }
+
                 for (int i = 0; i < slots.Length; i++)
                 {
-                    if (which(slots[i])) slots[i] = into;
+                    if (which(slots[i]))
+                    {
+                        slots[i] = into;
+                    }
                 }
 
                 r.sharedMaterials = slots;

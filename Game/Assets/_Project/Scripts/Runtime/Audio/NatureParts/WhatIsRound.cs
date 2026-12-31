@@ -17,8 +17,16 @@ namespace Idukki.Audio
             for (int k = 0; k < Places; k++)
             {
                 Vector3 p = k == 0 ? at : at + Quaternion.Euler(0f, k * 45f, 0f) * Vector3.forward * (k % 2 == 0 ? 90f : 45f);
-                if (WaterMap.Find(p, out float _)) wet++;
-                if (!Litter(p, out float here)) continue;
+                if (WaterMap.Find(p, out float _))
+                {
+                    wet++;
+                }
+
+                if (!Litter(p, out float here))
+                {
+                    continue;
+                }
+
                 litter += here;
                 known++;
             }
@@ -37,8 +45,16 @@ namespace Idukki.Audio
                 TerrainData d = t.terrainData;
                 Vector3 local = at - t.transform.position;
                 bool on = local.x >= 0f && local.z >= 0f && local.x < d.size.x && local.z < d.size.z;
-                if (!on || d.alphamapLayers < 1 || t.name != "Terrain") continue;
-                share = d.GetAlphamaps((int)(local.x / d.size.x * d.alphamapWidth), (int)(local.z / d.size.z * d.alphamapHeight), 1, 1)[0, 0, 0];
+                if (!on || d.alphamapLayers < 1 || t.name != "Terrain")
+                {
+                    continue;
+                }
+
+                share = d.GetAlphamaps((int)(local.x / d.size.x * d.alphamapWidth), (int)(local.z / d.size.z * d.alphamapHeight), 1, 1)[
+                    0,
+                    0,
+                    0
+                ];
                 return true;
             }
 
@@ -50,7 +66,10 @@ namespace Idukki.Audio
             int near = 0;
             foreach (Shop s in Shop.All)
             {
-                if ((s.transform.position - at).sqrMagnitude < VillageWithin * VillageWithin) near++;
+                if ((s.transform.position - at).sqrMagnitude < VillageWithin * VillageWithin)
+                {
+                    near++;
+                }
             }
 
             return near;

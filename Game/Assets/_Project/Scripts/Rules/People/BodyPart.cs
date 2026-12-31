@@ -39,7 +39,11 @@ namespace Idukki.Rules.People
         /// <summary>A cut at the neck, fast enough, takes the head; so does the leaping stroke wherever it meets head or neck.</summary>
         public static bool Beheads(BodyPart part, float speed, bool leaps)
         {
-            if (part == BodyPart.Neck) return leaps || speed >= TakesAHeadFrom;
+            if (part == BodyPart.Neck)
+            {
+                return leaps || speed >= TakesAHeadFrom;
+            }
+
             return part == BodyPart.Head && leaps;
         }
 
@@ -72,7 +76,11 @@ namespace Idukki.Rules.People
         /// <summary>What part of somebody who stands is at a height, as a share of his own.</summary>
         public static BodyPart AtHeight(float share)
         {
-            if (share < LegsUpTo) return BodyPart.Leg;
+            if (share < LegsUpTo)
+            {
+                return BodyPart.Leg;
+            }
+
             return share < TrunkUpTo ? BodyPart.Chest : BodyPart.Head;
         }
 

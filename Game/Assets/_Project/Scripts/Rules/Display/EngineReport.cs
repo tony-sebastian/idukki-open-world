@@ -26,11 +26,31 @@ namespace Idukki.Rules.Display
         /// <param name="health">What is left of it, of <see cref="Condition.Full"/>.</param>
         public static EngineReport Of(float health, bool onFire, bool wrecked)
         {
-            if (health >= Condition.Full - 0.5f) return new EngineReport(EngineLook.Whole, "");
-            if (wrecked) return new EngineReport(EngineLook.Bad, "Wrecked");
-            if (onFire) return new EngineReport(EngineLook.Bad, "On fire: get out");
-            if (health < Condition.Fails) return new EngineReport(EngineLook.Bad, "Engine failing");
-            if (health < Condition.Smokes) return new EngineReport(EngineLook.Worn, "Engine smoking");
+            if (health >= Condition.Full - 0.5f)
+            {
+                return new EngineReport(EngineLook.Whole, "");
+            }
+
+            if (wrecked)
+            {
+                return new EngineReport(EngineLook.Bad, "Wrecked");
+            }
+
+            if (onFire)
+            {
+                return new EngineReport(EngineLook.Bad, "On fire: get out");
+            }
+
+            if (health < Condition.Fails)
+            {
+                return new EngineReport(EngineLook.Bad, "Engine failing");
+            }
+
+            if (health < Condition.Smokes)
+            {
+                return new EngineReport(EngineLook.Worn, "Engine smoking");
+            }
+
             return new EngineReport(EngineLook.Damaged, "Damaged");
         }
     }

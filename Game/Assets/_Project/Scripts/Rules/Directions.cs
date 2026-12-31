@@ -38,9 +38,17 @@ namespace Idukki.Rules
             share = Maths.Clamp(share, 0f, 1f);
             float one = from.Length();
             float other = to.Length();
-            if (one < AsGoodAsNothing || other < AsGoodAsNothing) return Between(from, to, share);
+            if (one < AsGoodAsNothing || other < AsGoodAsNothing)
+            {
+                return Between(from, to, share);
+            }
+
             float cosine = Vector3.Dot(from, to) / (one * other);
-            if (cosine > 1f - AsGoodAsNothing) return Between(from, to, share);
+            if (cosine > 1f - AsGoodAsNothing)
+            {
+                return Between(from, to, share);
+            }
+
             float length = Maths.Lerp(one, other, share);
             Vector3 beside = cosine < AsGoodAsNothing - 1f ? Beside(from) : (to / other - from / one * cosine).Unit();
             float angle = MathF.Acos(Maths.Clamp(cosine, -1f, 1f)) * share;

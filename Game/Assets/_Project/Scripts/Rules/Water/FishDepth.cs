@@ -9,15 +9,19 @@ namespace Idukki.Rules.Water
     {
         public const float OffTheBed = 0.18f;
         public const float UnderTheSurface = 0.22f;
-        public const float Least = 0.45f;               // shallower than this it does not go
-        public const float AsksEvery = 0.12f;           // metres
+        public const float Least = 0.45f; // shallower than this it does not go
+        public const float AsksEvery = 0.12f; // metres
 
         /// <summary>The height it is kept at.</summary>
         public static float Kept(float y, float bed, float surface)
         {
             float low = bed + OffTheBed;
             float high = surface - UnderTheSurface;
-            if (y > high) y = high;
+            if (y > high)
+            {
+                y = high;
+            }
+
             return y < low ? low : y;
         }
 

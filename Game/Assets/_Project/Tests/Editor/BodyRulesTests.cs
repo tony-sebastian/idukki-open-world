@@ -12,7 +12,11 @@ namespace Idukki.Tests
 
         static float After(Facing body, FacingSight sight, float seconds)
         {
-            for (float t = 0f; t < seconds; t += Picture) body.Step(sight, Picture);
+            for (float t = 0f; t < seconds; t += Picture)
+            {
+                body.Step(sight, Picture);
+            }
+
             return body.Heading;
         }
 
@@ -26,7 +30,10 @@ namespace Idukki.Tests
         [Test]
         public void TheSpringIsTheEnginesOwn()
         {
-            float mine = 350f, his = 350f, mySpeed = 0f, hisSpeed = 0f;
+            float mine = 350f,
+                his = 350f,
+                mySpeed = 0f,
+                hisSpeed = 0f;
             for (int i = 0; i < 60; i++)
             {
                 mine = Maths.SmoothDampAngle(mine, 80f, ref mySpeed, 0.13f, 720f, Picture);
@@ -39,7 +46,17 @@ namespace Idukki.Tests
         public void HeTurnsWhereHeGoesTheShorterWayRound()
         {
             Facing body = Facing(350f);
-            float half = After(body, new FacingSight { View = 350f, Goes = true, Going = 20f, SeenFromOutside = true }, 0.1f);
+            float half = After(
+                body,
+                new FacingSight
+                {
+                    View = 350f,
+                    Goes = true,
+                    Going = 20f,
+                    SeenFromOutside = true,
+                },
+                0.1f
+            );
             Assert.That(half, Is.InRange(350f, 380f));
             Assert.AreEqual(0f, Maths.DeltaAngle(After(body, new FacingSight { Goes = true, Going = 20f }, 1f), 20f), 0.5f);
         }
@@ -62,7 +79,21 @@ namespace Idukki.Tests
         [Test]
         public void HeStrikesAtWhatHeLooksAt()
         {
-            Assert.AreEqual(90f, After(Facing(0f), new FacingSight { View = 90f, Goes = true, Going = 180f, Strikes = true }, 0.6f), 1f);
+            Assert.AreEqual(
+                90f,
+                After(
+                    Facing(0f),
+                    new FacingSight
+                    {
+                        View = 90f,
+                        Goes = true,
+                        Going = 180f,
+                        Strikes = true,
+                    },
+                    0.6f
+                ),
+                1f
+            );
         }
 
         [Test]

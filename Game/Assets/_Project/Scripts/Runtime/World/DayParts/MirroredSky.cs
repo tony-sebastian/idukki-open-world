@@ -20,7 +20,7 @@ namespace Idukki.World
         {
             _probe = probe;
             _photo = RenderSettings.customReflectionTexture;
-            QualitySettings.realtimeReflectionProbes = true;          // off in the project's quality settings, and then a probe never draws
+            QualitySettings.realtimeReflectionProbes = true; // off in the project's quality settings, and then a probe never draws
         }
 
         /// <summary>The hour has jumped: what was drawn is of another one.</summary>
@@ -28,7 +28,11 @@ namespace Idukki.World
 
         public void Step(float height, float dt)
         {
-            if (!_probe) return;
+            if (!_probe)
+            {
+                return;
+            }
+
             if (HourLight.Photograph(height) >= 1f)
             {
                 Mirror(_photo);
@@ -36,9 +40,17 @@ namespace Idukki.World
                 return;
             }
 
-            if (_asked) Mirror(_probe.realtimeTexture);
+            if (_asked)
+            {
+                Mirror(_probe.realtimeTexture);
+            }
+
             _wait -= dt;
-            if (_wait > 0f) return;
+            if (_wait > 0f)
+            {
+                return;
+            }
+
             _wait = DrawnEvery;
             _probe.RenderProbe();
             _asked = true;
@@ -48,7 +60,10 @@ namespace Idukki.World
 
         static void Mirror(Texture sky)
         {
-            if (sky && RenderSettings.customReflectionTexture != sky) RenderSettings.customReflectionTexture = sky;
+            if (sky && RenderSettings.customReflectionTexture != sky)
+            {
+                RenderSettings.customReflectionTexture = sky;
+            }
         }
     }
 }

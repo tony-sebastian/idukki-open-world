@@ -58,19 +58,38 @@ namespace Idukki.Rules.Combat
             _since += seconds;
             if (Now == Blow.None)
             {
-                if (_since > ChainsWithin) _next = 0;
-                if (asked) Begin();
+                if (_since > ChainsWithin)
+                {
+                    _next = 0;
+                }
+
+                if (asked)
+                {
+                    Begin();
+                }
+
                 return;
             }
 
             _time += seconds;
-            if (asked && _time > KeptFrom) _again = true;
+            if (asked && _time > KeptFrom)
+            {
+                _again = true;
+            }
+
             Lands = !_struck && _time >= ArrivesAt(Now);
             _struck |= Lands;
-            if (_time < Lasts(Now)) return;
+            if (_time < Lasts(Now))
+            {
+                return;
+            }
+
             Now = Blow.None;
             _since = 0f;
-            if (_again) Begin();
+            if (_again)
+            {
+                Begin();
+            }
         }
 
         static float Lasts(Blow blow) => blow == Blow.Punch ? 0.62f : 0.48f;

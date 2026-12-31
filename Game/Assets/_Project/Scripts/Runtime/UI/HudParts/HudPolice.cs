@@ -28,10 +28,17 @@ namespace Idukki.UI
             {
                 _shown = level;
                 _panel.There(level > 0);
-                for (int i = 0; i < Lamps; i++) _panel.Q("lamp-" + i).EnableInClassList("lamp--on", i < level);
+                for (int i = 0; i < Lamps; i++)
+                {
+                    _panel.Q("lamp-" + i).EnableInClassList("lamp--on", i < level);
+                }
             }
 
-            if (level == 0) return;
+            if (level == 0)
+            {
+                return;
+            }
+
             _text.Write(law.InSight ? "Police: they see you" : "Police: looking for you");
             _fill.Fill(1f - law.Forgotten);
             bool blinks = Time.unscaledTime % 0.8f < 0.4f;

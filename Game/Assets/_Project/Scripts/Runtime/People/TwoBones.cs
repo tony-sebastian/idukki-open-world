@@ -34,7 +34,8 @@ namespace Idukki.People
             float aside = Mathf.Sqrt(Mathf.Max(0f, upper * upper - along * along));
             Vector3 joint = shoulder + way * along + bend * aside;
             _upper.rotation = Quaternion.FromToRotation(_lower.position - shoulder, joint - shoulder) * _upper.rotation;
-            _lower.rotation = Quaternion.FromToRotation(_hand.position - _lower.position, shoulder + way * far - _lower.position) * _lower.rotation;
+            _lower.rotation =
+                Quaternion.FromToRotation(_hand.position - _lower.position, shoulder + way * far - _lower.position) * _lower.rotation;
         }
     }
 }

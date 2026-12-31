@@ -30,10 +30,14 @@ namespace Idukki.UI
             _screen = GetComponent<TouchScreen>();
             var menu = FindAnyObjectByType<PauseMenu>();
             VisualElement page = menu ? menu.Root?.Q("tabpage-controls") : null;
-            if (page == null) return;
+            if (page == null)
+            {
+                return;
+            }
+
             var open = new Button(() => Begin(menu)) { text = "Arrange the buttons on the screen", name = "touch-arrange" };
             open.AddToClassList("btn");
-            page.Insert(1, open);          // under the page's heading
+            page.Insert(1, open); // under the page's heading
         }
 
         void Begin(PauseMenu menu)
@@ -99,7 +103,11 @@ namespace Idukki.UI
 
         void LateUpdate()
         {
-            if (!Open) return;
+            if (!Open)
+            {
+                return;
+            }
+
             var all = new TouchSight(_driving, true, true, false, false, false, true, true, true, false, _screen.Steering);
             _screen.LayOut(all.Shows);
             float wide = Screen.width / (float)Screen.height;
@@ -110,8 +118,15 @@ namespace Idukki.UI
             }
 
             Finger finger = _screen.Fingers[0];
-            if (_finger != finger.Id) Choose(finger, all, wide);
-            else _screen.Layout.Move(_chosen, finger.X, finger.Y, wide);
+            if (_finger != finger.Id)
+            {
+                Choose(finger, all, wide);
+            }
+            else
+            {
+                _screen.Layout.Move(_chosen, finger.X, finger.Y, wide);
+            }
+
             _chosenName.text = _chosen.ToString();
         }
 
@@ -121,7 +136,11 @@ namespace Idukki.UI
             {
                 TouchPlace place = _screen.Layout.Of(control);
                 var away = new Vector2(finger.X - TouchLayout.FromLeft(place, wide), finger.Y - place.Up);
-                if (!all.Shows(control) || away.magnitude > place.Size * 0.5f) continue;
+                if (!all.Shows(control) || away.magnitude > place.Size * 0.5f)
+                {
+                    continue;
+                }
+
                 _chosen = control;
                 _finger = finger.Id;
                 return;

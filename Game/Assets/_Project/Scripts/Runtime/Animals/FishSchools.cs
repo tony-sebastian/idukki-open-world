@@ -22,8 +22,11 @@ namespace Idukki.Animals
 
         static readonly int FishId = Shader.PropertyToID("_Fish");
 
-        [SerializeField] Mesh _fish;
-        [SerializeField] Material _skin;
+        [SerializeField]
+        Mesh _fish;
+
+        [SerializeField]
+        Material _skin;
 
         readonly List<FishSchool> _schools = new List<FishSchool>();
         readonly Matrix4x4[] _where = new Matrix4x4[Schools * Largest];
@@ -38,7 +41,11 @@ namespace Idukki.Animals
             get
             {
                 int n = 0;
-                foreach (FishSchool s in _schools) n += s.All.Count;
+                foreach (FishSchool s in _schools)
+                {
+                    n += s.All.Count;
+                }
+
                 return n;
             }
         }
@@ -54,7 +61,10 @@ namespace Idukki.Animals
         {
             foreach (FishSchool s in _schools)
             {
-                foreach (FishSchool.Fish f in s.All) yield return (f.At, s.Surface - f.At.y, s.Over(f), f.Velocity.magnitude);
+                foreach (FishSchool.Fish f in s.All)
+                {
+                    yield return (f.At, s.Surface - f.At.y, s.Over(f), f.Velocity.magnitude);
+                }
             }
         }
 
@@ -67,8 +77,16 @@ namespace Idukki.Animals
         void Update()
         {
             Camera eye = Camera.main;
-            if (!eye || !_fish) return;
-            if (Time.deltaTime > 0f) Live(eye.transform.position, Time.deltaTime);
+            if (!eye || !_fish)
+            {
+                return;
+            }
+
+            if (Time.deltaTime > 0f)
+            {
+                Live(eye.transform.position, Time.deltaTime);
+            }
+
             Draw();
         }
 
@@ -77,24 +95,36 @@ namespace Idukki.Animals
             for (int i = _schools.Count - 1; i >= 0; i--)
             {
                 Vector3 away = _schools[i].Middle - here;
-                if (new Vector2(away.x, away.z).magnitude > GoneBeyond) _schools.RemoveAt(i);
+                if (new Vector2(away.x, away.z).magnitude > GoneBeyond)
+                {
+                    _schools.RemoveAt(i);
+                }
             }
 
             _wait -= dt;
             if (_wait <= 0f)
             {
                 _wait = LooksEvery;
-                if (_schools.Count < Schools) Look(here);
+                if (_schools.Count < Schools)
+                {
+                    Look(here);
+                }
             }
 
-            foreach (FishSchool s in _schools) s.Swim(Feared, dt);
+            foreach (FishSchool s in _schools)
+            {
+                s.Swim(Feared, dt);
+            }
         }
 
         void Look(Vector3 here)
         {
             float a = Random.value * Mathf.PI * 2f;
             FishSchool found = FishSchool.At(here + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * Random.Range(Near, Far), Largest);
-            if (found != null) _schools.Add(found);
+            if (found != null)
+            {
+                _schools.Add(found);
+            }
         }
 
         void Draw()
@@ -102,10 +132,17 @@ namespace Idukki.Animals
             int n = 0;
             foreach (FishSchool s in _schools)
             {
-                for (int i = 0; i < s.All.Count; i++) Place(s.All[i], s.Kind, n++);
+                for (int i = 0; i < s.All.Count; i++)
+                {
+                    Place(s.All[i], s.Kind, n++);
+                }
             }
 
-            if (n == 0) return;
+            if (n == 0)
+            {
+                return;
+            }
+
             _block.SetVectorArray(FishId, _look);
             var how = new RenderParams(_skin)
             {

@@ -41,7 +41,11 @@ namespace Idukki.Rules.Water
                 _left = depth >= AtLeastDeep ? Lasts : 0f;
             }
 
-            if (_left <= 0f) return otherwise;
+            if (_left <= 0f)
+            {
+                return otherwise;
+            }
+
             _left -= dt;
             return otherwise == null ? Movement : otherwise;
         }

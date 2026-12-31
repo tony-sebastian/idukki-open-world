@@ -10,7 +10,7 @@ namespace Idukki.Editor.World
     {
         const int Size = 300;
         const int Columns = 16;
-        const int Every = 4;          // of sixty a second
+        const int Every = 4; // of sixty a second
         const float Step = 1f / 60f;
         const float Gravity = 9.81f;
 
@@ -38,8 +38,11 @@ namespace Idukki.Editor.World
         {
             var shown = new ShownJump();
             string now = null;
-            float up = 0f, high = 0f, air = 0f;
-            bool jumps = false, falls = false;
+            float up = 0f,
+                high = 0f,
+                air = 0f;
+            bool jumps = false,
+                falls = false;
             animator.Rebind();
             animator.SetFloat("ActSpeed", 1f);
             animator.SetFloat("Speed", along);
@@ -71,12 +74,20 @@ namespace Idukki.Editor.World
                 }
 
                 string wanted = shown.Step(Step, jumps, falls, along, falls ? "Fall" : null);
-                if (wanted != now) animator.CrossFadeInFixedTime(wanted ?? "Locomotion", ShownMovement.Fade(now, wanted), 0, 0f);
+                if (wanted != now)
+                {
+                    animator.CrossFadeInFixedTime(wanted ?? "Locomotion", ShownMovement.Fade(now, wanted), 0, 0f);
+                }
+
                 now = wanted;
                 animator.SetFloat("ActSpeed", ShownMovement.Plays(wanted, 1f, along));
                 animator.Update(Step);
                 he.SetPositionAndRotation(Vector3.up * high, Quaternion.identity);
-                if (i % Every != 0) continue;
+                if (i % Every != 0)
+                {
+                    continue;
+                }
+
                 GameObject frozen = CharacterPreview.Freeze(he.gameObject);
                 eye.transform.position = new Vector3(5f, 1.2f, 0.4f);
                 eye.transform.LookAt(new Vector3(0f, 1.05f, 0f));

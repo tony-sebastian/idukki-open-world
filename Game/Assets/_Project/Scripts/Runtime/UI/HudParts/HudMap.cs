@@ -9,7 +9,7 @@ namespace Idukki.UI
     /// <summary>The small round map: it turns with the view, slides under him, and shows the way he has marked on the large one.</summary>
     sealed class HudMap
     {
-        const float WindowRadius = 147f;              // inside the 300 px ring (Hud.uss)
+        const float WindowRadius = 147f; // inside the 300 px ring (Hud.uss)
         const float Middle = 150f;
 
         readonly VisualElement _rotor;
@@ -36,7 +36,11 @@ namespace Idukki.UI
 
             // The map is laid out at one pixel per metre and scaled by the zoom element, so nothing is laid out again while driving.
             Size(_image, world);
-            if (sheet) _image.style.backgroundImage = new StyleBackground(sheet);
+            if (sheet)
+            {
+                _image.style.backgroundImage = new StyleBackground(sheet);
+            }
+
             foreach (WorldPlace place in places)
             {
                 VisualElement dot = HudPart.Dot("place-dot");
@@ -70,13 +74,25 @@ namespace Idukki.UI
         // Each square that is loaded lays its own, finer piece of map over the sheet.
         void LayTheSquares()
         {
-            if (_squaresShown == WorldTile.Version) return;
+            if (_squaresShown == WorldTile.Version)
+            {
+                return;
+            }
+
             _squaresShown = WorldTile.Version;
-            foreach (VisualElement old in _pieces) old.RemoveFromHierarchy();
+            foreach (VisualElement old in _pieces)
+            {
+                old.RemoveFromHierarchy();
+            }
+
             _pieces.Clear();
             foreach (WorldTile square in WorldTile.Loaded)
             {
-                if (!square.Map) continue;
+                if (!square.Map)
+                {
+                    continue;
+                }
+
                 var piece = new VisualElement { pickingMode = PickingMode.Ignore };
                 piece.style.position = Position.Absolute;
                 Put(piece, new Vector3(square.Corner.x, 0f, square.Corner.y + square.Size));
@@ -89,13 +105,24 @@ namespace Idukki.UI
 
         void LayTheWay()
         {
-            if (_wayShown == MarkedSpot.Version) return;
+            if (_wayShown == MarkedSpot.Version)
+            {
+                return;
+            }
+
             _wayShown = MarkedSpot.Version;
             var line = new List<Vector2>();
-            foreach (Vector3 point in MarkedSpot.Way) line.Add(MapProjection.ToMap(point, _world));
+            foreach (Vector3 point in MarkedSpot.Way)
+            {
+                line.Add(MapProjection.ToMap(point, _world));
+            }
+
             _way.Show(line, 6f);
             _goal.There(MarkedSpot.Goal != null);
-            if (MarkedSpot.Goal is { } goal) Put(_goal, goal);
+            if (MarkedSpot.Goal is { } goal)
+            {
+                Put(_goal, goal);
+            }
         }
 
         void Put(VisualElement element, Vector3 place)

@@ -12,7 +12,11 @@ namespace Idukki.Animals
         /// <summary>How deep the water is at a place; nothing where there is none.</summary>
         public static float Deep(Vector3 at, out Water water)
         {
-            if (!WaterMap.Find(at, out water)) return 0f;
+            if (!WaterMap.Find(at, out water))
+            {
+                return 0f;
+            }
+
             return water.Surface - Ground.Height(new Vector3(at.x, water.Surface, at.z), water.Surface);
         }
 
@@ -24,7 +28,10 @@ namespace Idukki.Animals
             for (int k = 0; k < 6; k++)
             {
                 Vector3 to = home + new Vector3(Random.Range(-far, far), 0f, Random.Range(-far, far));
-                if (Dives(to)) return to;
+                if (Dives(to))
+                {
+                    return to;
+                }
             }
 
             return home;
@@ -32,10 +39,13 @@ namespace Idukki.Animals
 
         public static bool NearestWater(Vector3 from, out Vector3 at)
         {
-            for (int k = 0; k < 80; k++)          // ten rings of eight places, each two metres further out
+            for (int k = 0; k < 80; k++) // ten rings of eight places, each two metres further out
             {
                 at = from + Quaternion.Euler(0f, k % 8 * 45f, 0f) * Vector3.forward * (2f + k / 8 * 2f);
-                if (Dives(at)) return true;
+                if (Dives(at))
+                {
+                    return true;
+                }
             }
 
             at = default;
@@ -45,12 +55,19 @@ namespace Idukki.Animals
         public static bool Bank(Vector3 from, out Vector3 at)
         {
             at = default;
-            if (!WaterMap.Find(from, out Water w)) return false;
+            if (!WaterMap.Find(from, out Water w))
+            {
+                return false;
+            }
+
             for (int k = 0; k < 24; k++)
             {
                 at = from + Quaternion.Euler(0f, k * 45f + 10f, 0f) * Vector3.forward * (3f + k * 0.8f);
                 at.y = Ground.Height(new Vector3(at.x, w.Surface, at.z), w.Surface);
-                if (CrocodilePlaces.IsABank(at.y - w.Surface, Uneven(at))) return true;
+                if (CrocodilePlaces.IsABank(at.y - w.Surface, Uneven(at)))
+                {
+                    return true;
+                }
             }
 
             return false;
@@ -68,7 +85,11 @@ namespace Idukki.Animals
                 float open = Open(at, way);
                 Vector3 end = at + way * open;
                 float? good = CrocodilePlaces.WayOut(open, Flat(end, him), Vector3.Angle(it.forward, way), Flat(at + way * 1.5f, him));
-                if (!(good > best)) continue;
+                if (!(good > best))
+                {
+                    continue;
+                }
+
                 best = good.Value;
                 goal = end;
             }
@@ -98,7 +119,11 @@ namespace Idukki.Animals
         static float Open(Vector3 at, Vector3 way)
         {
             float open = 0f;
-            while (open < 15f && Dives(at + way * (open + 3f))) open += 3f;
+            while (open < 15f && Dives(at + way * (open + 3f)))
+            {
+                open += 3f;
+            }
+
             return open;
         }
     }

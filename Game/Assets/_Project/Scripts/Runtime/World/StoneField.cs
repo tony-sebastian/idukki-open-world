@@ -14,9 +14,14 @@ namespace Idukki.World
     [ExecuteAlways, DefaultExecutionOrder(-150)]
     public sealed class StoneField : MonoBehaviour
     {
-        [SerializeField] Stone[] _stones = new Stone[0];
-        [SerializeField] Shape[] _shapes = new Shape[0];
-        [SerializeField] Material _rock;
+        [SerializeField]
+        Stone[] _stones = new Stone[0];
+
+        [SerializeField]
+        Shape[] _shapes = new Shape[0];
+
+        [SerializeField]
+        Material _rock;
 
         StonePicture _picture;
         StoneBodies _bodies;
@@ -46,7 +51,11 @@ namespace Idukki.World
 
         void FixedUpdate()
         {
-            if (!Application.isPlaying || !PlayerSession.Instance) return;
+            if (!Application.isPlaying || !PlayerSession.Instance)
+            {
+                return;
+            }
+
             LayOut();
             _bodies.Follow(PlayerSession.Instance.transform.position);
         }
@@ -54,7 +63,11 @@ namespace Idukki.World
         // Only when it is first asked for: by then the square lies where it belongs.
         void LayOut()
         {
-            if (_picture != null) return;
+            if (_picture != null)
+            {
+                return;
+            }
+
             var groups = new StoneGroups(_stones, transform.localToWorldMatrix);
             _picture = new StonePicture(_stones, _shapes, groups);
             _bodies = new StoneBodies(_stones, _shapes, groups, transform);
@@ -69,7 +82,11 @@ namespace Idukki.World
         void Draw(ScriptableRenderContext context, Camera eye)
         {
             bool looksHere = (eye.cullingMask & (1 << gameObject.layer)) != 0 && eye.cameraType != CameraType.Preview;
-            if (!_rock || !looksHere) return;
+            if (!_rock || !looksHere)
+            {
+                return;
+            }
+
             LayOut();
             _picture.Draw(eye, _rock, gameObject.layer);
         }

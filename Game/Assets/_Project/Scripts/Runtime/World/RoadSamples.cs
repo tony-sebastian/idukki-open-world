@@ -8,10 +8,27 @@ namespace Idukki.World
     /// </summary>
     public sealed class RoadSamples : MonoBehaviour
     {
-        [SerializeField] Vector3[] _points = new Vector3[0];
+        [SerializeField]
+        Vector3[] _points = new Vector3[0];
+
         /// <summary>In the scene, wherever the square of the world they belong to has been put.</summary>
-        public Vector3[] Points { get { if (_placed == null) { _placed = new Vector3[_points.Length]; for (int i = 0; i < _points.Length; i++) _placed[i] = transform.TransformPoint(_points[i]); } return _placed; } }
+        public Vector3[] Points
+        {
+            get
+            {
+                if (_placed == null)
+                {
+                    _placed = new Vector3[_points.Length];
+                    for (int i = 0; i < _points.Length; i++)
+                    {
+                        _placed[i] = transform.TransformPoint(_points[i]);
+                    }
+                }
+                return _placed;
+            }
+        }
         Vector3[] _placed;
+
         public void Configure(Vector3[] points) => _points = points;
     }
 }

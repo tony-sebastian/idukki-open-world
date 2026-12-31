@@ -28,7 +28,11 @@ namespace Idukki.Tests
                 for (int z = -20; z < 20; z++)
                 {
                     Random dice = CrocodileWaters.DiceOf(x, z);
-                    if (CrocodileWaters.HasOne(dice)) have++;
+                    if (CrocodileWaters.HasOne(dice))
+                    {
+                        have++;
+                    }
+
                     Assert.AreEqual(x, CrocodileWaters.SquareOf(CrocodileWaters.PlaceIn(x, dice)));
                 }
             }

@@ -65,10 +65,22 @@ namespace Idukki.Rules.OnFoot
         public void Pass(float dt)
         {
             _busy = MathF.Max(0f, _busy - dt);
-            if (!Busy && (Now == Doing.Landing || Now == Doing.Rolling)) Now = Doing.Walking;
-            if (Now != Doing.Flipping) return;
+            if (!Busy && (Now == Doing.Landing || Now == Doing.Rolling))
+            {
+                Now = Doing.Walking;
+            }
+
+            if (Now != Doing.Flipping)
+            {
+                return;
+            }
+
             Spin = Acrobatics.Spun(Spin, _spinWay, dt);
-            if (!Acrobatics.FlipIsDone(Spin)) return;
+            if (!Acrobatics.FlipIsDone(Spin))
+            {
+                return;
+            }
+
             Spin = 0f;
             Now = Doing.Falling;
         }
@@ -81,8 +93,14 @@ namespace Idukki.Rules.OnFoot
 
         public void GetsUp(bool roomOverHim)
         {
-            if (roomOverHim) Now = Doing.Walking;
-            else _busy = StillUnderIt;
+            if (roomOverHim)
+            {
+                Now = Doing.Walking;
+            }
+            else
+            {
+                _busy = StillUnderIt;
+            }
         }
 
         /// <summary>What comes of the keys, as he now stands to it.</summary>
@@ -163,8 +181,15 @@ namespace Idukki.Rules.OnFoot
         public Landed? OnTheGround(float fallSpeed, float alongSpeed)
         {
             Landed? landed = null;
-            if (!Stood) landed = Lands(fallSpeed, alongSpeed);
-            else if (Now == Doing.Falling || Now == Doing.Flipping || (Now == Doing.Jumping && InTheAirFor > LeftTheGround)) Now = Doing.Walking;
+            if (!Stood)
+            {
+                landed = Lands(fallSpeed, alongSpeed);
+            }
+            else if (Now == Doing.Falling || Now == Doing.Flipping || (Now == Doing.Jumping && InTheAirFor > LeftTheGround))
+            {
+                Now = Doing.Walking;
+            }
+
             Stood = true;
             Stands();
             return landed;
@@ -176,7 +201,10 @@ namespace Idukki.Rules.OnFoot
             Stood = false;
             InTheAirFor += dt;
             bool tricks = Now == Doing.Rolling || Now == Doing.Flipping || Now == Doing.Sliding;
-            if (!tricks && Stride.IsFalling(InTheAirFor, rising)) Now = Doing.Falling;
+            if (!tricks && Stride.IsFalling(InTheAirFor, rising))
+            {
+                Now = Doing.Falling;
+            }
         }
 
         public void Climbs()
@@ -193,7 +221,11 @@ namespace Idukki.Rules.OnFoot
 
         public void Swims()
         {
-            if (Now == Doing.Swimming) return;
+            if (Now == Doing.Swimming)
+            {
+                return;
+            }
+
             Now = Doing.Swimming;
             Spin = 0f;
             WallSide = 0f;
@@ -202,21 +234,36 @@ namespace Idukki.Rules.OnFoot
         public void LeavesTheWater(bool stands)
         {
             Now = Doing.Walking;
-            if (stands) Stood = true;
+            if (stands)
+            {
+                Stood = true;
+            }
         }
 
         /// <summary>The speed of a roll or a slide, which goes its own way; none when his feet do as he likes.</summary>
         public float? OwnSpeed()
         {
-            if (Now == Doing.Rolling) return Acrobatics.RollSpeed;
-            if (Now == Doing.Sliding) return Acrobatics.SlideSpeedWith(_busy);
+            if (Now == Doing.Rolling)
+            {
+                return Acrobatics.RollSpeed;
+            }
+
+            if (Now == Doing.Sliding)
+            {
+                return Acrobatics.SlideSpeedWith(_busy);
+            }
+
             return null;
         }
 
         /// <summary>How quickly his speed can change, in metres a second squared.</summary>
         public float Quickens(bool grounded, float onTheGround, float inTheAir)
         {
-            if (Now == Doing.Sliding) return SlidingQuickens;
+            if (Now == Doing.Sliding)
+            {
+                return SlidingQuickens;
+            }
+
             return grounded ? onTheGround : inTheAir;
         }
 
@@ -224,7 +271,11 @@ namespace Idukki.Rules.OnFoot
         {
             Landed landed = Landing.After(fallSpeed, alongSpeed);
             Now = Doing.Walking;
-            if (landed.How == HowHeLands.Lightly) return landed;
+            if (landed.How == HowHeLands.Lightly)
+            {
+                return landed;
+            }
+
             Now = landed.How == HowHeLands.Rolling ? Doing.Rolling : Doing.Landing;
             _busy = landed.BusyFor;
             return landed;

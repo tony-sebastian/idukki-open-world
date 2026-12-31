@@ -19,7 +19,11 @@ namespace Idukki.Rules.Home
         public bool Remembers(bool safe, bool knockedOut, float seconds)
         {
             _wait -= seconds;
-            if (_wait > 0f || !safe || knockedOut) return false;
+            if (_wait > 0f || !safe || knockedOut)
+            {
+                return false;
+            }
+
             Remembered();
             return true;
         }

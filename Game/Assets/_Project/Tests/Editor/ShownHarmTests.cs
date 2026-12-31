@@ -23,7 +23,11 @@ namespace Idukki.Tests
             Assert.AreEqual(Taken.HitHead, ShownHarm.Staggers(BodyPart.Head, CameFrom.Front, false));
             Assert.AreEqual(Taken.HitHeadLeft, ShownHarm.Staggers(BodyPart.Head, CameFrom.Left, false));
             Assert.AreEqual(Taken.HitBelly, ShownHarm.Staggers(BodyPart.Belly, CameFrom.Front, false));
-            Assert.AreEqual(Taken.HitBellyHard, ShownHarm.Staggers(BodyPart.Belly, CameFrom.Front, true), "cut there he goes down on his knees");
+            Assert.AreEqual(
+                Taken.HitBellyHard,
+                ShownHarm.Staggers(BodyPart.Belly, CameFrom.Front, true),
+                "cut there he goes down on his knees"
+            );
             Assert.AreEqual(Taken.HitChest, ShownHarm.Staggers(BodyPart.Chest, CameFrom.Front, true));
             Assert.AreEqual(Taken.HitRight, ShownHarm.Staggers(BodyPart.Arm, CameFrom.Right, true));
             Assert.AreEqual(Taken.HitBack, ShownHarm.Staggers(BodyPart.Head, CameFrom.Back, false));

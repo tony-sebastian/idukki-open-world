@@ -63,8 +63,14 @@ namespace Idukki.Combat
         {
             for (int s = 0; s < Trail; s++)
             {
-                if (_count == 0) LieOn(blade, s);
-                else Lay(s, light);
+                if (_count == 0)
+                {
+                    LieOn(blade, s);
+                }
+                else
+                {
+                    Lay(s, light);
+                }
             }
 
             _mesh.vertices = _points;
@@ -74,7 +80,10 @@ namespace Idukki.Combat
 
         public void Destroy()
         {
-            if (_sheet) Object.Destroy(_sheet);
+            if (_sheet)
+            {
+                Object.Destroy(_sheet);
+            }
         }
 
         static int[] Triangles()
@@ -86,7 +95,10 @@ namespace Idukki.Combat
                 for (int i = 0; i + 1 < Nodes; i++)
                 {
                     int a = s * Nodes + i;
-                    foreach (int corner in new[] { a, a + 1, a + Nodes, a + 1, a + Nodes + 1, a + Nodes }) t[n++] = corner;
+                    foreach (int corner in new[] { a, a + 1, a + Nodes, a + 1, a + Nodes + 1, a + Nodes })
+                    {
+                        t[n++] = corner;
+                    }
                 }
             }
 

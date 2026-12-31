@@ -12,7 +12,8 @@ namespace Idukki.Animals
     /// </summary>
     public sealed class WaterLife : MonoBehaviour
     {
-        [SerializeField] GameObject _crocodile;
+        [SerializeField]
+        GameObject _crocodile;
 
         readonly Dictionary<(int X, int Z), Crocodile> _lives = new Dictionary<(int X, int Z), Crocodile>();
         readonly HashSet<(int X, int Z)> _none = new HashSet<(int X, int Z)>();
@@ -35,15 +36,26 @@ namespace Idukki.Animals
 
         void Update()
         {
-            if (!_session && !FindHim()) return;
+            if (!_session && !FindHim())
+            {
+                return;
+            }
+
             TellTheFish();
             _wait -= Time.deltaTime;
             Camera eye = Camera.main;
-            if (_wait > 0f || !eye) return;
+            if (_wait > 0f || !eye)
+            {
+                return;
+            }
+
             _wait = CrocodileWaters.LooksEvery;
             Vector3 here = eye.transform.position;
             TakeAway(here);
-            if (On) LookRound(here);
+            if (On)
+            {
+                LookRound(here);
+            }
         }
 
         bool FindHim()
@@ -57,8 +69,15 @@ namespace Idukki.Animals
         {
             FishSchools.Feared.Clear();
             bool wades = CrocodileWaters.FishFear(_man.isActiveAndEnabled ? _man.WaterDepth : 0f, out float height);
-            if (wades) FishSchools.Feared.Add(_man.transform.position + Vector3.up * height);
-            foreach (Crocodile c in Crocodile.All) FishSchools.Feared.Add(c.transform.position + c.transform.forward);
+            if (wades)
+            {
+                FishSchools.Feared.Add(_man.transform.position + Vector3.up * height);
+            }
+
+            foreach (Crocodile c in Crocodile.All)
+            {
+                FishSchools.Feared.Add(c.transform.position + c.transform.forward);
+            }
         }
 
         void TakeAway(Vector3 here)
@@ -66,20 +85,38 @@ namespace Idukki.Animals
             _left.Clear();
             foreach (KeyValuePair<(int X, int Z), Crocodile> one in _lives)
             {
-                if (On && one.Value && !CrocodileWaters.Left(Flat(one.Value.transform.position - here))) continue;
-                if (one.Value) Destroy(one.Value.gameObject);
+                if (On && one.Value && !CrocodileWaters.Left(Flat(one.Value.transform.position - here)))
+                {
+                    continue;
+                }
+
+                if (one.Value)
+                {
+                    Destroy(one.Value.gameObject);
+                }
+
                 _left.Add(one.Key);
             }
 
-            foreach ((int X, int Z) square in _left) _lives.Remove(square);
+            foreach ((int X, int Z) square in _left)
+            {
+                _lives.Remove(square);
+            }
         }
 
         void LookRound(Vector3 here)
         {
             foreach ((int X, int Z) square in CrocodileWaters.Round(here.x, here.z))
             {
-                if (_lives.Count >= CrocodileWaters.Most) return;
-                if (!_lives.ContainsKey(square) && !_none.Contains(square)) LookAt(square, here);
+                if (_lives.Count >= CrocodileWaters.Most)
+                {
+                    return;
+                }
+
+                if (!_lives.ContainsKey(square) && !_none.Contains(square))
+                {
+                    LookAt(square, here);
+                }
             }
         }
 
@@ -92,7 +129,10 @@ namespace Idukki.Animals
             {
                 var at = new Vector3(CrocodileWaters.PlaceIn(square.X, dice), 0f, CrocodileWaters.PlaceIn(square.Z, dice));
                 float away = Flat(at - here);
-                if (CrocodileWaters.TooFarToSay(away)) allSeen = false;
+                if (CrocodileWaters.TooFarToSay(away))
+                {
+                    allSeen = false;
+                }
                 else if (Lies(ref at, away))
                 {
                     _lives[square] = Put(at, (float)dice.NextDouble() * 360f, CrocodileMood.Drifting);
@@ -100,12 +140,19 @@ namespace Idukki.Animals
                 }
             }
 
-            if (allSeen) _none.Add(square);
+            if (allSeen)
+            {
+                _none.Add(square);
+            }
         }
 
         static bool Lies(ref Vector3 at, float away)
         {
-            if (!WaterMap.Find(at, out Water w) || !QuietReach.IsOne(w.Lake, w.HalfWidth, w.Flow.magnitude)) return false;
+            if (!WaterMap.Find(at, out Water w) || !QuietReach.IsOne(w.Lake, w.HalfWidth, w.Flow.magnitude))
+            {
+                return false;
+            }
+
             at.y = w.Surface - CrocodileWaters.Hangs;
             return CrocodileWaters.Suits(w.Surface - Ground.Height(new Vector3(at.x, w.Surface, at.z), w.Surface), away);
         }

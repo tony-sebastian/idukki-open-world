@@ -16,7 +16,11 @@ namespace Idukki.World
             foreach (WorldPlace place in FindObjectsByType<WorldPlace>())
             {
                 float far = (place.transform.position - at).sqrMagnitude;
-                if (far >= least) continue;
+                if (far >= least)
+                {
+                    continue;
+                }
+
                 least = far;
                 name = place.DisplayName;
             }

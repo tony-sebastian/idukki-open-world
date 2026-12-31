@@ -1,0 +1,4 @@
+# The Python tools: Blender, sounds, map data, checks. Run by Tools/lint/lint.sh; the reasons are in docs/standards/PYTHON.md.
+line-length = 140
+target-version = "py311"
+extend-exclude = ["external", "Game/Library"]

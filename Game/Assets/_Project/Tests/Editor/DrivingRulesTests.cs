@@ -43,7 +43,11 @@ namespace Idukki.Tests
         public void WhatStandsInHisLaneIsDrivenRound()
         {
             var he = new Patience();
-            for (float t = 0f; t < 6f; t += Dt) he.Step(Dt, 1f, false, 0f, 0f, 5f);
+            for (float t = 0f; t < 6f; t += Dt)
+            {
+                he.Step(Dt, 1f, false, 0f, 0f, 5f);
+            }
+
             Assert.IsTrue(he.Passes);
             Assert.AreEqual(1f, he.Over, 1e-3f);
             Assert.AreEqual(0f, he.Edge);
@@ -61,7 +65,11 @@ namespace Idukki.Tests
 
             Assert.AreEqual(1f, he.Edge, 1e-3f);
             Assert.AreEqual(0f, he.Over);
-            for (float t = 0f; t < 5f; t += Dt) he.Step(Dt, 99f, false, 6f, 0f, 8f);
+            for (float t = 0f; t < 5f; t += Dt)
+            {
+                he.Step(Dt, 99f, false, 6f, 0f, 8f);
+            }
+
             Assert.AreEqual(0f, he.Edge, "back into his lane when the other is gone");
         }
 

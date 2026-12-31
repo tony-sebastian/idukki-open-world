@@ -12,7 +12,11 @@ namespace Idukki.Rendering
         {
             foreach (Volume volume in Object.FindObjectsByType<Volume>())
             {
-                if (!volume.isGlobal || !volume.profile.TryGet(out Bloom bloom)) continue;
+                if (!volume.isGlobal || !volume.profile.TryGet(out Bloom bloom))
+                {
+                    continue;
+                }
+
                 bloom.active = level.Glow > 0;
                 bloom.downscale.Override(level.Glow > 1 ? BloomDownscaleMode.Half : BloomDownscaleMode.Quarter);
                 bloom.maxIterations.Override(level.Glow > 1 ? 6 : 3);

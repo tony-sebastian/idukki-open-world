@@ -37,12 +37,20 @@ namespace Idukki.Animals
                     break;
                 case CrocodileGoal.ABank:
                     bool lies = CrocodileSurroundings.Bank(_it.position, out Vector3 bank);
-                    if (lies) Goal = bank;
+                    if (lies)
+                    {
+                        Goal = bank;
+                    }
+
                     mind.FoundABank(lies);
                     break;
                 case CrocodileGoal.DeepWater:
                     bool deep = CrocodileSurroundings.NearestWater(_it.position, out Vector3 there);
-                    if (deep) Home = there;
+                    if (deep)
+                    {
+                        Home = there;
+                    }
+
                     Goal = Home;
                     mind.FoundWater(deep);
                     break;

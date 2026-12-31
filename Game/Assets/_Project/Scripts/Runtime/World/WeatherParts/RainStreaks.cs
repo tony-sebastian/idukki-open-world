@@ -9,7 +9,7 @@ namespace Idukki.World
     sealed class RainStreaks
     {
         const int Drops = 5200;
-        const float StartsAgain = 600f;          // seconds: a number that grows for ever loses its fine steps
+        const float StartsAgain = 600f; // seconds: a number that grows for ever loses its fine steps
         const float SplashesWithin = 9f;
 
         static readonly int Fall = Shader.PropertyToID("_RainFall");
@@ -34,15 +34,24 @@ namespace Idukki.World
             float gust = Mathf.PerlinNoise(Time.time * 0.13f, 4.2f) - 0.4f;
             _fell = Mathf.Repeat(_fell + dt, StartsAgain);
             _rain.SetVector(Fall, new Vector4(gust * 3.2f, -RainFall.Speed(rain), gust * 1.4f, _fell));
-            float wide = Mathf.Lerp(0.0055f, 0.0075f, rain), solid = Mathf.Lerp(0.42f, 0.60f, rain);
+            float wide = Mathf.Lerp(0.0055f, 0.0075f, rain),
+                solid = Mathf.Lerp(0.42f, 0.60f, rain);
             _rain.SetVector(How, new Vector4(RainFall.Share(rain, level), Mathf.Lerp(0.05f, 0.075f, rain), wide, solid));
             _rain.SetVector(BoxSize, shelter.Half);
             Place(shelter);
             var round = new Bounds(eye.position, Vector3.one * 40f);
-            var how = new RenderParams(_rain) { worldBounds = round, shadowCastingMode = ShadowCastingMode.Off, receiveShadows = false };
+            var how = new RenderParams(_rain)
+            {
+                worldBounds = round,
+                shadowCastingMode = ShadowCastingMode.Off,
+                receiveShadows = false,
+            };
             Graphics.RenderMesh(how, _mesh, 0, Matrix4x4.identity);
             int splashes = shelter.There || level == 0 ? 0 : RainFall.Splashes(rain);
-            for (int i = 0; i < splashes; i++) Splash(eye);
+            for (int i = 0; i < splashes; i++)
+            {
+                Splash(eye);
+            }
         }
 
         /// <summary>The box without rain, where it is in this very picture.</summary>
@@ -56,8 +65,12 @@ namespace Idukki.World
         {
             Vector2 aside = Random.insideUnitCircle * SplashesWithin;
             Vector3 from = eye.position + eye.forward * 5f + new Vector3(aside.x, 6f, aside.y);
-            bool ground = Physics.Raycast(from, Vector3.down, out RaycastHit hit, 20f, ~0, QueryTriggerInteraction.Ignore) && hit.normal.y >= 0.5f;
-            if (ground) WaterEffects.Drop(hit.point);
+            bool ground =
+                Physics.Raycast(from, Vector3.down, out RaycastHit hit, 20f, ~0, QueryTriggerInteraction.Ignore) && hit.normal.y >= 0.5f;
+            if (ground)
+            {
+                WaterEffects.Drop(hit.point);
+            }
         }
 
         // Each streak is four corners that share four numbers of chance; the shader does the rest.
@@ -70,7 +83,11 @@ namespace Idukki.World
             for (int i = 0; i < Drops; i++)
             {
                 var chance = new Vector4(Any(), Any(), Any(), Any());
-                for (int k = 0; k < 4; k++) corners[i * 4 + k] = new Corner { Chance = chance, Where = new Vector2(k & 1, k >> 1) };
+                for (int k = 0; k < 4; k++)
+                {
+                    corners[i * 4 + k] = new Corner { Chance = chance, Where = new Vector2(k & 1, k >> 1) };
+                }
+
                 int v = i * 4;
                 new[] { v, v + 2, v + 1, v + 1, v + 2, v + 3 }.CopyTo(faces, i * 6);
             }
@@ -79,7 +96,8 @@ namespace Idukki.World
             mesh.SetVertexBufferParams(
                 corners.Length,
                 new VertexAttributeDescriptor(VertexAttribute.Position, VertexAttributeFormat.Float32, 4),
-                new VertexAttributeDescriptor(VertexAttribute.TexCoord0, VertexAttributeFormat.Float32, 2));
+                new VertexAttributeDescriptor(VertexAttribute.TexCoord0, VertexAttributeFormat.Float32, 2)
+            );
             mesh.SetVertexBufferData(corners, 0, 0, corners.Length);
             mesh.SetIndexBufferParams(faces.Length, IndexFormat.UInt32);
             mesh.SetIndexBufferData(faces, 0, 0, faces.Length);

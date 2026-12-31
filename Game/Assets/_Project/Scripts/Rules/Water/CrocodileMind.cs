@@ -91,7 +91,10 @@ namespace Idukki.Rules.Water
         /// <summary>How fast it wants to go, in metres a second, and how much quicker it gets in a second.</summary>
         public float Speed { get; private set; }
 
-        public float Quickens => Speed > 4f ? 9f : Now == CrocodileMood.Leaving ? 4.5f : 1.4f;
+        public float Quickens =>
+            Speed > 4f ? 9f
+            : Now == CrocodileMood.Leaving ? 4.5f
+            : 1.4f;
 
         /// <summary>How fast it turns, in degrees a second.</summary>
         public float Turns { get; private set; }
@@ -154,7 +157,11 @@ namespace Idukki.Rules.Water
                     break;
                 case CrocodileMood.Leaving:
                     Moves(2.4f, 90f, 1.6f);
-                    if (_until < 0f) Turn(CrocodileMood.Cruising, 6f);
+                    if (_until < 0f)
+                    {
+                        Turn(CrocodileMood.Cruising, 6f);
+                    }
+
                     break;
                 case CrocodileMood.Walking:
                     Walk(sight);
@@ -162,7 +169,10 @@ namespace Idukki.Rules.Water
             }
 
             bool idle = Now == CrocodileMood.Drifting || Now == CrocodileMood.Cruising;
-            if (idle && sight.Prey && sight.Away < Sees && _sinceBite > LeavesInPeaceFor) Turn(CrocodileMood.Stalking, 0f);
+            if (idle && sight.Prey && sight.Away < Sees && _sinceBite > LeavesInPeaceFor)
+            {
+                Turn(CrocodileMood.Stalking, 0f);
+            }
         }
 
         // It cools itself with its mouth open; somebody who comes near is shown it, and who comes nearer is bitten. Then it slips away.
@@ -173,17 +183,27 @@ namespace Idukki.Rules.Water
             {
                 Jaw = 30f;
                 FacesHim = true;
-                if (sight.Away < 2.3f && _sinceBite > 1.6f) Bites(BiteOnLand);
+                if (sight.Away < 2.3f && _sinceBite > 1.6f)
+                {
+                    Bites(BiteOnLand);
+                }
             }
 
             bool hasBitten = sight.Away < 5f && _sinceBite < 1.2f;
-            if (hasBitten || sight.Noise || _until < 0f) Goal = CrocodileGoal.DeepWater;
+            if (hasBitten || sight.Noise || _until < 0f)
+            {
+                Goal = CrocodileGoal.DeepWater;
+            }
         }
 
         void Drift()
         {
             Moves(0.12f, 12f, EyesOut);
-            if (_until >= 0f) return;
+            if (_until >= 0f)
+            {
+                return;
+            }
+
             Turn(CrocodileMood.Cruising, Between(8f, 20f));
             WanderOff(12f);
         }
@@ -191,10 +211,24 @@ namespace Idukki.Rules.Water
         void Cruise(CrocodileSight sight)
         {
             Moves(0.7f, 40f, EyesOut);
-            if (sight.ToTheGoal < 1.5f) WanderOff(16f);
-            if (_until >= 0f) return;
-            if (_dice.NextDouble() < 0.3) Goal = CrocodileGoal.ABank;
-            else Turn(CrocodileMood.Drifting, Between(20f, 60f));
+            if (sight.ToTheGoal < 1.5f)
+            {
+                WanderOff(16f);
+            }
+
+            if (_until >= 0f)
+            {
+                return;
+            }
+
+            if (_dice.NextDouble() < 0.3)
+            {
+                Goal = CrocodileGoal.ABank;
+            }
+            else
+            {
+                Turn(CrocodileMood.Drifting, Between(20f, 60f));
+            }
         }
 
         void Stalk(CrocodileSight sight)
@@ -207,7 +241,11 @@ namespace Idukki.Rules.Water
                 return;
             }
 
-            if (sight.Away >= RushFrom) return;
+            if (sight.Away >= RushFrom)
+            {
+                return;
+            }
+
             Turn(CrocodileMood.Rushing, 2.4f);
             _splashed = false;
         }
@@ -220,8 +258,16 @@ namespace Idukki.Rules.Water
             Splashes = !_splashed && sight.Away < 3f;
             _splashed |= Splashes;
             bool reaches = sight.FromTheSnout < BiteReaches && _sinceBite > 2f;
-            if (reaches) Bites(BiteInWater);
-            if (!reaches && _until >= 0f && sight.Prey) return;
+            if (reaches)
+            {
+                Bites(BiteInWater);
+            }
+
+            if (!reaches && _until >= 0f && sight.Prey)
+            {
+                return;
+            }
+
             Turn(CrocodileMood.Leaving, 5f);
             Goal = CrocodileGoal.AwayFromHim;
         }
@@ -230,8 +276,14 @@ namespace Idukki.Rules.Water
         {
             Moves(0.55f, 45f, EyesOut);
             bool there = sight.ToTheGoal < 0.6f || _until < 0f;
-            if (!sight.Swimming && there) Turn(CrocodileMood.Basking, Between(60f, 240f));
-            else if (_until < -30f) Turn(CrocodileMood.Cruising, 0f);
+            if (!sight.Swimming && there)
+            {
+                Turn(CrocodileMood.Basking, Between(60f, 240f));
+            }
+            else if (_until < -30f)
+            {
+                Turn(CrocodileMood.Cruising, 0f);
+            }
         }
 
         void Moves(float speed, float turns, float depth)

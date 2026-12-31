@@ -21,7 +21,11 @@ namespace Idukki.DevTools
         /// <param name="after">So many pictures go by first.</param>
         public IEnumerator Take(string name, int after)
         {
-            for (int f = 0; f < after; f++) yield return null;
+            for (int f = 0; f < after; f++)
+            {
+                yield return null;
+            }
+
             yield return new WaitForEndOfFrame();
             Texture2D picture = ScreenCapture.CaptureScreenshotAsTexture();
             File.WriteAllBytes(Path.Combine(_folder, name + ".png"), picture.EncodeToPNG());

@@ -25,7 +25,11 @@ namespace Idukki.Rules.Touch
         /// <param name="reach">How far the thumb pushes from the middle to the rim, in the same measure as the positions given.</param>
         public TouchStick(float reach)
         {
-            if (reach <= 0f) throw new ArgumentOutOfRangeException(nameof(reach));
+            if (reach <= 0f)
+            {
+                throw new ArgumentOutOfRangeException(nameof(reach));
+            }
+
             _reach = reach;
         }
 
@@ -55,7 +59,11 @@ namespace Idukki.Rules.Touch
 
         public void Press(float x, float y)
         {
-            if (RunsOn) Sprints = false;
+            if (RunsOn)
+            {
+                Sprints = false;
+            }
+
             Held = true;
             RunsOn = false;
             _wasFarAhead = false;
@@ -68,7 +76,11 @@ namespace Idukki.Rules.Touch
         /// <summary>The thumb has gone to this place; up is more.</summary>
         public void Move(float x, float y)
         {
-            if (!Held) return;
+            if (!Held)
+            {
+                return;
+            }
+
             float dx = x - _middleX;
             float dy = y - _middleY;
             float far = Length(dx, dy);
@@ -83,7 +95,11 @@ namespace Idukki.Rules.Touch
 
             Set(dx / _reach, dy / _reach);
             bool farAhead = FarAhead;
-            if (farAhead && !_wasFarAhead) Sprints = true;          // once: the button can still take it back
+            if (farAhead && !_wasFarAhead)
+            {
+                Sprints = true; // once: the button can still take it back
+            }
+
             _wasFarAhead = farAhead;
         }
 
@@ -115,7 +131,7 @@ namespace Idukki.Rules.Touch
                 return;
             }
 
-            float share = Maths.Clamp((push - Rest) / (1f - Rest), 0f, 1f) / push;          // from nothing at the edge of the resting place, without a jump
+            float share = Maths.Clamp((push - Rest) / (1f - Rest), 0f, 1f) / push; // from nothing at the edge of the resting place, without a jump
             X = x * share;
             Y = y * share;
         }

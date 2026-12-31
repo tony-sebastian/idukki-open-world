@@ -9,7 +9,15 @@ namespace Idukki.Tests
         [Test]
         public void TheMostPressingComesFirst()
         {
-            var now = new PersonNow { Jumping = true, Fights = true, Afraid = true, HasAnErrand = true, Attending = true, WalksABeat = true };
+            var now = new PersonNow
+            {
+                Jumping = true,
+                Fights = true,
+                Afraid = true,
+                HasAnErrand = true,
+                Attending = true,
+                WalksABeat = true,
+            };
             Assert.AreEqual(Turn.JumpAside, now.Which());
             now.Jumping = false;
             Assert.AreEqual(Turn.Fight, now.Which());

@@ -16,8 +16,16 @@ namespace Idukki.Rules.OnFoot
         /// <param name="walksUp">The steepest he walks up when it is dry.</param>
         public static bool Scrambles(bool scrambles, float waterDepth, float? slope, float walksUp)
         {
-            if (waterDepth > Wet) return true;
-            if (!scrambles || slope == null) return scrambles;
+            if (waterDepth > Wet)
+            {
+                return true;
+            }
+
+            if (!scrambles || slope == null)
+            {
+                return scrambles;
+            }
+
             return slope.Value >= walksUp - EasierBy;
         }
     }

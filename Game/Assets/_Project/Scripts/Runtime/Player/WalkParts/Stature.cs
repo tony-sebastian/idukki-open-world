@@ -21,7 +21,11 @@ namespace Idukki.Player
 
         public void Is(bool low)
         {
-            if (_low == low) return;
+            if (_low == low)
+            {
+                return;
+            }
+
             _low = low;
             _body.height = low ? LowHeight : _height;
             _body.center = low ? _centre + Vector3.down * ((_height - LowHeight) * 0.5f) : _centre;

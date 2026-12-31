@@ -70,9 +70,21 @@ namespace Idukki.Rules.Vehicles
         {
             get
             {
-                if (Wrecked || OnFire) return 0f;
-                if (Health < Fails) return PullWhenFailing;
-                if (Health < Smokes) return PullWhenSmoking;
+                if (Wrecked || OnFire)
+                {
+                    return 0f;
+                }
+
+                if (Health < Fails)
+                {
+                    return PullWhenFailing;
+                }
+
+                if (Health < Smokes)
+                {
+                    return PullWhenSmoking;
+                }
+
                 return 1f;
             }
         }
@@ -86,7 +98,11 @@ namespace Idukki.Rules.Vehicles
         /// <summary>Health a blow costs for the speed it takes from the vehicle, before it matters where it lands.</summary>
         public static float Cost(float changeOfSpeed)
         {
-            if (changeOfSpeed <= FreeSpeed) return 0f;
+            if (changeOfSpeed <= FreeSpeed)
+            {
+                return 0f;
+            }
+
             return MathF.Pow(changeOfSpeed - FreeSpeed, 1.45f) * 1.55f;
         }
 
@@ -105,7 +121,11 @@ namespace Idukki.Rules.Vehicles
         /// <summary>Health the blast costs a person: whoever is inside does not live; outside it falls off with the distance.</summary>
         public static float BlastHarm(float metresAway, bool inside)
         {
-            if (inside) return HarmToWhoeverIsInside;
+            if (inside)
+            {
+                return HarmToWhoeverIsInside;
+            }
+
             return HarmAtTheBlast * MathF.Pow(BlastAt(metresAway), 0.8f);
         }
 
@@ -115,9 +135,17 @@ namespace Idukki.Rules.Vehicles
         /// </summary>
         public bool Lose(float points, float chance)
         {
-            if (Wrecked || points <= 0f) return false;
+            if (Wrecked || points <= 0f)
+            {
+                return false;
+            }
+
             Health = MathF.Max(0f, Health - points);
-            if (Health > 0f || OnFire) return false;
+            if (Health > 0f || OnFire)
+            {
+                return false;
+            }
+
             _burning = Maths.Lerp(ShortestFire, LongestFire, chance);
             return true;
         }
@@ -131,7 +159,11 @@ namespace Idukki.Rules.Vehicles
                 return _burning <= 0f ? WhatBecameOfIt.Explodes : WhatBecameOfIt.Nothing;
             }
 
-            if (!Wrecked) return WhatBecameOfIt.Nothing;
+            if (!Wrecked)
+            {
+                return WhatBecameOfIt.Nothing;
+            }
+
             bool wasBurning = StillBurning;
             WreckedFor += dt;
             return wasBurning && !StillBurning ? WhatBecameOfIt.BurntOut : WhatBecameOfIt.Nothing;
@@ -140,7 +172,11 @@ namespace Idukki.Rules.Vehicles
         /// <summary>It explodes. False if it already had.</summary>
         public bool Explode()
         {
-            if (Wrecked) return false;
+            if (Wrecked)
+            {
+                return false;
+            }
+
             Wrecked = true;
             Health = 0f;
             _burning = 0f;

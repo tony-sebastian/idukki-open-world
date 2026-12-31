@@ -93,17 +93,33 @@ namespace Idukki.Rules.People
                 return;
             }
 
-            if (!getsAbout || level <= _telling) return;
-            if (_telling == 0) _told = TellAfter[level];
+            if (!getsAbout || level <= _telling)
+            {
+                return;
+            }
+
+            if (_telling == 0)
+            {
+                _told = TellAfter[level];
+            }
+
             _telling = level;
         }
 
         /// <summary>They look for him now.</summary>
         public void Want(int level)
         {
-            if (level <= Level) return;
+            if (level <= Level)
+            {
+                return;
+            }
+
             level = Math.Min(Highest, level);
-            if (Level == 0) _next = ComeAfter[level];
+            if (Level == 0)
+            {
+                _next = ComeAfter[level];
+            }
+
             Level = level;
             _unseen = 0f;
         }
@@ -149,7 +165,11 @@ namespace Idukki.Rules.People
         public bool SendsAnother(int jeeps, int onFoot, float seconds)
         {
             _next -= seconds;
-            if (_next > 0f) return false;
+            if (_next > 0f)
+            {
+                return false;
+            }
+
             _next = BetweenPatrols;
             int there = jeeps + (onFoot + 1) / 2;
             return there < (Level == 1 ? 1 : 2);

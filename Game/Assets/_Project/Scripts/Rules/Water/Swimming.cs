@@ -57,7 +57,10 @@ namespace Idukki.Rules.Water
             bool forward = asks && Vector3.Dot(stroke.Way, stroke.Facing) > 0.3f;
             bool looksUnder = forward && stroke.LookUp < -LooksDownPast;
             bool below = under || stroke.Dive || looksUnder;
-            if (!below) return pull;
+            if (!below)
+            {
+                return pull;
+            }
 
             float speed = stroke.Fast ? UnderSpeed * UnderFaster : UnderSpeed;
             if (forward && (under || looksUnder))
@@ -67,8 +70,15 @@ namespace Idukki.Rules.Water
                 pull = whereHeLooks * speed;
             }
 
-            if (stroke.Dive) pull.Y = -speed;
-            else if (stroke.Rise) pull.Y = speed;
+            if (stroke.Dive)
+            {
+                pull.Y = -speed;
+            }
+            else if (stroke.Rise)
+            {
+                pull.Y = speed;
+            }
+
             return pull;
         }
 
@@ -78,9 +88,17 @@ namespace Idukki.Rules.Water
         /// </summary>
         public static float SurfaceSpeed(in SwimStroke stroke)
         {
-            if (stroke.Fast) return HardSpeed;
+            if (stroke.Fast)
+            {
+                return HardSpeed;
+            }
+
             float asks = stroke.Way.Length();
-            if (asks < 0.1f) return EasySpeed;
+            if (asks < 0.1f)
+            {
+                return EasySpeed;
+            }
+
             float runsAgainstHim = -Vector3.Dot(stroke.Current, stroke.Way) / asks;
             float harder = MathF.Max(0f, runsAgainstHim);
             return MathF.Min(HardSpeed, EasySpeed + harder);
@@ -108,8 +126,16 @@ namespace Idukki.Rules.Water
         /// <summary>His speed once the world has had its say: the bed stops him sinking, and what he swims against takes his speed along it.</summary>
         public static Vector3 AfterMove(Vector3 velocity, Vector3 moved, bool onTheBed, bool againstSomething)
         {
-            if (onTheBed && velocity.Y < 0f) velocity.Y = 0f;
-            if (againstSomething) velocity = new Vector3(moved.X, velocity.Y, moved.Z);
+            if (onTheBed && velocity.Y < 0f)
+            {
+                velocity.Y = 0f;
+            }
+
+            if (againstSomething)
+            {
+                velocity = new Vector3(moved.X, velocity.Y, moved.Z);
+            }
+
             return velocity;
         }
 
@@ -117,8 +143,16 @@ namespace Idukki.Rules.Water
         /// Level at the surface and when he hangs still.</summary>
         public static float Lean(float depth, Vector3 velocity, float up, float along)
         {
-            if (!Wading.HeadIsUnder(depth)) return 0f;
-            if (velocity.Length() <= 0.35f) return 0f;
+            if (!Wading.HeadIsUnder(depth))
+            {
+                return 0f;
+            }
+
+            if (velocity.Length() <= 0.35f)
+            {
+                return 0f;
+            }
+
             float degrees = -MathF.Atan2(up, MathF.Max(0.15f, along)) * (180f / MathF.PI);
             return Maths.Clamp(degrees, -SteepestLean, SteepestLean);
         }
@@ -126,11 +160,17 @@ namespace Idukki.Rules.Water
         static float Rising(float up, float pullUp, float along, in SwimStroke stroke, float dt)
         {
             // A leap or a wave has him in the air.
-            if (stroke.Depth <= 0f) return up - stroke.Gravity * dt;
+            if (stroke.Depth <= 0f)
+            {
+                return up - stroke.Gravity * dt;
+            }
 
             bool below = Wading.HeadIsUnder(stroke.Depth) || stroke.Dive;
             bool steers = stroke.Dive || MathF.Abs(pullUp) > 0.05f;
-            if (below && steers) return Maths.Towards(up, pullUp, 2.6f * dt);
+            if (below && steers)
+            {
+                return Maths.Towards(up, pullUp, 2.6f * dt);
+            }
 
             // The lift of his lungs, less the deeper he is.
             if (stroke.Depth > LungsLiftBelow)

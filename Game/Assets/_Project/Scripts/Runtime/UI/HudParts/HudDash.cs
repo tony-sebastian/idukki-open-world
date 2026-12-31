@@ -9,7 +9,7 @@ namespace Idukki.UI
     /// <summary>The vehicle's panel: speed, gear, revs, and what crashes have done to it once there is something to show.</summary>
     sealed class HudDash
     {
-        const float RevsTooHigh = 300f;          // beyond where a driver changes up
+        const float RevsTooHigh = 300f; // beyond where a driver changes up
 
         readonly VisualElement _dash;
         readonly VisualElement _revsFill;
@@ -40,7 +40,11 @@ namespace Idukki.UI
         public void Step(VehicleController vehicle)
         {
             _dash.There(vehicle);
-            if (!vehicle) return;
+            if (!vehicle)
+            {
+                return;
+            }
+
             if (_of != vehicle)
             {
                 _of = vehicle;
@@ -55,8 +59,16 @@ namespace Idukki.UI
 
         void Numbers(int speed, int gear)
         {
-            if (speed != _speedShown) _speed.text = speed.ToString();
-            if (gear != _gearShown) _gear.text = gear < 0 ? "R" : gear.ToString();
+            if (speed != _speedShown)
+            {
+                _speed.text = speed.ToString();
+            }
+
+            if (gear != _gearShown)
+            {
+                _gear.text = gear < 0 ? "R" : gear.ToString();
+            }
+
             _speedShown = speed;
             _gearShown = gear;
         }
@@ -64,9 +76,15 @@ namespace Idukki.UI
         void Report()
         {
             bool counts = _damage && GameSettings.VehicleDamage;
-            EngineReport report = counts ? EngineReport.Of(_damage.Health, _damage.OnFire, _damage.Wrecked) : EngineReport.Of(VehicleDamage.Full, false, false);
+            EngineReport report = counts
+                ? EngineReport.Of(_damage.Health, _damage.OnFire, _damage.Wrecked)
+                : EngineReport.Of(VehicleDamage.Full, false, false);
             _engine.There(report.Look != EngineLook.Whole);
-            if (report.Look == EngineLook.Whole) return;
+            if (report.Look == EngineLook.Whole)
+            {
+                return;
+            }
+
             _engineFill.Fill(_damage.Health / VehicleDamage.Full);
             _engine.EnableInClassList("engine--bad", report.Look == EngineLook.Bad);
             _engine.EnableInClassList("engine--worn", report.Look == EngineLook.Worn);

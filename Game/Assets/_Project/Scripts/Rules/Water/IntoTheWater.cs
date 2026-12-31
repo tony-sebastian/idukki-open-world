@@ -21,7 +21,11 @@ namespace Idukki.Rules.Water
             bool goesIn = (_before < 0.03f && submerged >= 0.03f) || submerged > _before + 0.10f;
             _before = submerged;
             splashes = goesIn && _wait <= 0f && speed > LeastSpeed;
-            if (splashes) _wait = NotAgainFor;
+            if (splashes)
+            {
+                _wait = NotAgainFor;
+            }
+
             return goesIn;
         }
 

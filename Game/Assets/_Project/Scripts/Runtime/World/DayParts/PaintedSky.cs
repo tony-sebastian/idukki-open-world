@@ -20,7 +20,12 @@ namespace Idukki.World
         /// <param name="gone">Hours of the game so far: the stars turn by them.</param>
         public static void Paint(float height, Vector3 sun, Vector3 moon, double gone)
         {
-            var day = new Vector4(HourLight.Photograph(height), HourLight.SkyBrightness(height), HourLight.Stars(height), HourLight.StarsTurned(gone) * Mathf.Deg2Rad);
+            var day = new Vector4(
+                HourLight.Photograph(height),
+                HourLight.SkyBrightness(height),
+                HourLight.Stars(height),
+                HourLight.StarsTurned(gone) * Mathf.Deg2Rad
+            );
             Shader.SetGlobalVector(SunId, new Vector4(sun.x, sun.y, sun.z, 1f));
             Shader.SetGlobalVector(MoonId, new Vector4(moon.x, moon.y, moon.z, HourLight.MoonShows(height)));
             Shader.SetGlobalVector(DayId, day);
@@ -31,7 +36,8 @@ namespace Idukki.World
         }
 
         /// <summary>The lamps burn, and people have gone to bed.</summary>
-        public static void Night(float dark, float late) => Shader.SetGlobalVector(NightId, new Vector4(Mathf.SmoothStep(0f, 1f, dark), late, 0f, 0f));
+        public static void Night(float dark, float late) =>
+            Shader.SetGlobalVector(NightId, new Vector4(Mathf.SmoothStep(0f, 1f, dark), late, 0f, 0f));
 
         public static void Clear()
         {

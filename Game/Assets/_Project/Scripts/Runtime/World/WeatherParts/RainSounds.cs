@@ -44,7 +44,11 @@ namespace Idukki.World
         {
             sound.volume = Mathf.MoveTowards(sound.volume, volume, Time.unscaledDeltaTime * ComesInASecond);
             bool heard = sound.volume > 0f;
-            if (heard == sound.isPlaying) return;
+            if (heard == sound.isPlaying)
+            {
+                return;
+            }
+
             if (!heard)
             {
                 sound.Stop();

@@ -21,7 +21,11 @@ namespace Idukki.Rules.Water
         /// <summary>The movement for a swimmer going this fast along, with his head under the water or out of it.</summary>
         public static string Now(float metresPerSecondAlong, bool headUnder)
         {
-            if (metresPerSecondAlong <= SwimsAbove) return Tread;
+            if (metresPerSecondAlong <= SwimsAbove)
+            {
+                return Tread;
+            }
+
             return headUnder ? SwimUnder : Swim;
         }
     }

@@ -13,8 +13,12 @@ namespace Idukki.World
     /// </summary>
     public sealed class Traffic : MonoBehaviour
     {
-        [SerializeField] GameObject[] _prefabs = new GameObject[0];
-        [SerializeField] int _most = 7, _fewest = 3;
+        [SerializeField]
+        GameObject[] _prefabs = new GameObject[0];
+
+        [SerializeField]
+        int _most = 7,
+            _fewest = 3;
 
         readonly List<TrafficDriver> _out = new List<TrafficDriver>();
         readonly PlaceOnTheRoad _places = new PlaceOnTheRoad(20261228);
@@ -32,17 +36,25 @@ namespace Idukki.World
             set
             {
                 _on = value;
-                if (value) return;
+                if (value)
+                {
+                    return;
+                }
+
                 foreach (TrafficDriver t in _out)
                 {
-                    if (t && t.enabled) Destroy(t.gameObject);
+                    if (t && t.enabled)
+                    {
+                        Destroy(t.gameObject);
+                    }
                 }
 
                 _out.Clear();
             }
         }
 
-        static bool WorldIsThere => RoadGraph.Instance && PlayerSession.Instance && (!WorldStreamer.Instance || WorldStreamer.Instance.Ready);
+        static bool WorldIsThere =>
+            RoadGraph.Instance && PlayerSession.Instance && (!WorldStreamer.Instance || WorldStreamer.Instance.Ready);
 
         public void Configure(GameObject[] prefabs) => _prefabs = prefabs;
 
@@ -50,19 +62,37 @@ namespace Idukki.World
 
         void OnDestroy()
         {
-            if (Instance == this) Instance = null;
+            if (Instance == this)
+            {
+                Instance = null;
+            }
         }
 
         void Update()
         {
-            if (!_on || _prefabs.Length == 0 || !WorldIsThere) return;
+            if (!_on || _prefabs.Length == 0 || !WorldIsThere)
+            {
+                return;
+            }
+
             _wait -= Time.deltaTime;
-            if (_wait > 0f) return;
+            if (_wait > 0f)
+            {
+                return;
+            }
+
             _wait = RoadTraffic.LooksEvery;
             Vector3 player = PlayerSession.Instance.transform.position;
-            _out.RemoveAll(t => !t || !t.enabled);          // taken by the player, or gone
-            if (OneIsSentAgain(player)) return;
-            if (_out.Count < Wanted()) OneMore(player);
+            _out.RemoveAll(t => !t || !t.enabled); // taken by the player, or gone
+            if (OneIsSentAgain(player))
+            {
+                return;
+            }
+
+            if (_out.Count < Wanted())
+            {
+                OneMore(player);
+            }
         }
 
         int Wanted()
@@ -77,7 +107,11 @@ namespace Idukki.World
             foreach (TrafficDriver t in _out)
             {
                 Vector3 at = t.transform.position;
-                if (!RoadTraffic.SentAgain(Vector3.Distance(at, player), InView.Sees(at), t.StuckFor, t.Lost, t.transform.up.y)) continue;
+                if (!RoadTraffic.SentAgain(Vector3.Distance(at, player), InView.Sees(at), t.StuckFor, t.Lost, t.transform.up.y))
+                {
+                    continue;
+                }
+
                 _places.Send(t, player);
                 return true;
             }
@@ -89,9 +123,14 @@ namespace Idukki.World
         {
             GameObject kind = _prefabs[_out.Count % _prefabs.Length];
             var made = Instantiate(kind, new Vector3(0f, -500f, 0f), Quaternion.identity, transform).GetComponent<TrafficDriver>();
-            if (_places.Send(made, player)) _out.Add(made);
-            else Destroy(made.gameObject);
+            if (_places.Send(made, player))
+            {
+                _out.Add(made);
+            }
+            else
+            {
+                Destroy(made.gameObject);
+            }
         }
-
     }
 }

@@ -13,7 +13,10 @@ namespace Idukki.Tests
             for (int man = 0; man < 100; man++)
             {
                 var habit = new MunduHabit(man, folded);
-                if (habit.Respectful == respects) return habit;
+                if (habit.Respectful == respects)
+                {
+                    return habit;
+                }
             }
 
             Assert.Fail("in a hundred men there are both kinds");
@@ -30,7 +33,11 @@ namespace Idukki.Tests
                 for (int second = 0; second < 3600; second++)
                 {
                     MunduWish wish = habit.Step(1f, true, FarAway, false);
-                    if (wish == MunduWish.Nothing) continue;
+                    if (wish == MunduWish.Nothing)
+                    {
+                        continue;
+                    }
+
                     wishes++;
                     Assert.AreEqual(MunduWish.FoldUp, wish);
                     Assert.GreaterOrEqual(second + 1, MunduHabit.SoonestSeconds - 1f);
@@ -49,7 +56,11 @@ namespace Idukki.Tests
             {
                 var habit = new MunduHabit(man, false);
                 int second = 0;
-                while (habit.Step(1f, true, FarAway, false) == MunduWish.Nothing) second++;
+                while (habit.Step(1f, true, FarAway, false) == MunduWish.Nothing)
+                {
+                    second++;
+                }
+
                 seconds.Add(second);
             }
 
@@ -60,7 +71,14 @@ namespace Idukki.Tests
         public void SomeLetItDownForThePlayerAndSomeDoNot()
         {
             int respectful = 0;
-            for (int man = 0; man < 300; man++) if (new MunduHabit(man, true).Respectful) respectful++;
+            for (int man = 0; man < 300; man++)
+            {
+                if (new MunduHabit(man, true).Respectful)
+                {
+                    respectful++;
+                }
+            }
+
             Assert.That(respectful, Is.InRange(60, 140), "about one in three");
             Assert.AreEqual(MunduWish.LetDown, ManWho(true, true).Step(0.1f, true, 5f, true));
             Assert.AreEqual(MunduWish.Nothing, ManWho(false, true).Step(0.1f, true, 5f, true));
@@ -79,7 +97,14 @@ namespace Idukki.Tests
         {
             MunduHabit habit = ManWho(true, true);
             int letDown = 0;
-            for (int second = 0; second < 600; second++) if (habit.Step(1f, true, 5f, true) == MunduWish.LetDown) letDown++;
+            for (int second = 0; second < 600; second++)
+            {
+                if (habit.Step(1f, true, 5f, true) == MunduWish.LetDown)
+                {
+                    letDown++;
+                }
+            }
+
             Assert.AreEqual(1, letDown);
         }
     }

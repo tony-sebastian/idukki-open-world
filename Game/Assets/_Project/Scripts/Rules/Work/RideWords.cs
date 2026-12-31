@@ -14,8 +14,16 @@ namespace Idukki.Rules.Work
         /// <param name="free">He carries nobody and nothing.</param>
         public static string Offer(bool free, string load, bool justGotIn)
         {
-            if (!free) return "";
-            if (load.Length > 0) return load;
+            if (!free)
+            {
+                return "";
+            }
+
+            if (load.Length > 0)
+            {
+                return load;
+            }
+
             return justGotIn ? "Take passengers" : "";
         }
 
@@ -42,8 +50,16 @@ namespace Idukki.Rules.Work
 
         public static Spoken Thanks(int bumps)
         {
-            if (bumps == 0) return new Spoken("Valare nannayi, balance vecho.", "Very good, keep the change.");
-            if (bumps < 3) return new Spoken("Ithirikkoode sookshichu odikkanam.", "You should drive a little more carefully.");
+            if (bumps == 0)
+            {
+                return new Spoken("Valare nannayi, balance vecho.", "Very good, keep the change.");
+            }
+
+            if (bumps < 3)
+            {
+                return new Spoken("Ithirikkoode sookshichu odikkanam.", "You should drive a little more carefully.");
+            }
+
             return new Spoken("Ente daivame! Ini njan nadannolam.", "My God! From now on I walk.");
         }
 

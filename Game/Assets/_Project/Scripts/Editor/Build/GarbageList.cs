@@ -19,12 +19,19 @@ namespace Idukki.Editor.Build
         [InitializeOnLoadMethod]
         static void Boot()
         {
-            if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-idukki-garbage") >= 0) EditorApplication.update += Look;
+            if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-idukki-garbage") >= 0)
+            {
+                EditorApplication.update += Look;
+            }
         }
 
         static void Look()
         {
-            if (!EditorApplication.isPlaying || Time.realtimeSinceStartup < SettlesIn) return;
+            if (!EditorApplication.isPlaying || Time.realtimeSinceStartup < SettlesIn)
+            {
+                return;
+            }
+
             if (!ProfilerDriver.enabled)
             {
                 Camera.main.cullingMask = 0;
@@ -34,7 +41,11 @@ namespace Idukki.Editor.Build
                 return;
             }
 
-            if (ProfilerDriver.lastFrameIndex - ProfilerDriver.firstFrameIndex < Pictures) return;
+            if (ProfilerDriver.lastFrameIndex - ProfilerDriver.firstFrameIndex < Pictures)
+            {
+                return;
+            }
+
             EditorApplication.update -= Look;
             UnityEngine.Profiling.Profiler.enabled = false;
             Print();
@@ -48,13 +59,26 @@ namespace Idukki.Editor.Build
             for (int frame = first; frame <= last; frame++)
             {
                 const HierarchyFrameDataView.ViewModes Merged = HierarchyFrameDataView.ViewModes.MergeSamplesWithTheSameName;
-                using HierarchyFrameDataView view = ProfilerDriver.GetHierarchyFrameDataView(frame, 0, Merged, HierarchyFrameDataView.columnGcMemory, false);
-                if (view.valid) Add(view, view.GetRootItemID(), thrown);
+                using HierarchyFrameDataView view = ProfilerDriver.GetHierarchyFrameDataView(
+                    frame,
+                    0,
+                    Merged,
+                    HierarchyFrameDataView.columnGcMemory,
+                    false
+                );
+                if (view.valid)
+                {
+                    Add(view, view.GetRootItemID(), thrown);
+                }
             }
 
             float pictures = last - first + 1;
             Debug.Log($"IDUKKI_GARBAGE {thrown.Values.Sum() / pictures / 1024f:0.0} KB a picture, over {pictures} pictures");
-            foreach (KeyValuePair<string, float> one in thrown.OrderByDescending(o => o.Value).Take(50)) Debug.Log($"IDUKKI_GARBAGE {one.Value / pictures:0} bytes: {one.Key}");
+            foreach (KeyValuePair<string, float> one in thrown.OrderByDescending(o => o.Value).Take(50))
+            {
+                Debug.Log($"IDUKKI_GARBAGE {one.Value / pictures:0} bytes: {one.Key}");
+            }
+
             Debug.Log("IDUKKI_GARBAGE done");
         }
 
@@ -66,12 +90,20 @@ namespace Idukki.Editor.Build
             float own = view.GetItemColumnDataAsFloat(item, HierarchyFrameDataView.columnGcMemory);
             foreach (int child in children)
             {
-                if (view.GetItemName(child) == "GC.Alloc") continue;
+                if (view.GetItemName(child) == "GC.Alloc")
+                {
+                    continue;
+                }
+
                 own -= view.GetItemColumnDataAsFloat(child, HierarchyFrameDataView.columnGcMemory);
                 Add(view, child, thrown);
             }
 
-            if (own < 1f) return;
+            if (own < 1f)
+            {
+                return;
+            }
+
             string name = view.GetItemName(item);
             thrown[name] = (thrown.TryGetValue(name, out float had) ? had : 0f) + own;
         }

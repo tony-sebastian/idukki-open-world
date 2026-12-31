@@ -19,7 +19,7 @@ namespace Idukki.UI
     {
         const string LayoutKey = "Idukki.Touch.Layout";
         const string SteeringKey = "Idukki.Touch.Steering";
-        const float LookPoints = 900f;          // what a mouse would report for a finger that crosses the height of the screen
+        const float LookPoints = 900f; // what a mouse would report for a finger that crosses the height of the screen
 
         readonly TouchHands _hands = new TouchHands();
         readonly List<Finger> _fingers = new List<Finger>();
@@ -53,13 +53,20 @@ namespace Idukki.UI
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
         {
-            if (Asked) Make();
+            if (Asked)
+            {
+                Make();
+            }
         }
 
         public static TouchScreen Make()
         {
             var hud = FindAnyObjectByType<Hud>();
-            if (!hud) return null;
+            if (!hud)
+            {
+                return null;
+            }
+
             var go = new GameObject("Touch Screen");
             go.SetActive(false);
             var document = go.AddComponent<UIDocument>();
@@ -92,7 +99,10 @@ namespace Idukki.UI
                 _root.Add(face);
             }
 
-            if (Accelerometer.current != null) InputSystem.EnableDevice(Accelerometer.current);
+            if (Accelerometer.current != null)
+            {
+                InputSystem.EnableDevice(Accelerometer.current);
+            }
         }
 
         void OnDisable()
@@ -120,8 +130,19 @@ namespace Idukki.UI
         {
             bool driving = _player.Current == PlayerSession.Mode.Driving;
             bool onItsSide = driving && _player.Vehicle && _player.Vehicle.transform.up.y < 0.5f;
-            return new TouchSight(driving, _player.CanGetIn || _player.CanRight, _talk.Near || _talk.AtCounter, _walker.Now == Doing.Swimming, _urumi.Drawn, false,
-                _player.CanGetOut, _fares.Offer.Length > 0, onItsSide, GameControls.Instance.Paused, Steering);
+            return new TouchSight(
+                driving,
+                _player.CanGetIn || _player.CanRight,
+                _talk.Near || _talk.AtCounter,
+                _walker.Now == Doing.Swimming,
+                _urumi.Drawn,
+                false,
+                _player.CanGetOut,
+                _fares.Offer.Length > 0,
+                onItsSide,
+                GameControls.Instance.Paused,
+                Steering
+            );
         }
 
         void Update()
@@ -130,7 +151,11 @@ namespace Idukki.UI
             float wide = Screen.width / high;
             TouchSight sight = Sight();
             ReadFingers(high);
-            if (Arranging) return;
+            if (Arranging)
+            {
+                return;
+            }
+
             _hands.Read(_fingers, Layout, sight, wide);
             _devices.Send(_hands, sight.Driving, _hands.Steer(Steering, Tilt()), new Vector2(_hands.LookX, _hands.LookY) * LookPoints);
             Draw(sight);
@@ -139,10 +164,18 @@ namespace Idukki.UI
         void ReadFingers(float high)
         {
             _fingers.Clear();
-            if (Touchscreen.current == null) return;
+            if (Touchscreen.current == null)
+            {
+                return;
+            }
+
             foreach (UnityEngine.InputSystem.Controls.TouchControl touch in Touchscreen.current.touches)
             {
-                if (!touch.press.isPressed) continue;
+                if (!touch.press.isPressed)
+                {
+                    continue;
+                }
+
                 Vector2 at = touch.position.ReadValue();
                 _fingers.Add(new Finger(touch.touchId.ReadValue(), at.x / high, at.y / high));
             }
@@ -152,7 +185,11 @@ namespace Idukki.UI
 
         static float Tilt()
         {
-            if (Accelerometer.current == null) return 0f;
+            if (Accelerometer.current == null)
+            {
+                return 0f;
+            }
+
             Vector3 down = Accelerometer.current.acceleration.ReadValue();
             return Mathf.Atan2(down.x, new Vector2(down.y, down.z).magnitude) * Mathf.Rad2Deg;
         }
@@ -165,7 +202,11 @@ namespace Idukki.UI
             _laidFor = panel.size;
             foreach (TouchFace face in _faces.Values)
             {
-                if (moved || Arranging) face.Lie(Layout.Of(face.Control), Layout.Solid, panel.height, panel.width);
+                if (moved || Arranging)
+                {
+                    face.Lie(Layout.Of(face.Control), Layout.Solid, panel.height, panel.width);
+                }
+
                 face.style.display = there(face.Control) ? DisplayStyle.Flex : DisplayStyle.None;
             }
         }
@@ -173,10 +214,19 @@ namespace Idukki.UI
         void Draw(TouchSight sight)
         {
             LayOut(sight.Shows);
-            foreach (TouchFace face in _faces.Values) face.Show(_hands.IsDown(face.Control), Vector2.zero, 0f);
+            foreach (TouchFace face in _faces.Values)
+            {
+                face.Show(_hands.IsDown(face.Control), Vector2.zero, 0f);
+            }
+
             _faces[TouchControl.Talk].Say(_talk.AtCounter ? "Buy" : "Talk");
             _faces[TouchControl.Sprint].Show(_hands.Stick.Sprints, Vector2.zero, 0f);
-            _faces[TouchControl.Enter].Say(sight.Driving ? "Get out" : _player.CanRight ? "Lift" : "Get in");
+            _faces[TouchControl.Enter]
+                .Say(
+                    sight.Driving ? "Get out"
+                    : _player.CanRight ? "Lift"
+                    : "Get in"
+                );
             _faces[TouchControl.Wheel].Show(_hands.WheelTurn != 0f, Vector2.zero, _hands.WheelTurn);
             TouchFace stick = _faces[TouchControl.Stick];
             stick.Show(_hands.Stick.Running, new Vector2(_hands.Stick.X, _hands.Stick.Y), 0f);

@@ -8,33 +8,92 @@ namespace Idukki.Tests
     /// <summary>The build machine uses an old world again only when this signature is the same, so it has to notice what matters.</summary>
     public sealed class WorldSignatureTests
     {
-        static string[] _code; static string[] Code => _code ??= WorldSignature.Code(out _, out _).ToArray();
+        static string[] _code;
+        static string[] Code => _code ??= WorldSignature.Code(out _, out _).ToArray();
 
-        [Test] public void ItIsTheSameEveryTime() { Assert.AreEqual(WorldSignature.Compute(out _), WorldSignature.Compute(out _)); }
-
-        [Test] public void ItCoversTheImporterAndTheGameClassesTheImporterFillsIn()
+        [Test]
+        public void ItIsTheSameEveryTime()
         {
-            foreach (string must in new[] { "Idukki.Editor.World.GroundShaper", "Idukki.Editor.World.JunctionBuilder", "Idukki.Editor.World.VegetationPlanter", "Idukki.Editor.World.DamBuilder", "Idukki.Editor.World.OffRoadTrail", "Idukki.Editor.World.Boulders", "Idukki.Editor.Art.AssetImportRules", "Idukki.World.StoneField", "Idukki.World.WorldTile", "Idukki.Vehicles.VehicleController", "Idukki.Combat.Urumi", "Idukki.People.Person" })
-                Assert.IsTrue(Code.Any(l => l.Contains(must)), must + " is part of it");
+            Assert.AreEqual(WorldSignature.Compute(out _), WorldSignature.Compute(out _));
         }
 
-        [Test] public void ADefaultValueInTheGameCounts()
+        [Test]
+        public void ItCoversTheImporterAndTheGameClassesTheImporterFillsIn()
+        {
+            foreach (
+                string must in new[]
+                {
+                    "Idukki.Editor.World.GroundShaper",
+                    "Idukki.Editor.World.JunctionBuilder",
+                    "Idukki.Editor.World.VegetationPlanter",
+                    "Idukki.Editor.World.DamBuilder",
+                    "Idukki.Editor.World.OffRoadTrail",
+                    "Idukki.Editor.World.Boulders",
+                    "Idukki.Editor.Art.AssetImportRules",
+                    "Idukki.World.StoneField",
+                    "Idukki.World.WorldTile",
+                    "Idukki.Vehicles.VehicleController",
+                    "Idukki.Combat.Urumi",
+                    "Idukki.People.Person",
+                }
+            )
+            {
+                Assert.IsTrue(Code.Any(l => l.Contains(must)), must + " is part of it");
+            }
+        }
+
+        [Test]
+        public void ADefaultValueInTheGameCounts()
         {
             // The value a serialized field starts with lies in the constructor: the world keeps a copy of it in its scenes.
-            Assert.IsTrue(Code.Any(l => l.StartsWith("Idukki.Vehicles.VehicleController.Void .ctor()")), "constructors of the components it places");
+            Assert.IsTrue(
+                Code.Any(l => l.StartsWith("Idukki.Vehicles.VehicleController.Void .ctor()")),
+                "constructors of the components it places"
+            );
         }
 
-        [Test] public void HowTheGamePlaysDoesNotCount()
+        [Test]
+        public void HowTheGamePlaysDoesNotCount()
         {
-            Assert.IsFalse(Code.Any(l => l.StartsWith("Idukki.Vehicles.VehicleController.Void FixedUpdate()")), "driving"); Assert.IsFalse(Code.Any(l => l.StartsWith("Idukki.Combat.SteelRibbon.Void Step")), "the blade"); Assert.IsFalse(Code.Any(l => l.StartsWith("Idukki.Tests")), "tests");
+            Assert.IsFalse(Code.Any(l => l.StartsWith("Idukki.Vehicles.VehicleController.Void FixedUpdate()")), "driving");
+            Assert.IsFalse(Code.Any(l => l.StartsWith("Idukki.Combat.SteelRibbon.Void Step")), "the blade");
+            Assert.IsFalse(Code.Any(l => l.StartsWith("Idukki.Tests")), "tests");
         }
 
-        static int Twice(int x) => x * 2; static int Thrice(int x) => x * 3; static float Deep(float x) => UnityEngine.Mathf.Sin(x) + Twice(4);
+        static int Twice(int x) => x * 2;
 
-        [Test] public void AnotherNumberOrAnotherFormulaIsAnotherSignature()
+        static int Thrice(int x) => x * 3;
+
+        static float Deep(float x) => UnityEngine.Mathf.Sin(x) + Twice(4);
+
+        [Test]
+        public void AnotherNumberOrAnotherFormulaIsAnotherSignature()
         {
-            string Of(string name) => WorldSignature.Hash(WorldSignature.From(new MethodBase[] { typeof(WorldSignatureTests).GetMethod(name, BindingFlags.Static | BindingFlags.NonPublic) }, out _, out _).Where(l => !l.StartsWith("type")).Select(l => l.Replace(name, "it"))); Assert.AreNotEqual(Of(nameof(Twice)), Of(nameof(Thrice)));
-            Assert.IsTrue(WorldSignature.From(new MethodBase[] { typeof(WorldSignatureTests).GetMethod(nameof(Deep), BindingFlags.Static | BindingFlags.NonPublic) }, out _, out _).Any(l => l.Contains("Int32 Twice(Int32)") && l.Contains("ldc.i4.2")), "and what it calls is followed");
+            string Of(string name) =>
+                WorldSignature.Hash(
+                    WorldSignature
+                        .From(
+                            new MethodBase[] { typeof(WorldSignatureTests).GetMethod(name, BindingFlags.Static | BindingFlags.NonPublic) },
+                            out _,
+                            out _
+                        )
+                        .Where(l => !l.StartsWith("type"))
+                        .Select(l => l.Replace(name, "it"))
+                );
+            Assert.AreNotEqual(Of(nameof(Twice)), Of(nameof(Thrice)));
+            Assert.IsTrue(
+                WorldSignature
+                    .From(
+                        new MethodBase[]
+                        {
+                            typeof(WorldSignatureTests).GetMethod(nameof(Deep), BindingFlags.Static | BindingFlags.NonPublic),
+                        },
+                        out _,
+                        out _
+                    )
+                    .Any(l => l.Contains("Int32 Twice(Int32)") && l.Contains("ldc.i4.2")),
+                "and what it calls is followed"
+            );
         }
     }
 }

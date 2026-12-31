@@ -41,7 +41,11 @@ namespace Idukki.People
 
         void OnAnimatorIK(int layer)
         {
-            if (Open <= 0f) return;
+            if (Open <= 0f)
+            {
+                return;
+            }
+
             float much = Mathf.SmoothStep(0f, 1f, Open);
             _animator.SetIKPositionWeight(AvatarIKGoal.RightHand, much);
             _animator.SetIKPosition(AvatarIKGoal.RightHand, transform.TransformPoint(new Vector3(0.17f, 1.17f, 0.24f)));
@@ -53,8 +57,15 @@ namespace Idukki.People
         {
             Open = Mathf.MoveTowards(Open, _wanted ? 1f : 0f, Time.deltaTime / OpensIn);
             bool there = Open > 0f;
-            if (_whole.gameObject.activeSelf != there) _whole.gameObject.SetActive(there);
-            if (there && _hand) Hold();
+            if (_whole.gameObject.activeSelf != there)
+            {
+                _whole.gameObject.SetActive(there);
+            }
+
+            if (there && _hand)
+            {
+                Hold();
+            }
         }
 
         // Leaning a little back over the shoulder, so that it covers head and back.

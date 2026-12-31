@@ -20,9 +20,14 @@ namespace Idukki.Player
     [RequireComponent(typeof(PlayerWalker), typeof(PlayerHealth), typeof(CharacterController))]
     public sealed class PlayerSession : MonoBehaviour
     {
-        [SerializeField] VehicleController _vehicle;
-        [SerializeField] FollowCamera _followCamera;
-        [SerializeField] OnFootCamera _footCamera;
+        [SerializeField]
+        VehicleController _vehicle;
+
+        [SerializeField]
+        FollowCamera _followCamera;
+
+        [SerializeField]
+        OnFootCamera _footCamera;
 
         readonly LastSafePlace _safe = new LastSafePlace();
         PlayerWalker _walker;
@@ -72,7 +77,11 @@ namespace Idukki.Player
         {
             get
             {
-                if (Righting || !FindNearby()) return AtTheDoor.Nothing;
+                if (Righting || !FindNearby())
+                {
+                    return AtTheDoor.Nothing;
+                }
+
                 return Boarding.Offer(PlayersVehicle.Usable(Nearby), VehicleRighting.Overturned(Nearby), _walker.Now == Doing.Walking);
             }
         }
@@ -87,7 +96,11 @@ namespace Idukki.Player
         /// <summary>Pushes the overturned vehicle within reach back onto its wheels. False if there is none.</summary>
         public bool PushUpright()
         {
-            if (!CanRight) return false;
+            if (!CanRight)
+            {
+                return false;
+            }
+
             StartCoroutine(_pushing.Push(Nearby));
             return true;
         }
@@ -95,7 +108,11 @@ namespace Idukki.Player
         /// <summary>Steps out beside the driver's door if the vehicle is nearly stopped and there is room; false if not.</summary>
         public bool GetOut()
         {
-            if (!CanGetOut || !_door.Find(_his, out Vector3 feet)) return false;
+            if (!CanGetOut || !_door.Find(_his, out Vector3 feet))
+            {
+                return false;
+            }
+
             StandAt(feet, _his.Heading);
             return true;
         }
@@ -106,16 +123,28 @@ namespace Idukki.Player
         /// </summary>
         public bool GetIn(bool fromAnywhere = false)
         {
-            if (Current != Mode.OnFoot) return false;
+            if (Current != Mode.OnFoot)
+            {
+                return false;
+            }
+
             VehicleController target = FindNearby();
-            if (!target && fromAnywhere) target = _his.It;
+            if (!target && fromAnywhere)
+            {
+                target = _his.It;
+            }
+
             return PlayersVehicle.Usable(target) && GetInto(target);
         }
 
         /// <summary>Puts the player at the controls of a particular vehicle from wherever they are (a mission, a recovery, a test).</summary>
         public bool GetInto(VehicleController vehicle)
         {
-            if (!vehicle) return false;
+            if (!vehicle)
+            {
+                return false;
+            }
+
             _his.Take(vehicle);
             Current = Mode.Driving;
             Nearby = null;
@@ -161,30 +190,59 @@ namespace Idukki.Player
 
         void OnDestroy()
         {
-            if (Instance == this) Instance = null;
+            if (Instance == this)
+            {
+                Instance = null;
+            }
+
             _his.Leave();
         }
 
         void Update()
         {
-            if (Vehicle) transform.SetPositionAndRotation(_his.SeatInTheWorld, Quaternion.Euler(0f, _his.Heading, 0f));
+            if (Vehicle)
+            {
+                transform.SetPositionAndRotation(_his.SeatInTheWorld, Quaternion.Euler(0f, _his.Heading, 0f));
+            }
+
             FindNearby();
-            if (!InCharge.MayGetInOrOut(_suspended, GameState.MenuOpen, _health.IsDown, Righting) || !_controls.EnterExit.WasPressedThisFrame()) return;
-            if (Current == Mode.Driving) GetOut();
-            else if (!PushUpright()) GetIn();
+            if (
+                !InCharge.MayGetInOrOut(_suspended, GameState.MenuOpen, _health.IsDown, Righting)
+                || !_controls.EnterExit.WasPressedThisFrame()
+            )
+            {
+                return;
+            }
+
+            if (Current == Mode.Driving)
+            {
+                GetOut();
+            }
+            else if (!PushUpright())
+            {
+                GetIn();
+            }
         }
 
         void FixedUpdate()
         {
             float dt = Time.fixedDeltaTime;
             VehicleController drives = Vehicle;
-            if (drives) _health.FeelVehicle(_his.Body.linearVelocity, dt);
+            if (drives)
+            {
+                _health.FeelVehicle(_his.Body.linearVelocity, dt);
+            }
+
             _safe.Step(IsSafe(drives), _health.IsDown, drives ? drives.transform : transform, dt);
         }
 
         bool IsSafe(VehicleController drives)
         {
-            if (drives) return SafeGround.AtTheWheel(drives.AllWheelsGrounded, drives.transform.up.y);
+            if (drives)
+            {
+                return SafeGround.AtTheWheel(drives.AllWheelsGrounded, drives.transform.up.y);
+            }
+
             return SafeGround.OnFoot(_walker.Grounded, _walker.WaterDepth);
         }
 
@@ -211,7 +269,10 @@ namespace Idukki.Player
 
         static void Switch(Behaviour part, bool on)
         {
-            if (part) part.enabled = on;
+            if (part)
+            {
+                part.enabled = on;
+            }
         }
 
         void ReturnToSafety()

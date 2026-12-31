@@ -2,6 +2,7 @@
 """Prints the outcome of a Unity test run (NUnit 3 XML): the totals, then every test that did not pass with its message.
 Exit code 0 when everything passed, 1 when a test failed, 2 when there are no results (Unity did not get as far as testing).
 Usage: test_report.py <results.xml> [label]"""
+
 import os
 import sys
 import xml.etree.ElementTree as ET
@@ -15,7 +16,10 @@ root = ET.parse(path).getroot()
 cases = list(root.iter("test-case"))
 skipped = [c for c in cases if c.get("result") == "Skipped"]
 failed = [c for c in cases if c.get("result") not in ("Passed", "Skipped")]
-print(f"{label}: {len(cases) - len(skipped)} run, {len(failed)} not passed" + (f", {len(skipped)} skipped (squares that were not imported)" if skipped else ""))
+print(
+    f"{label}: {len(cases) - len(skipped)} run, {len(failed)} not passed"
+    + (f", {len(skipped)} skipped (squares that were not imported)" if skipped else "")
+)
 for case in failed:
     message = (case.findtext("failure/message") or case.findtext("reason/message") or "").strip().replace("\n", " ")
     print(f"  {case.get('result')}  {case.get('name')}: {message[:1500]}")

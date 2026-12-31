@@ -44,12 +44,24 @@ namespace Idukki.Rules.OnFoot
             if (Grounded)
             {
                 bool may = DiveAsked && !Busy && Walking && WaterDepth < 0.3f;
-                if (!may) return Trick.None;
+                if (!may)
+                {
+                    return Trick.None;
+                }
+
                 return Acrobatics.Slides(AlongSpeed) ? Trick.Slide : Trick.Roll;
             }
 
-            if (InTheAirFor < 0.08f) return Trick.None;
-            if (JumpAsked && !Flipped && (Jumping || Falling) && Acrobatics.CanFlip(Rising)) return Trick.Flip;
+            if (InTheAirFor < 0.08f)
+            {
+                return Trick.None;
+            }
+
+            if (JumpAsked && !Flipped && (Jumping || Falling) && Acrobatics.CanFlip(Rising))
+            {
+                return Trick.Flip;
+            }
+
             bool wall = !HadHisWall && Jumping && Steered && AlongSpeed >= Acrobatics.WallRunFrom;
             return wall ? Trick.WallRun : Trick.None;
         }

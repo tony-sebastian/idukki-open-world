@@ -41,7 +41,10 @@ namespace Idukki.People
         public void GoTo(Vector3? place)
         {
             _errand = place;
-            if (place == null) BeginHere();
+            if (place == null)
+            {
+                BeginHere();
+            }
         }
 
         public void Forget() => _errand = null;
@@ -58,7 +61,11 @@ namespace Idukki.People
         /// <summary>For how long he has been leaving, in seconds.</summary>
         public float GoneFor(float dt)
         {
-            if (_leaves) _gone += dt;
+            if (_leaves)
+            {
+                _gone += dt;
+            }
+
             return _gone;
         }
 
@@ -73,8 +80,16 @@ namespace Idukki.People
         public float Errand(float dt)
         {
             Vector3 to = Level(_errand.Value - _him.position);
-            if (to.magnitude > Arrived) return _legs.Towards(to, ErrandPace, dt);
-            if (_leaves) _errand = null;
+            if (to.magnitude > Arrived)
+            {
+                return _legs.Towards(to, ErrandPace, dt);
+            }
+
+            if (_leaves)
+            {
+                _errand = null;
+            }
+
             return 0f;
         }
 

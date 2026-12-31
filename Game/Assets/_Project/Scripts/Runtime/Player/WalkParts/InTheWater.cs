@@ -52,14 +52,21 @@ namespace Idukki.Player
             Depth = wet ? Mathf.Max(0f, water.Surface - _he.It.position.y) : 0f;
             _current = Depth > 0f ? water.Flow : Vector3.zero;
             bool swims = _he.Course.Now == Doing.Swimming;
-            float push = swims ? 0f : Wading.PushOfCurrent(Depth);          // wading in a current he is pushed along with it
-            if (push > 0f) _he.Body.Move(_current * (push * dt));
+            float push = swims ? 0f : Wading.PushOfCurrent(Depth); // wading in a current he is pushed along with it
+            if (push > 0f)
+            {
+                _he.Body.Move(_current * (push * dt));
+            }
+
             Bank();
-            if (floated || swims || !Wading.Floats(Depth)) return null;
+            if (floated || swims || !Wading.Floats(Depth))
+            {
+                return null;
+            }
 
             float down = Mathf.Max(0f, -_he.Velocity.y);
             _he.Course.Swims();
-            _he.Velocity = Wading.BrokenFall(_he.Velocity.ToRule()).ToEngine();          // the water breaks the fall: no damage
+            _he.Velocity = Wading.BrokenFall(_he.Velocity.ToRule()).ToEngine(); // the water breaks the fall: no damage
             return down;
         }
 
@@ -88,7 +95,10 @@ namespace Idukki.Player
             System.Numerics.Vector3 after = Swimming.AfterMove(step.Velocity, _he.Body.velocity.ToRule(), _he.Body.isGrounded, against);
             _he.Velocity = after.ToEngine();
             Pitch = Mathf.MoveTowards(Pitch, Swimming.Lean(Depth, after, step.Up, step.Along), Swimming.LeanPerSecond * dt);
-            if (Depth <= 0f && _he.Body.isGrounded) Leave(false);
+            if (Depth <= 0f && _he.Body.isGrounded)
+            {
+                Leave(false);
+            }
         }
 
         /// <param name="stands">In water he can stand in; otherwise on dry land.</param>
@@ -107,7 +117,14 @@ namespace Idukki.Player
 
         bool Bed(float within, out RaycastHit bed)
         {
-            bool found = Physics.Raycast(_he.It.position + Vector3.up * 0.5f, Vector3.down, out bed, 0.5f + within, ~0, QueryTriggerInteraction.Ignore);
+            bool found = Physics.Raycast(
+                _he.It.position + Vector3.up * 0.5f,
+                Vector3.down,
+                out bed,
+                0.5f + within,
+                ~0,
+                QueryTriggerInteraction.Ignore
+            );
             return found && bed.collider is not CharacterController;
         }
     }

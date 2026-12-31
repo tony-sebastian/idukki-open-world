@@ -5,15 +5,25 @@ namespace Idukki.World
     /// <summary>Whether the player can see a place: what appears or vanishes must not do it before his eyes.</summary>
     public static class InView
     {
-        const float SeesAsFarAs = 0.6f;          // from the middle of the picture, in pictures: a little beyond its edge
+        const float SeesAsFarAs = 0.6f; // from the middle of the picture, in pictures: a little beyond its edge
         const float ManHigh = 1.6f;
         const float NearIt = 3f;
 
         public static bool Sees(Vector3 at)
         {
             Camera eye = Camera.main;
-            if (!eye || !InThePicture(eye.WorldToViewportPoint(at + Vector3.up))) return false;
-            bool hidden = Physics.Linecast(eye.transform.position, at + Vector3.up * ManHigh, out RaycastHit hit, ~0, QueryTriggerInteraction.Ignore);
+            if (!eye || !InThePicture(eye.WorldToViewportPoint(at + Vector3.up)))
+            {
+                return false;
+            }
+
+            bool hidden = Physics.Linecast(
+                eye.transform.position,
+                at + Vector3.up * ManHigh,
+                out RaycastHit hit,
+                ~0,
+                QueryTriggerInteraction.Ignore
+            );
             return !hidden || (hit.point - at).sqrMagnitude < NearIt * NearIt;
         }
 

@@ -14,13 +14,20 @@ namespace Idukki.Vehicles
     [RequireComponent(typeof(VehicleController), typeof(Rigidbody))]
     public sealed class VehicleInWater : MonoBehaviour
     {
-        const float LooksEvery = 0.12f;          // a dry vehicle only looks for water now and then
+        const float LooksEvery = 0.12f; // a dry vehicle only looks for water now and then
         const float NearFrom = 1.2f;
 
-        [SerializeField] Vector3 _size = new Vector3(1.5f, 0.85f, 3.5f);           // the tub that holds air: width, height, length
-        [SerializeField] Vector3 _middle = new Vector3(0f, -0.05f, 0f);            // its middle, from the vehicle's own
-        [SerializeField] Vector3 _intake = new Vector3(0f, 0.45f, 1.3f);           // where the engine breathes
-        [SerializeField] float _fillsIn = 14f;                                     // seconds to fill, wholly under
+        [SerializeField]
+        Vector3 _size = new Vector3(1.5f, 0.85f, 3.5f); // the tub that holds air: width, height, length
+
+        [SerializeField]
+        Vector3 _middle = new Vector3(0f, -0.05f, 0f); // its middle, from the vehicle's own
+
+        [SerializeField]
+        Vector3 _intake = new Vector3(0f, 0.45f, 1.3f); // where the engine breathes
+
+        [SerializeField]
+        float _fillsIn = 14f; // seconds to fill, wholly under
 
         readonly DrownedEngine _engine = new DrownedEngine();
         readonly IntoTheWater _entry = new IntoTheWater();
@@ -62,7 +69,11 @@ namespace Idukki.Vehicles
         {
             float dt = Time.fixedDeltaTime;
             _look -= dt;
-            if (!_near && _look > 0f) return;
+            if (!_near && _look > 0f)
+            {
+                return;
+            }
+
             _look = LooksEvery;
             _near = IsNear(out Water water);
             if (_near)
@@ -79,13 +90,19 @@ namespace Idukki.Vehicles
 
         bool IsNear(out Water water)
         {
-            return WaterMap.Find(transform.position, out water) && !_body.isKinematic && water.Surface > transform.TransformPoint(_hull.Keel.ToEngine()).y - NearFrom;
+            return WaterMap.Find(transform.position, out water)
+                && !_body.isKinematic
+                && water.Surface > transform.TransformPoint(_hull.Keel.ToEngine()).y - NearFrom;
         }
 
         void Float(Water water, float dt)
         {
             float under = 0f;
-            for (int part = 0; part < Hull.Parts; part++) under += Push(part, water, dt) / Hull.Parts;
+            for (int part = 0; part < Hull.Parts; part++)
+            {
+                under += Push(part, water, dt) / Hull.Parts;
+            }
+
             Pass(under, transform.TransformPoint(_intake).y < water.Surface, dt);
             Show(water, dt);
         }
@@ -104,7 +121,11 @@ namespace Idukki.Vehicles
         {
             Vector3 at = transform.TransformPoint(_hull.Part(part).ToEngine());
             float under = _hull.Under(water.Surface - at.y);
-            if (under <= 0f) return 0f;
+            if (under <= 0f)
+            {
+                return 0f;
+            }
+
             _body.AddForceAtPosition(Vector3.up * _hull.Lift(under, -Physics.gravity.y), at);
             Vector3 speed = transform.InverseTransformDirection(_body.GetPointVelocity(at) - water.Flow);
             _body.AddForceAtPosition(transform.TransformDirection(_hull.Drag(speed.ToRule(), under, _body.mass, dt).ToEngine()), at);
@@ -116,11 +137,19 @@ namespace Idukki.Vehicles
             Vector3 against = _body.linearVelocity - water.Flow;
             if (_entry.GoesIn(Submerged, against.magnitude, dt, out bool splashes))
             {
-                if (splashes) Splash(water, against.magnitude);
+                if (splashes)
+                {
+                    Splash(water, against.magnitude);
+                }
+
                 return;
             }
 
-            if (Submerged is <= 0.02f or >= 0.9f) return;
+            if (Submerged is <= 0.02f or >= 0.9f)
+            {
+                return;
+            }
+
             var middle = new Vector3(transform.position.x, water.Surface, transform.position.z);
             WaterEffects.Wake(middle, against, transform.right * (_size.x * 0.5f), dt);
         }

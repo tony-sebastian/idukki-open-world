@@ -48,6 +48,7 @@ namespace Idukki.Rules.Nature
         /// <summary>
         /// Those that like wet grass settle by water; without any near they still do now and then, and at the last place tried.
         /// </summary>
-        public static bool SettlesHere(bool likesWater, bool waterNear, bool lastTry, float dice) => !likesWater || waterNear || lastTry || dice >= 0.7f;
+        public static bool SettlesHere(bool likesWater, bool waterNear, bool lastTry, float dice) =>
+            !likesWater || waterNear || lastTry || dice >= 0.7f;
     }
 }

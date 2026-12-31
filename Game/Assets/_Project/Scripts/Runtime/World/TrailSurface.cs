@@ -8,16 +8,44 @@ namespace Idukki.World
     /// </summary>
     public sealed class TrailSurface : MonoBehaviour
     {
-        [SerializeField] Vector3[] _line = new Vector3[0]; [SerializeField] float[] _grip = new float[0], _soft = new float[0], _wet = new float[0];
-        public void Configure(Vector3[] line, float[] grip, float[] soft, float[] wet) { _line = line; _grip = grip; _soft = soft; _wet = wet; }
+        [SerializeField]
+        Vector3[] _line = new Vector3[0];
+
+        [SerializeField]
+        float[] _grip = new float[0],
+            _soft = new float[0],
+            _wet = new float[0];
+
+        public void Configure(Vector3[] line, float[] grip, float[] soft, float[] wet)
+        {
+            _line = line;
+            _grip = grip;
+            _soft = soft;
+            _wet = wet;
+        }
 
         /// <summary>The course of this piece, in the scene.</summary>
-        public Vector3 Point(int i) => transform.TransformPoint(_line[i]); public int Count => _line.Length;
+        public Vector3 Point(int i) => transform.TransformPoint(_line[i]);
+
+        public int Count => _line.Length;
 
         public void At(Vector3 world, out float grip, out float soft, out float wet)
         {
-            Vector3 p = transform.InverseTransformPoint(world); int best = 0; float near = float.MaxValue; for (int i = 0; i < _line.Length; i++) { float d = (_line[i].x - p.x) * (_line[i].x - p.x) + (_line[i].z - p.z) * (_line[i].z - p.z); if (d < near) { near = d; best = i; } }
-            grip = _grip[best]; soft = _soft[best]; wet = _wet[best];
+            Vector3 p = transform.InverseTransformPoint(world);
+            int best = 0;
+            float near = float.MaxValue;
+            for (int i = 0; i < _line.Length; i++)
+            {
+                float d = (_line[i].x - p.x) * (_line[i].x - p.x) + (_line[i].z - p.z) * (_line[i].z - p.z);
+                if (d < near)
+                {
+                    near = d;
+                    best = i;
+                }
+            }
+            grip = _grip[best];
+            soft = _soft[best];
+            wet = _wet[best];
         }
     }
 }

@@ -56,19 +56,47 @@ namespace Idukki.Rules.People
         /// <summary>One thing at a time, the most pressing first.</summary>
         public readonly Turn Which()
         {
-            if (Jumping) return Turn.JumpAside;
-            if (Fights) return Turn.Fight;
-            if (Afraid) return Turn.RunAway;
-            if (HasAnErrand) return Turn.Errand;
-            if (Attending) return Turn.Attend;
+            if (Jumping)
+            {
+                return Turn.JumpAside;
+            }
+
+            if (Fights)
+            {
+                return Turn.Fight;
+            }
+
+            if (Afraid)
+            {
+                return Turn.RunAway;
+            }
+
+            if (HasAnErrand)
+            {
+                return Turn.Errand;
+            }
+
+            if (Attending)
+            {
+                return Turn.Attend;
+            }
+
             return WalksABeat ? Turn.WalkBeat : Turn.Nothing;
         }
 
         /// <summary>How he looks: -1 frightened or angry, 1 glad.</summary>
         public readonly float Mood()
         {
-            if (Afraid || Fights) return -1f;
-            if (Speaks) return 0.7f;
+            if (Afraid || Fights)
+            {
+                return -1f;
+            }
+
+            if (Speaks)
+            {
+                return 0.7f;
+            }
+
             return Attending ? 0.35f : 0f;
         }
     }

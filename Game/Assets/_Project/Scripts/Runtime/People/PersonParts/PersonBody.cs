@@ -49,7 +49,11 @@ namespace Idukki.People
         {
             Draw(away < drawnWithin);
             MovedEveryPicture(Shown && everyPicture);
-            if (!Shown) return false;
+            if (!Shown)
+            {
+                return false;
+            }
+
             CastShadow(Attention.CastsAShadow(away));
             Plant(Attention.FeelsTheGround(away));
             return true;
@@ -58,29 +62,50 @@ namespace Idukki.People
         /// <param name="mood">-1 frightened or angry, 1 glad.</param>
         public void Looks(float mood)
         {
-            if (_face) _face.Mood = mood;
+            if (_face)
+            {
+                _face.Mood = mood;
+            }
         }
 
         /// <summary>On a bench he takes less height.</summary>
         public void SitsLow()
         {
-            if (_own is not CapsuleCollider c) return;
+            if (_own is not CapsuleCollider c)
+            {
+                return;
+            }
+
             c.center = new Vector3(0f, 0.62f, 0.12f);
             c.height = 1.25f;
         }
 
         public void Draw(bool shown)
         {
-            if (shown == Shown) return;
+            if (shown == Shown)
+            {
+                return;
+            }
+
             Shown = shown;
-            foreach (Renderer r in _renderers) r.enabled = shown;
+            foreach (Renderer r in _renderers)
+            {
+                r.enabled = shown;
+            }
         }
 
         public void CastShadow(bool casts)
         {
-            if (casts == _shadow) return;
+            if (casts == _shadow)
+            {
+                return;
+            }
+
             _shadow = casts;
-            foreach (Renderer r in _renderers) r.shadowCastingMode = casts ? ShadowCastingMode.On : ShadowCastingMode.Off;
+            foreach (Renderer r in _renderers)
+            {
+                r.shadowCastingMode = casts ? ShadowCastingMode.On : ShadowCastingMode.Off;
+            }
         }
 
         /// <summary>What others can run into, and feet that feel the ground.</summary>
@@ -92,17 +117,26 @@ namespace Idukki.People
 
         public void LetsThrough(bool through)
         {
-            if (_own) _own.enabled = !through;
+            if (_own)
+            {
+                _own.enabled = !through;
+            }
         }
 
         public void Feel(bool ground)
         {
-            if (_feet) _feet.enabled = ground;
+            if (_feet)
+            {
+                _feet.enabled = ground;
+            }
         }
 
         public void Plant(bool feet)
         {
-            if (_feet) _feet.Planted = feet;
+            if (_feet)
+            {
+                _feet.Planted = feet;
+            }
         }
 
         /// <summary>His legs go with his speed over the ground.</summary>
@@ -115,7 +149,10 @@ namespace Idukki.People
         /// <summary>Moved by Unity every picture, or by his own turn every few.</summary>
         public void MovedEveryPicture(bool every)
         {
-            if (_animator.enabled != every) _animator.enabled = every;
+            if (_animator.enabled != every)
+            {
+                _animator.enabled = every;
+            }
         }
 
         /// <summary>Moved whether he is seen or not: a death is played to its end.</summary>

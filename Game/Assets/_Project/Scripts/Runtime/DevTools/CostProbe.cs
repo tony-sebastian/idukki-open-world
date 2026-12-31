@@ -21,11 +21,14 @@ namespace Idukki.DevTools
     /// </summary>
     public sealed class CostProbe : MonoBehaviour
     {
-        const float Settles = 0.4f, Looks = 1f;
+        const float Settles = 0.4f,
+            Looks = 1f;
 
         readonly StringBuilder _table = new StringBuilder();
         readonly FrameTiming[] _timing = new FrameTiming[1];
-        ProfilerRecorder _triangles, _draws, _garbage;
+        ProfilerRecorder _triangles,
+            _draws,
+            _garbage;
         List<int> _levels;
         PictureCost _last;
         float _wasted;
@@ -34,13 +37,17 @@ namespace Idukki.DevTools
         string _news = "";
 
         /// <summary>Goes through the levels and shows what each costs.</summary>
-        public static void Begin(IEnumerable<int> levels) => new GameObject("Cost Probe").AddComponent<CostProbe>()._levels = levels.ToList();
+        public static void Begin(IEnumerable<int> levels) =>
+            new GameObject("Cost Probe").AddComponent<CostProbe>()._levels = levels.ToList();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
         {
             string asked = GameLog.After("-idukki-cost");
-            if (asked != null) Begin(asked.Split(',').Select(int.Parse).Select(l => l - 1));
+            if (asked != null)
+            {
+                Begin(asked.Split(',').Select(int.Parse).Select(l => l - 1));
+            }
         }
 
         IEnumerator Start()
@@ -50,12 +57,20 @@ namespace Idukki.DevTools
             _garbage = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC Allocated In Frame");
             yield return new WaitUntil(() => WorldStreamer.Instance && WorldStreamer.Instance.Settled);
             yield return new WaitForSecondsRealtime(2f);
-            if (Application.isBatchMode) Camera.main.targetTexture = new RenderTexture(1200, 540, 24);          // without a window nothing is drawn by itself
+            if (Application.isBatchMode)
+            {
+                Camera.main.targetTexture = new RenderTexture(1200, 540, 24); // without a window nothing is drawn by itself
+            }
+
             QualityLevels levels = QualityLevels.Instance;
             int had = levels.Automatic ? -1 : (int)levels.Current;
-            Say($"{System.DateTime.Now:yyyy-MM-dd HH:mm}, version {Application.version}, {SystemInfo.operatingSystem}, {SystemInfo.systemMemorySize} MB, {SystemInfo.graphicsMemorySize} MB for pictures");
+            Say(
+                $"{System.DateTime.Now:yyyy-MM-dd HH:mm}, version {Application.version}, {SystemInfo.operatingSystem}, {SystemInfo.systemMemorySize} MB, {SystemInfo.graphicsMemorySize} MB for pictures"
+            );
             Say($"{SystemInfo.processorType}, {SystemInfo.processorCount} cores");
-            Say($"{SystemInfo.deviceModel}, {SystemInfo.graphicsDeviceName}, {SystemInfo.graphicsDeviceType}, {Screen.width}x{Screen.height}");
+            Say(
+                $"{SystemInfo.deviceModel}, {SystemInfo.graphicsDeviceName}, {SystemInfo.graphicsDeviceType}, {Screen.width}x{Screen.height}"
+            );
             Say(SystemInfo.graphicsDeviceVersion);
             foreach (int level in _levels)
             {
@@ -68,12 +83,16 @@ namespace Idukki.DevTools
                 levels.Choose(level);
                 yield return Measure();
                 PictureCost all = _last;
-                if (Application.isBatchMode) Keep("cost_" + (level + 1));
+                if (Application.isBatchMode)
+                {
+                    Keep("cost_" + (level + 1));
+                }
+
                 Say($"{QualityLevels.NameOf((QualityLevels.Level)level)}: {all}");
                 Say($"    garbage {_wasted:0.0} KB a picture; {all.Limit}");
                 foreach ((string what, Action<bool> there) in Parts().ToList())
                 {
-                    yield return Measure();          // the street moves on: each part is held against the whole just before it
+                    yield return Measure(); // the street moves on: each part is held against the whole just before it
                     all = _last;
                     there(false);
                     yield return Measure();
@@ -85,14 +104,22 @@ namespace Idukki.DevTools
 
             yield return EveryLevel(levels);
             levels.Choose(had);
-            _news = "Saved: " + SavedFile.Keep($"measure {System.DateTime.Now:yyyy-MM-dd HH.mm.ss}.txt", _table.ToString()) + "\n" + SavedFile.WhatAPressDoes;
+            _news =
+                "Saved: "
+                + SavedFile.Keep($"measure {System.DateTime.Now:yyyy-MM-dd HH.mm.ss}.txt", _table.ToString())
+                + "\n"
+                + SavedFile.WhatAPressDoes;
             _done = true;
             Debug.Log("IDUKKI_COST done");
         }
 
         void Update()
         {
-            if (!_done || UnityEngine.InputSystem.Pointer.current?.press.wasPressedThisFrame != true) return;
+            if (!_done || UnityEngine.InputSystem.Pointer.current?.press.wasPressedThisFrame != true)
+            {
+                return;
+            }
+
             SavedFile.ShowFolder();
             Destroy(gameObject);
         }
@@ -106,7 +133,12 @@ namespace Idukki.DevTools
 
         void OnGUI()
         {
-            var look = new GUIStyle(GUI.skin.box) { alignment = TextAnchor.MiddleCenter, fontSize = Mathf.Max(11, Screen.height / 46), wordWrap = false };
+            var look = new GUIStyle(GUI.skin.box)
+            {
+                alignment = TextAnchor.MiddleCenter,
+                fontSize = Mathf.Max(11, Screen.height / 46),
+                wordWrap = false,
+            };
             GUI.Box(new Rect(Screen.width * 0.2f, Screen.height * 0.16f, Screen.width * 0.6f, Screen.height * 0.12f), _news, look);
         }
 
@@ -132,19 +164,48 @@ namespace Idukki.DevTools
             Say($"The game itself: {_last.Frame:0.00} ms, garbage {_wasted:0.0} KB a picture");
             var handles = new List<Unity.Profiling.LowLevel.Unsafe.ProfilerRecorderHandle>();
             Unity.Profiling.LowLevel.Unsafe.ProfilerRecorderHandle.GetAvailable(handles);
-            var all = handles.Select(Unity.Profiling.LowLevel.Unsafe.ProfilerRecorderHandle.GetDescription).Where(d => d.UnitType == ProfilerMarkerDataUnit.TimeNanoseconds)
-                .Select(d => (d.Name, Recorder: new ProfilerRecorder(d.Category, d.Name, 40, ProfilerRecorderOptions.Default | ProfilerRecorderOptions.SumAllSamplesInFrame))).ToList();
-            foreach (var one in all) one.Recorder.Start();
+            var all = handles
+                .Select(Unity.Profiling.LowLevel.Unsafe.ProfilerRecorderHandle.GetDescription)
+                .Where(d => d.UnitType == ProfilerMarkerDataUnit.TimeNanoseconds)
+                .Select(d =>
+                    (
+                        d.Name,
+                        Recorder: new ProfilerRecorder(
+                            d.Category,
+                            d.Name,
+                            40,
+                            ProfilerRecorderOptions.Default | ProfilerRecorderOptions.SumAllSamplesInFrame
+                        )
+                    )
+                )
+                .ToList();
+            foreach (var one in all)
+            {
+                one.Recorder.Start();
+            }
+
             yield return new WaitForSecondsRealtime(6f);
-            foreach (var one in all.Select(o => (o.Name, Ms: PictureCost.Middle(o.Recorder.ToArray().Select(v => v.Value / 1e6f)))).OrderByDescending(o => o.Ms).Take(60)) Say($"    {one.Name}: {one.Ms:0.00} ms");
-            foreach (var one in all) one.Recorder.Dispose();
+            foreach (
+                var one in all.Select(o => (o.Name, Ms: PictureCost.Middle(o.Recorder.ToArray().Select(v => v.Value / 1e6f))))
+                    .OrderByDescending(o => o.Ms)
+                    .Take(60)
+            )
+            {
+                Say($"    {one.Name}: {one.Ms:0.00} ms");
+            }
+
+            foreach (var one in all)
+            {
+                one.Recorder.Dispose();
+            }
+
             eye.cullingMask = saw;
         }
 
         // The middle of all pictures of a second and a half: what the processor and the graphics chip each took, in milliseconds.
         IEnumerator Measure()
         {
-            Application.targetFrameRate = -1;          // as fast as it can: a level's own limit would hide what the picture costs
+            Application.targetFrameRate = -1; // as fast as it can: a level's own limit would hide what the picture costs
             yield return new WaitForSecondsRealtime(Settles);
             var chip = new List<float>();
             var game = new List<float>();
@@ -167,7 +228,14 @@ namespace Idukki.DevTools
             }
 
             _wasted = PictureCost.Middle(garbage);
-            _last = new PictureCost(_triangles.LastValue, _draws.LastValue, PictureCost.Middle(frame), PictureCost.Middle(chip), PictureCost.Middle(game), PictureCost.Middle(hands));
+            _last = new PictureCost(
+                _triangles.LastValue,
+                _draws.LastValue,
+                PictureCost.Middle(frame),
+                PictureCost.Middle(chip),
+                PictureCost.Middle(game),
+                PictureCost.Middle(hands)
+            );
         }
 
         static void Keep(string name)
@@ -207,23 +275,34 @@ namespace Idukki.DevTools
             }
         }
 
-        static void Each<T>(IEnumerable<T> all, Action<T> does) where T : UnityEngine.Object
+        static void Each<T>(IEnumerable<T> all, Action<T> does)
+            where T : UnityEngine.Object
         {
-            foreach (T one in all.Where(o => o)) does(one);
+            foreach (T one in all.Where(o => o))
+            {
+                does(one);
+            }
         }
 
         // The levels put back what they want on the ground as soon as they are at work again.
         static void Without(QualityLevels levels, bool there, Terrain[] grounds, Action<Terrain> leavesOut)
         {
             levels.enabled = there;
-            if (!there) Each(grounds, leavesOut);
+            if (!there)
+            {
+                Each(grounds, leavesOut);
+            }
         }
 
         // What it belongs to: the name under the square of the world, or at the very top.
         static string Kind(Renderer r)
         {
             Transform t = r.transform;
-            while (t.parent && t.parent.parent && !t.parent.name.StartsWith("Square")) t = t.parent;
+            while (t.parent && t.parent.parent && !t.parent.name.StartsWith("Square"))
+            {
+                t = t.parent;
+            }
+
             string name = t.parent && t.parent.name.StartsWith("Square") ? t.name : t.root.name;
             return name.Split('(')[0].TrimEnd(' ', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9');
         }

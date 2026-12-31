@@ -7,12 +7,26 @@ namespace Idukki.Tests
     /// <summary>The festival calendar and the drummers' beats (Idukki.Rules.World), and what is switched on, tried without the engine.</summary>
     public sealed class FestivalRulesTests
     {
-        static readonly string[] Towns = { "Kunnimanikkavu", "Elathottam", "Vadakkumala", "Town 4", "Town 5", "Town 6", "Town 7", "Town 8", "Town 9" };
+        static readonly string[] Towns =
+        {
+            "Kunnimanikkavu",
+            "Elathottam",
+            "Vadakkumala",
+            "Town 4",
+            "Town 5",
+            "Town 6",
+            "Town 7",
+            "Town 8",
+            "Town 9",
+        };
 
         [Test]
         public void TheTownTheGameBeginsInHasItsFestivalAtTheStart()
         {
-            foreach (string town in Towns) Assert.IsTrue(FestivalCalendar.IsOn(town, true, 10f), town);
+            foreach (string town in Towns)
+            {
+                Assert.IsTrue(FestivalCalendar.IsOn(town, true, 10f), town);
+            }
         }
 
         [Test]
@@ -24,7 +38,11 @@ namespace Idukki.Tests
             {
                 foreach (string town in Towns)
                 {
-                    if (FestivalCalendar.IsOn(town, false, feast * FestivalCalendar.Lasts + 5f)) on++;
+                    if (FestivalCalendar.IsOn(town, false, feast * FestivalCalendar.Lasts + 5f))
+                    {
+                        on++;
+                    }
+
                     asked++;
                 }
             }
@@ -106,14 +124,22 @@ namespace Idukki.Tests
         static float[] Beats(int count, float apart)
         {
             var beats = new float[count];
-            for (int i = 0; i < count; i++) beats[i] = i * apart;
+            for (int i = 0; i < count; i++)
+            {
+                beats[i] = i * apart;
+            }
+
             return beats;
         }
 
         static float[] Strength(int count, float onTheBeat, float between)
         {
             var strength = new float[count];
-            for (int i = 0; i < count; i++) strength[i] = i % 2 == 0 ? onTheBeat : between;
+            for (int i = 0; i < count; i++)
+            {
+                strength[i] = i % 2 == 0 ? onTheBeat : between;
+            }
+
             return strength;
         }
     }

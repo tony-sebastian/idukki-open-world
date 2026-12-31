@@ -33,7 +33,11 @@ namespace Idukki.People
                 int step = i % (Steps + 1);
                 points[i] = OnTheCloth(ring / (float)Rings, step);
                 points[Side + i] = points[i];
-                if (ring == Rings || step == Steps) continue;
+                if (ring == Rings || step == Steps)
+                {
+                    continue;
+                }
+
                 int j = i + Steps + 1;
                 corners.AddRange(new[] { i, i + 1, j, i + 1, j + 1, j });
                 corners.AddRange(new[] { Side + i, Side + j, Side + i + 1, Side + i + 1, Side + j, Side + j + 1 });
@@ -70,7 +74,13 @@ namespace Idukki.People
 
         static Mesh Made(string name, Vector3[] points, List<int> corners)
         {
-            var mesh = new Mesh { name = name, hideFlags = HideFlags.HideAndDontSave, vertices = points, triangles = corners.ToArray() };
+            var mesh = new Mesh
+            {
+                name = name,
+                hideFlags = HideFlags.HideAndDontSave,
+                vertices = points,
+                triangles = corners.ToArray(),
+            };
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
             return mesh;

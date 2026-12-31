@@ -41,26 +41,24 @@ namespace Idukki.Rules.Dress
         /// <summary>His hands are at it: his feet stand.</summary>
         public bool HoldsHim
         {
-            get
-            {
-                return Movement.Going;
-            }
+            get { return Movement.Going; }
         }
 
         /// <summary>The share of his pace that his clothes leave him.</summary>
         public float Pace(bool running)
         {
-            if (HoldsHim) return 0f;
+            if (HoldsHim)
+            {
+                return 0f;
+            }
+
             return running && HasMundu && !Folded ? RunsAtTheAnkle : 1f;
         }
 
         /// <summary>What is to be drawn of him and his clothes as he is dressed now.</summary>
         public Shown Shown
         {
-            get
-            {
-                return new Shown(HasMundu, Folded, HasShirt, Sitting, Movement);
-            }
+            get { return new Shown(HasMundu, Folded, HasShirt, Sitting, Movement); }
         }
 
         /// <summary>Folds the mundu up or lets it down, at once.</summary>
@@ -110,10 +108,25 @@ namespace Idukki.Rules.Dress
                 return;
             }
 
-            if (wants.MeansToGo) Movement.Hurry();
-            if (!wants.Running && keys.Shirt) HasShirt = !HasShirt;
-            if (!wants.Running && keys.Mundu) PutOnOrTakeOffTheMundu();
-            if (HasMundu && keys.Fold && !keys.Mundu) BeginToFold(!_folded);
+            if (wants.MeansToGo)
+            {
+                Movement.Hurry();
+            }
+
+            if (!wants.Running && keys.Shirt)
+            {
+                HasShirt = !HasShirt;
+            }
+
+            if (!wants.Running && keys.Mundu)
+            {
+                PutOnOrTakeOffTheMundu();
+            }
+
+            if (HasMundu && keys.Fold && !keys.Mundu)
+            {
+                BeginToFold(!_folded);
+            }
         }
 
         void PutOnOrTakeOffTheMundu()

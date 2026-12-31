@@ -14,7 +14,8 @@ namespace Idukki.People
         const float SeenWithin = 14f;
         const float LooksEvery = 0.5f;
 
-        [SerializeField] SkinnedMeshRenderer _skin;
+        [SerializeField]
+        SkinnedMeshRenderer _skin;
 
         LivingFace _face;
         int _blink = -1;
@@ -40,9 +41,17 @@ namespace Idukki.People
         void Awake()
         {
             _face = new LivingFace(GetEntityId().GetHashCode());
-            if (!_skin) _skin = Skin("Head") ?? Skin("Body");          // a head of its own, where the body has one
+            if (!_skin)
+            {
+                _skin = Skin("Head") ?? Skin("Body"); // a head of its own, where the body has one
+            }
+
             enabled = _skin;
-            if (!_skin) return;
+            if (!_skin)
+            {
+                return;
+            }
+
             _blink = Shape("Blink");
             _speak = Shape("Speak");
             _smile = Shape("Smile");
@@ -54,8 +63,16 @@ namespace Idukki.People
         {
             float dt = Time.deltaTime;
             _look -= dt;
-            if (_look <= 0f) LookWhetherHeIsSeen();
-            if (!_near) return;
+            if (_look <= 0f)
+            {
+                LookWhetherHeIsSeen();
+            }
+
+            if (!_near)
+            {
+                return;
+            }
+
             float t = Time.time;
             float open = Speaks ? LivingFace.Syllables(t, Mathf.PerlinNoise(t * 3f, 2.1f), Mathf.PerlinNoise(t * 1.7f, 9.3f)) : 0f;
             _face.Step(open, Mood, dt);
@@ -68,7 +85,11 @@ namespace Idukki.People
             Camera eye = Camera.main;
             bool was = _near;
             _near = eye && _skin.isVisible && Vector3.Distance(eye.transform.position, transform.position) < SeenWithin;
-            if (!was || _near) return;
+            if (!was || _near)
+            {
+                return;
+            }
+
             _face.Rest();
             Show();
         }
@@ -81,7 +102,11 @@ namespace Idukki.People
         int Shape(string name)
         {
             Mesh m = _skin.sharedMesh;
-            return Enumerable.Range(0, m.blendShapeCount).Where(i => m.GetBlendShapeName(i).EndsWith(name, StringComparison.Ordinal)).DefaultIfEmpty(-1).Last();
+            return Enumerable
+                .Range(0, m.blendShapeCount)
+                .Where(i => m.GetBlendShapeName(i).EndsWith(name, StringComparison.Ordinal))
+                .DefaultIfEmpty(-1)
+                .Last();
         }
 
         void Show()
@@ -94,7 +119,10 @@ namespace Idukki.People
 
         void Set(int shape, float weight)
         {
-            if (shape >= 0) _skin.SetBlendShapeWeight(shape, weight);
+            if (shape >= 0)
+            {
+                _skin.SetBlendShapeWeight(shape, weight);
+            }
         }
     }
 }

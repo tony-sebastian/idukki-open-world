@@ -112,7 +112,7 @@ namespace Idukki.Rules.Dress
                 MunduUp = MunduUpOverShirt = MunduUpSitting = MunduDown = MunduDownBare = ShirtOutSitting = false;
                 ShirtOut = shirt && !under;
                 ShirtTucked = shirt && under;
-                Under = Beneath(under, !under, shirt);          // pressed in as for the mundu it is becoming: his boxer must not show through the moving cloth
+                Under = Beneath(under, !under, shirt); // pressed in as for the mundu it is becoming: his boxer must not show through the moving cloth
                 return;
             }
 
@@ -131,8 +131,16 @@ namespace Idukki.Rules.Dress
 
         static UnderCloth Beneath(bool up, bool down, bool shirt)
         {
-            if (up) return shirt ? UnderCloth.ShirtAndMunduUp : UnderCloth.MunduUp;
-            if (down) return shirt ? UnderCloth.MunduAndShirt : UnderCloth.Mundu;
+            if (up)
+            {
+                return shirt ? UnderCloth.ShirtAndMunduUp : UnderCloth.MunduUp;
+            }
+
+            if (down)
+            {
+                return shirt ? UnderCloth.MunduAndShirt : UnderCloth.Mundu;
+            }
+
             return shirt ? UnderCloth.Shirt : UnderCloth.Nothing;
         }
     }

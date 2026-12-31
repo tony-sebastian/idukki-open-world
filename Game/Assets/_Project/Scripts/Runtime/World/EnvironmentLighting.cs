@@ -11,17 +11,28 @@ namespace Idukki.World
     [ExecuteAlways, DisallowMultipleComponent]
     public sealed class EnvironmentLighting : MonoBehaviour
     {
-        [SerializeField, ColorUsage(false, true)] Color _sky = Color.white, _horizon = Color.gray, _ground = Color.black;
+        [SerializeField, ColorUsage(false, true)]
+        Color _sky = Color.white,
+            _horizon = Color.gray,
+            _ground = Color.black;
 
-        public void Configure(Color sky, Color horizon, Color ground) { _sky = sky; _horizon = horizon; _ground = ground; Apply(); }
+        public void Configure(Color sky, Color horizon, Color ground)
+        {
+            _sky = sky;
+            _horizon = horizon;
+            _ground = ground;
+            Apply();
+        }
 
         void OnEnable() => Apply();
 
         public void Apply()
         {
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = Color.black;      // force a change so the probe is rebuilt even when the stored values already match
-            RenderSettings.ambientSkyColor = _sky; RenderSettings.ambientEquatorColor = _horizon; RenderSettings.ambientGroundColor = _ground;
+            RenderSettings.ambientSkyColor = Color.black; // force a change so the probe is rebuilt even when the stored values already match
+            RenderSettings.ambientSkyColor = _sky;
+            RenderSettings.ambientEquatorColor = _horizon;
+            RenderSettings.ambientGroundColor = _ground;
         }
     }
 }

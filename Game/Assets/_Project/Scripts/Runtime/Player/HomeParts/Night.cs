@@ -12,12 +12,18 @@ namespace Idukki.Player
 
         public IEnumerator Falls()
         {
-            for (Dark = Darkness.Begins; Dark < 1f; Dark = Darkness.Darker(Dark, Time.deltaTime)) yield return null;
+            for (Dark = Darkness.Begins; Dark < 1f; Dark = Darkness.Darker(Dark, Time.deltaTime))
+            {
+                yield return null;
+            }
         }
 
         public IEnumerator Lifts()
         {
-            for (; Dark > 0f; Dark = Darkness.Lighter(Dark, Time.deltaTime)) yield return null;
+            for (; Dark > 0f; Dark = Darkness.Lighter(Dark, Time.deltaTime))
+            {
+                yield return null;
+            }
         }
     }
 }

@@ -24,7 +24,11 @@ namespace Idukki.UI
         public void Step()
         {
             string said = _talk.Speaking ? _talk.Said : "";
-            if (said == _shown) return;
+            if (said == _shown)
+            {
+                return;
+            }
+
             _shown = said;
             _band.There(said.Length > 0);
             string script = GameSettings.MalayalamLetters ? Malayalam.Of(said) : null;

@@ -24,9 +24,17 @@ namespace Idukki.Rules.Diagnostics
         /// <summary>A text on one line and no longer than <paramref name="most"/> letters, with three dots where it was cut.</summary>
         public static string Short(string text, int most = LongestText)
         {
-            if (string.IsNullOrEmpty(text)) return "";
+            if (string.IsNullOrEmpty(text))
+            {
+                return "";
+            }
+
             string oneLine = text.Replace('\n', ' ').Replace('\r', ' ');
-            if (oneLine.Length <= most) return oneLine;
+            if (oneLine.Length <= most)
+            {
+                return oneLine;
+            }
+
             return oneLine.Substring(0, most) + "...";
         }
 

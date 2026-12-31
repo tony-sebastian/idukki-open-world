@@ -23,7 +23,10 @@ namespace Idukki.Tests
                 float jumpsAt = 0f;
                 for (float ahead = 45f; ahead > 0f && jumpsAt == 0f; ahead -= speed * OutOfTheWay.LooksEvery)
                 {
-                    if (OutOfTheWay.Jumps(true, ahead, 0f, speed)) jumpsAt = ahead;
+                    if (OutOfTheWay.Jumps(true, ahead, 0f, speed))
+                    {
+                        jumpsAt = ahead;
+                    }
                 }
 
                 float inTime = jumpsAt / speed;
@@ -60,7 +63,10 @@ namespace Idukki.Tests
             for (int i = 0; i < 160; i++)
             {
                 PastimeNews news = tea.Step(true, 0.1f);
-                if (news != PastimeNews.None) told += news + " ";
+                if (news != PastimeNews.None)
+                {
+                    told += news + " ";
+                }
             }
 
             Assert.AreEqual("LowersIt DrinksAgain LowersIt DrinksAgain ", told);
@@ -94,7 +100,11 @@ namespace Idukki.Tests
         public void InTheRainMostHaveAnUmbrella()
         {
             int with = 0;
-            for (int voice = 0; voice < 10; voice++) with += Attention.TakesAnUmbrella(0.5f, true, false, voice) ? 1 : 0;
+            for (int voice = 0; voice < 10; voice++)
+            {
+                with += Attention.TakesAnUmbrella(0.5f, true, false, voice) ? 1 : 0;
+            }
+
             Assert.AreEqual(8, with);
             Assert.IsFalse(Attention.TakesAnUmbrella(0f, true, false, 0), "it is dry");
             Assert.IsFalse(Attention.TakesAnUmbrella(0.5f, false, false, 0), "under a roof");

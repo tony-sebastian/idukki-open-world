@@ -19,8 +19,11 @@ namespace Idukki.Audio
         const float BreezeHigh = 0.30f;
         const float LooksRoundEvery = 4f;
 
-        [SerializeField] AudioMixerGroup _group;
-        [SerializeField] WildlifeBank _bank;
+        [SerializeField]
+        AudioMixerGroup _group;
+
+        [SerializeField]
+        WildlifeBank _bank;
 
         AudioSource _breeze;
         InsectSound _insects;
@@ -85,13 +88,20 @@ namespace Idukki.Audio
 
         void Update()
         {
-            if (GameState.MenuOpen) return;
+            if (GameState.MenuOpen)
+            {
+                return;
+            }
+
             float dt = Time.deltaTime;
             float night = Night;
             _breeze.volume = Breeze(_wind + Time.time);
             _insects.Step(night, dt);
             Camera ears = Camera.main;
-            if (ears) Listen(ears.transform.position, night, dt);
+            if (ears)
+            {
+                Listen(ears.transform.position, night, dt);
+            }
         }
 
         void Listen(Vector3 at, float night, float dt)
@@ -103,10 +113,18 @@ namespace Idukki.Audio
                 WhatIsRound.Look(at, _schedule);
             }
 
-            if (!_schedule.Tick(dt, out WildlifeSchedule.Call call)) return;
+            if (!_schedule.Tick(dt, out WildlifeSchedule.Call call))
+            {
+                return;
+            }
+
             WildlifeSpecies bird = WildlifeSpecies.All[call.Species];
             int voice = _birds.Free();
-            if (voice < 0 || !HillsChorus.Calls(bird.Key, Raining, night, _schedule.Random01())) return;
+            if (voice < 0 || !HillsChorus.Calls(bird.Key, Raining, night, _schedule.Random01()))
+            {
+                return;
+            }
+
             _birds.Sing(voice, at, call);
             CallsStarted++;
             LastBird = bird.Name;

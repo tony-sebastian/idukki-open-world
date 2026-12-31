@@ -11,15 +11,45 @@ namespace Idukki.Editor.World
         public static Terrain Create(WorldBuild build)
         {
             // The tile's own part of the window, over its own range of heights so that a step of the height map is under a centimetre.
-            int cells = Mathf.RoundToInt(build.Core.width / build.Ground.Cx), from = Mathf.RoundToInt(build.Core.x / build.Ground.Cx), res = cells + 1; var own = new float[res, res]; float low = float.MaxValue, high = float.MinValue;
-            for (int z = 0; z < res; z++) for (int x = 0; x < res; x++) { float h = own[z, x] = build.Ground.H[z + from, x + from]; low = Mathf.Min(low, h); high = Mathf.Max(high, h); }
-            low = Mathf.Floor(low) - 1f; high = Mathf.Ceil(high) + 1f; for (int z = 0; z < res; z++) for (int x = 0; x < res; x++) own[z, x] -= low;
-            TerrainData data = CreateData("Tiles/Terrain_" + build.SceneName, own, new Vector3(build.Core.width, high - low, build.Core.height), cells);
+            int cells = Mathf.RoundToInt(build.Core.width / build.Ground.Cx),
+                from = Mathf.RoundToInt(build.Core.x / build.Ground.Cx),
+                res = cells + 1;
+            var own = new float[res, res];
+            float low = float.MaxValue,
+                high = float.MinValue;
+            for (int z = 0; z < res; z++)
+            {
+                for (int x = 0; x < res; x++)
+                {
+                    float h = own[z, x] = build.Ground.H[z + from, x + from];
+                    low = Mathf.Min(low, h);
+                    high = Mathf.Max(high, h);
+                }
+            }
+
+            low = Mathf.Floor(low) - 1f;
+            high = Mathf.Ceil(high) + 1f;
+            for (int z = 0; z < res; z++)
+            {
+                for (int x = 0; x < res; x++)
+                {
+                    own[z, x] -= low;
+                }
+            }
+
+            TerrainData data = CreateData(
+                "Tiles/Terrain_" + build.SceneName,
+                own,
+                new Vector3(build.Core.width, high - low, build.Core.height),
+                cells
+            );
             Dam gorge = Gorge(build);
             data.terrainLayers = new[]
             {
                 Layer("TL_LeafLitter", "LeafLitter", 2.1f, new Color(0.92f, 0.86f, 0.74f)),
-                gorge != null ? Layer("TL_RockFace", "RockFace", 15f, new Color(0.58f, 0.60f, 0.61f)) : Layer("TL_MudSeedlings", "MudSeedlings", 2.7f, new Color(0.74f, 0.80f, 0.62f)),
+                gorge != null
+                    ? Layer("TL_RockFace", "RockFace", 15f, new Color(0.58f, 0.60f, 0.61f))
+                    : Layer("TL_MudSeedlings", "MudSeedlings", 2.7f, new Color(0.74f, 0.80f, 0.62f)),
                 Layer("TL_GrassGround", "GrassGround", 3.3f, new Color(0.46f, 0.60f, 0.34f)),
                 Layer("TL_Laterite", "Laterite", 3.0f, new Color(0.52f, 0.50f, 0.47f)),
             };
@@ -28,7 +58,8 @@ namespace Idukki.Editor.World
 
             Material material = LayeredMaterial("M_Terrain_Ground");
             GameObject go = Terrain.CreateTerrainGameObject(data);
-            go.name = "Terrain"; go.transform.position = new Vector3(build.Core.x, low, build.Core.y);
+            go.name = "Terrain";
+            go.transform.position = new Vector3(build.Core.x, low, build.Core.y);
             go.isStatic = true;
             var terrain = go.GetComponent<Terrain>();
             terrain.materialTemplate = material;
@@ -54,15 +85,25 @@ namespace Idukki.Editor.World
             AssetDatabase.CreateAsset(data, WorldBuild.Gen + "/" + name + ".asset");
             var fractions = new float[res, res];
             for (int z = 0; z < res; z++)
+            {
                 for (int x = 0; x < res; x++)
+                {
                     fractions[z, x] = Mathf.Clamp01(heights[z, x] / size.y);
+                }
+            }
+
             data.SetHeights(0, 0, fractions);
             return data;
         }
 
         public static TerrainLayer Layer(string name, string set, float tile, Color tint)
         {
-            var made = AssetDatabase.LoadAssetAtPath<TerrainLayer>(WorldBuild.Gen + "/" + name + ".terrainlayer"); if (made) return made;         // shared by all tiles
+            var made = AssetDatabase.LoadAssetAtPath<TerrainLayer>(WorldBuild.Gen + "/" + name + ".terrainlayer");
+            if (made)
+            {
+                return made; // shared by all tiles
+            }
+
             string textures = MaterialLibrary.PolyHaven + set + "/T_" + set;
             var layer = new TerrainLayer
             {
@@ -79,7 +120,12 @@ namespace Idukki.Editor.World
 
         public static Material LayeredMaterial(string name)
         {
-            var made = AssetDatabase.LoadAssetAtPath<Material>(WorldBuild.Gen + "/" + name + ".mat"); if (made) return made;
+            var made = AssetDatabase.LoadAssetAtPath<Material>(WorldBuild.Gen + "/" + name + ".mat");
+            if (made)
+            {
+                return made;
+            }
+
             var material = new Material(Shader.Find("Universal Render Pipeline/Terrain/Lit"));
             material.SetFloat("_EnableHeightBlend", 1f);
             material.EnableKeyword("_TERRAIN_BLEND_HEIGHT");
@@ -97,15 +143,24 @@ namespace Idukki.Editor.World
             foreach (Terrain terrain in Terrain.activeTerrains)
             {
                 int layers = terrain.terrainData.terrainLayers.Length;
-                if (layers <= Most) continue;
-                throw new System.InvalidOperationException($"{terrain.name} has {layers} ground layers; the limit is {Most}. "
-                    + "Raise it in ShaderStripping and stop stripping the terrain Add Pass first.");
+                if (layers <= Most)
+                {
+                    continue;
+                }
+
+                throw new System.InvalidOperationException(
+                    $"{terrain.name} has {layers} ground layers; the limit is {Most}. "
+                        + "Raise it in ShaderStripping and stop stripping the terrain Add Pass first."
+                );
             }
         }
 
         /// <summary>Two scales of noise mixed, 0 to 1.</summary>
-        public static float Noise(float wx, float wz, float scale, float seed)
-            => (Mathf.PerlinNoise(wx / scale + seed, wz / scale + seed * 1.7f) * 0.6f + Mathf.PerlinNoise(wx / (scale * 0.37f) + seed * 2.3f, wz / (scale * 0.37f) + seed) * 0.4f);
+        public static float Noise(float wx, float wz, float scale, float seed) =>
+            (
+                Mathf.PerlinNoise(wx / scale + seed, wz / scale + seed * 1.7f) * 0.6f
+                + Mathf.PerlinNoise(wx / (scale * 0.37f) + seed * 2.3f, wz / (scale * 0.37f) + seed) * 0.4f
+            );
 
         /// <summary>0 up to <paramref name="from"/>, 1 from <paramref name="to"/>, eased between.</summary>
         static float Rise(float from, float to, float value) => Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(from, to, value));
@@ -127,14 +182,23 @@ namespace Idukki.Editor.World
             {
                 for (int i = 0; i < n; i++)
                 {
-                    int x = i + from, z = j + from; float wx = x * ground.Cx + build.Shift.x + 700f, wz = z * ground.Cz + build.Shift.y + 700f;        // noise by the place in the world, so it runs on across a seam
+                    int x = i + from,
+                        z = j + from;
+                    float wx = x * ground.Cx + build.Shift.x + 700f,
+                        wz = z * ground.Cz + build.Shift.y + 700f; // noise by the place in the world, so it runs on across a seam
                     float earth = BareEarth(build, z, x, wx, wz);
                     float bank = WetBank(build.Water, z, x, wx, wz);
                     float open = WorldBuild.Openness(build.CoverAt(new Vector2(x * ground.Cx, z * ground.Cz)));
 
-                    float grass = Mathf.Clamp01(Mathf.Max(open * 0.85f, SunlitVerge(build.Road, z, x) * 0.8f)
-                        + Mathf.SmoothStep(0.56f, 0.74f, Noise(wx, wz, 31f, 5f)) * 0.75f + (Noise(wx, wz, 5.5f, 23f) - 0.5f) * 0.5f);
-                    float seedlings = Mathf.Clamp01(Mathf.SmoothStep(0.40f, 0.62f, Noise(wx, wz, 14f, 37f)) * 0.9f + (Noise(wx, wz, 4.2f, 71f) - 0.5f) * 0.6f) * (1f - grass);
+                    float grass = Mathf.Clamp01(
+                        Mathf.Max(open * 0.85f, SunlitVerge(build.Road, z, x) * 0.8f)
+                            + Mathf.SmoothStep(0.56f, 0.74f, Noise(wx, wz, 31f, 5f)) * 0.75f
+                            + (Noise(wx, wz, 5.5f, 23f) - 0.5f) * 0.5f
+                    );
+                    float seedlings =
+                        Mathf.Clamp01(
+                            Mathf.SmoothStep(0.40f, 0.62f, Noise(wx, wz, 14f, 37f)) * 0.9f + (Noise(wx, wz, 4.2f, 71f) - 0.5f) * 0.6f
+                        ) * (1f - grass);
                     grass *= 1f - bank;
                     seedlings = Mathf.Clamp01(seedlings * (1f - bank) + bank * 0.92f);
 
@@ -142,11 +206,39 @@ namespace Idukki.Editor.World
                     if (gorge != null)
                     {
                         // Bare gneiss under the arch: steep ground is stone, with grass on its ledges. The seedlings give up their layer to it here.
-                        gorge.Place(new Vector2(x * ground.Cx, z * ground.Cz) + build.Shift, out float along, out float down); float near = Fade(170f, 330f, Mathf.Max(Mathf.Abs(along - gorge.Length * 0.5f) - gorge.Length * 0.5f, Mathf.Abs(down - 60f)));
-                        float floor = Fade(gorge.toe + 70f, gorge.toe + 150f, down) * Rise(-20f, -4f, down) * Fade(8f, 50f, Mathf.Abs(along - gorge.Length * 0.5f) - gorge.Length * 0.5f);
-                        rock = near * Mathf.Max(Rise(24f, 36f, ground.SlopeDegrees(x, z) + (Noise(wx, wz, 17f, 13f) - 0.5f) * 26f), floor * 0.95f * Rise(0.30f, 0.46f, Noise(wx, wz, 23f, 29f))); grass = Mathf.Clamp01(grass + seedlings * 0.55f); seedlings = rock; grass *= 1f - rock; earth *= 1f - rock;
+                        gorge.Place(new Vector2(x * ground.Cx, z * ground.Cz) + build.Shift, out float along, out float down);
+                        float near = Fade(
+                            170f,
+                            330f,
+                            Mathf.Max(Mathf.Abs(along - gorge.Length * 0.5f) - gorge.Length * 0.5f, Mathf.Abs(down - 60f))
+                        );
+                        float floor =
+                            Fade(gorge.toe + 70f, gorge.toe + 150f, down)
+                            * Rise(-20f, -4f, down)
+                            * Fade(8f, 50f, Mathf.Abs(along - gorge.Length * 0.5f) - gorge.Length * 0.5f);
+                        rock =
+                            near
+                            * Mathf.Max(
+                                Rise(24f, 36f, ground.SlopeDegrees(x, z) + (Noise(wx, wz, 17f, 13f) - 0.5f) * 26f),
+                                floor * 0.95f * Rise(0.30f, 0.46f, Noise(wx, wz, 23f, 29f))
+                            );
+                        grass = Mathf.Clamp01(grass + seedlings * 0.55f);
+                        seedlings = rock;
+                        grass *= 1f - rock;
+                        earth *= 1f - rock;
                     }
-                    if (build.Water.Reaches(z, x)) earth = Mathf.Max(earth, Fade(build.Water.Flat[z, x] + 1.2f, build.Water.Flat[z, x] + 2.8f + Noise(wx, wz, 5f, 17f), build.Water.Distance[z, x]) * (0.72f + 0.28f * Noise(wx, wz, 3.5f, 83f)));       // sand and gravel under water
+                    if (build.Water.Reaches(z, x))
+                    {
+                        earth = Mathf.Max(
+                            earth,
+                            Fade(
+                                build.Water.Flat[z, x] + 1.2f,
+                                build.Water.Flat[z, x] + 2.8f + Noise(wx, wz, 5f, 17f),
+                                build.Water.Distance[z, x]
+                            ) * (0.72f + 0.28f * Noise(wx, wz, 3.5f, 83f))
+                        ); // sand and gravel under water
+                    }
+
                     float rest = 1f - earth;
                     weights[j, i, 0] = rest * (1f - grass - seedlings);
                     weights[j, i, 1] = rest * seedlings;
@@ -155,16 +247,35 @@ namespace Idukki.Editor.World
                 }
             });
             build.Terrain.SetAlphamaps(0, 0, weights);
-            foreach (Texture2D painted in build.Terrain.alphamapTextures) { EditorUtility.CompressTexture(painted, TextureFormat.BC7, TextureCompressionQuality.Normal); EditorUtility.SetDirty(painted); }          // a quarter of the size; World/Ground and Audio/NatureSound still read it
+            foreach (Texture2D painted in build.Terrain.alphamapTextures)
+            {
+                EditorUtility.CompressTexture(painted, TextureFormat.BC7, TextureCompressionQuality.Normal);
+                EditorUtility.SetDirty(painted);
+            } // a quarter of the size; World/Ground and Audio/NatureSound still read it
             EditorUtility.SetDirty(build.Terrain);
         }
 
         /// <summary>The arch dam whose gorge reaches into this square, if there is one.</summary>
         static Dam Gorge(WorldBuild build)
         {
-            if (build.Plan.Region.dams == null) return null; foreach (Dam dam in build.Plan.Region.dams)
+            if (build.Plan.Region.dams == null)
             {
-                if (dam.kind != "arch") continue; Vector2 at = build.Local(dam.Point(dam.Length * 0.5f, 0f)); Rect c = build.Core; if (at.x > c.xMin - 500f && at.x < c.xMax + 500f && at.y > c.yMin - 500f && at.y < c.yMax + 500f) return dam;
+                return null;
+            }
+
+            foreach (Dam dam in build.Plan.Region.dams)
+            {
+                if (dam.kind != "arch")
+                {
+                    continue;
+                }
+
+                Vector2 at = build.Local(dam.Point(dam.Length * 0.5f, 0f));
+                Rect c = build.Core;
+                if (at.x > c.xMin - 500f && at.x < c.xMax + 500f && at.y > c.yMin - 500f && at.y < c.yMax + 500f)
+                {
+                    return dam;
+                }
             }
             return null;
         }
@@ -172,26 +283,33 @@ namespace Idukki.Editor.World
         /// <summary>How much of the ground here is bare laterite.</summary>
         static float BareEarth(WorldBuild build, int z, int x, float wx, float wz)
         {
-            Zones road = build.Road, pad = build.Pad;
+            Zones road = build.Road,
+                pad = build.Pad;
             float earth = 0f;
             if (road.Reaches(z, x))
             {
-                float raggedEdge = road.Flat[z, x] + 0.7f + 1.5f * Mathf.PerlinNoise(wx / 5f + 41f, wz / 5f + 3f);      // not a ruled stripe; past the foot of the shoulder
+                float raggedEdge = road.Flat[z, x] + 0.7f + 1.5f * Mathf.PerlinNoise(wx / 5f + 41f, wz / 5f + 3f); // not a ruled stripe; past the foot of the shoulder
                 earth = Fade(road.Flat[z, x] + 0.2f, raggedEdge, road.Distance[z, x]);
                 float cutOrFilled = Mathf.Abs(build.Untouched[z, x] - build.Ground.H[z, x]);
                 earth = Mathf.Max(earth, 0.9f * Rise(0.7f, 2.2f, cutOrFilled));
             }
-            if (pad.Reaches(z, x)) earth = Mathf.Max(earth, 0.8f * Fade(pad.Flat[z, x], pad.Flat[z, x] + 2.5f, pad.Distance[z, x]));
+            if (pad.Reaches(z, x))
+            {
+                earth = Mathf.Max(earth, 0.8f * Fade(pad.Flat[z, x], pad.Flat[z, x] + 2.5f, pad.Distance[z, x]));
+            }
+
             float steepness = build.Ground.SlopeDegrees(x, z) + (Noise(wx, wz, 9f, 61f) - 0.5f) * 10f;
             return Mathf.Max(earth, 0.85f * Rise(43f, 56f, steepness));
         }
 
         /// <summary>Sunlit roadsides grow grass.</summary>
-        static float SunlitVerge(Zones road, int z, int x)
-            => road.Reaches(z, x) ? Fade(road.Flat[z, x] + 2f, road.Flat[z, x] + 9f, road.Distance[z, x]) : 0f;
+        static float SunlitVerge(Zones road, int z, int x) =>
+            road.Reaches(z, x) ? Fade(road.Flat[z, x] + 2f, road.Flat[z, x] + 9f, road.Distance[z, x]) : 0f;
 
         /// <summary>Stream beds and banks are wet earth, not lawn.</summary>
-        static float WetBank(Zones water, int z, int x, float wx, float wz)
-            => water.Reaches(z, x) ? Fade(water.Flat[z, x] + 2.4f, water.Flat[z, x] + 4.2f + 3.5f * Noise(wx, wz, 6f, 47f), water.Distance[z, x]) : 0f;
+        static float WetBank(Zones water, int z, int x, float wx, float wz) =>
+            water.Reaches(z, x)
+                ? Fade(water.Flat[z, x] + 2.4f, water.Flat[z, x] + 4.2f + 3.5f * Noise(wx, wz, 6f, 47f), water.Distance[z, x])
+                : 0f;
     }
 }

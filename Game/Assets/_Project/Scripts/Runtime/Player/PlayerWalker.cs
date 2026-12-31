@@ -18,13 +18,22 @@ namespace Idukki.Player
         public const float EyeHeight = 1.62f;
 
         /// <summary>What a person gets up on or over without a run-up: from a step too high to walk up, to a wall they can just reach the top of.</summary>
-        public const float LowestClimb = ClimbOver.Lowest, HighestClimb = ClimbOver.Highest;
+        public const float LowestClimb = ClimbOver.Lowest,
+            HighestClimb = ClimbOver.Highest;
 
         /// <summary>Deeper than this he floats and swims.</summary>
         public const float SwimDepth = Wading.SwimDepth;
 
-        [SerializeField] float _walkSpeed = 1.45f, _runSpeed = 4.0f, _acceleration = 7f, _airControl = 2f;
-        [SerializeField] float _jumpHeight = 0.42f, _runningJumpHeight = 0.62f, _gravity = 9.81f;
+        [SerializeField]
+        float _walkSpeed = 1.45f,
+            _runSpeed = 4.0f,
+            _acceleration = 7f,
+            _airControl = 2f;
+
+        [SerializeField]
+        float _jumpHeight = 0.42f,
+            _runningJumpHeight = 0.62f,
+            _gravity = 9.81f;
 
         readonly Afoot _course = new Afoot();
         readonly Lungs _lungs = new Lungs();
@@ -117,7 +126,8 @@ namespace Idukki.Player
         }
 
         /// <summary>Finds something to climb in a direction: where the top is and where he ends up. False if there is nothing, or no room.</summary>
-        public bool FindClimb(Vector3 way, out Vector3 top, out Vector3 to, out float height) => _climb.Find(way, out top, out to, out height);
+        public bool FindClimb(Vector3 way, out Vector3 top, out Vector3 to, out float height) =>
+            _climb.Find(way, out top, out to, out height);
 
         void Awake()
         {
@@ -144,20 +154,39 @@ namespace Idukki.Player
         void Update()
         {
             float dt = Time.deltaTime;
-            if (dt <= 0f || !_body.enabled || Now == Doing.Pushing) return;
+            if (dt <= 0f || !_body.enabled || Now == Doing.Pushing)
+            {
+                return;
+            }
+
             if (Now == Doing.Climbing)
             {
-                if (_climb.Step(dt)) _water.Out();
+                if (_climb.Step(dt))
+                {
+                    _water.Out();
+                }
+
                 return;
             }
 
             bool jump = _controls.Jump.WasPressedThisFrame();
             Vector3 way = Way(jump, dt);
             float? plunge = _water.Wade(dt);
-            if (plunge != null) Splash?.Invoke(plunge.Value);
+            if (plunge != null)
+            {
+                Splash?.Invoke(plunge.Value);
+            }
+
             Hurt(_lungs.Step(Under, Running, dt));
-            if (_water.Carries) Swim(way, jump, dt);
-            else OnLand(way, jump, dt);
+            if (_water.Carries)
+            {
+                Swim(way, jump, dt);
+            }
+            else
+            {
+                OnLand(way, jump, dt);
+            }
+
             _stature.Is(_course.Low);
         }
 
@@ -174,22 +203,39 @@ namespace Idukki.Player
         void OnLand(Vector3 way, bool jump, float dt)
         {
             _land.Step(way, Running, jump, _controls.Dive.WasPressedThisFrame(), Freely, dt);
-            if (_land.Footfall > 0f) Footstep?.Invoke(_land.Footfall);
+            if (_land.Footfall > 0f)
+            {
+                Footstep?.Invoke(_land.Footfall);
+            }
+
             Hurt(_land.Hurt);
         }
 
         void Hurt(float points)
         {
-            if (points > 0f && _health) _health.Damage(points);
+            if (points > 0f && _health)
+            {
+                _health.Damage(points);
+            }
         }
 
         void Swim(Vector3 way, bool jump, float dt)
         {
             _course.Swims();
             bool dive = _controls.Dive.IsPressed();
-            if (jump && !Under && _climb.Begin(_he.Ahead(way))) return;          // out onto a bank or a rock
-            if (_water.CanStand(dive)) _water.Leave(true);
-            else _water.Swim(way, Running, dive, _controls.Jump.IsPressed(), dt);
+            if (jump && !Under && _climb.Begin(_he.Ahead(way)))
+            {
+                return; // out onto a bank or a rock
+            }
+
+            if (_water.CanStand(dive))
+            {
+                _water.Leave(true);
+            }
+            else
+            {
+                _water.Swim(way, Running, dive, _controls.Jump.IsPressed(), dt);
+            }
         }
     }
 }

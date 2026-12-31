@@ -55,7 +55,11 @@ namespace Idukki.Rules.People
             if (!AtIt)
             {
                 _soon -= seconds;
-                if (_soon > 0f) return PastimeNews.None;
+                if (_soon > 0f)
+                {
+                    return PastimeNews.None;
+                }
+
                 AtIt = true;
                 _since = 0f;
                 return PastimeNews.Begins;
@@ -104,7 +108,11 @@ namespace Idukki.Rules.People
         public bool Walks(float metresToGo, float seconds)
         {
             _rest -= seconds;
-            if (metresToGo >= There) return _rest <= 0f;
+            if (metresToGo >= There)
+            {
+                return _rest <= 0f;
+            }
+
             Outbound = !Outbound;
             _rest = 2.5f + _voice % 4;
             return false;

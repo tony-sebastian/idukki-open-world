@@ -13,13 +13,20 @@ namespace Idukki.DevTools
         public static IEnumerator Take(Shots shots, RoundOfTheGame round)
         {
             VehicleController auto = VehicleController.All.LastOrDefault(v => v.name.Contains("start"));
-            if (!auto || !round.Road || !round.He || !round.He.GetOut()) yield break;
+            if (!auto || !round.Road || !round.He || !round.He.GetOut())
+            {
+                yield break;
+            }
+
             Vector3 seat = auto.GetComponent<VehicleCabin>().SeatPoint;
             Vector3 door = new Vector3(auto.GetComponent<VehicleCabin>().DoorSide, -0.36f, seat.z);
             round.He.GetComponent<PlayerWalker>().Teleport(auto.transform.TransformPoint(door), auto.transform.eulerAngles.y);
             yield return null;
             yield return null;
-            if (!round.He.GetIn()) yield break;
+            if (!round.He.GetIn())
+            {
+                yield break;
+            }
 
             round.Road.SetView(FollowCamera.View.Chase);
             yield return shots.Take("player_auto", Shots.Settled);

@@ -36,7 +36,11 @@ namespace Idukki.Rules.Vehicles
         /// <summary>How far the metal goes in so far from the middle. <paramref name="noise"/> between 0 and 1 makes it crumple.</summary>
         public float At(float metresFromTheMiddle, float noise)
         {
-            if (metresFromTheMiddle >= Reach) return 0f;
+            if (metresFromTheMiddle >= Reach)
+            {
+                return 0f;
+            }
+
             float near = 1f - metresFromTheMiddle / Reach;
             near *= near * (3f - 2f * near);
             return Depth * near * (0.65f + 0.7f * noise);
@@ -48,7 +52,10 @@ namespace Idukki.Rules.Vehicles
     {
         public CrashSound(float changeOfSpeed)
         {
-            Name = changeOfSpeed > 7f ? "Crash_Hard" : changeOfSpeed > 3f ? "Crash" : "Knock";
+            Name =
+                changeOfSpeed > 7f ? "Crash_Hard"
+                : changeOfSpeed > 3f ? "Crash"
+                : "Knock";
             Loudness = Maths.Clamp(0.25f + changeOfSpeed / 10f, 0f, 1f);
             Near = Maths.Lerp(4f, 14f, Maths.Clamp(changeOfSpeed / 12f, 0f, 1f));
         }
@@ -77,7 +84,10 @@ namespace Idukki.Rules.Vehicles
             Grey = Maths.Lerp(0.72f, 0.07f, bad);
             Thick = Maths.Lerp(0.28f, 0.75f, bad);
             Burns = state.OnFire || state.Wrecked;
-            Flames = state.OnFire ? 16f : state.StillBurning ? 9f : 0f;
+            Flames =
+                state.OnFire ? 16f
+                : state.StillBurning ? 9f
+                : 0f;
         }
 
         public bool Smokes { get; }

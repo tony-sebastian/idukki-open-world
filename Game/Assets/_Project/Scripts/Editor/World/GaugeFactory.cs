@@ -14,12 +14,12 @@ namespace Idukki.Editor.World
     public static class GaugeFactory
     {
         const string Folder = "Assets/_Project/Generated/Vehicles";
-        const float SeenFrom = 0.012f;          // of the picture's height: about six metres for a speedometer
+        const float SeenFrom = 0.012f; // of the picture's height: about six metres for a speedometer
         const float SweepOfASpeedometer = 270f;
         const float SweepOfAGauge = 100f;
         const int Steps = 8;
 
-        static readonly Dictionary<string, Mesh> Made = new Dictionary<string, Mesh>();          // two gauges of one size share their shape
+        static readonly Dictionary<string, Mesh> Made = new Dictionary<string, Mesh>(); // two gauges of one size share their shape
 
         /// <summary>
         /// A round instrument facing the driver: a face with tick marks (left out where the model already has a face) and a red needle that reads the vehicle.
@@ -36,7 +36,8 @@ namespace Idukki.Editor.World
             Material faceMaterial,
             Material markMaterial,
             Material needleMaterial,
-            Dial.Reading reads = Dial.Reading.Speed)
+            Dial.Reading reads = Dial.Reading.Speed
+        )
         {
             bool speed = reads == Dial.Reading.Speed;
             float sweep = speed ? SweepOfASpeedometer : SweepOfAGauge;
@@ -47,7 +48,7 @@ namespace Idukki.Editor.World
             dial.transform.localRotation = Quaternion.LookRotation(-towardsDriver.normalized, Vector3.up);
 
             Mesh cube = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
-            Mesh disc = Resources.GetBuiltinResource<Mesh>("Cylinder.fbx");          // 1 across and 2 tall
+            Mesh disc = Resources.GetBuiltinResource<Mesh>("Cylinder.fbx"); // 1 across and 2 tall
             Mesh sheet = Resources.GetBuiltinResource<Mesh>("Quad.fbx");
             var drawn = new List<Renderer> { Piece("Scale", Scale(speed, sweep, radius, face, cube, disc), markMaterial, dial.transform) };
             if (face)
@@ -60,7 +61,12 @@ namespace Idukki.Editor.World
 
             // The numbers, as many as there are long marks: every quarter of the scale, drawn by Tools/assets/make_dial_numbers.py.
             var picture = MaterialLibrary.Load<Texture2D>($"Assets/_Project/Art/Vehicles/T_Dial_{figures}.png");
-            Renderer numbers = Piece("Numbers", sheet, MaterialLibrary.Character("M_Dial_" + figures, picture, null, 0.3f, true, false), dial.transform);
+            Renderer numbers = Piece(
+                "Numbers",
+                sheet,
+                MaterialLibrary.Character("M_Dial_" + figures, picture, null, 0.3f, true, false),
+                dial.transform
+            );
             numbers.transform.localPosition = Vector3.back * 0.0065f;
             numbers.transform.localScale = new Vector3(radius * 2f, radius * 2f, 1f);
             drawn.Add(numbers);
@@ -100,16 +106,30 @@ namespace Idukki.Editor.World
         static Mesh Scale(bool speed, float sweep, float radius, bool face, Mesh cube, Mesh disc)
         {
             string path = $"{Folder}/SM_Dial_{(speed ? "Speed" : "Gauge")}_{Mathf.RoundToInt(radius * 10000f)}{(face ? "_Rim" : "")}.asset";
-            if (Made.TryGetValue(path, out Mesh made) && made) return made;
+            if (Made.TryGetValue(path, out Mesh made) && made)
+            {
+                return made;
+            }
+
             var parts = new List<CombineInstance>();
-            void Part(Mesh mesh, Vector3 at, Quaternion turned, Vector3 size) => parts.Add(new CombineInstance { mesh = mesh, transform = Matrix4x4.TRS(at, turned, size) });
-            if (face) Part(disc, new Vector3(0f, 0f, 0.004f), Quaternion.Euler(90f, 0f, 0f), new Vector3(radius * 2.2f, 0.006f, radius * 2.2f));
+            void Part(Mesh mesh, Vector3 at, Quaternion turned, Vector3 size) =>
+                parts.Add(new CombineInstance { mesh = mesh, transform = Matrix4x4.TRS(at, turned, size) });
+            if (face)
+            {
+                Part(disc, new Vector3(0f, 0f, 0.004f), Quaternion.Euler(90f, 0f, 0f), new Vector3(radius * 2.2f, 0.006f, radius * 2.2f));
+            }
+
             for (int i = 0; i <= Steps; i += speed ? 1 : 2)
             {
                 float angle = Dial.AngleFor(i, Steps, sweep) * Mathf.Deg2Rad;
                 var way = new Vector3(Mathf.Sin(angle), Mathf.Cos(angle), 0f);
                 float broad = i % 2 == 0 ? 0.07f : 0.04f;
-                Part(cube, way * (radius * 0.84f) + Vector3.back * 0.006f, Quaternion.LookRotation(Vector3.forward, way), new Vector3(radius * broad, radius * 0.18f, 0.001f));
+                Part(
+                    cube,
+                    way * (radius * 0.84f) + Vector3.back * 0.006f,
+                    Quaternion.LookRotation(Vector3.forward, way),
+                    new Vector3(radius * broad, radius * 0.18f, 0.001f)
+                );
             }
 
             var scale = new Mesh { name = System.IO.Path.GetFileNameWithoutExtension(path) };

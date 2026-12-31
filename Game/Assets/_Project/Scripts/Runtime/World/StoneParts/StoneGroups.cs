@@ -46,11 +46,18 @@ namespace Idukki.World
             into.Clear();
             foreach (Group g in _groups)
             {
-                if (g.Box.SqrDistance(him) > within * within) continue;
+                if (g.Box.SqrDistance(him) > within * within)
+                {
+                    continue;
+                }
+
                 foreach (int i in g.Stones)
                 {
                     float d = (Middle(i) - him).sqrMagnitude;
-                    if (_stones[i].Solid && d < within * within) into.Add((d, i));
+                    if (_stones[i].Solid && d < within * within)
+                    {
+                        into.Add((d, i));
+                    }
                 }
             }
 

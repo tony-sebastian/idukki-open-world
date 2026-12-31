@@ -17,7 +17,11 @@ namespace Idukki.Vehicles
         public float Speed(Transform bus, float kmh, float dt)
         {
             _stands -= dt;
-            if (AtStop) return 0f;
+            if (AtStop)
+            {
+                return 0f;
+            }
+
             float next = float.MaxValue;
             foreach (BusStop stop in BusStop.All)
             {
@@ -25,14 +29,32 @@ namespace Idukki.Vehicles
                 float ahead = Vector3.Dot(to, bus.forward);
                 if (stop == _served)
                 {
-                    if (BusStops.LeftBehind(to.magnitude)) _served = null;
+                    if (BusStops.LeftBehind(to.magnitude))
+                    {
+                        _served = null;
+                    }
+
                     continue;
                 }
 
-                if (!BusStops.Serves(ahead, Vector3.Dot(to, bus.right), to.y)) continue;
-                if (BusStops.IsThere(ahead, kmh)) _stands = BusStops.StandsFor;
-                if (AtStop || BusStops.Missed(ahead)) _served = stop;
-                else next = Mathf.Min(next, BusStops.Speed(ahead));
+                if (!BusStops.Serves(ahead, Vector3.Dot(to, bus.right), to.y))
+                {
+                    continue;
+                }
+
+                if (BusStops.IsThere(ahead, kmh))
+                {
+                    _stands = BusStops.StandsFor;
+                }
+
+                if (AtStop || BusStops.Missed(ahead))
+                {
+                    _served = stop;
+                }
+                else
+                {
+                    next = Mathf.Min(next, BusStops.Speed(ahead));
+                }
             }
 
             return AtStop ? 0f : next;

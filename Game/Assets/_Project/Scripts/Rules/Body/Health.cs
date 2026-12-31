@@ -65,14 +65,22 @@ namespace Idukki.Rules.Body
         /// <summary>Health lost in a vehicle for a sudden change of speed, in metres a second.</summary>
         public static float DamageForImpact(float deltaV)
         {
-            if (deltaV <= HarmlessDeltaV) return 0f;
+            if (deltaV <= HarmlessDeltaV)
+            {
+                return 0f;
+            }
+
             return (deltaV - HarmlessDeltaV) * DamagePerMetrePerSecond;
         }
 
         /// <summary>Health lost on foot for landing at a downward speed, in metres a second.</summary>
         public static float DamageForFall(float landingSpeed)
         {
-            if (landingSpeed <= HarmlessLanding) return 0f;
+            if (landingSpeed <= HarmlessLanding)
+            {
+                return 0f;
+            }
+
             return (landingSpeed - HarmlessLanding) * DamagePerLandingMetrePerSecond;
         }
 
@@ -94,7 +102,10 @@ namespace Idukki.Rules.Body
 
             _history[_oldest] = velocity;
             _oldest = (_oldest + 1) % Window;
-            if (_filled < Window) _filled++;
+            if (_filled < Window)
+            {
+                _filled++;
+            }
         }
 
         /// <summary>Being picked up and put down (set upright, getting in, flying about) is not an impact.</summary>
@@ -110,23 +121,38 @@ namespace Idukki.Rules.Body
             if (IsDown)
             {
                 _downFor -= dt;
-                if (_downFor <= 0f) Restore();
+                if (_downFor <= 0f)
+                {
+                    Restore();
+                }
+
                 return;
             }
 
             _sinceHarm += dt;
             bool rested = _sinceHarm > _spec.RestsFor;
-            if (rested && Current < _spec.ComesBackTo) Current = MathF.Min(_spec.ComesBackTo, Current + _spec.ComesBackPerSecond * dt);
+            if (rested && Current < _spec.ComesBackTo)
+            {
+                Current = MathF.Min(_spec.ComesBackTo, Current + _spec.ComesBackPerSecond * dt);
+            }
         }
 
         /// <summary>Takes health away. Knocked out, he cannot be hurt further.</summary>
         public void Damage(float amount)
         {
-            if (IsDown || amount <= 0f) return;
+            if (IsDown || amount <= 0f)
+            {
+                return;
+            }
+
             Current = MathF.Max(0f, Current - amount);
             _sinceHarm = 0f;
             Damaged?.Invoke(amount);
-            if (Current > 0f) return;
+            if (Current > 0f)
+            {
+                return;
+            }
+
             IsDown = true;
             _downFor = _spec.DownFor;
             KnockedOut?.Invoke();

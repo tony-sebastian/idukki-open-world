@@ -21,9 +21,16 @@ namespace Idukki.Rules.Home
         /// <summary>One step of time, in seconds.</summary>
         public void Step(float dt)
         {
-            if (Words.Length == 0) return;
+            if (Words.Length == 0)
+            {
+                return;
+            }
+
             _left -= dt;
-            if (_left < 0f) Words = "";
+            if (_left < 0f)
+            {
+                Words = "";
+            }
         }
     }
 }

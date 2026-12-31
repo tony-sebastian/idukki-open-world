@@ -48,7 +48,11 @@ namespace Idukki.Combat
 
         public void Draw(SteelRibbon blade, Vector3 eye, Color light)
         {
-            for (int i = 0; i < SteelRibbon.Nodes; i++) Lay(blade, i, eye);
+            for (int i = 0; i < SteelRibbon.Nodes; i++)
+            {
+                Lay(blade, i, eye);
+            }
+
             _mesh.vertices = _points;
             _mesh.normals = _normals;
             _mesh.RecalculateBounds();
@@ -57,7 +61,11 @@ namespace Idukki.Combat
 
         public void Destroy()
         {
-            if (_blade) Object.Destroy(_blade);
+            if (_blade)
+            {
+                Object.Destroy(_blade);
+            }
+
             _sheen.Destroy();
         }
 
@@ -71,7 +79,10 @@ namespace Idukki.Combat
                 {
                     int a = i * Across + k;
                     int b = i * Across + (k + 1) % Across;
-                    foreach (int corner in new[] { a, b, a + Across, b, b + Across, a + Across }) t[n++] = corner;
+                    foreach (int corner in new[] { a, b, a + Across, b, b + Across, a + Across })
+                    {
+                        t[n++] = corner;
+                    }
                 }
             }
 

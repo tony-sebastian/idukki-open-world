@@ -67,8 +67,16 @@ namespace Idukki.Rules.Work
                 return true;
             }
 
-            if (!beforeATrader) return false;
-            if (!_world.FindDestination(out float metres, out bool byAuto)) return false;
+            if (!beforeATrader)
+            {
+                return false;
+            }
+
+            if (!_world.FindDestination(out float metres, out bool byAuto))
+            {
+                return false;
+            }
+
             Pay = Fares.ForALoad(metres, byAuto);
             Whole = 1f;
             _stillLoadingFor = LoadsFor;
@@ -80,7 +88,11 @@ namespace Idukki.Rules.Work
         /// <summary>The vehicle has been struck so hard. A hard knock spoils some of what it carries.</summary>
         public void Struck(float strength)
         {
-            if (Stage != DeliveryStage.Carrying || strength <= AKnockSpoilsAbove) return;
+            if (Stage != DeliveryStage.Carrying || strength <= AKnockSpoilsAbove)
+            {
+                return;
+            }
+
             Whole = MathF.Max(LeastLeftWhole, Whole - SpoiltByAKnock * strength);
         }
 
@@ -93,7 +105,11 @@ namespace Idukki.Rules.Work
         /// <summary>One step of time.</summary>
         public void Step(in DeliverySight sight, float dt)
         {
-            if (Stage == DeliveryStage.None) return;
+            if (Stage == DeliveryStage.None)
+            {
+                return;
+            }
+
             if (sight.VehicleLost)
             {
                 Drop();
@@ -101,8 +117,14 @@ namespace Idukki.Rules.Work
                 return;
             }
 
-            if (Stage == DeliveryStage.Loading) Load(sight, dt);
-            else Carry(sight);
+            if (Stage == DeliveryStage.Loading)
+            {
+                Load(sight, dt);
+            }
+            else
+            {
+                Carry(sight);
+            }
         }
 
         void Load(in DeliverySight sight, float dt)
@@ -117,8 +139,16 @@ namespace Idukki.Rules.Work
             float before = _stillLoadingFor;
             _stillLoadingFor -= dt;
             bool anotherSecondGone = (int)MathF.Floor(before) != (int)MathF.Floor(_stillLoadingFor);
-            if (anotherSecondGone) _world.ASackGoesOn();
-            if (_stillLoadingFor > 0f) return;
+            if (anotherSecondGone)
+            {
+                _world.ASackGoesOn();
+            }
+
+            if (_stillLoadingFor > 0f)
+            {
+                return;
+            }
+
             Stage = DeliveryStage.Carrying;
             _world.PutOn();
             _world.ShowTheWay();
@@ -130,7 +160,11 @@ namespace Idukki.Rules.Work
             bool stoppedThere = sight.SpeedKmh < StandingKmh && sight.ToDestination < StopWithin;
             if (!stoppedThere)
             {
-                if (!sight.WayIsShown && sight.ToDestination > ShowsTheWayAgainBeyond) _world.ShowTheWay();
+                if (!sight.WayIsShown && sight.ToDestination > ShowsTheWayAgainBeyond)
+                {
+                    _world.ShowTheWay();
+                }
+
                 return;
             }
 

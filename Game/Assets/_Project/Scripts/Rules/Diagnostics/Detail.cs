@@ -30,9 +30,21 @@ namespace Idukki.Rules.Diagnostics
         /// <summary>The level a word after the start option <c>-idukki-log</c> asks for; the usual one for any other word.</summary>
         public static Detail From(string word)
         {
-            if (string.Equals(word, "quiet", StringComparison.OrdinalIgnoreCase)) return Detail.Quiet;
-            if (string.Equals(word, "normal", StringComparison.OrdinalIgnoreCase)) return Detail.Normal;
-            if (string.Equals(word, "full", StringComparison.OrdinalIgnoreCase)) return Detail.Full;
+            if (string.Equals(word, "quiet", StringComparison.OrdinalIgnoreCase))
+            {
+                return Detail.Quiet;
+            }
+
+            if (string.Equals(word, "normal", StringComparison.OrdinalIgnoreCase))
+            {
+                return Detail.Normal;
+            }
+
+            if (string.Equals(word, "full", StringComparison.OrdinalIgnoreCase))
+            {
+                return Detail.Full;
+            }
+
             return Usual;
         }
     }

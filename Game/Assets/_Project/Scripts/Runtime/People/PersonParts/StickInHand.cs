@@ -16,8 +16,15 @@ namespace Idukki.People
 
         public void Show(bool shown)
         {
-            if (shown && !_stick) _stick = Make();
-            if (_stick) _stick.gameObject.SetActive(shown);
+            if (shown && !_stick)
+            {
+                _stick = Make();
+            }
+
+            if (_stick)
+            {
+                _stick.gameObject.SetActive(shown);
+            }
         }
 
         public void Hold(HandGrip hand)
@@ -41,7 +48,11 @@ namespace Idukki.People
 
         static Material Wood(Material like)
         {
-            if (_wood) return _wood;
+            if (_wood)
+            {
+                return _wood;
+            }
+
             _wood = new Material(like);
             _wood.SetColor("_BaseColor", new Color(0.36f, 0.22f, 0.10f));
             _wood.SetFloat("_Smoothness", 0.35f);

@@ -19,12 +19,23 @@ namespace Idukki.World
         static readonly int WetId = Shader.PropertyToID("_IdukkiWet");
         static readonly int WindId = Shader.PropertyToID("_IdukkiWind");
 
-        [SerializeField] Material _rain;
-        [SerializeField] Material[] _roads = new Material[0];
-        [SerializeField] AudioMixerGroup _group;
-        [SerializeField] AudioClip _light;
-        [SerializeField] AudioClip _heavy;
-        [SerializeField] AudioClip _roof;
+        [SerializeField]
+        Material _rain;
+
+        [SerializeField]
+        Material[] _roads = new Material[0];
+
+        [SerializeField]
+        AudioMixerGroup _group;
+
+        [SerializeField]
+        AudioClip _light;
+
+        [SerializeField]
+        AudioClip _heavy;
+
+        [SerializeField]
+        AudioClip _roof;
 
         readonly Rules.World.Lightning _storm = new Rules.World.Lightning();
         readonly Shelter _shelter = new Shelter();
@@ -36,7 +47,14 @@ namespace Idukki.World
         float _drift;
         float _roofIn;
 
-        public enum Kind { Clear, Cloudy, Mist, Rain, Downpour }
+        public enum Kind
+        {
+            Clear,
+            Cloudy,
+            Mist,
+            Rain,
+            Downpour,
+        }
 
         public static Weather Instance { get; private set; }
 
@@ -86,9 +104,17 @@ namespace Idukki.World
 
         void OnDestroy()
         {
-            if (Instance == this) Instance = null;
+            if (Instance == this)
+            {
+                Instance = null;
+            }
+
             Fair();
-            if (_sky == null) return;
+            if (_sky == null)
+            {
+                return;
+            }
+
             _wet.Show(0f);
             _streaks.Forget();
         }
@@ -103,7 +129,11 @@ namespace Idukki.World
         // The scene's own light is read once, before anything is changed: not in Awake, when it may not be there yet.
         void Know()
         {
-            if (_sky != null) return;
+            if (_sky != null)
+            {
+                return;
+            }
+
             _sky = new WeatherLight();
             _wet = new WetRoads(_roads);
             _streaks = new RainStreaks(_rain);
@@ -114,7 +144,11 @@ namespace Idukki.World
         public void Set(Kind kind, bool atOnce = false, bool hold = false)
         {
             _course.Set((WeatherKind)(int)kind, atOnce, hold, Random.value);
-            if (!atOnce) return;
+            if (!atOnce)
+            {
+                return;
+            }
+
             Know();
             Show(true);
         }
@@ -126,12 +160,28 @@ namespace Idukki.World
         {
             Know();
             float dt = Time.deltaTime;
-            if (dt <= 0f) return;
-            if (_course.Due(dt)) Set((Kind)(int)WeatherCourse.After(_course.Now, Random.value));
+            if (dt <= 0f)
+            {
+                return;
+            }
+
+            if (_course.Due(dt))
+            {
+                Set((Kind)(int)WeatherCourse.After(_course.Now, Random.value));
+            }
+
             _course.Step(dt);
             _drift += dt;
-            if (_storm.Step(dt)) Thunder();
-            if (_storm.Due(dt, _course.Air.Dark)) _storm.Strike(Random.value, Random.value, Random.value);
+            if (_storm.Step(dt))
+            {
+                Thunder();
+            }
+
+            if (_storm.Due(dt, _course.Air.Dark))
+            {
+                _storm.Strike(Random.value, Random.value, Random.value);
+            }
+
             Show(false);
         }
 
@@ -156,13 +206,24 @@ namespace Idukki.World
         void LateUpdate()
         {
             Camera eye = Camera.main;
-            if (!eye || _sky == null) return;
+            if (!eye || _sky == null)
+            {
+                return;
+            }
+
             float dt = Time.deltaTime;
-            if (Raining > 0.01f || _sounds.Heard) _shelter.Step(eye.transform.position, dt);
+            if (Raining > 0.01f || _sounds.Heard)
+            {
+                _shelter.Step(eye.transform.position, dt);
+            }
+
             _roofIn = Mathf.MoveTowards(_roofIn, Sheltered ? 1f : 0f, dt * 3f);
             _sounds.Step(Raining, _roofIn, GameState.MenuOpen);
             bool under = eye.TryGetComponent(out UnderwaterView water) && water.Depth > 0f;
-            if (Raining >= 0.01f && !under) _streaks.Draw(eye.transform, Raining, _shelter, (int)QualityLevels.Instance.Current, dt);
+            if (Raining >= 0.01f && !under)
+            {
+                _streaks.Draw(eye.transform, Raining, _shelter, (int)QualityLevels.Instance.Current, dt);
+            }
         }
 
         void Follow() => _streaks?.Place(_shelter);

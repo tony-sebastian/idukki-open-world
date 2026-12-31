@@ -244,7 +244,11 @@ namespace Idukki.Rules.World
         /// </summary>
         public static float Reaches(float sunHeight, float ridge)
         {
-            if (ByMoon(sunHeight)) return 1f;
+            if (ByMoon(sunHeight))
+            {
+                return 1f;
+            }
+
             return Maths.Lerp(0.38f, 1f, Maths.InverseLerp(-1.2f, 1.2f, sunHeight - ridge));
         }
 
@@ -261,10 +265,18 @@ namespace Idukki.Rules.World
 
         static Vector3 Of(Vector3[] table, float sunHeight, Vector3 noon)
         {
-            if (sunHeight <= Heights[0]) return Row(table, 0, noon);
+            if (sunHeight <= Heights[0])
+            {
+                return Row(table, 0, noon);
+            }
+
             for (int i = 1; i < Heights.Length; i++)
             {
-                if (sunHeight >= Heights[i]) continue;
+                if (sunHeight >= Heights[i])
+                {
+                    continue;
+                }
+
                 float share = Maths.SmoothStep(0f, 1f, Maths.InverseLerp(Heights[i - 1], Heights[i], sunHeight));
                 return Vector3.Lerp(Row(table, i - 1, noon), Row(table, i, noon), share);
             }
@@ -273,10 +285,18 @@ namespace Idukki.Rules.World
 
         static float Of(float[] table, float sunHeight)
         {
-            if (sunHeight <= Heights[0]) return table[0];
+            if (sunHeight <= Heights[0])
+            {
+                return table[0];
+            }
+
             for (int i = 1; i < Heights.Length; i++)
             {
-                if (sunHeight >= Heights[i]) continue;
+                if (sunHeight >= Heights[i])
+                {
+                    continue;
+                }
+
                 return Maths.Lerp(table[i - 1], table[i], Maths.InverseLerp(Heights[i - 1], Heights[i], sunHeight));
             }
             return table[^1];

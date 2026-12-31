@@ -60,7 +60,11 @@ namespace Idukki.World
         {
             Vector3 to = Spot - Who.transform.position;
             to.y = 0f;
-            if (!RoadWalkers.Arrived(to.magnitude)) return;
+            if (!RoadWalkers.Arrived(to.magnitude))
+            {
+                return;
+            }
+
             RoadGraph road = RoadGraph.Instance;
             int on = road.GoOn(_way, _from, _to, dice, scratch);
             if (on < 0)
@@ -71,7 +75,11 @@ namespace Idukki.World
             }
 
             Vector3 way = road.Point(on) - road.Point(_to);
-            if (Leads(way)) _way = way;
+            if (Leads(way))
+            {
+                _way = way;
+            }
+
             _from = _to;
             _to = on;
             Who.GoTo(Spot);

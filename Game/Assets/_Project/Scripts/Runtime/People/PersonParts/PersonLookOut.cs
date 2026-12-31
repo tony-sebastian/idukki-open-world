@@ -29,20 +29,38 @@ namespace Idukki.People
         public void Look(bool child, float dt)
         {
             _next -= dt;
-            if (_next > 0f) return;
+            if (_next > 0f)
+            {
+                return;
+            }
+
             _next = OutOfTheWay.LooksEvery;
             bool close = false;
             foreach (VehicleController v in VehicleController.All)
             {
-                if (!v) continue;
+                if (!v)
+                {
+                    continue;
+                }
+
                 Vector3 to = _he.position - v.transform.position;
-                if (Mathf.Abs(to.y) > SameLevel) continue;
+                if (Mathf.Abs(to.y) > SameLevel)
+                {
+                    continue;
+                }
+
                 to.y = 0f;
                 close |= to.magnitude < OutOfTheWay.CloseTo;
-                if (to.magnitude < OutOfTheWay.LooksWithin && JumpsFor(v, to, child)) break;
+                if (to.magnitude < OutOfTheWay.LooksWithin && JumpsFor(v, to, child))
+                {
+                    break;
+                }
             }
 
-            if (child) _body.LetsThrough(close);
+            if (child)
+            {
+                _body.LetsThrough(close);
+            }
         }
 
         public void Jump(Vector3 way)
@@ -70,7 +88,11 @@ namespace Idukki.People
             going.Normalize();
             float ahead = Vector3.Dot(to, going);
             Vector3 aside = to - going * ahead;
-            if (!OutOfTheWay.Jumps(child, ahead, aside.magnitude, speed)) return false;
+            if (!OutOfTheWay.Jumps(child, ahead, aside.magnitude, speed))
+            {
+                return false;
+            }
+
             Jump(aside.sqrMagnitude > 0.02f ? aside : Vector3.Cross(Vector3.up, going));
             return true;
         }

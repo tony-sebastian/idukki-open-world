@@ -66,7 +66,11 @@ namespace Idukki.Rules.Body
         /// </summary>
         public static float LegsGo(float speed, float walkClip, float runClip)
         {
-            if (speed > runClip) return speed / runClip;
+            if (speed > runClip)
+            {
+                return speed / runClip;
+            }
+
             float slow = walkClip * 0.75f;
             return speed > 0.2f && speed < slow ? System.Math.Max(0.6f, speed / slow) : 1f;
         }

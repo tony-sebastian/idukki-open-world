@@ -10,7 +10,7 @@ namespace Idukki.World
     /// </summary>
     sealed class WeatherLight
     {
-        const int SkyEvery = 4;          // pictures: Unity works the sky's light out anew each time it is set
+        const int SkyEvery = 4; // pictures: Unity works the sky's light out anew each time it is set
 
         readonly Daylight.Look _fair;
         readonly float _sunFull;
@@ -40,14 +40,22 @@ namespace Idukki.World
         /// <param name="atOnce">The sky's light too, and not only every few pictures.</param>
         public void Show(Air air, float flash, bool atOnce)
         {
-            if (!_sun) _sun = RenderSettings.sun;
+            if (!_sun)
+            {
+                _sun = RenderSettings.sun;
+            }
+
             Daylight.Look look = Now();
             _sun.intensity = _sunFull * look.Strength * Overcast.Sun(air.Cloud, air.Dark) + flash * Overcast.FlashOnTheSun;
             _sun.shadowStrength = look.Shadow * Overcast.Shadow(air.Cloud);
             _sun.color = Overcast.SunColour(look.Sun.ToRule(), air.Cloud).ToColour();
             RenderSettings.fogDensity = _haze * (look.Thick + air.Mist);
             RenderSettings.fogColor = Overcast.HazeColour(look.Haze.ToRule(), air.Cloud, air.Dark, look.Level, flash).ToColour();
-            if (!atOnce && flash <= 0f && Time.frameCount % SkyEvery != 0) return;
+            if (!atOnce && flash <= 0f && Time.frameCount % SkyEvery != 0)
+            {
+                return;
+            }
+
             RenderSettings.ambientSkyColor = Sky(look.Sky, 1.15f, air, flash);
             RenderSettings.ambientEquatorColor = Sky(look.Horizon, 1.1f, air, flash);
             RenderSettings.ambientGroundColor = Sky(look.Ground, 0.9f, air, flash);
@@ -57,7 +65,11 @@ namespace Idukki.World
         Daylight.Look Now()
         {
             Daylight day = Daylight.Instance;
-            if (!day) return _fair;
+            if (!day)
+            {
+                return _fair;
+            }
+
             Daylight.Look look = Daylight.LookAt(day.Hour, _fair);
             look.Strength *= day.Reaches;
             return look;

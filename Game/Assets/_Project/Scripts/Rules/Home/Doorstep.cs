@@ -21,8 +21,14 @@ namespace Idukki.Rules.Home
             for (int i = 0; i < houses.Count; i++)
             {
                 HouseNear house = houses[i];
-                if (house.Owned && house.ToBed < AtBed) here = new HouseHere(i, HomeOffer.Sleep);
-                else if (!house.Owned && house.ToDoor < AtDoor) here = new HouseHere(i, HomeOffer.BuyHouse);
+                if (house.Owned && house.ToBed < AtBed)
+                {
+                    here = new HouseHere(i, HomeOffer.Sleep);
+                }
+                else if (!house.Owned && house.ToDoor < AtDoor)
+                {
+                    here = new HouseHere(i, HomeOffer.BuyHouse);
+                }
             }
             return here;
         }
@@ -33,10 +39,26 @@ namespace Idukki.Rules.Home
         /// </summary>
         public static HomeDeed Deed(HomeOffer house, bool atShop, bool shopAsksNoPrice, bool menuOpen, bool pressed)
         {
-            if (menuOpen || !pressed) return HomeDeed.Nothing;
-            if (atShop) return shopAsksNoPrice ? HomeDeed.OpenShop : HomeDeed.BuyAtCounter;
-            if (house == HomeOffer.Sleep) return HomeDeed.Sleep;
-            if (house == HomeOffer.BuyHouse) return HomeDeed.BuyHouse;
+            if (menuOpen || !pressed)
+            {
+                return HomeDeed.Nothing;
+            }
+
+            if (atShop)
+            {
+                return shopAsksNoPrice ? HomeDeed.OpenShop : HomeDeed.BuyAtCounter;
+            }
+
+            if (house == HomeOffer.Sleep)
+            {
+                return HomeDeed.Sleep;
+            }
+
+            if (house == HomeOffer.BuyHouse)
+            {
+                return HomeDeed.BuyHouse;
+            }
+
             return HomeDeed.Nothing;
         }
     }

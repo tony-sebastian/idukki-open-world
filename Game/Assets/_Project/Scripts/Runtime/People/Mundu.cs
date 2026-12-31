@@ -27,18 +27,31 @@ namespace Idukki.People
             public SkinnedMeshRenderer ShirtTucked;
         }
 
-        [SerializeField] Clothes _clothes;
-        [SerializeField] SkinnedMeshRenderer[] _body = new SkinnedMeshRenderer[0];
+        [SerializeField]
+        Clothes _clothes;
+
+        [SerializeField]
+        SkinnedMeshRenderer[] _body = new SkinnedMeshRenderer[0];
 
         // His skin without what is covered, one for each way of being dressed (UnderCloth); the first is whole. None: he is always whole.
-        [SerializeField] Mesh[] _skin = new Mesh[0];
-        [SerializeField] SkinnedMeshRenderer _boxer;
+        [SerializeField]
+        Mesh[] _skin = new Mesh[0];
+
+        [SerializeField]
+        SkinnedMeshRenderer _boxer;
 
         // How he was dressed when he was last shown: what the scene keeps, and what the rule starts from.
-        [SerializeField] bool _folded;
-        [SerializeField] bool _mundu = true;
-        [SerializeField] bool _shirtOn = true;
-        [SerializeField] PlayerWalker _walker;
+        [SerializeField]
+        bool _folded;
+
+        [SerializeField]
+        bool _mundu = true;
+
+        [SerializeField]
+        bool _shirtOn = true;
+
+        [SerializeField]
+        PlayerWalker _walker;
 
         Wearing _wearing;
         PlayerBody _wearer;
@@ -51,7 +64,10 @@ namespace Idukki.People
         void Awake()
         {
             _wearer = GetComponent<PlayerBody>();
-            if (TryGetComponent(out MunduMovement movement)) movement.Follow(Dressed);
+            if (TryGetComponent(out MunduMovement movement))
+            {
+                movement.Follow(Dressed);
+            }
         }
 
         Wearing Dressed => _wearing ??= new Wearing(_mundu, _shirtOn, _folded);
@@ -97,7 +113,11 @@ namespace Idukki.People
 
         static DressKeys Keys(GameControls controls)
         {
-            return new DressKeys(controls.Mundu.WasPressedThisFrame(), controls.Shirt.WasPressedThisFrame(), controls.MunduOff.WasPressedThisFrame());
+            return new DressKeys(
+                controls.Mundu.WasPressedThisFrame(),
+                controls.Shirt.WasPressedThisFrame(),
+                controls.MunduOff.WasPressedThisFrame()
+            );
         }
 
         void Show()
@@ -115,9 +135,16 @@ namespace Idukki.People
             Draw(_clothes.Shirt, shown.ShirtOut);
             Draw(_clothes.ShirtSitting, shown.ShirtOutSitting);
             Draw(_clothes.ShirtTucked, shown.ShirtTucked);
-            if (_skin.Length > 0) _body[0].sharedMesh = _skin[shown.CoveredSkinLeftOut ? (int)shown.Under : 0];
+            if (_skin.Length > 0)
+            {
+                _body[0].sharedMesh = _skin[shown.CoveredSkinLeftOut ? (int)shown.Under : 0];
+            }
+
             Draw(_boxer, !shown.BoxerLeftOut);
-            foreach (SkinnedMeshRenderer part in _body) PressIn(part, "Worn_" + shown.Under);
+            foreach (SkinnedMeshRenderer part in _body)
+            {
+                PressIn(part, "Worn_" + shown.Under);
+            }
         }
 
         static void PressIn(SkinnedMeshRenderer part, string shape)
@@ -125,19 +152,29 @@ namespace Idukki.People
             Mesh mesh = part.sharedMesh;
             for (int i = 0; i < mesh.blendShapeCount; i++)
             {
-                string name = mesh.GetBlendShapeName(i);          // (an importer may put the mesh's own name in front)
-                if (name.Contains("Worn_")) part.SetBlendShapeWeight(i, name.EndsWith(shape) ? 100f : 0f);
+                string name = mesh.GetBlendShapeName(i); // (an importer may put the mesh's own name in front)
+                if (name.Contains("Worn_"))
+                {
+                    part.SetBlendShapeWeight(i, name.EndsWith(shape) ? 100f : 0f);
+                }
             }
         }
 
         static void Draw(SkinnedMeshRenderer part, bool drawn)
         {
-            if (part) part.gameObject.SetActive(drawn);
+            if (part)
+            {
+                part.gameObject.SetActive(drawn);
+            }
         }
 
         void Update()
         {
-            if (!_walker) return;
+            if (!_walker)
+            {
+                return;
+            }
+
             GameControls controls = GameControls.Instance;
             DressKeys keys = controls == null ? default : Keys(controls);
             Wearing dressed = Dressed;
@@ -165,7 +202,10 @@ namespace Idukki.People
         public void Pass(float seconds, bool handsFree = true)
         {
             Dressed.Pass(seconds, handsFree);
-            if (!Dressed.Shown.Equals(_drawn)) Show();
+            if (!Dressed.Shown.Equals(_drawn))
+            {
+                Show();
+            }
         }
     }
 }

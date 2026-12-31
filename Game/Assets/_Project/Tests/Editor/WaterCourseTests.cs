@@ -11,7 +11,11 @@ namespace Idukki.Tests
         static WaterCourse River(float fall)
         {
             var points = new Vector4[60];
-            for (int i = 0; i < points.Length; i++) points[i] = new Vector4(0f, 100f - fall * i * 2f, i * 2f, 4f);
+            for (int i = 0; i < points.Length; i++)
+            {
+                points[i] = new Vector4(0f, 100f - fall * i * 2f, i * 2f, 4f);
+            }
+
             return new WaterCourse(points);
         }
 
@@ -55,7 +59,10 @@ namespace Idukki.Tests
             river.Around(0f, 60f, 20f, i =>
             {
                 found++;
-                if (i > 2 && i < 57) Assert.AreEqual(0.03f, river.Slope(i), 1e-4f);
+                if (i > 2 && i < 57)
+                {
+                    Assert.AreEqual(0.03f, river.Slope(i), 1e-4f);
+                }
             });
             Assert.Greater(found, 15);
         }

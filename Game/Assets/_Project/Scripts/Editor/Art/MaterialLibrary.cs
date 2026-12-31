@@ -8,67 +8,141 @@ namespace Idukki.Editor.Art
     public static class MaterialLibrary
     {
         public const string PolyHaven = "Assets/_Project/Art/ThirdParty/PolyHaven/";
+
         /// <summary>Surfaces the project draws itself (Tools/assets).</summary>
         public const string Own = "Assets/_Project/Art/Environment/";
         public const string AmbientCG = "Assets/_Project/Art/ThirdParty/AmbientCG/";
         static string _out;
 
-        public static void Begin(string generatedRoot) { _out = generatedRoot + "/Materials"; if (!AssetDatabase.IsValidFolder(_out)) AssetDatabase.CreateFolder(generatedRoot, "Materials"); }
+        public static void Begin(string generatedRoot)
+        {
+            _out = generatedRoot + "/Materials";
+            if (!AssetDatabase.IsValidFolder(_out))
+            {
+                AssetDatabase.CreateFolder(generatedRoot, "Materials");
+            }
+        }
 
-        public static T Load<T>(string path) where T : Object
+        public static T Load<T>(string path)
+            where T : Object
         {
             var asset = AssetDatabase.LoadAssetAtPath<T>(path);
-            if (asset == null) throw new System.IO.FileNotFoundException("Missing asset: " + path);
+            if (asset == null)
+            {
+                throw new System.IO.FileNotFoundException("Missing asset: " + path);
+            }
+
             return asset;
         }
 
-        public static Material Save(Material m, string name) 
+        public static Material Save(Material m, string name)
         {
             // The squares of the world share their materials: the first to ask makes one, the rest get the same.
-            string path = _out + "/" + name + ".mat"; var made = AssetDatabase.LoadAssetAtPath<Material>(path); if (made) { Object.DestroyImmediate(m); return made; }
-            m.enableInstancing = true; AssetDatabase.CreateAsset(m, path); return m;
+            string path = _out + "/" + name + ".mat";
+            var made = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (made)
+            {
+                Object.DestroyImmediate(m);
+                return made;
+            }
+            m.enableInstancing = true;
+            AssetDatabase.CreateAsset(m, path);
+            return m;
         }
+
         // GPU instancing on every material: the terrain draws its 180,000 trees in batches only when their materials allow it.
         static Material NewLit() => new Material(Shader.Find("Universal Render Pipeline/Lit")) { enableInstancing = true };
 
         /// <summary>Photo-scanned surface: albedo, normal and mask (metallic R, occlusion G, smoothness A). metresPerTile is applied through UVs in metres.</summary>
-        public static Material Pbr(string name, string set, float metresPerTile, Color tint, float normalScale = 1f, string from = PolyHaven)
+        public static Material Pbr(
+            string name,
+            string set,
+            float metresPerTile,
+            Color tint,
+            float normalScale = 1f,
+            string from = PolyHaven
+        )
         {
-            var m = NewLit(); string b = from + set + "/T_" + set; var mask = Load<Texture2D>(b + "_Mask.png");
-            m.SetTexture("_BaseMap", Load<Texture2D>(b + "_Albedo.jpg")); m.SetColor("_BaseColor", tint);
-            m.SetTexture("_BumpMap", Load<Texture2D>(b + "_Normal.jpg")); m.SetFloat("_BumpScale", normalScale); m.EnableKeyword("_NORMALMAP");
-            m.SetTexture("_MetallicGlossMap", mask); m.EnableKeyword("_METALLICSPECGLOSSMAP"); m.SetFloat("_Smoothness", 1f);
-            m.SetTexture("_OcclusionMap", mask); m.EnableKeyword("_OCCLUSIONMAP");
+            var m = NewLit();
+            string b = from + set + "/T_" + set;
+            var mask = Load<Texture2D>(b + "_Mask.png");
+            m.SetTexture("_BaseMap", Load<Texture2D>(b + "_Albedo.jpg"));
+            m.SetColor("_BaseColor", tint);
+            m.SetTexture("_BumpMap", Load<Texture2D>(b + "_Normal.jpg"));
+            m.SetFloat("_BumpScale", normalScale);
+            m.EnableKeyword("_NORMALMAP");
+            m.SetTexture("_MetallicGlossMap", mask);
+            m.EnableKeyword("_METALLICSPECGLOSSMAP");
+            m.SetFloat("_Smoothness", 1f);
+            m.SetTexture("_OcclusionMap", mask);
+            m.EnableKeyword("_OCCLUSIONMAP");
             m.SetTextureScale("_BaseMap", Vector2.one / metresPerTile);
             return Save(m, name);
         }
 
         public static Material Plain(string name, Color color, float smoothness, float metallic = 0f, Color? emission = null)
         {
-            var m = NewLit(); m.SetColor("_BaseColor", color); m.SetFloat("_Smoothness", smoothness); m.SetFloat("_Metallic", metallic);
-            if (emission.HasValue) { m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", emission.Value); m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeIndirectEmission; }
+            var m = NewLit();
+            m.SetColor("_BaseColor", color);
+            m.SetFloat("_Smoothness", smoothness);
+            m.SetFloat("_Metallic", metallic);
+            if (emission.HasValue)
+            {
+                m.EnableKeyword("_EMISSION");
+                m.SetColor("_EmissionColor", emission.Value);
+                m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeIndirectEmission;
+            }
             return Save(m, name);
         }
 
         public static Material Glass(string name, Color tint)
         {
-            var m = NewLit(); m.SetColor("_BaseColor", tint); m.SetFloat("_Smoothness", 0.96f);
-            m.SetFloat("_Surface", 1f); m.SetOverrideTag("RenderType", "Transparent"); m.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha); m.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
-            m.SetFloat("_ZWrite", 0f); m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT"); m.renderQueue = (int)RenderQueue.Transparent;
+            var m = NewLit();
+            m.SetColor("_BaseColor", tint);
+            m.SetFloat("_Smoothness", 0.96f);
+            m.SetFloat("_Surface", 1f);
+            m.SetOverrideTag("RenderType", "Transparent");
+            m.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+            m.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+            m.SetFloat("_ZWrite", 0f);
+            m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            m.renderQueue = (int)RenderQueue.Transparent;
             return Save(m, name);
         }
 
         /// <summary>A person's skin, cloth, hair or eyes from a texture (and normal map if there is one). Cut-out is for hair cards, brows and lashes.</summary>
-        public static Material Character(string name, Texture2D albedo, Texture2D normal, float smoothness, bool cutout, bool highlights = true)
+        public static Material Character(
+            string name,
+            Texture2D albedo,
+            Texture2D normal,
+            float smoothness,
+            bool cutout,
+            bool highlights = true
+        )
         {
-            var m = NewLit(); m.SetTexture("_BaseMap", albedo); m.SetColor("_BaseColor", Color.white); m.SetFloat("_Smoothness", smoothness);
-            if (normal) { m.SetTexture("_BumpMap", normal); m.EnableKeyword("_NORMALMAP"); }
+            var m = NewLit();
+            m.SetTexture("_BaseMap", albedo);
+            m.SetColor("_BaseColor", Color.white);
+            m.SetFloat("_Smoothness", smoothness);
+            if (normal)
+            {
+                m.SetTexture("_BumpMap", normal);
+                m.EnableKeyword("_NORMALMAP");
+            }
             // Black hair on flat cards catches the sun as one grey sheet; real hair scatters it. No direct highlight on such parts.
-            if (!highlights) { m.SetFloat("_SpecularHighlights", 0f); m.EnableKeyword("_SPECULARHIGHLIGHTS_OFF"); }
+            if (!highlights)
+            {
+                m.SetFloat("_SpecularHighlights", 0f);
+                m.EnableKeyword("_SPECULARHIGHLIGHTS_OFF");
+            }
             if (cutout)
             {
-                m.SetFloat("_AlphaClip", 1f); m.SetFloat("_Cutoff", 0.3f); m.EnableKeyword("_ALPHATEST_ON"); m.SetFloat("_Cull", (float)CullMode.Off);
-                m.SetOverrideTag("RenderType", "TransparentCutout"); m.renderQueue = (int)RenderQueue.AlphaTest;
+                m.SetFloat("_AlphaClip", 1f);
+                m.SetFloat("_Cutoff", 0.3f);
+                m.EnableKeyword("_ALPHATEST_ON");
+                m.SetFloat("_Cull", (float)CullMode.Off);
+                m.SetOverrideTag("RenderType", "TransparentCutout");
+                m.renderQueue = (int)RenderQueue.AlphaTest;
             }
             return Save(m, name);
         }
@@ -76,14 +150,25 @@ namespace Idukki.Editor.Art
         /// <summary>Leaves on cards (Idukki/Foliage): alpha-tested, two-sided, light comes through, moved by the wind. Far pictures of trees stand still.</summary>
         public static Material Foliage(string name, Texture2D albedo, Color tint, float wind = 1f)
         {
-            var m = new Material(Load<Shader>("Assets/_Project/Art/Shaders/IdukkiFoliage.shader")) { enableInstancing = true }; m.SetTexture("_BaseMap", albedo); m.SetColor("_BaseColor", tint); m.SetFloat("_Cutoff", 0.35f); m.SetFloat("_Wind", wind); m.SetFloat("_Through", 0.55f * wind); return Save(m, name);
+            var m = new Material(Load<Shader>("Assets/_Project/Art/Shaders/IdukkiFoliage.shader")) { enableInstancing = true };
+            m.SetTexture("_BaseMap", albedo);
+            m.SetColor("_BaseColor", tint);
+            m.SetFloat("_Cutoff", 0.35f);
+            m.SetFloat("_Wind", wind);
+            m.SetFloat("_Through", 0.55f * wind);
+            return Save(m, name);
         }
 
         /// <summary>A trunk or a stem (Idukki/Bark): many go in one draw, which URP's own lit shader does not do for trees.</summary>
         public static Material Bark(string name, string set, Color tint)
         {
-            var m = new Material(Load<Shader>("Assets/_Project/Art/Shaders/IdukkiBark.shader")); m.SetColor("_BaseColor", tint);
-            if (set == null) return Save(m, name);
+            var m = new Material(Load<Shader>("Assets/_Project/Art/Shaders/IdukkiBark.shader"));
+            m.SetColor("_BaseColor", tint);
+            if (set == null)
+            {
+                return Save(m, name);
+            }
+
             string b = PolyHaven + set + "/T_" + set;
             m.SetTexture("_BaseMap", Load<Texture2D>(b + "_Albedo.jpg"));
             m.SetTexture("_BumpMap", Load<Texture2D>(b + "_Normal.jpg"));
@@ -93,8 +178,16 @@ namespace Idukki.Editor.Art
         /// <summary>One picture on a flat thing. Road signs have a reflective face: some of its own light keeps it readable against the sky.</summary>
         public static Material Plain(string name, Texture2D picture, float smoothness, float glow = 0f)
         {
-            var m = NewLit(); m.SetTexture("_BaseMap", picture); m.SetFloat("_Smoothness", smoothness);
-            if (glow > 0f) { m.SetTexture("_EmissionMap", picture); m.SetColor("_EmissionColor", Color.white * glow); m.EnableKeyword("_EMISSION"); m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeIndirectEmission; }
+            var m = NewLit();
+            m.SetTexture("_BaseMap", picture);
+            m.SetFloat("_Smoothness", smoothness);
+            if (glow > 0f)
+            {
+                m.SetTexture("_EmissionMap", picture);
+                m.SetColor("_EmissionColor", Color.white * glow);
+                m.EnableKeyword("_EMISSION");
+                m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeIndirectEmission;
+            }
             return Save(m, name);
         }
     }

@@ -18,7 +18,8 @@ namespace Idukki.UI
 
         readonly GameControls _controls;
         readonly Action _clicked;
-        readonly List<(GameControls.Entry Entry, bool Alternate, Button Button)> _keys = new List<(GameControls.Entry Entry, bool Alternate, Button Button)>();
+        readonly List<(GameControls.Entry Entry, bool Alternate, Button Button)> _keys =
+            new List<(GameControls.Entry Entry, bool Alternate, Button Button)>();
         readonly List<(GameControls.Entry Entry, Button Button)> _pads = new List<(GameControls.Entry Entry, Button Button)>();
         InputActionRebindingExtensions.RebindingOperation _listening;
         int _endedOn = -1;
@@ -31,7 +32,11 @@ namespace Idukki.UI
             ControlContext? group = null;
             foreach (GameControls.Entry entry in controls.Rebindable)
             {
-                if (group != entry.Context) list.Add(Written(Groups.TryGetValue(entry.Context, out string name) ? name : "Anywhere", "keys__group"));
+                if (group != entry.Context)
+                {
+                    list.Add(Written(Groups.TryGetValue(entry.Context, out string name) ? name : "Anywhere", "keys__group"));
+                }
+
                 group = entry.Context;
                 list.Add(Row(entry));
             }
@@ -83,8 +88,14 @@ namespace Idukki.UI
             pad.AddToClassList("key--pad");
             pad.clicked += () =>
             {
-                if (Gamepad.current == null) pad.text = "No gamepad";
-                else Listen(pad, "Press a button", ended => _controls.ListenForPad(entry, ended));
+                if (Gamepad.current == null)
+                {
+                    pad.text = "No gamepad";
+                }
+                else
+                {
+                    Listen(pad, "Press a button", ended => _controls.ListenForPad(entry, ended));
+                }
             };
             _pads.Add((entry, pad));
             return row;
@@ -92,7 +103,11 @@ namespace Idukki.UI
 
         void Listen(Button button, string asks, Func<Action, InputActionRebindingExtensions.RebindingOperation> begin)
         {
-            if (_listening != null) return;
+            if (_listening != null)
+            {
+                return;
+            }
+
             _clicked();
             button.text = asks;
             button.AddToClassList("key--listening");

@@ -7,7 +7,11 @@ namespace Idukki.Rules.Display
 
         public static string Words(string keyToClose, bool touch)
         {
-            if (touch) return "Drag to move" + Between + "Two fingers to zoom" + Between + "Tap to mark a spot";
+            if (touch)
+            {
+                return "Drag to move" + Between + "Two fingers to zoom" + Between + "Tap to mark a spot";
+            }
+
             return "Drag to move" + Between + "Wheel to zoom" + Between + "Click to mark a spot" + Between + keyToClose + " to close";
         }
     }

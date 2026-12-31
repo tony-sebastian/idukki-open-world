@@ -30,7 +30,11 @@ namespace Idukki.Animals
         {
             PlayerSession session = PlayerSession.Instance;
             _there = false;
-            if (!session) return _at;
+            if (!session)
+            {
+                return _at;
+            }
+
             if (!_man)
             {
                 _man = session.GetComponent<PlayerWalker>();
@@ -52,7 +56,9 @@ namespace Idukki.Animals
                 Prey = _there && swims && InTheSame(water),
                 Swimming = swims,
                 ToTheGoal = CrocodileSurroundings.Flat(at, goal),
-                Noise = VehicleController.All.Any(v => v && v.Occupied && CrocodileSurroundings.Flat(v.transform.position, at) < HearsAnEngineWithin),
+                Noise = VehicleController.All.Any(v =>
+                    v && v.Occupied && CrocodileSurroundings.Flat(v.transform.position, at) < HearsAnEngineWithin
+                ),
             };
         }
 

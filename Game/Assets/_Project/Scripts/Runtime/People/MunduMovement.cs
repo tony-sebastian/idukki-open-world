@@ -10,18 +10,25 @@ namespace Idukki.People
     /// Plays the folding of the mundu and its letting down on a man: his bones and the cloth in his hands, both from one recording. When it
     /// begins, how long it takes and what ends it is a rule (<see cref="Folding"/>); this only shows it.
     /// </summary>
-    [DefaultExecutionOrder(40)]          // after his clip and his feet have been placed for the frame
+    [DefaultExecutionOrder(40)] // after his clip and his feet have been placed for the frame
     public sealed class MunduMovement : MonoBehaviour
     {
         const float BlendSeconds = 0.20f;
         static readonly int s_cull = Shader.PropertyToID("_Cull");
 
-        static Task<ClothRecording> s_reading;          // one recording for all men, unpacked beside the game while the world loads
+        static Task<ClothRecording> s_reading; // one recording for all men, unpacked beside the game while the world loads
 
-        [SerializeField] TextAsset _recording;
-        [SerializeField] SkinnedMeshRenderer _likeThis;
-        [SerializeField] SkinnedMeshRenderer _body;
-        [SerializeField] float _girth = 1f;
+        [SerializeField]
+        TextAsset _recording;
+
+        [SerializeField]
+        SkinnedMeshRenderer _likeThis;
+
+        [SerializeField]
+        SkinnedMeshRenderer _body;
+
+        [SerializeField]
+        float _girth = 1f;
 
         Wearing _wearing;
         ClothRecording _read;
@@ -58,27 +65,57 @@ namespace Idukki.People
 
         void OnDestroy()
         {
-            if (_corners.IsCreated) _corners.Dispose();
-            if (_mesh) Destroy(_mesh);
-            if (_stuff) Destroy(_stuff);
+            if (_corners.IsCreated)
+            {
+                _corners.Dispose();
+            }
+
+            if (_mesh)
+            {
+                Destroy(_mesh);
+            }
+
+            if (_stuff)
+            {
+                Destroy(_stuff);
+            }
         }
 
         void LateUpdate()
         {
             bool going = _wearing != null && _wearing.Movement.Going;
             _weight = Mathf.MoveTowards(_weight, going ? 1f : 0f, Time.deltaTime / BlendSeconds);
-            if (going && _read == null) Prepare(s_reading.Result);
-            if (_cloth) _cloth.enabled = going;
-            if (_weight <= 0f || _read == null) return;
+            if (going && _read == null)
+            {
+                Prepare(s_reading.Result);
+            }
+
+            if (_cloth)
+            {
+                _cloth.enabled = going;
+            }
+
+            if (_weight <= 0f || _read == null)
+            {
+                return;
+            }
+
             Folding movement = _wearing.Movement;
             Pose(movement.Up, _wearing.HasShirt, movement.Part);
-            if (going) Drape(movement.Up, _wearing.HasShirt, movement.Part);
+            if (going)
+            {
+                Drape(movement.Up, _wearing.HasShirt, movement.Part);
+            }
         }
 
         /// <summary>One moment of it, outside the game: for the pictures he is judged by.</summary>
         public void ShowAt(bool up, bool shirt, float part)
         {
-            if (_read == null) Prepare(new ClothRecording(_recording.bytes));
+            if (_read == null)
+            {
+                Prepare(new ClothRecording(_recording.bytes));
+            }
+
             _weight = 1f;
             Pose(up, shirt, part);
             Drape(up, shirt, part);
@@ -96,7 +133,11 @@ namespace Idukki.People
             for (int i = 0; i < _bones.Length; i++)
             {
                 int at = System.Array.FindIndex(his, bone => bone && bone.name == recording.Bones[i]);
-                if (at < 0) continue;
+                if (at < 0)
+                {
+                    continue;
+                }
+
                 _bones[i] = his[at];
                 _rest[i] = skin * bind[at].inverse.rotation;
             }
@@ -115,7 +156,11 @@ namespace Idukki.People
             _hips.position = Vector3.Lerp(_hips.position, transform.TransformPoint(_hipsAtRest), _weight);
             for (int i = 0; i < _bones.Length; i++)
             {
-                if (!_bones[i]) continue;
+                if (!_bones[i])
+                {
+                    continue;
+                }
+
                 Quaternion goal = transform.rotation * _turns[i] * _rest[i];
                 _bones[i].rotation = Quaternion.Slerp(_bones[i].rotation, goal, _weight);
             }
@@ -124,7 +169,14 @@ namespace Idukki.People
         void Drape(bool up, bool shirt, float part)
         {
             _read.Cloth(up, shirt, part, _girth, _corners);
-            _mesh.SetVertexBufferData(_corners, 0, 0, _corners.Length, 0, MeshUpdateFlags.DontValidateIndices | MeshUpdateFlags.DontRecalculateBounds);
+            _mesh.SetVertexBufferData(
+                _corners,
+                0,
+                0,
+                _corners.Length,
+                0,
+                MeshUpdateFlags.DontValidateIndices | MeshUpdateFlags.DontRecalculateBounds
+            );
         }
 
         void MakeCloth()
@@ -139,7 +191,8 @@ namespace Idukki.People
                 new VertexAttributeDescriptor(VertexAttribute.Position),
                 new VertexAttributeDescriptor(VertexAttribute.Normal),
                 new VertexAttributeDescriptor(VertexAttribute.Tangent, VertexAttributeFormat.Float32, 4),
-                new VertexAttributeDescriptor(VertexAttribute.TexCoord0, VertexAttributeFormat.Float32, 2, 1));
+                new VertexAttributeDescriptor(VertexAttribute.TexCoord0, VertexAttributeFormat.Float32, 2, 1)
+            );
             _mesh.SetVertexBufferData(Picture(columns, rows), 0, 0, 2 * columns * rows, 1);
             _mesh.SetTriangles(Triangles(columns, rows), 0, false);
             _mesh.bounds = new Bounds(Vector3.up * 0.6f, new Vector3(2f, 1.6f, 2f));
@@ -148,7 +201,7 @@ namespace Idukki.People
             child.AddComponent<MeshFilter>().sharedMesh = _mesh;
             _cloth = child.AddComponent<MeshRenderer>();
             _stuff = new Material(_likeThis.sharedMaterial);
-            _stuff.SetFloat(s_cull, (float)CullMode.Back);          // both sides are there, each with its own light
+            _stuff.SetFloat(s_cull, (float)CullMode.Back); // both sides are there, each with its own light
             _cloth.sharedMaterial = _stuff;
         }
 
@@ -157,7 +210,11 @@ namespace Idukki.People
         {
             int side = columns * rows;
             var places = new Vector2[2 * side];
-            for (int i = 0; i < places.Length; i++) places[i] = new Vector2(i % side / rows / (columns - 1f), 1f - i % rows / (rows - 1f));
+            for (int i = 0; i < places.Length; i++)
+            {
+                places[i] = new Vector2(i % side / rows / (columns - 1f), 1f - i % rows / (rows - 1f));
+            }
+
             return places;
         }
 

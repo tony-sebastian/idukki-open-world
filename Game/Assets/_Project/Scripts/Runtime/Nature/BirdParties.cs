@@ -23,33 +23,62 @@ namespace Idukki.Nature
 
         public int Count => _parties.Sum(p => p.Birds.Count);
 
-        public IEnumerable<(BirdLife.Kind kind, Bird bird, float rise)> All => _parties.SelectMany(p => p.Birds.Select(b => (p.Kind, b.Bird, p.Rise)));
+        public IEnumerable<(BirdLife.Kind kind, Bird bird, float rise)> All =>
+            _parties.SelectMany(p => p.Birds.Select(b => (p.Kind, b.Bird, p.Rise)));
 
         /// <summary>A party sets off: from the edge of sight across the watcher, or onto its circle over him.</summary>
         public void Launch(BirdLife.Kind kind, Vector3 around, float sight)
         {
             float bearing = Dice() * Mathf.PI * 2f;
-            var party = new Party { Kind = kind, Rise = 1f, Height = Between(kind.HeightMin, kind.HeightMax) };
+            var party = new Party
+            {
+                Kind = kind,
+                Rise = 1f,
+                Height = Between(kind.HeightMin, kind.HeightMax),
+            };
             party.Position = around + Round(bearing) * (kind.Soars ? Between(20f, 90f) : sight);
-            party.Heading = Round(bearing + Mathf.PI + (Dice() - 0.5f) * 0.9f);          // a little to one side of the watcher
+            party.Heading = Round(bearing + Mathf.PI + (Dice() - 0.5f) * 0.9f); // a little to one side of the watcher
             int count = Flight.PartyOf(kind.PartyMin, kind.PartyMax, Dice());
             for (int i = 0; i < count; i++)
             {
                 Bird bird = Bird.Make(kind, _parent, _dice);
-                if (bird == null) continue;
+                if (bird == null)
+                {
+                    continue;
+                }
+
                 var one = new Flying { Bird = bird, Offset = Flight.PlaceInTheParty(i, Dice(), Dice(), Dice()).ToEngine() };
-                if (kind.Soars) one.Soars = new Soaring(Dice() * Mathf.PI * 2f, Between(35f, 85f), Between(kind.HeightMin, kind.HeightMax), Dice() < 0.5f ? 1f : -1f, bird.Seed);
+                if (kind.Soars)
+                {
+                    one.Soars = new Soaring(
+                        Dice() * Mathf.PI * 2f,
+                        Between(35f, 85f),
+                        Between(kind.HeightMin, kind.HeightMax),
+                        Dice() < 0.5f ? 1f : -1f,
+                        bird.Seed
+                    );
+                }
+
                 party.Birds.Add(one);
             }
 
-            if (party.Birds.Count > 0) _parties.Add(party);
+            if (party.Birds.Count > 0)
+            {
+                _parties.Add(party);
+            }
         }
 
         /// <summary>Birds that stood on the ground take off all together, climbing hard until they are over the trees.</summary>
         public void TakeOff(BirdLife.Kind kind, IEnumerable<Bird> birds, Vector3 from, Vector3 way)
         {
             Quaternion back = Quaternion.Inverse(Quaternion.LookRotation(way));
-            var party = new Party { Kind = kind, Position = from, Heading = way, Height = Between(kind.HeightMin, kind.HeightMax) };
+            var party = new Party
+            {
+                Kind = kind,
+                Position = from,
+                Heading = way,
+                Height = Between(kind.HeightMin, kind.HeightMax),
+            };
             foreach (Bird bird in birds)
             {
                 bird.Fold(false);
@@ -66,8 +95,14 @@ namespace Idukki.Nature
             for (int i = _parties.Count - 1; i >= 0; i--)
             {
                 Party party = _parties[i];
-                if (party.Kind.Soars) Circle(party, watcher, now, dt);
-                else if (Cross(party, watcher, sight, now, dt)) _parties.RemoveAt(i);
+                if (party.Kind.Soars)
+                {
+                    Circle(party, watcher, now, dt);
+                }
+                else if (Cross(party, watcher, sight, now, dt))
+                {
+                    _parties.RemoveAt(i);
+                }
             }
         }
 
@@ -83,7 +118,8 @@ namespace Idukki.Nature
                 b.Soars.Step(party.Kind.Speed, dt);
                 Vector3 p = party.Position + b.Soars.Out.ToEngine();
                 p.y = BirdLife.Ground(p) + b.Soars.High(now);
-                Quaternion banked = Quaternion.LookRotation(b.Soars.Way.ToEngine(), Vector3.up) * Quaternion.Euler(0f, 0f, Banks * b.Soars.Turn);          // into the turn
+                Quaternion banked =
+                    Quaternion.LookRotation(b.Soars.Way.ToEngine(), Vector3.up) * Quaternion.Euler(0f, 0f, Banks * b.Soars.Turn); // into the turn
                 b.Bird.Root.SetPositionAndRotation(p, banked);
                 b.Bird.Spread(b.Soars.Wings(now));
             }
@@ -97,7 +133,11 @@ namespace Idukki.Nature
             party.Position += party.Heading * (kind.Speed * Flight.Pace(party.Rise) * dt);
             if (new Vector2(party.Position.x - watcher.x, party.Position.z - watcher.z).magnitude > sight * 1.2f)
             {
-                foreach (Flying b in party.Birds) b.Bird.Destroy();
+                foreach (Flying b in party.Birds)
+                {
+                    b.Bird.Destroy();
+                }
+
                 return true;
             }
 
@@ -106,7 +146,8 @@ namespace Idukki.Nature
             Quaternion facing = Quaternion.LookRotation(party.Heading, Vector3.up);
             foreach (Flying b in party.Birds)
             {
-                Vector3 strays = Flight.Strays(now, b.Bird.Seed).ToEngine(), p = party.Position + facing * b.Offset + strays;
+                Vector3 strays = Flight.Strays(now, b.Bird.Seed).ToEngine(),
+                    p = party.Position + facing * b.Offset + strays;
                 p.y = Flight.Height(BirdLife.Ground(p), ground, party.Height, b.Offset.y + strays.y, party.Rise);
                 bool beats = Flight.Beats(climbs, kind.Glides, Mathf.PerlinNoise(now * 0.35f, b.Bird.Seed));
                 float wings = Flight.Wings(beats, climbs, now, kind.BeatsPerSecond, b.Bird.Phase, kind.BeatDegrees);
@@ -133,8 +174,10 @@ namespace Idukki.Nature
         {
             public readonly List<Flying> Birds = new List<Flying>();
             public BirdLife.Kind Kind;
-            public Vector3 Position, Heading;
-            public float Height, Rise;
+            public Vector3 Position,
+                Heading;
+            public float Height,
+                Rise;
         }
     }
 }

@@ -1,8 +1,8 @@
+using Idukki.Core;
 using Idukki.Rendering;
 using Idukki.Rules.Look;
 using Idukki.Vehicles;
 using Idukki.World;
-using Idukki.Core;
 using UnityEngine;
 
 namespace Idukki.Cameras
@@ -16,20 +16,46 @@ namespace Idukki.Cameras
     [RequireComponent(typeof(Camera))]
     public sealed class FollowCamera : MonoBehaviour
     {
-        public enum View { Chase, Driver }
+        public enum View
+        {
+            Chase,
+            Driver,
+        }
 
-        [SerializeField] Transform _target;
+        [SerializeField]
+        Transform _target;
+
         [Header("Look (mouse and right stick)")]
-        [SerializeField] float _mouseDegreesPerPixel = 0.11f;
-        [SerializeField] float _stickDegreesPerSecond = 140f;
+        [SerializeField]
+        float _mouseDegreesPerPixel = 0.11f;
+
+        [SerializeField]
+        float _stickDegreesPerSecond = 140f;
+
         [Header("Chase view")]
-        [SerializeField] float _distance = 7.5f, _pivotHeight = 1.3f;
-        [SerializeField] float _positionSmoothing = 6f, _lookAhead = 4f, _collisionRadius = 0.3f, _minDistance = 1.4f;
+        [SerializeField]
+        float _distance = 7.5f,
+            _pivotHeight = 1.3f;
+
+        [SerializeField]
+        float _positionSmoothing = 6f,
+            _lookAhead = 4f,
+            _collisionRadius = 0.3f,
+            _minDistance = 1.4f;
+
         [Header("Driver view (right-hand drive)")]
-        [SerializeField] Vector3 _driverEye = new Vector3(0.36f, 0.88f, -0.22f);
-        [SerializeField] float _headSmoothing = 14f;
+        [SerializeField]
+        Vector3 _driverEye = new Vector3(0.36f, 0.88f, -0.22f);
+
+        [SerializeField]
+        float _headSmoothing = 14f;
+
         [Header("Field of view")]
-        [SerializeField] float _chaseFov = 58f, _driverFov = 70f, _speedFovGain = 9f, _speedForFullGainKmh = 80f;
+        [SerializeField]
+        float _chaseFov = 58f,
+            _driverFov = 70f,
+            _speedFovGain = 9f,
+            _speedForFullGainKmh = 80f;
 
         readonly RaycastHit[] _hits = new RaycastHit[16];
         readonly EyesOnTheRoad _eyes = new EyesOnTheRoad();
@@ -50,10 +76,18 @@ namespace Idukki.Cameras
             _target = target;
             _input = null;
             _body = null;
-            if (!target) return;
+            if (!target)
+            {
+                return;
+            }
+
             _input = target.GetComponent<VehicleInput>();
             _body = target.GetComponent<Rigidbody>();
-            if (!target.TryGetComponent(out VehicleCabin cabin)) return;          // each vehicle says where its driver's eyes are and how far back to stand
+            if (!target.TryGetComponent(out VehicleCabin cabin))
+            {
+                return; // each vehicle says where its driver's eyes are and how far back to stand
+            }
+
             _driverEye = cabin.DriverEye;
             _distance = cabin.ChaseDistance;
             _pivotHeight = cabin.ChasePivotHeight;
@@ -62,7 +96,10 @@ namespace Idukki.Cameras
         void Awake()
         {
             _camera = GetComponent<Camera>();
-            if (_target) SetTarget(_target);
+            if (_target)
+            {
+                SetTarget(_target);
+            }
         }
 
         void OnDisable()
@@ -73,27 +110,46 @@ namespace Idukki.Cameras
 
         void LateUpdate()
         {
-            if (!_target) return;
+            if (!_target)
+            {
+                return;
+            }
             // The pointer belongs to the camera while driving and to the menu while that is open.
             bool capture = !GameState.MenuOpen;
             Cursor.lockState = capture ? CursorLockMode.Locked : CursorLockMode.None;
             Cursor.visible = !capture;
-            if (_input && _input.ToggleViewPressedThisFrame) CurrentView = CurrentView == View.Chase ? View.Driver : View.Chase;
+            if (_input && _input.ToggleViewPressedThisFrame)
+            {
+                CurrentView = CurrentView == View.Chase ? View.Driver : View.Chase;
+            }
+
             float dt = Time.deltaTime;
             Vector3 going = _body ? _body.linearVelocity : Vector3.zero;
             float fast = Mathf.Clamp01(going.magnitude * 3.6f / _speedForFullGainKmh);
             LookYaw = Mathf.DeltaAngle(_target.eulerAngles.y, transform.eulerAngles.y);
             Vector2 look = _input && capture ? Hand(dt) : Vector2.zero;
             _eyes.Hand(look.x, look.y, dt);
-            if (CurrentView == View.Driver) FromTheSeat(look, fast, dt);
-            else FromBehind(look, going, fast, dt);
+            if (CurrentView == View.Driver)
+            {
+                FromTheSeat(look, fast, dt);
+            }
+            else
+            {
+                FromBehind(look, going, fast, dt);
+            }
         }
 
         // Mouse movement is already "this frame"; the stick is a rate. Both end up as degrees.
         Vector2 Hand(float dt)
         {
-            Vector2 look = _input.MouseLook * (_mouseDegreesPerPixel * GameSettings.MouseSensitivity) + _input.StickLook * (_stickDegreesPerSecond * dt);
-            if (GameSettings.InvertLookY) look.y = -look.y;
+            Vector2 look =
+                _input.MouseLook * (_mouseDegreesPerPixel * GameSettings.MouseSensitivity)
+                + _input.StickLook * (_stickDegreesPerSecond * dt);
+            if (GameSettings.InvertLookY)
+            {
+                look.y = -look.y;
+            }
+
             return look;
         }
 
@@ -115,12 +171,19 @@ namespace Idukki.Cameras
             Vector3 back = Quaternion.Euler(_eyes.OrbitPitch, headingYaw + _eyes.OrbitYaw, 0f) * Vector3.back;
             Vector3 pivot = _target.position + Vector3.up * _pivotHeight;
             Vector3 wanted = pivot + back * Mathf.Max(_minDistance, Clear(pivot, back, _distance + 1.5f * fast));
-            if (Ground.TryHeight(wanted, out float ground)) wanted.y = Mathf.Max(wanted.y, ground + 0.6f);
+            if (Ground.TryHeight(wanted, out float ground))
+            {
+                wanted.y = Mathf.Max(wanted.y, ground + 0.6f);
+            }
 
-            float follow = _eyes.Looking ? _positionSmoothing * 3f : _positionSmoothing;       // answer the hand at once, trail the vehicle softly
+            float follow = _eyes.Looking ? _positionSmoothing * 3f : _positionSmoothing; // answer the hand at once, trail the vehicle softly
             transform.position = Vector3.Lerp(transform.position, wanted, EyesOnTheRoad.Ease(follow, dt));
             Vector3 lookAt = pivot + flat * (_lookAhead * fast * _eyes.IntoTheRoad);
-            transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(lookAt - transform.position, Vector3.up), EyesOnTheRoad.Ease(12f, dt));
+            transform.rotation = Quaternion.Slerp(
+                transform.rotation,
+                Quaternion.LookRotation(lookAt - transform.position, Vector3.up),
+                EyesOnTheRoad.Ease(12f, dt)
+            );
             Lens(0.3f, _chaseFov + _speedFovGain * fast, dt);
         }
 
@@ -140,7 +203,10 @@ namespace Idukki.Cameras
             for (int i = 0; i < count; i++)
             {
                 RaycastHit h = _hits[i];
-                if (h.distance > 0f && !h.collider.transform.IsChildOf(_target)) arm = Mathf.Min(arm, h.distance);
+                if (h.distance > 0f && !h.collider.transform.IsChildOf(_target))
+                {
+                    arm = Mathf.Min(arm, h.distance);
+                }
             }
 
             return arm;

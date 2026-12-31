@@ -41,7 +41,11 @@ namespace Idukki.Combat
         {
             get
             {
-                if (_player.Current != PlayerSession.Mode.OnFoot || GameState.Stands) return false;
+                if (_player.Current != PlayerSession.Mode.OnFoot || GameState.Stands)
+                {
+                    return false;
+                }
+
                 bool swordInHand = Urumi.Instance && Urumi.Instance.Drawn;
                 return _walker.enabled && _walker.Now == Doing.Walking && !swordInHand;
             }
@@ -59,13 +63,19 @@ namespace Idukki.Combat
 
         void OnDestroy()
         {
-            if (Instance == this) Instance = null;
+            if (Instance == this)
+            {
+                Instance = null;
+            }
         }
 
         void Update()
         {
             _blows.Step(HandsFree, _controls.Strike.WasPressedThisFrame(), Time.deltaTime);
-            if (_blows.Lands) Land();
+            if (_blows.Lands)
+            {
+                Land();
+            }
         }
 
         void Land()
@@ -97,9 +107,17 @@ namespace Idukki.Combat
             for (int i = 0; i < n; i++)
             {
                 var p = Near[i].GetComponentInParent<Person>();
-                if (!p || p.Dead || p.Down || p.IsChild) continue;
+                if (!p || p.Dead || p.Down || p.IsChild)
+                {
+                    continue;
+                }
+
                 float d = (p.transform.position - transform.position).sqrMagnitude;
-                if (d >= least) continue;
+                if (d >= least)
+                {
+                    continue;
+                }
+
                 least = d;
                 met = p;
             }

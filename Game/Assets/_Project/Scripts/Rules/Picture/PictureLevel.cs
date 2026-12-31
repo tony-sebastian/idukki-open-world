@@ -25,63 +25,148 @@ namespace Idukki.Rules.Picture
         {
             new PictureLevel
             {
-                Shadows = 30f, Cascades = 1, Grass = 0f, GrassShare = 0f, Trees = 1200f, Detail = 0.4f, Scale = 0.6f,
-                GroundError = 16f, Light = true, Care = 1, Sharpen = 0.25f,
+                Shadows = 30f,
+                Cascades = 1,
+                Grass = 0f,
+                GrassShare = 0f,
+                Trees = 1200f,
+                Detail = 0.4f,
+                Scale = 0.6f,
+                GroundError = 16f,
+                Light = true,
+                Care = 1,
+                Sharpen = 0.25f,
             },
             new PictureLevel
             {
-                Shadows = 60f, Cascades = 2, Grass = 28f, GrassShare = 0.4f, Trees = 2200f, Detail = 0.65f, Scale = 0.8f,
-                GroundError = 10f, Light = true, Care = 1, Sharpen = 0.3f,
+                Shadows = 60f,
+                Cascades = 2,
+                Grass = 28f,
+                GrassShare = 0.4f,
+                Trees = 2200f,
+                Detail = 0.65f,
+                Scale = 0.8f,
+                GroundError = 10f,
+                Light = true,
+                Care = 1,
+                Sharpen = 0.3f,
             },
             new PictureLevel
             {
-                Shadows = 130f, Cascades = 3, Grass = 50f, GrassShare = 0.7f, Trees = 3800f, Detail = 1f, Scale = 1f,
-                GroundError = 6f, Care = 2, Sharpen = 0.35f, Mirror = 0.30f,
+                Shadows = 130f,
+                Cascades = 3,
+                Grass = 50f,
+                GrassShare = 0.7f,
+                Trees = 3800f,
+                Detail = 1f,
+                Scale = 1f,
+                GroundError = 6f,
+                Care = 2,
+                Sharpen = 0.35f,
+                Mirror = 0.30f,
             },
             new PictureLevel
             {
-                Shadows = 220f, Cascades = 4, Grass = 80f, GrassShare = 1f, Trees = 5000f, Detail = 1.4f, Scale = 1f,
-                GroundError = 4f, Care = 3, Sharpen = 0.35f, Mirror = 0.45f,
+                Shadows = 220f,
+                Cascades = 4,
+                Grass = 80f,
+                GrassShare = 1f,
+                Trees = 5000f,
+                Detail = 1.4f,
+                Scale = 1f,
+                GroundError = 4f,
+                Care = 3,
+                Sharpen = 0.35f,
+                Mirror = 0.45f,
             },
             new PictureLevel
             {
-                Shadows = 320f, Cascades = 4, Grass = 120f, GrassShare = 1f, Trees = 7000f, Detail = 2f, Scale = 1f,
-                GroundError = 3f, Care = 4, Sharpen = 0.35f, Mirror = 0.60f,
+                Shadows = 320f,
+                Cascades = 4,
+                Grass = 120f,
+                GrassShare = 1f,
+                Trees = 7000f,
+                Detail = 2f,
+                Scale = 1f,
+                GroundError = 3f,
+                Care = 4,
+                Sharpen = 0.35f,
+                Mirror = 0.60f,
             },
         };
 
         static readonly PictureLevel[] s_phone =
         {
-            Phone(new PictureLevel
-            {
-                Shadows = 18f, Cascades = 1, Grass = 0f, GrassShare = 0f, Trees = 600f, Detail = 0.22f, Lines = 540,
-                GroundError = 20f,
-            }),
-            Phone(new PictureLevel
-            {
-                Shadows = 28f, Cascades = 1, Grass = 14f, GrassShare = 0.35f, Trees = 900f, Detail = 0.30f, Lines = 630,
-                GroundError = 14f,
-            }),
-            Phone(new PictureLevel
-            {
-                Shadows = 42f, Cascades = 1, Grass = 22f, GrassShare = 0.5f, Trees = 1500f, Detail = 0.42f, Lines = 720,
-                GroundError = 11f,
-            }),
-            Phone(new PictureLevel
-            {
-                Shadows = 65f, Cascades = 2, Grass = 32f, GrassShare = 0.7f, Trees = 2500f, Detail = 0.52f, Lines = 810,
-                GroundError = 8f, Mirror = 0.25f,
-            }),
-            Phone(new PictureLevel
-            {
-                Shadows = 110f, Cascades = 2, Grass = 50f, GrassShare = 1f, Trees = 4000f, Detail = 0.9f, Lines = 1080,
-                GroundError = 6f, Mirror = 0.35f,
-            }),
+            Phone(
+                new PictureLevel
+                {
+                    Shadows = 18f,
+                    Cascades = 1,
+                    Grass = 0f,
+                    GrassShare = 0f,
+                    Trees = 600f,
+                    Detail = 0.22f,
+                    Lines = 540,
+                    GroundError = 20f,
+                }
+            ),
+            Phone(
+                new PictureLevel
+                {
+                    Shadows = 28f,
+                    Cascades = 1,
+                    Grass = 14f,
+                    GrassShare = 0.35f,
+                    Trees = 900f,
+                    Detail = 0.30f,
+                    Lines = 630,
+                    GroundError = 14f,
+                }
+            ),
+            Phone(
+                new PictureLevel
+                {
+                    Shadows = 42f,
+                    Cascades = 1,
+                    Grass = 22f,
+                    GrassShare = 0.5f,
+                    Trees = 1500f,
+                    Detail = 0.42f,
+                    Lines = 720,
+                    GroundError = 11f,
+                }
+            ),
+            Phone(
+                new PictureLevel
+                {
+                    Shadows = 65f,
+                    Cascades = 2,
+                    Grass = 32f,
+                    GrassShare = 0.7f,
+                    Trees = 2500f,
+                    Detail = 0.52f,
+                    Lines = 810,
+                    GroundError = 8f,
+                    Mirror = 0.25f,
+                }
+            ),
+            Phone(
+                new PictureLevel
+                {
+                    Shadows = 110f,
+                    Cascades = 2,
+                    Grass = 50f,
+                    GrassShare = 1f,
+                    Trees = 4000f,
+                    Detail = 0.9f,
+                    Lines = 1080,
+                    GroundError = 6f,
+                    Mirror = 0.35f,
+                }
+            ),
         };
 
-        PictureLevel()
-        {
-        }
+        PictureLevel() { }
 
         /// <summary>How far shadows are drawn, in metres, and in how many steps of sharpness.</summary>
         public float Shadows { get; private set; }
@@ -143,7 +228,11 @@ namespace Idukki.Rules.Picture
         /// <summary>The world is drawn at this share of the screen's points. A phone's screen has far more of them than its size can show.</summary>
         public float ScaleOn(int linesOfTheScreen)
         {
-            if (Lines == 0) return Scale;
+            if (Lines == 0)
+            {
+                return Scale;
+            }
+
             return Maths.Clamp(Lines / (float)Math.Max(1, linesOfTheScreen), 0.4f, 1f);
         }
 

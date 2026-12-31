@@ -36,8 +36,16 @@ namespace Idukki.Rules.People
         public static int Wanted(int here, int graphicsLevel, float dark, float late)
         {
             int wanted = here;
-            if (graphicsLevel <= 0) wanted = Math.Max(1, here / 3);
-            if (graphicsLevel == 1) wanted = Math.Max(2, here / 2);
+            if (graphicsLevel <= 0)
+            {
+                wanted = Math.Max(1, here / 3);
+            }
+
+            if (graphicsLevel == 1)
+            {
+                wanted = Math.Max(2, here / 2);
+            }
+
             float share = Maths.Lerp(Maths.Lerp(1f, 0.6f, dark), 0.1f, late);
             return (int)MathF.Round(wanted * share);
         }
@@ -59,9 +67,21 @@ namespace Idukki.Rules.People
         /// </summary>
         public static bool TakenAway(float metresAway, float stoodFor, bool seen, bool tooMany)
         {
-            if (metresAway >= LeftBehind) return true;
-            if (seen) return false;
-            if (stoodFor > StoodTooLong && metresAway > 25f) return true;
+            if (metresAway >= LeftBehind)
+            {
+                return true;
+            }
+
+            if (seen)
+            {
+                return false;
+            }
+
+            if (stoodFor > StoodTooLong && metresAway > 25f)
+            {
+                return true;
+            }
+
             return tooMany && metresAway > 60f;
         }
 

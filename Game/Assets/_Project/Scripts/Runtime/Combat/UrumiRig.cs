@@ -14,7 +14,7 @@ namespace Idukki.Combat
     /// </summary>
     public sealed class UrumiRig
     {
-        const float WristLeast = 28f;          // between forearm and grip, in degrees: a wrist does no more
+        const float WristLeast = 28f; // between forearm and grip, in degrees: a wrist does no more
         const float WristMost = 128f;
 
         readonly Transform _body;
@@ -46,7 +46,10 @@ namespace Idukki.Combat
             _middle = a.GetBoneTransform(HumanBodyBones.RightMiddleProximal);
             _little = a.GetBoneTransform(HumanBodyBones.RightLittleProximal);
             _arm = new TwoBones(_upper, _lower, _hand);
-            _spine = new[] { HumanBodyBones.Spine, HumanBodyBones.Chest, HumanBodyBones.UpperChest }.Select(a.GetBoneTransform).Where(b => b).ToArray();
+            _spine = new[] { HumanBodyBones.Spine, HumanBodyBones.Chest, HumanBodyBones.UpperChest }
+                .Select(a.GetBoneTransform)
+                .Where(b => b)
+                .ToArray();
             _limbs.Add(new Limb(_hips, _neck, 0.155f, -0.12f));
             _limbs.Add(new Limb(_neck, _head, 0.115f, 0.12f));
             _limbs.Add(new Limb(a.GetBoneTransform(HumanBodyBones.LeftUpperLeg), a.GetBoneTransform(HumanBodyBones.LeftFoot), 0.08f, 0f));
@@ -72,7 +75,11 @@ namespace Idukki.Combat
         /// <summary>Poses him; <paramref name="much"/> 0 leaves the animation alone, 1 is all the form's. Returns the grip for the blade.</summary>
         public BladeGrip Pose(UrumiPose pose, float much, float seconds)
         {
-            foreach (Transform s in _spine) s.rotation = Quaternion.AngleAxis(pose.Twist * much / _spine.Length, _body.up) * s.rotation;
+            foreach (Transform s in _spine)
+            {
+                s.rotation = Quaternion.AngleAxis(pose.Twist * much / _spine.Length, _body.up) * s.rotation;
+            }
+
             Vector3 way = Carried;
             if (much > 0.001f)
             {
@@ -85,7 +92,12 @@ namespace Idukki.Combat
             Vector3 fist = _hand.position + Fingers * 0.075f;
             _edge = Edge(way, seconds);
             _lastWay = way;
-            return new BladeGrip { At = (fist + way * 0.065f).ToRule(), Way = way.ToRule(), Edge = _edge.ToRule() };
+            return new BladeGrip
+            {
+                At = (fist + way * 0.065f).ToRule(),
+                Way = way.ToRule(),
+                Edge = _edge.ToRule(),
+            };
         }
 
         /// <summary>His own trunk, head, legs and left arm, moving from where they were last frame.</summary>
@@ -93,7 +105,10 @@ namespace Idukki.Combat
         {
             foreach (Limb limb in _limbs)
             {
-                if (limb.IsThere) into.Add(limb.Post(_body.up));
+                if (limb.IsThere)
+                {
+                    into.Add(limb.Post(_body.up));
+                }
             }
         }
 
@@ -108,9 +123,17 @@ namespace Idukki.Combat
         {
             Vector3 fore = Forearm;
             float open = Vector3.Angle(fore, way);
-            if (open >= WristLeast && open <= WristMost) return way;
+            if (open >= WristLeast && open <= WristMost)
+            {
+                return way;
+            }
+
             Vector3 axis = Vector3.Cross(fore, way);
-            if (axis.sqrMagnitude < 1e-5f) axis = Vector3.Cross(fore, _body.up);
+            if (axis.sqrMagnitude < 1e-5f)
+            {
+                axis = Vector3.Cross(fore, _body.up);
+            }
+
             return Quaternion.AngleAxis(Mathf.Clamp(open, WristLeast, WristMost), axis.normalized) * fore;
         }
 
@@ -121,7 +144,11 @@ namespace Idukki.Combat
             Vector3 thumb = Vector3.ProjectOnPlane(Thumbwards, fingers).normalized;
             Vector3 toThumb = Vector3.Slerp(thumb, way, much);
             Vector3 toFingers = Vector3.ProjectOnPlane(Forearm, toThumb);
-            if (toFingers.sqrMagnitude <= 1e-4f || thumb.sqrMagnitude <= 0.1f) return;
+            if (toFingers.sqrMagnitude <= 1e-4f || thumb.sqrMagnitude <= 0.1f)
+            {
+                return;
+            }
+
             Quaternion lies = Quaternion.LookRotation(Vector3.ProjectOnPlane(fingers, thumb).normalized, thumb);
             _hand.rotation = Quaternion.LookRotation(toFingers.normalized, toThumb) * Quaternion.Inverse(lies) * _hand.rotation;
         }
@@ -134,7 +161,11 @@ namespace Idukki.Combat
             float fast = Mathf.InverseLerp(1.5f, 6f, turning.magnitude);
             Vector3 edge = Vector3.Lerp(Vector3.ProjectOnPlane(Forearm, way).normalized, turning.normalized, fast);
             Vector3 was = _edge == Vector3.zero ? edge : _edge;
-            if (Vector3.Dot(edge, was) < 0f) edge = -edge;
+            if (Vector3.Dot(edge, was) < 0f)
+            {
+                edge = -edge;
+            }
+
             return Vector3.ProjectOnPlane(Vector3.Slerp(was, edge, 1f - Mathf.Exp(-14f * seconds)), way).normalized;
         }
 
@@ -163,7 +194,15 @@ namespace Idukki.Combat
                 Vector3 b = _to.position + up * _further;
                 (Vector3 a, Vector3 b) was = _was ?? (a, b);
                 _was = (a, b);
-                return new BladePost { A = a.ToRule(), B = b.ToRule(), A0 = was.a.ToRule(), B0 = was.b.ToRule(), Radius = _radius, Man = -1 };
+                return new BladePost
+                {
+                    A = a.ToRule(),
+                    B = b.ToRule(),
+                    A0 = was.a.ToRule(),
+                    B0 = was.b.ToRule(),
+                    Radius = _radius,
+                    Man = -1,
+                };
             }
         }
     }

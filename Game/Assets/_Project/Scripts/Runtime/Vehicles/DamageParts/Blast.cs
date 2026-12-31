@@ -10,7 +10,11 @@ namespace Idukki.Vehicles
     {
         public static void Of(VehicleController vehicle, Vector3 middle)
         {
-            foreach (VehicleController other in VehicleController.All.Where(v => v != vehicle).ToList()) Throw(other, middle);
+            foreach (VehicleController other in VehicleController.All.Where(v => v != vehicle).ToList())
+            {
+                Throw(other, middle);
+            }
+
             Harm(PlayerSession.Instance, vehicle, middle);
         }
 
@@ -18,17 +22,31 @@ namespace Idukki.Vehicles
         {
             Vector3 push = other.transform.position - middle;
             float force = Condition.BlastAt(push.magnitude);
-            if (force <= 0f) return;
+            if (force <= 0f)
+            {
+                return;
+            }
+
             push.Normalize();
             other.GetComponent<Rigidbody>().AddForce((push + Vector3.up * 0.5f) * (other.Spec.MassKg * 5f * force), ForceMode.Impulse);
-            if (other.TryGetComponent(out VehicleDamage damage)) damage.Hit(other.transform.position - push, push, Condition.BlastBlow * force);
+            if (other.TryGetComponent(out VehicleDamage damage))
+            {
+                damage.Hit(other.transform.position - push, push, Condition.BlastBlow * force);
+            }
         }
 
         static void Harm(PlayerSession player, VehicleController vehicle, Vector3 middle)
         {
-            if (!player) return;
+            if (!player)
+            {
+                return;
+            }
+
             float harm = Condition.BlastHarm(Vector3.Distance(player.transform.position, middle), player.Vehicle == vehicle);
-            if (harm > 0f) player.GetComponent<PlayerHealth>().Damage(harm);
+            if (harm > 0f)
+            {
+                player.GetComponent<PlayerHealth>().Damage(harm);
+            }
         }
     }
 }

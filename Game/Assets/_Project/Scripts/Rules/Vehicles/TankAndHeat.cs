@@ -30,7 +30,7 @@ namespace Idukki.Rules.Vehicles
                 return;
             }
 
-            float slowly = Maths.InverseLerp(45f, 8f, kmh);          // little air through the radiator
+            float slowly = Maths.InverseLerp(45f, 8f, kmh); // little air through the radiator
             Heat = Maths.Towards(Heat, WarmedUp + 0.30f * load * slowly + 0.10f * load, dt * WarmsPerSecond);
             Fuel = System.Math.Max(Reserve, Fuel - dt * (BurnsIdling + load) * BurnsPerSecond);
         }

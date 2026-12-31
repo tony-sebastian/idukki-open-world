@@ -41,8 +41,16 @@ namespace Idukki.Rules.Vehicles
             float speed = MathF.Abs(metresPerSecond);
             bool held = pedal > PedalDown && speed < StandsBelow && slip < WheelsSpin && !braked;
             _stood = held ? _stood + dt : 0f;
-            if (_stood > WaitsFor) _wanted = true;
-            if (pedal < PedalUp || speed > LetsGoAbove || braked) _wanted = false;
+            if (_stood > WaitsFor)
+            {
+                _wanted = true;
+            }
+
+            if (pedal < PedalUp || speed > LetsGoAbove || braked)
+            {
+                _wanted = false;
+            }
+
             Taken = Maths.Towards(Taken, _wanted ? 1f : 0f, dt / TakesToMove);
             return Taken;
         }

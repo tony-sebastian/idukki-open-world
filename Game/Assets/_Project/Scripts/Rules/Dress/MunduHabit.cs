@@ -57,16 +57,32 @@ namespace Idukki.Rules.Dress
         {
             _untilHeFolds -= dt;
             _untilRespectAgain -= dt;
-            if (!handsFree) return MunduWish.Nothing;
-            if (Folded) return seesPlayer && metresToPlayer <= RespectMetres ? MeetPlayer() : MunduWish.Nothing;
-            if (_untilHeFolds > 0f) return MunduWish.Nothing;
+            if (!handsFree)
+            {
+                return MunduWish.Nothing;
+            }
+
+            if (Folded)
+            {
+                return seesPlayer && metresToPlayer <= RespectMetres ? MeetPlayer() : MunduWish.Nothing;
+            }
+
+            if (_untilHeFolds > 0f)
+            {
+                return MunduWish.Nothing;
+            }
+
             Folded = true;
             return MunduWish.FoldUp;
         }
 
         MunduWish MeetPlayer()
         {
-            if (!Respectful || _untilRespectAgain > 0f) return MunduWish.Nothing;
+            if (!Respectful || _untilRespectAgain > 0f)
+            {
+                return MunduWish.Nothing;
+            }
+
             _untilRespectAgain = LatestSeconds;
             _untilHeFolds = Wait();
             Folded = false;

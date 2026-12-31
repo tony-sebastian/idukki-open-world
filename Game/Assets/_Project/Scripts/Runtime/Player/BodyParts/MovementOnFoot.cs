@@ -34,7 +34,11 @@ namespace Idukki.Player
         public void Step(float dt)
         {
             string wanted = Wanted(dt);
-            if (wanted != _now) _animator.CrossFadeInFixedTime(wanted ?? "Locomotion", ShownMovement.Fade(_now, wanted), 0, 0f);
+            if (wanted != _now)
+            {
+                _animator.CrossFadeInFixedTime(wanted ?? "Locomotion", ShownMovement.Fade(_now, wanted), 0, 0f);
+            }
+
             _now = wanted;
             _animator.SetFloat(ActSpeed, ShownMovement.Plays(wanted, _walker.ClimbSeconds, _walker.Velocity.magnitude));
         }
@@ -42,7 +46,11 @@ namespace Idukki.Player
         /// <summary>He sits: whatever he was at is over, also straight from a fall or a climb.</summary>
         public void Sits()
         {
-            if (_now != null) _animator.CrossFadeInFixedTime("Drive", 0.15f, 0);
+            if (_now != null)
+            {
+                _animator.CrossFadeInFixedTime("Drive", 0.15f, 0);
+            }
+
             _now = null;
             _animator.SetFloat(ActSpeed, 1f);
         }

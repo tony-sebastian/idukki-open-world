@@ -18,15 +18,26 @@ namespace Idukki.Rules.Nature
         public static int Pick(IReadOnlyList<float> commonness, float dice)
         {
             float total = 0f;
-            foreach (float one in commonness) total += one;
+            foreach (float one in commonness)
+            {
+                total += one;
+            }
+
             float roll = dice * total;
             int last = -1;
             for (int i = 0; i < commonness.Count; i++)
             {
-                if (commonness[i] <= 0f) continue;
+                if (commonness[i] <= 0f)
+                {
+                    continue;
+                }
+
                 last = i;
                 roll -= commonness[i];
-                if (roll <= 0f) return i;
+                if (roll <= 0f)
+                {
+                    return i;
+                }
             }
 
             return last;
@@ -38,7 +49,8 @@ namespace Idukki.Rules.Nature
         /// <summary>
         /// How much of its climb a party has behind it a moment later: 0 as it leaves the ground, 1 at its <paramref name="height"/>.
         /// </summary>
-        public static float Risen(float rise, float height, float seconds) => Maths.Towards(rise, 1f, seconds * ClimbsASecond / Math.Max(3f, height));
+        public static float Risen(float rise, float height, float seconds) =>
+            Maths.Towards(rise, 1f, seconds * ClimbsASecond / Math.Max(3f, height));
 
         /// <summary>The share of its speed a party has while it climbs.</summary>
         public static float Pace(float rise) => Maths.Lerp(0.45f, 1f, rise);
@@ -46,7 +58,8 @@ namespace Idukki.Rules.Nature
         /// <summary>Each strays a little from its place, in its own time.</summary>
         public static Vector3 Strays(float now, float seed)
         {
-            return new Vector3(MathF.Sin(now * 0.6f + seed), MathF.Sin(now * 0.9f + seed * 2f) * 0.6f, MathF.Cos(now * 0.5f + seed * 3f)) * 0.8f;
+            return new Vector3(MathF.Sin(now * 0.6f + seed), MathF.Sin(now * 0.9f + seed * 2f) * 0.6f, MathF.Cos(now * 0.5f + seed * 3f))
+                * 0.8f;
         }
 
         /// <summary>
@@ -65,7 +78,11 @@ namespace Idukki.Rules.Nature
         /// <summary>How far up its wings are, in degrees.</summary>
         public static float Wings(bool beats, bool climbs, float now, float beatsPerSecond, float phase, float degrees)
         {
-            if (!beats) return WingsAtRest;
+            if (!beats)
+            {
+                return WingsAtRest;
+            }
+
             float beat = now * beatsPerSecond * (climbs ? 1.4f : 1f) + phase;
             return MathF.Sin(beat * MathF.PI * 2f) * degrees;
         }
@@ -73,7 +90,11 @@ namespace Idukki.Rules.Nature
         /// <summary>The place of the so-manieth behind the first: to its right, up, and forward.</summary>
         public static Vector3 PlaceInTheParty(int nth, float diceAside, float diceUp, float diceBehind)
         {
-            if (nth == 0) return Vector3.Zero;
+            if (nth == 0)
+            {
+                return Vector3.Zero;
+            }
+
             float side = nth % 2 == 0 ? 1f : -1f;
             return new Vector3(side * (1.2f + nth * 0.9f) * (0.7f + diceAside * 0.6f), (diceUp - 0.5f) * 2f, -nth * (1f + diceBehind));
         }

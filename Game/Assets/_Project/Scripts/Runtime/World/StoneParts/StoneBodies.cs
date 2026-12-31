@@ -30,15 +30,29 @@ namespace Idukki.World
 
         public void Follow(Vector3 him)
         {
-            if ((him - _asked).sqrMagnitude < Moved * Moved) return;
+            if ((him - _asked).sqrMagnitude < Moved * Moved)
+            {
+                return;
+            }
+
             _asked = him;
             _groups.Near(him, Touch, _close);
             int wanted = Mathf.Min(Most, _close.Count);
-            while (_bodies.Count < wanted) _bodies.Add(Make());
+            while (_bodies.Count < wanted)
+            {
+                _bodies.Add(Make());
+            }
+
             for (int k = 0; k < _bodies.Count; k++)
             {
-                if (k < wanted) Put(_bodies[k], _stones[_close[k].stone]);
-                else _bodies[k].enabled = false;
+                if (k < wanted)
+                {
+                    Put(_bodies[k], _stones[_close[k].stone]);
+                }
+                else
+                {
+                    _bodies[k].enabled = false;
+                }
             }
 
             Physics.SyncTransforms();
@@ -48,9 +62,19 @@ namespace Idukki.World
         {
             foreach (MeshCollider c in _bodies)
             {
-                if (!c) continue;
-                if (Application.isPlaying) Object.Destroy(c.gameObject);
-                else Object.DestroyImmediate(c.gameObject);
+                if (!c)
+                {
+                    continue;
+                }
+
+                if (Application.isPlaying)
+                {
+                    Object.Destroy(c.gameObject);
+                }
+                else
+                {
+                    Object.DestroyImmediate(c.gameObject);
+                }
             }
 
             _bodies.Clear();
@@ -68,7 +92,11 @@ namespace Idukki.World
         {
             Mesh shape = _shapes[s.Shape].Body;
             Transform t = body.transform;
-            if (body.enabled && body.sharedMesh == shape && t.localPosition == s.At) return;
+            if (body.enabled && body.sharedMesh == shape && t.localPosition == s.At)
+            {
+                return;
+            }
+
             t.localPosition = s.At;
             t.localRotation = s.Turn;
             t.localScale = s.Size;

@@ -31,11 +31,19 @@ namespace Idukki.Rules.OnFoot
         /// <param name="taken">The player pushes him, or has him jump.</param>
         public Vector3? Way(Vector3 from, bool taken, float seconds)
         {
-            if (_place == null) return null;
+            if (_place == null)
+            {
+                return null;
+            }
+
             Vector3 to = _place.Value - from;
             to.Y = 0f;
             _for -= seconds;
-            if (!taken && to.Length() >= Arrived && _for > 0f) return Vector3.Normalize(to) * Pace;
+            if (!taken && to.Length() >= Arrived && _for > 0f)
+            {
+                return Vector3.Normalize(to) * Pace;
+            }
+
             Stops();
             return null;
         }

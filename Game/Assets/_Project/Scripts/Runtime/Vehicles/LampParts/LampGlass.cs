@@ -20,7 +20,11 @@ namespace Idukki.Vehicles
 
         public void Glow(bool on, float tail)
         {
-            if (on == _on && tail == _tail) return;
+            if (on == _on && tail == _tail)
+            {
+                return;
+            }
+
             _on = on;
             _tail = tail;
             Color head = on ? Lit : Unlit;

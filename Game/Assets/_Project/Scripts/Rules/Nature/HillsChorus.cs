@@ -31,8 +31,16 @@ namespace Idukki.Rules.Nature
         /// <param name="chance">A roll between 0 and 1.</param>
         public static bool Calls(string bird, float raining, float night, float chance)
         {
-            if (raining > RainSilences) return false;
-            if (night <= Asleep || bird == "owlet") return true;
+            if (raining > RainSilences)
+            {
+                return false;
+            }
+
+            if (night <= Asleep || bird == "owlet")
+            {
+                return true;
+            }
+
             return bird is "koel" or "cuckoo" && chance < 0.15f;
         }
     }

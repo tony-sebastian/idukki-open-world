@@ -19,7 +19,10 @@ namespace Idukki.Rules.World
         /// <summary>A lamp is <paramref name="far"/> metres off. Said of every lamp before <see cref="Share"/>.</summary>
         public void Tell(T lamp, float far)
         {
-            if (far < EveningLamps.Reach) _near.Add((far, lamp));
+            if (far < EveningLamps.Reach)
+            {
+                _near.Add((far, lamp));
+            }
         }
 
         /// <summary>The nearest of those that were told have the lights from now on, <paramref name="most"/> at the most.</summary>
@@ -27,11 +30,19 @@ namespace Idukki.Rules.World
         {
             _near.Sort((a, b) => a.Far.CompareTo(b.Far));
             _wanted.Clear();
-            for (int i = 0; i < _near.Count && i < most; i++) _wanted.Add(_near[i].Lamp);
+            for (int i = 0; i < _near.Count && i < most; i++)
+            {
+                _wanted.Add(_near[i].Lamp);
+            }
+
             _near.Clear();
             foreach (T lamp in _wanted)
             {
-                if (_places.Exists(place => place.Lamp == lamp)) continue;
+                if (_places.Exists(place => place.Lamp == lamp))
+                {
+                    continue;
+                }
+
                 Place free = _places.Find(place => place.Lamp == null) ?? OneMore();
                 free?.StandAt(lamp);
             }
@@ -40,12 +51,19 @@ namespace Idukki.Rules.World
         /// <summary>The lights come up and go down.</summary>
         public void Step(float seconds)
         {
-            foreach (Place place in _places) place.Step(place.Lamp != null && _wanted.Contains(place.Lamp), seconds);
+            foreach (Place place in _places)
+            {
+                place.Step(place.Lamp != null && _wanted.Contains(place.Lamp), seconds);
+            }
         }
 
         Place OneMore()
         {
-            if (_places.Count >= EveningLamps.MostMade) return null;
+            if (_places.Count >= EveningLamps.MostMade)
+            {
+                return null;
+            }
+
             var made = new Place();
             _places.Add(made);
             return made;
@@ -71,7 +89,10 @@ namespace Idukki.Rules.World
             internal void Step(bool stays, float seconds)
             {
                 Up = EveningLamps.Up(Up, stays, seconds);
-                if (!stays && Up <= 0f) Lamp = null;
+                if (!stays && Up <= 0f)
+                {
+                    Lamp = null;
+                }
             }
         }
     }

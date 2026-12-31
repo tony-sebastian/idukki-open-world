@@ -36,7 +36,11 @@ namespace Idukki.Player
         {
             get
             {
-                if (!_vehicle || !_vehicle.enabled) return null;
+                if (!_vehicle || !_vehicle.enabled)
+                {
+                    return null;
+                }
+
                 float yaw = _vehicle.LookYaw;
                 return Mathf.Abs(yaw) < LooksRoundTo ? Mathf.Clamp(yaw, -NeckTurns, NeckTurns) : null;
             }

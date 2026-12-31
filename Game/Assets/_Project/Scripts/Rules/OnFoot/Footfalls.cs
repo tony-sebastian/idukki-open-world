@@ -28,14 +28,22 @@ namespace Idukki.Rules.OnFoot
         {
             if (metres <= Stands)
             {
-                _since = Math.Max(_since, WalkingStride * 0.5f);          // the first step after standing comes quickly
+                _since = Math.Max(_since, WalkingStride * 0.5f); // the first step after standing comes quickly
                 return 0f;
             }
 
-            if (!grounded) return 0f;
+            if (!grounded)
+            {
+                return 0f;
+            }
+
             Distance += metres;
             _since += metres;
-            if (!steps || _since < (running ? RunningStride : WalkingStride)) return 0f;
+            if (!steps || _since < (running ? RunningStride : WalkingStride))
+            {
+                return 0f;
+            }
+
             _since = 0f;
             return running ? 0.8f : 0.45f;
         }
@@ -44,7 +52,11 @@ namespace Idukki.Rules.OnFoot
         public float MoveAlongAWall(float metres)
         {
             _since += metres;
-            if (_since <= RunningStride) return 0f;
+            if (_since <= RunningStride)
+            {
+                return 0f;
+            }
+
             _since = 0f;
             return 0.7f;
         }

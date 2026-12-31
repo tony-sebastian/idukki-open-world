@@ -31,7 +31,10 @@ namespace Idukki.Rules.Work
         {
             foreach (Load load in All)
             {
-                if (load.Trade == trade) return load;
+                if (load.Trade == trade)
+                {
+                    return load;
+                }
             }
 
             return null;

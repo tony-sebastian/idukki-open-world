@@ -17,13 +17,20 @@ namespace Idukki.UI
 
         public static void Write(this Label label, string text)
         {
-            if (label.text != text) label.text = text;
+            if (label.text != text)
+            {
+                label.text = text;
+            }
         }
 
         /// <summary>A line that is there only while it says something.</summary>
         public static void Tell(this Label label, string text)
         {
-            if (label.text == text) return;
+            if (label.text == text)
+            {
+                return;
+            }
+
             label.text = text;
             label.There(text.Length > 0);
         }

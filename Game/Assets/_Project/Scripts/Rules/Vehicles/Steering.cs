@@ -52,7 +52,11 @@ namespace Idukki.Rules.Vehicles
 
         float BeforeItTips(float metresPerSecond)
         {
-            if (WithinG <= 0f || metresPerSecond <= 1f) return float.MaxValue;
+            if (WithinG <= 0f || metresPerSecond <= 1f)
+            {
+                return float.MaxValue;
+            }
+
             return MathF.Atan(Wheelbase * WithinG * Gravity / (metresPerSecond * metresPerSecond)) * Degrees;
         }
     }

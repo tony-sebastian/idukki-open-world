@@ -1,0 +1,13 @@
+<Project>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Unity.Analyzers" Version="1.28.0" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(SeesUnity)' == 'true'">
+    <Reference Include="$(UnityData)/Managed/UnityEngine/*.dll" Private="false" />
+    <Reference Include="$(Root)Game/Library/ScriptAssemblies/Unity*.dll" Private="false" />
+    <Reference Include="$(UnityData)/Resources/PackageManager/BuiltInPackages/com.unity.ext.nunit/net472/unity-custom/nunit.framework.dll" Private="false" Condition="'$(SeesTests)' == 'true'" />
+  </ItemGroup>
+  <PropertyGroup>
+    <DefineConstants Condition="'$(SeesUnity)' == 'true'">$(DefineConstants);UNITY_6000;UNITY_6000_0_OR_NEWER;UNITY_6000_7_OR_NEWER;UNITY_EDITOR;UNITY_STANDALONE;ENABLE_INPUT_SYSTEM;ENABLE_LEGACY_INPUT_MANAGER_NOT</DefineConstants>
+  </PropertyGroup>
+</Project>

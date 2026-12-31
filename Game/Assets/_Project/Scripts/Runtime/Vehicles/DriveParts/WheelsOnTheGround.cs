@@ -39,7 +39,10 @@ namespace Idukki.Vehicles
             {
                 foreach (WheelCollider w in _wheels)
                 {
-                    if (w.isGrounded) return true;
+                    if (w.isGrounded)
+                    {
+                        return true;
+                    }
                 }
 
                 return false;
@@ -52,7 +55,10 @@ namespace Idukki.Vehicles
             {
                 foreach (WheelCollider w in _wheels)
                 {
-                    if (!w.isGrounded) return false;
+                    if (!w.isGrounded)
+                    {
+                        return false;
+                    }
                 }
 
                 return true;
@@ -61,7 +67,10 @@ namespace Idukki.Vehicles
 
         public void Turn(float degrees)
         {
-            foreach (int i in _steered) _wheels[i].steerAngle = degrees;
+            foreach (int i in _steered)
+            {
+                _wheels[i].steerAngle = degrees;
+            }
         }
 
         public void Give(AtTheWheels torque)
@@ -72,7 +81,10 @@ namespace Idukki.Vehicles
                 w.brakeTorque = torque.Brake;
             }
 
-            foreach (int i in _driven) _wheels[i].motorTorque = torque.Drive;
+            foreach (int i in _driven)
+            {
+                _wheels[i].motorTorque = torque.Drive;
+            }
         }
 
         public void Feel(float dt)
@@ -80,7 +92,10 @@ namespace Idukki.Vehicles
             Under.Begin();
             for (int i = 0; i < _wheels.Length; i++)
             {
-                if (_wheels[i].GetGroundHit(out WheelHit hit)) Hold(i, Under.Touches(i, On(hit), Weather.Hold, dt));
+                if (_wheels[i].GetGroundHit(out WheelHit hit))
+                {
+                    Hold(i, Under.Touches(i, On(hit), Weather.Hold, dt));
+                }
             }
 
             Under.End(Weather.Instance ? Weather.Instance.Wet : 0f);
@@ -98,7 +113,12 @@ namespace Idukki.Vehicles
 
         static Footing On(WheelHit hit)
         {
-            var on = new Footing { Grip = 1f, Load = hit.force, Slides = Mathf.Max(Mathf.Abs(hit.sidewaysSlip), Mathf.Abs(hit.forwardSlip)) };
+            var on = new Footing
+            {
+                Grip = 1f,
+                Load = hit.force,
+                Slides = Mathf.Max(Mathf.Abs(hit.sidewaysSlip), Mathf.Abs(hit.forwardSlip)),
+            };
             if (hit.collider is TerrainCollider)
             {
                 on.Bare = true;
@@ -116,7 +136,11 @@ namespace Idukki.Vehicles
 
         void Hold(int wheel, float grip)
         {
-            if (_grip[wheel] == grip) return;
+            if (_grip[wheel] == grip)
+            {
+                return;
+            }
+
             _grip[wheel] = grip;
             WheelCollider w = _wheels[wheel];
             WheelFrictionCurve along = w.forwardFriction;

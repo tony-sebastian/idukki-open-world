@@ -45,7 +45,11 @@ namespace Idukki.People
             Vector3 rim = _drum.position + _drum.up * 0.262f - _drum.forward * (0.07f * _size);
             Vector3 aside = _drum.right * (0.13f * _size);
             _band.SetPosition(0, rim - aside);
-            for (int i = 0; i < OverHim.Length; i++) _band.SetPosition(i + 1, _neck.position + turn * (OverHim[i] * _size));
+            for (int i = 0; i < OverHim.Length; i++)
+            {
+                _band.SetPosition(i + 1, _neck.position + turn * (OverHim[i] * _size));
+            }
+
             _band.SetPosition(OverHim.Length + 1, rim + aside);
         }
     }

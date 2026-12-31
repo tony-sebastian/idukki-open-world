@@ -65,7 +65,11 @@ namespace Idukki.Tests
 
             Assert.AreEqual(Condition.BurnsFor, time, 0.05f);
             Assert.IsFalse(jeep.MayBeCleared, "not yet");
-            for (float more = 0f; more < 30f; more += Step) jeep.Step(Step);
+            for (float more = 0f; more < 30f; more += Step)
+            {
+                jeep.Step(Step);
+            }
+
             Assert.IsTrue(jeep.MayBeCleared);
         }
 
@@ -96,7 +100,11 @@ namespace Idukki.Tests
         static float SecondsToExplode(Condition vehicle)
         {
             float time = 0f;
-            while (vehicle.Step(Step) != WhatBecameOfIt.Explodes) time += Step;
+            while (vehicle.Step(Step) != WhatBecameOfIt.Explodes)
+            {
+                time += Step;
+            }
+
             return time;
         }
 

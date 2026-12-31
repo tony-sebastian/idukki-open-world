@@ -16,7 +16,10 @@ namespace Idukki.Player
 
         public void Step(bool safe, bool down, Transform where, float dt)
         {
-            if (_rule.Remembers(safe, down, dt)) Remember(where.position, where.eulerAngles.y);
+            if (_rule.Remembers(safe, down, dt))
+            {
+                Remember(where.position, where.eulerAngles.y);
+            }
         }
 
         public void Remember(Vector3 position, float heading)

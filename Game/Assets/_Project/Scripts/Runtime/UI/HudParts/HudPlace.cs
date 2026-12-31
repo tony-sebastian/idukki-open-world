@@ -24,12 +24,24 @@ namespace Idukki.UI
 
         public void Step(Vector3 at)
         {
-            if (Time.unscaledTime < _next) return;
+            if (Time.unscaledTime < _next)
+            {
+                return;
+            }
+
             _next = Time.unscaledTime + Every;
             string line = Mathf.RoundToInt(at.y + _seaLevel) + " m";
             WorldPlace nearest = Nearest(at);
-            if (nearest) line = nearest.DisplayName + Dot + line;
-            if (Daylight.Instance) line += Dot + Daylight.Instance.Clock;
+            if (nearest)
+            {
+                line = nearest.DisplayName + Dot + line;
+            }
+
+            if (Daylight.Instance)
+            {
+                line += Dot + Daylight.Instance.Clock;
+            }
+
             _line.Write(line);
         }
 
@@ -40,7 +52,11 @@ namespace Idukki.UI
             foreach (WorldPlace place in _places)
             {
                 float far = (place.transform.position - at).sqrMagnitude;
-                if (far >= least) continue;
+                if (far >= least)
+                {
+                    continue;
+                }
+
                 least = far;
                 nearest = place;
             }

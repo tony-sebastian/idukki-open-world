@@ -57,12 +57,19 @@ namespace Idukki.Rules.Combat
         /// <summary>Thrown outwards from a place, the end more than the beginning, by so many metres a second.</summary>
         public void ThrowOut(Vector3 from, float much)
         {
-            if (much <= 0f) return;
+            if (much <= 0f)
+            {
+                return;
+            }
+
             for (int i = FirstThrown; i < Nodes; i++)
             {
                 Vector3 away = At[i] - from;
                 away.Y = 0f;
-                if (away.LengthSquared() > 1e-10f) Velocity[i] += Vector3.Normalize(away) * (much * i / Nodes);
+                if (away.LengthSquared() > 1e-10f)
+                {
+                    Velocity[i] += Vector3.Normalize(away) * (much * i / Nodes);
+                }
             }
         }
 
@@ -82,7 +89,10 @@ namespace Idukki.Rules.Combat
             for (int s = 0; s < 400; s++)
             {
                 Step(hand, 0.002f, 1f);
-                for (int i = 2; i < Nodes; i++) Velocity[i] *= 0.985f;
+                for (int i = 2; i < Nodes; i++)
+                {
+                    Velocity[i] *= 0.985f;
+                }
             }
         }
 
@@ -93,7 +103,11 @@ namespace Idukki.Rules.Combat
         public void Move(BladeGrip hand, float seconds, Action<float> sampled = null)
         {
             Hits.Clear();
-            if (seconds <= 0f) return;
+            if (seconds <= 0f)
+            {
+                return;
+            }
+
             GoAlong(hand.At);
             int steps = Math.Clamp((int)MathF.Ceiling(seconds / StepSeconds), 1, MostSteps);
             float h = seconds / steps;
@@ -102,7 +116,10 @@ namespace Idukki.Rules.Combat
             {
                 float share = s / (float)steps;
                 Step(BladeGrip.Between(from, hand, share), h, share);
-                if (s % 4 == 0 || s == steps) sampled?.Invoke(seconds - s * h);
+                if (s % 4 == 0 || s == steps)
+                {
+                    sampled?.Invoke(seconds - s * h);
+                }
             }
 
             _last = hand;
@@ -113,7 +130,11 @@ namespace Idukki.Rules.Combat
         {
             At[node] = at;
             float into = Vector3.Dot(Velocity[node], normal);
-            if (into < 0f) Velocity[node] -= normal * (into * 1.35f);
+            if (into < 0f)
+            {
+                Velocity[node] -= normal * (into * 1.35f);
+            }
+
             Velocity[node] *= 0.7f;
         }
 
@@ -121,23 +142,50 @@ namespace Idukki.Rules.Combat
         void GoAlong(Vector3 hand)
         {
             Vector3 jump = hand - _last.At;
-            if (jump.LengthSquared() <= 4f) return;
-            for (int i = 0; i < Nodes; i++) At[i] += jump;
+            if (jump.LengthSquared() <= 4f)
+            {
+                return;
+            }
+
+            for (int i = 0; i < Nodes; i++)
+            {
+                At[i] += jump;
+            }
+
             _last.At = hand;
         }
 
         void Step(BladeGrip hand, float h, float share)
         {
-            for (int i = 2; i < Nodes; i++) Fall(i, h);
+            for (int i = 2; i < Nodes; i++)
+            {
+                Fall(i, h);
+            }
+
             Hold(hand);
             Spring(h);
             StayOutOfTheGround();
-            foreach (BladePost post in Posts) SlideOff(post, h, share);
+            foreach (BladePost post in Posts)
+            {
+                SlideOff(post, h, share);
+            }
+
             _rods.KeepLength(At);
-            for (int i = 2; i < Nodes; i++) Twist(i, h);
-            for (int i = 0; i < Nodes; i++) Velocity[i] = ((At[i] - _was[i]) / h).AtMost(Fastest);
+            for (int i = 2; i < Nodes; i++)
+            {
+                Twist(i, h);
+            }
+
+            for (int i = 0; i < Nodes; i++)
+            {
+                Velocity[i] = ((At[i] - _was[i]) / h).AtMost(Fastest);
+            }
+
             StopShivering(h);
-            for (int i = 2; i < Nodes; i++) Drag(i, h);
+            for (int i = 2; i < Nodes; i++)
+            {
+                Drag(i, h);
+            }
         }
 
         // Weight and air. The flat side meets 25 times the drag of the edge.
@@ -169,8 +217,15 @@ namespace Idukki.Rules.Combat
         {
             float soft = 1f / (6f + Link * Link * Link / Bend * NodeMass / (h * h));
             float hard = 1f / (6f + Link * Link * Link / (Bend * 900f) * NodeMass / (h * h));
-            for (int i = 1; i < Nodes - 1; i++) Straighten(i, soft, hard);
-            for (int i = Nodes - 2; i > 0; i--) Straighten(i, soft, hard);
+            for (int i = 1; i < Nodes - 1; i++)
+            {
+                Straighten(i, soft, hard);
+            }
+
+            for (int i = Nodes - 2; i > 0; i--)
+            {
+                Straighten(i, soft, hard);
+            }
         }
 
         void Straighten(int i, float soft, float hard)
@@ -178,14 +233,25 @@ namespace Idukki.Rules.Combat
             Vector3 bent = At[i - 1] - 2f * At[i] + At[i + 1];
             Vector3 overTheEdge = Edge[i] * Vector3.Dot(bent, Edge[i]);
             Vector3 pull = (bent - overTheEdge) * (soft * 0.5f) + overTheEdge * (hard * 0.5f);
-            if (i > 2) At[i - 1] -= pull;
-            if (i > 1) At[i] += 2f * pull;
+            if (i > 2)
+            {
+                At[i - 1] -= pull;
+            }
+
+            if (i > 1)
+            {
+                At[i] += 2f * pull;
+            }
+
             At[i + 1] -= pull;
         }
 
         void StayOutOfTheGround()
         {
-            for (int i = 2; i < Nodes; i++) At[i].Y = MathF.Max(At[i].Y, Ground[i] + 0.003f);
+            for (int i = 2; i < Nodes; i++)
+            {
+                At[i].Y = MathF.Max(At[i].Y, Ground[i] + 0.003f);
+            }
         }
 
         // Somebody who can be cut is cut where it strikes him fast; otherwise it slides off him.
@@ -199,7 +265,11 @@ namespace Idukki.Rules.Combat
                 float along = Maths.Clamp(Vector3.Dot(At[i] - a, ab) / square, 0f, 1f);
                 Vector3 off = At[i] - (a + ab * along);
                 float away = off.Length();
-                if (away >= post.Radius || away < 1e-5f || Cuts(post, i, h)) continue;
+                if (away >= post.Radius || away < 1e-5f || Cuts(post, i, h))
+                {
+                    continue;
+                }
+
                 At[i] += off * (post.Radius / away - 1f);
             }
         }
@@ -207,10 +277,31 @@ namespace Idukki.Rules.Combat
         // Through him, a little slower.
         bool Cuts(in BladePost post, int i, float h)
         {
-            if (post.Man < 0) return false;
+            if (post.Man < 0)
+            {
+                return false;
+            }
+
             Vector3 v = (At[i] - _was[i]) / h;
-            if (v.Length() <= CutsFrom) return false;
-            if (!IsHit(post.Man)) Hits.Add(new BladeHit { Man = post.Man, Part = post.Part, Node = i, At = At[i], Velocity = v });
+            if (v.Length() <= CutsFrom)
+            {
+                return false;
+            }
+
+            if (!IsHit(post.Man))
+            {
+                Hits.Add(
+                    new BladeHit
+                    {
+                        Man = post.Man,
+                        Part = post.Part,
+                        Node = i,
+                        At = At[i],
+                        Velocity = v,
+                    }
+                );
+            }
+
             At[i] = Directions.Between(At[i], _was[i], 0.05f);
             return true;
         }
@@ -219,7 +310,10 @@ namespace Idukki.Rules.Combat
         {
             foreach (BladeHit hit in Hits)
             {
-                if (hit.Man == man) return true;
+                if (hit.Man == man)
+                {
+                    return true;
+                }
             }
 
             return false;
@@ -234,8 +328,16 @@ namespace Idukki.Rules.Combat
             Vector3 over = Vector3.Cross(along, bent);
             Vector3 edge = Edge[i];
             float much = bent.Length() / Link;
-            if (Vector3.Dot(over, edge) < 0f) over = -over;
-            if (much > 1e-3f) edge = Directions.Between(edge, over.Unit(), MathF.Min(0.5f, much * 60f * h));
+            if (Vector3.Dot(over, edge) < 0f)
+            {
+                over = -over;
+            }
+
+            if (much > 1e-3f)
+            {
+                edge = Directions.Between(edge, over.Unit(), MathF.Min(0.5f, much * 60f * h));
+            }
+
             Vector3 beside = (Edge[i - 1] + (tip ? Edge[i - 1] : Edge[i + 1])) * 0.5f;
             edge = Directions.Between(edge, beside, MathF.Min(0.45f, 160f * h));
             edge -= along * Vector3.Dot(edge, along);
@@ -246,14 +348,25 @@ namespace Idukki.Rules.Combat
         void StopShivering(float h)
         {
             float dull = MathF.Min(0.2f, 45f * h);
-            for (int i = 1; i < Nodes - 1; i++) _shiver[i] = Velocity[i - 1] - 2f * Velocity[i] + Velocity[i + 1];
-            for (int i = 2; i < Nodes - 1; i++) Velocity[i] += _shiver[i] * dull;
+            for (int i = 1; i < Nodes - 1; i++)
+            {
+                _shiver[i] = Velocity[i - 1] - 2f * Velocity[i] + Velocity[i + 1];
+            }
+
+            for (int i = 2; i < Nodes - 1; i++)
+            {
+                Velocity[i] += _shiver[i] * dull;
+            }
         }
 
         // On the ground it is held back, and it does not bounce much.
         void Drag(int i, float h)
         {
-            if (At[i].Y > Ground[i] + 0.004f) return;
+            if (At[i].Y > Ground[i] + 0.004f)
+            {
+                return;
+            }
+
             Vector3 v = Velocity[i];
             float level = new Vector2(v.X, v.Z).Length();
             float held = level > 1e-4f ? MathF.Max(0f, level - 0.35f * Gravity * h * 1.5f) / level : 0f;

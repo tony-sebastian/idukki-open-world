@@ -71,7 +71,10 @@ namespace Idukki.Rules.People
             }
 
             Lids = Maths.Clamp(Lids + (_closing ? dt / ShutsIn : -dt / OpensIn), 0f, 1f);
-            if (Lids >= 1f) _closing = false;
+            if (Lids >= 1f)
+            {
+                _closing = false;
+            }
         }
 
         float Roll()

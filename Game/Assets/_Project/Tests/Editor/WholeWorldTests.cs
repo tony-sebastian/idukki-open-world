@@ -14,51 +14,170 @@ namespace Idukki.Tests
         /// <summary>The places of the small map (docs/briefs/small-map.md).</summary>
         static readonly string[] Wanted = { "Kunnimanikkavu", "Elathottam", "Vadakkumala", "Shankhuppuzha Bridge", "Vadakkumala Bridge" };
 
-        [Test] public void EveryPlaceHeAskedForIsReachedByRoadFromWhereTheGameStarts()
+        [Test]
+        public void EveryPlaceHeAskedForIsReachedByRoadFromWhereTheGameStarts()
         {
-            EditorSceneManager.OpenScene(WorldImporter.MainScene); var roads = Object.FindAnyObjectByType<RoadGraph>(); roads.Read(); Vector3 start = GameObject.Find("Road Start").transform.position; var way = new List<Vector3>(); string lost = "", list = "";
+            EditorSceneManager.OpenScene(WorldImporter.MainScene);
+            var roads = Object.FindAnyObjectByType<RoadGraph>();
+            roads.Read();
+            Vector3 start = GameObject.Find("Road Start").transform.position;
+            var way = new List<Vector3>();
+            string lost = "",
+                list = "";
             WorldPlace[] places = Object.FindObjectsByType<WorldPlace>();
             foreach (string name in Wanted)
             {
-                WorldPlace place = places.FirstOrDefault(p => p.DisplayName == name); if (!place) { lost += $" {name} is not on the map;"; continue; }
-                if (!Route.Find(roads, start, place.transform.position, way)) lost += $" no way by road to {name};"; else list += $" {name} {Route.Length(way) / 1000f:0.0} km,";
+                WorldPlace place = places.FirstOrDefault(p => p.DisplayName == name);
+                if (!place)
+                {
+                    lost += $" {name} is not on the map;";
+                    continue;
+                }
+                if (!Route.Find(roads, start, place.transform.position, way))
+                {
+                    lost += $" no way by road to {name};";
+                }
+                else
+                {
+                    list += $" {name} {Route.Length(way) / 1000f:0.0} km,";
+                }
             }
-            Debug.Log("IDUKKI_WAYS" + list); Assert.IsEmpty(lost);
+            Debug.Log("IDUKKI_WAYS" + list);
+            Assert.IsEmpty(lost);
         }
 
-        [Test] public void SquaresMeetWithoutASeam()
+        [Test]
+        public void SquaresMeetWithoutASeam()
         {
-            WorldScenes.OpenStart(); var world = Object.FindAnyObjectByType<WorldStreamer>(); Vector3 start = GameObject.Find("Road Start").transform.position; float size = world.Size; int x = Mathf.FloorToInt((start.x - world.Corner.x) / size), z = Mathf.FloorToInt((start.z - world.Corner.y) / size);
-            WorldScenes.Around(new Vector3(world.Corner.x + (x + 0.5f) * size, 0f, world.Corner.y + (z + 0.5f) * size), size * 0.6f); WorldTile[] tiles = WorldTile.Loaded.Count > 0 ? WorldTile.Loaded.ToArray() : Object.FindObjectsByType<WorldTile>(); Assert.GreaterOrEqual(tiles.Length, 4, "neighbours"); Physics.SyncTransforms();
-            float worst = 0f; int crossings = 0, holes = 0; string where = "", hole = "";
+            WorldScenes.OpenStart();
+            var world = Object.FindAnyObjectByType<WorldStreamer>();
+            Vector3 start = GameObject.Find("Road Start").transform.position;
+            float size = world.Size;
+            int x = Mathf.FloorToInt((start.x - world.Corner.x) / size),
+                z = Mathf.FloorToInt((start.z - world.Corner.y) / size);
+            WorldScenes.Around(new Vector3(world.Corner.x + (x + 0.5f) * size, 0f, world.Corner.y + (z + 0.5f) * size), size * 0.6f);
+            WorldTile[] tiles = WorldTile.Loaded.Count > 0 ? WorldTile.Loaded.ToArray() : Object.FindObjectsByType<WorldTile>();
+            Assert.GreaterOrEqual(tiles.Length, 4, "neighbours");
+            Physics.SyncTransforms();
+            float worst = 0f;
+            int crossings = 0,
+                holes = 0;
+            string where = "",
+                hole = "";
             foreach (WorldTile a in tiles)
+            {
                 foreach (WorldTile b in tiles)
                 {
-                    bool east = b.X == a.X + 1 && b.Z == a.Z, north = b.X == a.X && b.Z == a.Z + 1; if (!east && !north) continue; Terrain ta = a.GetComponentInChildren<Terrain>(), tb = b.GetComponentInChildren<Terrain>();
-                    for (float s = 1f; s < size; s += 2f) { var p = east ? new Vector3(b.Corner.x, 0f, a.Corner.y + s) : new Vector3(a.Corner.x + s, 0f, b.Corner.y); float gap = Mathf.Abs(ta.SampleHeight(p) + ta.transform.position.y - tb.SampleHeight(p) - tb.transform.position.y); if (gap > worst) { worst = gap; where = $"{a.name} and {b.name} at {p}"; } }
+                    bool east = b.X == a.X + 1 && b.Z == a.Z,
+                        north = b.X == a.X && b.Z == a.Z + 1;
+                    if (!east && !north)
+                    {
+                        continue;
+                    }
+
+                    Terrain ta = a.GetComponentInChildren<Terrain>(),
+                        tb = b.GetComponentInChildren<Terrain>();
+                    for (float s = 1f; s < size; s += 2f)
+                    {
+                        var p = east ? new Vector3(b.Corner.x, 0f, a.Corner.y + s) : new Vector3(a.Corner.x + s, 0f, b.Corner.y);
+                        float gap = Mathf.Abs(ta.SampleHeight(p) + ta.transform.position.y - tb.SampleHeight(p) - tb.transform.position.y);
+                        if (gap > worst)
+                        {
+                            worst = gap;
+                            where = $"{a.name} and {b.name} at {p}";
+                        }
+                    }
                     // Where a road crosses the seam there is tarmac on both sides of it and between them.
-                    Vector3[] pa = Near(a, b, east), pb = Near(b, b, east);
+                    Vector3[] pa = Near(a, b, east),
+                        pb = Near(b, b, east);
                     foreach (Vector3 p in pa)
                     {
-                        if (pb.Length == 0) break; Vector3 q = pb.OrderBy(r => (r - p).sqrMagnitude).First(); if ((q - p).magnitude > 2.6f) continue; crossings++;
-                        for (float t = 0f; t <= 1f; t += 0.25f) { Vector3 on = Vector3.Lerp(p, q, t); if (!Physics.RaycastAll(on + Vector3.up * 2f, Vector3.down, 4f).Any(h => h.collider.transform.parent && !(h.collider is TerrainCollider) && Mathf.Abs(h.point.y - on.y) < 0.3f)) { holes++; hole = on.ToString(); } }
+                        if (pb.Length == 0)
+                        {
+                            break;
+                        }
+
+                        Vector3 q = pb.OrderBy(r => (r - p).sqrMagnitude).First();
+                        if ((q - p).magnitude > 2.6f)
+                        {
+                            continue;
+                        }
+
+                        crossings++;
+                        for (float t = 0f; t <= 1f; t += 0.25f)
+                        {
+                            Vector3 on = Vector3.Lerp(p, q, t);
+                            if (
+                                !Physics
+                                    .RaycastAll(on + Vector3.up * 2f, Vector3.down, 4f)
+                                    .Any(h =>
+                                        h.collider.transform.parent
+                                        && !(h.collider is TerrainCollider)
+                                        && Mathf.Abs(h.point.y - on.y) < 0.3f
+                                    )
+                            )
+                            {
+                                holes++;
+                                hole = on.ToString();
+                            }
+                        }
                     }
                 }
-            Debug.Log($"IDUKKI_SEAMS worst step {worst:0.000} m, {where}; {crossings} roads cross, {holes} holes {hole}"); Assert.Less(worst, 0.05f, "a step in the ground between " + where); Assert.Greater(crossings, 3, "roads that cross a seam"); Assert.AreEqual(0, holes, "a gap in the tarmac at a seam, at " + hole);
+            }
+
+            Debug.Log($"IDUKKI_SEAMS worst step {worst:0.000} m, {where}; {crossings} roads cross, {holes} holes {hole}");
+            Assert.Less(worst, 0.05f, "a step in the ground between " + where);
+            Assert.Greater(crossings, 3, "roads that cross a seam");
+            Assert.AreEqual(0, holes, "a gap in the tarmac at a seam, at " + hole);
         }
 
-        static Vector3[] Near(WorldTile tile, WorldTile beyond, bool east) => tile.GetComponentInChildren<RoadSamples>().Points.Where(p => Mathf.Abs(east ? p.x - beyond.Corner.x : p.z - beyond.Corner.y) < 2.6f).ToArray();
+        static Vector3[] Near(WorldTile tile, WorldTile beyond, bool east) =>
+            tile.GetComponentInChildren<RoadSamples>()
+                .Points.Where(p => Mathf.Abs(east ? p.x - beyond.Corner.x : p.z - beyond.Corner.y) < 2.6f)
+                .ToArray();
     }
 
     /// <summary>What is checked on the plan of the whole district. On its own, and last by its name: the plan takes two gigabytes, which must not be there while nine squares of the world are open.</summary>
     public sealed class WorldZPlanTests
     {
-        [Test] public void EveryRiverRunsDownhillFromEndToEndAndRoadsKeepAboveTheLakes()
+        [Test]
+        public void EveryRiverRunsDownhillFromEndToEndAndRoadsKeepAboveTheLakes()
         {
-            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene); UnityEditor.EditorUtility.UnloadUnusedAssetsImmediate(); System.GC.Collect(); var plan = new WorldPlan(WorldRegion.Load(WorldImporter.Region)); int rises = 0; string where = "";
-            foreach (Run water in plan.Waters) for (int i = 1; i < water.Count; i++) if (water.H[i] > water.H[i - 1] + 0.002f) { rises++; where = $"{water.Way.name} at {water.P[i]}"; }
-            Assert.AreEqual(0, rises, "water flows uphill, for instance " + where); int drowned = 0;
-            foreach (Run road in plan.Roads) for (int i = 0; i < road.Count; i++) if (plan.Region.Lakes.Inside(road.P[i].x, road.P[i].y) > 0 && road.H[i] < plan.Region.Lakes.Level(road.P[i].x, road.P[i].y) + 0.3f) { drowned++; where = $"{road.Way.name} at {road.P[i]}"; }
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
+            UnityEditor.EditorUtility.UnloadUnusedAssetsImmediate();
+            System.GC.Collect();
+            var plan = new WorldPlan(WorldRegion.Load(WorldImporter.Region));
+            int rises = 0;
+            string where = "";
+            foreach (Run water in plan.Waters)
+            {
+                for (int i = 1; i < water.Count; i++)
+                {
+                    if (water.H[i] > water.H[i - 1] + 0.002f)
+                    {
+                        rises++;
+                        where = $"{water.Way.name} at {water.P[i]}";
+                    }
+                }
+            }
+
+            Assert.AreEqual(0, rises, "water flows uphill, for instance " + where);
+            int drowned = 0;
+            foreach (Run road in plan.Roads)
+            {
+                for (int i = 0; i < road.Count; i++)
+                {
+                    if (
+                        plan.Region.Lakes.Inside(road.P[i].x, road.P[i].y) > 0
+                        && road.H[i] < plan.Region.Lakes.Level(road.P[i].x, road.P[i].y) + 0.3f
+                    )
+                    {
+                        drowned++;
+                        where = $"{road.Way.name} at {road.P[i]}";
+                    }
+                }
+            }
+
             Assert.AreEqual(0, drowned, "road points under water, for instance " + where);
         }
     }

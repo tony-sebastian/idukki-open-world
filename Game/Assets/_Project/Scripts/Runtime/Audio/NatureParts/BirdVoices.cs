@@ -33,7 +33,10 @@ namespace Idukki.Audio
         {
             for (int i = 0; i < AtOnce; i++)
             {
-                if (!_birds[i].isPlaying) return i;
+                if (!_birds[i].isPlaying)
+                {
+                    return i;
+                }
             }
 
             return -1;
@@ -42,7 +45,11 @@ namespace Idukki.Audio
         public void Sing(int voice, Vector3 listener, WildlifeSchedule.Call call)
         {
             WildlifeSpecies species = WildlifeSpecies.All[call.Species];
-            if (!call.SamePlace) _perch = listener + NatureSound.Perch(species, _dice);
+            if (!call.SamePlace)
+            {
+                _perch = listener + NatureSound.Perch(species, _dice);
+            }
+
             AudioSource s = _birds[voice];
             s.transform.position = _perch;
             s.maxDistance = species.ReachMetres;

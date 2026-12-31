@@ -16,8 +16,16 @@ namespace Idukki.Tests
         {
             var points = new List<Vector3>();
             var road = new List<int>();
-            for (int i = 0; i <= 10; i++) Add(new Vector3(0f, 0f, i * 2f), 0);
-            for (int i = 0; i <= 5; i++) Add(new Vector3(i * 2f, 0f, Middle * 2f), 1);
+            for (int i = 0; i <= 10; i++)
+            {
+                Add(new Vector3(0f, 0f, i * 2f), 0);
+            }
+
+            for (int i = 0; i <= 5; i++)
+            {
+                Add(new Vector3(i * 2f, 0f, Middle * 2f), 1);
+            }
+
             var half = new float[points.Count];
             Array.Fill(half, 2.5f);
             return RoadNet.Unpack(RoadNet.Pack(points.ToArray(), half, road.ToArray(), new[] { Middle, FirstOfTheOther }));
@@ -67,11 +75,19 @@ namespace Idukki.Tests
             var chance = new Random(1);
             var scratch = new List<int>();
             var north = new Vector3(0f, 0f, 1f);
-            for (int i = 0; i < 20; i++) Assert.AreEqual(3, net.GoOn(north, 1, 2, chance, scratch));
+            for (int i = 0; i < 20; i++)
+            {
+                Assert.AreEqual(3, net.GoOn(north, 1, 2, chance, scratch));
+            }
+
             Assert.AreEqual(-1, net.GoOn(north, 9, 10, chance, scratch), "the end of the road");
             Assert.AreEqual(-1, net.GoOn(north, -1, 10, chance, scratch), "and nobody turns on the spot");
             var taken = new HashSet<int>();
-            for (int i = 0; i < 60; i++) taken.Add(net.GoOn(north, 4, Middle, chance, scratch));
+            for (int i = 0; i < 60; i++)
+            {
+                taken.Add(net.GoOn(north, 4, Middle, chance, scratch));
+            }
+
             CollectionAssert.AreEquivalent(new[] { 6, FirstOfTheOther }, taken);
         }
     }

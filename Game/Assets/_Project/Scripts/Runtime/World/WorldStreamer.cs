@@ -15,11 +15,21 @@ namespace Idukki.World
     [DefaultExecutionOrder(-200)]
     public sealed class WorldStreamer : MonoBehaviour
     {
-        [SerializeField] Vector2 _corner;
-        [SerializeField] float _size = 2048f;
-        [SerializeField] int _across, _along;
-        [SerializeField] bool[] _exists = new bool[0];
-        [SerializeField] GameObject[] _farAway = new GameObject[0];
+        [SerializeField]
+        Vector2 _corner;
+
+        [SerializeField]
+        float _size = 2048f;
+
+        [SerializeField]
+        int _across,
+            _along;
+
+        [SerializeField]
+        bool[] _exists = new bool[0];
+
+        [SerializeField]
+        GameObject[] _farAway = new GameObject[0];
 
         readonly VehiclesOfSquares _vehicles = new VehiclesOfSquares();
         Squares _squares;
@@ -75,33 +85,62 @@ namespace Idukki.World
         void Awake()
         {
             Instance = this;
-            for (int s = 0; s < SceneManager.sceneCount; s++) Note(SceneManager.GetSceneAt(s).name);        // the editor may have squares open already
+            for (int s = 0; s < SceneManager.sceneCount; s++)
+            {
+                Note(SceneManager.GetSceneAt(s).name); // the editor may have squares open already
+            }
+
             Hold(true);
         }
 
         void OnDestroy()
         {
-            if (Instance == this) Instance = null;
-            if (_holding) Time.timeScale = 1f;
+            if (Instance == this)
+            {
+                Instance = null;
+            }
+
+            if (_holding)
+            {
+                Time.timeScale = 1f;
+            }
         }
 
         void Update()
         {
             Vector3 at = Viewpoint.Now();
             Ready = IsLoaded(at);
-            foreach (VehicleController v in VehicleController.All) _vehicles.Keep(v, !v || IsLoaded(v.transform.position));
+            foreach (VehicleController v in VehicleController.All)
+            {
+                _vehicles.Keep(v, !v || IsLoaded(v.transform.position));
+            }
+
             Hold(!Ready);
-            if (_busy != null && !Done()) return;
+            if (_busy != null && !Done())
+            {
+                return;
+            }
+
             float reach = Reach;
             int next = Map.NextToCome(at.x, at.z, reach);
-            if (next >= 0) Load(next);
-            else Unload(Map.NextToGo(at.x, at.z, reach));
+            if (next >= 0)
+            {
+                Load(next);
+            }
+            else
+            {
+                Unload(Map.NextToGo(at.x, at.z, reach));
+            }
         }
 
         // One thing at a time: whether what was begun is finished, and then what comes of it.
         bool Done()
         {
-            if (!_busy.isDone) return false;
+            if (!_busy.isDone)
+            {
+                return false;
+            }
+
             _busy = null;
             if (_coming < 0)
             {
@@ -119,14 +158,22 @@ namespace Idukki.World
             string scene = NameOf(number);
             _coming = number;
             _busy = SceneManager.LoadSceneAsync(scene, LoadSceneMode.Additive);
-            if (_busy != null) return;
+            if (_busy != null)
+            {
+                return;
+            }
+
             Map.IsMissing(number);
             Debug.LogError("Missing square " + scene);
         }
 
         void Unload(int number)
         {
-            if (number < 0) return;
+            if (number < 0)
+            {
+                return;
+            }
+
             _coming = -1;
             Stand(number, true);
             Map.Went(number);
@@ -143,7 +190,10 @@ namespace Idukki.World
         {
             for (int number = 0; number < _exists.Length; number++)
             {
-                if (NameOf(number) == scene) Arrived(number);
+                if (NameOf(number) == scene)
+                {
+                    Arrived(number);
+                }
             }
         }
 
@@ -152,12 +202,18 @@ namespace Idukki.World
             Map.Came(number);
             Stand(number, false);
             Scene square = SceneManager.GetSceneByName(NameOf(number));
-            if (square.IsValid() && square.isLoaded) _vehicles.CameWith(square);
+            if (square.IsValid() && square.isLoaded)
+            {
+                _vehicles.CameWith(square);
+            }
         }
 
         void Stand(int number, bool shown)
         {
-            if (number >= 0 && number < _farAway.Length && _farAway[number]) _farAway[number].SetActive(shown);
+            if (number >= 0 && number < _farAway.Length && _farAway[number])
+            {
+                _farAway[number].SetActive(shown);
+            }
         }
 
         // The world waits; a menu that is open keeps it waiting for its own reasons.
@@ -165,10 +221,19 @@ namespace Idukki.World
         {
             bool was = _holding;
             _holding = on;
-            if (GameState.MenuOpen) return;
-            if (on) Time.timeScale = 0f;
-            else if (was) Time.timeScale = 1f;
-        }
+            if (GameState.MenuOpen)
+            {
+                return;
+            }
 
+            if (on)
+            {
+                Time.timeScale = 0f;
+            }
+            else if (was)
+            {
+                Time.timeScale = 1f;
+            }
+        }
     }
 }

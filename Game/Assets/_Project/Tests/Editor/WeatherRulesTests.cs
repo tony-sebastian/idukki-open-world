@@ -10,7 +10,10 @@ namespace Idukki.Tests.Editor
 
         static void Run(WeatherCourse course, float seconds)
         {
-            for (float t = 0f; t < seconds; t += Dt) course.Step(Dt);
+            for (float t = 0f; t < seconds; t += Dt)
+            {
+                course.Step(Dt);
+            }
         }
 
         [Test]

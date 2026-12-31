@@ -31,20 +31,30 @@ namespace Idukki.World
         public void Step(Vector3 eye, float dt)
         {
             _next -= dt;
-            if (_next > 0f) return;
+            if (_next > 0f)
+            {
+                return;
+            }
+
             _next = LooksEvery;
             PlayerSession player = PlayerSession.Instance;
             Transform vehicle = player && player.Vehicle ? player.Vehicle.transform : null;
             _vehicle = vehicle && (vehicle.position - eye).sqrMagnitude < 4f ? vehicle : null;
             There = _vehicle || Roof(eye);
-            Half = _vehicle ? CabinHalf : There ? Half : Vector3.zero;
+            Half =
+                _vehicle ? CabinHalf
+                : There ? Half
+                : Vector3.zero;
             Follow();
         }
 
         /// <summary>In a vehicle the box must follow it in every picture, not five times a second.</summary>
         public void Follow()
         {
-            if (_vehicle) Frame = Matrix4x4.TRS(_vehicle.TransformPoint(CabinMiddle), _vehicle.rotation, Vector3.one).inverse;
+            if (_vehicle)
+            {
+                Frame = Matrix4x4.TRS(_vehicle.TransformPoint(CabinMiddle), _vehicle.rotation, Vector3.one).inverse;
+            }
         }
 
         bool Roof(Vector3 eye)
@@ -53,10 +63,18 @@ namespace Idukki.World
             for (int i = 0; i < n; i++)
             {
                 Collider over = Above[i].collider;
-                if (over is TerrainCollider or CapsuleCollider || over.GetComponentInParent<Rigidbody>()) continue;
+                if (over is TerrainCollider or CapsuleCollider || over.GetComponentInParent<Rigidbody>())
+                {
+                    continue;
+                }
+
                 Bounds box = over.bounds;
                 bool wide = Mathf.Max(box.size.x, box.size.z) > WidestRoof;
-                if (wide) box = new Bounds(new Vector3(eye.x, box.center.y, eye.z), UnderAWideRoof + Vector3.up * box.size.y);
+                if (wide)
+                {
+                    box = new Bounds(new Vector3(eye.x, box.center.y, eye.z), UnderAWideRoof + Vector3.up * box.size.y);
+                }
+
                 Frame = Matrix4x4.Translate(-box.center);
                 Half = box.extents;
                 return true;

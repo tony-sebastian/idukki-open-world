@@ -12,20 +12,30 @@ namespace Idukki.Core
     [Serializable]
     public sealed class SaveGame
     {
-        public const int CurrentVersion = 1, StartingMoney = 500000;
+        public const int CurrentVersion = 1,
+            StartingMoney = 500000;
 
         public int Version = CurrentVersion;
-        public int Money = StartingMoney;                   // rupees
+        public int Money = StartingMoney; // rupees
         public float Health = 100f;
-        public string Home = "";                            // the house he last slept in
-        public List<string> Clothes = new List<string>();   // clothes he has bought
-        public string Wearing = "";                         // and what he has on
-        public float Hour = 7.4f;                           // the time of day, hours since midnight
-        public List<string> Houses = new List<string>();    // houses he has bought
+        public string Home = ""; // the house he last slept in
+        public List<string> Clothes = new List<string>(); // clothes he has bought
+        public string Wearing = ""; // and what he has on
+        public float Hour = 7.4f; // the time of day, hours since midnight
+        public List<string> Houses = new List<string>(); // houses he has bought
 
         /// <summary>Where the file is. Tests point this somewhere else.</summary>
-        public static string FilePath { get => _path ??= Path.Combine(Application.persistentDataPath, "save.json"); set { _path = value; _current = null; } }
-        static string _path; static SaveGame _current;
+        public static string FilePath
+        {
+            get => _path ??= Path.Combine(Application.persistentDataPath, "save.json");
+            set
+            {
+                _path = value;
+                _current = null;
+            }
+        }
+        static string _path;
+        static SaveGame _current;
 
         /// <summary>The game being played; loaded on first use, new if there is none.</summary>
         public static SaveGame Current => _current ??= Load();
@@ -33,22 +43,49 @@ namespace Idukki.Core
         public static event Action Saved;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void Reset() { _current = null; _path = null; Saved = null; }
+        static void Reset()
+        {
+            _current = null;
+            _path = null;
+            Saved = null;
+        }
 
         static SaveGame Load()
         {
             try
             {
-                Diagnostics.GameLog.Note("save", File.Exists(FilePath) ? "reading the saved game " + FilePath : "no saved game yet at " + FilePath + ": a new one");
-                if (!File.Exists(FilePath)) return new SaveGame();
+                Diagnostics.GameLog.Note(
+                    "save",
+                    File.Exists(FilePath) ? "reading the saved game " + FilePath : "no saved game yet at " + FilePath + ": a new one"
+                );
+                if (!File.Exists(FilePath))
+                {
+                    return new SaveGame();
+                }
+
                 var read = JsonUtility.FromJson<SaveGame>(File.ReadAllText(FilePath));
-                if (read != null && read.Version is > 0 and <= CurrentVersion) { read.Money = Mathf.Max(0, read.Money); read.Health = Mathf.Clamp(read.Health, 1f, 100f); read.Houses ??= new List<string>(); read.Clothes ??= new List<string>(); read.Wearing ??= ""; read.Hour = read.Hour is >= 0f and < 24f ? read.Hour : 7.4f; return read; }
+                if (read != null && read.Version is > 0 and <= CurrentVersion)
+                {
+                    read.Money = Mathf.Max(0, read.Money);
+                    read.Health = Mathf.Clamp(read.Health, 1f, 100f);
+                    read.Houses ??= new List<string>();
+                    read.Clothes ??= new List<string>();
+                    read.Wearing ??= "";
+                    read.Hour = read.Hour is >= 0f and < 24f ? read.Hour : 7.4f;
+                    return read;
+                }
                 throw new InvalidDataException("not a save this version can read");
             }
             catch (Exception e)
             {
-                Debug.LogWarning($"The saved game could not be read ({e.Message}); starting a new one. The old file is kept as save.unreadable.json.");
-                try { File.Copy(FilePath, Path.ChangeExtension(FilePath, ".unreadable.json"), true); } catch (IOException) { }
+                Debug.LogWarning(
+                    $"The saved game could not be read ({e.Message}); starting a new one. The old file is kept as save.unreadable.json."
+                );
+                try
+                {
+                    File.Copy(FilePath, Path.ChangeExtension(FilePath, ".unreadable.json"), true);
+                }
+                catch (IOException) { }
                 return new SaveGame();
             }
         }
@@ -59,18 +96,38 @@ namespace Idukki.Core
             string temporary = FilePath + ".new";
             try
             {
-                Directory.CreateDirectory(Path.GetDirectoryName(FilePath)); File.WriteAllText(temporary, JsonUtility.ToJson(Current, true));
-                if (File.Exists(FilePath)) File.Replace(temporary, FilePath, null); else File.Move(temporary, FilePath);
-                Saved?.Invoke(); return true;
+                Directory.CreateDirectory(Path.GetDirectoryName(FilePath));
+                File.WriteAllText(temporary, JsonUtility.ToJson(Current, true));
+                if (File.Exists(FilePath))
+                {
+                    File.Replace(temporary, FilePath, null);
+                }
+                else
+                {
+                    File.Move(temporary, FilePath);
+                }
+
+                Saved?.Invoke();
+                return true;
             }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Debug.LogWarning("The game could not be saved: " + e.Message); return false; }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                Debug.LogWarning("The game could not be saved: " + e.Message);
+                return false;
+            }
         }
 
         /// <summary>1,50,000: rupees as they are written in India.</summary>
         public static string Rupees(int amount)
         {
-            string digits = Mathf.Abs(amount).ToString(), tail = digits.Length > 3 ? digits[^3..] : digits, head = digits.Length > 3 ? digits[..^3] : "";
-            while (head.Length > 2) { tail = head[^2..] + "," + tail; head = head[..^2]; }
+            string digits = Mathf.Abs(amount).ToString(),
+                tail = digits.Length > 3 ? digits[^3..] : digits,
+                head = digits.Length > 3 ? digits[..^3] : "";
+            while (head.Length > 2)
+            {
+                tail = head[^2..] + "," + tail;
+                head = head[..^2];
+            }
             return (amount < 0 ? "-" : "") + "\u20b9 " + (head.Length > 0 ? head + "," : "") + tail;
         }
     }

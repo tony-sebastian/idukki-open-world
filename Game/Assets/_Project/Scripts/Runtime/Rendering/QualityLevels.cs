@@ -18,16 +18,25 @@ namespace Idukki.Rendering
     /// </summary>
     public sealed class QualityLevels : MonoBehaviour
     {
-        public enum Level { ExtraLow, Low, Medium, High, Ultra }
+        public enum Level
+        {
+            ExtraLow,
+            Low,
+            Medium,
+            High,
+            Ultra,
+        }
 
-        const string PrefKey = "Idukki.Quality";      // -1 = Auto, otherwise a Level
-        const float MeasureSeconds = 3f, SettleSeconds = 1.5f;
+        const string PrefKey = "Idukki.Quality"; // -1 = Auto, otherwise a Level
+        const float MeasureSeconds = 3f,
+            SettleSeconds = 1.5f;
 
         static readonly string[] s_names = { "Extra Low", "Low", "Medium", "High", "Ultra" };
         static readonly List<Terrain> s_terrains = new List<Terrain>();
 
         AutomaticLevel _auto;
-        float _clock, _settle = SettleSeconds * 2f;
+        float _clock,
+            _settle = SettleSeconds * 2f;
         int _frames;
 
         public static QualityLevels Instance { get; private set; }
@@ -91,10 +100,18 @@ namespace Idukki.Rendering
             ToTerrains();
             _settle -= Time.unscaledDeltaTime;
             bool counts = _settle <= 0f && WorldStreamer.Instance && WorldStreamer.Instance.Settled && !GameState.MenuOpen;
-            if (_auto != null && _auto.Drawn(Time.unscaledDeltaTime, counts)) Apply((Level)_auto.Level);
+            if (_auto != null && _auto.Drawn(Time.unscaledDeltaTime, counts))
+            {
+                Apply((Level)_auto.Level);
+            }
+
             _clock += Time.unscaledDeltaTime;
             _frames++;
-            if (_clock < MeasureSeconds) return;
+            if (_clock < MeasureSeconds)
+            {
+                return;
+            }
+
             Fps = _frames / _clock;
             _clock = 0f;
             _frames = 0;
@@ -106,9 +123,15 @@ namespace Idukki.Rendering
             if (choice < 0 || choice >= s_names.Length)
             {
                 string chip = SystemInfo.graphicsDeviceName;
-                _auto = new AutomaticLevel(AutomaticLevel.BeginsAt(chip, SystemInfo.graphicsMemorySize, Phone), PictureLevel.Of(0, Phone).Rate);
+                _auto = new AutomaticLevel(
+                    AutomaticLevel.BeginsAt(chip, SystemInfo.graphicsMemorySize, Phone),
+                    PictureLevel.Of(0, Phone).Rate
+                );
                 choice = _auto.Level;
-                GameLog.Note("graphics", $"automatic level: '{chip}' with {SystemInfo.graphicsMemorySize} MB, phone: {Phone}, begins at {NameOf((Level)choice)}");
+                GameLog.Note(
+                    "graphics",
+                    $"automatic level: '{chip}' with {SystemInfo.graphicsMemorySize} MB, phone: {Phone}, begins at {NameOf((Level)choice)}"
+                );
             }
 
             Apply((Level)choice);
@@ -123,7 +146,11 @@ namespace Idukki.Rendering
             foreach (Terrain t in s_terrains)
             {
                 bool has = t.treeDistance == l.Trees && t.detailObjectDistance == l.Grass && t.heightmapPixelError == l.GroundError;
-                if (has) continue;
+                if (has)
+                {
+                    continue;
+                }
+
                 t.detailObjectDistance = l.Grass;
                 t.detailObjectDensity = l.GrassShare;
                 t.heightmapPixelError = l.GroundError;
@@ -139,13 +166,13 @@ namespace Idukki.Rendering
             Application.targetFrameRate = l.Rate;
             QualitySettings.lodBias = l.Detail;
             QualitySettings.meshLodThreshold = l.ShapeError;
-            Shader.SetGlobalFloat("_GrassReach", l.Grass);          // grass grows smaller towards the end of its range
+            Shader.SetGlobalFloat("_GrassReach", l.Grass); // grass grows smaller towards the end of its range
             Shader.SetGlobalFloat("_IdukkiFarViews", level == Level.ExtraLow ? 1f : 3f);
             ToTerrains();
 
             // One tree goes over into the next in scattered points, which a computer smooths away over time. A phone does not: there it would stay speckled.
             QualitySettings.enableLODCrossFade = l.SwapsAtOnce == 0f;
-            Shader.SetGlobalFloat("_IdukkiSwapAtOnce", l.SwapsAtOnce);          // (and the setting alone does not end it for trees)
+            Shader.SetGlobalFloat("_IdukkiSwapAtOnce", l.SwapsAtOnce); // (and the setting alone does not end it for trees)
             bool overTime = l.Edges == Smoothing.OverTime;
             if (GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp)
             {
@@ -157,13 +184,17 @@ namespace Idukki.Rendering
 
             Glow.Set(l);
             Camera cam = Camera.main;
-            if (!cam || !cam.TryGetComponent(out UniversalAdditionalCameraData data)) return;
+            if (!cam || !cam.TryGetComponent(out UniversalAdditionalCameraData data))
+            {
+                return;
+            }
+
             data.antialiasing = overTime ? AntialiasingMode.TemporalAntiAliasing : AntialiasingMode.None;
             TemporalAA.Settings smooth = data.taaSettings;
             smooth.quality = (TemporalAAQuality)l.Care;
             smooth.contrastAdaptiveSharpening = l.Sharpen;
             data.taaSettings = smooth;
-            data.SetRenderer(l.Light && !Phone ? 1 : 0);          // (a phone's pipeline, Mobile_RPAsset, has the light one only)
+            data.SetRenderer(l.Light && !Phone ? 1 : 0); // (a phone's pipeline, Mobile_RPAsset, has the light one only)
         }
     }
 }

@@ -26,7 +26,11 @@ namespace Idukki.Rules.People
         /// </summary>
         public static bool Jumps(bool child, float ahead, float aside, float speed)
         {
-            if (speed < Stands || ahead < -1f) return false;
+            if (speed < Stands || ahead < -1f)
+            {
+                return false;
+            }
+
             float inSeconds = ahead / speed;
             return inSeconds <= (child ? 2.6f : 1.3f) && aside <= (child ? 2.2f : 1.5f);
         }

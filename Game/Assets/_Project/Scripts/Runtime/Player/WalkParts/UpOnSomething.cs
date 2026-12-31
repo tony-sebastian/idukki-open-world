@@ -32,7 +32,11 @@ namespace Idukki.Player
 
         public bool Begin(Vector3 way)
         {
-            if (!Find(way, out Vector3 top, out Vector3 to, out float height)) return false;
+            if (!Find(way, out Vector3 top, out Vector3 to, out float height))
+            {
+                return false;
+            }
+
             _climb = new UpAndOver(_he.It.position.ToRule(), top.ToRule(), to.ToRule(), height);
             Way = way;
             _he.Course.Climbs();
@@ -44,7 +48,11 @@ namespace Idukki.Player
         public bool Step(float dt)
         {
             _he.Place(_climb.Step(dt).ToEngine());
-            if (!_climb.Done) return false;
+            if (!_climb.Done)
+            {
+                return false;
+            }
+
             _he.Course.IsUp();
             _he.Velocity = Way * GoesOnAt;
             return true;

@@ -24,9 +24,14 @@ namespace Idukki.Vehicles
         // A little higher than the glass: grazing light from lamp height hardly shows on tar.
         static readonly Vector3 OverTheGlass = new Vector3(0f, 0.55f, 0.35f);
 
-        [SerializeField] Glass[] _glass = new Glass[0];
-        [SerializeField] Vector3 _at;
-        [SerializeField] float _strength = 1f;
+        [SerializeField]
+        Glass[] _glass = new Glass[0];
+
+        [SerializeField]
+        Vector3 _at;
+
+        [SerializeField]
+        float _strength = 1f;
 
         readonly Lamps _lamps = new Lamps();
         VehicleController _vehicle;
@@ -39,7 +44,10 @@ namespace Idukki.Vehicles
             {
                 foreach (Headlamps h in All)
                 {
-                    if (h.On) return true;
+                    if (h.On)
+                    {
+                        return true;
+                    }
                 }
 
                 return false;
@@ -81,7 +89,10 @@ namespace Idukki.Vehicles
         void OnDisable()
         {
             All.Remove(this);
-            if (Light) Light.enabled = false;
+            if (Light)
+            {
+                Light.enabled = false;
+            }
         }
 
         void Update()
@@ -95,8 +106,16 @@ namespace Idukki.Vehicles
 
         void Shine(bool lights)
         {
-            if (lights && !Light) Light = Beam();
-            if (!Light) return;
+            if (lights && !Light)
+            {
+                Light = Beam();
+            }
+
+            if (!Light)
+            {
+                return;
+            }
+
             Light.enabled = lights;
             Light.intensity = FullBeam * _strength * Lamps.Beam(Daylight.Dark);
         }
@@ -121,13 +140,20 @@ namespace Idukki.Vehicles
         bool IsAmongTheNearest()
         {
             Camera eye = Camera.main;
-            if (!eye) return false;
+            if (!eye)
+            {
+                return false;
+            }
+
             Vector3 from = eye.transform.position;
             float own = Vector3.Distance(transform.position, from);
             int nearer = 0;
             foreach (Headlamps h in All)
             {
-                if (h.On && Vector3.Distance(h.transform.position, from) < own) nearer++;
+                if (h.On && Vector3.Distance(h.transform.position, from) < own)
+                {
+                    nearer++;
+                }
             }
 
             QualityLevels levels = QualityLevels.Instance;

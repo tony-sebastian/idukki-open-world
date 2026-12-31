@@ -11,7 +11,11 @@ namespace Idukki.Tests.Editor
         static float After(LowRangeLever lever, float seconds, float pedal, float speed, float slip = 0f, bool braked = false)
         {
             float taken = lever.Taken;
-            for (float t = 0f; t < seconds; t += Dt) taken = lever.Step(Dt, pedal, speed, slip, braked);
+            for (float t = 0f; t < seconds; t += Dt)
+            {
+                taken = lever.Step(Dt, pedal, speed, slip, braked);
+            }
+
             return taken;
         }
 
@@ -19,8 +23,17 @@ namespace Idukki.Tests.Editor
         public void StandingWithThePedalDownAndTheWheelsGrippingHeTakesLowRange()
         {
             var lever = new LowRangeLever();
-            Assert.AreEqual(0f, After(lever, LowRangeLever.WaitsFor * 0.8f, 1f, 0.05f), "not at once: a pause on the way off the line is not a ledge");
-            Assert.AreEqual(1f, After(lever, LowRangeLever.WaitsFor + LowRangeLever.TakesToMove, 1f, 0.05f), 0.001f, "he stands, he pulls the lever");
+            Assert.AreEqual(
+                0f,
+                After(lever, LowRangeLever.WaitsFor * 0.8f, 1f, 0.05f),
+                "not at once: a pause on the way off the line is not a ledge"
+            );
+            Assert.AreEqual(
+                1f,
+                After(lever, LowRangeLever.WaitsFor + LowRangeLever.TakesToMove, 1f, 0.05f),
+                0.001f,
+                "he stands, he pulls the lever"
+            );
         }
 
         [Test]
@@ -29,7 +42,12 @@ namespace Idukki.Tests.Editor
             var lever = new LowRangeLever();
             After(lever, 2f, 1f, 0.05f);
             Assert.AreEqual(1f, After(lever, 2f, 1f, 1.2f), 0.001f, "crawling over it, the lever stays in");
-            Assert.AreEqual(0f, After(lever, LowRangeLever.TakesToMove + 0.1f, 1f, LowRangeLever.LetsGoAbove + 0.5f), 0.001f, "moving again, he lets it go");
+            Assert.AreEqual(
+                0f,
+                After(lever, LowRangeLever.TakesToMove + 0.1f, 1f, LowRangeLever.LetsGoAbove + 0.5f),
+                0.001f,
+                "moving again, he lets it go"
+            );
         }
 
         [Test]
@@ -54,10 +72,20 @@ namespace Idukki.Tests.Editor
         {
             foreach (VehicleSpec spec in new[] { VehicleSpec.MahindraMajor(), VehicleSpec.BajajRE(), VehicleSpec.Bus() })
             {
-                Assert.AreEqual(1f, spec.CrawlWith(0f, 0f, 0f), 0.001f, spec.Name + ": on the level, without the lever, first gear is first gear");
+                Assert.AreEqual(
+                    1f,
+                    spec.CrawlWith(0f, 0f, 0f),
+                    0.001f,
+                    spec.Name + ": on the level, without the lever, first gear is first gear"
+                );
                 Assert.AreEqual(spec.LowRange, spec.CrawlWith(0f, 0f, 1f), 0.001f, spec.Name + ": with it, the whole low range");
                 Assert.AreEqual(1f, spec.CrawlWith(spec.CrawlKmh / 3.6f, 0f, 1f), 0.001f, spec.Name + ": and none of it at speed");
-                Assert.AreEqual(spec.Crawl(0.5f, 0.2f * spec.MassKg * 9.81f), spec.CrawlWith(0.5f, 0.2f * spec.MassKg * 9.81f, 0f), 0.0001f, spec.Name + ": without the lever nothing changes");
+                Assert.AreEqual(
+                    spec.Crawl(0.5f, 0.2f * spec.MassKg * 9.81f),
+                    spec.CrawlWith(0.5f, 0.2f * spec.MassKg * 9.81f, 0f),
+                    0.0001f,
+                    spec.Name + ": without the lever nothing changes"
+                );
             }
         }
     }

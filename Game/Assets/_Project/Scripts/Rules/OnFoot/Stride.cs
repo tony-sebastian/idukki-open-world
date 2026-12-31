@@ -25,8 +25,16 @@ namespace Idukki.Rules.OnFoot
         public static float Pace(float dry, float waterDepth, bool landing, bool scramblingOut)
         {
             float pace = dry * Wading.Pace(waterDepth);
-            if (landing) return pace * PaceAfterAHardLanding;
-            if (scramblingOut && waterDepth < Shallow) return MathF.Min(pace, PaceUpAWetBank);
+            if (landing)
+            {
+                return pace * PaceAfterAHardLanding;
+            }
+
+            if (scramblingOut && waterDepth < Shallow)
+            {
+                return MathF.Min(pace, PaceUpAWetBank);
+            }
+
             return pace;
         }
 
@@ -40,7 +48,11 @@ namespace Idukki.Rules.OnFoot
             bool leap = speed > LeapsFrom;
             float height = leap ? runningHeight : standingHeight;
             float up = MathF.Sqrt(2f * gravity * height);
-            if (leap && waterDepth < Shallow) along = along / speed * MathF.Max(speed, LeapSpeed);
+            if (leap && waterDepth < Shallow)
+            {
+                along = along / speed * MathF.Max(speed, LeapSpeed);
+            }
+
             return new TakeOff(along, up);
         }
 

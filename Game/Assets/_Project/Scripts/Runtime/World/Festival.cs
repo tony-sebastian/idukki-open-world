@@ -11,40 +11,132 @@ namespace Idukki.World
     /// </summary>
     public sealed class Festival : MonoBehaviour
     {
-        const float NotNearerThan = 240f, ToldWithin = 95f;
+        const float NotNearerThan = 240f,
+            ToldWithin = 95f;
         public static readonly List<Festival> All = new List<Festival>();
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Reset() => All.Clear();
 
-        [SerializeField] string _town = ""; [SerializeField] GameObject _all; [SerializeField] AudioSource _sound; [SerializeField] float[] _beats = new float[0], _strength = new float[0]; [SerializeField] bool _first;
-        float _wait; bool _told, _held;
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void Reset() => All.Clear();
+
+        [SerializeField]
+        string _town = "";
+
+        [SerializeField]
+        GameObject _all;
+
+        [SerializeField]
+        AudioSource _sound;
+
+        [SerializeField]
+        float[] _beats = new float[0],
+            _strength = new float[0];
+
+        [SerializeField]
+        bool _first;
+        float _wait;
+        bool _told,
+            _held;
 
         public string Town => _town;
-        public bool On { get => _all && _all.activeSelf; }
+        public bool On
+        {
+            get => _all && _all.activeSelf;
+        }
+
         /// <summary>Keeps it on or off whatever the time (tests, god mode).</summary>
-        public void Hold(bool on) { _held = true; Switch(on); }
-        public void Configure(string town, GameObject all, AudioSource sound, float[] beats, float[] strength, bool first) { _town = town; _all = all; _sound = sound; _beats = beats; _strength = strength; _first = first; }
+        public void Hold(bool on)
+        {
+            _held = true;
+            Switch(on);
+        }
+
+        public void Configure(string town, GameObject all, AudioSource sound, float[] beats, float[] strength, bool first)
+        {
+            _town = town;
+            _all = all;
+            _sound = sound;
+            _beats = beats;
+            _strength = strength;
+            _first = first;
+        }
 
         void OnEnable() => All.Add(this);
+
         void OnDisable() => All.Remove(this);
-        void Start() { if (!_held) Switch(Due); }
+
+        void Start()
+        {
+            if (!_held)
+            {
+                Switch(Due);
+            }
+        }
 
         bool Due => FestivalCalendar.IsOn(_town, _first, Time.timeSinceLevelLoad);
 
-        void Switch(bool on) { if (!_all || _all.activeSelf == on) return; _all.SetActive(on); _told = false; }
+        void Switch(bool on)
+        {
+            if (!_all || _all.activeSelf == on)
+            {
+                return;
+            }
+
+            _all.SetActive(on);
+            _told = false;
+        }
 
         void Update()
         {
-            if ((_wait -= Time.deltaTime) > 0f || !PlayerSession.Instance) return; _wait = 1f; Camera view = Camera.main; Vector3 me = view ? view.transform.position : PlayerSession.Instance.transform.position; float far = Vector3.Distance(me, _sound ? _sound.transform.position : transform.position);
-            if (!_held && far > NotNearerThan) Switch(Due); if (!On) return;
-            if (_sound && _sound.clip) { bool plays = !(Weather.Instance && Weather.Instance.Raining > 0.55f); if (plays != _sound.isPlaying) { if (plays) _sound.Play(); else _sound.Pause(); } }
-            if (!_told && far < ToldWithin && PlayerSession.Instance.TryGetComponent(out HomeLife life)) { _told = true; life.Tell($"Festival in {_town}"); }
+            if ((_wait -= Time.deltaTime) > 0f || !PlayerSession.Instance)
+            {
+                return;
+            }
+
+            _wait = 1f;
+            Camera view = Camera.main;
+            Vector3 me = view ? view.transform.position : PlayerSession.Instance.transform.position;
+            float far = Vector3.Distance(me, _sound ? _sound.transform.position : transform.position);
+            if (!_held && far > NotNearerThan)
+            {
+                Switch(Due);
+            }
+
+            if (!On)
+            {
+                return;
+            }
+
+            if (_sound && _sound.clip)
+            {
+                bool plays = !(Weather.Instance && Weather.Instance.Raining > 0.55f);
+                if (plays != _sound.isPlaying)
+                {
+                    if (plays)
+                    {
+                        _sound.Play();
+                    }
+                    else
+                    {
+                        _sound.Pause();
+                    }
+                }
+            }
+            if (!_told && far < ToldWithin && PlayerSession.Instance.TryGetComponent(out HomeLife life))
+            {
+                _told = true;
+                life.Tell($"Festival in {_town}");
+            }
         }
 
         /// <summary>For a hand that takes every n-th beat, from the given one: seconds since its last stroke, seconds to its next, and how hard that one is (0 to 1). False when nobody plays.</summary>
         public bool Beat(int every, int from, float least, out float since, out float until, out float force)
         {
             since = until = force = 0f;
-            if (!On || !_sound || !_sound.isPlaying || !_sound.clip || _beats.Length < DrumBeats.Fewest) return false;
+            if (!On || !_sound || !_sound.isPlaying || !_sound.clip || _beats.Length < DrumBeats.Fewest)
+            {
+                return false;
+            }
+
             float now = _sound.timeSamples / (float)_sound.clip.frequency;
             Stroke hand = DrumBeats.Around(_beats, _strength, _sound.clip.length, now, every, from, least);
             since = hand.Since;

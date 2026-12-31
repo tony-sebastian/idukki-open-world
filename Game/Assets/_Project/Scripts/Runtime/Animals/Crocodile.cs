@@ -48,21 +48,41 @@ namespace Idukki.Animals
         void Update()
         {
             float dt = Mathf.Min(Time.deltaTime, 0.05f);
-            if (dt <= 0f || _mind == null) return;
+            if (dt <= 0f || _mind == null)
+            {
+                return;
+            }
+
             Vector3 at = transform.position;
             bool swims = CrocodileSurroundings.Deep(at, out Water water) > CrocodilePlaces.SwimsIn;
             Vector3 him = _prey.Look();
             _mind.Step(_prey.Seen(water, swims, _way.Goal), Mathf.PerlinNoise(Time.time * 0.05f, _way.Home.x), dt);
-            if (_mind.FacesHim) Face(him, 70f, dt);
-            if (_mind.Splashes) Splash(new Vector3(at.x, water.Surface, at.z) + transform.forward * 1.4f);
-            if (_mind.Bite > 0f) Bite(him);
+            if (_mind.FacesHim)
+            {
+                Face(him, 70f, dt);
+            }
+
+            if (_mind.Splashes)
+            {
+                Splash(new Vector3(at.x, water.Surface, at.z) + transform.forward * 1.4f);
+            }
+
+            if (_mind.Bite > 0f)
+            {
+                Bite(him);
+            }
+
             _way.Choose(_mind, him);
             Move(at, swims, dt);
         }
 
         void LateUpdate()
         {
-            if (_mind == null) return;
+            if (_mind == null)
+            {
+                return;
+            }
+
             _body.Pose(Speed, _gait.Dry, _gait.Bend, _mind.Holds ? 3f : _mind.Jaw, Mathf.Min(Time.deltaTime, 0.05f));
         }
 
@@ -72,7 +92,10 @@ namespace Idukki.Animals
             _body.Snap();
             _prey.Bitten(_mind.Bite);
             EffectSounds.Play("Splash_Small", him, 0.7f, 8f);
-            if (WaterMap.Find(him, out Water w)) WaterEffects.Splash(new Vector3(him.x, w.Surface, him.z), 0.55f);
+            if (WaterMap.Find(him, out Water w))
+            {
+                WaterEffects.Splash(new Vector3(him.x, w.Surface, him.z), 0.55f);
+            }
         }
 
         static void Splash(Vector3 at)
@@ -83,7 +106,11 @@ namespace Idukki.Animals
 
         void Move(Vector3 at, bool swims, float dt)
         {
-            if (Now != CrocodileMood.Basking) Face(_way.Goal, _mind.Turns, dt);
+            if (Now != CrocodileMood.Basking)
+            {
+                Face(_way.Goal, _mind.Turns, dt);
+            }
+
             _gait.Quicken(_mind.Speed, _mind.Quickens, dt);
             Vector3 step = at + transform.forward * (Speed * dt);
             bool wet = CrocodileSurroundings.Deep(step, out Water water) > CrocodilePlaces.FloatsFrom(Now);
@@ -94,11 +121,18 @@ namespace Idukki.Animals
             }
 
             float bed = Ground.Height(new Vector3(step.x, at.y, step.z), at.y);
-            if (wet) step += water.Flow * (0.4f * dt);
+            if (wet)
+            {
+                step += water.Flow * (0.4f * dt);
+            }
+
             step.y = _gait.Rise(at.y, bed, wet ? water.Surface : null, _mind.Depth, _mind.Dives, dt);
             Quaternion lies = Quaternion.FromToRotation(Vector3.up, Up(step, bed)) * Quaternion.Euler(0f, _gait.Heading, 0f);
             transform.SetPositionAndRotation(step, Quaternion.Slerp(transform.rotation, lies, 1f - Mathf.Exp(-6f * dt)));
-            if (wet && _gait.Depth < 0.5f && Speed > 0.5f) Wake(new Vector3(step.x, water.Surface, step.z), dt);
+            if (wet && _gait.Depth < 0.5f && Speed > 0.5f)
+            {
+                Wake(new Vector3(step.x, water.Surface, step.z), dt);
+            }
         }
 
         Vector3 BackTowardsHome(Vector3 at, bool swims, float dt)
@@ -124,7 +158,11 @@ namespace Idukki.Animals
             Vector3 way = to - transform.position;
             way.y = 0f;
             float? wanted = null;
-            if (way.sqrMagnitude >= 0.04f) wanted = Quaternion.LookRotation(way).eulerAngles.y;
+            if (way.sqrMagnitude >= 0.04f)
+            {
+                wanted = Quaternion.LookRotation(way).eulerAngles.y;
+            }
+
             _gait.Turn(wanted, turn, dt);
         }
     }

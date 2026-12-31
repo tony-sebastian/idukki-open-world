@@ -14,7 +14,7 @@ namespace Idukki.People
     public sealed class ClothRecording
     {
         const int Version = 3;
-        const float Reach = 1.6f;          // metres that the largest number in the file stands for
+        const float Reach = 1.6f; // metres that the largest number in the file stands for
         const float Unit = 1f / short.MaxValue;
 
         /// <summary>One corner of the cloth as the graphics card takes it.</summary>
@@ -47,13 +47,25 @@ namespace Idukki.People
         public ClothRecording(byte[] file)
         {
             using var reader = new BinaryReader(new MemoryStream(file));
-            if (Encoding.ASCII.GetString(reader.ReadBytes(4)) != "MUND" || reader.ReadInt32() != Version) throw new InvalidDataException("This is not a recording of a mundu, or an old one.");
+            if (Encoding.ASCII.GetString(reader.ReadBytes(4)) != "MUND" || reader.ReadInt32() != Version)
+            {
+                throw new InvalidDataException("This is not a recording of a mundu, or an old one.");
+            }
+
             Columns = reader.ReadInt32();
             Rows = reader.ReadInt32();
             Bones = new string[reader.ReadInt32()];
-            reader.ReadSingle();          // pictures a second as recorded; how long it takes in the game is the rule's (Rules/Dress/Folding)
-            for (int i = 0; i < Bones.Length; i++) Bones[i] = Encoding.ASCII.GetString(reader.ReadBytes(reader.ReadByte()));
-            for (int i = 0; i < _movements.Length; i++) _movements[i] = Read(reader);
+            reader.ReadSingle(); // pictures a second as recorded; how long it takes in the game is the rule's (Rules/Dress/Folding)
+            for (int i = 0; i < Bones.Length; i++)
+            {
+                Bones[i] = Encoding.ASCII.GetString(reader.ReadBytes(reader.ReadByte()));
+            }
+
+            for (int i = 0; i < _movements.Length; i++)
+            {
+                _movements[i] = Read(reader);
+            }
+
             _place = new Vector3[Columns * Rows];
         }
 
@@ -68,12 +80,21 @@ namespace Idukki.People
                 while (have < raw.Length)
                 {
                     int got = unpack.Read(raw, have, raw.Length - have);
-                    if (got == 0) throw new InvalidDataException("The recording ends too early.");
+                    if (got == 0)
+                    {
+                        throw new InvalidDataException("The recording ends too early.");
+                    }
+
                     have += got;
                 }
             }
 
-            var movement = new Movement { Pictures = pictures, Turns = new short[pictures * Bones.Length * 4], Places = new short[pictures * Columns * Rows * 3] };
+            var movement = new Movement
+            {
+                Pictures = pictures,
+                Turns = new short[pictures * Bones.Length * 4],
+                Places = new short[pictures * Columns * Rows * 3],
+            };
             Buffer.BlockCopy(raw, 0, movement.Turns, 0, movement.Turns.Length * 2);
             Undo(raw, movement.Turns.Length * 2, movement.Places);
             return movement;
@@ -86,7 +107,10 @@ namespace Idukki.People
             int picture = Columns * Rows * 3;
             for (int i = 0; i < numbers; i++)
             {
-                int before = i >= picture ? places[i - picture] : i >= 3 ? places[i - 3] : 0;
+                int before =
+                    i >= picture ? places[i - picture]
+                    : i >= 3 ? places[i - 3]
+                    : 0;
                 places[i] = (short)(before + (short)(raw[from + i] | (raw[from + numbers + i] << 8)));
             }
         }
@@ -154,10 +178,24 @@ namespace Idukki.People
                     Vector3 along = _place[c * Rows + Mathf.Max(r - 1, 0)] - _place[c * Rows + Mathf.Min(r + 1, Rows - 1)];
                     // Rolled up in the tuck a piece can be without any width: it faces the way its neighbour does, and nobody sees it.
                     Vector3 faces = Vector3.Cross(across, along).normalized;
-                    if (faces != Vector3.zero) normal = faces;
+                    if (faces != Vector3.zero)
+                    {
+                        normal = faces;
+                    }
+
                     Vector3 tangent = across.normalized;
-                    into[i] = new Corner { Place = _place[i], Normal = normal, Tangent = new Vector4(tangent.x, tangent.y, tangent.z, 1f) };
-                    into[_place.Length + i] = new Corner { Place = _place[i], Normal = -normal, Tangent = new Vector4(tangent.x, tangent.y, tangent.z, -1f) };
+                    into[i] = new Corner
+                    {
+                        Place = _place[i],
+                        Normal = normal,
+                        Tangent = new Vector4(tangent.x, tangent.y, tangent.z, 1f),
+                    };
+                    into[_place.Length + i] = new Corner
+                    {
+                        Place = _place[i],
+                        Normal = -normal,
+                        Tangent = new Vector4(tangent.x, tangent.y, tangent.z, -1f),
+                    };
                 }
             }
         }

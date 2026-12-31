@@ -14,7 +14,12 @@ namespace Idukki.Tests
         {
             UrumiPose pose = UrumiForm.Whirl(turns);
             Vector3 edge = (Vector3.UnitY + 0.3f * Vector3.UnitX).Across(pose.Way).Unit();
-            return new BladeGrip { At = new Vector3(0f, 1.4f, 0f) + pose.Hand, Way = pose.Way, Edge = edge };
+            return new BladeGrip
+            {
+                At = new Vector3(0f, 1.4f, 0f) + pose.Hand,
+                Way = pose.Way,
+                Edge = edge,
+            };
         }
 
         static SteelRibbon Whirled(float seconds, BladePost? post = null)
@@ -24,9 +29,16 @@ namespace Idukki.Tests
             for (float t = 0f; t < seconds; t += Dt)
             {
                 blade.Posts.Clear();
-                if (post is { } one) blade.Posts.Add(one);
+                if (post is { } one)
+                {
+                    blade.Posts.Add(one);
+                }
+
                 blade.Move(Hand(t * UrumiForm.Best.Rate), Dt);
-                if (blade.Hits.Count > 0) return blade;
+                if (blade.Hits.Count > 0)
+                {
+                    return blade;
+                }
             }
 
             return blade;
@@ -35,7 +47,11 @@ namespace Idukki.Tests
         static float Length(SteelRibbon blade)
         {
             float length = 0f;
-            for (int i = 1; i < SteelRibbon.Nodes; i++) length += Vector3.Distance(blade.At[i], blade.At[i - 1]);
+            for (int i = 1; i < SteelRibbon.Nodes; i++)
+            {
+                length += Vector3.Distance(blade.At[i], blade.At[i - 1]);
+            }
+
             return length;
         }
 
@@ -43,7 +59,14 @@ namespace Idukki.Tests
         public void Let_go_it_hangs_and_does_not_stretch()
         {
             var blade = new SteelRibbon();
-            blade.Begin(new BladeGrip { At = new Vector3(0f, 3f, 0f), Way = -Vector3.UnitY, Edge = Vector3.UnitX });
+            blade.Begin(
+                new BladeGrip
+                {
+                    At = new Vector3(0f, 3f, 0f),
+                    Way = -Vector3.UnitY,
+                    Edge = Vector3.UnitX,
+                }
+            );
             Assert.AreEqual(SteelRibbon.Length, Length(blade), 0.002f);
             Assert.AreEqual(3f - SteelRibbon.Length, blade.At[SteelRibbon.Nodes - 1].Y, 0.02f);
         }
@@ -61,7 +84,15 @@ namespace Idukki.Tests
         public void It_cuts_only_who_can_be_cut([Values(0, -1)] int man)
         {
             var low = new Vector3(0.9f, 0f, 0.3f);
-            var post = new BladePost { A = low, B = low + Vector3.UnitY * 1.6f, A0 = low, B0 = low + Vector3.UnitY * 1.6f, Radius = 0.2f, Man = man };
+            var post = new BladePost
+            {
+                A = low,
+                B = low + Vector3.UnitY * 1.6f,
+                A0 = low,
+                B0 = low + Vector3.UnitY * 1.6f,
+                Radius = 0.2f,
+                Man = man,
+            };
             Assert.AreEqual(man >= 0, Whirled(3f, post).Hits.Count > 0);
         }
 
@@ -69,8 +100,18 @@ namespace Idukki.Tests
         public void It_does_not_go_through_the_ground()
         {
             var blade = new SteelRibbon();
-            blade.Begin(new BladeGrip { At = new Vector3(0f, 0.8f, 0f), Way = Vector3.UnitZ, Edge = Vector3.UnitX });
-            for (int i = 0; i < SteelRibbon.Nodes; i++) Assert.GreaterOrEqual(blade.At[i].Y, -0.002f);
+            blade.Begin(
+                new BladeGrip
+                {
+                    At = new Vector3(0f, 0.8f, 0f),
+                    Way = Vector3.UnitZ,
+                    Edge = Vector3.UnitX,
+                }
+            );
+            for (int i = 0; i < SteelRibbon.Nodes; i++)
+            {
+                Assert.GreaterOrEqual(blade.At[i].Y, -0.002f);
+            }
         }
 
         [Test]
@@ -92,7 +133,11 @@ namespace Idukki.Tests
         [Test]
         public void Directions_turn_evenly_and_also_straight_back()
         {
-            Assert.AreEqual(0f, (Directions.Turning(Vector3.UnitX, Vector3.UnitZ, 0.5f) - (Vector3.UnitX + Vector3.UnitZ).Unit()).Length(), 1e-5f);
+            Assert.AreEqual(
+                0f,
+                (Directions.Turning(Vector3.UnitX, Vector3.UnitZ, 0.5f) - (Vector3.UnitX + Vector3.UnitZ).Unit()).Length(),
+                1e-5f
+            );
             Assert.AreEqual(1f, Directions.Turning(Vector3.UnitX, -Vector3.UnitX, 0.5f).Length(), 1e-4f);
             Assert.AreEqual(0f, Vector3.Dot(Directions.Turning(Vector3.UnitX, -Vector3.UnitX, 0.5f), Vector3.UnitX), 1e-3f);
         }

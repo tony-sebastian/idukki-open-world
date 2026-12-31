@@ -12,10 +12,18 @@ namespace Idukki.Tests
         public void It_turns_the_shorter_way_round_and_bends_into_the_turn()
         {
             var it = new CrocodileGait(350f, 0f);
-            for (int i = 0; i < 25; i++) it.Turn(20f, 40f, Dt);
+            for (int i = 0; i < 25; i++)
+            {
+                it.Turn(20f, 40f, Dt);
+            }
+
             Assert.AreEqual(370f, it.Heading, 0.01f, "over the north, not back round the south");
             Assert.Greater(it.Bend, 3f);
-            for (int i = 0; i < 300; i++) it.Turn(null, 40f, Dt);
+            for (int i = 0; i < 300; i++)
+            {
+                it.Turn(null, 40f, Dt);
+            }
+
             Assert.AreEqual(370f, it.Heading, 0.01f);
             Assert.AreEqual(0f, it.Bend, 0.1f, "straight again");
         }
@@ -27,10 +35,18 @@ namespace Idukki.Tests
             float at = 10f - CrocodileMind.EyesOut;
             at = it.Rise(at, 5f, 10f, 1.5f, 0.45f, Dt);
             Assert.Greater(at, 9.7f, "not at once");
-            for (int i = 0; i < 400; i++) at = it.Rise(at, 5f, 10f, 1.5f, 0.45f, Dt);
+            for (int i = 0; i < 400; i++)
+            {
+                at = it.Rise(at, 5f, 10f, 1.5f, 0.45f, Dt);
+            }
+
             Assert.AreEqual(8.5f, at, 0.001f);
             Assert.AreEqual(0f, it.Dry);
-            for (int i = 0; i < 400; i++) at = it.Rise(at, 9f, 10f, 1.5f, 0.45f, Dt);
+            for (int i = 0; i < 400; i++)
+            {
+                at = it.Rise(at, 9f, 10f, 1.5f, 0.45f, Dt);
+            }
+
             Assert.AreEqual(9f, at, 0.001f, "on the bed");
             Assert.AreEqual(1f, it.Dry, "with its weight on it");
         }

@@ -28,7 +28,9 @@ namespace Idukki.Animals
         public CrocodileBody(Transform root)
         {
             _root = root;
-            Dictionary<string, Transform> bones = root.GetComponentsInChildren<Transform>().GroupBy(t => t.name).ToDictionary(g => g.Key, g => g.First());
+            Dictionary<string, Transform> bones = root.GetComponentsInChildren<Transform>()
+                .GroupBy(t => t.name)
+                .ToDictionary(g => g.Key, g => g.First());
             _spine = Array.ConvertAll(SpineBones, name => bones[name]);
             _tail = Enumerable.Range(1, 8).Select(i => bones["Tail" + i]).ToArray();
             _upper = Array.ConvertAll(LegBones, name => bones[name + "Upper"]);
@@ -47,14 +49,29 @@ namespace Idukki.Animals
         /// <param name="jaw">How far its mouth is to be open, in degrees.</param>
         public void Pose(float speed, float dry, float bend, float jaw, float dt)
         {
-            for (int i = 0; i < _bones.Length; i++) _bones[i].localRotation = _rest[i];
+            for (int i = 0; i < _bones.Length; i++)
+            {
+                _bones[i].localRotation = _rest[i];
+            }
+
             float go = Mathf.Clamp01(speed / 1.6f);
             _stroke += dt * (1.2f + (dry > 0.5f ? speed * 7f : 2.6f * Mathf.Sqrt(speed)));
             float swing = Mathf.Lerp(1.2f, 11f, go) * Mathf.Lerp(1f, 0.35f, dry);
-            for (int i = 0; i < _tail.Length; i++) Yaw(_tail[i], Mathf.Sin(_stroke * 2.1f - 0.75f * (i + 1)) * swing * (0.5f + 0.09f * i) - bend * 0.45f);
-            for (int i = 1; i < _spine.Length; i++) Yaw(_spine[i], Mathf.Sin(_stroke * 2.1f + 0.6f * i) * swing * 0.18f + bend * 0.35f);
+            for (int i = 0; i < _tail.Length; i++)
+            {
+                Yaw(_tail[i], Mathf.Sin(_stroke * 2.1f - 0.75f * (i + 1)) * swing * (0.5f + 0.09f * i) - bend * 0.45f);
+            }
+
+            for (int i = 1; i < _spine.Length; i++)
+            {
+                Yaw(_spine[i], Mathf.Sin(_stroke * 2.1f + 0.6f * i) * swing * 0.18f + bend * 0.35f);
+            }
+
             Mouth(jaw, dt);
-            for (int i = 0; i < LegBones.Length; i++) Leg(i, go, dry);
+            for (int i = 0; i < LegBones.Length; i++)
+            {
+                Leg(i, go, dry);
+            }
         }
 
         void Mouth(float open, float dt)
@@ -63,12 +80,16 @@ namespace Idukki.Animals
             Vector3 side = _root.right;
             _jawBone.rotation = Quaternion.AngleAxis(_jaw, side) * _jawBone.rotation;
             Transform head = _spine[5];
-            if (_jaw > 12f) head.rotation = Quaternion.AngleAxis(-_jaw * 0.35f, side) * head.rotation;
+            if (_jaw > 12f)
+            {
+                head.rotation = Quaternion.AngleAxis(-_jaw * 0.35f, side) * head.rotation;
+            }
         }
 
         void Leg(int i, float go, float dry)
         {
-            float left = LegBones[i].EndsWith("Left") ? 1f : -1f, swim = 1f - dry;
+            float left = LegBones[i].EndsWith("Left") ? 1f : -1f,
+                swim = 1f - dry;
             float at = _stroke + (i % 2 == 0 ? 0f : Mathf.PI) + (i > 1 ? Mathf.PI : 0f);
             float lift = Mathf.Max(0f, Mathf.Cos(at));
             Yaw(_upper[i], left * (-62f * swim * Mathf.Lerp(0.45f, 1f, go) + dry * go * 26f * Mathf.Sin(at)));

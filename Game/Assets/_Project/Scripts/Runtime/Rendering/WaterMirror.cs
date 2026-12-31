@@ -13,7 +13,7 @@ namespace Idukki.Rendering
     public sealed class WaterMirror : MonoBehaviour
     {
         const float LookEvery = 0.25f;
-        const float UnderTheSurface = 0.06f;          // cut a little below it, so that no gap shows along the bank
+        const float UnderTheSurface = 0.06f; // cut a little below it, so that no gap shows along the bank
 
         static readonly int Picture = Shader.PropertyToID("_WaterMirror");
         static readonly int How = Shader.PropertyToID("_WaterMirrorHow");
@@ -38,7 +38,11 @@ namespace Idukki.Rendering
         void OnDisable()
         {
             Show(0f);
-            if (_below) Destroy(_below.gameObject);
+            if (_below)
+            {
+                Destroy(_below.gameObject);
+            }
+
             Release();
         }
 
@@ -53,7 +57,11 @@ namespace Idukki.Rendering
             float sharp = QualityLevels.Instance ? QualityLevels.Instance.Now.Mirror : 0f;
             float strength = sharp > 0f ? Mirroring.Strength(_nearest, transform.position.y - _level) : 0f;
             Show(strength);
-            if (strength <= 0f) return;
+            if (strength <= 0f)
+            {
+                return;
+            }
+
             Fit(sharp);
             LookFromBelow();
         }
@@ -69,7 +77,11 @@ namespace Idukki.Rendering
                 map.Around(me, Mirroring.Reach, (point, slope) =>
                 {
                     float away = Mathf.Max(0f, new Vector2(point.x - me.x, point.z - me.z).magnitude - point.w);
-                    if (point.w < 2.5f || away >= best) return;          // a brook is too narrow to mirror anything
+                    if (point.w < 2.5f || away >= best)
+                    {
+                        return; // a brook is too narrow to mirror anything
+                    }
+
                     best = away;
                     level = point.y;
                 });
@@ -80,7 +92,9 @@ namespace Idukki.Rendering
 
             // The water shows what lies under it: it needs the picture behind it and how deep that is. A phone makes neither but here,
             // because both are carried out of the chip and back.
-            CameraOverrideOption option = Mirroring.ShowsWhatLiesUnderIt(best) ? CameraOverrideOption.On : CameraOverrideOption.UsePipelineSettings;
+            CameraOverrideOption option = Mirroring.ShowsWhatLiesUnderIt(best)
+                ? CameraOverrideOption.On
+                : CameraOverrideOption.UsePipelineSettings;
             _asks.requiresDepthOption = option;
             _asks.requiresColorOption = option;
         }
@@ -89,18 +103,34 @@ namespace Idukki.Rendering
         {
             Strength = strength;
             Shader.SetGlobalVector(How, new Vector4(strength, _level, 0f, 0f));
-            if (_below) _below.enabled = strength > 0f;
+            if (_below)
+            {
+                _below.enabled = strength > 0f;
+            }
         }
 
         void Fit(float sharp)
         {
             int width = Mathf.Max(64, Mathf.RoundToInt(_eye.pixelWidth * sharp));
             int height = Mathf.Max(64, Mathf.RoundToInt(_eye.pixelHeight * sharp));
-            if (_picture && _picture.width == width && _picture.height == height) return;
+            if (_picture && _picture.width == width && _picture.height == height)
+            {
+                return;
+            }
+
             Release();
-            _picture = new RenderTexture(width, height, 24, RenderTextureFormat.DefaultHDR) { name = "Water mirror", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            _picture = new RenderTexture(width, height, 24, RenderTextureFormat.DefaultHDR)
+            {
+                name = "Water mirror",
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp,
+            };
             Shader.SetGlobalTexture(Picture, _picture);
-            if (!_below) MakeTheEyeBelow();
+            if (!_below)
+            {
+                MakeTheEyeBelow();
+            }
+
             _below.targetTexture = _picture;
         }
 
@@ -115,7 +145,7 @@ namespace Idukki.Rendering
             settings.requiresColorOption = CameraOverrideOption.Off;
             settings.requiresDepthOption = CameraOverrideOption.Off;
             settings.antialiasing = AntialiasingMode.None;
-            settings.SetRenderer(1);          // the light one, without ambient occlusion
+            settings.SetRenderer(1); // the light one, without ambient occlusion
         }
 
         // Mirrored in the surface, with its head up again: what it sees is the reflection upside down, and the shader reads it so.
@@ -133,7 +163,11 @@ namespace Idukki.Rendering
             _below.backgroundColor = _eye.backgroundColor;
             _below.cullingMask = _eye.cullingMask & ~(1 << LayerMask.NameToLayer("Water"));
             _below.ResetProjectionMatrix();
-            if (!Mirroring.CutsAtTheSurface(at.y - _level)) return;
+            if (!Mirroring.CutsAtTheSurface(at.y - _level))
+            {
+                return;
+            }
+
             Vector3 surface = _below.worldToCameraMatrix.MultiplyPoint(new Vector3(at.x, _level - UnderTheSurface, at.z));
             Vector3 up = _below.worldToCameraMatrix.MultiplyVector(Vector3.up).normalized;
             _below.projectionMatrix = _below.CalculateObliqueMatrix(new Vector4(up.x, up.y, up.z, -Vector3.Dot(surface, up)));
@@ -146,8 +180,16 @@ namespace Idukki.Rendering
 
         void Release()
         {
-            if (!_picture) return;
-            if (_below) _below.targetTexture = null;
+            if (!_picture)
+            {
+                return;
+            }
+
+            if (_below)
+            {
+                _below.targetTexture = null;
+            }
+
             _picture.Release();
             Destroy(_picture);
             _picture = null;

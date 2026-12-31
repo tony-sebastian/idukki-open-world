@@ -26,7 +26,8 @@ namespace Idukki.UI
         /// </summary>
         public static Vector2 OnRim(float compassDegrees, float viewHeading, float radius)
         {
-            float a = (compassDegrees - viewHeading) * Mathf.Deg2Rad; return new Vector2(Mathf.Sin(a), -Mathf.Cos(a)) * radius;
+            float a = (compassDegrees - viewHeading) * Mathf.Deg2Rad;
+            return new Vector2(Mathf.Sin(a), -Mathf.Cos(a)) * radius;
         }
     }
 }

@@ -47,15 +47,30 @@ namespace Idukki.UI
             _all.Clear();
 
             // The houses first: their names are never left out, so the others give way to them.
-            foreach (House house in House.All) Add(MapMark.Spot, house.Owned ? "home" : "sale", house.Name, house.transform.position);
+            foreach (House house in House.All)
+            {
+                Add(MapMark.Spot, house.Owned ? "home" : "sale", house.Name, house.transform.position);
+            }
+
             foreach (MapNames.Entry e in Object.FindAnyObjectByType<MapNames>().Entries)
             {
-                if (Kinds.TryGetValue(e.What, out MapMark what)) Add(what, DotOf(what), e.Name, new Vector3(e.At.x, 0f, e.At.y), e.Weight);
+                if (Kinds.TryGetValue(e.What, out MapMark what))
+                {
+                    Add(what, DotOf(what), e.Name, new Vector3(e.At.x, 0f, e.At.y), e.Weight);
+                }
             }
 
             VehicleController car = player.FirstVehicle;
-            if (car && car.gameObject.activeSelf && player.Vehicle != car) Add(MapMark.Spot, "car", "", car.transform.position);
-            if (MarkedSpot.Goal is { } goal) Add(MapMark.Spot, "goal", "", goal);
+            if (car && car.gameObject.activeSelf && player.Vehicle != car)
+            {
+                Add(MapMark.Spot, "car", "", car.transform.position);
+            }
+
+            if (MarkedSpot.Goal is { } goal)
+            {
+                Add(MapMark.Spot, "goal", "", goal);
+            }
+
             VisualElement arrow = new MapArrow();
             arrow.AddToClassList("mark__arrow");
             arrow.style.rotate = new Rotate(MapProjection.Heading(player.transform.forward));
@@ -79,7 +94,9 @@ namespace Idukki.UI
 
         static string DotOf(MapMark what)
         {
-            return what == MapMark.Important ? "important" : what == MapMark.Place ? "place" : "";
+            return what == MapMark.Important ? "important"
+                : what == MapMark.Place ? "place"
+                : "";
         }
 
         VisualElement Add(MapMark what, string dot, string name, Vector3 at, float from = 0f)
@@ -97,7 +114,16 @@ namespace Idukki.UI
             label.AddToClassList("mark__name");
             mark.Add(label);
             _layer.Add(mark);
-            _all.Add(new Standing { Mark = mark, Name = label, What = what, At = MapProjection.ToMap(at, _size).ToRule(), From = from });
+            _all.Add(
+                new Standing
+                {
+                    Mark = mark,
+                    Name = label,
+                    What = what,
+                    At = MapProjection.ToMap(at, _size).ToRule(),
+                    From = from,
+                }
+            );
             return mark;
         }
     }

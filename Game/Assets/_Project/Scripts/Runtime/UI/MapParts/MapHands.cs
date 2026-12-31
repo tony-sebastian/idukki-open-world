@@ -14,8 +14,8 @@ namespace Idukki.UI
     {
         const float WheelStep = 1.18f;
         const float ShortPress = 10f;
-        const float KeysSlide = 900f;          // points a second
-        const float KeysGrow = 3f;             // times larger in a second
+        const float KeysSlide = 900f; // points a second
+        const float KeysGrow = 3f; // times larger in a second
 
         readonly VisualElement _window;
         readonly MapSheet _sheet;
@@ -42,7 +42,11 @@ namespace Idukki.UI
 
         public void LetGo()
         {
-            foreach (int id in _down.Keys) _window.ReleasePointer(id);
+            foreach (int id in _down.Keys)
+            {
+                _window.ReleasePointer(id);
+            }
+
             _down.Clear();
         }
 
@@ -67,7 +71,11 @@ namespace Idukki.UI
                 grow += g.rightStick.y.ReadValue();
             }
 
-            if (push == Vector2.zero && grow == 0f) return;
+            if (push == Vector2.zero && grow == 0f)
+            {
+                return;
+            }
+
             _sheet.Slide((-KeysSlide * dt * push).ToRule());
             _sheet.Grow(Mathf.Pow(KeysGrow, grow * dt), _sheet.Window * 0.5f);
             _moved();
@@ -85,7 +93,7 @@ namespace Idukki.UI
         void Down(PointerDownEvent e)
         {
             Vector2 at = e.localPosition;
-            _short = _down.Count == 0;          // a second finger makes no mark
+            _short = _down.Count == 0; // a second finger makes no mark
             _from = at;
             _down[e.pointerId] = at;
             _window.CapturePointer(e.pointerId);
@@ -93,20 +101,39 @@ namespace Idukki.UI
 
         void Move(PointerMoveEvent e)
         {
-            if (!_down.TryGetValue(e.pointerId, out Vector2 was)) return;
+            if (!_down.TryGetValue(e.pointerId, out Vector2 was))
+            {
+                return;
+            }
+
             Vector2 now = e.localPosition;
             _down[e.pointerId] = now;
             _short &= (now - _from).magnitude < ShortPress;
-            if (Other(e.pointerId, out Vector2 other)) _sheet.Pinch(was.ToRule(), now.ToRule(), other.ToRule());
-            else _sheet.Slide((now - was).ToRule());
+            if (Other(e.pointerId, out Vector2 other))
+            {
+                _sheet.Pinch(was.ToRule(), now.ToRule(), other.ToRule());
+            }
+            else
+            {
+                _sheet.Slide((now - was).ToRule());
+            }
+
             _moved();
         }
 
         void Up(PointerUpEvent e)
         {
-            if (!_down.Remove(e.pointerId)) return;
+            if (!_down.Remove(e.pointerId))
+            {
+                return;
+            }
+
             _window.ReleasePointer(e.pointerId);
-            if (_short) _pressed(e.localPosition);
+            if (_short)
+            {
+                _pressed(e.localPosition);
+            }
+
             _short = false;
         }
 
@@ -115,7 +142,10 @@ namespace Idukki.UI
             foreach (KeyValuePair<int, Vector2> one in _down)
             {
                 at = one.Value;
-                if (one.Key != pointer) return true;
+                if (one.Key != pointer)
+                {
+                    return true;
+                }
             }
 
             at = default;

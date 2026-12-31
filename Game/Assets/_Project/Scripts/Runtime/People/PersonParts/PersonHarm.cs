@@ -46,15 +46,25 @@ namespace Idukki.People
 
         public void Chase(bool on)
         {
-            if (on) _fighter = Fighter.Begin(_he, true, true);
-            else if (_fighter) _fighter.End();
+            if (on)
+            {
+                _fighter = Fighter.Begin(_he, true, true);
+            }
+            else if (_fighter)
+            {
+                _fighter.End();
+            }
         }
 
         /// <summary>He is cut. Returns whether it killed him.</summary>
         public bool Cut(Wound wound)
         {
             Harm harm = Health.Cut(wound.Part, wound.Speed, wound.Beheads, _he.Brave);
-            if (harm == Harm.None) return Health.Dead;
+            if (harm == Harm.None)
+            {
+                return Health.Dead;
+            }
+
             AwayFrom = wound.From.ToEngine();
             CameFrom side = Side(AwayFrom - _he.transform.position);
             GoesAbout();
@@ -81,9 +91,17 @@ namespace Idukki.People
         /// <summary>He is hit with a fist or a stick. Returns whether he fell.</summary>
         public bool Beat(Vector3 from, BodyPart part, float force, bool takesAStick)
         {
-            if (_he.Seated) return false;
+            if (_he.Seated)
+            {
+                return false;
+            }
+
             Harm harm = Health.Beat(part, force, _he.Brave);
-            if (harm == Harm.None) return false;
+            if (harm == Harm.None)
+            {
+                return false;
+            }
+
             AwayFrom = from;
             CameFrom side = Side(from - _he.transform.position);
             _wounds.Cry(1.5f, 0.8f, 4f);
@@ -103,11 +121,23 @@ namespace Idukki.People
         /// <param name="straightAtHim">How much of its speed goes straight at him, in metres a second.</param>
         public void RunInto(Vector3 velocity, float straightAtHim, BodyPart highest)
         {
-            if (_he.Seated) return;
+            if (_he.Seated)
+            {
+                return;
+            }
+
             velocity.y = 0f;
             Harm harm = Health.RunInto(straightAtHim, highest);
-            if (harm == Harm.StepsAside) _lookOut.Jump(Vector3.Cross(Vector3.up, velocity.normalized));
-            if (harm != Harm.Falls && harm != Harm.Dies) return;
+            if (harm == Harm.StepsAside)
+            {
+                _lookOut.Jump(Vector3.Cross(Vector3.up, velocity.normalized));
+            }
+
+            if (harm != Harm.Falls && harm != Harm.Dies)
+            {
+                return;
+            }
+
             CameFrom side = Side(-velocity);
             GoesAbout();
             _wounds.Cry(1f, 1f, 5f);
@@ -126,12 +156,18 @@ namespace Idukki.People
         /// <summary>He has seen something terrible and runs from it.</summary>
         public void Frighten(Vector3 from)
         {
-            if (Health.Frighten(Fights)) AwayFrom = from;
+            if (Health.Frighten(Fights))
+            {
+                AwayFrom = from;
+            }
         }
 
         void HitsBack(bool withAStick)
         {
-            if (_he.Brave) _fighter = Fighter.Begin(_he, withAStick, _he.Is == Person.Role.Police);
+            if (_he.Brave)
+            {
+                _fighter = Fighter.Begin(_he, withAStick, _he.Is == Person.Role.Police);
+            }
         }
 
         void Fall(Taken how)
@@ -142,7 +178,10 @@ namespace Idukki.People
 
         void EndTheFight()
         {
-            if (_fighter) _fighter.End();
+            if (_fighter)
+            {
+                _fighter.End();
+            }
         }
 
         CameFrom Side(Vector3 towards)
@@ -163,7 +202,10 @@ namespace Idukki.People
             Vector3 here = _he.transform.position;
             foreach (Person other in Person.Within(here, within))
             {
-                if (other != _he) other.Frighten(from);
+                if (other != _he)
+                {
+                    other.Frighten(from);
+                }
             }
         }
     }

@@ -17,10 +17,14 @@ namespace Idukki.Tests
         [Test]
         public void FleeingUpARisingBedAtFewPicturesASecondItNeverSwimsInTheMud()
         {
-            float x = 0f, y = -2.5f, asked = 0f, bed = -3f;
-            for (int picture = 0; picture < 40; picture++)          // 3.4 m/s, five pictures a second, a bank that rises one in two
+            float x = 0f,
+                y = -2.5f,
+                asked = 0f,
+                bed = -3f;
+            for (int picture = 0; picture < 40; picture++) // 3.4 m/s, five pictures a second, a bank that rises one in two
             {
-                float next = x + 3.4f * 0.2f, below = bed;
+                float next = x + 3.4f * 0.2f,
+                    below = bed;
                 if (FishDepth.LooksAgain(next - asked, 0f))
                 {
                     below = -3f + next * 0.5f;
@@ -29,7 +33,7 @@ namespace Idukki.Tests
 
                 if (FishDepth.TooShallow(below, 0f))
                 {
-                    asked = 1e6f;          // turned back: it asks again at its next try
+                    asked = 1e6f; // turned back: it asks again at its next try
                     continue;
                 }
 

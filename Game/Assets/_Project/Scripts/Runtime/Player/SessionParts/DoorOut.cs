@@ -25,7 +25,10 @@ namespace Idukki.Player
             bool upright = vehicle.up.y > UprightFrom;
             foreach (Vector3 beside in VehicleDoors.WaysOut(from.It, from.DoorSide, from.Seat.z, upright))
             {
-                if (Stands(beside, vehicle.position.y, upright, out feet) && HasRoom(feet)) return true;
+                if (Stands(beside, vehicle.position.y, upright, out feet) && HasRoom(feet))
+                {
+                    return true;
+                }
             }
 
             feet = default;

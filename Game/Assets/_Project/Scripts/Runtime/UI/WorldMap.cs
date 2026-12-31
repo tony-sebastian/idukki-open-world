@@ -18,11 +18,14 @@ namespace Idukki.UI
     public sealed class WorldMap : MonoBehaviour
     {
         const float ZoomAtFirst = 0.3f;
-        const float SameSpot = 14f;          // points: a press so near to the mark takes it away
+        const float SameSpot = 14f; // points: a press so near to the mark takes it away
         const float LooksEvery = 1f;
 
-        [SerializeField] Texture2D _picture;
-        [SerializeField] Vector2 _size;
+        [SerializeField]
+        Texture2D _picture;
+
+        [SerializeField]
+        Vector2 _size;
 
         VisualElement _map;
         VisualElement _window;
@@ -60,20 +63,31 @@ namespace Idukki.UI
         void Awake()
         {
             Instance = this;
-            if (WorldStreamer.Instance) MapProjection.Corner = WorldStreamer.Instance.Corner;
+            if (WorldStreamer.Instance)
+            {
+                MapProjection.Corner = WorldStreamer.Instance.Corner;
+            }
+
             _controls = GameControls.Instance;
             MarkedSpot.Clear();
         }
 
         void OnDestroy()
         {
-            if (Instance == this) Instance = null;
+            if (Instance == this)
+            {
+                Instance = null;
+            }
         }
 
         void OnEnable()
         {
             Root = GetComponent<UIDocument>().rootVisualElement;
-            if (Root == null) return;
+            if (Root == null)
+            {
+                return;
+            }
+
             Root.style.flexGrow = 1;
             Root.pickingMode = PickingMode.Ignore;
             Root.EnableInClassList("touch", TouchScreen.Asked);
@@ -88,30 +102,55 @@ namespace Idukki.UI
             VisualElement picture = Root.Q("picture");
             picture.style.width = _size.x;
             picture.style.height = _size.y;
-            if (_picture) picture.style.backgroundImage = new StyleBackground(_picture);
+            if (_picture)
+            {
+                picture.style.backgroundImage = new StyleBackground(_picture);
+            }
+
             VisualElement marks = Root.Q("marks");
             _line = new RouteLine();
             _window.Insert(_window.IndexOf(marks), _line);
             _sheet = new MapSheet(_size.ToRule(), ZoomAtFirst);
             _marks = new MapMarks(marks, _size);
-            _hands = new MapHands(_window, _sheet, Refresh, at => Mark(MapProjection.ToWorld(_sheet.ToSheet(at.ToRule()).ToEngine(), _size)));
+            _hands = new MapHands(_window, _sheet, Refresh, at =>
+                Mark(MapProjection.ToWorld(_sheet.ToSheet(at.ToRule()).ToEngine(), _size))
+            );
             _window.RegisterCallback<GeometryChangedEvent>(_ => Refresh());
             _map.There(false);
         }
 
         void Update()
         {
-            if (Root == null) return;
-            if (Open)
+            if (Root == null)
             {
-                if (_controls.Map.WasPressedThisFrame() || _controls.Pause.WasPressedThisFrame()) Show(false);
-                else _hands.Step(Time.unscaledDeltaTime);
                 return;
             }
 
-            if (!GameState.MenuOpen && _controls.Map.WasPressedThisFrame()) Show(true);
+            if (Open)
+            {
+                if (_controls.Map.WasPressedThisFrame() || _controls.Pause.WasPressedThisFrame())
+                {
+                    Show(false);
+                }
+                else
+                {
+                    _hands.Step(Time.unscaledDeltaTime);
+                }
+
+                return;
+            }
+
+            if (!GameState.MenuOpen && _controls.Map.WasPressedThisFrame())
+            {
+                Show(true);
+            }
+
             _check -= Time.deltaTime;
-            if (_check > 0f || !PlayerSession.Instance) return;
+            if (_check > 0f || !PlayerSession.Instance)
+            {
+                return;
+            }
+
             _check = LooksEvery;
             MarkedSpot.Follow(PlayerSession.Instance.transform.position);
         }
@@ -119,7 +158,11 @@ namespace Idukki.UI
         /// <summary>Opens or closes the map. The world stands still while it is open.</summary>
         public void Show(bool open)
         {
-            if (open == Open) return;
+            if (open == Open)
+            {
+                return;
+            }
+
             Open = open;
             _map.There(open);
             GameState.MenuOpen = open;
@@ -151,8 +194,15 @@ namespace Idukki.UI
         public void Mark(Vector3 at)
         {
             bool same = Goal is { } goal && (goal - at).magnitude < SameSpot / _sheet.Zoom;
-            if (same) MarkedSpot.Clear();
-            else MarkedSpot.Mark(at, PlayerSession.Instance.transform.position);
+            if (same)
+            {
+                MarkedSpot.Clear();
+            }
+            else
+            {
+                MarkedSpot.Mark(at, PlayerSession.Instance.transform.position);
+            }
+
             Anew();
         }
 
@@ -165,7 +215,11 @@ namespace Idukki.UI
 
         void Anew()
         {
-            if (!Open) return;
+            if (!Open)
+            {
+                return;
+            }
+
             _marks.Build(PlayerSession.Instance);
             Refresh();
         }
@@ -173,7 +227,11 @@ namespace Idukki.UI
         void Refresh()
         {
             Vector2 window = _window.layout.size;
-            if (!Open || !(window.x >= 1f)) return;          // (not laid out yet: no number at all)
+            if (!Open || !(window.x >= 1f))
+            {
+                return; // (not laid out yet: no number at all)
+            }
+
             _sheet.Fit(window.ToRule());
             Vector2 corner = _sheet.ToWindow(System.Numerics.Vector2.Zero).ToEngine();
             _ground.style.translate = new Translate(corner.x, corner.y);

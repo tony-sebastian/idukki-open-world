@@ -11,7 +11,7 @@ namespace Idukki.World
     {
         const float WalkSpeed = 1.47f;
         const float WalksOff = 60f;
-        const float ComesFrom = 65f;          // metres off, when there is no road near him
+        const float ComesFrom = 65f; // metres off, when there is no road near him
         const float Eyes = 1.6f;
 
         readonly GameObject[] _kinds;
@@ -35,7 +35,11 @@ namespace Idukki.World
         public void Count(Vector3 him)
         {
             _all.RemoveAll(o => !o || o.Dead);
-            foreach (Person o in _all.FindAll(o => Left(o, him))) Object.Destroy(o.gameObject);
+            foreach (Person o in _all.FindAll(o => Left(o, him)))
+            {
+                Object.Destroy(o.gameObject);
+            }
+
             _all.RemoveAll(o => Left(o, him));
         }
 
@@ -68,7 +72,10 @@ namespace Idukki.World
                 Vector2 way = Random.insideUnitCircle.normalized;
                 Vector3 above = him + new Vector3(way.x * ComesFrom, 60f, way.y * ComesFrom);
                 bool ground = Physics.Raycast(above, Vector3.down, out RaycastHit hit, 160f, ~0, QueryTriggerInteraction.Ignore);
-                if (ground && !InView.Sees(hit.point)) Add(hit.point, MapHeading(-way));
+                if (ground && !InView.Sees(hit.point))
+                {
+                    Add(hit.point, MapHeading(-way));
+                }
             }
         }
 

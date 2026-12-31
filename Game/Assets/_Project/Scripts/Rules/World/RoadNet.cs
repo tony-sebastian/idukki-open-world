@@ -29,7 +29,11 @@ namespace Idukki.Rules.World
             _points = points;
             _half = half;
             _road = road;
-            for (int i = 0; i < points.Length; i++) ListAt(_grid, SquareOf(points[i].X, points[i].Z)).Add(i);
+            for (int i = 0; i < points.Length; i++)
+            {
+                ListAt(_grid, SquareOf(points[i].X, points[i].Z)).Add(i);
+            }
+
             for (int k = 0; k + 1 < links.Length; k += 2)
             {
                 ListAt(_across, links[k]).Add(links[k + 1]);
@@ -62,7 +66,11 @@ namespace Idukki.Rules.World
                 bytes.Write(road[i]);
             }
 
-            foreach (int link in links) bytes.Write(link);
+            foreach (int link in links)
+            {
+                bytes.Write(link);
+            }
+
             bytes.Flush();
             return stream.ToArray();
         }
@@ -82,7 +90,11 @@ namespace Idukki.Rules.World
                 road[i] = bytes.ReadInt32();
             }
 
-            for (int i = 0; i < links.Length; i++) links[i] = bytes.ReadInt32();
+            for (int i = 0; i < links.Length; i++)
+            {
+                links[i] = bytes.ReadInt32();
+            }
+
             return new RoadNet(points, half, road, links);
         }
 
@@ -96,7 +108,10 @@ namespace Idukki.Rules.World
             {
                 for (int z = z0; z <= z1; z++)
                 {
-                    if (_grid.TryGetValue((x, z), out List<int> here)) Near(here, at, within, into);
+                    if (_grid.TryGetValue((x, z), out List<int> here))
+                    {
+                        Near(here, at, within, into);
+                    }
                 }
             }
         }
@@ -105,9 +120,20 @@ namespace Idukki.Rules.World
         public void Next(int i, List<int> into)
         {
             into.Clear();
-            if (i > 0 && SameRoad(i - 1, i)) into.Add(i - 1);
-            if (i + 1 < _points.Length && SameRoad(i + 1, i)) into.Add(i + 1);
-            if (_across.TryGetValue(i, out List<int> others)) into.AddRange(others);
+            if (i > 0 && SameRoad(i - 1, i))
+            {
+                into.Add(i - 1);
+            }
+
+            if (i + 1 < _points.Length && SameRoad(i + 1, i))
+            {
+                into.Add(i + 1);
+            }
+
+            if (_across.TryGetValue(i, out List<int> others))
+            {
+                into.AddRange(others);
+            }
         }
 
         /// <summary>
@@ -122,11 +148,22 @@ namespace Idukki.Rules.World
             int ways = 0;
             foreach (int to in scratch)
             {
-                if (to == from) continue;
+                if (to == from)
+                {
+                    continue;
+                }
+
                 var on = new Vector2(_points[to].X - _points[at].X, _points[to].Z - _points[at].Z);
-                bool hasADirection = on.LengthSquared() > SamePlace;          // a point of another road on the same spot has none of its own
-                if (hasADirection && Between(ahead, on) > SharpBack) continue;
-                if (chance.Next(++ways) == 0) chosen = to;
+                bool hasADirection = on.LengthSquared() > SamePlace; // a point of another road on the same spot has none of its own
+                if (hasADirection && Between(ahead, on) > SharpBack)
+                {
+                    continue;
+                }
+
+                if (chance.Next(++ways) == 0)
+                {
+                    chosen = to;
+                }
             }
 
             return chosen;
@@ -138,7 +175,10 @@ namespace Idukki.Rules.World
             {
                 float dx = _points[i].X - at.X;
                 float dz = _points[i].Z - at.Z;
-                if (dx * dx + dz * dz <= within * within) into.Add(i);
+                if (dx * dx + dz * dz <= within * within)
+                {
+                    into.Add(i);
+                }
             }
         }
 
@@ -146,7 +186,11 @@ namespace Idukki.Rules.World
         static float Between(Vector2 a, Vector2 b)
         {
             float lengths = MathF.Sqrt(a.LengthSquared() * b.LengthSquared());
-            if (lengths < 1e-15f) return 0f;
+            if (lengths < 1e-15f)
+            {
+                return 0f;
+            }
+
             return MathF.Acos(Maths.Clamp(Vector2.Dot(a, b) / lengths, -1f, 1f)) * 180f / MathF.PI;
         }
 
@@ -154,7 +198,11 @@ namespace Idukki.Rules.World
 
         static List<int> ListAt<TKey>(Dictionary<TKey, List<int>> lists, TKey key)
         {
-            if (!lists.TryGetValue(key, out List<int> list)) lists[key] = list = new List<int>();
+            if (!lists.TryGetValue(key, out List<int> list))
+            {
+                lists[key] = list = new List<int>();
+            }
+
             return list;
         }
     }

@@ -232,7 +232,16 @@ namespace Idukki.Tests
 
         static RideSight AtTheWheel()
         {
-            return new RideSight { AtTheWheel = true, VehicleThere = true, PassengerThere = true, PassengerWaits = true, ToPassenger = 200f, ToDestination = 2000f, WayIsShown = true };
+            return new RideSight
+            {
+                AtTheWheel = true,
+                VehicleThere = true,
+                PassengerThere = true,
+                PassengerWaits = true,
+                ToPassenger = 200f,
+                ToDestination = 2000f,
+                WayIsShown = true,
+            };
         }
 
         static RideSight OnFoot()
@@ -259,7 +268,10 @@ namespace Idukki.Tests
 
         static void Pass(Ride ride, RideSight sight, float seconds)
         {
-            for (float time = 0f; time < seconds; time += Dt) ride.Step(sight, Dt);
+            for (float time = 0f; time < seconds; time += Dt)
+            {
+                ride.Step(sight, Dt);
+            }
         }
 
         /// <summary>A world that does nothing but remember what it was asked.</summary>

@@ -56,7 +56,11 @@ namespace Idukki.UI
         string Words(bool forWork)
         {
             GameControls controls = GameControls.Instance;
-            if (_offer != Offer.Nothing) return Prompts.Words(_offer, Key(controls.EnterExit), Key(controls.Talk), _touch);
+            if (_offer != Offer.Nothing)
+            {
+                return Prompts.Words(_offer, Key(controls.EnterExit), Key(controls.Talk), _touch);
+            }
+
             return Prompts.Words(_offered, Key(forWork ? controls.Work : controls.Talk), _touch);
         }
 

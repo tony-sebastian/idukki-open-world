@@ -29,7 +29,8 @@ namespace Idukki.Tests
         static string Project => Path.Combine(Application.dataPath, "_Project");
         static string Rules => Path.Combine(Project, "Scripts", "Rules");
         static string Runtime => Path.Combine(Project, "Scripts", "Runtime");
-        static string ListOfOldComponents => Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "docs", "standards", "components-holding-rules.txt"));
+        static string ListOfOldComponents =>
+            Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "docs", "standards", "components-holding-rules.txt"));
 
         [Test]
         public void TheRulesCannotSeeTheEngine()
@@ -58,8 +59,15 @@ namespace Idukki.Tests
                 for (int i = 0; i < lines.Length; i++)
                 {
                     string where = Path.GetFileName(file) + ":" + (i + 1);
-                    if (lines[i].Length > LongestLine) faults.Add(where + " is longer than " + LongestLine + " characters");
-                    if (Statements(lines[i]) > 1) faults.Add(where + " holds more than one statement");
+                    if (lines[i].Length > LongestLine)
+                    {
+                        faults.Add(where + " is longer than " + LongestLine + " characters");
+                    }
+
+                    if (Statements(lines[i]) > 1)
+                    {
+                        faults.Add(where + " holds more than one statement");
+                    }
                 }
             }
 
@@ -76,7 +84,11 @@ namespace Idukki.Tests
             foreach (string file in Directory.GetFiles(Runtime, "*.cs", SearchOption.AllDirectories))
             {
                 string code = File.ReadAllText(file);
-                if (!IsComponent.IsMatch(code)) continue;
+                if (!IsComponent.IsMatch(code))
+                {
+                    continue;
+                }
+
                 string name = file.Substring(Runtime.Length + 1).Replace('\\', '/');
                 int decisions = DecisionsIn(code);
                 found.Add(name);
@@ -84,12 +96,29 @@ namespace Idukki.Tests
                 bool isListed = listed.TryGetValue(name, out int allowed);
                 if (!isListed && decisions > MostDecisionsInAComponent)
                 {
-                    faults.Add(name + " is a component that decides " + decisions + " things: what it decides belongs in Scripts/Rules, with code tests");
+                    faults.Add(
+                        name
+                            + " is a component that decides "
+                            + decisions
+                            + " things: what it decides belongs in Scripts/Rules, with code tests"
+                    );
                 }
 
-                if (isListed && decisions > allowed) faults.Add(name + " grew from " + allowed + " to " + decisions + " decisions: new behaviour is a rule in Scripts/Rules");
-                if (isListed && decisions <= MostDecisionsInAComponent) faults.Add(name + " is glue now (" + decisions + " decisions): take it off the list");
-                else if (isListed && decisions < allowed) faults.Add(name + " shrank from " + allowed + " to " + decisions + " decisions: lower its number in the list");
+                if (isListed && decisions > allowed)
+                {
+                    faults.Add(
+                        name + " grew from " + allowed + " to " + decisions + " decisions: new behaviour is a rule in Scripts/Rules"
+                    );
+                }
+
+                if (isListed && decisions <= MostDecisionsInAComponent)
+                {
+                    faults.Add(name + " is glue now (" + decisions + " decisions): take it off the list");
+                }
+                else if (isListed && decisions < allowed)
+                {
+                    faults.Add(name + " shrank from " + allowed + " to " + decisions + " decisions: lower its number in the list");
+                }
             }
 
             foreach (string name in listed.Keys.Where(name => !found.Contains(name)))
@@ -125,8 +154,16 @@ namespace Idukki.Tests
             string code = Regex.Replace(line, "\"(\\\\.|[^\"\\\\])*\"", "\"\"");
             code = Regex.Replace(code, @"\{\s*get;[^}]*\}", "{ }");
             int comment = code.IndexOf("//", System.StringComparison.Ordinal);
-            if (comment >= 0) code = code.Substring(0, comment);
-            if (Regex.IsMatch(code, @"^\s*for\s*\(")) return 1;
+            if (comment >= 0)
+            {
+                code = code.Substring(0, comment);
+            }
+
+            if (Regex.IsMatch(code, @"^\s*for\s*\("))
+            {
+                return 1;
+            }
+
             return code.Count(letter => letter == ';');
         }
 
@@ -136,7 +173,11 @@ namespace Idukki.Tests
             foreach (string line in File.ReadAllLines(ListOfOldComponents))
             {
                 string entry = line.Trim();
-                if (entry.Length == 0 || entry.StartsWith("#")) continue;
+                if (entry.Length == 0 || entry.StartsWith("#"))
+                {
+                    continue;
+                }
+
                 string[] parts = entry.Split(' ');
                 listed[parts[0]] = int.Parse(parts[1]);
             }

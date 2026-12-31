@@ -22,8 +22,16 @@ namespace Idukki.Player
         public void Begin(Transform about)
         {
             _rule.Stop();
-            if (!about || Time.deltaTime <= 0f) return;
-            if (!IntoTheSeat.IsSeen(Vector3.Distance(_body.position, about.position), about.up.y, Time.timeSinceLevelLoad)) return;
+            if (!about || Time.deltaTime <= 0f)
+            {
+                return;
+            }
+
+            if (!IntoTheSeat.IsSeen(Vector3.Distance(_body.position, about.position), about.up.y, Time.timeSinceLevelLoad))
+            {
+                return;
+            }
+
             _about = about;
             _turn = Quaternion.Inverse(about.rotation) * _body.rotation;
             _rule.Begin(about.InverseTransformPoint(_body.position).ToRule());
@@ -33,7 +41,11 @@ namespace Idukki.Player
         /// <summary>Between where he was and where he has just been put.</summary>
         public void Step(bool goesIn, float dt)
         {
-            if (!_rule.UnderWay) return;
+            if (!_rule.UnderWay)
+            {
+                return;
+            }
+
             if (!_about)
             {
                 _rule.Stop();
@@ -48,7 +60,11 @@ namespace Idukki.Player
         /// <summary>Hands and feet come to the wheel and the pedals only as he settles.</summary>
         public void LoosenHandsAndFeet(Animator animator)
         {
-            if (!_rule.UnderWay) return;
+            if (!_rule.UnderWay)
+            {
+                return;
+            }
+
             for (int g = 0; g < 4; g++)
             {
                 var goal = (AvatarIKGoal)g;

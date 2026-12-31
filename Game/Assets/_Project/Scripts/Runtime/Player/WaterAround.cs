@@ -11,10 +11,17 @@ namespace Idukki.Player
         /// <summary>How deep the water is at a place: from its surface to the ground under it. 0 where there is no water.</summary>
         public static float Depth(Vector3 at)
         {
-            if (!WaterMap.Find(at, out float surface)) return 0f;
+            if (!WaterMap.Find(at, out float surface))
+            {
+                return 0f;
+            }
             // Something solid between there and the water (a jetty, a bridge, a rock): there is no water to go into at that place.
             float over = at.y - surface;
-            if (over > 0.05f && Physics.Raycast(at + Vector3.up * 0.3f, Vector3.down, over + 0.3f, ~0, QueryTriggerInteraction.Ignore)) return 0f;
+            if (over > 0.05f && Physics.Raycast(at + Vector3.up * 0.3f, Vector3.down, over + 0.3f, ~0, QueryTriggerInteraction.Ignore))
+            {
+                return 0f;
+            }
+
             var top = new Vector3(at.x, surface, at.z);
             bool bed = Physics.Raycast(top, Vector3.down, out RaycastHit ground, Deepest, ~0, QueryTriggerInteraction.Ignore);
             return bed ? ground.distance : Deepest;

@@ -15,10 +15,17 @@ namespace Idukki.World
     /// </summary>
     public sealed class Passersby : MonoBehaviour
     {
-        [SerializeField] GameObject[] _prefabs = new GameObject[0];
-        [SerializeField] Material[] _umbrellas = new Material[0];
-        [SerializeField] int _inVillage = 9;
-        [SerializeField] int _outside = 3;
+        [SerializeField]
+        GameObject[] _prefabs = new GameObject[0];
+
+        [SerializeField]
+        Material[] _umbrellas = new Material[0];
+
+        [SerializeField]
+        int _inVillage = 9;
+
+        [SerializeField]
+        int _outside = 3;
 
         readonly List<WalkAlongARoad> _out = new List<WalkAlongARoad>();
         readonly List<int> _next = new List<int>();
@@ -41,7 +48,10 @@ namespace Idukki.World
             set
             {
                 _on = value;
-                if (!value) SendAllHome();
+                if (!value)
+                {
+                    SendAllHome();
+                }
             }
         }
 
@@ -65,28 +75,48 @@ namespace Idukki.World
 
         void OnDestroy()
         {
-            if (Instance == this) Instance = null;
+            if (Instance == this)
+            {
+                Instance = null;
+            }
         }
 
         void Update()
         {
-            if (!_on || _prefabs.Length == 0 || !RoadGraph.Instance || !PlayerSession.Instance || !WorldIsThere) return;
+            if (!_on || _prefabs.Length == 0 || !RoadGraph.Instance || !PlayerSession.Instance || !WorldIsThere)
+            {
+                return;
+            }
+
             Walk();
             _wait -= Time.deltaTime;
-            if (_wait > 0f) return;
+            if (_wait > 0f)
+            {
+                return;
+            }
+
             _wait = RoadWalkers.LooksEvery;
             Vector3 player = PlayerSession.Instance.transform.position;
             int wanted = Wanted(player);
             TakeAway(player, wanted);
-            if (_out.Count < wanted) _setOff.Somebody(player, _out);
+            if (_out.Count < wanted)
+            {
+                _setOff.Somebody(player, _out);
+            }
         }
 
         void Walk()
         {
             for (int i = _out.Count - 1; i >= 0; i--)
             {
-                if (!_out[i].Goes) _out.RemoveAt(i);
-                else if (!_out[i].Troubled) _out[i].Step(_dice, _next);
+                if (!_out[i].Goes)
+                {
+                    _out.RemoveAt(i);
+                }
+                else if (!_out[i].Troubled)
+                {
+                    _out[i].Step(_dice, _next);
+                }
             }
         }
 
@@ -95,7 +125,12 @@ namespace Idukki.World
         {
             QualityLevels levels = QualityLevels.Instance;
             int here = InAVillage(player) ? _inVillage : _outside;
-            return RoadWalkers.Wanted(here, levels ? (int)levels.Current : 4, Daylight.Dark, Daylight.Instance ? Daylight.Instance.Late : 0f);
+            return RoadWalkers.Wanted(
+                here,
+                levels ? (int)levels.Current : 4,
+                Daylight.Dark,
+                Daylight.Instance ? Daylight.Instance.Late : 0f
+            );
         }
 
         static bool InAVillage(Vector3 player)
@@ -107,7 +142,11 @@ namespace Idukki.World
         {
             for (int i = _out.Count - 1; i >= 0; i--)
             {
-                if (!_out[i].TakenAway(player, _out.Count > wanted)) continue;
+                if (!_out[i].TakenAway(player, _out.Count > wanted))
+                {
+                    continue;
+                }
+
                 _people.Give(_out[i].Who, !_out[i].Troubled);
                 _out.RemoveAt(i);
             }
@@ -115,10 +154,13 @@ namespace Idukki.World
 
         void SendAllHome()
         {
-            foreach (WalkAlongARoad w in _out.Where(w => w.Who)) Destroy(w.Who.gameObject);
+            foreach (WalkAlongARoad w in _out.Where(w => w.Who))
+            {
+                Destroy(w.Who.gameObject);
+            }
+
             _out.Clear();
             _people?.Clear();
         }
-
     }
 }

@@ -13,7 +13,11 @@ namespace Idukki.Tests
         public void NothingThatIsMadeLacksAMaterial()
         {
             const string made = "Assets/_Project/Generated";
-            if (!AssetDatabase.IsValidFolder(made)) Assert.Ignore("the world is not imported");
+            if (!AssetDatabase.IsValidFolder(made))
+            {
+                Assert.Ignore("the world is not imported");
+            }
+
             var bare = new List<string>();
             foreach (string guid in AssetDatabase.FindAssets("t:Prefab", new[] { made }))
             {
@@ -21,8 +25,15 @@ namespace Idukki.Tests
                 var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
                 foreach (Renderer part in prefab.GetComponentsInChildren<Renderer>(true))
                 {
-                    if (part is ParticleSystemRenderer) continue;
-                    if (part.sharedMaterials.Length == 0 || part.sharedMaterials.Any(m => !m)) bare.Add($"{prefab.name}/{part.name}");
+                    if (part is ParticleSystemRenderer)
+                    {
+                        continue;
+                    }
+
+                    if (part.sharedMaterials.Length == 0 || part.sharedMaterials.Any(m => !m))
+                    {
+                        bare.Add($"{prefab.name}/{part.name}");
+                    }
                 }
             }
 
@@ -34,14 +45,21 @@ namespace Idukki.Tests
         public void WhoeverFoldsHisMunduIsSomebody()
         {
             const string made = "Assets/_Project/Generated";
-            if (!AssetDatabase.IsValidFolder(made)) Assert.Ignore("the world is not imported");
+            if (!AssetDatabase.IsValidFolder(made))
+            {
+                Assert.Ignore("the world is not imported");
+            }
+
             var nobody = new List<string>();
             foreach (string guid in AssetDatabase.FindAssets("t:Prefab", new[] { made }))
             {
                 var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GUIDToAssetPath(guid));
                 foreach (Idukki.People.VillageMundu mundu in prefab.GetComponentsInChildren<Idukki.People.VillageMundu>(true))
                 {
-                    if (mundu.GetComponents<Idukki.People.Person>().Length != 1) nobody.Add($"{prefab.name}/{mundu.name}");
+                    if (mundu.GetComponents<Idukki.People.Person>().Length != 1)
+                    {
+                        nobody.Add($"{prefab.name}/{mundu.name}");
+                    }
                 }
             }
 

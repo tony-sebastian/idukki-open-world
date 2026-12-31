@@ -9,7 +9,11 @@ namespace Idukki.Rules.Home
         /// <summary>Beside a piece of clothing: that he wears it, that it is his, or what it costs.</summary>
         public static string Beside(bool wears, bool owns, string price)
         {
-            if (wears) return "Wearing";
+            if (wears)
+            {
+                return "Wearing";
+            }
+
             return owns ? "Yours" : price;
         }
 

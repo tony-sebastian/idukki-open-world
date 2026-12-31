@@ -30,7 +30,11 @@ namespace Idukki.Rules.Body
         public string Step(float seconds, bool down)
         {
             _left -= seconds;
-            if (down) return ShownHarm.Falls(_part, _side).ToString();
+            if (down)
+            {
+                return ShownHarm.Falls(_part, _side).ToString();
+            }
+
             return _left > 0f ? _blow : null;
         }
 

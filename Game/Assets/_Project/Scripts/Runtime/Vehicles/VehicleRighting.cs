@@ -29,7 +29,10 @@ namespace Idukki.Vehicles
             var box = new Bounds(v.transform.position, Vector3.zero);
             foreach (Collider c in v.GetComponentsInChildren<Collider>())
             {
-                if (c is not WheelCollider && !c.isTrigger) box.Encapsulate(c.bounds);
+                if (c is not WheelCollider && !c.isTrigger)
+                {
+                    box.Encapsulate(c.bounds);
+                }
             }
 
             return box;
@@ -44,7 +47,10 @@ namespace Idukki.Vehicles
             foreach (RaycastHit hit in Physics.RaycastAll(at, Vector3.down, box.size.y + 6f, ~0, QueryTriggerInteraction.Ignore))
             {
                 bool ground = !hit.collider.attachedRigidbody && hit.collider is not CharacterController;
-                if (ground) return new Vector3(at.x, hit.point.y, at.z);
+                if (ground)
+                {
+                    return new Vector3(at.x, hit.point.y, at.z);
+                }
             }
 
             return new Vector3(at.x, box.min.y, at.z);
@@ -67,7 +73,11 @@ namespace Idukki.Vehicles
                 Quaternion rolled = Quaternion.AngleAxis(turn * done, start * Vector3.forward) * start;
                 t.SetPositionAndRotation(at - from * (0.55f * done), Quaternion.Slerp(rolled, upright, done * done));
                 KeepOnTheGround(v, ground);
-                if (s / seconds < SettingUpright.LetsGoAt) pusher?.Invoke(Stand(v, from), -from);
+                if (s / seconds < SettingUpright.LetsGoAt)
+                {
+                    pusher?.Invoke(Stand(v, from), -from);
+                }
+
                 yield return null;
             }
 
@@ -80,7 +90,11 @@ namespace Idukki.Vehicles
         static Quaternion Upright(Transform t, Vector3 from)
         {
             Vector3 ahead = Level(t.forward);
-            if (ahead.sqrMagnitude < 0.01f) ahead = Vector3.Cross(Vector3.up, from);
+            if (ahead.sqrMagnitude < 0.01f)
+            {
+                ahead = Vector3.Cross(Vector3.up, from);
+            }
+
             return Quaternion.LookRotation(ahead.normalized, Vector3.up);
         }
 

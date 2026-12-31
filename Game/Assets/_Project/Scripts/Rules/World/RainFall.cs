@@ -32,7 +32,11 @@ namespace Idukki.Rules.World
         /// <summary>The share of the drops that are drawn: fewer in light rain and on the lower graphics levels (0 lowest to 3).</summary>
         public static float Share(float rain, int graphicsLevel)
         {
-            float byLevel = graphicsLevel <= 0 ? 0.35f : graphicsLevel == 1 ? 0.55f : graphicsLevel == 2 ? 0.8f : 1f;
+            float byLevel =
+                graphicsLevel <= 0 ? 0.35f
+                : graphicsLevel == 1 ? 0.55f
+                : graphicsLevel == 2 ? 0.8f
+                : 1f;
             return Maths.Lerp(0.35f, 1f, rain) * byLevel;
         }
 

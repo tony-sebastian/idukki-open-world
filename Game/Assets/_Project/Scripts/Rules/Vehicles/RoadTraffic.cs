@@ -43,8 +43,16 @@ namespace Idukki.Rules.Vehicles
         /// </summary>
         public static bool SentAgain(float metresAway, bool seen, float stuckFor, bool lost, float upright)
         {
-            if (metresAway > LeftBehind) return true;
-            if (seen || metresAway <= TooNearToVanish) return false;
+            if (metresAway > LeftBehind)
+            {
+                return true;
+            }
+
+            if (seen || metresAway <= TooNearToVanish)
+            {
+                return false;
+            }
+
             return stuckFor > GivesUpAfter || lost || upright < OnItsSide;
         }
 

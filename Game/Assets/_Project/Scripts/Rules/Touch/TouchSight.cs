@@ -39,7 +39,8 @@ namespace Idukki.Rules.Touch
             bool workOffered,
             bool onItsSide,
             bool menuOpen,
-            Steering steering)
+            Steering steering
+        )
         {
             Driving = driving;
             VehicleNear = vehicleNear;
@@ -60,7 +61,11 @@ namespace Idukki.Rules.Touch
         /// </summary>
         public bool Shows(TouchControl control)
         {
-            if (MenuOpen) return false;
+            if (MenuOpen)
+            {
+                return false;
+            }
+
             switch (control)
             {
                 case TouchControl.View:

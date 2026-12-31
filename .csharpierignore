@@ -1,0 +1,5 @@
+Game/Library/
+Game/Temp/
+Game/Packages/
+external/
+Tools/lint/types/.out/

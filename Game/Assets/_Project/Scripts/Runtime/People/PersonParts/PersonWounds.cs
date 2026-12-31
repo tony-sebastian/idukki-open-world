@@ -12,7 +12,7 @@ namespace Idukki.People
     /// </summary>
     sealed class PersonWounds
     {
-        const float SlowsDown = 11f;          // metres a second, every second, over the ground
+        const float SlowsDown = 11f; // metres a second, every second, over the ground
         const float HitsTheGroundAfter = 1.35f;
         const float EasesFor = 0.45f;
         const string AHeadless = "Death";
@@ -42,9 +42,17 @@ namespace Idukki.People
         /// <summary>He staggers, until he stands steady again. Returns whether he still did.</summary>
         public bool Reels(PersonHealth health, float dt)
         {
-            if (health.Reeling <= 0f) return false;
+            if (health.Reeling <= 0f)
+            {
+                return false;
+            }
+
             _body.Animator.speed = 1f;
-            if (health.Steadies(dt)) _body.Stand(0.25f);
+            if (health.Steadies(dt))
+            {
+                _body.Stand(0.25f);
+            }
+
             return true;
         }
 
@@ -134,7 +142,11 @@ namespace Idukki.People
         void FaceIt(Vector3 velocity, bool towardsIt)
         {
             velocity.y = 0f;
-            if (velocity.sqrMagnitude < 0.01f) return;
+            if (velocity.sqrMagnitude < 0.01f)
+            {
+                return;
+            }
+
             _eased.Keep(0.15f);
             _he.rotation = Quaternion.LookRotation(towardsIt ? -velocity : velocity);
         }
@@ -142,15 +154,22 @@ namespace Idukki.People
         // The fall left him lying some way round; getting up begins with his feet before him, or behind him when he lies on his face.
         void LieAsHeLies(bool onHisFace)
         {
-            Transform hips = _body.Animator.GetBoneTransform(HumanBodyBones.Hips), head = _body.Animator.GetBoneTransform(HumanBodyBones.Head);
+            Transform hips = _body.Animator.GetBoneTransform(HumanBodyBones.Hips),
+                head = _body.Animator.GetBoneTransform(HumanBodyBones.Head);
             Vector3 up = head.position - hips.position;
             up.y = 0f;
-            if (up.sqrMagnitude > 0.01f) _he.rotation = Quaternion.LookRotation(onHisFace ? up : -up);
+            if (up.sqrMagnitude > 0.01f)
+            {
+                _he.rotation = Quaternion.LookRotation(onHisFace ? up : -up);
+            }
         }
 
         static void Bleed(Vector3 at, Vector3 way, float much)
         {
-            if (GameSettings.Gore) Gore.Spray(at, way, much);
+            if (GameSettings.Gore)
+            {
+                Gore.Spray(at, way, much);
+            }
         }
 
         void Die(string how, float fade)
@@ -167,19 +186,38 @@ namespace Idukki.People
 
         void Slide(float dt)
         {
-            if (_thrown.sqrMagnitude < 0.05f) return;
+            if (_thrown.sqrMagnitude < 0.05f)
+            {
+                return;
+            }
+
             _legs.Step(_thrown * dt);
             _thrown = Vector3.MoveTowards(_thrown, Vector3.zero, SlowsDown * dt);
         }
 
         void HitTheGround(float dt)
         {
-            if (_fallen <= 0f) return;
+            if (_fallen <= 0f)
+            {
+                return;
+            }
+
             _fallen -= dt;
-            if (_fallen > 0f) return;
+            if (_fallen > 0f)
+            {
+                return;
+            }
+
             EffectSounds.Play("Body_Fall", _he.position, 0.9f, 3f);
-            if (!GameSettings.Gore) return;
-            for (int i = 0; i < 3; i++) Gore.Stain(_he.position + Vector3.up + Random.insideUnitSphere * 0.4f, 0.9f);
+            if (!GameSettings.Gore)
+            {
+                return;
+            }
+
+            for (int i = 0; i < 3; i++)
+            {
+                Gore.Stain(_he.position + Vector3.up + Random.insideUnitSphere * 0.4f, 0.9f);
+            }
         }
 
         void Behead(Vector3 way)

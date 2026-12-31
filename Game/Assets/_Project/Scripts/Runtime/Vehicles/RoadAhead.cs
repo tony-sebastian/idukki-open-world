@@ -9,11 +9,12 @@ namespace Idukki.Vehicles
     /// <summary>The road a driver has before him: the points he will pass, where on it he keeps, and the way to somebody he is after.</summary>
     public sealed class RoadAhead
     {
-        const int Ahead = 26;                               // points of road kept in view: about 50 m
+        const int Ahead = 26; // points of road kept in view: about 50 m
         const int AtMost = 140;
-        const float OnOneAnother = 0.6f;                    // points of two roads that are as good as one place, in square metres
+        const float OnOneAnother = 0.6f; // points of two roads that are as good as one place, in square metres
 
-        readonly List<int> _way = new List<int>(), _scratch = new List<int>();
+        readonly List<int> _way = new List<int>(),
+            _scratch = new List<int>();
         readonly LineKeeping _line = new LineKeeping();
         readonly float _halfWidth;
         System.Random _chance = new System.Random(1);
@@ -52,11 +53,14 @@ namespace Idukki.Vehicles
         /// <summary>Where he keeps at a point of the way ahead.</summary>
         public Vector3 Lane(int i)
         {
-            Vector3 mid = Point(i), along = Flat(Point(Mathf.Min(_way.Count - 1, i + 2)) - Point(Mathf.Max(0, i - 2))).normalized;
-            Vector3 into = Flat(mid - Point(Mathf.Max(0, i - 6))), after = Flat(Point(Mathf.Min(_way.Count - 1, i + 6)) - mid);
+            Vector3 mid = Point(i),
+                along = Flat(Point(Mathf.Min(_way.Count - 1, i + 2)) - Point(Mathf.Max(0, i - 2))).normalized;
+            Vector3 into = Flat(mid - Point(Mathf.Max(0, i - 6))),
+                after = Flat(Point(Mathf.Min(_way.Count - 1, i + 6)) - mid);
             bool known = into.sqrMagnitude > 1f && after.sqrMagnitude > 1f;
             float left = known ? -Vector3.SignedAngle(into, after, Vector3.up) : 0f;
-            return mid + new Vector3(-along.z, 0f, along.x) * AtTheWheel.LeftOfTheMiddle(Road.HalfWidth(_way[i]), _halfWidth, left, Over, Edge);
+            return mid
+                + new Vector3(-along.z, 0f, along.x) * AtTheWheel.LeftOfTheMiddle(Road.HalfWidth(_way[i]), _halfWidth, left, Over, Edge);
         }
 
         /// <summary>How far he is off the line he means to keep: the nearest piece of it, those he has just passed and those to come.</summary>
@@ -67,20 +71,32 @@ namespace Idukki.Vehicles
         {
             while (_way.Count > 2)
             {
-                Vector3 first = Lane(1), on = Flat(first - me);
+                Vector3 first = Lane(1),
+                    on = Flat(first - me);
                 bool before = on.sqrMagnitude > 0.3f && Vector3.Dot(on, Flat(first - Lane(0))) > 0f && on.sqrMagnitude < 900f;
-                if (before) break;
+                if (before)
+                {
+                    break;
+                }
+
                 Drop(1);
             }
 
             // In a sharp turn he may already be nearer to where the road goes on than to the corner he has swung round.
-            int nearest = 0, some = Mathf.Min(9, _way.Count - 2);
+            int nearest = 0,
+                some = Mathf.Min(9, _way.Count - 2);
             for (int k = 1; k < some; k++)
             {
-                if (Flat(Point(k) - me).sqrMagnitude < Flat(Point(nearest) - me).sqrMagnitude) nearest = k;
+                if (Flat(Point(k) - me).sqrMagnitude < Flat(Point(nearest) - me).sqrMagnitude)
+                {
+                    nearest = k;
+                }
             }
 
-            if (nearest > 1) Drop(nearest);
+            if (nearest > 1)
+            {
+                Drop(nearest);
+            }
         }
 
         /// <summary>The road goes on, some way or other.</summary>
@@ -89,8 +105,13 @@ namespace Idukki.Vehicles
             for (int hops = 0; _way.Count < Ahead && hops < 60; hops++)
             {
                 _toEnd = AtTheEnd();
-                int last = _way[^1], on = Road.GoOn(_toEnd, _from, last, _chance, _scratch);
-                if (on < 0 || _way.Contains(on)) break;
+                int last = _way[^1],
+                    on = Road.GoOn(_toEnd, _from, last, _chance, _scratch);
+                if (on < 0 || _way.Contains(on))
+                {
+                    break;
+                }
+
                 _from = last;
                 Append(on);
             }
@@ -105,9 +126,17 @@ namespace Idukki.Vehicles
             var way = new List<int>();
             bool astray = Vector3.Distance(Point(0), he.position) > 12f;
             int keeps = astray ? 0 : Mathf.Min(2, _way.Count - 1);
-            if (!Route.Find(Road, astray ? he.position + he.forward * 5f : Point(keeps), to, way) || way.Count < 2) return;
+            if (!Route.Find(Road, astray ? he.position + he.forward * 5f : Point(keeps), to, way) || way.Count < 2)
+            {
+                return;
+            }
+
             Vector3 on = Flat(Road.Point(way[1]) - Road.Point(way[0]));
-            if (!astray && Vector3.Angle(on, Flat(he.forward)) > 110f && kmh > 8f) return;
+            if (!astray && Vector3.Angle(on, Flat(he.forward)) > 110f && kmh > 8f)
+            {
+                return;
+            }
+
             _way.RemoveRange(keeps, _way.Count - keeps);
             way.ForEach(Append);
             if (_way.Count < 2)
@@ -116,7 +145,11 @@ namespace Idukki.Vehicles
                 _way.AddRange(way);
             }
 
-            if (_way.Count > AtMost) _way.RemoveRange(AtMost, _way.Count - AtMost);
+            if (_way.Count > AtMost)
+            {
+                _way.RemoveRange(AtMost, _way.Count - AtMost);
+            }
+
             _toEnd = Point(_way.Count - 1) - Point(_way.Count - 2);
             _from = _way[^2];
         }
@@ -124,10 +157,13 @@ namespace Idukki.Vehicles
         /// <summary>How fast he may be for the sharpest bend ahead.</summary>
         public float ForTheBends()
         {
-            float wanted = float.MaxValue, gone = 0f;
+            float wanted = float.MaxValue,
+                gone = 0f;
             for (int k = 1; k + 4 < _way.Count; k++)
             {
-                Vector3 b = Point(k), ab = Flat(b - Point(Mathf.Max(0, k - 3))), bc = Flat(Point(k + 3) - b);
+                Vector3 b = Point(k),
+                    ab = Flat(b - Point(Mathf.Max(0, k - 3))),
+                    bc = Flat(Point(k + 3) - b);
                 gone += Vector3.Distance(Point(k - 1), b);
                 wanted = Mathf.Min(wanted, AtTheWheel.ForABend(Vector3.Angle(ab, bc), (ab.magnitude + bc.magnitude) * 0.5f, gone));
             }
@@ -144,7 +180,10 @@ namespace Idukki.Vehicles
                 Vector3 p = Lane(i);
                 reach -= Vector3.Distance(last, p);
                 last = p;
-                if (reach <= 0f) break;
+                if (reach <= 0f)
+                {
+                    break;
+                }
             }
 
             return last;
@@ -163,8 +202,14 @@ namespace Idukki.Vehicles
         // Two roads meet in points that lie on one another; between those there is no direction to steer by.
         void Append(int point)
         {
-            if (_way.Count > 0 && Flat(Road.Point(point) - Road.Point(_way[^1])).sqrMagnitude < OnOneAnother) _way[^1] = point;
-            else _way.Add(point);
+            if (_way.Count > 0 && Flat(Road.Point(point) - Road.Point(_way[^1])).sqrMagnitude < OnOneAnother)
+            {
+                _way[^1] = point;
+            }
+            else
+            {
+                _way.Add(point);
+            }
         }
 
         // The way he is going over the last few metres, not the last step: junction points of two roads lie on or near one another.
@@ -174,7 +219,10 @@ namespace Idukki.Vehicles
             for (int k = _way.Count - 2; k >= 0; k--)
             {
                 Vector3 d = Flat(end - Point(k));
-                if (d.sqrMagnitude > 2.5f) return d;
+                if (d.sqrMagnitude > 2.5f)
+                {
+                    return d;
+                }
             }
 
             return _toEnd;

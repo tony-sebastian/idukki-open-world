@@ -58,7 +58,11 @@ namespace Idukki.Player
             yield return _night.Falls();
             meanwhile();
             yield return null;
-            while (!WorldIsThere) yield return null;
+            while (!WorldIsThere)
+            {
+                yield return null;
+            }
+
             yield return new WaitForSeconds(0.9f);
             Tell(words);
             yield return _night.Lifts();
@@ -101,11 +105,23 @@ namespace Idukki.Player
         IEnumerator Start()
         {
             House first = Home();
-            if (first) StandInside(first);          // so that the right square of the world is loaded
+            if (first)
+            {
+                StandInside(first); // so that the right square of the world is loaded
+            }
+
             yield return null;
-            while (!WorldIsThere) yield return null;
+            while (!WorldIsThere)
+            {
+                yield return null;
+            }
+
             House home = Home();
-            if (!home) yield break;
+            if (!home)
+            {
+                yield break;
+            }
+
             _own.Is(_player.FirstVehicle);
             _health.Set(SaveGame.Current.Health);
             ComeOutOf(home);
@@ -148,7 +164,11 @@ namespace Idukki.Player
             switch (deed)
             {
                 case HomeDeed.OpenShop:
-                    if (DressShop.Instance) DressShop.Instance.Show(At);
+                    if (DressShop.Instance)
+                    {
+                        DressShop.Instance.Show(At);
+                    }
+
                     break;
                 case HomeDeed.BuyAtCounter:
                     BuyAtTheCounter();
@@ -166,7 +186,11 @@ namespace Idukki.Player
         void BuyAtTheCounter()
         {
             bool bought = At.Buy(_health);
-            if (bought) GetComponent<Talk>().Say(At.Thanks.said, At.Thanks.means);
+            if (bought)
+            {
+                GetComponent<Talk>().Say(At.Thanks.said, At.Thanks.means);
+            }
+
             Tell(HomeWords.AfterTheCounter(bought, SaveGame.Rupees(SaveGame.Current.Money)));
         }
 

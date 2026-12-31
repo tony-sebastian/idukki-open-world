@@ -30,7 +30,11 @@ namespace Idukki.Rules.Work
         /// <summary>What is really handed over: a tip of a tenth for a smooth ride, a tenth less for every bump, never under half.</summary>
         public static int PaidForARide(int fare, int bumps)
         {
-            if (bumps == 0) return Rupees(fare * TipForASmoothRide);
+            if (bumps == 0)
+            {
+                return Rupees(fare * TipForASmoothRide);
+            }
+
             float share = MathF.Max(NeverUnder, 1f - LostForEachBump * bumps);
             return Rupees(fare * share);
         }

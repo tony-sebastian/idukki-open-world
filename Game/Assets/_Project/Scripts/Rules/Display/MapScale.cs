@@ -11,7 +11,10 @@ namespace Idukki.Rules.Display
         {
             foreach (float metres in Lengths)
             {
-                if (metres * zoom < LongestLine) return metres;
+                if (metres * zoom < LongestLine)
+                {
+                    return metres;
+                }
             }
 
             return Lengths[Lengths.Length - 1];

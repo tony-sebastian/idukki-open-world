@@ -16,11 +16,16 @@ namespace Idukki.Tests
 
         static void Look(LightRound<string> round, int most, params (string lamp, float far)[] lamps)
         {
-            foreach ((string lamp, float far) in lamps) round.Tell(lamp, far);
+            foreach ((string lamp, float far) in lamps)
+            {
+                round.Tell(lamp, far);
+            }
+
             round.Share(most);
         }
 
-        static string[] Burning(LightRound<string> round) => round.Places.Where(p => p.Lamp != null).Select(p => p.Lamp).OrderBy(l => l).ToArray();
+        static string[] Burning(LightRound<string> round) =>
+            round.Places.Where(p => p.Lamp != null).Select(p => p.Lamp).OrderBy(l => l).ToArray();
 
         [Test]
         public void TheNearestHaveThemAndNoneOutOfReach()
@@ -60,7 +65,11 @@ namespace Idukki.Tests
         public void NoMoreAreMadeThanThereMayBe()
         {
             var round = new LightRound<string>();
-            for (int i = 0; i < 60; i++) Look(round, 20, Enumerable.Range(0, 20).Select(k => ("lamp " + i + " " + k, 5f + k)).ToArray());
+            for (int i = 0; i < 60; i++)
+            {
+                Look(round, 20, Enumerable.Range(0, 20).Select(k => ("lamp " + i + " " + k, 5f + k)).ToArray());
+            }
+
             Assert.AreEqual(EveningLamps.MostMade, round.Places.Count);
         }
     }

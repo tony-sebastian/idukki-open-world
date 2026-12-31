@@ -17,7 +17,7 @@ namespace Idukki.World
     public sealed class NightLights : MonoBehaviour
     {
         const int ToShaders = 10;
-        const float HeadlampRange = 60f;          // a light that reaches further than this is a head lamp
+        const float HeadlampRange = 60f; // a light that reaches further than this is a head lamp
 
         static readonly int Emission = Shader.PropertyToID("_EmissionColor");
         static readonly int AtId = Shader.PropertyToID("_LampAt");
@@ -25,7 +25,8 @@ namespace Idukki.World
         static readonly int GlowId = Shader.PropertyToID("_LampGlow");
         static readonly int CountId = Shader.PropertyToID("_LampCount");
 
-        [SerializeField] Glowing[] _glowing = new Glowing[0];
+        [SerializeField]
+        Glowing[] _glowing = new Glowing[0];
 
         readonly LightRound<Component> _round = new LightRound<Component>();
         readonly List<Light> _lights = new List<Light>();
@@ -50,7 +51,11 @@ namespace Idukki.World
 
         void OnDestroy()
         {
-            if (Instance == this) Instance = null;
+            if (Instance == this)
+            {
+                Instance = null;
+            }
+
             Glow(0f);
             Shader.SetGlobalFloat(CountId, 0f);
         }
@@ -58,41 +63,85 @@ namespace Idukki.World
         void LateUpdate()
         {
             Camera eye = Camera.main;
-            if (!eye) return;
+            if (!eye)
+            {
+                return;
+            }
+
             float dark = Daylight.Dark;
-            if (Mathf.Abs(dark - _shown) > 0.01f) Glow(dark);
+            if (Mathf.Abs(dark - _shown) > 0.01f)
+            {
+                Glow(dark);
+            }
+
             Vector3 me = eye.transform.position;
             _wait -= Time.deltaTime;
-            if (_wait <= 0f) Share(me, dark);
+            if (_wait <= 0f)
+            {
+                Share(me, dark);
+            }
+
             _round.Step(Time.deltaTime);
-            for (int i = 0; i < _round.Places.Count; i++) Burn(i, me, dark);
+            for (int i = 0; i < _round.Places.Count; i++)
+            {
+                Burn(i, me, dark);
+            }
+
             Hand(me, dark);
         }
 
         void Glow(float dark)
         {
             _shown = dark;
-            foreach (Glowing g in _glowing.Where(g => g.Material)) g.Material.SetColor(Emission, Color.Lerp(g.Day, g.Full, dark));
+            foreach (Glowing g in _glowing.Where(g => g.Material))
+            {
+                g.Material.SetColor(Emission, Color.Lerp(g.Day, g.Full, dark));
+            }
         }
 
         void Share(Vector3 me, float dark)
         {
             _wait = EveningLamps.LooksEvery;
-            foreach (StreetLamp s in StreetLamp.All) _round.Tell(s, EveningLamps.CountsAs(Vector3.Distance(s.transform.position, me), false));
-            foreach (Shop s in Shop.All) _round.Tell(s, EveningLamps.CountsAs(Vector3.Distance(s.transform.position, me), true));
+            foreach (StreetLamp s in StreetLamp.All)
+            {
+                _round.Tell(s, EveningLamps.CountsAs(Vector3.Distance(s.transform.position, me), false));
+            }
+
+            foreach (Shop s in Shop.All)
+            {
+                _round.Tell(s, EveningLamps.CountsAs(Vector3.Distance(s.transform.position, me), true));
+            }
+
             _round.Share(EveningLamps.Wanted(dark, QualityLevels.Instance ? (int)QualityLevels.Instance.Current : 2));
         }
 
         void Burn(int i, Vector3 me, float dark)
         {
             LightRound<Component>.Place place = _round.Places[i];
-            if (i >= _lights.Count) Make();
+            if (i >= _lights.Count)
+            {
+                Make();
+            }
+
             Light light = _lights[i];
             light.enabled = false;
-            if (!place.Lamp) return;          // it stands at none, or its square of the world has gone
-            if (_moves[i] != place.Moves) Move(light, place.Lamp);
+            if (!place.Lamp)
+            {
+                return; // it stands at none, or its square of the world has gone
+            }
+
+            if (_moves[i] != place.Moves)
+            {
+                Move(light, place.Lamp);
+            }
+
             _moves[i] = place.Moves;
-            light.intensity = EveningLamps.Strength(place.Lamp is StreetLamp, dark, place.Up, Vector3.Distance(light.transform.position, me));
+            light.intensity = EveningLamps.Strength(
+                place.Lamp is StreetLamp,
+                dark,
+                place.Up,
+                Vector3.Distance(light.transform.position, me)
+            );
             light.enabled = light.intensity > EveningLamps.Faintest;
         }
 
@@ -134,17 +183,32 @@ namespace Idukki.World
             _shine.Clear();
             if (dark > EveningLamps.DarkEnough || Headlamps.AnyOn)
             {
-                _shine.AddRange(_lights);          // every picture: nothing here may make garbage
-                foreach (Headlamps h in Headlamps.All) _shine.Add(h.Light);
+                _shine.AddRange(_lights); // every picture: nothing here may make garbage
+                foreach (Headlamps h in Headlamps.All)
+                {
+                    _shine.Add(h.Light);
+                }
+
                 _shine.RemoveAll(l => !l || !l.enabled);
                 _me = me;
-                _shine.Sort(_nearestFirst ??= (a, b) => (a.transform.position - _me).sqrMagnitude.CompareTo((b.transform.position - _me).sqrMagnitude));
+                _shine.Sort(
+                    _nearestFirst ??= (a, b) =>
+                        (a.transform.position - _me).sqrMagnitude.CompareTo((b.transform.position - _me).sqrMagnitude)
+                );
             }
 
             int n = Mathf.Min(ToShaders, _shine.Count);
-            for (int i = 0; i < n; i++) Describe(_shine[i], i);
+            for (int i = 0; i < n; i++)
+            {
+                Describe(_shine[i], i);
+            }
+
             Shader.SetGlobalFloat(CountId, n);
-            if (n == 0) return;
+            if (n == 0)
+            {
+                return;
+            }
+
             Shader.SetGlobalVectorArray(AtId, _at);
             Shader.SetGlobalVectorArray(WayId, _way);
             Shader.SetGlobalVectorArray(GlowId, _glow);
@@ -152,9 +216,11 @@ namespace Idukki.World
 
         void Describe(Light l, int n)
         {
-            Vector3 p = l.transform.position, w = l.transform.forward;
+            Vector3 p = l.transform.position,
+                w = l.transform.forward;
             Color c = l.color.linear * (l.range > HeadlampRange ? l.intensity * 0.55f : l.intensity);
-            float outer = Mathf.Cos(l.spotAngle * 0.5f * Mathf.Deg2Rad), inner = Mathf.Cos(l.innerSpotAngle * 0.5f * Mathf.Deg2Rad);
+            float outer = Mathf.Cos(l.spotAngle * 0.5f * Mathf.Deg2Rad),
+                inner = Mathf.Cos(l.innerSpotAngle * 0.5f * Mathf.Deg2Rad);
             _at[n] = new Vector4(p.x, p.y, p.z, 1f / (l.range * l.range));
             _way[n] = new Vector4(w.x, w.y, w.z, l.type == LightType.Spot ? outer : -2f);
             _glow[n] = new Vector4(c.r, c.g, c.b, 1f / Mathf.Max(0.001f, inner - outer));

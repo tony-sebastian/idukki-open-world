@@ -32,10 +32,22 @@ namespace Idukki.Rules.Vehicles
         public bool Step(float darkness, bool pressed, bool dead, bool occupied)
         {
             bool dark = darkness > (_dark ? DarkOff : DarkOn);
-            if (dark != _dark) _byHand = false;
+            if (dark != _dark)
+            {
+                _byHand = false;
+            }
+
             _dark = dark;
-            if (pressed) _handSays = !On;
-            if (pressed) _byHand = true;
+            if (pressed)
+            {
+                _handSays = !On;
+            }
+
+            if (pressed)
+            {
+                _byHand = true;
+            }
+
             bool wanted = _byHand ? _handSays : dark && occupied;
             On = !dead && wanted;
             return On;
@@ -44,7 +56,11 @@ namespace Idukki.Rules.Vehicles
         /// <summary>How bright the tail lamps are, 0 to 1: dim with the lamps on, bright under the brake, and the brake shows by day too.</summary>
         public static float Tail(bool on, bool braking, bool occupied, bool dead)
         {
-            if (on) return braking ? 1f : 0.35f;
+            if (on)
+            {
+                return braking ? 1f : 0.35f;
+            }
+
             return braking && occupied && !dead ? 0.8f : 0f;
         }
 

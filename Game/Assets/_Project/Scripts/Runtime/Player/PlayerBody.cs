@@ -23,12 +23,23 @@ namespace Idukki.Player
         static readonly int Speed = Animator.StringToHash("Speed");
         static readonly int Driving = Animator.StringToHash("Driving");
 
-        [SerializeField] PlayerSession _player;
-        [SerializeField] PlayerWalker _walker;
-        [SerializeField] FollowCamera _vehicleCamera;
-        [SerializeField] OnFootCamera _footCamera;
-        [SerializeField] float _walkClipSpeed = 1.35f;
-        [SerializeField] float _runClipSpeed = 4.2f;
+        [SerializeField]
+        PlayerSession _player;
+
+        [SerializeField]
+        PlayerWalker _walker;
+
+        [SerializeField]
+        FollowCamera _vehicleCamera;
+
+        [SerializeField]
+        OnFootCamera _footCamera;
+
+        [SerializeField]
+        float _walkClipSpeed = 1.35f;
+
+        [SerializeField]
+        float _runClipSpeed = 4.2f;
 
         readonly SeatedPose _pose = new SeatedPose();
         readonly Facing _facing = new Facing();
@@ -65,7 +76,14 @@ namespace Idukki.Player
             return SteeringWheel.RimGrip(left, wheelAngle, follow, radius, towardsDriver);
         }
 
-        public void Configure(PlayerSession player, PlayerWalker walker, FollowCamera vehicleCamera, OnFootCamera footCamera, float walkClipSpeed, float runClipSpeed)
+        public void Configure(
+            PlayerSession player,
+            PlayerWalker walker,
+            FollowCamera vehicleCamera,
+            OnFootCamera footCamera,
+            float walkClipSpeed,
+            float runClipSpeed
+        )
         {
             _player = player;
             _walker = walker;
@@ -87,11 +105,26 @@ namespace Idukki.Player
 
         void LateUpdate()
         {
-            if (!_player || !_walker) return;
+            if (!_player || !_walker)
+            {
+                return;
+            }
+
             VehicleController vehicle = _player.Vehicle;
-            if (vehicle != _seatedIn) Change(vehicle);
-            if (vehicle) Sit(vehicle);
-            else Stand();
+            if (vehicle != _seatedIn)
+            {
+                Change(vehicle);
+            }
+
+            if (vehicle)
+            {
+                Sit(vehicle);
+            }
+            else
+            {
+                Stand();
+            }
+
             _climb.Step(vehicle, Time.deltaTime);
             _hands.Step(_cabin, _climb.HandsAreThere, Time.deltaTime);
             _eyes.Step(vehicle);
@@ -123,8 +156,15 @@ namespace Idukki.Player
         void Sit(VehicleController vehicle)
         {
             _moves.Sits();
-            transform.SetPositionAndRotation(vehicle.transform.TransformPoint(_cabin ? _cabin.BodySeat : Vector3.zero), vehicle.transform.rotation);
-            if (_feet) _feet.Planted = false;
+            transform.SetPositionAndRotation(
+                vehicle.transform.TransformPoint(_cabin ? _cabin.BodySeat : Vector3.zero),
+                vehicle.transform.rotation
+            );
+            if (_feet)
+            {
+                _feet.Planted = false;
+            }
+
             Keep(0f, true);
         }
 
@@ -136,11 +176,19 @@ namespace Idukki.Player
             Vector3 feet = _player.transform.position + Vector3.up * lift;
             _leaning = Mathf.MoveTowards(_leaning, _walker.WallSide * LeansOffAWall, 140f * Time.deltaTime);
             float spin = _moves.Turned(Time.deltaTime);
-            float middle = spin != 0f ? MiddleHigh : 0f;          // round his own middle in a flip, tilted off the wall about his feet in a wall run
+            float middle = spin != 0f ? MiddleHigh : 0f; // round his own middle in a flip, tilted off the wall about his feet in a wall run
             Quaternion turned = facing * Quaternion.Euler(spin, 0f, _leaning);
             transform.SetPositionAndRotation(feet + Vector3.up * middle - turned * Vector3.up * middle, turned);
-            if (SeenFromInside) transform.position -= facing * Vector3.forward * ShownMovement.BehindTheEye(_shownSpeed);
-            if (_feet) _feet.Planted = _walker.Now is Doing.Walking or Doing.Landing && _walker.Grounded && lift <= 0f;
+            if (SeenFromInside)
+            {
+                transform.position -= facing * Vector3.forward * ShownMovement.BehindTheEye(_shownSpeed);
+            }
+
+            if (_feet)
+            {
+                _feet.Planted = _walker.Now is Doing.Walking or Doing.Landing && _walker.Grounded && lift <= 0f;
+            }
+
             Keep(new Vector2(_walker.Velocity.x, _walker.Velocity.z).magnitude, false);
         }
 

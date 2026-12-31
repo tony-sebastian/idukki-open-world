@@ -23,7 +23,11 @@ namespace Idukki.Rules.World
         /// <summary>The flash as it flickers at a moment of the clock, in seconds.</summary>
         public float Flicker(float seconds)
         {
-            if (Flash <= 0f) return 0f;
+            if (Flash <= 0f)
+            {
+                return 0f;
+            }
+
             return Flash * (0.6f + 0.4f * MathF.Sin(seconds * 71f));
         }
 
@@ -31,9 +35,17 @@ namespace Idukki.Rules.World
         public bool Step(float dt)
         {
             Flash = Maths.Towards(Flash, 0f, dt * FadesASecond);
-            if (!_thunderToCome) return false;
+            if (!_thunderToCome)
+            {
+                return false;
+            }
+
             _thunderIn -= dt;
-            if (_thunderIn > 0f) return false;
+            if (_thunderIn > 0f)
+            {
+                return false;
+            }
+
             _thunderToCome = false;
             return true;
         }
@@ -41,7 +53,11 @@ namespace Idukki.Rules.World
         /// <summary>Counts down to the next flash while the cloud is dark enough. True when it strikes now.</summary>
         public bool Due(float dt, float dark)
         {
-            if (dark < DarkEnough) return false;
+            if (dark < DarkEnough)
+            {
+                return false;
+            }
+
             _next -= dt;
             return _next <= 0f;
         }

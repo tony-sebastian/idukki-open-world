@@ -14,10 +14,17 @@ namespace Idukki.Player
         public static float Share(Animator animator, int movement)
         {
             bool now = animator.GetCurrentAnimatorStateInfo(0).shortNameHash == movement;
-            if (!animator.IsInTransition(0)) return now ? 1f : 0f;
+            if (!animator.IsInTransition(0))
+            {
+                return now ? 1f : 0f;
+            }
 
             float reached = Mathf.Clamp01(animator.GetAnimatorTransitionInfo(0).normalizedTime);
-            if (animator.GetNextAnimatorStateInfo(0).shortNameHash == movement) return now ? 1f : reached;
+            if (animator.GetNextAnimatorStateInfo(0).shortNameHash == movement)
+            {
+                return now ? 1f : reached;
+            }
+
             return now ? 1f - reached : 0f;
         }
     }

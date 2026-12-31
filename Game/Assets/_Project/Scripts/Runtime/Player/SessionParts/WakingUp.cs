@@ -21,16 +21,34 @@ namespace Idukki.Player
 
         public void Up(VehicleController drives)
         {
-            if (drives && !PlayersVehicle.Usable(drives) && AtHome()) return;
-            if (!_safe.Known) return;
-            if (drives) drives.Teleport(_safe.Position + Vector3.up * VehicleOverTheGround, Quaternion.Euler(0f, _safe.Heading, 0f));
-            else _walker.Teleport(_safe.Position + Vector3.up * FeetOverTheGround, _safe.Heading);
+            if (drives && !PlayersVehicle.Usable(drives) && AtHome())
+            {
+                return;
+            }
+
+            if (!_safe.Known)
+            {
+                return;
+            }
+
+            if (drives)
+            {
+                drives.Teleport(_safe.Position + Vector3.up * VehicleOverTheGround, Quaternion.Euler(0f, _safe.Heading, 0f));
+            }
+            else
+            {
+                _walker.Teleport(_safe.Position + Vector3.up * FeetOverTheGround, _safe.Heading);
+            }
         }
 
         bool AtHome()
         {
             House home = HomeLife.Home();
-            if (!home || !_walker.TryGetComponent(out HomeLife life)) return false;
+            if (!home || !_walker.TryGetComponent(out HomeLife life))
+            {
+                return false;
+            }
+
             life.ComeOutOf(home);
             life.BringVehicleHome();
             return true;

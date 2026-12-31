@@ -18,8 +18,11 @@ namespace Idukki.World
     {
         const float Head = 1.4f;
 
-        [SerializeField] GameObject _jeep;
-        [SerializeField] GameObject[] _constables = new GameObject[0];
+        [SerializeField]
+        GameObject _jeep;
+
+        [SerializeField]
+        GameObject[] _constables = new GameObject[0];
 
         readonly Pursuit _pursuit = new Pursuit();
         Constables _men;
@@ -68,7 +71,9 @@ namespace Idukki.World
         static bool StandsStill(PlayerSession player)
         {
             bool armed = Urumi.Instance.Drawn || Fists.Instance.Aiming;
-            return !armed && player.Current == PlayerSession.Mode.OnFoot && player.GetComponent<PlayerWalker>().Velocity.sqrMagnitude < 0.2f;
+            return !armed
+                && player.Current == PlayerSession.Mode.OnFoot
+                && player.GetComponent<PlayerWalker>().Velocity.sqrMagnitude < 0.2f;
         }
 
         void Awake()
@@ -88,7 +93,10 @@ namespace Idukki.World
         {
             Fists.Hit -= OnHit;
             Urumi.Cut -= OnCut;
-            if (Instance == this) Instance = null;
+            if (Instance == this)
+            {
+                Instance = null;
+            }
         }
 
         void OnHit(Person who, bool fell) => Report(Pursuit.ForABlow(who.Is == Person.Role.Police), who);
@@ -98,7 +106,9 @@ namespace Idukki.World
         void Report(int level, Person victim)
         {
             Vector3 there = victim.transform.position;
-            bool near = Person.All.Any(p => p != victim && !p.Dead && !p.Down && Vector3.Distance(p.transform.position, there) < Pursuit.Hears);
+            bool near = Person.All.Any(p =>
+                p != victim && !p.Dead && !p.Down && Vector3.Distance(p.transform.position, there) < Pursuit.Hears
+            );
             _pursuit.Report(level, Pursuit.GetsAbout(victim.Dead, victim.Is == Person.Role.Police, near));
         }
 
@@ -106,7 +116,11 @@ namespace Idukki.World
         {
             PlayerSession player = PlayerSession.Instance;
             float dt = Time.deltaTime;
-            if (!player || _taking || dt <= 0f || !_pursuit.Hear(dt)) return;
+            if (!player || _taking || dt <= 0f || !_pursuit.Hear(dt))
+            {
+                return;
+            }
+
             Vector3 him = player.transform.position;
             _men.Count(him);
             Look(him, dt);
@@ -117,17 +131,28 @@ namespace Idukki.World
                 return;
             }
 
-            if (_pursuit.SendsAnother(_patrols.Coming, _men.All.Count, dt) && !_patrols.Send(him)) _men.ComeOnFoot(him);
+            if (_pursuit.SendsAnother(_patrols.Coming, _men.All.Count, dt) && !_patrols.Send(him))
+            {
+                _men.ComeOnFoot(him);
+            }
+
             _patrols.Step(player, _pursuit.InAJeep);
             bool held = _men.StandWithin(him, Pursuit.Holds);
             bool down = player.GetComponent<PlayerHealth>().IsDown && _men.AnyWithin(him, Pursuit.PicksHimUp);
-            if (_pursuit.IsTaken(held, StandsStill(player), down, dt)) StartCoroutine(Take(player));
+            if (_pursuit.IsTaken(held, StandsStill(player), down, dt))
+            {
+                StartCoroutine(Take(player));
+            }
         }
 
         void Look(Vector3 him, float dt)
         {
             _look -= dt;
-            if (_look > 0f) return;
+            if (_look > 0f)
+            {
+                return;
+            }
+
             _look = Pursuit.LooksEvery;
             Vector3 head = him + Vector3.up * Head;
             InSight = _men.See(head) || _patrols.See(head);
@@ -137,14 +162,20 @@ namespace Idukki.World
         {
             _taking = true;
             int fine = _pursuit.Fine(SaveGame.Current.Money);
-            yield return player.GetComponent<HomeLife>().Blackout(() => LetGo(player, fine), $"Released. Fine paid: {SaveGame.Rupees(fine)}");
+            yield return player
+                .GetComponent<HomeLife>()
+                .Blackout(() => LetGo(player, fine), $"Released. Fine paid: {SaveGame.Rupees(fine)}");
             _taking = false;
         }
 
         void LetGo(PlayerSession player, int fine)
         {
             CallOff();
-            foreach (Person o in FindObjectsByType<Person>().Where(o => o.Is == Person.Role.Police)) Destroy(o.gameObject);
+            foreach (Person o in FindObjectsByType<Person>().Where(o => o.Is == Person.Role.Police))
+            {
+                Destroy(o.gameObject);
+            }
+
             SaveGame.Current.Money -= fine;
             player.GetComponent<PlayerHealth>().Restore();
             Urumi.Instance.Draw(false);

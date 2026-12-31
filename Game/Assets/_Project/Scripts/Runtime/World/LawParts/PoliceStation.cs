@@ -11,12 +11,18 @@ namespace Idukki.World
 
         public static Vector3 Before(Vector3 from)
         {
-            WorldPlace town = Object.FindObjectsByType<WorldPlace>()
+            WorldPlace town = Object
+                .FindObjectsByType<WorldPlace>()
                 .Where(p => p.Kind == "town" && (!WorldStreamer.Instance || WorldStreamer.Instance.Exists(p.transform.position)))
-                .OrderBy(p => (p.transform.position - from).sqrMagnitude).FirstOrDefault();
+                .OrderBy(p => (p.transform.position - from).sqrMagnitude)
+                .FirstOrDefault();
             RoadGraph road = RoadGraph.Instance;
             int at = town && road ? Route.Nearest(road, town.transform.position) : -1;
-            if (at < 0) return from;
+            if (at < 0)
+            {
+                return from;
+            }
+
             var next = new List<int>();
             road.Next(at, next);
             Vector3 along = next.Count > 0 ? road.Point(next[0]) - road.Point(at) : Vector3.forward;

@@ -15,9 +15,17 @@ namespace Idukki.Rules.World
         public static bool IsOn(string town, bool whereTheGameBegins, float secondsSinceTheWorldBegan)
         {
             int feast = (int)MathF.Floor(secondsSinceTheWorldBegan / Lasts);
-            if (whereTheGameBegins && feast == 0) return true;
+            if (whereTheGameBegins && feast == 0)
+            {
+                return true;
+            }
+
             int lot = feast * 7;
-            foreach (char letter in town) lot = unchecked(lot * 31 + letter);
+            foreach (char letter in town)
+            {
+                lot = unchecked(lot * 31 + letter);
+            }
+
             return Math.Abs(lot % 3) == 0;
         }
     }

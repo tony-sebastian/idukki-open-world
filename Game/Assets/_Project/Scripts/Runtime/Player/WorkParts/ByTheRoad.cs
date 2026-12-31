@@ -20,7 +20,11 @@ namespace Idukki.Player
         public static Person Somebody(Vector3 me, System.Random dice)
         {
             RoadGraph road = RoadGraph.Instance;
-            if (!road) return null;
+            if (!road)
+            {
+                return null;
+            }
+
             List<Person> all = Person.All.Where(p => Waits(p) && p.Is == Person.Role.Bystander && Stands(p, me, road)).ToList();
             return all.OrderBy(p => SomewhereToGo.Flat(p.transform.position - me) * (0.6f + (float)dice.NextDouble())).FirstOrDefault();
         }

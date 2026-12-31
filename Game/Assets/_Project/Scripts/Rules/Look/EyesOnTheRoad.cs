@@ -56,7 +56,11 @@ namespace Idukki.Rules.Look
         {
             HeadYaw = Maths.Clamp(HeadYaw + right, -HeadTurns, HeadTurns);
             HeadPitch = Maths.Clamp(HeadPitch - up, -HeadUp, HeadDown);
-            if (!Settles) return;
+            if (!Settles)
+            {
+                return;
+            }
+
             HeadYaw = Maths.Lerp(HeadYaw, 0f, Ease(SettlesAt, dt));
             HeadPitch = Maths.Lerp(HeadPitch, 0f, Ease(SettlesAt, dt));
         }
@@ -65,7 +69,11 @@ namespace Idukki.Rules.Look
         {
             OrbitYaw = Maths.Repeat(OrbitYaw + right + 180f, 360f) - 180f;
             OrbitPitch = Maths.Clamp(OrbitPitch - up, LowestPitch, HighestPitch);
-            if (!Settles || kmh <= SettlesAboveKmh) return;
+            if (!Settles || kmh <= SettlesAboveKmh)
+            {
+                return;
+            }
+
             OrbitYaw = Maths.Lerp(OrbitYaw, 0f, Ease(SettlesAt, dt));
             OrbitPitch = Maths.Lerp(OrbitPitch, RestPitch, Ease(SettlesAt, dt));
         }

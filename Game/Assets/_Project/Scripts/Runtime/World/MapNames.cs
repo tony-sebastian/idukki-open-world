@@ -6,11 +6,29 @@ namespace Idukki.World
     /// <summary>The names written on the large map: places, roads and rivers, each once, where the importer found room for it.</summary>
     public sealed class MapNames : MonoBehaviour
     {
-        public enum Kind { Place, Road, Water, Spot, Important, Hidden }
-        [Serializable] public struct Entry { public string Name; public Vector2 At; public Kind What; public float Weight; }
+        public enum Kind
+        {
+            Place,
+            Road,
+            Water,
+            Spot,
+            Important,
+            Hidden,
+        }
 
-        [SerializeField] Entry[] _entries = new Entry[0];
+        [Serializable]
+        public struct Entry
+        {
+            public string Name;
+            public Vector2 At;
+            public Kind What;
+            public float Weight;
+        }
+
+        [SerializeField]
+        Entry[] _entries = new Entry[0];
         public Entry[] Entries => _entries;
+
         public void Configure(Entry[] entries) => _entries = entries;
     }
 }

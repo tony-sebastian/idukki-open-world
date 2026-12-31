@@ -9,7 +9,11 @@ namespace Idukki.Tests
         static int Steps(Footfalls feet, float metres, bool running)
         {
             int steps = 0;
-            for (float gone = 0f; gone < metres; gone += 0.02f) steps += feet.Move(0.02f, true, true, running) > 0f ? 1 : 0;
+            for (float gone = 0f; gone < metres; gone += 0.02f)
+            {
+                steps += feet.Move(0.02f, true, true, running) > 0f ? 1 : 0;
+            }
+
             return steps;
         }
 
@@ -41,7 +45,13 @@ namespace Idukki.Tests
         [Test]
         public void TheDiveKeyRollsAndAtARunSlides()
         {
-            var sight = new TrickSight { Grounded = true, Walking = true, DiveAsked = true, AlongSpeed = 1f };
+            var sight = new TrickSight
+            {
+                Grounded = true,
+                Walking = true,
+                DiveAsked = true,
+                AlongSpeed = 1f,
+            };
             Assert.AreEqual(Trick.Roll, sight.Which());
             sight.AlongSpeed = 4f;
             Assert.AreEqual(Trick.Slide, sight.Which());
@@ -52,7 +62,13 @@ namespace Idukki.Tests
         [Test]
         public void ASecondJumpIsAFlipOnceUntilHeStandsAgain()
         {
-            var sight = new TrickSight { Jumping = true, JumpAsked = true, InTheAirFor = 0.3f, Rising = 1f };
+            var sight = new TrickSight
+            {
+                Jumping = true,
+                JumpAsked = true,
+                InTheAirFor = 0.3f,
+                Rising = 1f,
+            };
             Assert.AreEqual(Trick.Flip, sight.Which());
             sight.Flipped = true;
             Assert.AreEqual(Trick.None, sight.Which());
@@ -64,7 +80,13 @@ namespace Idukki.Tests
         [Test]
         public void AlongAWallOnlyFromAJumpAtARun()
         {
-            var sight = new TrickSight { Jumping = true, Steered = true, InTheAirFor = 0.3f, AlongSpeed = 4f };
+            var sight = new TrickSight
+            {
+                Jumping = true,
+                Steered = true,
+                InTheAirFor = 0.3f,
+                AlongSpeed = 4f,
+            };
             Assert.AreEqual(Trick.WallRun, sight.Which());
             sight.HadHisWall = true;
             Assert.AreEqual(Trick.None, sight.Which());

@@ -17,7 +17,10 @@ namespace Idukki.Rules.Vehicles
         public void Pass(IEnumerable<(float X, float Z)> points)
         {
             _line.AddRange(points);
-            if (_line.Count > Remembered) _line.RemoveRange(0, _line.Count - Remembered);
+            if (_line.Count > Remembered)
+            {
+                _line.RemoveRange(0, _line.Count - Remembered);
+            }
         }
 
         /// <summary>He starts somewhere else.</summary>
@@ -28,9 +31,17 @@ namespace Idukki.Rules.Vehicles
         {
             var all = new List<(float X, float Z)>(_line);
             all.AddRange(ahead);
-            if (all.Count < 2) return 0f;
+            if (all.Count < 2)
+            {
+                return 0f;
+            }
+
             float least = float.MaxValue;
-            for (int i = 0; i + 1 < all.Count; i++) least = MathF.Min(least, Away(all[i], all[i + 1], x, z));
+            for (int i = 0; i + 1 < all.Count; i++)
+            {
+                least = MathF.Min(least, Away(all[i], all[i + 1], x, z));
+            }
+
             return least;
         }
 

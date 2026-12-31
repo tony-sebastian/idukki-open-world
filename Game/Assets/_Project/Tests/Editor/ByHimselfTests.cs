@@ -52,7 +52,11 @@ namespace Idukki.Tests
             var he = new ByHimself();
             he.To(Yard);
             float went = 0f;
-            for (; he.Goes && went < 60f; went += 0.1f) he.Way(Door, false, 0.1f);
+            for (; he.Goes && went < 60f; went += 0.1f)
+            {
+                he.Way(Door, false, 0.1f);
+            }
+
             Assert.AreEqual(8f, went, 0.3f);
         }
     }

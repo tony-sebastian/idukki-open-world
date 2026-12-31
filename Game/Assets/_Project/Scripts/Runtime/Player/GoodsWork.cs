@@ -18,7 +18,12 @@ namespace Idukki.Player
     [RequireComponent(typeof(PlayerSession))]
     public sealed class GoodsWork : MonoBehaviour, IDeliveryWorld
     {
-        public enum Stage { None, Loading, Carrying }
+        public enum Stage
+        {
+            None,
+            Loading,
+            Carrying,
+        }
 
         const float NearShop = 15f;
         const float Nearest = 1500f;
@@ -27,7 +32,8 @@ namespace Idukki.Player
         const float LooksForATraderEvery = 0.4f;
         const float LooksAgainAfterALoad = 3f;
 
-        [SerializeField] GameObject _sacks;
+        [SerializeField]
+        GameObject _sacks;
 
         readonly SomewhereToGo _to = new SomewhereToGo();
         Delivery _delivery;
@@ -65,11 +71,23 @@ namespace Idukki.Player
         public bool Pressed()
         {
             _carried = _load ?? _carried;
-            if (!Course.WorkKey(_load != null)) return false;
-            if (Course.Stage != DeliveryStage.Loading) return true;
+            if (!Course.WorkKey(_load != null))
+            {
+                return false;
+            }
+
+            if (Course.Stage != DeliveryStage.Loading)
+            {
+                return true;
+            }
+
             _vehicle = _player.Vehicle;
             _damage = _vehicle.GetComponent<VehicleDamage>();
-            if (_damage) _damage.Knocked += Struck;
+            if (_damage)
+            {
+                _damage.Knocked += Struck;
+            }
+
             return true;
         }
 
@@ -83,7 +101,11 @@ namespace Idukki.Player
 
         void Update()
         {
-            if (GameState.MenuOpen) return;
+            if (GameState.MenuOpen)
+            {
+                return;
+            }
+
             if (Course.Stage == DeliveryStage.None)
             {
                 LookForATrader();
@@ -96,7 +118,11 @@ namespace Idukki.Player
         void LookForATrader()
         {
             _look -= Time.deltaTime;
-            if (_look > 0f) return;
+            if (_look > 0f)
+            {
+                return;
+            }
+
             _look = LooksForATraderEvery;
             _load = Trader();
         }
@@ -106,7 +132,11 @@ namespace Idukki.Player
             var sight = new DeliverySight();
             sight.WayIsShown = WorldMap.Goal != null;
             sight.VehicleLost = true;
-            if (!_vehicle) return sight;
+            if (!_vehicle)
+            {
+                return sight;
+            }
+
             float away = Vector3.Distance(_player.transform.position, _vehicle.transform.position);
             sight.VehicleLost = Delivery.IsLost(_player.Vehicle == _vehicle, away, _damage && _damage.Health <= 0f);
             sight.ToDestination = SomewhereToGo.Flat(Destination - _vehicle.transform.position);
@@ -120,8 +150,14 @@ namespace Idukki.Player
         Load Trader()
         {
             VehicleController v = _player.Vehicle;
-            if (!v || !Delivery.MayLoad(v.SpeedKmh, _fares.Now != FareWork.Stage.Off, v.GetComponentInChildren<SeatedPassenger>())) return null;
-            Shop trader = Shop.All.Find(s => Load.Of(s.Trade) != null && SomewhereToGo.Flat(s.transform.position - v.transform.position) < NearShop);
+            if (!v || !Delivery.MayLoad(v.SpeedKmh, _fares.Now != FareWork.Stage.Off, v.GetComponentInChildren<SeatedPassenger>()))
+            {
+                return null;
+            }
+
+            Shop trader = Shop.All.Find(s =>
+                Load.Of(s.Trade) != null && SomewhereToGo.Flat(s.transform.position - v.transform.position) < NearShop
+            );
             return trader ? Load.Of(trader.Trade) : null;
         }
 
@@ -131,7 +167,9 @@ namespace Idukki.Player
         {
             VehicleController v = _player.Vehicle;
             byAuto = v.GetComponent<VehicleCabin>().PassengerSeat.z < -0.5f;
-            bool found = _to.Find(v.transform.position, Nearest, Furthest, FurthestByRoad, 6, p => p.Kind is "town" or "village" or "hamlet");
+            bool found = _to.Find(v.transform.position, Nearest, Furthest, FurthestByRoad, 6, p =>
+                p.Kind is "town" or "village" or "hamlet"
+            );
             metresByRoad = found ? _to.MetresByRoad : 0f;
             return found;
         }
@@ -140,7 +178,11 @@ namespace Idukki.Player
 
         void IDeliveryWorld.PutOn()
         {
-            if (!_sacks) return;
+            if (!_sacks)
+            {
+                return;
+            }
+
             VehicleCabin cabin = _vehicle.GetComponent<VehicleCabin>();
             bool small = cabin.PassengerSeat.z < -0.5f;
             _onBoard = Instantiate(_sacks, _vehicle.transform);
@@ -150,11 +192,23 @@ namespace Idukki.Player
 
         void IDeliveryWorld.TakeOff()
         {
-            if (_damage) _damage.Knocked -= Struck;
+            if (_damage)
+            {
+                _damage.Knocked -= Struck;
+            }
+
             _damage = null;
-            if (_onBoard) Destroy(_onBoard);
+            if (_onBoard)
+            {
+                Destroy(_onBoard);
+            }
+
             _onBoard = null;
-            if (Course.Stage != DeliveryStage.None) SomewhereToGo.Unmark();
+            if (Course.Stage != DeliveryStage.None)
+            {
+                SomewhereToGo.Unmark();
+            }
+
             _look = LooksAgainAfterALoad;
             _load = null;
         }
@@ -170,9 +224,18 @@ namespace Idukki.Player
         void IDeliveryWorld.Tell(DeliveryNews news, int rupees)
         {
             string money = SaveGame.Rupees(rupees);
-            if (news == DeliveryNews.WhereTo) _fares.Tell(_carried.WhereTo(DestinationName), RideWords.To(DestinationName, money));
-            else if (news is DeliveryNews.DeliveredWhole or DeliveryNews.DeliveredSpoilt) Thanks(news == DeliveryNews.DeliveredWhole, money);
-            else _fares.Say(_carried.Notice(news));
+            if (news == DeliveryNews.WhereTo)
+            {
+                _fares.Tell(_carried.WhereTo(DestinationName), RideWords.To(DestinationName, money));
+            }
+            else if (news is DeliveryNews.DeliveredWhole or DeliveryNews.DeliveredSpoilt)
+            {
+                Thanks(news == DeliveryNews.DeliveredWhole, money);
+            }
+            else
+            {
+                _fares.Say(_carried.Notice(news));
+            }
         }
 
         void Thanks(bool allOfIt, string money)

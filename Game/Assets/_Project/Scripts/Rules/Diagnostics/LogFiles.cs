@@ -39,7 +39,10 @@ namespace Idukki.Rules.Diagnostics
             var ours = new List<string>();
             foreach (string name in names)
             {
-                if (IsOurs(name)) ours.Add(name);
+                if (IsOurs(name))
+                {
+                    ours.Add(name);
+                }
             }
 
             ours.Sort(StringComparer.Ordinal);

@@ -17,17 +17,31 @@ namespace Idukki.Combat
     /// blade itself only by physics (<see cref="SteelRibbon"/>), and what it meets is <see cref="BladeTouch"/>'s. Whoever the steel really touches, fast enough,
     /// is cut: <see cref="Person.Struck"/>. Children never.
     /// </summary>
-    [DefaultExecutionOrder(60)]          // after the body has been posed for the frame
+    [DefaultExecutionOrder(60)] // after the body has been posed for the frame
     public sealed class Urumi : MonoBehaviour
     {
         const float ThrownOut = 48f;
 
-        [SerializeField] PlayerSession _player;
-        [SerializeField] PlayerWalker _walker;
-        [SerializeField] PlayerBody _body;
-        [SerializeField] Material _steel, _grip, _sheen;
-        [SerializeField] GameObject _bloodPrefab;
-        [SerializeField] Material _stain, _flesh;
+        [SerializeField]
+        PlayerSession _player;
+
+        [SerializeField]
+        PlayerWalker _walker;
+
+        [SerializeField]
+        PlayerBody _body;
+
+        [SerializeField]
+        Material _steel,
+            _grip,
+            _sheen;
+
+        [SerializeField]
+        GameObject _bloodPrefab;
+
+        [SerializeField]
+        Material _stain,
+            _flesh;
 
         readonly Strokes _strokes = new Strokes(UrumiForm.Lasts);
         readonly Unwinding _unwinding = new Unwinding();
@@ -37,7 +51,8 @@ namespace Idukki.Combat
         BladeLook _look;
         GameObject _hilt;
         GameControls _controls;
-        UrumiPose _pose, _from;
+        UrumiPose _pose,
+            _from;
         float _much;
         bool _begun;
 
@@ -52,7 +67,8 @@ namespace Idukki.Combat
         public int Striking => _strokes.Now;
 
         /// <summary>The clip the body should play now, or null: a low stance when he strikes on the spot; walking, his legs go on walking.</summary>
-        public string Clip => Aiming && _walker && new Vector2(_walker.Velocity.x, _walker.Velocity.z).sqrMagnitude < 0.25f ? "Guard" : null;
+        public string Clip =>
+            Aiming && _walker && new Vector2(_walker.Velocity.x, _walker.Velocity.z).sqrMagnitude < 0.25f ? "Guard" : null;
 
         /// <summary>He faces what he strikes at. How far round he has turned in the leap, and how high he is in it.</summary>
         public bool Aiming => Striking != Strokes.None;
@@ -68,7 +84,17 @@ namespace Idukki.Combat
 
         bool OnFoot => _player && _player.Current == PlayerSession.Mode.OnFoot;
 
-        public void Configure(PlayerSession player, PlayerWalker walker, PlayerBody body, Material steel, Material grip, Material sheen, GameObject blood, Material stain, Material flesh)
+        public void Configure(
+            PlayerSession player,
+            PlayerWalker walker,
+            PlayerBody body,
+            Material steel,
+            Material grip,
+            Material sheen,
+            GameObject blood,
+            Material stain,
+            Material flesh
+        )
         {
             _player = player;
             _walker = walker;
@@ -84,7 +110,11 @@ namespace Idukki.Combat
         /// <summary>Takes it in his hand, or puts it away.</summary>
         public void Draw(bool drawn)
         {
-            if (drawn == Drawn) return;
+            if (drawn == Drawn)
+            {
+                return;
+            }
+
             Show(drawn);
             EffectSounds.Play("Steel", _rig.Hand.position, 0.55f, 2f);
         }
@@ -109,7 +139,11 @@ namespace Idukki.Combat
 
         void OnDestroy()
         {
-            if (Instance == this) Instance = null;
+            if (Instance == this)
+            {
+                Instance = null;
+            }
+
             _look?.Destroy();
         }
 
@@ -129,13 +163,25 @@ namespace Idukki.Combat
         {
             if (!HandsFree())
             {
-                if (Drawn && !OnFoot) Show(false);
+                if (Drawn && !OnFoot)
+                {
+                    Show(false);
+                }
+
                 Rest();
                 return;
             }
 
-            if (_controls.Weapon.WasPressedThisFrame()) Draw(!Drawn);
-            if (!Drawn || !_strokes.Step(_controls.Strike.WasPressedThisFrame(), _controls.Strike.IsPressed(), Time.deltaTime)) return;
+            if (_controls.Weapon.WasPressedThisFrame())
+            {
+                Draw(!Drawn);
+            }
+
+            if (!Drawn || !_strokes.Step(_controls.Strike.WasPressedThisFrame(), _controls.Strike.IsPressed(), Time.deltaTime))
+            {
+                return;
+            }
+
             _from = _pose;
             _from.Turn = 0f;
             _touch.NewStroke();
@@ -144,18 +190,37 @@ namespace Idukki.Combat
         void LateUpdate()
         {
             float dt = Mathf.Min(Time.deltaTime, 0.05f);
-            if (!Drawn || dt <= 0f) return;
+            if (!Drawn || dt <= 0f)
+            {
+                return;
+            }
+
             BladeGrip grip = Swing(dt);
-            if (!_begun) TakeInHand(grip);
-            _hilt.transform.SetPositionAndRotation((grip.At - grip.Way * 0.06f).ToEngine(), Quaternion.LookRotation(grip.Edge.ToEngine(), grip.Way.ToEngine()));
+            if (!_begun)
+            {
+                TakeInHand(grip);
+            }
+
+            _hilt.transform.SetPositionAndRotation(
+                (grip.At - grip.Way * 0.06f).ToEngine(),
+                Quaternion.LookRotation(grip.Edge.ToEngine(), grip.Way.ToEngine())
+            );
             _unwinding.Step(Striking == Strokes.Whirl, _strokes.Time, FurthestTip, dt);
             _blade.ThrowOut(_walker.transform.position.ToRule(), _unwinding.Throws * ThrownOut * dt);
             _blade.Posts.Clear();
-            if (!_unwinding.LetsBy) _rig.Own(_blade.Posts);
+            if (!_unwinding.LetsBy)
+            {
+                _rig.Own(_blade.Posts);
+            }
+
             _touch.People(Striking);
             _touch.Floor();
             _blade.Move(grip, dt, before => _look.Remember(_blade, Time.time, before));
-            foreach (BladeHit hit in _blade.Hits) Bite(hit);
+            foreach (BladeHit hit in _blade.Hits)
+            {
+                Bite(hit);
+            }
+
             _touch.Clash(Aiming);
             _touch.Sing();
             Shine();
@@ -192,7 +257,6 @@ namespace Idukki.Combat
                 UrumiPose to = Striking == Strokes.Whirl ? UrumiForm.Whirl(time * UrumiForm.Best.Rate) : UrumiForm.Stroke(Striking, time);
                 _pose = UrumiPose.Blend(_from, to, Mathf.SmoothStep(0f, 1f, time / 0.12f));
             }
-
             else
             {
                 _pose.Turn = 0f;
@@ -217,7 +281,11 @@ namespace Idukki.Combat
         void Bite(BladeHit hit)
         {
             Person p = _touch.Cut(hit);
-            if (!p) return;
+            if (!p)
+            {
+                return;
+            }
+
             Vector3 way = hit.Velocity.ToEngine();
             way.y *= 0.3f;
             var wound = new Wound
@@ -237,7 +305,9 @@ namespace Idukki.Combat
         {
             Camera eye = Camera.main;
             Light sun = RenderSettings.sun;
-            Color light = sun ? Color.Lerp(RenderSettings.ambientLight, sun.color, 0.6f) * Mathf.Clamp(sun.intensity, 0.15f, 1f) : Color.gray;
+            Color light = sun
+                ? Color.Lerp(RenderSettings.ambientLight, sun.color, 0.6f) * Mathf.Clamp(sun.intensity, 0.15f, 1f)
+                : Color.gray;
             _look.Draw(_blade, eye ? eye.transform.position : transform.position, light);
         }
     }

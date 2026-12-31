@@ -78,7 +78,11 @@ namespace Idukki.Rules.Combat
         {
             Key[] k = All[which];
             int i = 0;
-            while (i < k.Length - 2 && t > k[i + 1].T) i++;
+            while (i < k.Length - 2 && t > k[i + 1].T)
+            {
+                i++;
+            }
+
             Key a = k[Math.Max(0, i - 1)];
             Key b = k[i];
             Key c = k[i + 1];
@@ -90,7 +94,11 @@ namespace Idukki.Rules.Combat
                 Way = Curve(a.Way, b.Way, c.Way, d.Way, u).Unit(),
                 Twist = Maths.Lerp(b.Twist, c.Twist, Maths.SmoothStep(0f, 1f, u)),
             };
-            if (which != Leap) return pose;
+            if (which != Leap)
+            {
+                return pose;
+            }
+
             pose.Turn = 360f * Maths.SmoothStep(0f, 1f, Maths.InverseLerp(TurnFrom, TurnTo, t));
             pose.Lift = 0.20f * MathF.Sin(MathF.PI * Maths.InverseLerp(0.36f, 0.78f, t));
             return pose;

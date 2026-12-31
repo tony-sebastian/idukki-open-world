@@ -12,7 +12,7 @@ namespace Idukki.World
     {
         const float RoadWideEnough = 2f;
         const float Eyes = 1.9f;
-        const float EmptyFor = 45f;          // seconds an empty jeep stands there when it is over
+        const float EmptyFor = 45f; // seconds an empty jeep stands there when it is over
         const int Tries = 40;
 
         readonly GameObject _kind;
@@ -36,8 +36,16 @@ namespace Idukki.World
         /// <summary>It is over: who is on the way drives on, the empty ones are fetched.</summary>
         public void DriveOn()
         {
-            foreach (TrafficDriver jeep in _coming.FindAll(j => j)) jeep.Hunting = null;
-            foreach (TrafficDriver jeep in _empty.FindAll(j => j)) Object.Destroy(jeep.gameObject, EmptyFor);
+            foreach (TrafficDriver jeep in _coming.FindAll(j => j))
+            {
+                jeep.Hunting = null;
+            }
+
+            foreach (TrafficDriver jeep in _empty.FindAll(j => j))
+            {
+                Object.Destroy(jeep.gameObject, EmptyFor);
+            }
+
             _coming.Clear();
             _empty.Clear();
         }
@@ -48,8 +56,15 @@ namespace Idukki.World
             Vector3 him = player.transform.position;
             _coming.RemoveAll(j => !j);
             _empty.RemoveAll(j => !j);
-            foreach (TrafficDriver jeep in _empty.FindAll(j => Pursuit.IsLeftBehind(Far(j, him)))) Remove(jeep);
-            foreach (TrafficDriver jeep in _coming.ToArray()) Drive(jeep, player, men);
+            foreach (TrafficDriver jeep in _empty.FindAll(j => Pursuit.IsLeftBehind(Far(j, him))))
+            {
+                Remove(jeep);
+            }
+
+            foreach (TrafficDriver jeep in _coming.ToArray())
+            {
+                Drive(jeep, player, men);
+            }
         }
 
         /// <summary>Sends one from a road some way off. False when there is no road to come by.</summary>
@@ -59,15 +74,29 @@ namespace Idukki.World
             var starts = new List<int>();
             road.Around(him, Pursuit.SetsOutWithin, starts);
             starts.RemoveAll(i => !StartsAt(road, i, him));
-            if (starts.Count == 0) return false;
+            if (starts.Count == 0)
+            {
+                return false;
+            }
+
             for (int tries = 0; tries < Tries; tries++)
             {
                 Vector3 from = road.Point(starts[Random.Range(0, starts.Count)]);
                 bool taken = Physics.CheckSphere(from + Vector3.up * 2.2f, 1.8f, ~0, QueryTriggerInteraction.Ignore);
-                if (taken || InView.Sees(from)) continue;
+                if (taken || InView.Sees(from))
+                {
+                    continue;
+                }
+
                 var way = new List<int>();
-                if (!Route.Find(road, from, him, way) || way.Count < 3) continue;
-                var jeep = Object.Instantiate(_kind, new Vector3(0f, -500f, 0f), Quaternion.identity, _parent).GetComponent<TrafficDriver>();
+                if (!Route.Find(road, from, him, way) || way.Count < 3)
+                {
+                    continue;
+                }
+
+                var jeep = Object
+                    .Instantiate(_kind, new Vector3(0f, -500f, 0f), Quaternion.identity, _parent)
+                    .GetComponent<TrafficDriver>();
                 jeep.Hunting = him;
                 jeep.SetOff(way[0], way[1], Random.Range(1, 9999));
                 _coming.Add(jeep);
@@ -80,7 +109,11 @@ namespace Idukki.World
         static bool StartsAt(RoadGraph road, int at, Vector3 him)
         {
             Vector3 p = road.Point(at);
-            if (Vector3.Distance(p, him) < Pursuit.SetsOutBeyond || road.HalfWidth(at) < RoadWideEnough) return false;
+            if (Vector3.Distance(p, him) < Pursuit.SetsOutBeyond || road.HalfWidth(at) < RoadWideEnough)
+            {
+                return false;
+            }
+
             return !WorldStreamer.Instance || WorldStreamer.Instance.IsLoaded(p);
         }
 

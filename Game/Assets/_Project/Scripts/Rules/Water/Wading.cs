@@ -22,15 +22,27 @@ namespace Idukki.Rules.Water
         /// <summary>The share of his dry pace he keeps at this depth: all of it in the shallows, about a third where he begins to float.</summary>
         public static float Pace(float depth)
         {
-            if (depth <= DragsFrom) return 1f;
+            if (depth <= DragsFrom)
+            {
+                return 1f;
+            }
+
             return Maths.Lerp(1f, SlowestPace, depth / SwimDepth);
         }
 
         /// <summary>The share of the current's speed that carries him along while he wades: none below the knee, most of it at the chest.</summary>
         public static float PushOfCurrent(float depth)
         {
-            if (depth <= PushesFrom) return 0f;
-            if (depth > SwimDepth) return 0f;
+            if (depth <= PushesFrom)
+            {
+                return 0f;
+            }
+
+            if (depth > SwimDepth)
+            {
+                return 0f;
+            }
+
             float grip = Maths.InverseLerp(PushesFrom, SwimDepth, depth);
             return grip * grip * StrongestPush;
         }

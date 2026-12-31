@@ -9,9 +9,7 @@ namespace Idukki.Rules.Diagnostics
         int _left = -1;
 
         /// <summary>A countdown that is not running.</summary>
-        public Countdown()
-        {
-        }
+        public Countdown() { }
 
         /// <summary>A countdown already running, with this many frames to go.</summary>
         public Countdown(int frames)
@@ -34,7 +32,11 @@ namespace Idukki.Rules.Diagnostics
         /// </summary>
         public bool Tick(bool counting = true)
         {
-            if (_left < 0 || !counting) return false;
+            if (_left < 0 || !counting)
+            {
+                return false;
+            }
+
             if (_left > 0)
             {
                 _left--;

@@ -56,8 +56,15 @@ namespace Idukki.Rules.Vehicles
             _meeting = meets ? KeepsToTheEdgeFor : _meeting - dt;
             bool edge = _meeting > 0f;
             _passing -= dt;
-            if (edge) _passing = 0f;
-            else if (BlockedFor > WaitsBeforePassing && _passing <= 0f) _passing = PassesFor;
+            if (edge)
+            {
+                _passing = 0f;
+            }
+            else if (BlockedFor > WaitsBeforePassing && _passing <= 0f)
+            {
+                _passing = PassesFor;
+            }
+
             Over = Maths.Towards(Over, Passes ? 1f : 0f, dt * ShiftsASecond);
             Edge = Maths.Towards(Edge, edge ? 1f : 0f, dt * ShiftsASecond);
             if (Backs)
@@ -67,7 +74,11 @@ namespace Idukki.Rules.Vehicles
             }
 
             BeginsToBack(speed, angle, metres);
-            if (Backs) return;
+            if (Backs)
+            {
+                return;
+            }
+
             BlockedFor = clear < AtTheWheel.Gap + 2.5f && speed < 1f ? BlockedFor + dt : 0f;
             StuckFor = speed < 0.5f ? StuckFor + dt : 0f;
         }
@@ -82,7 +93,10 @@ namespace Idukki.Rules.Vehicles
             }
 
             // It does not come round in one go: back a little, and on.
-            if (MathF.Abs(angle) > 65f && metres < 10f && speed < 2.5f && speed > -0.5f) _backing = 1.5f;
+            if (MathF.Abs(angle) > 65f && metres < 10f && speed < 2.5f && speed > -0.5f)
+            {
+                _backing = 1.5f;
+            }
         }
     }
 

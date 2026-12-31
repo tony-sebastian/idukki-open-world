@@ -37,7 +37,11 @@ namespace Idukki.Rules.Water
         public void Turn(float? wanted, float degreesASecond, float dt)
         {
             float before = Heading;
-            if (wanted is { } way) Heading += Maths.Towards(0f, Maths.DeltaAngle(Heading, way), degreesASecond * dt);
+            if (wanted is { } way)
+            {
+                Heading += Maths.Towards(0f, Maths.DeltaAngle(Heading, way), degreesASecond * dt);
+            }
+
             float bend = Maths.Clamp((Heading - before) / dt * BendsPerDegree, -BendsAtMost, BendsAtMost);
             Bend = Maths.Lerp(Bend, bend, 5f * dt);
         }

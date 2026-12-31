@@ -12,15 +12,32 @@ namespace Idukki.Tests
 
         static CrocodileMind Mind(CrocodileMood mood) => new CrocodileMind(mood, new Random(3));
 
-        static CrocodileSight InTheWater(float away) => new CrocodileSight { Away = away, FromTheSnout = away - 1.3f, Prey = true, Swimming = true, ToTheGoal = away };
+        static CrocodileSight InTheWater(float away) =>
+            new CrocodileSight
+            {
+                Away = away,
+                FromTheSnout = away - 1.3f,
+                Prey = true,
+                Swimming = true,
+                ToTheGoal = away,
+            };
 
-        static CrocodileSight Alone(float toTheGoal = 5f, bool swimming = true) => new CrocodileSight { Away = 999f, FromTheSnout = 999f, Swimming = swimming, ToTheGoal = toTheGoal };
+        static CrocodileSight Alone(float toTheGoal = 5f, bool swimming = true) =>
+            new CrocodileSight
+            {
+                Away = 999f,
+                FromTheSnout = 999f,
+                Swimming = swimming,
+                ToTheGoal = toTheGoal,
+            };
 
         [Test]
         public void ASwimmerIsStalkedDeepAndSlowlyThenRushedAndBittenOnceAndItLetsGo()
         {
             CrocodileMind mind = Mind(CrocodileMood.Drifting);
-            float away = 20f, deepest = 0f, harm = 0f;
+            float away = 20f,
+                deepest = 0f,
+                harm = 0f;
             int bites = 0;
             var moods = new List<CrocodileMood>();
             for (int i = 0; i < 1200 && mind.Now != CrocodileMood.Leaving; i++)
@@ -29,8 +46,15 @@ namespace Idukki.Tests
                 away = Math.Max(0.5f, away - mind.Speed * Picture);
                 deepest = Math.Max(deepest, mind.Depth);
                 harm += mind.Bite;
-                if (mind.Bite > 0f) bites++;
-                if (moods.Count == 0 || moods[moods.Count - 1] != mind.Now) moods.Add(mind.Now);
+                if (mind.Bite > 0f)
+                {
+                    bites++;
+                }
+
+                if (moods.Count == 0 || moods[moods.Count - 1] != mind.Now)
+                {
+                    moods.Add(mind.Now);
+                }
             }
 
             CollectionAssert.AreEqual(new[] { CrocodileMood.Stalking, CrocodileMood.Rushing, CrocodileMood.Leaving }, moods);
@@ -47,7 +71,11 @@ namespace Idukki.Tests
             mind.Step(InTheWater(1f), 0f, Picture);
             Assert.Greater(mind.Bite, 0f);
             float peace = 0f;
-            for (; peace < 60f && mind.Now != CrocodileMood.Stalking; peace += Picture) mind.Step(InTheWater(10f), 0f, Picture);
+            for (; peace < 60f && mind.Now != CrocodileMood.Stalking; peace += Picture)
+            {
+                mind.Step(InTheWater(10f), 0f, Picture);
+            }
+
             Assert.That(peace, Is.InRange(6f, 20f));
         }
 
@@ -61,7 +89,10 @@ namespace Idukki.Tests
                 sight.Away = 6f;
                 mind.Step(sight, 0f, Picture);
                 Assert.AreNotEqual(CrocodileMood.Stalking, mind.Now);
-                if (mind.Goal == CrocodileGoal.ABank) mind.FoundABank(false);
+                if (mind.Goal == CrocodileGoal.ABank)
+                {
+                    mind.FoundABank(false);
+                }
             }
         }
 
@@ -101,7 +132,11 @@ namespace Idukki.Tests
             for (int i = 0; i < 40000 && !lay; i++)
             {
                 mind.Step(Alone(0.3f, mind.Now != CrocodileMood.Walking), 0f, Picture);
-                if (mind.Goal == CrocodileGoal.ABank) mind.FoundABank(true);
+                if (mind.Goal == CrocodileGoal.ABank)
+                {
+                    mind.FoundABank(true);
+                }
+
                 lay = mind.Now == CrocodileMood.Basking;
             }
 

@@ -11,8 +11,8 @@ namespace Idukki.Rules.Water
     public sealed class WaterCourse
     {
         const float Cell = 16f;
-        const int CellsRound = 2;          // the widest water is found from its middle, two cells off
-        const float Joined = 5f;           // points further apart than this are not of one water
+        const int CellsRound = 2; // the widest water is found from its middle, two cells off
+        const float Joined = 5f; // points further apart than this are not of one water
         const float SlowerAtTheBank = 0.75f;
         const float Fastest = 3.2f;
         const float Roughness = 0.05f;
@@ -27,7 +27,11 @@ namespace Idukki.Rules.Water
             for (int i = 0; i < points.Length; i++)
             {
                 (int, int) key = (Column(points[i].X), Column(points[i].Z));
-                if (!_grid.TryGetValue(key, out List<int> here)) _grid[key] = here = new List<int>();
+                if (!_grid.TryGetValue(key, out List<int> here))
+                {
+                    _grid[key] = here = new List<int>();
+                }
+
                 here.Add(i);
             }
         }
@@ -38,7 +42,11 @@ namespace Idukki.Rules.Water
         /// </summary>
         public static float Speed(float fall, float halfWidth)
         {
-            if (fall < 1e-4f) return 0f;
+            if (fall < 1e-4f)
+            {
+                return 0f;
+            }
+
             float deep = Maths.Lerp(0.35f, 1.6f, Maths.InverseLerp(1f, 12f, halfWidth));
             return MathF.Min(Fastest, MathF.Pow(deep, 0.667f) / Roughness * MathF.Sqrt(fall));
         }
@@ -47,7 +55,11 @@ namespace Idukki.Rules.Water
         public WaterHere? At(float x, float z)
         {
             int nearest = Nearest(x, z, out float away);
-            if (nearest < 0) return null;
+            if (nearest < 0)
+            {
+                return null;
+            }
+
             float height = _points[nearest].Y;
             float fall = 0f;
             Vector2 run = Vector2.Zero;
@@ -55,7 +67,11 @@ namespace Idukki.Rules.Water
             Join(nearest, nearest - 1, at, ref height, ref fall, ref run);
             Join(nearest, nearest + 1, at, ref height, ref fall, ref run);
             float half = _points[nearest].W;
-            if (run.LengthSquared() <= 0.01f) return new WaterHere(height, run, half);
+            if (run.LengthSquared() <= 0.01f)
+            {
+                return new WaterHere(height, run, half);
+            }
+
             float speed = Speed(FallAround(nearest, 4, 4f, 22f) ?? fall, half) * (1f - SlowerAtTheBank * away / half);
             return new WaterHere(height, Vector2.Normalize(run) * speed, half);
         }
@@ -68,8 +84,15 @@ namespace Idukki.Rules.Water
             {
                 for (int dz = -cells; dz <= cells; dz++)
                 {
-                    if (!_grid.TryGetValue((Column(x) + dx, Column(z) + dz), out List<int> near)) continue;
-                    foreach (int i in near) found(i);
+                    if (!_grid.TryGetValue((Column(x) + dx, Column(z) + dz), out List<int> near))
+                    {
+                        continue;
+                    }
+
+                    foreach (int i in near)
+                    {
+                        found(i);
+                    }
                 }
             }
         }
@@ -90,12 +113,20 @@ namespace Idukki.Rules.Water
             {
                 for (int dz = -CellsRound; dz <= CellsRound; dz++)
                 {
-                    if (!_grid.TryGetValue((Column(x) + dx, Column(z) + dz), out List<int> near)) continue;
+                    if (!_grid.TryGetValue((Column(x) + dx, Column(z) + dz), out List<int> near))
+                    {
+                        continue;
+                    }
+
                     foreach (int i in near)
                     {
                         Vector4 p = _points[i];
                         float square = (p.X - x) * (p.X - x) + (p.Z - z) * (p.Z - z);
-                        if (square >= p.W * p.W || square >= best) continue;
+                        if (square >= p.W * p.W || square >= best)
+                        {
+                            continue;
+                        }
+
                         best = square;
                         nearest = i;
                     }
@@ -109,14 +140,26 @@ namespace Idukki.Rules.Water
         // Between two points the surface is the line that joins them, and the water runs along it, in the order of the points.
         void Join(int nearest, int next, Vector2 at, ref float height, ref float fall, ref Vector2 run)
         {
-            if (next < 0 || next >= _points.Length) return;
+            if (next < 0 || next >= _points.Length)
+            {
+                return;
+            }
+
             Vector4 a = _points[nearest];
             Vector4 b = _points[next];
             Vector2 between = Flat(b) - Flat(a);
             float length = between.Length();
-            if (length < 0.05f || length > Joined) return;
+            if (length < 0.05f || length > Joined)
+            {
+                return;
+            }
+
             float share = Vector2.Dot(at - Flat(a), between) / (length * length);
-            if (share > 0f) height = Maths.Lerp(a.Y, b.Y, share);
+            if (share > 0f)
+            {
+                height = Maths.Lerp(a.Y, b.Y, share);
+            }
+
             run += (next > nearest ? between : -between) / length;
             fall = MathF.Max(fall, MathF.Abs(b.Y - a.Y) / length);
         }
@@ -127,7 +170,11 @@ namespace Idukki.Rules.Water
             Vector4 a = _points[Math.Max(0, point - reach)];
             Vector4 b = _points[Math.Min(_points.Length - 1, point + reach)];
             float far = Vector2.Distance(Flat(a), Flat(b));
-            if (far <= shortest || far >= longest) return null;
+            if (far <= shortest || far >= longest)
+            {
+                return null;
+            }
+
             return MathF.Abs(a.Y - b.Y) / far;
         }
     }

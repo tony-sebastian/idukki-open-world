@@ -88,7 +88,11 @@ namespace Idukki.Tests
 
             var wreck = new World();
             Delivery rough = Carrying(wreck);
-            for (int i = 0; i < 20; i++) rough.Struck(12f);
+            for (int i = 0; i < 20; i++)
+            {
+                rough.Struck(12f);
+            }
+
             Assert.AreEqual(Delivery.LeastLeftWhole, rough.Whole, 0.001f);
         }
 
@@ -146,7 +150,10 @@ namespace Idukki.Tests
 
         static void Pass(Delivery delivery, DeliverySight sight, float seconds)
         {
-            for (float time = 0f; time < seconds; time += Dt) delivery.Step(sight, Dt);
+            for (float time = 0f; time < seconds; time += Dt)
+            {
+                delivery.Step(sight, Dt);
+            }
         }
 
         /// <summary>A world that does nothing but remember what it was asked.</summary>

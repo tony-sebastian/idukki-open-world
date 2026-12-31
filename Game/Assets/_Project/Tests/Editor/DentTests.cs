@@ -55,7 +55,11 @@ namespace Idukki.Tests
             state.Lose(45f, 0.5f);
             Assert.Greater(new SmokeAndFlames(state).Flames, 0f, "on fire");
             state.Explode();
-            for (int i = 0; i < 20; i++) state.Step(1f);
+            for (int i = 0; i < 20; i++)
+            {
+                state.Step(1f);
+            }
+
             Assert.AreEqual(0f, new SmokeAndFlames(state).Flames, "burnt out");
         }
     }

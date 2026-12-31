@@ -77,8 +77,15 @@ namespace Idukki.Rules.Water
         /// <param name="submerged">The share of it that is under water; as good as none and it runs dry.</param>
         public void Fill(float submerged, float dt)
         {
-            if (submerged < 0.05f) Flooded = MathF.Max(0f, Flooded - dt / RunsOutIn);
-            if (submerged > 0f) Flooded = MathF.Min(1f, Flooded + dt / _fillsIn * Maths.Clamp((submerged - 0.15f) * 1.4f, 0f, 1f));
+            if (submerged < 0.05f)
+            {
+                Flooded = MathF.Max(0f, Flooded - dt / RunsOutIn);
+            }
+
+            if (submerged > 0f)
+            {
+                Flooded = MathF.Min(1f, Flooded + dt / _fillsIn * Maths.Clamp((submerged - 0.15f) * 1.4f, 0f, 1f));
+            }
         }
     }
 }

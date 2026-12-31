@@ -29,13 +29,21 @@ namespace Idukki.Editor.Build
         [InitializeOnLoadMethod]
         static void Boot()
         {
-            if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-idukki-hud") < 0) return;
+            if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-idukki-hud") < 0)
+            {
+                return;
+            }
+
             EditorApplication.update += Look;
         }
 
         static void Look()
         {
-            if (!EditorApplication.isPlaying || Time.realtimeSinceStartup < _next) return;
+            if (!EditorApplication.isPlaying || Time.realtimeSinceStartup < _next)
+            {
+                return;
+            }
+
             if (!_picture)
             {
                 Begin();
@@ -43,10 +51,18 @@ namespace Idukki.Editor.Build
             }
 
             (string name, System.Action act) = Steps.Dequeue();
-            if (name.Length > 0) Keep(name);
+            if (name.Length > 0)
+            {
+                Keep(name);
+            }
+
             act?.Invoke();
             _next = Time.realtimeSinceStartup + 25f;
-            if (Steps.Count > 0) return;
+            if (Steps.Count > 0)
+            {
+                return;
+            }
+
             EditorApplication.update -= Look;
             Debug.Log("IDUKKI_HUD done");
         }
@@ -55,15 +71,26 @@ namespace Idukki.Editor.Build
         {
             _picture = new RenderTexture(Wide, High, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
             Camera.main.targetTexture = _picture;
-            foreach (UIDocument document in Object.FindObjectsByType<UIDocument>()) document.panelSettings.targetTexture = _picture;
-            foreach (UIDocument document in Object.FindObjectsByType<UIDocument>()) document.panelSettings.clearColor = false;
+            foreach (UIDocument document in Object.FindObjectsByType<UIDocument>())
+            {
+                document.panelSettings.targetTexture = _picture;
+            }
+
+            foreach (UIDocument document in Object.FindObjectsByType<UIDocument>())
+            {
+                document.panelSettings.clearColor = false;
+            }
+
             var player = Object.FindAnyObjectByType<PlayerSession>();
-            VehicleController near = VehicleController.All.Where(v => v && !v.Occupied).OrderBy(v => Vector3.Distance(v.transform.position, player.transform.position)).First();
+            VehicleController near = VehicleController
+                .All.Where(v => v && !v.Occupied)
+                .OrderBy(v => Vector3.Distance(v.transform.position, player.transform.position))
+                .First();
             if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-idukki-wet") >= 0)
             {
-                Weather.Instance.Set(Weather.Kind.Downpour, true);          // the ground is wet with it
+                Weather.Instance.Set(Weather.Kind.Downpour, true); // the ground is wet with it
                 Weather.Instance.Set(Weather.Kind.Clear);
-                Time.timeScale = 12f;          // the clouds go; the road is still wet
+                Time.timeScale = 12f; // the clouds go; the road is still wet
             }
 
             if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-idukki-menu") >= 0)
@@ -74,11 +101,19 @@ namespace Idukki.Editor.Build
 
             BusStop stop = BusStop.All.OrderBy(b => Vector3.Distance(b.transform.position, player.transform.position)).First();
             RoadGraph road = RoadGraph.Instance;
-            Vector3 middle = Enumerable.Range(0, road.Count).Select(road.Point).OrderBy(p => Vector3.Distance(p, stop.transform.position)).First();
+            Vector3 middle = Enumerable
+                .Range(0, road.Count)
+                .Select(road.Point)
+                .OrderBy(p => Vector3.Distance(p, stop.transform.position))
+                .First();
             Steps.Enqueue(("", () => Time.timeScale = 1f));
             Steps.Enqueue(("", () => player.StandAt(middle, stop.transform.eulerAngles.y + 90f)));
             Steps.Enqueue(("hud_on_the_road", null));
-            Steps.Enqueue(("hud_on_foot", () => player.StandAt(near.transform.TransformPoint(new Vector3(1.6f, 0f, 0.4f)), near.transform.eulerAngles.y)));
+            Steps.Enqueue(
+                ("hud_on_foot", () =>
+                    player.StandAt(near.transform.TransformPoint(new Vector3(1.6f, 0f, 0.4f)), near.transform.eulerAngles.y)
+                )
+            );
             Steps.Enqueue(("hud_beside_a_vehicle", () => player.GetInto(near)));
             Steps.Enqueue(("hud_driving", () => WorldMap.Instance.Show(true)));
             Steps.Enqueue(("hud_map", () => WorldMap.Instance.Show(false)));

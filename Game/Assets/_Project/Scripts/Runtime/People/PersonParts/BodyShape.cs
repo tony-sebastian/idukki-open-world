@@ -14,7 +14,7 @@ namespace Idukki.People
     public sealed class BodyShape
     {
         const HumanBodyBones None = HumanBodyBones.LastBone;
-        const int Neck = 1;          // their places in the list
+        const int Neck = 1; // their places in the list
         const int Chest = 2;
         const int Belly = 3;
         const int Thigh = 8;
@@ -38,7 +38,7 @@ namespace Idukki.People
             (BodyPart.Leg, HumanBodyBones.RightLowerLeg, HumanBodyBones.RightFoot, 0.060f),
         };
 
-        readonly float _size;          // beside a man of 1.71 m
+        readonly float _size; // beside a man of 1.71 m
         readonly Transform[] _from = new Transform[Pieces.Length];
         readonly Transform[] _to = new Transform[Pieces.Length];
         readonly BladePost[] _posts = new BladePost[Pieces.Length];
@@ -68,10 +68,20 @@ namespace Idukki.People
                 Vector3 a = _from[i].position;
                 Vector3 b = End(i);
                 BladePost was = _posts[i];
-                _posts[i] = new BladePost { A = a.ToRule(), B = b.ToRule(), Radius = Pieces[i].Radius * _size, Man = man, Part = Pieces[i].Part };
+                _posts[i] = new BladePost
+                {
+                    A = a.ToRule(),
+                    B = b.ToRule(),
+                    Radius = Pieces[i].Radius * _size,
+                    Man = man,
+                    Part = Pieces[i].Part,
+                };
                 _posts[i].A0 = followed ? was.A : _posts[i].A;
                 _posts[i].B0 = followed ? was.B : _posts[i].B;
-                if (!above || Strike.IsAbove(Pieces[i].Part)) posts.Add(_posts[i]);
+                if (!above || Strike.IsAbove(Pieces[i].Part))
+                {
+                    posts.Add(_posts[i]);
+                }
             }
         }
 
@@ -86,7 +96,11 @@ namespace Idukki.People
                 Vector3 along = End(i) - a;
                 float share = Mathf.Clamp01(Vector3.Dot(at - a, along) / Mathf.Max(1e-6f, along.sqrMagnitude));
                 float away = Vector3.Distance(at, a + along * share) - Pieces[i].Radius * _size;
-                if (away >= least) continue;
+                if (away >= least)
+                {
+                    continue;
+                }
+
                 least = away;
                 part = Pieces[i].Part;
             }
@@ -99,7 +113,11 @@ namespace Idukki.People
         // The next joint; the head goes on where the neck points.
         Vector3 End(int i)
         {
-            if (_to[i]) return _to[i].position;
+            if (_to[i])
+            {
+                return _to[i].position;
+            }
+
             Vector3 up = (_from[i].position - _from[Neck].position).normalized;
             return _from[i].position + up * (CrownOverTheNeck * _size);
         }

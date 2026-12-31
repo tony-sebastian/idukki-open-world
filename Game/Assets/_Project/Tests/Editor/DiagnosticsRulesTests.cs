@@ -53,7 +53,10 @@ namespace Idukki.Tests.Editor
                 Assert.AreEqual("IDUKKI 0001.50 a: b", LogLine.Of(1.5, "a", "b"));
                 Assert.AreEqual("2048 MB", LogLine.Megabytes(2048L * 1024 * 1024));
             }
-            finally { System.Globalization.CultureInfo.CurrentCulture = before; }
+            finally
+            {
+                System.Globalization.CultureInfo.CurrentCulture = before;
+            }
         }
 
         [Test]
@@ -71,7 +74,11 @@ namespace Idukki.Tests.Editor
         public void TheTallyGivesFramesASecondTheWorstFrameAndTheSlowOnes()
         {
             var tally = new FrameTally();
-            for (int i = 0; i < 59; i++) tally.Add(1f / 60f);
+            for (int i = 0; i < 59; i++)
+            {
+                tally.Add(1f / 60f);
+            }
+
             tally.Add(0.12f);
             Assert.IsFalse(tally.Covers(5f));
             Assert.IsTrue(tally.Covers(1f));
@@ -94,7 +101,15 @@ namespace Idukki.Tests.Editor
         {
             var tally = new FrameTally();
             var wait = new Countdown(1000);
-            Assert.That(() => { tally.Add(0.016f); tally.Covers(5f); wait.Tick(); }, Is.Not.AllocatingGCMemory());
+            Assert.That(
+                () =>
+                {
+                    tally.Add(0.016f);
+                    tally.Covers(5f);
+                    wait.Tick();
+                },
+                Is.Not.AllocatingGCMemory()
+            );
         }
 
         [Test]
@@ -117,7 +132,11 @@ namespace Idukki.Tests.Editor
         public void ACountdownStandsStillWhileItIsToldNotToCount()
         {
             var wait = new Countdown(1);
-            for (int i = 0; i < 50; i++) Assert.IsFalse(wait.Tick(false), "the ground is not there yet");
+            for (int i = 0; i < 50; i++)
+            {
+                Assert.IsFalse(wait.Tick(false), "the ground is not there yet");
+            }
+
             Assert.IsFalse(wait.Tick(true));
             Assert.IsTrue(wait.Tick(true));
         }
@@ -145,11 +164,19 @@ namespace Idukki.Tests.Editor
         public void OnlyTheNewestRunsAreKeptAndNothingElseIsTouched()
         {
             var names = new List<string> { "notes.txt", "Player.log" };
-            for (int day = 1; day <= 13; day++) names.Add(LogFiles.NameFor(new DateTime(2026, 12, day, 9, 0, 0)));
+            for (int day = 1; day <= 13; day++)
+            {
+                names.Add(LogFiles.NameFor(new DateTime(2026, 12, day, 9, 0, 0)));
+            }
+
             names.Reverse();
 
             List<string> go = LogFiles.TooMany(names);
-            CollectionAssert.AreEqual(new[] { "idukki-20261201-090000.log", "idukki-20261202-090000.log", "idukki-20261203-090000.log" }, go, "the three oldest of thirteen");
+            CollectionAssert.AreEqual(
+                new[] { "idukki-20261201-090000.log", "idukki-20261202-090000.log", "idukki-20261203-090000.log" },
+                go,
+                "the three oldest of thirteen"
+            );
             Assert.IsEmpty(LogFiles.TooMany(names.GetRange(0, 5)), "fewer than are kept: nothing goes");
             Assert.AreEqual(13, LogFiles.TooMany(names, 0).Count, "and never a file that is not ours");
         }

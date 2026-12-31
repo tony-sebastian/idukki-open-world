@@ -23,12 +23,20 @@ namespace Idukki.Tests.Editor
             HouseHere bed = Among(far, new HouseNear(true, Doorstep.AtBed - 0.1f, 6f));
             Assert.AreEqual(HomeOffer.Sleep, bed.Offer);
             Assert.AreEqual(1, bed.Index, "the house whose bed it is");
-            Assert.AreEqual(HomeOffer.Nothing, Among(new HouseNear(true, Doorstep.AtBed + 0.1f, 0.5f)).Offer, "his own door offers nothing");
+            Assert.AreEqual(
+                HomeOffer.Nothing,
+                Among(new HouseNear(true, Doorstep.AtBed + 0.1f, 0.5f)).Offer,
+                "his own door offers nothing"
+            );
 
             HouseHere door = Among(new HouseNear(false, 9f, Doorstep.AtDoor - 0.1f), far);
             Assert.AreEqual(HomeOffer.BuyHouse, door.Offer);
             Assert.AreEqual(0, door.Index);
-            Assert.AreEqual(HomeOffer.Nothing, Among(new HouseNear(false, 0.5f, Doorstep.AtDoor + 0.1f)).Offer, "a bed that is not his is not his to sleep in");
+            Assert.AreEqual(
+                HomeOffer.Nothing,
+                Among(new HouseNear(false, 0.5f, Doorstep.AtDoor + 0.1f)).Offer,
+                "a bed that is not his is not his to sleep in"
+            );
         }
 
         [Test]
@@ -37,7 +45,11 @@ namespace Idukki.Tests.Editor
             Assert.AreEqual(HomeDeed.Sleep, Doorstep.Deed(HomeOffer.Sleep, false, false, false, true));
             Assert.AreEqual(HomeDeed.BuyHouse, Doorstep.Deed(HomeOffer.BuyHouse, false, false, false, true));
             Assert.AreEqual(HomeDeed.BuyAtCounter, Doorstep.Deed(HomeOffer.Nothing, true, false, false, true));
-            Assert.AreEqual(HomeDeed.OpenShop, Doorstep.Deed(HomeOffer.Nothing, true, true, false, true), "a shop that asks no price lets him try things on");
+            Assert.AreEqual(
+                HomeDeed.OpenShop,
+                Doorstep.Deed(HomeOffer.Nothing, true, true, false, true),
+                "a shop that asks no price lets him try things on"
+            );
             Assert.AreEqual(HomeDeed.Nothing, Doorstep.Deed(HomeOffer.Nothing, false, false, false, true), "nothing is here");
             foreach (HomeOffer offer in new[] { HomeOffer.Sleep, HomeOffer.BuyHouse, HomeOffer.Nothing })
             {
@@ -50,7 +62,10 @@ namespace Idukki.Tests.Editor
         public void WhatIsSaidAtABedADoorAndACounter()
         {
             Assert.AreEqual("Sleep and save", HomeWords.Offer(HomeOffer.Sleep, "The house by the club", "Rs 0"));
-            Assert.AreEqual("Buy The house by the club for Rs 4,50,000", HomeWords.Offer(HomeOffer.BuyHouse, "The house by the club", "Rs 4,50,000"));
+            Assert.AreEqual(
+                "Buy The house by the club for Rs 4,50,000",
+                HomeWords.Offer(HomeOffer.BuyHouse, "The house by the club", "Rs 4,50,000")
+            );
             Assert.AreEqual("", HomeWords.Offer(HomeOffer.Nothing, "", ""));
             Assert.AreEqual("Tea, Rs 10", HomeWords.AtCounter("Tea", "Rs 10", false));
             Assert.AreEqual("Clothes", HomeWords.AtCounter("Clothes", "Rs 0", true));
@@ -83,10 +98,18 @@ namespace Idukki.Tests.Editor
         {
             float dark = Darkness.Begins;
             int falling = 0;
-            for (; dark < 1f; falling++) dark = Darkness.Darker(dark, 0.02f);
+            for (; dark < 1f; falling++)
+            {
+                dark = Darkness.Darker(dark, 0.02f);
+            }
+
             Assert.AreEqual(1f, dark, "never darker than dark");
             int lifting = 0;
-            for (; dark > 0f; lifting++) dark = Darkness.Lighter(dark, 0.02f);
+            for (; dark > 0f; lifting++)
+            {
+                dark = Darkness.Lighter(dark, 0.02f);
+            }
+
             Assert.AreEqual(0f, dark, "never lighter than light");
             Assert.Less(falling, lifting, "he falls asleep faster than he wakes");
             Assert.AreEqual(1f / Darkness.Falls, falling * 0.02f, 0.05f);

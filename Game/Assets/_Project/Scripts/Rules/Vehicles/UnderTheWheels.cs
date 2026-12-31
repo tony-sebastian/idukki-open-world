@@ -77,7 +77,11 @@ namespace Idukki.Rules.Vehicles
             float grip = Maths.Towards(_grip[wheel], hit.Grip * wetRoad, GripChanges * dt);
             _grip[wheel] = grip;
             _down++;
-            if (hit.Bare) _bare++;
+            if (hit.Bare)
+            {
+                _bare++;
+            }
+
             _softest = MathF.Max(_softest, hit.Soft);
             _slides = MathF.Max(_slides, hit.Slides);
             _holds += grip;
@@ -90,7 +94,11 @@ namespace Idukki.Rules.Vehicles
         {
             Slip = Maths.InverseLerp(0.3f, 0.95f, _slides);
             SoftGround = _bare == 0 ? 0f : Maths.Clamp(Maths.InverseLerp(0.03f, 0.10f, _softest) + wet * 0.7f, 0f, 1f);
-            if (_down == 0) return;
+            if (_down == 0)
+            {
+                return;
+            }
+
             OffTheTarmac = _bare / (float)_down;
             Grip = _holds / _down;
         }

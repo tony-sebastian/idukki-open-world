@@ -2,8 +2,8 @@ using System.Collections.Generic;
 using System.Linq;
 using Idukki.Audio;
 using Idukki.Player;
-using Idukki.Rules.People;
 using Idukki.Rules.Combat;
+using Idukki.Rules.People;
 using UnityEngine;
 
 namespace Idukki.People
@@ -34,9 +34,21 @@ namespace Idukki.People
 
         public static Fighter Begin(Person person, bool stick, bool police = false)
         {
-            if (person.IsChild || person.Dead) return null;
-            if (!person.TryGetComponent(out Fighter f)) f = person.gameObject.AddComponent<Fighter>();
-            if (f.Active) return f;
+            if (person.IsChild || person.Dead)
+            {
+                return null;
+            }
+
+            if (!person.TryGetComponent(out Fighter f))
+            {
+                f = person.gameObject.AddComponent<Fighter>();
+            }
+
+            if (f.Active)
+            {
+                return f;
+            }
+
             f.Active = true;
             f.Police = police;
             f._brawler = new Brawler(police, stick, Random.Range(0.3f, 0.9f));
@@ -46,10 +58,21 @@ namespace Idukki.People
 
         public void End()
         {
-            if (!Active) return;
+            if (!Active)
+            {
+                return;
+            }
+
             Active = false;
-            if (!Police) Take(false);
-            if (!_me.Dead && !_me.Down) Walks(0.2f);
+            if (!Police)
+            {
+                Take(false);
+            }
+
+            if (!_me.Dead && !_me.Down)
+            {
+                Walks(0.2f);
+            }
         }
 
         /// <summary>One step of the fight; returns how fast he goes, for his legs.</summary>
@@ -66,7 +89,11 @@ namespace Idukki.People
             var health = player.GetComponent<PlayerHealth>();
             FightMove move = _brawler.Step(See(to, player, health), dt, Random.value);
             to.y = 0f;
-            if (_brawler.Arrives) Arrive(health);
+            if (_brawler.Arrives)
+            {
+                Arrive(health);
+            }
+
             switch (move)
             {
                 case FightMove.GivesUp:
@@ -104,7 +131,10 @@ namespace Idukki.People
 
         void LateUpdate()
         {
-            if (HasStick && _animator.enabled) _stick.Hold(_hand);
+            if (HasStick && _animator.enabled)
+            {
+                _stick.Hold(_hand);
+            }
         }
 
         FightSight See(Vector3 to, PlayerSession player, PlayerHealth health)
@@ -114,14 +144,25 @@ namespace Idukki.People
             float far = to.magnitude;
             Vector3 him = player.transform.position;
             int nearer = All.Count(f => f.Active && f != this && Vector3.Distance(f.transform.position, him) < far);
-            return new FightSight(far, up, Vector3.Angle(transform.forward, to), health.IsDown, player.Current == PlayerSession.Mode.Driving, nearer);
+            return new FightSight(
+                far,
+                up,
+                Vector3.Angle(transform.forward, to),
+                health.IsDown,
+                player.Current == PlayerSession.Mode.Driving,
+                nearer
+            );
         }
 
         void Arrive(PlayerHealth him)
         {
             bool meets = _brawler.Meets;
             EffectSounds.Play(meets ? "Knock" : "Whoosh", _hand.Fist, meets ? 0.9f : 0.5f, 2.5f, 0.12f);
-            if (!meets) return;
+            if (!meets)
+            {
+                return;
+            }
+
             Landed++;
             him.Strike(transform.position, HasStick ? BodyPart.Arm : BodyPart.Head, _brawler.Harm);
         }

@@ -64,8 +64,16 @@ namespace Idukki.Rules.People
         public static CameFrom Side(float degrees)
         {
             float off = Math.Abs(degrees);
-            if (off <= 50f) return CameFrom.Front;
-            if (off >= 130f) return CameFrom.Back;
+            if (off <= 50f)
+            {
+                return CameFrom.Front;
+            }
+
+            if (off >= 130f)
+            {
+                return CameFrom.Back;
+            }
+
             return degrees > 0f ? CameFrom.Right : CameFrom.Left;
         }
 
@@ -73,23 +81,49 @@ namespace Idukki.Rules.People
         /// <param name="kneels">A cut in the belly brings him to his knees. A woman's clothes are not made for that: she doubles over.</param>
         public static Taken Staggers(BodyPart part, CameFrom side, bool kneels)
         {
-            if (side == CameFrom.Back) return Taken.HitBack;
-            if (Strike.IsAbove(part)) return side == CameFrom.Front ? Taken.HitHead : side == CameFrom.Left ? Taken.HitHeadLeft : Taken.HitHeadRight;
-            if (part == BodyPart.Belly) return kneels ? Taken.HitBellyHard : Taken.HitBelly;
-            if (side == CameFrom.Front) return Taken.HitChest;
+            if (side == CameFrom.Back)
+            {
+                return Taken.HitBack;
+            }
+
+            if (Strike.IsAbove(part))
+            {
+                return side == CameFrom.Front ? Taken.HitHead
+                    : side == CameFrom.Left ? Taken.HitHeadLeft
+                    : Taken.HitHeadRight;
+            }
+
+            if (part == BodyPart.Belly)
+            {
+                return kneels ? Taken.HitBellyHard : Taken.HitBelly;
+            }
+
+            if (side == CameFrom.Front)
+            {
+                return Taken.HitChest;
+            }
+
             return side == CameFrom.Left ? Taken.HitLeft : Taken.HitRight;
         }
 
         /// <summary>He is knocked down where he stands.</summary>
         public static Taken Falls(BodyPart part, CameFrom side)
         {
-            if (side == CameFrom.Back) return Taken.FallForward;
+            if (side == CameFrom.Back)
+            {
+                return Taken.FallForward;
+            }
+
             return part == BodyPart.Leg ? Taken.FallLeg : Taken.FallBack;
         }
 
         public static Taken Dies(BodyPart part, CameFrom side)
         {
-            if (side == CameFrom.Back) return Taken.DieForward;
+            if (side == CameFrom.Back)
+            {
+                return Taken.DieForward;
+            }
+
             return part == BodyPart.Belly ? Taken.DieBelly : Taken.DieBack;
         }
 
@@ -97,8 +131,16 @@ namespace Idukki.Rules.People
         /// <param name="speed">In metres a second, straight at him.</param>
         public static Taken ByAVehicle(CameFrom side, float speed, bool dies)
         {
-            if (dies) return side == CameFrom.Back ? Taken.DieForward : Taken.DieThrown;
-            if (speed < ThrowsFrom) return Falls(BodyPart.Leg, side);
+            if (dies)
+            {
+                return side == CameFrom.Back ? Taken.DieForward : Taken.DieThrown;
+            }
+
+            if (speed < ThrowsFrom)
+            {
+                return Falls(BodyPart.Leg, side);
+            }
+
             return side == CameFrom.Back ? Taken.ThrownForward : Taken.Thrown;
         }
 

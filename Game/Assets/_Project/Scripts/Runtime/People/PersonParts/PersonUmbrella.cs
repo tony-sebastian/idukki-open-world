@@ -15,9 +15,17 @@ namespace Idukki.People
 
         public void Step(bool handsAreFree, int voice)
         {
-            bool wants = Weather.Instance && Attention.TakesAnUmbrella(Weather.Instance.Raining, IsOutside && handsAreFree, _he.IsChild, voice);
-            if (wants && !_it) _it = _he.gameObject.AddComponent<Umbrella>();
-            if (_it) _it.Want(wants);
+            bool wants =
+                Weather.Instance && Attention.TakesAnUmbrella(Weather.Instance.Raining, IsOutside && handsAreFree, _he.IsChild, voice);
+            if (wants && !_it)
+            {
+                _it = _he.gameObject.AddComponent<Umbrella>();
+            }
+
+            if (_it)
+            {
+                _it.Want(wants);
+            }
         }
     }
 }

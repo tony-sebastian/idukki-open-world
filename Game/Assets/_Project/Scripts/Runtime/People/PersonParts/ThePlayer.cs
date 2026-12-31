@@ -11,7 +11,11 @@ namespace Idukki.People
         {
             way = Vector3.zero;
             PlayerSession player = PlayerSession.Instance;
-            if (!player) return false;
+            if (!player)
+            {
+                return false;
+            }
+
             way = player.transform.position - place;
             way.y = 0f;
             return player.Current == PlayerSession.Mode.OnFoot && way.magnitude < within;

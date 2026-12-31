@@ -34,10 +34,18 @@ namespace Idukki.Tests
         {
             var health = new Health(HealthSpec.Player);
             var moving = new Vector3(0f, 0f, 14f);
-            for (int i = 0; i < 10; i++) health.FeelVehicle(moving, Step);
+            for (int i = 0; i < 10; i++)
+            {
+                health.FeelVehicle(moving, Step);
+            }
+
             Assert.AreEqual(Health.Max, health.Current, "driving along costs nothing");
 
-            for (int i = 0; i < 10; i++) health.FeelVehicle(Vector3.Zero, Step);
+            for (int i = 0; i < 10; i++)
+            {
+                health.FeelVehicle(Vector3.Zero, Step);
+            }
+
             float expected = Health.Max - Health.DamageForImpact(14f);
             Assert.AreEqual(expected, health.Current, 0.01f, "one crash, one hurt");
         }
@@ -46,7 +54,11 @@ namespace Idukki.Tests
         public void HardBrakingDoesNotHurt()
         {
             var health = new Health(HealthSpec.Player);
-            for (float speed = 25f; speed > 0f; speed -= 9f * Step) health.FeelVehicle(new Vector3(0f, 0f, speed), Step);
+            for (float speed = 25f; speed > 0f; speed -= 9f * Step)
+            {
+                health.FeelVehicle(new Vector3(0f, 0f, speed), Step);
+            }
+
             Assert.AreEqual(Health.Max, health.Current, "braking as hard as tyres can is no impact");
         }
 
@@ -54,9 +66,17 @@ namespace Idukki.Tests
         public void BeingPutDownSomewhereIsNotAnImpact()
         {
             var health = new Health(HealthSpec.Player);
-            for (int i = 0; i < 10; i++) health.FeelVehicle(new Vector3(0f, 0f, 20f), Step);
+            for (int i = 0; i < 10; i++)
+            {
+                health.FeelVehicle(new Vector3(0f, 0f, 20f), Step);
+            }
+
             health.ForgetMotion();
-            for (int i = 0; i < 10; i++) health.FeelVehicle(Vector3.Zero, Step);
+            for (int i = 0; i < 10; i++)
+            {
+                health.FeelVehicle(Vector3.Zero, Step);
+            }
+
             Assert.AreEqual(Health.Max, health.Current);
         }
 
@@ -141,7 +161,10 @@ namespace Idukki.Tests
 
         static void Pass(Health health, float seconds)
         {
-            for (float time = 0f; time < seconds; time += Step) health.Step(Step);
+            for (float time = 0f; time < seconds; time += Step)
+            {
+                health.Step(Step);
+            }
         }
     }
 }

@@ -78,9 +78,17 @@ namespace Idukki.Rules.World
             float nearest = reach;
             for (int i = 0; i < _exists.Length; i++)
             {
-                if (!_exists[i] || _here.Contains(i)) continue;
+                if (!_exists[i] || _here.Contains(i))
+                {
+                    continue;
+                }
+
                 float away = Away(i, x, z);
-                if (away > nearest) continue;
+                if (away > nearest)
+                {
+                    continue;
+                }
+
                 nearest = away;
                 next = i;
             }
@@ -96,7 +104,11 @@ namespace Idukki.Rules.World
             foreach (int i in _here)
             {
                 float away = Away(i, x, z);
-                if (away <= furthest) continue;
+                if (away <= furthest)
+                {
+                    continue;
+                }
+
                 furthest = away;
                 gone = i;
             }

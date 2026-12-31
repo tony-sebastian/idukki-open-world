@@ -10,10 +10,17 @@ namespace Idukki.Tests
         public void TwoLooksAreTheSameWhenEveryPieceIs()
         {
             var looks = new System.Collections.Generic.List<Shown>();
-            for (int k = 0; k < 16; k++) looks.Add(new Shown((k & 1) > 0, (k & 2) > 0, (k & 4) > 0, (k & 8) > 0));
+            for (int k = 0; k < 16; k++)
+            {
+                looks.Add(new Shown((k & 1) > 0, (k & 2) > 0, (k & 4) > 0, (k & 8) > 0));
+            }
+
             foreach (Shown one in looks)
             {
-                foreach (Shown other in looks) Assert.AreEqual(Pieces(one) == Pieces(other), one.Equals(other));
+                foreach (Shown other in looks)
+                {
+                    Assert.AreEqual(Pieces(one) == Pieces(other), one.Equals(other));
+                }
             }
         }
 
@@ -22,7 +29,10 @@ namespace Idukki.Tests
             var text = new System.Text.StringBuilder();
             foreach (System.Reflection.FieldInfo field in typeof(Shown).GetFields())
             {
-                if (!field.IsStatic) text.Append(field.GetValue(shown)).Append(' ');
+                if (!field.IsStatic)
+                {
+                    text.Append(field.GetValue(shown)).Append(' ');
+                }
             }
 
             return text.ToString();
@@ -57,11 +67,18 @@ namespace Idukki.Tests
             wearing.Have(true, false);
             Assert.AreEqual(UnderCloth.Mundu, wearing.Shown.Under, "shirt off: his chest as it is");
             Assert.IsFalse(wearing.Shown.ShirtOut);
-            Assert.IsTrue(wearing.Shown.MunduDownBare, "and the mundu whole, tied at his waist: nothing is missing between chest and cloth");
+            Assert.IsTrue(
+                wearing.Shown.MunduDownBare,
+                "and the mundu whole, tied at his waist: nothing is missing between chest and cloth"
+            );
             Assert.IsFalse(wearing.Shown.MunduDown);
 
             wearing.Have(false, true);
-            Assert.AreEqual(UnderCloth.Shirt, wearing.Shown.Under, "mundu off: his legs and the boxer as they are, his chest under the shirt");
+            Assert.AreEqual(
+                UnderCloth.Shirt,
+                wearing.Shown.Under,
+                "mundu off: his legs and the boxer as they are, his chest under the shirt"
+            );
             Assert.IsTrue(wearing.Shown.ShirtOut, "without a mundu the shirt hangs out");
             Assert.IsFalse(wearing.Shown.MunduDown);
             Assert.IsFalse(wearing.Shown.MunduUp);
@@ -102,11 +119,20 @@ namespace Idukki.Tests
                 Shown shown = wearing.Shown;
                 string dressed = "mundu " + mundu + ", shirt " + shirt + ", folded " + folded + ", sitting " + sitting;
 
-                int mundus = One(shown.MunduUp) + One(shown.MunduUpOverShirt) + One(shown.MunduUpSitting) + One(shown.MunduDown) + One(shown.MunduDownBare);
+                int mundus =
+                    One(shown.MunduUp)
+                    + One(shown.MunduUpOverShirt)
+                    + One(shown.MunduUpSitting)
+                    + One(shown.MunduDown)
+                    + One(shown.MunduDownBare);
                 int shirts = One(shown.ShirtOut) + One(shown.ShirtOutSitting) + One(shown.ShirtTucked);
                 Assert.AreEqual(One(mundu), mundus, "one mundu when he wears one, none when he does not: " + dressed);
                 Assert.AreEqual(One(shirt), shirts, "one shirt when he wears one, none when he does not: " + dressed);
-                Assert.AreEqual(!mundu && !shirt, shown.Under == UnderCloth.Nothing, "his body is pressed in only under clothes: " + dressed);
+                Assert.AreEqual(
+                    !mundu && !shirt,
+                    shown.Under == UnderCloth.Nothing,
+                    "his body is pressed in only under clothes: " + dressed
+                );
             }
         }
 

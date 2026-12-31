@@ -12,7 +12,11 @@ namespace Idukki.Tests
         {
             var him = new Afoot();
             him.Jumps();
-            for (int i = 0; i < 12; i++) him.InTheAir(2f, Dt);
+            for (int i = 0; i < 12; i++)
+            {
+                him.InTheAir(2f, Dt);
+            }
+
             return him;
         }
 
@@ -21,7 +25,11 @@ namespace Idukki.Tests
         {
             Afoot him = InTheAirAfterAJump();
             Assert.AreEqual(Doing.Jumping, him.Now);
-            for (int i = 0; i < 30; i++) him.InTheAir(-2f, Dt);
+            for (int i = 0; i < 30; i++)
+            {
+                him.InTheAir(-2f, Dt);
+            }
+
             Assert.AreEqual(Doing.Falling, him.Now);
             Landed? landed = him.OnTheGround(2f, 0f);
             Assert.AreEqual(HowHeLands.Lightly, landed.Value.How);
@@ -34,7 +42,11 @@ namespace Idukki.Tests
         public void DownAStepIsNoFall()
         {
             var him = new Afoot();
-            for (int i = 0; i < 6; i++) him.InTheAir(-1f, Dt);
+            for (int i = 0; i < 6; i++)
+            {
+                him.InTheAir(-1f, Dt);
+            }
+
             Assert.AreEqual(Doing.Walking, him.Now);
         }
 
@@ -83,7 +95,10 @@ namespace Idukki.Tests
             for (int i = 0; i < 60 && him.Now == Doing.Flipping; i++)
             {
                 him.Pass(Dt);
-                if (him.Spin != 0f) furthest = him.Spin;
+                if (him.Spin != 0f)
+                {
+                    furthest = him.Spin;
+                }
             }
 
             Assert.Greater(furthest * ahead, 330f, "round the way he is pushed");
@@ -101,7 +116,11 @@ namespace Idukki.Tests
             him.KicksOff();
             Assert.AreEqual(Doing.Jumping, him.Now);
             Assert.AreEqual(0f, him.WallSide);
-            Assert.AreEqual(Trick.None, him.Which(new TrickSight { Steered = true, AlongSpeed = 5f }), "no second wall before he has stood");
+            Assert.AreEqual(
+                Trick.None,
+                him.Which(new TrickSight { Steered = true, AlongSpeed = 5f }),
+                "no second wall before he has stood"
+            );
             Assert.AreEqual(Trick.Flip, him.Which(new TrickSight { JumpAsked = true }));
 
             him.RunsAlongAWall(1f);
@@ -128,7 +147,11 @@ namespace Idukki.Tests
             var to = new System.Numerics.Vector3(0f, 1.2f, 1f);
             var climb = new UpAndOver(from, to, to, 1.2f);
             System.Numerics.Vector3 at = from;
-            for (float t = 0f; t < climb.Seconds + Dt && !climb.Done; t += Dt) at = climb.Step(Dt);
+            for (float t = 0f; t < climb.Seconds + Dt && !climb.Done; t += Dt)
+            {
+                at = climb.Step(Dt);
+            }
+
             Assert.IsTrue(climb.Done);
             Assert.Less((at - to).Length(), 0.01f);
         }

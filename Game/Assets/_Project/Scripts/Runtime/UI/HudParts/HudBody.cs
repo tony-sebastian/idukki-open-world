@@ -56,7 +56,11 @@ namespace Idukki.UI
         // A soft dark-edged frame: clear in the middle, opaque at the corners. Tinted red by the stylesheet.
         static Texture2D Frame()
         {
-            var frame = new Texture2D(EdgeSize, EdgeSize, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
+            var frame = new Texture2D(EdgeSize, EdgeSize, TextureFormat.RGBA32, false)
+            {
+                wrapMode = TextureWrapMode.Clamp,
+                hideFlags = HideFlags.HideAndDontSave,
+            };
             var pixels = new Color32[EdgeSize * EdgeSize];
             for (int i = 0; i < pixels.Length; i++)
             {

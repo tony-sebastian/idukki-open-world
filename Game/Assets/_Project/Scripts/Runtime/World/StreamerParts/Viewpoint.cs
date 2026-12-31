@@ -10,8 +10,16 @@ namespace Idukki.World
         public static Vector3 Now()
         {
             Camera eye = Camera.main;
-            if (eye && eye.TryGetComponent(out GodMode god) && god.Active) return eye.transform.position;
-            if (PlayerSession.Instance) return PlayerSession.Instance.transform.position;
+            if (eye && eye.TryGetComponent(out GodMode god) && god.Active)
+            {
+                return eye.transform.position;
+            }
+
+            if (PlayerSession.Instance)
+            {
+                return PlayerSession.Instance.transform.position;
+            }
+
             return eye ? eye.transform.position : Vector3.zero;
         }
     }

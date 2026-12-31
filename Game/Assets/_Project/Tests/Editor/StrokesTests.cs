@@ -16,7 +16,10 @@ namespace Idukki.Tests
             var begun = new List<int>();
             for (int i = 0; i < pictures; i++)
             {
-                if (blade.Step(asked(i), down(i), Picture)) begun.Add(blade.Now);
+                if (blade.Step(asked(i), down(i), Picture))
+                {
+                    begun.Add(blade.Now);
+                }
             }
 
             return begun;
@@ -55,7 +58,10 @@ namespace Idukki.Tests
         [Test]
         public void AChildIsNeverCut()
         {
-            for (int stroke = 0; stroke <= Strokes.Whirl; stroke++) Assert.IsFalse(Edge.MayCut(stroke, true, null, false), "stroke " + stroke);
+            for (int stroke = 0; stroke <= Strokes.Whirl; stroke++)
+            {
+                Assert.IsFalse(Edge.MayCut(stroke, true, null, false), "stroke " + stroke);
+            }
         }
 
         [Test]
@@ -78,7 +84,11 @@ namespace Idukki.Tests
             hand.Step(true, 1f, 0.5f, 0.06f);
             Assert.IsTrue(hand.LetsBy);
             Assert.AreEqual(1f, hand.Throws);
-            for (int i = 0; i < 40; i++) hand.Step(true, 1f, 1.6f, Picture);
+            for (int i = 0; i < 40; i++)
+            {
+                hand.Step(true, 1f, 1.6f, Picture);
+            }
+
             Assert.IsFalse(hand.LetsBy, "open again");
             Assert.AreEqual(0f, hand.Throws);
         }

@@ -26,7 +26,11 @@ namespace Idukki.World
 
         public Person Take(Vector3 at, Quaternion facing)
         {
-            if (!_kept.TryDequeue(out Person one)) one = Make(at, facing);
+            if (!_kept.TryDequeue(out Person one))
+            {
+                one = Make(at, facing);
+            }
+
             one.transform.SetPositionAndRotation(at, facing);
             one.gameObject.SetActive(true);
             return one;
@@ -46,7 +50,10 @@ namespace Idukki.World
 
         public void Clear()
         {
-            while (_kept.TryDequeue(out Person one)) Object.Destroy(one.gameObject);
+            while (_kept.TryDequeue(out Person one))
+            {
+                Object.Destroy(one.gameObject);
+            }
         }
 
         Person Make(Vector3 at, Quaternion facing)

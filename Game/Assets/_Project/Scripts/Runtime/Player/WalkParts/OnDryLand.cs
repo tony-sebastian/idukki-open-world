@@ -43,7 +43,11 @@ namespace Idukki.Player
             Footfall = 0f;
             Hurt = 0f;
             _he.Course.Pass(dt);
-            if (_he.Course.WouldGetUp(_he.Body.isGrounded)) _he.Course.GetsUp(_stature.HasRoom());
+            if (_he.Course.WouldGetUp(_he.Body.isGrounded))
+            {
+                _he.Course.GetsUp(_stature.HasRoom());
+            }
+
             bool intoWater = IntoWater(way, jump, dive);
             Try(way, jump, dive && !intoWater);
             if (_he.Course.Now == Doing.WallRunning)
@@ -59,16 +63,29 @@ namespace Idukki.Player
             }
 
             bool free = jump && !_he.Course.Busy;
-            if (free && _climb.Begin(_he.Ahead(way))) return;
+            if (free && _climb.Begin(_he.Ahead(way)))
+            {
+                return;
+            }
+
             Go(Wanted(way * freely, runs), free, dt);
             Vector3 moved = _he.Body.velocity;
-            float weight = _feet.Move(new Vector2(moved.x, moved.z).magnitude * dt, _he.Course.Stood, _he.Course.Now == Doing.Walking, runs);
+            float weight = _feet.Move(
+                new Vector2(moved.x, moved.z).magnitude * dt,
+                _he.Course.Stood,
+                _he.Course.Now == Doing.Walking,
+                runs
+            );
             Footfall = Mathf.Max(Footfall, weight);
         }
 
         bool IntoWater(Vector3 way, bool jump, bool dive)
         {
-            if (!_he.Body.isGrounded || !(jump || dive)) return false;
+            if (!_he.Body.isGrounded || !(jump || dive))
+            {
+                return false;
+            }
+
             float ahead = WaterAround.Depth(_he.It.position + _he.Ahead(way) * HeadFirst.GoesInAfter);
             return HeadFirst.TakesOff(dive, jump, way.sqrMagnitude > 0.01f, _water.Depth, ahead);
         }
@@ -86,11 +103,15 @@ namespace Idukki.Player
         void Go(Vector3 wanted, bool jump, float dt)
         {
             bool grounded = _he.Body.isGrounded;
-            Vector3 flat = Vector3.MoveTowards(_he.Flat, wanted, _he.Course.Quickens(grounded, _gait.Quickens, _gait.QuickensInTheAir) * dt);
+            Vector3 flat = Vector3.MoveTowards(
+                _he.Flat,
+                wanted,
+                _he.Course.Quickens(grounded, _gait.Quickens, _gait.QuickensInTheAir) * dt
+            );
             float up = Stride.Falls(grounded, _he.Velocity.y, _gait.Gravity, dt);
             if (jump && grounded)
             {
-                TakeOff off = Stride.TakeOff(flat.ToRule(), _water.Depth, _gait.Gravity, _gait.Jump, _gait.RunningJump);          // at a run the last step throws him forward
+                TakeOff off = Stride.TakeOff(flat.ToRule(), _water.Depth, _gait.Gravity, _gait.Jump, _gait.RunningJump); // at a run the last step throws him forward
                 up = off.Up;
                 flat = off.Along.ToEngine();
                 _he.Course.Jumps();
@@ -99,24 +120,41 @@ namespace Idukki.Player
             float fell = -_he.Velocity.y;
             _he.Velocity = new Vector3(flat.x, up, flat.z);
             _he.Body.Move(_he.Velocity * dt);
-            if (_he.Body.isGrounded) Land(_he.Course.OnTheGround(fell, flat.magnitude), flat);
-            else _he.Course.InTheAir(_he.Velocity.y, dt);
+            if (_he.Body.isGrounded)
+            {
+                Land(_he.Course.OnTheGround(fell, flat.magnitude), flat);
+            }
+            else
+            {
+                _he.Course.InTheAir(_he.Velocity.y, dt);
+            }
         }
 
         // What a landing comes to is a rule (Landing.After).
         void Land(Landed? landed, Vector3 flat)
         {
-            if (landed == null) return;
+            if (landed == null)
+            {
+                return;
+            }
+
             _feet.Landed();
             Footfall = landed.Value.Weight;
             Hurt = landed.Value.Hurt;
-            if (_he.Course.Now == Doing.Rolling) _own = flat.normalized;
+            if (_he.Course.Now == Doing.Rolling)
+            {
+                _own = flat.normalized;
+            }
         }
 
         Vector3 Wanted(Vector3 way, bool runs)
         {
-            float? own = _he.Course.OwnSpeed();          // in a roll or a slide he is carried on, and does not choose
-            if (own != null) return _own * own.Value;
+            float? own = _he.Course.OwnSpeed(); // in a roll or a slide he is carried on, and does not choose
+            if (own != null)
+            {
+                return _own * own.Value;
+            }
+
             bool lands = _he.Course.Now == Doing.Landing;
             return way * Stride.Pace(runs ? _gait.Run : _gait.Walk, _water.Depth, lands, _water.Scrambles);
         }

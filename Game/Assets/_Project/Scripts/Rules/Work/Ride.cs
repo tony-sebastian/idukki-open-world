@@ -46,7 +46,11 @@ namespace Idukki.Rules.Work
         /// <summary>He begins to take passengers. Nothing happens if he already does.</summary>
         public void Start()
         {
-            if (Stage != RideStage.Off) return;
+            if (Stage != RideStage.Off)
+            {
+                return;
+            }
+
             Stage = RideStage.Looking;
             _looksAgainIn = 0f;
             _world.Tell(RideNews.Looking, 0, 0);
@@ -55,20 +59,32 @@ namespace Idukki.Rules.Work
         /// <summary>The work key at the wheel: begins the work, or ends it. Ended with a passenger aboard, he gets down without paying.</summary>
         public void WorkKey()
         {
-            if (Stage == RideStage.Off) Start();
-            else Stop(Stage == RideStage.Carrying ? RideNews.GetsDownUnpaid : RideNews.NoMore, true);
+            if (Stage == RideStage.Off)
+            {
+                Start();
+            }
+            else
+            {
+                Stop(Stage == RideStage.Carrying ? RideNews.GetsDownUnpaid : RideNews.NoMore, true);
+            }
         }
 
         /// <summary>The vehicle has been struck so hard. With a passenger aboard a hard knock is a bump.</summary>
         public void Struck(float strength)
         {
-            if (Stage == RideStage.Carrying && strength > ABumpIsStrongerThan) Bumps++;
+            if (Stage == RideStage.Carrying && strength > ABumpIsStrongerThan)
+            {
+                Bumps++;
+            }
         }
 
         /// <summary>One step of time.</summary>
         public void Step(in RideSight sight, float dt)
         {
-            if (Stage == RideStage.Off) return;
+            if (Stage == RideStage.Off)
+            {
+                return;
+            }
 
             // Out of the vehicle the work is over, except while the passenger is still getting in.
             bool stillGettingIn = Stage == RideStage.Boarding && sight.VehicleThere;
@@ -79,18 +95,38 @@ namespace Idukki.Rules.Work
                 return;
             }
 
-            if (Stage == RideStage.Looking) Look(dt);
-            else if (Stage == RideStage.ToPassenger) Approach(sight);
-            else if (Stage == RideStage.Boarding) Board(sight, dt);
-            else Carry(sight);
+            if (Stage == RideStage.Looking)
+            {
+                Look(dt);
+            }
+            else if (Stage == RideStage.ToPassenger)
+            {
+                Approach(sight);
+            }
+            else if (Stage == RideStage.Boarding)
+            {
+                Board(sight, dt);
+            }
+            else
+            {
+                Carry(sight);
+            }
         }
 
         void Look(float dt)
         {
             _looksAgainIn -= dt;
-            if (_looksAgainIn > 0f) return;
+            if (_looksAgainIn > 0f)
+            {
+                return;
+            }
+
             _looksAgainIn = LooksEvery;
-            if (!_world.FindPassenger()) return;
+            if (!_world.FindPassenger())
+            {
+                return;
+            }
+
             Stage = RideStage.ToPassenger;
             _world.ShowTheWay(RideStage.ToPassenger);
             _world.Tell(RideNews.SomeoneWaits, 0, 0);
@@ -107,7 +143,11 @@ namespace Idukki.Rules.Work
             }
 
             bool stoppedBesideHim = sight.SpeedKmh < StandingKmh && sight.ToPassenger < StopWithin;
-            if (!stoppedBesideHim) return;
+            if (!stoppedBesideHim)
+            {
+                return;
+            }
+
             Stage = RideStage.Boarding;
             _waitsFor = WaitsAtTheDoorFor;
             _world.CallToTheDoor();
@@ -160,7 +200,10 @@ namespace Idukki.Rules.Work
                 return;
             }
 
-            if (!sight.WayIsShown && sight.ToDestination > ShowsTheWayAgainBeyond) _world.ShowTheWay(RideStage.Carrying);
+            if (!sight.WayIsShown && sight.ToDestination > ShowsTheWayAgainBeyond)
+            {
+                _world.ShowTheWay(RideStage.Carrying);
+            }
         }
 
         void Arrive()
@@ -176,11 +219,21 @@ namespace Idukki.Rules.Work
 
         void Stop(RideNews why, bool tell)
         {
-            if (Stage == RideStage.Carrying) _world.SetDown();
-            else _world.LetGo();
+            if (Stage == RideStage.Carrying)
+            {
+                _world.SetDown();
+            }
+            else
+            {
+                _world.LetGo();
+            }
+
             Stage = RideStage.Off;
             _world.ShowTheWay(RideStage.Off);
-            if (tell) _world.Tell(why, 0, 0);
+            if (tell)
+            {
+                _world.Tell(why, 0, 0);
+            }
         }
     }
 }

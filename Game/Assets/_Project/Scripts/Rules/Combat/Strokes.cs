@@ -62,28 +62,56 @@ namespace Idukki.Rules.Combat
         {
             _held = down ? _held + seconds : 0f;
             _since += seconds;
-            if (Now == None) return FromRest(asked, seconds);
+            if (Now == None)
+            {
+                return FromRest(asked, seconds);
+            }
+
             Time += seconds;
             if (Now == Whirl)
             {
-                if (!down) Stop();
+                if (!down)
+                {
+                    Stop();
+                }
+
                 return false;
             }
 
             float lasts = _lasts[Now];
-            if (asked && Time > lasts * KeptFromShare) _again = true;
-            if (Time < lasts) return false;
+            if (asked && Time > lasts * KeptFromShare)
+            {
+                _again = true;
+            }
+
+            if (Time < lasts)
+            {
+                return false;
+            }
+
             Now = None;
             _since = 0f;
-            if (_again) return Begin(_next);
+            if (_again)
+            {
+                return Begin(_next);
+            }
+
             return _held > HeldAfter && Begin(Whirl);
         }
 
         // Held and nothing begun: the press itself was missed.
         bool FromRest(bool asked, float seconds)
         {
-            if (_since > ChainsWithin) _next = 0;
-            if (!asked && _held <= HeldAfter) return false;
+            if (_since > ChainsWithin)
+            {
+                _next = 0;
+            }
+
+            if (!asked && _held <= HeldAfter)
+            {
+                return false;
+            }
+
             Begin(_next);
             Time = seconds;
             return true;
@@ -110,7 +138,11 @@ namespace Idukki.Rules.Combat
         /// </summary>
         public static bool MayCut(int stroke, bool child, float? cutBefore, bool behindAWall)
         {
-            if (child || stroke == Strokes.None || behindAWall) return false;
+            if (child || stroke == Strokes.None || behindAWall)
+            {
+                return false;
+            }
+
             return cutBefore == null || (stroke == Strokes.Whirl && cutBefore >= WhirlsBackAfter);
         }
 

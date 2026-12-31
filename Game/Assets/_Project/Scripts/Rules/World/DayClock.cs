@@ -48,7 +48,11 @@ namespace Idukki.Rules.World
         {
             get
             {
-                if (Hour > 12f) return Maths.InverseLerp(20.5f, 23.3f, Hour);
+                if (Hour > 12f)
+                {
+                    return Maths.InverseLerp(20.5f, 23.3f, Hour);
+                }
+
                 return 1f - Maths.InverseLerp(4.6f, 5.8f, Hour);
             }
         }
@@ -89,13 +93,20 @@ namespace Idukki.Rules.World
         /// <summary>He sleeps until the morning.</summary>
         public void ToMorning()
         {
-            if (!Held) Set(MorningHour);
+            if (!Held)
+            {
+                Set(MorningHour);
+            }
         }
 
         /// <summary>One step of the player's time, in seconds.</summary>
         public void Step(float dt)
         {
-            if (Held || dt <= 0f) return;
+            if (Held || dt <= 0f)
+            {
+                return;
+            }
+
             bool light = Hour > Dawn && Hour < Dusk;
             float hoursAMinute = light ? (Dusk - Dawn) / DayMinutes : (24f - Dusk + Dawn) / NightMinutes;
             float step = dt / 60f * hoursAMinute;

@@ -20,10 +20,17 @@ namespace Idukki.Vehicles
         {
             bool was = person.Dead || person.Down;
             person.RunInto(going, StraightAt(going, hit), Strike.AtHeight(Highest(hit)));
-            if (!person.Dead && !person.Down) return;
+            if (!person.Dead && !person.Down)
+            {
+                return;
+            }
+
             body.linearVelocity = going * SpeedLeft;
             PlayerSession player = PlayerSession.Instance;
-            if (!was && player && player.Vehicle == vehicle && Law.Instance) Law.Instance.RunOver(person);
+            if (!was && player && player.Vehicle == vehicle && Law.Instance)
+            {
+                Law.Instance.RunOver(person);
+            }
         }
 
         // How much of its speed goes straight at what it met: along the side of the vehicle that is next to nothing.

@@ -13,13 +13,25 @@ namespace Idukki.Tests
 
         static OnTheRoad Road(float throttle, float forward, float uphill = 0f)
         {
-            return new OnTheRoad { Throttle = throttle, Forward = forward, Uphill = uphill, EngineRuns = true, PowerLeft = 1f, Grounded = true };
+            return new OnTheRoad
+            {
+                Throttle = throttle,
+                Forward = forward,
+                Uphill = uphill,
+                EngineRuns = true,
+                PowerLeft = 1f,
+                Grounded = true,
+            };
         }
 
         static AtTheWheels Settle(Drivetrain drive, OnTheRoad road, float seconds = 2f)
         {
             AtTheWheels now = default;
-            for (float t = 0f; t < seconds; t += Dt) now = drive.Step(road, Dt);
+            for (float t = 0f; t < seconds; t += Dt)
+            {
+                now = drive.Step(road, Dt);
+            }
+
             return now;
         }
 
@@ -76,7 +88,11 @@ namespace Idukki.Tests
             Drivetrain drive = Jeep();
             AtTheWheels low = Settle(drive, Road(0f, 6f), 5f);
             Assert.AreEqual(1, drive.Gear);
-            for (float speed = 6f; speed < 20f; speed += 2f * Dt) drive.Step(Road(1f, speed), Dt);
+            for (float speed = 6f; speed < 20f; speed += 2f * Dt)
+            {
+                drive.Step(Road(1f, speed), Dt);
+            }
+
             AtTheWheels high = Settle(drive, Road(0f, 20f), 5f);
             Assert.Greater(drive.Gear, 2);
             Assert.Greater(low.Brake, high.Brake);
@@ -120,7 +136,11 @@ namespace Idukki.Tests
         public void The_tank_keeps_a_reserve_and_the_engine_warms_and_cools()
         {
             var tank = new TankAndHeat();
-            for (int i = 0; i < 40000; i++) tank.Step(true, 1f, 10f, 1f);
+            for (int i = 0; i < 40000; i++)
+            {
+                tank.Step(true, 1f, 10f, 1f);
+            }
+
             Assert.AreEqual(0.05f, tank.Fuel, 1e-5f);
             Assert.Greater(tank.Heat, 0.8f, "a long climb in a low gear");
             float hot = tank.Heat;
@@ -135,11 +155,22 @@ namespace Idukki.Tests
         {
             var under = new UnderTheWheels(4);
             var road = new Footing { Grip = 1f, Load = 3000f };
-            var earth = new Footing { Bare = true, Grip = UnderTheWheels.EarthGrip, Soft = UnderTheWheels.EarthSoft, Load = 3000f, Slides = 0.95f };
+            var earth = new Footing
+            {
+                Bare = true,
+                Grip = UnderTheWheels.EarthGrip,
+                Soft = UnderTheWheels.EarthSoft,
+                Load = 3000f,
+                Slides = 0.95f,
+            };
             for (int step = 0; step < 100; step++)
             {
                 under.Begin();
-                for (int wheel = 0; wheel < 4; wheel++) under.Touches(wheel, wheel < 2 ? road : earth, 1f, Dt);
+                for (int wheel = 0; wheel < 4; wheel++)
+                {
+                    under.Touches(wheel, wheel < 2 ? road : earth, 1f, Dt);
+                }
+
                 under.End(0f);
             }
 

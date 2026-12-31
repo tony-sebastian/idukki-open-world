@@ -11,7 +11,10 @@ namespace Idukki.Tests
         public void TheShadersVersionsForGoingOverFromTreeToTreeStayInAPhonesBuild()
         {
             var pipeline = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>("Assets/Settings/Mobile_RPAsset.asset");
-            Assert.IsTrue(pipeline.enableLODCrossFade, "without them every tree is drawn by itself: 43 000 draws on the owner's phone (P-0067)");
+            Assert.IsTrue(
+                pipeline.enableLODCrossFade,
+                "without them every tree is drawn by itself: 43 000 draws on the owner's phone (P-0067)"
+            );
         }
     }
 }

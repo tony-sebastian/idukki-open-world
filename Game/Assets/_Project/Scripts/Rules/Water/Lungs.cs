@@ -30,7 +30,11 @@ namespace Idukki.Rules.Water
 
             float use = swimmingHard ? UsedFasterWhenSwimmingHard : 1f;
             Air = MathF.Max(0f, Air - dt / LastsFor * use);
-            if (Air > 0f) return 0f;
+            if (Air > 0f)
+            {
+                return 0f;
+            }
+
             return DrownPerSecond * dt;
         }
     }

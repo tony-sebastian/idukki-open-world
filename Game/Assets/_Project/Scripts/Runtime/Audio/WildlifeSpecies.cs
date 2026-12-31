@@ -3,16 +3,49 @@ namespace Idukki.Audio
     /// <summary>A bird of the Idukki hills that can be heard: how loud it is, how far it carries, how often it is chosen, where it calls from.</summary>
     public sealed class WildlifeSpecies
     {
-        public readonly string Key, Name; public readonly float Loudness, ReachMetres, Commonness; public readonly bool Soars;
+        public readonly string Key,
+            Name;
+        public readonly float Loudness,
+            ReachMetres,
+            Commonness;
+        public readonly bool Soars;
 
         /// <summary>Where it lives: in forest, about houses, by water, or anywhere. It is seldom heard elsewhere.</summary>
-        public enum Home { Anywhere, Forest, Village, Water }
-        public Home Lives { get; private set; }
-        WildlifeSpecies In(Home home) { Lives = home; return this; }
-        /// <summary>How much more or less often it is heard where there is so much forest, housing and water about (each 0 to 1).</summary>
-        public float Likes(float forest, float village, float water) => Lives switch { Home.Forest => 0.12f + 1.5f * forest, Home.Village => 0.15f + 1.5f * village, Home.Water => 0.05f + 3f * water, _ => 1f };
+        public enum Home
+        {
+            Anywhere,
+            Forest,
+            Village,
+            Water,
+        }
 
-        WildlifeSpecies(string key, string name, float loudness, float reach, float commonness, bool soars = false) { Key = key; Name = name; Loudness = loudness; ReachMetres = reach; Commonness = commonness; Soars = soars; }
+        public Home Lives { get; private set; }
+
+        WildlifeSpecies In(Home home)
+        {
+            Lives = home;
+            return this;
+        }
+
+        /// <summary>How much more or less often it is heard where there is so much forest, housing and water about (each 0 to 1).</summary>
+        public float Likes(float forest, float village, float water) =>
+            Lives switch
+            {
+                Home.Forest => 0.12f + 1.5f * forest,
+                Home.Village => 0.15f + 1.5f * village,
+                Home.Water => 0.05f + 3f * water,
+                _ => 1f,
+            };
+
+        WildlifeSpecies(string key, string name, float loudness, float reach, float commonness, bool soars = false)
+        {
+            Key = key;
+            Name = name;
+            Loudness = loudness;
+            ReachMetres = reach;
+            Commonness = commonness;
+            Soars = soars;
+        }
 
         /// <summary>
         /// Key is the middle of the recording's file name (SFX_Bird_[Key]_[n]). Pleasant voices are common; insistent ones (the

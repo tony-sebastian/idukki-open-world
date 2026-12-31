@@ -35,15 +35,23 @@ namespace Idukki.Nature
         {
             GameObject one = Object.Instantiate(kind.Prefab, parent);
             one.name = kind.Name;
-            Transform left = one.transform.Find("WingL"), right = one.transform.Find("WingR");
-            if (left && right) return new Bird(one.transform, left, right, (float)dice.NextDouble(), (float)dice.NextDouble() * 100f);
+            Transform left = one.transform.Find("WingL"),
+                right = one.transform.Find("WingR");
+            if (left && right)
+            {
+                return new Bird(one.transform, left, right, (float)dice.NextDouble(), (float)dice.NextDouble() * 100f);
+            }
+
             Object.Destroy(one);
             return null;
         }
 
         public void Destroy()
         {
-            if (Root) Object.Destroy(Root.gameObject);
+            if (Root)
+            {
+                Object.Destroy(Root.gameObject);
+            }
         }
 
         public void Spread(float degreesUp)
@@ -54,11 +62,19 @@ namespace Idukki.Nature
 
         public void Fold(bool folded)
         {
-            if (_legs) _legs.gameObject.SetActive(folded);
+            if (_legs)
+            {
+                _legs.gameObject.SetActive(folded);
+            }
+
             Vector3 size = folded ? FoldedWing : Vector3.one;
             Right.localScale = size;
             Left.localScale = new Vector3(-size.x, size.y, size.z);
-            if (!folded) return;
+            if (!folded)
+            {
+                return;
+            }
+
             Right.localRotation = Quaternion.Euler(0f, 62f, -58f);
             Left.localRotation = Quaternion.Euler(0f, -62f, 58f);
         }

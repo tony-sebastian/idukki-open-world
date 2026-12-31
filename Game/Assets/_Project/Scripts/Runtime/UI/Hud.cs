@@ -14,11 +14,20 @@ namespace Idukki.UI
     [RequireComponent(typeof(UIDocument))]
     public sealed class Hud : MonoBehaviour
     {
-        [SerializeField] PlayerSession _player;
-        [SerializeField] PlayerHealth _health;
-        [SerializeField] Texture2D _map;
-        [SerializeField] Vector2 _worldSize;
-        [SerializeField] float _seaLevel;
+        [SerializeField]
+        PlayerSession _player;
+
+        [SerializeField]
+        PlayerHealth _health;
+
+        [SerializeField]
+        Texture2D _map;
+
+        [SerializeField]
+        Vector2 _worldSize;
+
+        [SerializeField]
+        float _seaLevel;
 
         VisualElement _hud;
         HudMap _round;
@@ -45,12 +54,20 @@ namespace Idukki.UI
         void OnEnable()
         {
             Root = GetComponent<UIDocument>().rootVisualElement;
-            if (Root == null) return;
+            if (Root == null)
+            {
+                return;
+            }
+
             Root.style.flexGrow = 1;
             Root.pickingMode = PickingMode.Ignore;
             _hud = Root.Q("hud");
             _hud.EnableInClassList("hud--touch", TouchScreen.Asked);
-            if (WorldStreamer.Instance) MapProjection.Corner = WorldStreamer.Instance.Corner;
+            if (WorldStreamer.Instance)
+            {
+                MapProjection.Corner = WorldStreamer.Instance.Corner;
+            }
+
             WorldPlace[] places = FindObjectsByType<WorldPlace>();
             _round = new HudMap(Root, _map, _worldSize, places);
             _body = new HudBody(Root, _health, _player.GetComponent<PlayerWalker>());
@@ -69,11 +86,19 @@ namespace Idukki.UI
 
         void LateUpdate()
         {
-            if (_body == null) return;
+            if (_body == null)
+            {
+                return;
+            }
+
             _hud.There(!GameState.MenuOpen);
             Camera view = Camera.main;
-            if (GameState.MenuOpen || !view) return;
-            VehicleController vehicle = _player.Vehicle;          // null on foot
+            if (GameState.MenuOpen || !view)
+            {
+                return;
+            }
+
+            VehicleController vehicle = _player.Vehicle; // null on foot
             Transform subject = vehicle ? vehicle.transform : _player.transform;
             float dt = Time.unscaledDeltaTime;
             _round.Step(view.transform, subject, vehicle ? vehicle.SpeedKmh : 0f, dt);

@@ -53,7 +53,10 @@ namespace Idukki.Rules.Diagnostics
             _seconds += took;
             _frames++;
             _worst = MathF.Max(_worst, took);
-            if (took > SlowFrame) _slow++;
+            if (took > SlowFrame)
+            {
+                _slow++;
+            }
         }
 
         /// <summary>True once the frames counted cover this many seconds.</summary>

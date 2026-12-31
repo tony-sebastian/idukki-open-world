@@ -35,7 +35,7 @@ namespace Idukki.Rules.Touch
         public const float Faintest = 0.15f;
 
         const string Version = "1";
-        const string Between = "\u003b";          // a semicolon
+        const string Between = "\u003b"; // a semicolon
 
         static readonly Dictionary<TouchControl, TouchPlace> First = new Dictionary<TouchControl, TouchPlace>
         {
@@ -137,19 +137,47 @@ namespace Idukki.Rules.Touch
         public static TouchLayout Read(string text)
         {
             var layout = new TouchLayout();
-            if (string.IsNullOrEmpty(text)) return layout;
+            if (string.IsNullOrEmpty(text))
+            {
+                return layout;
+            }
+
             string[] parts = text.Split(Between);
-            if (parts.Length < 2 || parts[0] != Version) return layout;
-            if (Try(parts[1], out float solid)) layout.SeeThrough(solid);
+            if (parts.Length < 2 || parts[0] != Version)
+            {
+                return layout;
+            }
+
+            if (Try(parts[1], out float solid))
+            {
+                layout.SeeThrough(solid);
+            }
+
             for (int i = 2; i < parts.Length; i++)
             {
                 string[] pair = parts[i].Split(':');
-                if (pair.Length != 2 || !int.TryParse(pair[0], out int number)) continue;
+                if (pair.Length != 2 || !int.TryParse(pair[0], out int number))
+                {
+                    continue;
+                }
+
                 var control = (TouchControl)number;
                 string[] at = pair[1].Split(',');
-                if (!First.ContainsKey(control) || at.Length != 3) continue;
-                if (!Try(at[0], out float side) || !Try(at[1], out float up) || !Try(at[2], out float size)) continue;
-                if (Math.Abs(side) > 4f || up < 0f || up > 1f || size < Smallest || size > Largest) continue;
+                if (!First.ContainsKey(control) || at.Length != 3)
+                {
+                    continue;
+                }
+
+                if (!Try(at[0], out float side) || !Try(at[1], out float up) || !Try(at[2], out float size))
+                {
+                    continue;
+                }
+
+                if (Math.Abs(side) > 4f || up < 0f || up > 1f || size < Smallest || size > Largest)
+                {
+                    continue;
+                }
+
                 layout._own[control] = new TouchPlace(side, up, size);
             }
 
@@ -163,7 +191,9 @@ namespace Idukki.Rules.Touch
 
         static bool Try(string text, out float value)
         {
-            return float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out value) && !float.IsNaN(value) && !float.IsInfinity(value);
+            return float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out value)
+                && !float.IsNaN(value)
+                && !float.IsInfinity(value);
         }
     }
 }

@@ -41,7 +41,10 @@ namespace Idukki.Rules.Water
         public static IEnumerable<(int X, int Z)> Round(float x, float z)
         {
             int side = 2 * Around + 1;
-            for (int i = 0; i < side * side; i++) yield return (SquareOf(x) + i / side - Around, SquareOf(z) + i % side - Around);
+            for (int i = 0; i < side * side; i++)
+            {
+                yield return (SquareOf(x) + i / side - Around, SquareOf(z) + i % side - Around);
+            }
         }
 
         /// <summary>The dice of a square: always the same ones.</summary>

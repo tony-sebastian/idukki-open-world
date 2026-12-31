@@ -14,7 +14,12 @@ namespace Idukki.Editor.World
         /// <summary>For work that goes through one list for every strip: a few broad strips, first row and the row after the last.</summary>
         public static void Bands(int count, System.Action<int, int> band)
         {
-            int many = System.Math.Min(count, System.Environment.ProcessorCount * 4); if (many <= 1) { band(0, count); return; }
+            int many = System.Math.Min(count, System.Environment.ProcessorCount * 4);
+            if (many <= 1)
+            {
+                band(0, count);
+                return;
+            }
             Parallel.For(0, many, b => band((int)((long)count * b / many), (int)((long)count * (b + 1) / many)));
         }
     }

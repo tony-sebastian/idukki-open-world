@@ -14,7 +14,11 @@ namespace Idukki.Tests
             Assert.IsNull(he.Step(0.1f, false));
             he.Struck(BodyPart.Head, CameFrom.Left);
             Assert.AreEqual("HitHeadLeft", he.Step(0.1f, false));
-            for (int i = 0; i < 10; i++) he.Step(0.1f, false);
+            for (int i = 0; i < 10; i++)
+            {
+                he.Step(0.1f, false);
+            }
+
             Assert.IsNull(he.Step(0.1f, false));
         }
 
@@ -23,7 +27,11 @@ namespace Idukki.Tests
         {
             var he = new SeenHurt();
             he.Struck(BodyPart.Chest, CameFrom.Back);
-            for (int i = 0; i < 30; i++) Assert.AreEqual("FallForward", he.Step(0.1f, true));
+            for (int i = 0; i < 30; i++)
+            {
+                Assert.AreEqual("FallForward", he.Step(0.1f, true));
+            }
+
             Assert.IsNull(he.Step(0.1f, false), "he comes to, and stands");
         }
 

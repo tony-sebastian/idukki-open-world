@@ -26,7 +26,11 @@ namespace Idukki.Rules.Vehicles
         /// <summary>How far it is turned about its length in all, in degrees: the shorter way; from its roof, away from the pusher.</summary>
         public static float Turn(float toUpright, bool pusherOnItsRight)
         {
-            if (MathF.Abs(toUpright) <= OnItsRoof) return toUpright;
+            if (MathF.Abs(toUpright) <= OnItsRoof)
+            {
+                return toUpright;
+            }
+
             return pusherOnItsRight ? 180f : -180f;
         }
     }

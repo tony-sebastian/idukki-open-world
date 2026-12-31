@@ -107,10 +107,21 @@ namespace Idukki.Rules.Combat
             Arrives = false;
             Meets = false;
             _long += seconds;
-            if (!_police && HasEnough(him)) return FightMove.GivesUp;
-            if (_blow > 0f) return Swing(him, seconds);
+            if (!_police && HasEnough(him))
+            {
+                return FightMove.GivesUp;
+            }
+
+            if (_blow > 0f)
+            {
+                return Swing(him, seconds);
+            }
+
             bool hisTurn = him.OthersNearer < AtOnce;
-            float close = him.Riding ? BesideAVehicle : hisTurn ? Reach : WaitsAt;
+            float close =
+                him.Riding ? BesideAVehicle
+                : hisTurn ? Reach
+                : WaitsAt;
             if (him.Far > close)
             {
                 float runs = _police ? 5.6f : 4.8f;
@@ -120,7 +131,11 @@ namespace Idukki.Rules.Combat
 
             _wait -= seconds;
             bool strikes = hisTurn && _wait <= 0f && !him.Down && !him.Riding && him.Aside <= 25f;
-            if (!strikes) return FightMove.Faces;
+            if (!strikes)
+            {
+                return FightMove.Faces;
+            }
+
             Begin(dice);
             return FightMove.Strikes;
         }
@@ -144,10 +159,20 @@ namespace Idukki.Rules.Combat
         void Begin(float dice)
         {
             int nth = _count++;
-            if (Stick) Clip = nth % 2 == 0 ? "SlashA" : "SlashB";
-            else Clip = nth % 3 == 2 ? "Punch" : "Jab";
+            if (Stick)
+            {
+                Clip = nth % 2 == 0 ? "SlashA" : "SlashB";
+            }
+            else
+            {
+                Clip = nth % 3 == 2 ? "Punch" : "Jab";
+            }
+
             _blow = Stick ? 0.62f : 0.80f;
-            _hitAt = Stick ? 0.22f : Clip == "Punch" ? 0.42f : 0.30f;
+            _hitAt =
+                Stick ? 0.22f
+                : Clip == "Punch" ? 0.42f
+                : 0.30f;
             _wait = Maths.Lerp(0.8f, 1.7f, dice);
         }
     }

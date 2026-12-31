@@ -17,25 +17,50 @@ namespace Idukki.Vehicles
         static readonly List<VehicleController> Vehicles = new List<VehicleController>();
 
         [Header("Wheels (a jeep: front-left, front-right, rear-left, rear-right; an auto: front, rear-left, rear-right)")]
-        [SerializeField] WheelCollider[] _wheels = new WheelCollider[4];
-        [SerializeField] Transform[] _wheelVisuals = new Transform[4];
-        [SerializeField] int[] _steered = { 0, 1 };
-        [SerializeField] int[] _driven = { 0, 1, 2, 3 };
-        [SerializeField] string _model = "MahindraMajor";      // which VehicleSpec this is
+        [SerializeField]
+        WheelCollider[] _wheels = new WheelCollider[4];
+
+        [SerializeField]
+        Transform[] _wheelVisuals = new Transform[4];
+
+        [SerializeField]
+        int[] _steered = { 0, 1 };
+
+        [SerializeField]
+        int[] _driven = { 0, 1, 2, 3 };
+
+        [SerializeField]
+        string _model = "MahindraMajor"; // which VehicleSpec this is
 
         [Header("Handling")]
-        [SerializeField] float _brakeTorque = 4500f;
-        [SerializeField] float _maxSteerAngle = 34f;
-        [SerializeField] float _steeringFadeKmh = 100f;
-        [SerializeField] float _steerRate = 2.6f;
-        [SerializeField] float _steerReturnRate = 4.5f;
-        [SerializeField] Vector3 _centerOfMass = new Vector3(0f, -0.45f, 0.1f);
-        [SerializeField] float _steerWithinG = 0f;
-        [SerializeField] float _wheelbase = 2.1f;
+        [SerializeField]
+        float _brakeTorque = 4500f;
+
+        [SerializeField]
+        float _maxSteerAngle = 34f;
+
+        [SerializeField]
+        float _steeringFadeKmh = 100f;
+
+        [SerializeField]
+        float _steerRate = 2.6f;
+
+        [SerializeField]
+        float _steerReturnRate = 4.5f;
+
+        [SerializeField]
+        Vector3 _centerOfMass = new Vector3(0f, -0.45f, 0.1f);
+
+        [SerializeField]
+        float _steerWithinG = 0f;
+
+        [SerializeField]
+        float _wheelbase = 2.1f;
 
         // Wheel physics steps per physics step. Small light wheels need more: with Unity's default (fewer steps above 5 m/s) an auto
         // rickshaw's wheels lock up and spin at random from 20 km/h and the vehicle brakes itself to a stop. Zero keeps the default.
-        [SerializeField] int _wheelSubsteps = 0;
+        [SerializeField]
+        int _wheelSubsteps = 0;
 
         Steering _hands = new Steering();
         Drivetrain _drive = new Drivetrain(VehicleSpec.MahindraMajor(), 4, 0f);
@@ -133,7 +158,19 @@ namespace Idukki.Vehicles
             _wheelVisuals = visuals;
         }
 
-        public void Configure(WheelCollider[] wheels, Transform[] visuals, string model, int[] steered, int[] driven, float brakeTorque, float maxSteerAngle, Vector3 centreOfMass, float steerWithinG, float wheelbase, int wheelSubsteps)
+        public void Configure(
+            WheelCollider[] wheels,
+            Transform[] visuals,
+            string model,
+            int[] steered,
+            int[] driven,
+            float brakeTorque,
+            float maxSteerAngle,
+            Vector3 centreOfMass,
+            float steerWithinG,
+            float wheelbase,
+            int wheelSubsteps
+        )
         {
             Configure(wheels, visuals);
             _model = model;
@@ -188,7 +225,11 @@ namespace Idukki.Vehicles
             };
             _ground = new WheelsOnTheGround(_wheels, _wheelVisuals, _steered, _driven);
             _under = _ground.Under;
-            if (_wheelSubsteps > 0) _wheels[0].ConfigureVehicleSubsteps(5f, _wheelSubsteps, _wheelSubsteps);        // one call covers the whole vehicle
+            if (_wheelSubsteps > 0)
+            {
+                _wheels[0].ConfigureVehicleSubsteps(5f, _wheelSubsteps, _wheelSubsteps); // one call covers the whole vehicle
+            }
+
             _input = GetComponent<VehicleInput>();
             _body = GetComponent<Rigidbody>();
             _body.centerOfMass = _centerOfMass;
@@ -203,7 +244,11 @@ namespace Idukki.Vehicles
 
             // A parked vehicle's body goes to sleep, and torque at a wheel does not wake it: without this a vehicle that has stood
             // for a while sits still for seconds after the driver puts a foot down.
-            if (Occupied && _body.IsSleeping()) _body.WakeUp();
+            if (Occupied && _body.IsSleeping())
+            {
+                _body.WakeUp();
+            }
+
             _drive.Crank(Occupied && !Drowned, dt);
             _hands.Step(_input.Steer, kmh, dt);
             _ground.Turn(_hands.Angle);
@@ -217,7 +262,10 @@ namespace Idukki.Vehicles
         void Update()
         {
             _ground.Draw();
-            if (_input.ResetPressedThisFrame) Recover();
+            if (_input.ResetPressedThisFrame)
+            {
+                Recover();
+            }
         }
 
         OnTheRoad OnTheRoad(Vector3 velocity)
@@ -240,7 +288,10 @@ namespace Idukki.Vehicles
         void HoldBack(Vector3 velocity)
         {
             float speed = velocity.magnitude;
-            if (speed > 0.2f) _body.AddForce(-velocity / speed * Spec.HeldBack(speed, _ground.Any, _under.HoldsBack));
+            if (speed > 0.2f)
+            {
+                _body.AddForce(-velocity / speed * Spec.HeldBack(speed, _ground.Any, _under.HoldsBack));
+            }
         }
     }
 }

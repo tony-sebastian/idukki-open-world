@@ -14,10 +14,20 @@ namespace Idukki.Controls
     {
         static readonly (TouchControl control, GamepadButton button)[] Buttons =
         {
-            (TouchControl.Jump, GamepadButton.South), (TouchControl.Dive, GamepadButton.East), (TouchControl.Talk, GamepadButton.West), (TouchControl.Enter, GamepadButton.North),
-            (TouchControl.Weapon, GamepadButton.DpadRight), (TouchControl.Mundu, GamepadButton.DpadLeft), (TouchControl.Handbrake, GamepadButton.South), (TouchControl.Horn, GamepadButton.LeftStick),
-            (TouchControl.Lamps, GamepadButton.DpadLeft), (TouchControl.Work, GamepadButton.DpadDown), (TouchControl.Recover, GamepadButton.Select), (TouchControl.View, GamepadButton.RightStick),
-            (TouchControl.Map, GamepadButton.DpadUp), (TouchControl.Menu, GamepadButton.Start),
+            (TouchControl.Jump, GamepadButton.South),
+            (TouchControl.Dive, GamepadButton.East),
+            (TouchControl.Talk, GamepadButton.West),
+            (TouchControl.Enter, GamepadButton.North),
+            (TouchControl.Weapon, GamepadButton.DpadRight),
+            (TouchControl.Mundu, GamepadButton.DpadLeft),
+            (TouchControl.Handbrake, GamepadButton.South),
+            (TouchControl.Horn, GamepadButton.LeftStick),
+            (TouchControl.Lamps, GamepadButton.DpadLeft),
+            (TouchControl.Work, GamepadButton.DpadDown),
+            (TouchControl.Recover, GamepadButton.Select),
+            (TouchControl.View, GamepadButton.RightStick),
+            (TouchControl.Map, GamepadButton.DpadUp),
+            (TouchControl.Menu, GamepadButton.Start),
         };
 
         readonly Gamepad _pad = InputSystem.AddDevice<Gamepad>("Thumbs");
@@ -29,8 +39,19 @@ namespace Idukki.Controls
             var state = new GamepadState { leftStick = driving ? new Vector2(steer, 0f) : new Vector2(hands.Stick.X, hands.Stick.Y) };
             state.rightTrigger = hands.IsDown(TouchControl.Gas) || hands.IsDown(TouchControl.Strike) ? 1f : 0f;
             state.leftTrigger = hands.IsDown(TouchControl.Brake) ? 1f : 0f;
-            foreach ((TouchControl control, GamepadButton button) in Buttons) if (hands.IsDown(control)) state = state.WithButton(button);
-            if (!driving && hands.Stick.Running) state = state.WithButton(GamepadButton.LeftStick);
+            foreach ((TouchControl control, GamepadButton button) in Buttons)
+            {
+                if (hands.IsDown(control))
+                {
+                    state = state.WithButton(button);
+                }
+            }
+
+            if (!driving && hands.Stick.Running)
+            {
+                state = state.WithButton(GamepadButton.LeftStick);
+            }
+
             InputSystem.QueueStateEvent(_pad, state);
             InputSystem.QueueStateEvent(_mouse, new MouseState { delta = look });
         }

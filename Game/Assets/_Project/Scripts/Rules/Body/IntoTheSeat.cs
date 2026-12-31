@@ -32,7 +32,8 @@ namespace Idukki.Rules.Body
         /// Whether it is to be seen at all: not from far away (he was put there), nor into a vehicle that lies on its side, nor before
         /// the game has begun.
         /// </summary>
-        public static bool IsSeen(float metresAway, float upright, float gameSeconds) => metresAway < Near && upright > 0.6f && gameSeconds > 1f;
+        public static bool IsSeen(float metresAway, float upright, float gameSeconds) =>
+            metresAway < Near && upright > 0.6f && gameSeconds > 1f;
 
         public void Begin(Vector3 from)
         {

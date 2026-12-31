@@ -55,10 +55,21 @@ namespace Idukki.Tests
                 for (int r = 0; r < recording.Rows; r++)
                 {
                     Vector3 at = cloth[c * recording.Rows + r].Place;
-                    if (at.z > 0f || Mathf.Abs(at.x) > 0.03f || at.y < 0.88f || at.y > 0.92f) continue;
+                    if (at.z > 0f || Mathf.Abs(at.x) > 0.03f || at.y < 0.88f || at.y > 0.92f)
+                    {
+                        continue;
+                    }
+
                     float back = -at.z;
-                    if (r < recording.Rows * 0.4f) first = Mathf.Max(first, back);
-                    if (r > recording.Rows * 0.6f) lifted = Mathf.Min(lifted, back);
+                    if (r < recording.Rows * 0.4f)
+                    {
+                        first = Mathf.Max(first, back);
+                    }
+
+                    if (r > recording.Rows * 0.6f)
+                    {
+                        lifted = Mathf.Min(lifted, back);
+                    }
                 }
             }
 
@@ -74,16 +85,23 @@ namespace Idukki.Tests
             float worst = 0f;
             for (float across = -0.12f; across <= 0.121f; across += step)
             {
-                var filled = new bool[47];          // from the top down to the ground, two centimetres each
+                var filled = new bool[47]; // from the top down to the ground, two centimetres each
                 for (int i = 0; i < recording.Columns * recording.Rows; i++)
                 {
                     Vector3 at = cloth[i].Place;
                     int place = Mathf.FloorToInt((top - at.y) / step);
-                    if (at.z > 0.02f && Mathf.Abs(at.x - across) < 0.012f && place >= 0 && place < filled.Length) filled[place] = true;
+                    if (at.z > 0.02f && Mathf.Abs(at.x - across) < 0.012f && place >= 0 && place < filled.Length)
+                    {
+                        filled[place] = true;
+                    }
                 }
 
                 int down = 0;
-                while (down < filled.Length && (filled[down] || (down + 1 < filled.Length && filled[down + 1]))) down++;
+                while (down < filled.Length && (filled[down] || (down + 1 < filled.Length && filled[down + 1])))
+                {
+                    down++;
+                }
+
                 worst = Mathf.Max(worst, top - down * step);
             }
 
@@ -111,7 +129,10 @@ namespace Idukki.Tests
             for (int moment = 0; moment <= 20; moment++)
             {
                 recording.Turns(true, true, moment / 20f, turns);
-                foreach (Quaternion turn in turns) Assert.AreEqual(1f, Quaternion.Dot(turn, turn), 0.01f);
+                foreach (Quaternion turn in turns)
+                {
+                    Assert.AreEqual(1f, Quaternion.Dot(turn, turn), 0.01f);
+                }
             }
         }
     }

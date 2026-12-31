@@ -30,7 +30,11 @@ namespace Idukki.World
         /// <summary>He is here now.</summary>
         public static void Follow(Vector3 me)
         {
-            if (Goal is not { } goal) return;
+            if (Goal is not { } goal)
+            {
+                return;
+            }
+
             int nearest = Nearest(me, out float away);
             Vector3 left = goal - me;
             left.y = 0f;
@@ -56,7 +60,11 @@ namespace Idukki.World
             for (int i = 0; i < Way.Count; i++)
             {
                 float metres = Vector3.Distance(Way[i], me);
-                if (metres >= away) continue;
+                if (metres >= away)
+                {
+                    continue;
+                }
+
                 away = metres;
                 nearest = i;
             }
@@ -67,7 +75,11 @@ namespace Idukki.World
         static void Find(Vector3 me)
         {
             Way.Clear();
-            if (RoadGraph.Instance && Goal is { } goal) Route.Find(RoadGraph.Instance, me, goal, Way);
+            if (RoadGraph.Instance && Goal is { } goal)
+            {
+                Route.Find(RoadGraph.Instance, me, goal, Way);
+            }
+
             Version++;
         }
     }

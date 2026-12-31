@@ -16,8 +16,15 @@ namespace Idukki.Rules.Water
         {
             _wetFor = gulps ? _wetFor + dt : 0f;
             _dryFor = gulps || !Drowned ? 0f : _dryFor + dt;
-            if (_wetFor > DrownsAfter) Drowned = true;
-            if (_dryFor > DriesFor) Drowned = false;
+            if (_wetFor > DrownsAfter)
+            {
+                Drowned = true;
+            }
+
+            if (_dryFor > DriesFor)
+            {
+                Drowned = false;
+            }
         }
     }
 }

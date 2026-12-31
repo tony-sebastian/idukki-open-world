@@ -28,8 +28,16 @@ namespace Idukki.Rules.World
         /// <param name="toNearest">Metres to that point.</param>
         public static WayNews Judge(float toGoal, int nearest, float toNearest)
         {
-            if (toGoal < ReachedWithin) return WayNews.Reached;
-            if (nearest < 0 || toNearest > LostBeyond) return WayNews.Lost;
+            if (toGoal < ReachedWithin)
+            {
+                return WayNews.Reached;
+            }
+
+            if (nearest < 0 || toNearest > LostBeyond)
+            {
+                return WayNews.Lost;
+            }
+
             return nearest > KeptBehind ? WayNews.Shorter : WayNews.Same;
         }
     }

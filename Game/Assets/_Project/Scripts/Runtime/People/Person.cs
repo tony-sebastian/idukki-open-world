@@ -17,16 +17,36 @@ namespace Idukki.People
     {
         static readonly List<Person> Everyone = new List<Person>();
 
-        [SerializeField] Role _role;
-        [SerializeField] bool _walks;
-        [SerializeField] Vector3 _beatEnd;                    // the far end of a walker's beat, in the world; the near end is where he starts
-        [SerializeField] float _pace = 1.3f, _walkClipSpeed = 1.47f;
-        [SerializeField] float _noticesWithin = 4.5f;         // turns to the player inside this distance
-        [SerializeField] float _drawnWithin = 110f;           // beyond this he is not drawn or animated
-        [SerializeField] int _voice;                          // his number: which of his role's lines he starts with, and how he differs from others
-        [SerializeField] bool _child;
-        [SerializeField] bool _woman;
-        [SerializeField] Habit _habit;
+        [SerializeField]
+        Role _role;
+
+        [SerializeField]
+        bool _walks;
+
+        [SerializeField]
+        Vector3 _beatEnd; // the far end of a walker's beat, in the world; the near end is where he starts
+
+        [SerializeField]
+        float _pace = 1.3f,
+            _walkClipSpeed = 1.47f;
+
+        [SerializeField]
+        float _noticesWithin = 4.5f; // turns to the player inside this distance
+
+        [SerializeField]
+        float _drawnWithin = 110f; // beyond this he is not drawn or animated
+
+        [SerializeField]
+        int _voice; // his number: which of his role's lines he starts with, and how he differs from others
+
+        [SerializeField]
+        bool _child;
+
+        [SerializeField]
+        bool _woman;
+
+        [SerializeField]
+        Habit _habit;
 
         PersonHarm _harm;
         PersonUmbrella _umbrella;
@@ -147,13 +167,15 @@ namespace Idukki.People
         public BodyShape Shape => _harm.Shape;
 
         /// <summary>Everybody within so many metres of a place, now.</summary>
-        public static Person[] Within(Vector3 at, float metres) => Everyone.Where(p => Vector3.Distance(p.transform.position, at) < metres).ToArray();
+        public static Person[] Within(Vector3 at, float metres) =>
+            Everyone.Where(p => Vector3.Distance(p.transform.position, at) < metres).ToArray();
 
         /// <summary>He is cut. Returns whether he died. Nothing happens to a child.</summary>
         public bool Struck(Wound wound) => _harm.Cut(wound);
 
         /// <summary>Hit with a fist or a stick. Returns whether he fell. Nothing happens to a child.</summary>
-        public bool Beaten(Vector3 from, BodyPart part, float force) => _harm.Beat(from, part, force, PersonHealth.TakesAStick(Police, _voice));
+        public bool Beaten(Vector3 from, BodyPart part, float force) =>
+            _harm.Beat(from, part, force, PersonHealth.TakesAStick(Police, _voice));
 
         /// <summary>A vehicle has run into him. A child is never touched: it is out of the way.</summary>
         public void RunInto(Vector3 velocity, float straightAtHim, BodyPart highest) => _harm.RunInto(velocity, straightAtHim, highest);
@@ -231,15 +253,25 @@ namespace Idukki.People
 
         void OnEnable()
         {
-            if (!Dead) Everyone.Add(this);
+            if (!Dead)
+            {
+                Everyone.Add(this);
+            }
         }
 
         void OnDisable() => Everyone.Remove(this);
 
         void Start()
         {
-            if (Pastime.Sits) _body.SitsLow();
-            else _legs.Step(Vector3.zero);
+            if (Pastime.Sits)
+            {
+                _body.SitsLow();
+            }
+            else
+            {
+                _legs.Step(Vector3.zero);
+            }
+
             Ways.BeginHere();
             _line = _voice;
         }
@@ -254,22 +286,45 @@ namespace Idukki.People
                 return;
             }
 
-            if (Seated) return;
+            if (Seated)
+            {
+                return;
+            }
+
             float away = InView.Away(transform.position);
-            if (Attention.IsGone(Ways.GoneFor(dt), away)) Destroy(gameObject);
+            if (Attention.IsGone(Ways.GoneFor(dt), away))
+            {
+                Destroy(gameObject);
+            }
+
             int every = Attention.Every(away, Health.Reeling > 0f || Fights);
-            if (!_body.SeenFrom(away, _drawnWithin, every == 1)) return;
+            if (!_body.SeenFrom(away, _drawnWithin, every == 1))
+            {
+                return;
+            }
+
             _owed += dt;
-            if ((Time.frameCount + _voice) % every != 0) return;
+            if ((Time.frameCount + _voice) % every != 0)
+            {
+                return;
+            }
+
             dt = _owed;
             _owed = 0f;
             Live(dt);
-            if (every > 1) _body.Animator.Update(dt);
+            if (every > 1)
+            {
+                _body.Animator.Update(dt);
+            }
         }
 
         void LateUpdate()
         {
-            if (OnABench) _legs.ReachTheFloor(_body);
+            if (OnABench)
+            {
+                _legs.ReachTheFloor(_body);
+            }
+
             _wounds.Ease(Time.deltaTime);
         }
 
@@ -278,11 +333,23 @@ namespace Idukki.People
             Attending = ThePlayer.ComesUpTo(transform.position, _noticesWithin, out Vector3 toPlayer) && !Busy;
             _umbrella.Step(Now().HandsAreFree, _voice);
             _body.Looks(Now().Mood());
-            if (_wounds.Reels(Health, dt)) return;
+            if (_wounds.Reels(Health, dt))
+            {
+                return;
+            }
+
             _lookOut.Look(_child, dt);
             PersonNow now = Now();
-            if (KeepAtIt(now.HasTime, dt)) return;
-            if (now.Pressed) Attending = false;
+            if (KeepAtIt(now.HasTime, dt))
+            {
+                return;
+            }
+
+            if (now.Pressed)
+            {
+                Attending = false;
+            }
+
             float speed = Do(now.Which(), toPlayer, dt);
             _moving = Mathf.Lerp(_moving, speed, 1f - Mathf.Exp(-8f * dt));
             _body.Walk(_moving, Attention.LegsGo(_moving, _walkClipSpeed));
@@ -332,21 +399,33 @@ namespace Idukki.People
         float RunAway(float dt)
         {
             float speed = Ways.RunFrom(_harm.AwayFrom, dt);
-            if (Health.CalmsDown(dt)) Ways.BeginHere();
+            if (Health.CalmsDown(dt))
+            {
+                Ways.BeginHere();
+            }
+
             return speed;
         }
 
         // Keeps at what he passes the time with, and drops it when it cannot be done now. Returns whether he is at it: then he neither turns nor walks.
         bool KeepAtIt(bool free, float dt)
         {
-            if (_habit == Habit.None) return false;
+            if (_habit == Habit.None)
+            {
+                return false;
+            }
+
             if (Pastime.Step(free, dt))
             {
                 GetUpFromTheBench();
                 return false;
             }
 
-            if (!Pastime.AtIt) return false;
+            if (!Pastime.AtIt)
+            {
+                return false;
+            }
+
             _body.Walk(0f, 1f);
             _moving = 0f;
             return true;

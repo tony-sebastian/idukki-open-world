@@ -16,9 +16,9 @@ namespace Idukki.Editor.World
     public static class ClothesInPlay
     {
         const string Asked = "-idukki-clothes";
-        const string AsHeIs = "-idukki-as-he-is";          // his real clothes, to be looked at; nothing is counted
+        const string AsHeIs = "-idukki-as-he-is"; // his real clothes, to be looked at; nothing is counted
         const int Wide = 400;
-        const int High = 810;          // what High draws on a phone with a screen of 1080
+        const int High = 810; // what High draws on a phone with a screen of 1080
         const int Sides = 3;
         const int Settles = 45;
         const int Moments = 24;
@@ -62,32 +62,67 @@ namespace Idukki.Editor.World
         {
             CharacterPreview.Stage(out GameObject person, out Camera _);
             person.name = "Him";
-            if (!person.GetComponent<ClothInWind>()) ClothFactory.Dress(person);
+            if (!person.GetComponent<ClothInWind>())
+            {
+                ClothFactory.Dress(person);
+            }
+
             EditorApplication.EnterPlaymode();
         }
 
         [InitializeOnLoadMethod]
         static void Boot()
         {
-            if (Array.IndexOf(Environment.GetCommandLineArgs(), Asked) >= 0) EditorApplication.update += Step;
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), Asked) >= 0)
+            {
+                EditorApplication.update += Step;
+            }
         }
 
         static void Step()
         {
-            if (!EditorApplication.isPlaying || Time.frameCount < 3) return;
-            if (!s_person) MakeReady();
-            if (s_frame == 0) Start();
+            if (!EditorApplication.isPlaying || Time.frameCount < 3)
+            {
+                return;
+            }
+
+            if (!s_person)
+            {
+                MakeReady();
+            }
+
+            if (s_frame == 0)
+            {
+                Start();
+            }
+
             Walk();
             s_frame++;
-            if (s_frame > Settles) Look(s_frame - Settles - 1);
-            if (s_frame < Settles + Moments) return;
+            if (s_frame > Settles)
+            {
+                Look(s_frame - Settles - 1);
+            }
+
+            if (s_frame < Settles + Moments)
+            {
+                return;
+            }
+
             Finish();
             s_frame = 0;
             s_doing++;
-            if (s_doing < s_does.Length) return;
+            if (s_doing < s_does.Length)
+            {
+                return;
+            }
+
             s_doing = 0;
             s_way++;
-            if (s_way < s_ways.Length) return;
+            if (s_way < s_ways.Length)
+            {
+                return;
+            }
+
             EditorApplication.update -= Step;
             Debug.Log("IDUKKI_CLOTHES done");
         }
@@ -109,7 +144,10 @@ namespace Idukki.Editor.World
             foreach (SkinnedMeshRenderer part in s_person.GetComponentsInChildren<SkinnedMeshRenderer>(true))
             {
                 part.updateWhenOffscreen = true;
-                if (!Real) part.sharedMaterials = part.sharedMaterials.Select(_ => LayersPreview.Flat(ColourOf(part.name), 0f)).ToArray();
+                if (!Real)
+                {
+                    part.sharedMaterials = part.sharedMaterials.Select(_ => LayersPreview.Flat(ColourOf(part.name), 0f)).ToArray();
+                }
             }
         }
 
@@ -117,8 +155,16 @@ namespace Idukki.Editor.World
 
         static Color32 ColourOf(string part)
         {
-            if (part.StartsWith("Mundu", StringComparison.Ordinal)) return s_mundu;
-            if (part.StartsWith("Clothes", StringComparison.Ordinal)) return s_shirt;
+            if (part.StartsWith("Mundu", StringComparison.Ordinal))
+            {
+                return s_mundu;
+            }
+
+            if (part.StartsWith("Clothes", StringComparison.Ordinal))
+            {
+                return s_shirt;
+            }
+
             return part.StartsWith("Boxer", StringComparison.Ordinal) ? s_boxer : s_skin;
         }
 
@@ -128,7 +174,11 @@ namespace Idukki.Editor.World
             QualitySettings.skinWeights = bones == 2 ? SkinWeights.TwoBones : SkinWeights.FourBones;
             QualitySettings.meshLodThreshold = shapeError;
             QualitySettings.lodBias = 1f;
-            foreach (Cloth c in s_person.GetComponentsInChildren<Cloth>(true)) c.enabled = cloth;
+            foreach (Cloth c in s_person.GetComponentsInChildren<Cloth>(true))
+            {
+                c.enabled = cloth;
+            }
+
             var worn = s_person.GetComponent<Mundu>();
             worn.Have(true, true);
             worn.Wear(s_does[s_doing].folded);
@@ -150,11 +200,20 @@ namespace Idukki.Editor.World
             for (int side = 0; side < Sides; side++)
             {
                 Vector3 middle = s_person.transform.position + Vector3.up * 0.92f;
-                s_eye.transform.position = middle + s_person.transform.rotation * Quaternion.Euler(0f, 180f - side * 90f, 0f) * new Vector3(0f, 0.25f, 3.9f);
+                s_eye.transform.position =
+                    middle + s_person.transform.rotation * Quaternion.Euler(0f, 180f - side * 90f, 0f) * new Vector3(0f, 0.25f, 3.9f);
                 s_eye.transform.LookAt(middle);
                 Color32[] whole = Photograph(true, true, true);
-                if (moment % (Moments / Kept) == 0) s_all.SetPixels32(moment / (Moments / Kept) * Wide, (Sides - 1 - side) * High, Wide, High, whole);
-                if (Real) continue;
+                if (moment % (Moments / Kept) == 0)
+                {
+                    s_all.SetPixels32(moment / (Moments / Kept) * Wide, (Sides - 1 - side) * High, Wide, High, whole);
+                }
+
+                if (Real)
+                {
+                    continue;
+                }
+
                 Count(whole, Photograph(false, true, true), Photograph(false, false, true), side);
             }
         }
@@ -167,22 +226,33 @@ namespace Idukki.Editor.World
             for (int i = 0; i < whole.Length; i++)
             {
                 bool below = i / Wide < hands;
-                if (below && Is(clothes[i], s_mundu) && (Is(whole[i], s_skin) || Is(whole[i], s_boxer))) through++;
-                if (Is(shirt[i], s_shirt) && Is(whole[i], s_mundu)) s_shirtThrough++;
+                if (below && Is(clothes[i], s_mundu) && (Is(whole[i], s_skin) || Is(whole[i], s_boxer)))
+                {
+                    through++;
+                }
+
+                if (Is(shirt[i], s_shirt) && Is(whole[i], s_mundu))
+                {
+                    s_shirtThrough++;
+                }
             }
 
             s_through += through;
             s_worst = Mathf.Max(s_worst, through);
         }
 
-        static bool Is(Color32 seen, Color32 colour) => Mathf.Abs(seen.r - colour.r) + Mathf.Abs(seen.g - colour.g) + Mathf.Abs(seen.b - colour.b) < 40;
+        static bool Is(Color32 seen, Color32 colour) =>
+            Mathf.Abs(seen.r - colour.r) + Mathf.Abs(seen.g - colour.g) + Mathf.Abs(seen.b - colour.b) < 40;
 
         static Color32[] Photograph(bool body, bool mundu, bool shirt)
         {
             foreach (SkinnedMeshRenderer part in s_person.GetComponentsInChildren<SkinnedMeshRenderer>())
             {
                 Color32 colour = ColourOf(part.name);
-                part.forceRenderingOff = Is(colour, s_mundu) ? !mundu : Is(colour, s_shirt) ? !shirt : !body;
+                part.forceRenderingOff =
+                    Is(colour, s_mundu) ? !mundu
+                    : Is(colour, s_shirt) ? !shirt
+                    : !body;
             }
 
             s_eye.targetTexture = s_target;
@@ -191,7 +261,11 @@ namespace Idukki.Editor.World
             s_one.ReadPixels(new Rect(0, 0, Wide, High), 0, 0);
             RenderTexture.active = null;
             s_eye.targetTexture = null;
-            foreach (SkinnedMeshRenderer part in s_person.GetComponentsInChildren<SkinnedMeshRenderer>()) part.forceRenderingOff = false;
+            foreach (SkinnedMeshRenderer part in s_person.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                part.forceRenderingOff = false;
+            }
+
             return s_one.GetPixels32();
         }
 
@@ -204,7 +278,9 @@ namespace Idukki.Editor.World
             File.WriteAllBytes($"Builds/Previews/{(Real ? "worn" : "clothes")}_{way}_{does}.png", s_all.EncodeToPNG());
             UnityEngine.Object.DestroyImmediate(s_all);
             var line = new StringBuilder("IDUKKI_CLOTHES ").Append(way).Append(' ').Append(does);
-            line.Append($": skin through the mundu {s_through / (Moments * Sides)} px a picture, worst {s_worst}; mundu through the shirt {s_shirtThrough / (Moments * Sides)}");
+            line.Append(
+                $": skin through the mundu {s_through / (Moments * Sides)} px a picture, worst {s_worst}; mundu through the shirt {s_shirtThrough / (Moments * Sides)}"
+            );
             Debug.Log(line);
         }
     }

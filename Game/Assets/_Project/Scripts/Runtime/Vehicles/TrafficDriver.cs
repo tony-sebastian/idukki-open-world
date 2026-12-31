@@ -11,11 +11,21 @@ namespace Idukki.Vehicles
     [RequireComponent(typeof(VehicleController), typeof(VehicleInput))]
     public sealed class TrafficDriver : MonoBehaviour
     {
-        const float SeesEvery = 0.12f, HuntKmh = 58f, RouteEvery = 2.5f;
+        const float SeesEvery = 0.12f,
+            HuntKmh = 58f,
+            RouteEvery = 2.5f;
 
-        [SerializeField] GameObject _driver, _onFoot;       // the body in the seat, and the same person standing
-        [SerializeField] float _cruiseKmh = 34f, _halfLength = 1.8f, _halfWidth = 0.8f;
-        [SerializeField] bool _bus;
+        [SerializeField]
+        GameObject _driver,
+            _onFoot; // the body in the seat, and the same person standing
+
+        [SerializeField]
+        float _cruiseKmh = 34f,
+            _halfLength = 1.8f,
+            _halfWidth = 0.8f;
+
+        [SerializeField]
+        bool _bus;
 
         readonly BusService _service = new BusService();
         VehicleController _vehicle;
@@ -25,7 +35,9 @@ namespace Idukki.Vehicles
         EyesAhead _eyes;
         Patience _patience = new Patience();
         Vector3 _spot;
-        float _look, _route, _turned;
+        float _look,
+            _route,
+            _turned;
         bool _parked;
 
         public float NeedsHalfWidth => _bus ? 2.7f : 2.2f;
@@ -44,7 +56,8 @@ namespace Idukki.Vehicles
         public bool Lost => _road.Count < 4;
 
         /// <summary>What he is about, in a line. For tests.</summary>
-        public string State => $"at {transform.position:0}, {_vehicle.SpeedKmh:0} km/h, {_road.Count} points ahead, off his line by {OffLine:0.0} m, "
+        public string State =>
+            $"at {transform.position:0}, {_vehicle.SpeedKmh:0} km/h, {_road.Count} points ahead, off his line by {OffLine:0.0} m, "
             + $"clear for {_eyes.Clear:0.0} m{(_eyes.Meets ? " and meets somebody" : "")}, blocked {_patience.BlockedFor:0.0} s, stuck {StuckFor:0.0} s, "
             + $"backs {_patience.Backs}, over {_patience.Over:0.0}, at the edge {_patience.Edge:0.0}, heading {transform.eulerAngles.y:0}, spot {_spot:0} at {_turned:0} degrees";
 
@@ -92,7 +105,11 @@ namespace Idukki.Vehicles
             var player = Player.PlayerSession.Instance;
             float side = player && transform.InverseTransformPoint(player.transform.position).x > 0f ? -1f : 1f;
             Vector3 beside = transform.TransformPoint(new Vector3(side * (_halfWidth + 0.9f), 0f, 0f));
-            if (_onFoot) Instantiate(_onFoot, beside, Quaternion.Euler(0f, transform.eulerAngles.y + side * -90f, 0f));
+            if (_onFoot)
+            {
+                Instantiate(_onFoot, beside, Quaternion.Euler(0f, transform.eulerAngles.y + side * -90f, 0f));
+            }
+
             _driver.SetActive(false);
             _input.Autopilot = false;
             _input.enabled = false;
@@ -110,8 +127,14 @@ namespace Idukki.Vehicles
 
         void FixedUpdate()
         {
-            if (_parked) _input.Drive(0f, 0f, true, false);
-            else if (_input.Autopilot && _road.Count >= 2) Drive(Time.fixedDeltaTime);
+            if (_parked)
+            {
+                _input.Drive(0f, 0f, true, false);
+            }
+            else if (_input.Autopilot && _road.Count >= 2)
+            {
+                Drive(Time.fixedDeltaTime);
+            }
         }
 
         void Drive(float dt)
@@ -119,7 +142,8 @@ namespace Idukki.Vehicles
             float speed = Vector3.Dot(_body.linearVelocity, transform.forward);
             KnowTheRoad(dt);
             Vector3 to = Aim(speed);
-            float steer = AtTheWheel.Steer(_turned, to.magnitude, _vehicle.Wheelbase, _vehicle.LockNow), wanted = Wanted(dt);
+            float steer = AtTheWheel.Steer(_turned, to.magnitude, _vehicle.Wheelbase, _vehicle.LockNow),
+                wanted = Wanted(dt);
             if (AtStop)
             {
                 _patience.Waits();
@@ -138,8 +162,14 @@ namespace Idukki.Vehicles
             _patience.Step(dt, _eyes.Clear, _eyes.Meets, speed, _turned, to.magnitude);
             _road.Over = _patience.Over;
             _road.Edge = _patience.Edge;
-            if (_patience.Backs) _input.Drive(-0.6f, -steer, false, false);
-            else _input.Drive(AtTheWheel.Pedal(wanted, speed), steer, AtTheWheel.Stands(wanted, speed), _patience.Hoots);
+            if (_patience.Backs)
+            {
+                _input.Drive(-0.6f, -steer, false, false);
+            }
+            else
+            {
+                _input.Drive(AtTheWheel.Pedal(wanted, speed), steer, AtTheWheel.Stands(wanted, speed), _patience.Hoots);
+            }
         }
 
         void KnowTheRoad(float dt)
@@ -152,13 +182,17 @@ namespace Idukki.Vehicles
             }
 
             _road.Pass(transform.position);
-            if (Hunting == null || _road.Count < 6) _road.GoOn();
+            if (Hunting == null || _road.Count < 6)
+            {
+                _road.GoOn();
+            }
         }
 
         // The spot on the lane he steers for, further off the faster he goes; from him to it, on the level.
         Vector3 Aim(float speed)
         {
-            Vector3 me = transform.position, nose = transform.forward;
+            Vector3 me = transform.position,
+                nose = transform.forward;
             _spot = _road.Spot(me, AtTheWheel.Reach(speed));
             var to = new Vector3(_spot.x - me.x, 0f, _spot.z - me.z);
             _turned = Vector3.SignedAngle(new Vector3(nose.x, 0f, nose.z), to, Vector3.up);
@@ -171,11 +205,18 @@ namespace Idukki.Vehicles
             Vector3 me = transform.position;
             float wanted = (Hunting != null ? HuntKmh : _cruiseKmh) / 3.6f * Mathf.Lerp(1f, VehicleSpec.ClimbSpeed, _vehicle.ClimbHelp);
             wanted = Mathf.Min(wanted, _road.ForTheBends(), AtTheWheel.WhileTurning(_turned));
-            if (Hunting is { } prey) wanted = Mathf.Min(wanted, AtTheWheel.BehindHisMan(Vector2.Distance(new Vector2(prey.x, prey.z), new Vector2(me.x, me.z))));
+            if (Hunting is { } prey)
+            {
+                wanted = Mathf.Min(wanted, AtTheWheel.BehindHisMan(Vector2.Distance(new Vector2(prey.x, prey.z), new Vector2(me.x, me.z))));
+            }
+
             bool ends = Hunting == null ? _road.Ends : _road.Count < 6;
-            if (ends) wanted = Mathf.Min(wanted, AtTheWheel.ToStandWithin(Vector3.Distance(me, _road.Point(_road.Count - 1)) - 4f));
+            if (ends)
+            {
+                wanted = Mathf.Min(wanted, AtTheWheel.ToStandWithin(Vector3.Distance(me, _road.Point(_road.Count - 1)) - 4f));
+            }
+
             return _bus ? Mathf.Min(wanted, _service.Speed(transform, _vehicle.SpeedKmh, dt)) : wanted;
         }
-
     }
 }

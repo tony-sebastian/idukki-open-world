@@ -12,7 +12,7 @@ namespace Idukki.Rules.Body
         public const string ComesDown = "JumpLand";
 
         const float RunsFrom = 2.5f;
-        const float InTheAirAtMost = 0.8f;          // a jump on the level is over by then; longer is a fall
+        const float InTheAirAtMost = 0.8f; // a jump on the level is over by then; longer is a fall
         const float TakesItUpFor = 0.55f;
         const float StandsBelow = 0.6f;
 
@@ -27,18 +27,37 @@ namespace Idukki.Rules.Body
         {
             _for += seconds;
             bool inTheAir = _shown == OnTheSpot || _shown == AtARun;
-            if (jumps && !inTheAir) Begin(over > RunsFrom ? AtARun : OnTheSpot);
-            else if (inTheAir && falls && _for > InTheAirAtMost) _shown = null;
-            else if (inTheAir && !jumps && !falls) Lands(over, otherwise);
-            else if (_shown == ComesDown && (_for > TakesItUpFor || over > StandsBelow || otherwise != null)) _shown = null;
+            if (jumps && !inTheAir)
+            {
+                Begin(over > RunsFrom ? AtARun : OnTheSpot);
+            }
+            else if (inTheAir && falls && _for > InTheAirAtMost)
+            {
+                _shown = null;
+            }
+            else if (inTheAir && !jumps && !falls)
+            {
+                Lands(over, otherwise);
+            }
+            else if (_shown == ComesDown && (_for > TakesItUpFor || over > StandsBelow || otherwise != null))
+            {
+                _shown = null;
+            }
+
             return _shown ?? otherwise;
         }
 
         void Lands(float over, string otherwise)
         {
             bool stands = _shown == OnTheSpot && over < StandsBelow && otherwise == null;
-            if (stands) Begin(ComesDown);
-            else _shown = null;
+            if (stands)
+            {
+                Begin(ComesDown);
+            }
+            else
+            {
+                _shown = null;
+            }
         }
 
         void Begin(string what)

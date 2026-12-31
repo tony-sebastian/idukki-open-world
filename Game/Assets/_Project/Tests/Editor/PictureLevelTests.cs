@@ -15,7 +15,8 @@ namespace Idukki.Tests
         {
             for (int i = 1; i < 5; i++)
             {
-                PictureLevel low = PictureLevel.Of(i - 1, phone), high = PictureLevel.Of(i, phone);
+                PictureLevel low = PictureLevel.Of(i - 1, phone),
+                    high = PictureLevel.Of(i, phone);
                 Assert.Greater(high.Shadows, low.Shadows);
                 Assert.Greater(high.Trees, low.Trees);
                 Assert.Greater(high.Detail, low.Detail);
@@ -31,7 +32,8 @@ namespace Idukki.Tests
         {
             for (int i = 0; i < 5; i++)
             {
-                PictureLevel phone = PictureLevel.Of(i, true), computer = PictureLevel.Of(i, false);
+                PictureLevel phone = PictureLevel.Of(i, true),
+                    computer = PictureLevel.Of(i, false);
                 Assert.Less(phone.Shadows, computer.Shadows);
                 Assert.Less(phone.Trees, computer.Trees);
                 Assert.AreNotEqual(Smoothing.OverTime, phone.Edges);
@@ -65,7 +67,11 @@ namespace Idukki.Tests
         public void WhileTheWorldLoadsNothingIsJudged()
         {
             var auto = new AutomaticLevel(3, 60);
-            for (int i = 0; i < 400; i++) Assert.IsFalse(auto.Drawn(0.2f, false));
+            for (int i = 0; i < 400; i++)
+            {
+                Assert.IsFalse(auto.Drawn(0.2f, false));
+            }
+
             Assert.AreEqual(3, auto.Level);
         }
 
@@ -114,7 +120,10 @@ namespace Idukki.Tests
 
         static void Run(AutomaticLevel auto, float seconds, float frame)
         {
-            for (float t = 0f; t < seconds; t += frame) auto.Drawn(frame, true);
+            for (float t = 0f; t < seconds; t += frame)
+            {
+                auto.Drawn(frame, true);
+            }
         }
     }
 }

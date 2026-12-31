@@ -16,12 +16,19 @@ namespace Idukki.DevTools
 
         public static IEnumerator Take(Shots shots, RoundOfTheGame round)
         {
-            if (!WorldStreamer.Instance || !RoadGraph.Instance || !round.Drives) yield break;
+            if (!WorldStreamer.Instance || !RoadGraph.Instance || !round.Drives)
+            {
+                yield break;
+            }
+
             foreach (string name in Names)
             {
                 WorldPlace place = Array.Find(Object.FindObjectsByType<WorldPlace>(), w => w.DisplayName == name);
                 int at = place ? Route.Nearest(RoadGraph.Instance, place.transform.position) : -1;
-                if (at >= 0) yield return Go(shots, round, name, at);
+                if (at >= 0)
+                {
+                    yield return Go(shots, round, name, at);
+                }
             }
         }
 
@@ -38,7 +45,11 @@ namespace Idukki.DevTools
             round.He.Vehicle.Teleport(here + Vector3.up * 0.8f, Quaternion.LookRotation(way));
             yield return null;
             yield return null;
-            while (!WorldStreamer.Instance.Ready) yield return null;
+            while (!WorldStreamer.Instance.Ready)
+            {
+                yield return null;
+            }
+
             float ready = Time.realtimeSinceStartup - asked;
 
             round.Road.SetView(FollowCamera.View.Chase);

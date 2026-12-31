@@ -81,8 +81,15 @@ namespace Idukki.Rules.Water
             }
 
             bool flipping = turned != 0f;
-            if (!Diving) Diving = !flipping && along >= RunsAbove && depthAhead >= DeepEnough;
-            if (!Diving) return turned;
+            if (!Diving)
+            {
+                Diving = !flipping && along >= RunsAbove && depthAhead >= DeepEnough;
+            }
+
+            if (!Diving)
+            {
+                return turned;
+            }
 
             float climb = MathF.Atan2(up, MathF.Max(SlowestAlong, along)) * (180f / MathF.PI);
             float wanted = Maths.Clamp(Level - climb, 0f, Steepest);

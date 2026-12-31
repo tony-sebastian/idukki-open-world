@@ -33,8 +33,15 @@ namespace Idukki.Player
                 return;
             }
 
-            if (InHisHands.FistRight) _right.Close(1f);
-            if (InHisHands.FistLeft) _left.Close(1f);
+            if (InHisHands.FistRight)
+            {
+                _right.Close(1f);
+            }
+
+            if (InHisHands.FistLeft)
+            {
+                _left.Close(1f);
+            }
         }
     }
 }

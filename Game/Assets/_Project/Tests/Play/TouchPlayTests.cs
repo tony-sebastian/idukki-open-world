@@ -24,12 +24,29 @@ namespace Idukki.Tests.Play
             var at = new Vector2(x, y) * Screen.height;
             bool there = _onTheGlass.TryGetValue(id, out Vector2 before);
             _onTheGlass[id] = at;
-            InputSystem.QueueStateEvent(glass, new TouchState { touchId = id, position = at, delta = there ? at - before : Vector2.zero, phase = there ? TouchPhase.Moved : TouchPhase.Began });
+            InputSystem.QueueStateEvent(
+                glass,
+                new TouchState
+                {
+                    touchId = id,
+                    position = at,
+                    delta = there ? at - before : Vector2.zero,
+                    phase = there ? TouchPhase.Moved : TouchPhase.Began,
+                }
+            );
         }
 
         void Lift(Touchscreen glass, int id)
         {
-            InputSystem.QueueStateEvent(glass, new TouchState { touchId = id, position = _onTheGlass[id], phase = TouchPhase.Ended });
+            InputSystem.QueueStateEvent(
+                glass,
+                new TouchState
+                {
+                    touchId = id,
+                    position = _onTheGlass[id],
+                    phase = TouchPhase.Ended,
+                }
+            );
             _onTheGlass.Remove(id);
         }
 
@@ -80,7 +97,11 @@ namespace Idukki.Tests.Play
             }
 
             yield return Seconds(0.5f);
-            Assert.Greater(Mathf.Abs(Mathf.DeltaAngle(heading, Camera.main.transform.eulerAngles.y)), 15f, "the other thumb looks about while he runs");
+            Assert.Greater(
+                Mathf.Abs(Mathf.DeltaAngle(heading, Camera.main.transform.eulerAngles.y)),
+                15f,
+                "the other thumb looks about while he runs"
+            );
             Lift(glass, 2);
             Lift(glass, 1);
             yield return Seconds(1.5f);
@@ -93,7 +114,11 @@ namespace Idukki.Tests.Play
             yield return Seconds(0.2f);
             Lift(glass, 1);
             yield return Seconds(1.5f);
-            Assert.Greater(new Vector2(him.Velocity.x, him.Velocity.z).magnitude, walking + 1f, "slid up and let go, he runs on by himself");
+            Assert.Greater(
+                new Vector2(him.Velocity.x, him.Velocity.z).magnitude,
+                walking + 1f,
+                "slid up and let go, he runs on by himself"
+            );
             Put(glass, 1, 0.4f, 0.3f);
             yield return Seconds(0.2f);
             Lift(glass, 1);
@@ -126,7 +151,8 @@ namespace Idukki.Tests.Play
             }
 
             Gamepad thumbs = Gamepad.current;
-            string how = $"{_player.Current}, throttle {_jeep.Throttle01:0.00}, trigger {(thumbs == null ? -1f : thumbs.rightTrigger.ReadValue()):0.00}, fingers {screen.Fingers.Count}, "
+            string how =
+                $"{_player.Current}, throttle {_jeep.Throttle01:0.00}, trigger {(thumbs == null ? -1f : thumbs.rightTrigger.ReadValue()):0.00}, fingers {screen.Fingers.Count}, "
                 + $"engine {_jeep.EngineRunning}, jeep's health {_jeep.GetComponent<VehicleDamage>().Health:0}, gear {_jeep.Gear}, went {(_jeep.transform.position - from).magnitude:0.0} m, at {_jeep.transform.position}, upright {_jeep.transform.up.y:0.00}";
             Assert.Greater(fastest, 6f, "the right thumb gives gas: " + how);
             PutOn(glass, 5, TouchControl.SteerRight);
@@ -141,7 +167,11 @@ namespace Idukki.Tests.Play
 
             InputSystem.RemoveDevice(glass);
             Object.Destroy(screen.gameObject);
-            if (kept.Length > 0) PlayerPrefs.SetString("Idukki.Touch.Layout", kept);
+            if (kept.Length > 0)
+            {
+                PlayerPrefs.SetString("Idukki.Touch.Layout", kept);
+            }
+
             _jeep.Teleport(_startPosition, _startRotation);
             yield return Seconds(1f);
         }

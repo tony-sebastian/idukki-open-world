@@ -18,9 +18,21 @@ namespace Idukki.Tests
             for (int i = 0; i < 90; i++)
             {
                 hands.Step(true, i % 10 == 0, Picture);
-                if (hands.Lands) landed++;
-                if (hands.Now != before && hands.Now != Blow.None) chain += hands.Now + " ";
-                if (hands.Now == before && hands.Lands) chain += ". ";
+                if (hands.Lands)
+                {
+                    landed++;
+                }
+
+                if (hands.Now != before && hands.Now != Blow.None)
+                {
+                    chain += hands.Now + " ";
+                }
+
+                if (hands.Now == before && hands.Lands)
+                {
+                    chain += ". ";
+                }
+
                 before = hands.Now;
             }
 
@@ -33,7 +45,11 @@ namespace Idukki.Tests
         {
             var hands = new Blows();
             hands.Step(true, true, Picture);
-            for (int i = 0; i < 100; i++) hands.Step(true, false, Picture);
+            for (int i = 0; i < 100; i++)
+            {
+                hands.Step(true, false, Picture);
+            }
+
             Assert.AreEqual(Blow.None, hands.Now);
             hands.Step(true, true, Picture);
             Assert.AreEqual(Blow.Jab, hands.Now);

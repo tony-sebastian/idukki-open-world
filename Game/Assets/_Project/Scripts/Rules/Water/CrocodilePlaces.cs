@@ -26,7 +26,8 @@ namespace Idukki.Rules.Water
         public static float FloatsFrom(CrocodileMood mood) => mood == CrocodileMood.Walking ? WadesIn : SwimsIn;
 
         /// <summary>Out of the water, neither walking there on purpose nor lying there, it has run aground.</summary>
-        public static bool RunsAground(CrocodileMood mood, bool wet) => !wet && mood is not (CrocodileMood.Walking or CrocodileMood.Basking);
+        public static bool RunsAground(CrocodileMood mood, bool wet) =>
+            !wet && mood is not (CrocodileMood.Walking or CrocodileMood.Basking);
 
         /// <summary>How good a way out is, the higher the better: far from him, little to turn, not past his legs. None where the water ends at once.</summary>
         /// <param name="open">Metres of water to dive in that way.</param>
@@ -35,7 +36,11 @@ namespace Idukki.Rules.Water
         /// <param name="passesHimAt">How near him it begins, in metres.</param>
         public static float? WayOut(float open, float endsFromHim, float turns, float passesHimAt)
         {
-            if (open < LeastWayOut) return null;
+            if (open < LeastWayOut)
+            {
+                return null;
+            }
+
             return endsFromHim - TurningCosts * turns - (passesHimAt < ThroughHim ? 3f : 0f);
         }
     }

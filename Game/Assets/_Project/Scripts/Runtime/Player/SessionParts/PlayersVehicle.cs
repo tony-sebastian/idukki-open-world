@@ -44,16 +44,32 @@ namespace Idukki.Player
         /// <summary>There is one, it does not burn, and it is no wreck.</summary>
         public static bool Usable(VehicleController v)
         {
-            if (!v) return false;
+            if (!v)
+            {
+                return false;
+            }
+
             return !v.TryGetComponent(out VehicleDamage damage) || !(damage.Wrecked || damage.OnFire);
         }
 
         /// <summary>Makes a vehicle his. Whoever was driving it gets out on the far side; the one he had before is left standing.</summary>
         public void Take(VehicleController vehicle)
         {
-            if (!vehicle) return;
-            if (vehicle.TryGetComponent(out TrafficDriver other) && other.enabled) other.GiveUp();
-            if (vehicle == It) return;
+            if (!vehicle)
+            {
+                return;
+            }
+
+            if (vehicle.TryGetComponent(out TrafficDriver other) && other.enabled)
+            {
+                other.GiveUp();
+            }
+
+            if (vehicle == It)
+            {
+                return;
+            }
+
             Leave();
             Answers(false);
             It = vehicle;
@@ -62,26 +78,43 @@ namespace Idukki.Player
             _cabin = vehicle.GetComponent<VehicleCabin>();
             BringAlong(vehicle);
             vehicle.Repositioned += _moved;
-            if (_camera) _camera.SetTarget(vehicle.transform);
+            if (_camera)
+            {
+                _camera.SetTarget(vehicle.transform);
+            }
         }
 
         /// <summary>Hears no more of the vehicle.</summary>
         public void Leave()
         {
-            if (It) It.Repositioned -= _moved;
+            if (It)
+            {
+                It.Repositioned -= _moved;
+            }
         }
 
         /// <summary>Whether it answers his hands.</summary>
         public void Answers(bool hands)
         {
-            if (_input) _input.enabled = hands;
+            if (_input)
+            {
+                _input.enabled = hands;
+            }
         }
 
         // A vehicle that stood in a square of the world goes with him when he leaves it.
         void BringAlong(VehicleController vehicle)
         {
-            if (vehicle.gameObject.scene == _player.scene || !Application.isPlaying) return;
-            if (WorldStreamer.Instance) WorldStreamer.Instance.Took(vehicle);
+            if (vehicle.gameObject.scene == _player.scene || !Application.isPlaying)
+            {
+                return;
+            }
+
+            if (WorldStreamer.Instance)
+            {
+                WorldStreamer.Instance.Took(vehicle);
+            }
+
             vehicle.transform.SetParent(null, true);
             SceneManager.MoveGameObjectToScene(vehicle.gameObject, _player.scene);
         }

@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Download the CC0 models that stand in the shops from Poly Haven (glTF, 1k pictures) into a working folder; nothing here is committed.
 
-    python3 Tools/assets/fetch_shop_models.py /tmp/shop-models      # then: blender -b -P Tools/blender/make_shops.py -- /tmp/shop-models Game/Assets/_Project/Art/Buildings/Shops
+python3 Tools/assets/fetch_shop_models.py /tmp/shop-models      # then: blender -b -P Tools/blender/make_shops.py -- /tmp/shop-models Game/Assets/_Project/Art/Buildings/Shops
 """
+
 import json, os, sys, urllib.request
+
 IDS = """BarberShopChair_01 CashRegister_01 bananas ceiling_fan plastic_monobloc_chair_01 painted_wooden_bench wooden_table_02 painted_wooden_table steel_frame_shelves_01
 strawberry_chocolate_cake carrot_cake croissant hamburger_buns stationery_supplies office_notepads plastic_crate_01 plastic_crate_02 yellow_onion sweet_potato lemon food_apple_01 food_ginger_01
 food_pomegranate_01 food_lime_01 wicker_basket_01 metal_stool_02 wooden_stool_01 modified_thermos metal_jug pot_enamel_01 brass_pot_01 brass_pot_02 brass_pan_01 small_lpg_tank Barrel_01 football
@@ -13,14 +15,22 @@ UA = {"User-Agent": "idukki-open-world asset fetcher"}
 
 
 def get(url):
-    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=120) as r: return r.read()
+    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=120) as r:
+        return r.read()
 
 
 if __name__ == "__main__":
     out = sys.argv[1]
     for i in IDS:
-        d = os.path.join(out, i); done = os.path.join(d, "model.gltf")
-        if os.path.exists(done): continue
+        d = os.path.join(out, i)
+        done = os.path.join(d, "model.gltf")
+        if os.path.exists(done):
+            continue
         f = json.loads(get("https://api.polyhaven.com/files/" + i))["gltf"]["1k"]["gltf"]
-        for path, part in f["include"].items(): p = os.path.join(d, path); os.makedirs(os.path.dirname(p), exist_ok=True); open(p, "wb").write(get(part["url"]))
-        os.makedirs(d, exist_ok=True); open(done, "wb").write(get(f["url"])); print(i, flush=True)
+        for path, part in f["include"].items():
+            p = os.path.join(d, path)
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            open(p, "wb").write(get(part["url"]))
+        os.makedirs(d, exist_ok=True)
+        open(done, "wb").write(get(f["url"]))
+        print(i, flush=True)

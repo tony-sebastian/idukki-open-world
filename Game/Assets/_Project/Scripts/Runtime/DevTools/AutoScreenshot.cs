@@ -21,13 +21,21 @@ namespace Idukki.DevTools
         {
             string[] args = Environment.GetCommandLineArgs();
             int i = Array.IndexOf(args, Asked);
-            if (i < 0 || i + 1 >= args.Length) return;
+            if (i < 0 || i + 1 >= args.Length)
+            {
+                return;
+            }
+
             new GameObject("Auto Screenshot").AddComponent<AutoScreenshot>()._folder = args[i + 1];
         }
 
         IEnumerator Start()
         {
-            while (WorldStreamer.Instance && !WorldStreamer.Instance.Ready) yield return null;
+            while (WorldStreamer.Instance && !WorldStreamer.Instance.Ready)
+            {
+                yield return null;
+            }
+
             var shots = new Shots(_folder);
             var round = new RoundOfTheGame();
             yield return ShotsOfDriving.Take(shots, round);

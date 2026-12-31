@@ -6,8 +6,16 @@ namespace Idukki.Rules.Home
         /// <summary>What can be done at a house, for the line on the screen; empty when nothing.</summary>
         public static string Offer(HomeOffer offer, string house, string price)
         {
-            if (offer == HomeOffer.Sleep) return "Sleep and save";
-            if (offer == HomeOffer.BuyHouse) return $"Buy {house} for {price}";
+            if (offer == HomeOffer.Sleep)
+            {
+                return "Sleep and save";
+            }
+
+            if (offer == HomeOffer.BuyHouse)
+            {
+                return $"Buy {house} for {price}";
+            }
+
             return "";
         }
 

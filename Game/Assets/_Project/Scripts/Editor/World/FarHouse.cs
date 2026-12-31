@@ -16,7 +16,7 @@ namespace Idukki.Editor.World
         const float Painted = 1f;
         const float Tiled = 0.5f;
         const float Window = 0f;
-        const int Looks = 128;          // of a picture, each way: enough for its mean colour
+        const int Looks = 128; // of a picture, each way: enough for its mean colour
 
         static readonly Dictionary<Texture, Color[]> Seen = new Dictionary<Texture, Color[]>();
         static Material _all;
@@ -30,7 +30,10 @@ namespace Idukki.Editor.World
         {
             _tiles = tiles;
             _glass = glass;
-            var made = new Material(MaterialLibrary.Load<Shader>("Assets/_Project/Art/Shaders/IdukkiFarHouse.shader")) { name = "M_House_Far" };
+            var made = new Material(MaterialLibrary.Load<Shader>("Assets/_Project/Art/Shaders/IdukkiFarHouse.shader"))
+            {
+                name = "M_House_Far",
+            };
             made.SetTexture("_Tiles", tiles.GetTexture("_BaseMap"));
             made.SetFloat("_TilesPerMetre", tiles.GetTextureScale("_BaseMap").x);
             made.SetColor("_TilesMean", Mean(tiles.GetTexture("_BaseMap"), new Rect(0f, 0f, 1f, 1f)).gamma);
@@ -42,7 +45,11 @@ namespace Idukki.Editor.World
         {
             var colours = new Color[shape.vertexCount];
             Vector2[] uv = shape.uv;
-            for (int part = 0; part < shape.subMeshCount; part++) Colour(shape.GetTriangles(part), stuffs[part], uv, colours);
+            for (int part = 0; part < shape.subMeshCount; part++)
+            {
+                Colour(shape.GetTriangles(part), stuffs[part], uv, colours);
+            }
+
             int[] triangles = shape.triangles;
             shape.subMeshCount = 1;
             shape.SetTriangles(triangles, 0);
@@ -52,24 +59,37 @@ namespace Idukki.Editor.World
 
         static void Colour(int[] triangles, Material stuff, Vector2[] uv, Color[] colours)
         {
-            float kind = stuff == _tiles ? Tiled : stuff == _glass ? Window : Painted;
+            float kind =
+                stuff == _tiles ? Tiled
+                : stuff == _glass ? Window
+                : Painted;
             Texture picture = stuff.HasProperty("_BaseMap") ? stuff.GetTexture("_BaseMap") : null;
             bool repeats = picture && stuff.GetTextureScale("_BaseMap").x != 1f;
             for (int i = 0; i < triangles.Length; i += 3)
             {
                 Rect of = repeats || !picture ? new Rect(0f, 0f, 1f, 1f) : Around(uv, triangles, i);
                 Color c = stuff.GetColor("_BaseColor").linear;
-                if (picture) c *= Mean(picture, of);
+                if (picture)
+                {
+                    c *= Mean(picture, of);
+                }
+
                 var kept = new Color(Mathf.Sqrt(c.r), Mathf.Sqrt(c.g), Mathf.Sqrt(c.b), kind);
-                for (int k = 0; k < 3; k++) colours[triangles[i + k]] = kept;
+                for (int k = 0; k < 3; k++)
+                {
+                    colours[triangles[i + k]] = kept;
+                }
             }
         }
 
         // The part of a picture a triangle shows: a sign or a shelf of goods is one of many in a sheet.
         static Rect Around(Vector2[] uv, int[] triangles, int i)
         {
-            Vector2 a = uv[triangles[i]], b = uv[triangles[i + 1]], c = uv[triangles[i + 2]];
-            Vector2 low = Vector2.Min(a, Vector2.Min(b, c)), high = Vector2.Max(a, Vector2.Max(b, c));
+            Vector2 a = uv[triangles[i]],
+                b = uv[triangles[i + 1]],
+                c = uv[triangles[i + 2]];
+            Vector2 low = Vector2.Min(a, Vector2.Min(b, c)),
+                high = Vector2.Max(a, Vector2.Max(b, c));
             return Rect.MinMaxRect(low.x, low.y, high.x, high.y);
         }
 
@@ -77,11 +97,17 @@ namespace Idukki.Editor.World
         static Color Mean(Texture picture, Rect of)
         {
             Color[] seen = Look(picture);
-            int x0 = At(of.xMin), x1 = Mathf.Max(x0 + 1, At(of.xMax)), y0 = At(of.yMin), y1 = Mathf.Max(y0 + 1, At(of.yMax));
+            int x0 = At(of.xMin),
+                x1 = Mathf.Max(x0 + 1, At(of.xMax)),
+                y0 = At(of.yMin),
+                y1 = Mathf.Max(y0 + 1, At(of.yMax));
             Color sum = Color.clear;
             for (int y = y0; y < y1; y++)
             {
-                for (int x = x0; x < x1; x++) sum += seen[y * Looks + x];
+                for (int x = x0; x < x1; x++)
+                {
+                    sum += seen[y * Looks + x];
+                }
             }
 
             return sum / ((x1 - x0) * (y1 - y0));
@@ -91,7 +117,11 @@ namespace Idukki.Editor.World
 
         static Color[] Look(Texture picture)
         {
-            if (Seen.TryGetValue(picture, out Color[] seen)) return seen;
+            if (Seen.TryGetValue(picture, out Color[] seen))
+            {
+                return seen;
+            }
+
             var whole = new Texture2D(2, 2, TextureFormat.RGBA32, true);
             whole.LoadImage(File.ReadAllBytes(AssetDatabase.GetAssetPath(picture)));
             seen = Enumerable.Range(0, Looks * Looks).Select(i => Spot(whole, i % Looks, i / Looks)).ToArray();
@@ -102,7 +132,8 @@ namespace Idukki.Editor.World
 
         static Color Spot(Texture2D picture, int x, int y)
         {
-            int wide = Mathf.Max(1, picture.width / Looks), high = Mathf.Max(1, picture.height / Looks);
+            int wide = Mathf.Max(1, picture.width / Looks),
+                high = Mathf.Max(1, picture.height / Looks);
             Color sum = Color.clear;
             const int Each = 4;
             for (int k = 0; k < Each * Each; k++)

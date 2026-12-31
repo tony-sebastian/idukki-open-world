@@ -8,7 +8,8 @@ namespace Idukki.Tests
     {
         const float Picture = 0.02f;
 
-        static FightSight Him(float far = 1f, bool down = false, bool riding = false, int others = 0, float aside = 0f) => new FightSight(far, 0f, aside, down, riding, others);
+        static FightSight Him(float far = 1f, bool down = false, bool riding = false, int others = 0, float aside = 0f) =>
+            new FightSight(far, 0f, aside, down, riding, others);
 
         static Brawler Ready(bool police = false, bool stick = false) => new Brawler(police, stick, 0f);
 
@@ -31,13 +32,21 @@ namespace Idukki.Tests
             {
                 Brawler man = Ready();
                 man.Step(Him(), Picture, 0f);
-                int arrived = 0, met = 0;
+                int arrived = 0,
+                    met = 0;
                 FightMove now = FightMove.Striking;
                 for (int i = 0; i < 100 && now == FightMove.Striking; i++)
                 {
                     now = man.Step(Him(far), Picture, 0f);
-                    if (man.Arrives) arrived++;
-                    if (man.Meets) met++;
+                    if (man.Arrives)
+                    {
+                        arrived++;
+                    }
+
+                    if (man.Meets)
+                    {
+                        met++;
+                    }
                 }
 
                 Assert.AreEqual(FightMove.Recovers, now);

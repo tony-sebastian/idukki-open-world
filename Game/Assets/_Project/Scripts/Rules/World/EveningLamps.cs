@@ -34,7 +34,11 @@ namespace Idukki.Rules.World
         /// <summary>How many lights burn at once on a graphics level (0 lowest) at a darkness: none by day.</summary>
         public static int Wanted(float dark, int graphicsLevel)
         {
-            if (dark <= DarkEnough) return 0;
+            if (dark <= DarkEnough)
+            {
+                return 0;
+            }
+
             int level = (int)Maths.Clamp(graphicsLevel, 0, Most.Length - 1);
             return Most[level];
         }

@@ -18,7 +18,11 @@ namespace Idukki.Rules.World
         /// </summary>
         public static float Strength(float metresToWater, float eyeAboveWater)
         {
-            if (eyeAboveWater <= 0.02f || metresToWater >= Reach) return 0f;
+            if (eyeAboveWater <= 0.02f || metresToWater >= Reach)
+            {
+                return 0f;
+            }
+
             return Maths.Clamp((Reach - metresToWater) / FadesIn, 0f, 1f);
         }
 

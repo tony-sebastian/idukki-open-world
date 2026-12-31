@@ -21,7 +21,25 @@ namespace Idukki.Editor.World
         const float Frame = 1f / 30f;
 
         static readonly float[] s_short = { 0.03f, 0.13f, 0.27f, 0.4f, 0.6f, 0.8f, 1.1f, 1.4f, 1.8f, 2.3f, 3f, 4f };
-        static readonly float[] s_down = { 0.07f, 0.3f, 0.6f, 0.9f, 1.3f, 2f, 10.9f, 11.1f, 11.25f, 11.6f, 12.5f, 13.6f, 14.6f, 15.5f, 16.2f, 17f };
+        static readonly float[] s_down =
+        {
+            0.07f,
+            0.3f,
+            0.6f,
+            0.9f,
+            1.3f,
+            2f,
+            10.9f,
+            11.1f,
+            11.25f,
+            11.6f,
+            12.5f,
+            13.6f,
+            14.6f,
+            15.5f,
+            16.2f,
+            17f,
+        };
 
         static readonly (string name, float from, bool down, Action<Person, Vector3> does)[] s_cases =
         {
@@ -66,13 +84,24 @@ namespace Idukki.Editor.World
         [InitializeOnLoadMethod]
         static void Boot()
         {
-            if (Array.IndexOf(Environment.GetCommandLineArgs(), Asked) >= 0) EditorApplication.update += Step;
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), Asked) >= 0)
+            {
+                EditorApplication.update += Step;
+            }
         }
 
         static void Step()
         {
-            if (!EditorApplication.isPlaying || Time.frameCount < 3) return;
-            if (!s_pattern) MakeReady();
+            if (!EditorApplication.isPlaying || Time.frameCount < 3)
+            {
+                return;
+            }
+
+            if (!s_pattern)
+            {
+                MakeReady();
+            }
+
             if (!s_he)
             {
                 Begin(s_case);
@@ -81,18 +110,38 @@ namespace Idukki.Editor.World
 
             (string name, float side, bool down, Action<Person, Vector3> does) = s_cases[s_case];
             float[] times = down ? s_down : s_short;
-            if (s_time < 0f && s_time + Frame >= 0f) does(s_he, Quaternion.Euler(0f, side, 0f) * Vector3.forward * 1.2f);
+            if (s_time < 0f && s_time + Frame >= 0f)
+            {
+                does(s_he, Quaternion.Euler(0f, side, 0f) * Vector3.forward * 1.2f);
+            }
+
             s_time += Frame;
-            if (s_time < times[s_shot]) return;
+            if (s_time < times[s_shot])
+            {
+                return;
+            }
+
             Photograph(s_shot, s_case % RowsASheet);
             s_shot++;
-            if (s_shot < times.Length) return;
+            if (s_shot < times.Length)
+            {
+                return;
+            }
+
             Debug.Log($"IDUKKI_HURT {s_case + 1} {name}: dead {s_he.Dead}, down {s_he.Down}, at {s_he.transform.position}");
             UnityEngine.Object.Destroy(s_he.gameObject);
             s_he = null;
             s_case++;
-            if (s_case % RowsASheet == 0 || s_case == s_cases.Length) Save();
-            if (s_case < s_cases.Length) return;
+            if (s_case % RowsASheet == 0 || s_case == s_cases.Length)
+            {
+                Save();
+            }
+
+            if (s_case < s_cases.Length)
+            {
+                return;
+            }
+
             EditorApplication.update -= Step;
             Debug.Log("IDUKKI_HURT done");
         }
@@ -102,9 +151,21 @@ namespace Idukki.Editor.World
             Time.captureDeltaTime = Frame;
             s_pattern = GameObject.Find("Pattern");
             s_pattern.SetActive(false);
-            if (!s_pattern.GetComponent<Collider>()) s_pattern.AddComponent<CapsuleCollider>().height = 1.7f;
-            if (!s_pattern.GetComponent<Person>()) s_pattern.AddComponent<Person>().Configure(Person.Role.Bystander, 0, false, Vector3.zero, 1.39f);
-            foreach (MonoBehaviour part in s_pattern.GetComponents<MonoBehaviour>().Where(m => m is Idukki.Player.PlayerBody)) UnityEngine.Object.DestroyImmediate(part);
+            if (!s_pattern.GetComponent<Collider>())
+            {
+                s_pattern.AddComponent<CapsuleCollider>().height = 1.7f;
+            }
+
+            if (!s_pattern.GetComponent<Person>())
+            {
+                s_pattern.AddComponent<Person>().Configure(Person.Role.Bystander, 0, false, Vector3.zero, 1.39f);
+            }
+
+            foreach (MonoBehaviour part in s_pattern.GetComponents<MonoBehaviour>().Where(m => m is Idukki.Player.PlayerBody))
+            {
+                UnityEngine.Object.DestroyImmediate(part);
+            }
+
             s_eye = Camera.main ? Camera.main : UnityEngine.Object.FindAnyObjectByType<Camera>();
             s_eye.tag = "MainCamera";
             s_eye.fieldOfView = 34f;
@@ -113,12 +174,20 @@ namespace Idukki.Editor.World
 
         static void Begin(int number)
         {
-            if (number % RowsASheet == 0) s_sheet = new Texture2D(Size * s_down.Length, Size * RowsASheet, TextureFormat.RGB24, false);
+            if (number % RowsASheet == 0)
+            {
+                s_sheet = new Texture2D(Size * s_down.Length, Size * RowsASheet, TextureFormat.RGB24, false);
+            }
+
             GameObject go = UnityEngine.Object.Instantiate(s_pattern, Vector3.zero, Quaternion.identity);
             go.SetActive(true);
             s_he = go.GetComponent<Person>();
             go.GetComponent<Animator>().applyRootMotion = false;
-            foreach (SkinnedMeshRenderer part in go.GetComponentsInChildren<SkinnedMeshRenderer>(true)) part.updateWhenOffscreen = true;
+            foreach (SkinnedMeshRenderer part in go.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                part.updateWhenOffscreen = true;
+            }
+
             s_eye.transform.position = new Vector3(4.2f, 1.6f, 1.4f);
             s_time = -0.7f;
             s_shot = 0;
@@ -148,7 +217,16 @@ namespace Idukki.Editor.World
         static void Cut(Person he, Vector3 from, BodyPart part)
         {
             Vector3 way = -from.normalized;
-            he.Struck(new Wound { Part = part, At = new System.Numerics.Vector3(0f, 1.1f, 0f), Way = new System.Numerics.Vector3(way.x, 0f, way.z), Speed = 13f, From = new System.Numerics.Vector3(from.x, 0f, from.z) });
+            he.Struck(
+                new Wound
+                {
+                    Part = part,
+                    At = new System.Numerics.Vector3(0f, 1.1f, 0f),
+                    Way = new System.Numerics.Vector3(way.x, 0f, way.z),
+                    Speed = 13f,
+                    From = new System.Numerics.Vector3(from.x, 0f, from.z),
+                }
+            );
         }
 
         static void Twice(Person he, Vector3 from, BodyPart part)

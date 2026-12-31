@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>Idukki.Editor</AssemblyName>
+    <SeesUnity>true</SeesUnity>
+    <SeesEditor>true</SeesEditor>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(Code)Scripts/Editor/**/*.cs" />
+    <ProjectReference Include="Idukki.Rules.csproj" />
+    <ProjectReference Include="Idukki.Runtime.csproj" />
+  </ItemGroup>
+</Project>

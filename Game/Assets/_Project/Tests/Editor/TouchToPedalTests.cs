@@ -41,7 +41,8 @@ namespace Idukki.Tests
             _input.TearDown();
         }
 
-        static TouchSight Sight(bool driving) => new TouchSight(driving, false, false, false, false, false, driving, false, false, false, Steering.Arrows);
+        static TouchSight Sight(bool driving) =>
+            new TouchSight(driving, false, false, false, false, false, driving, false, false, false, Steering.Arrows);
 
         void Read(bool driving, params TouchControl[] pressed)
         {
@@ -77,12 +78,24 @@ namespace Idukki.Tests
         public void AThumbThatLiesStillStaysDown()
         {
             var glass = InputSystem.AddDevice<Touchscreen>();
-            InputSystem.QueueStateEvent(glass, new TouchState { touchId = 4, position = new Vector2(300f, 80f), phase = TouchPhase.Began });
+            InputSystem.QueueStateEvent(
+                glass,
+                new TouchState
+                {
+                    touchId = 4,
+                    position = new Vector2(300f, 80f),
+                    phase = TouchPhase.Began,
+                }
+            );
             for (int i = 0; i < 200; i++)
             {
                 InputSystem.Update();
                 bool down = false;
-                foreach (UnityEngine.InputSystem.Controls.TouchControl touch in glass.touches) down |= touch.press.isPressed;
+                foreach (UnityEngine.InputSystem.Controls.TouchControl touch in glass.touches)
+                {
+                    down |= touch.press.isPressed;
+                }
+
                 Assert.IsTrue(down, "after " + i + " pictures");
             }
         }

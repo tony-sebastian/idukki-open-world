@@ -37,7 +37,11 @@ namespace Idukki.Tests
             Hull hull = Jeep();
             float weight = 1385f * Gravity;
             Assert.Greater(hull.Lift(1f, Gravity) * Hull.Parts, weight);
-            for (float t = 0f; t < 20f; t += Dt) hull.Fill(1f, Dt);
+            for (float t = 0f; t < 20f; t += Dt)
+            {
+                hull.Fill(1f, Dt);
+            }
+
             Assert.AreEqual(1f, hull.Flooded);
             Assert.Less(hull.Lift(1f, Gravity) * Hull.Parts, weight);
         }
@@ -46,8 +50,16 @@ namespace Idukki.Tests
         public void Out_of_the_water_it_runs_dry()
         {
             Hull hull = Jeep();
-            for (float t = 0f; t < 20f; t += Dt) hull.Fill(1f, Dt);
-            for (float t = 0f; t < 5.1f; t += Dt) hull.Fill(0f, Dt);
+            for (float t = 0f; t < 20f; t += Dt)
+            {
+                hull.Fill(1f, Dt);
+            }
+
+            for (float t = 0f; t < 5.1f; t += Dt)
+            {
+                hull.Fill(0f, Dt);
+            }
+
             Assert.AreEqual(0f, hull.Flooded);
         }
 

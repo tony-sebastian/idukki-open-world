@@ -40,13 +40,25 @@ namespace Idukki.DevTools
 
         public void Step(Keyboard keys, Mouse mouse, float dt)
         {
-            if (mouse != null) Look(mouse);
+            if (mouse != null)
+            {
+                Look(mouse);
+            }
+
             _eye.rotation = Quaternion.Euler(_pitch, Yaw, 0f);
-            Vector3 move = _eye.forward * Axis(keys.wKey, keys.sKey) + _eye.right * Axis(keys.dKey, keys.aKey) + Vector3.up * Axis(keys.eKey, keys.qKey);
+            Vector3 move =
+                _eye.forward * Axis(keys.wKey, keys.sKey)
+                + _eye.right * Axis(keys.dKey, keys.aKey)
+                + Vector3.up * Axis(keys.eKey, keys.qKey);
             move += Vector3.up * keys.spaceKey.ReadValue();
-            float speed = Speed * Mathf.Lerp(1f, Hurry, keys.leftShiftKey.ReadValue()) * Mathf.Lerp(1f, Creep, keys.leftCtrlKey.ReadValue());
+            float speed =
+                Speed * Mathf.Lerp(1f, Hurry, keys.leftShiftKey.ReadValue()) * Mathf.Lerp(1f, Creep, keys.leftCtrlKey.ReadValue());
             Vector3 at = _eye.position + move.normalized * (speed * dt);
-            if (Ground.TryHeight(at, out float ground)) at.y = Mathf.Max(at.y, ground + OverTheGround);
+            if (Ground.TryHeight(at, out float ground))
+            {
+                at.y = Mathf.Max(at.y, ground + OverTheGround);
+            }
+
             _eye.position = at;
         }
 
@@ -56,11 +68,18 @@ namespace Idukki.DevTools
         void Look(Mouse mouse)
         {
             Vector2 d = mouse.delta.ReadValue() * (DegreesPerPoint * GameSettings.MouseSensitivity);
-            if (GameSettings.InvertLookY) d.y = -d.y;
+            if (GameSettings.InvertLookY)
+            {
+                d.y = -d.y;
+            }
+
             Yaw += d.x;
             _pitch = Mathf.Clamp(_pitch - d.y, -89f, 89f);
             float notches = mouse.scroll.ReadValue().y;
-            if (Mathf.Abs(notches) > 0.01f) Speed = Mathf.Clamp(Speed * Mathf.Pow(FasterByANotch, Mathf.Sign(notches)), Slowest, Fastest);
+            if (Mathf.Abs(notches) > 0.01f)
+            {
+                Speed = Mathf.Clamp(Speed * Mathf.Pow(FasterByANotch, Mathf.Sign(notches)), Slowest, Fastest);
+            }
         }
     }
 }

@@ -32,7 +32,10 @@ namespace Idukki.Animals
             _pace = Random.Range(0.25f, 0.8f);
             _all = new Fish[Random.Range(Fewest, most + 1)];
             float size = Kind == 0 ? Random.Range(0.26f, 0.75f) : Random.Range(0.16f, 0.32f);
-            for (int i = 0; i < _all.Length; i++) _all[i] = Hatch(size);
+            for (int i = 0; i < _all.Length; i++)
+            {
+                _all[i] = Hatch(size);
+            }
         }
 
         /// <summary>Which of the two sorts they are.</summary>
@@ -47,7 +50,11 @@ namespace Idukki.Animals
         /// <summary>A school at a place, if the water there is deep and quiet enough; otherwise none.</summary>
         public static FishSchool At(Vector3 place, int most)
         {
-            if (!Deep(place, out Water water, out float bed)) return null;
+            if (!Deep(place, out Water water, out float bed))
+            {
+                return null;
+            }
+
             float height = Mathf.Lerp(bed, water.Surface, Random.Range(0.35f, 0.75f));
             return new FishSchool(new Vector3(place.x, height, place.z), water.Surface, bed, most);
         }
@@ -58,17 +65,28 @@ namespace Idukki.Animals
         {
             _until -= dt;
             _fright = Mathf.Max(0f, _fright - dt * 0.5f);
-            if (_until <= 0f || (_goal - Middle).sqrMagnitude < 1f) Choose();
+            if (_until <= 0f || (_goal - Middle).sqrMagnitude < 1f)
+            {
+                Choose();
+            }
+
             GoOn(dt);
             Vector3 way = (_goal - Middle).normalized;
             Quaternion turned = Quaternion.LookRotation(way == Vector3.zero ? Vector3.forward : way);
-            for (int i = 0; i < _all.Length; i++) Swim(ref _all[i], Middle + turned * _all[i].Place + Sway(i) * 0.35f, feared, dt);
+            for (int i = 0; i < _all.Length; i++)
+            {
+                Swim(ref _all[i], Middle + turned * _all[i].Place + Sway(i) * 0.35f, feared, dt);
+            }
         }
 
         static bool Deep(Vector3 at, out Water water, out float bed)
         {
             bed = 0f;
-            if (!WaterMap.Find(at, out water)) return false;
+            if (!WaterMap.Find(at, out water))
+            {
+                return false;
+            }
+
             at.y = water.Surface;
             bed = Ground.Height(at, water.Surface);
             return water.Surface - bed > Shallowest && water.Flow.magnitude < StillBelow;
@@ -103,7 +121,11 @@ namespace Idukki.Animals
             for (int k = 0; k < 5; k++)
             {
                 Vector3 to = Middle + new Vector3(Random.Range(-9f, 9f), 0f, Random.Range(-9f, 9f));
-                if (!Deep(to, out Water w, out float bed)) continue;
+                if (!Deep(to, out Water w, out float bed))
+                {
+                    continue;
+                }
+
                 to.y = Mathf.Lerp(bed + 0.3f, w.Surface - 0.4f, Random.Range(0.3f, 0.8f));
                 _goal = to;
                 return;
@@ -127,7 +149,11 @@ namespace Idukki.Animals
         void Swim(ref Fish f, Vector3 place, List<Vector3> feared, float dt)
         {
             Vector3 want = Vector3.ClampMagnitude(place - f.At, 1f) * (0.45f + _pace) + Away(f.At, feared, out bool flees);
-            if (flees) _fright = 1f;
+            if (flees)
+            {
+                _fright = 1f;
+            }
+
             want = Vector3.ClampMagnitude(want, FishFright.Fastest(flees));
             f.Velocity = Vector3.MoveTowards(f.Velocity, want, FishFright.Quickens(flees) * dt);
             Move(ref f, f.At + f.Velocity * dt);
@@ -154,7 +180,11 @@ namespace Idukki.Animals
                 f.Bed = bed;
             }
 
-            if (FishDepth.Turns(next.y, bed, Surface)) f.Velocity = Vector3.Lerp(f.Velocity, (Middle - f.At).normalized, 0.2f);
+            if (FishDepth.Turns(next.y, bed, Surface))
+            {
+                f.Velocity = Vector3.Lerp(f.Velocity, (Middle - f.At).normalized, 0.2f);
+            }
+
             f.At = Kept(next, f.Bed);
         }
 
@@ -168,7 +198,11 @@ namespace Idukki.Animals
             {
                 Vector3 off = at - danger;
                 float metres = off.magnitude;
-                if (!FishFright.Flees(metres)) continue;
+                if (!FishFright.Flees(metres))
+                {
+                    continue;
+                }
+
                 flees = true;
                 off.y *= 0.3f;
                 away += off.normalized * FishFright.Away(metres);

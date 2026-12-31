@@ -43,9 +43,21 @@ namespace Idukki.Rules.Vehicles
         /// </summary>
         public static WayOut At(bool ground, float below, bool upright, float water)
         {
-            if (Water.Wading.Floats(water)) return WayOut.Swimming;
-            if (!ground) return WayOut.None;
-            if (upright && below > StepDownAtMost) return WayOut.None;
+            if (Water.Wading.Floats(water))
+            {
+                return WayOut.Swimming;
+            }
+
+            if (!ground)
+            {
+                return WayOut.None;
+            }
+
+            if (upright && below > StepDownAtMost)
+            {
+                return WayOut.None;
+            }
+
             return WayOut.OnFoot;
         }
     }

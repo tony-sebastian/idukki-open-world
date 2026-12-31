@@ -18,7 +18,7 @@ namespace Idukki.People
             _rule = new Pastime(drinks, voice);
             _clip = habit.ToString();
             _sits = habit is Person.Habit.Sit or Person.Habit.SitTalk;
-            _begins = drinks ? 0f : voice * 0.37f % 1.5f;          // two side by side do not move as one
+            _begins = drinks ? 0f : voice * 0.37f % 1.5f; // two side by side do not move as one
         }
 
         public bool Sits => _sits;
@@ -33,7 +33,11 @@ namespace Idukki.People
             switch (_rule.Step(free, dt))
             {
                 case PastimeNews.Begins:
-                    if (_sits) _body.Feel(false);
+                    if (_sits)
+                    {
+                        _body.Feel(false);
+                    }
+
                     _body.Play(_clip, _sits ? 0f : 0.35f, _begins);
                     break;
                 case PastimeNews.DrinksAgain:

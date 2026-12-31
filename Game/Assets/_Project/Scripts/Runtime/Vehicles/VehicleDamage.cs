@@ -18,13 +18,23 @@ namespace Idukki.Vehicles
     [RequireComponent(typeof(VehicleController), typeof(Rigidbody))]
     public sealed class VehicleDamage : MonoBehaviour
     {
-        public const float Full = Condition.Full, Smokes = Condition.Smokes, Fails = Condition.Fails, FreeSpeed = Condition.FreeSpeed;
+        public const float Full = Condition.Full,
+            Smokes = Condition.Smokes,
+            Fails = Condition.Fails,
+            FreeSpeed = Condition.FreeSpeed;
         const float ClearBeyond = 70f;
 
-        [SerializeField] MeshFilter _bodywork;                  // the part that dents
-        [SerializeField] float _engineAt = 1f;                  // +1: engine in front, -1: at the back
-        [SerializeField] GameObject _effects;                   // prefab: Smoke, Flames, Blast, Shards (VehicleEffects in the importer)
-        [SerializeField] Material _burnt;
+        [SerializeField]
+        MeshFilter _bodywork; // the part that dents
+
+        [SerializeField]
+        float _engineAt = 1f; // +1: engine in front, -1: at the back
+
+        [SerializeField]
+        GameObject _effects; // prefab: Smoke, Flames, Blast, Shards (VehicleEffects in the importer)
+
+        [SerializeField]
+        Material _burnt;
 
         readonly Condition _state = new Condition();
         VehicleController _vehicle;
@@ -73,21 +83,33 @@ namespace Idukki.Vehicles
         {
             var sound = new CrashSound(change);
             EffectSounds.Play(sound.Name, at, sound.Loudness, sound.Near);
-            if (!GameSettings.VehicleDamage) return;
+            if (!GameSettings.VehicleDamage)
+            {
+                return;
+            }
+
             if (change > FreeSpeed)
             {
                 _metal.Push(at, push, change);
                 Fire()?.Splinter(at, change);
             }
 
-            if (change > Condition.BreaksGlassAbove) BreakGlass();
+            if (change > Condition.BreaksGlassAbove)
+            {
+                BreakGlass();
+            }
+
             Lose(Condition.Harm(change, transform.InverseTransformPoint(at).z * _engineAt > 0.3f));
         }
 
         /// <summary>The tank goes up: whatever is near is thrown and hurt, and the vehicle is a wreck.</summary>
         public void Explode()
         {
-            if (!_state.Explode()) return;
+            if (!_state.Explode())
+            {
+                return;
+            }
+
             Vector3 middle = _body.worldCenterOfMass;
             _vehicle.PowerLeft = 0f;
             BreakGlass();
@@ -150,19 +172,31 @@ namespace Idukki.Vehicles
             }
 
             Camera eye = Camera.main;
-            if (_state.MayBeCleared && eye && Vector3.Distance(eye.transform.position, transform.position) > ClearBeyond) Clear();
+            if (_state.MayBeCleared && eye && Vector3.Distance(eye.transform.position, transform.position) > ClearBeyond)
+            {
+                Clear();
+            }
         }
 
         void OnCollisionEnter(Collision hit)
         {
             var person = hit.collider.GetComponentInParent<People.Person>();
-            if (person) SomebodyRunInto.By(_vehicle, _body, _going, person, hit);
-            else Struck(hit);
+            if (person)
+            {
+                SomebodyRunInto.By(_vehicle, _body, _going, person, hit);
+            }
+            else
+            {
+                Struck(hit);
+            }
         }
 
         void OnCollisionStay(Collision hit)
         {
-            if (hit.impulse.magnitude > 3f * _body.mass && !hit.collider.GetComponentInParent<People.Person>()) Struck(hit);
+            if (hit.impulse.magnitude > 3f * _body.mass && !hit.collider.GetComponentInParent<People.Person>())
+            {
+                Struck(hit);
+            }
         }
 
         // Being put down is not a crash.
@@ -172,26 +206,49 @@ namespace Idukki.Vehicles
         void Struck(Collision hit)
         {
             float change = hit.impulse.magnitude / _body.mass;
-            if (hit.collider is CharacterController || hit.contactCount == 0 || !Condition.Felt(change, _quiet)) return;
+            if (hit.collider is CharacterController || hit.contactCount == 0 || !Condition.Felt(change, _quiet))
+            {
+                return;
+            }
+
             Knocked?.Invoke(change);
             ContactPoint contact = hit.GetContact(0);
-            Hit(contact.point, hit.impulse.normalized * Mathf.Sign(Vector3.Dot(hit.impulse, _body.worldCenterOfMass - contact.point)), change);
+            Hit(
+                contact.point,
+                hit.impulse.normalized * Mathf.Sign(Vector3.Dot(hit.impulse, _body.worldCenterOfMass - contact.point)),
+                change
+            );
         }
 
         void Lose(float points)
         {
-            if (Wrecked || points <= 0f) return;
+            if (Wrecked || points <= 0f)
+            {
+                return;
+            }
+
             bool caughtFire = _state.Lose(points, UnityEngine.Random.value);
             _vehicle.PowerLeft = Power;
             Show();
-            if (!caughtFire) return;
+            if (!caughtFire)
+            {
+                return;
+            }
+
             _fire?.Crackle(true);
-            if (TryGetComponent(out TrafficDriver driver) && driver.enabled) driver.GiveUp();        // whoever was in it gets out and away
+            if (TryGetComponent(out TrafficDriver driver) && driver.enabled)
+            {
+                driver.GiveUp(); // whoever was in it gets out and away
+            }
         }
 
         void BreakGlass()
         {
-            if (!GlassBroken) EffectSounds.Play("Glass", transform.position + Vector3.up * 0.8f, 0.9f, 7f);
+            if (!GlassBroken)
+            {
+                EffectSounds.Play("Glass", transform.position + Vector3.up * 0.8f, 0.9f, 7f);
+            }
+
             _metal.BreakGlass();
         }
 
@@ -201,9 +258,14 @@ namespace Idukki.Vehicles
 
         void Clear()
         {
-            if (KeepWhenCleared) gameObject.SetActive(false);
-            else Destroy(gameObject);
+            if (KeepWhenCleared)
+            {
+                gameObject.SetActive(false);
+            }
+            else
+            {
+                Destroy(gameObject);
+            }
         }
-
     }
 }

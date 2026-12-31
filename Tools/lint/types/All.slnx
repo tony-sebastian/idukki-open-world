@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="Idukki.Rules.csproj" />
+  <Project Path="Idukki.Runtime.csproj" />
+  <Project Path="Idukki.Editor.csproj" />
+  <Project Path="Idukki.Tests.Editor.csproj" />
+  <Project Path="Idukki.Tests.Play.csproj" />
+</Solution>

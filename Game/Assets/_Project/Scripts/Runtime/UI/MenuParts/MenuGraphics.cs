@@ -26,7 +26,11 @@ namespace Idukki.UI
             _facts = root.Q("level-facts");
             _status = root.Q<Label>("quality-status");
             _size = root.Q<Label>("size");
-            for (int choice = -1; choice < Levels; choice++) Offer(root.Q<Button>(choice < 0 ? "q-auto" : "q-" + choice), choice, form);
+            for (int choice = -1; choice < Levels; choice++)
+            {
+                Offer(root.Q<Button>(choice < 0 ? "q-auto" : "q-" + choice), choice, form);
+            }
+
             form.Click("measure", () =>
             {
                 CostProbe.Begin(new[] { (int)QualityLevels.Instance.Current });
@@ -59,10 +63,17 @@ namespace Idukki.UI
         {
             QualityLevels levels = QualityLevels.Instance;
             int chosen = levels.Automatic ? -1 : (int)levels.Current;
-            foreach ((Button button, int choice) in _quality) button.EnableInClassList("choice--on", choice == chosen);
+            foreach ((Button button, int choice) in _quality)
+            {
+                button.EnableInClassList("choice--on", choice == chosen);
+            }
+
             _status.text = QualityWords.Status(levels.Automatic, QualityLevels.NameOf(levels.Current), levels.Fps);
             _facts.Clear();
-            foreach ((string name, string value) in QualityLevels.Describe(levels.Current)) _facts.Add(Fact(name, value));
+            foreach ((string name, string value) in QualityLevels.Describe(levels.Current))
+            {
+                _facts.Add(Fact(name, value));
+            }
         }
 
         void Offer(Button button, int choice, MenuForm form)

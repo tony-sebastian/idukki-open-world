@@ -20,12 +20,36 @@ namespace Idukki.Diagnostics
 
         public static void Write(FrameSummary frames)
         {
-            GameLog.Say("pulse", LogLine.Number(frames.PerSecond) + " fps, frame " + LogLine.Number(frames.AverageMilliseconds) + " ms, worst "
-                + LogLine.Number(frames.WorstMilliseconds) + " ms, slow " + frames.Slow + "/" + frames.Frames
-                + " | memory " + LogLine.Megabytes(Profiler.GetTotalAllocatedMemoryLong()) + " of " + LogLine.Megabytes(Profiler.GetTotalReservedMemoryLong())
-                + ", scripts " + LogLine.Megabytes(System.GC.GetTotalMemory(false))
-                + " | " + Player() + " | " + World() + " | menu " + (GameState.MenuOpen ? "open" : "closed") + ", time scale " + LogLine.Number(Time.timeScale)
-                + ", errors " + GameLog.Errors + ", warnings " + GameLog.Warnings);
+            GameLog.Say(
+                "pulse",
+                LogLine.Number(frames.PerSecond)
+                    + " fps, frame "
+                    + LogLine.Number(frames.AverageMilliseconds)
+                    + " ms, worst "
+                    + LogLine.Number(frames.WorstMilliseconds)
+                    + " ms, slow "
+                    + frames.Slow
+                    + "/"
+                    + frames.Frames
+                    + " | memory "
+                    + LogLine.Megabytes(Profiler.GetTotalAllocatedMemoryLong())
+                    + " of "
+                    + LogLine.Megabytes(Profiler.GetTotalReservedMemoryLong())
+                    + ", scripts "
+                    + LogLine.Megabytes(System.GC.GetTotalMemory(false))
+                    + " | "
+                    + Player()
+                    + " | "
+                    + World()
+                    + " | menu "
+                    + (GameState.MenuOpen ? "open" : "closed")
+                    + ", time scale "
+                    + LogLine.Number(Time.timeScale)
+                    + ", errors "
+                    + GameLog.Errors
+                    + ", warnings "
+                    + GameLog.Warnings
+            );
         }
 
         /// <summary>On foot or in which vehicle, how fast, and where the camera is.</summary>
@@ -34,9 +58,17 @@ namespace Idukki.Diagnostics
             Camera eye = Camera.main;
             string where = eye ? "camera " + eye.transform.position.ToString("0") : "no camera";
             PlayerSession he = PlayerSession.Instance;
-            if (!he) return "no player, " + where;
+            if (!he)
+            {
+                return "no player, " + where;
+            }
+
             VehicleController vehicle = he.Vehicle;
-            if (!vehicle) return "on foot, " + where;
+            if (!vehicle)
+            {
+                return "on foot, " + where;
+            }
+
             return "in " + vehicle.name + " at " + LogLine.Number(vehicle.SpeedKmh) + " km/h gear " + vehicle.Gear + ", " + where;
         }
 
@@ -52,7 +84,9 @@ namespace Idukki.Diagnostics
         /// <summary>The graphics level, the weather, the hour and how much of the world is loaded.</summary>
         public static string World()
         {
-            string level = QualityLevels.Instance ? QualityLevels.Instance.Current + " at " + LogLine.Number(QualityLevels.Instance.Fps) + " fps measured" : "no level";
+            string level = QualityLevels.Instance
+                ? QualityLevels.Instance.Current + " at " + LogLine.Number(QualityLevels.Instance.Fps) + " fps measured"
+                : "no level";
             string weather = Weather.Instance ? Weather.Instance.Now.ToString() : "no weather";
             string hour = Daylight.Instance ? LogLine.Number(Daylight.Instance.Hour) + " h" : "no clock";
             string ready = WorldStreamer.Instance ? (WorldStreamer.Instance.Ready ? "ground ready" : "ground loading") : "no streamer";

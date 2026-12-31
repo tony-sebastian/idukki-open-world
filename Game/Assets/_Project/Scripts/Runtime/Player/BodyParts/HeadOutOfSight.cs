@@ -25,10 +25,22 @@ namespace Idukki.Player
         /// <param name="shade">Something in its place casts its shadow.</param>
         public void Show(bool gone, bool shade)
         {
-            if (!_head) return;
+            if (!_head)
+            {
+                return;
+            }
+
             _head.localScale = gone ? Vector3.one * Gone : Vector3.one;
-            if (shade && !_shade) MakeShade();
-            if (!_shade) return;
+            if (shade && !_shade)
+            {
+                MakeShade();
+            }
+
+            if (!_shade)
+            {
+                return;
+            }
+
             _shade.SetActive(shade);
             _shade.transform.SetPositionAndRotation(_head.position + _body.up * 0.10f + _body.forward * 0.02f, _body.rotation);
         }

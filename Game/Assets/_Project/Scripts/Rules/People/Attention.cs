@@ -15,7 +15,11 @@ namespace Idukki.Rules.People
         /// <summary>He thinks and moves in every so many pictures. <paramref name="pressing"/>: he fights or staggers.</summary>
         public static int Every(float metresAway, bool pressing)
         {
-            if (pressing || metresAway < EveryPictureWithin) return 1;
+            if (pressing || metresAway < EveryPictureWithin)
+            {
+                return 1;
+            }
+
             return metresAway < EverySecondWithin ? 2 : 4;
         }
 

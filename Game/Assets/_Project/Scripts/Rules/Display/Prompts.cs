@@ -20,8 +20,16 @@ namespace Idukki.Rules.Display
 
         public static Offer What(bool canGetIn, bool canRight, bool canTalk)
         {
-            if (canRight && !canGetIn) return Offer.Right;
-            if (canGetIn) return canTalk ? Offer.GetInOrTalk : Offer.GetIn;
+            if (canRight && !canGetIn)
+            {
+                return Offer.Right;
+            }
+
+            if (canGetIn)
+            {
+                return canTalk ? Offer.GetInOrTalk : Offer.GetIn;
+            }
+
             return canTalk ? Offer.Talk : Offer.Nothing;
         }
 
@@ -30,7 +38,11 @@ namespace Idukki.Rules.Display
         /// </summary>
         public static string Words(Offer offer, string keyToGetIn, string keyToTalk, bool touch)
         {
-            if (touch) return "";
+            if (touch)
+            {
+                return "";
+            }
+
             string getIn = keyToGetIn + AfterTheKey + "Get in";
             string talk = keyToTalk + AfterTheKey + "Talk";
             switch (offer)

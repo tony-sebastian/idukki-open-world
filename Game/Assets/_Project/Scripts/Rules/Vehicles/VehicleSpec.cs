@@ -203,21 +203,37 @@ namespace Idukki.Rules.Vehicles
         /// <summary>The figures for a vehicle by the short name its prefab carries.</summary>
         public static VehicleSpec ByModel(string model)
         {
-            if (model == "BajajRE") return BajajRE();
-            if (model == "Bus") return Bus();
+            if (model == "BajajRE")
+            {
+                return BajajRE();
+            }
+
+            if (model == "Bus")
+            {
+                return Bus();
+            }
+
             return MahindraMajor();
         }
 
         /// <summary>Full-throttle engine torque in Nm at an engine speed; zero above the governor.</summary>
         public float TorqueAt(float rpm)
         {
-            if (rpm >= GovernedRpm) return 0f;
+            if (rpm >= GovernedRpm)
+            {
+                return 0f;
+            }
+
             rpm = MathF.Max(rpm, TorqueCurve[0].Rpm);
             for (int i = 1; i < TorqueCurve.Length; i++)
             {
                 TorquePoint below = TorqueCurve[i - 1];
                 TorquePoint above = TorqueCurve[i];
-                if (rpm > above.Rpm) continue;
+                if (rpm > above.Rpm)
+                {
+                    continue;
+                }
+
                 float share = Maths.InverseLerp(below.Rpm, above.Rpm, rpm);
                 return Maths.Lerp(below.Nm, above.Nm, share);
             }
@@ -308,10 +324,17 @@ namespace Idukki.Rules.Vehicles
                 float pullInTheNext = MathF.Max(DriveForce(after, gear + 1), helped ? LeastPull(road, hill) : 0f);
                 bool holdsTheHill = pullInTheNext > load * (climbing ? 1.15f : 0.6f);
                 bool willNotLabour = RpmAt(after, gear + 1) > ShiftDownRpm * (climbing ? 1.12f : 1.02f);
-                if (holdsTheHill && willNotLabour) return gear + 1;
+                if (holdsTheHill && willNotLabour)
+                {
+                    return gear + 1;
+                }
             }
 
-            if (rpm < ShiftDownRpm && gear > 0) return gear - 1;
+            if (rpm < ShiftDownRpm && gear > 0)
+            {
+                return gear - 1;
+            }
+
             return gear;
         }
 
@@ -385,7 +408,10 @@ namespace Idukki.Rules.Vehicles
                 float force = pause > 0f ? 0f : DriveForce(speed, gear);
                 pause -= Step;
                 speed = MathF.Max(0f, speed + (force - Resistance(speed)) / MassKg * Step);
-                if (toSixty < 0f && speed * 3.6f >= 60f) toSixty = time;
+                if (toSixty < 0f && speed * 3.6f >= 60f)
+                {
+                    toSixty = time;
+                }
             }
 
             return (speed * 3.6f, toSixty);

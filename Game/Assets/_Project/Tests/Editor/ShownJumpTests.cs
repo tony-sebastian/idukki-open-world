@@ -13,10 +13,22 @@ namespace Idukki.Tests
         {
             var jump = new ShownJump();
             Assert.IsNull(jump.Step(Step, false, false, 0f, null));
-            for (int i = 0; i < 17; i++) Assert.AreEqual("Jump", jump.Step(Step, true, false, 0f, null));
-            for (int i = 0; i < 12; i++) Assert.AreEqual("Jump", jump.Step(Step, false, true, 0f, "Fall"), "the second half of a jump is no fall");
+            for (int i = 0; i < 17; i++)
+            {
+                Assert.AreEqual("Jump", jump.Step(Step, true, false, 0f, null));
+            }
+
+            for (int i = 0; i < 12; i++)
+            {
+                Assert.AreEqual("Jump", jump.Step(Step, false, true, 0f, "Fall"), "the second half of a jump is no fall");
+            }
+
             Assert.AreEqual("JumpLand", jump.Step(Step, false, false, 0f, null));
-            for (int i = 0; i < 40; i++) jump.Step(Step, false, false, 0f, null);
+            for (int i = 0; i < 40; i++)
+            {
+                jump.Step(Step, false, false, 0f, null);
+            }
+
             Assert.IsNull(jump.Step(Step, false, false, 0f, null));
         }
 
@@ -35,7 +47,11 @@ namespace Idukki.Tests
             var jump = new ShownJump();
             jump.Step(Step, true, false, 5f, null);
             string now = null;
-            for (int i = 0; i < 50; i++) now = jump.Step(Step, false, true, 5f, "Fall");
+            for (int i = 0; i < 50; i++)
+            {
+                now = jump.Step(Step, false, true, 5f, "Fall");
+            }
+
             Assert.AreEqual("Fall", now);
         }
 

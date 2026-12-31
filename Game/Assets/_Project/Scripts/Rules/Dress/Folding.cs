@@ -34,7 +34,11 @@ namespace Idukki.Rules.Dress
         {
             get
             {
-                if (!Going) return 1f;
+                if (!Going)
+                {
+                    return 1f;
+                }
+
                 return Maths.Clamp(_seconds / Takes, 0f, 1f);
             }
         }
@@ -43,7 +47,11 @@ namespace Idukki.Rules.Dress
         {
             get
             {
-                if (!Up) return Quickly ? DownQuicklySeconds : DownSeconds;
+                if (!Up)
+                {
+                    return Quickly ? DownQuicklySeconds : DownSeconds;
+                }
+
                 return Quickly ? QuicklySeconds : UpSeconds;
             }
         }
@@ -51,7 +59,11 @@ namespace Idukki.Rules.Dress
         /// <summary>From here on quicker, from where his hands are now.</summary>
         public void Hurry()
         {
-            if (!Going || Quickly) return;
+            if (!Going || Quickly)
+            {
+                return;
+            }
+
             float part = Part;
             Quickly = true;
             _seconds = part * Takes;
@@ -69,9 +81,16 @@ namespace Idukki.Rules.Dress
         /// <summary>One moment of it. <paramref name="handsFree"/>: he has nothing else to do with his hands.</summary>
         public void Step(float dt, bool handsFree)
         {
-            if (!Going) return;
+            if (!Going)
+            {
+                return;
+            }
+
             _seconds += dt;
-            if (!handsFree || Part >= 1f) End();
+            if (!handsFree || Part >= 1f)
+            {
+                End();
+            }
         }
 
         /// <summary>It is over, and the mundu is as it was going to be.</summary>

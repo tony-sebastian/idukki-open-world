@@ -34,8 +34,15 @@ namespace Idukki.Rules.Combat
             for (int round = 0; round < Rounds; round++)
             {
                 float worst = Measure(at);
-                if (worst >= Exact) Solve(at);
-                if (worst <= GoodEnough) return;
+                if (worst >= Exact)
+                {
+                    Solve(at);
+                }
+
+                if (worst <= GoodEnough)
+                {
+                    return;
+                }
             }
         }
 
@@ -56,12 +63,24 @@ namespace Idukki.Rules.Combat
 
         void Solve(Vector3[] at)
         {
-            for (int k = First; k <= _last; k++) Row(k, Vector3.Dot(at[k + 1] - at[k], _way[k]) - _link);
-            for (int k = _last - 1; k >= First; k--) _d[k] -= _c[k] * _d[k + 1];
+            for (int k = First; k <= _last; k++)
+            {
+                Row(k, Vector3.Dot(at[k + 1] - at[k], _way[k]) - _link);
+            }
+
+            for (int k = _last - 1; k >= First; k--)
+            {
+                _d[k] -= _c[k] * _d[k + 1];
+            }
+
             for (int k = First; k <= _last; k++)
             {
                 Vector3 move = _way[k] * _d[k];
-                if (k > First) at[k] += move;
+                if (k > First)
+                {
+                    at[k] += move;
+                }
+
                 at[k + 1] -= move;
             }
         }

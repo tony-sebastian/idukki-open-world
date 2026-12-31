@@ -112,7 +112,10 @@ namespace Idukki.Tests
             head.Beat(BodyPart.Head, 42f, true);
             Assert.AreEqual(Harm.Falls, head.Beat(BodyPart.Head, 24f, true));
             PersonHealth arm = Man();
-            for (int i = 0; i < 3; i++) Assert.AreEqual(Harm.Reels, arm.Beat(BodyPart.Arm, 42f, true));
+            for (int i = 0; i < 3; i++)
+            {
+                Assert.AreEqual(Harm.Reels, arm.Beat(BodyPart.Arm, 42f, true));
+            }
         }
 
         [Test]
@@ -132,7 +135,11 @@ namespace Idukki.Tests
             int brave = 0;
             for (int voice = 0; voice < 100; voice++)
             {
-                if (PersonHealth.IsBrave(false, false, false, false, voice)) brave++;
+                if (PersonHealth.IsBrave(false, false, false, false, voice))
+                {
+                    brave++;
+                }
+
                 Assert.IsFalse(PersonHealth.IsBrave(false, false, true, false, voice), "a woman");
                 Assert.IsFalse(PersonHealth.IsBrave(false, false, false, true, voice), "an old man");
                 Assert.IsTrue(PersonHealth.IsBrave(false, true, false, false, voice), "a constable");

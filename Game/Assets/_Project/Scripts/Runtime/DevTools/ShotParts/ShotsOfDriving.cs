@@ -20,7 +20,11 @@ namespace Idukki.DevTools
                 round.He.FirstVehicle.Teleport(road.transform.position, road.transform.rotation);
             }
 
-            if (!round.Road) yield break;
+            if (!round.Road)
+            {
+                yield break;
+            }
+
             foreach (FollowCamera.View view in Enum.GetValues(typeof(FollowCamera.View)))
             {
                 round.Road.SetView(view);
@@ -31,7 +35,11 @@ namespace Idukki.DevTools
         public static IEnumerator TakeTheDriver(Shots shots, RoundOfTheGame round)
         {
             var driver = Object.FindAnyObjectByType<PlayerBody>();
-            if (!driver || !round.Road) yield break;
+            if (!driver || !round.Road)
+            {
+                yield break;
+            }
+
             round.Road.SetView(FollowCamera.View.Chase);
             yield return null;
             using var lens = new Lens(round.Road);

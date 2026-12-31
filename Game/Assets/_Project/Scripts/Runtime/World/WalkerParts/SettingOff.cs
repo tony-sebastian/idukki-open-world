@@ -28,12 +28,24 @@ namespace Idukki.World
             for (int go = 0; go < Tries && _near.Count > 0; go++)
             {
                 int at = _near[_dice.Next(_near.Count)];
-                if (!CanAppear(road.Point(at), player)) continue;
+                if (!CanAppear(road.Point(at), player))
+                {
+                    continue;
+                }
+
                 road.Next(at, _next);
-                if (_next.Count == 0) continue;
+                if (_next.Count == 0)
+                {
+                    continue;
+                }
+
                 int on = _next[_dice.Next(Mathf.Min(2, _next.Count))];
                 Vector3 way = road.Point(on) - road.Point(at);
-                if (!WalkAlongARoad.Leads(way)) continue;
+                if (!WalkAlongARoad.Leads(way))
+                {
+                    continue;
+                }
+
                 Together(at, on, way, into);
                 return;
             }
@@ -54,7 +66,11 @@ namespace Idukki.World
             for (int k = 0; k < together; k++)
             {
                 var walk = new WalkAlongARoad(from, to, way, side);
-                if (!Stands(walk.Spot - way.normalized * (0.2f + 0.9f * k), out Vector3 feet)) return;
+                if (!Stands(walk.Spot - way.normalized * (0.2f + 0.9f * k), out Vector3 feet))
+                {
+                    return;
+                }
+
                 walk.Begin(_people.Take(feet, facing));
                 into.Add(walk);
             }
@@ -65,7 +81,11 @@ namespace Idukki.World
         {
             bool hit = Physics.Raycast(at + Vector3.up * 3f, Vector3.down, out RaycastHit ground, 6f, ~0, QueryTriggerInteraction.Ignore);
             feet = ground.point;
-            if (!hit || ground.normal.y < FlatEnough || ground.collider.attachedRigidbody) return false;
+            if (!hit || ground.normal.y < FlatEnough || ground.collider.attachedRigidbody)
+            {
+                return false;
+            }
+
             return !Physics.CheckSphere(feet + Vector3.up, 0.3f, ~0, QueryTriggerInteraction.Ignore);
         }
     }

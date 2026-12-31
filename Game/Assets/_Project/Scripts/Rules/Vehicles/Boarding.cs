@@ -35,8 +35,16 @@ namespace Idukki.Rules.Vehicles
         /// </summary>
         public static AtTheDoor Offer(bool usable, bool overturned, bool walking)
         {
-            if (!usable) return AtTheDoor.Nothing;
-            if (overturned) return AtTheDoor.SetUpright;
+            if (!usable)
+            {
+                return AtTheDoor.Nothing;
+            }
+
+            if (overturned)
+            {
+                return AtTheDoor.SetUpright;
+            }
+
             return walking ? AtTheDoor.GetIn : AtTheDoor.Nothing;
         }
     }

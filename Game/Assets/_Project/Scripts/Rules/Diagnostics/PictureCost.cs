@@ -37,7 +37,11 @@ namespace Idukki.Rules.Diagnostics
         {
             get
             {
-                if (Chip <= 0f) return "the chip's time is not known here";
+                if (Chip <= 0f)
+                {
+                    return "the chip's time is not known here";
+                }
+
                 return Chip > Frame * 0.85f ? "the graphics chip is the limit" : "the processor is the limit, or nothing is";
             }
         }
@@ -57,7 +61,8 @@ namespace Idukki.Rules.Diagnostics
                 Frame - other.Frame,
                 Chip - other.Chip,
                 Game - other.Game,
-                Hands - other.Hands);
+                Hands - other.Hands
+            );
         }
 
         public override string ToString()

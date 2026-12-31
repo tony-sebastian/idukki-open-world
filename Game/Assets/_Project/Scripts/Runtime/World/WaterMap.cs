@@ -14,8 +14,11 @@ namespace Idukki.World
         static readonly List<WaterMap> Loaded = new List<WaterMap>();
 
         /// <summary>x, surface height, z, half the width of the water.</summary>
-        [SerializeField] Vector4[] _points = new Vector4[0];
-        [SerializeField] bool _lake;
+        [SerializeField]
+        Vector4[] _points = new Vector4[0];
+
+        [SerializeField]
+        bool _lake;
 
         bool _placed;
         WaterCourse _course;
@@ -48,7 +51,10 @@ namespace Idukki.World
         {
             foreach (WaterMap m in Loaded)
             {
-                if (m.At(at, out water)) return true;
+                if (m.At(at, out water))
+                {
+                    return true;
+                }
             }
 
             water = default;
@@ -88,17 +94,28 @@ namespace Idukki.World
         // The points were written in the metres of the square; from here on they are where the square is.
         void Place()
         {
-            if (_placed) return;
+            if (_placed)
+            {
+                return;
+            }
+
             _placed = true;
             _course = null;
             Vector4 at = transform.position;
-            for (int i = 0; i < _points.Length; i++) _points[i] += at;
+            for (int i = 0; i < _points.Length; i++)
+            {
+                _points[i] += at;
+            }
         }
 
         bool At(Vector3 at, out Water water)
         {
             water = default;
-            if (!(Course.At(at.x, at.z) is { } here)) return false;
+            if (!(Course.At(at.x, at.z) is { } here))
+            {
+                return false;
+            }
+
             water = new Water(here.Surface, new Vector3(here.Flow.X, 0f, here.Flow.Y), here.HalfWidth, _lake);
             return true;
         }
