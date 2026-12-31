@@ -23,7 +23,7 @@ Player/GoodsWork.cs 42
 Player/HomeLife.cs 35
 Player/PlayerBody.cs 131
 Player/PlayerSession.cs 69
-Player/PlayerWalker.cs 135
+Player/PlayerWalker.cs 95
 Rendering/QualityLevels.cs 30
 UI/DressShop.cs 28
 UI/Hud.cs 102
