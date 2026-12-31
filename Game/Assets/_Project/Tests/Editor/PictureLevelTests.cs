@@ -105,7 +105,7 @@ namespace Idukki.Tests
             PictureCost part = new PictureCost(900000, 700, 20f, 14f).Less(new PictureCost(300000, 400, 12f, 9f));
             Assert.AreEqual(600000, part.Triangles);
             Assert.AreEqual(8f, part.Frame, 1e-4f);
-            Assert.IsTrue(part.Matters);
+            Assert.AreEqual(3f, new PictureCost(1, 1, 20f, 9f, 8f, 5f).Less(new PictureCost(1, 1, 20f, 9f, 5f, 4f)).Game, 1e-4f);
             StringAssert.Contains("chip is the limit", new PictureCost(1, 1, 20f, 19f).Limit);
             StringAssert.Contains("processor", new PictureCost(1, 1, 20f, 9f).Limit);
             Assert.AreEqual(9f, PictureCost.Middle(new[] { 8f, 9f, 250f }));

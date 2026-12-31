@@ -3,15 +3,20 @@ using System.Linq;
 
 namespace Idukki.Rules.Diagnostics
 {
-    /// <summary>What one picture costs: what is drawn, and the milliseconds the whole and the graphics chip alone take for it.</summary>
+    /// <summary>
+    /// What one picture costs: what is drawn, and the milliseconds for it. The whole goes in steps of the screen's own beat (16.7 ms on most), so what each
+    /// worker is really busy is told apart: the game's own code, handing the picture over to the graphics chip, and the chip.
+    /// </summary>
     public readonly struct PictureCost
     {
-        public PictureCost(long triangles, long draws, float frame, float chip)
+        public PictureCost(long triangles, long draws, float frame, float chip, float game = 0f, float hands = 0f)
         {
             Triangles = triangles;
             Draws = draws;
             Frame = frame;
             Chip = chip;
+            Game = game;
+            Hands = hands;
         }
 
         public long Triangles { get; }
@@ -22,8 +27,10 @@ namespace Idukki.Rules.Diagnostics
 
         public float Chip { get; }
 
-        /// <summary>Worth a line in the table.</summary>
-        public bool Matters => Triangles > 5000 || Draws > 8 || Frame > 0.3f || Chip > 0.3f;
+        public float Game { get; }
+
+        /// <summary>Handing the picture over to the chip: it grows with the number of draws.</summary>
+        public float Hands { get; }
 
         /// <summary>What holds the pictures up: the graphics chip when it is at work nearly all the time, else the processor.</summary>
         public string Limit
@@ -44,9 +51,18 @@ namespace Idukki.Rules.Diagnostics
 
         public PictureCost Less(PictureCost other)
         {
-            return new PictureCost(Triangles - other.Triangles, Draws - other.Draws, Frame - other.Frame, Chip - other.Chip);
+            return new PictureCost(
+                Triangles - other.Triangles,
+                Draws - other.Draws,
+                Frame - other.Frame,
+                Chip - other.Chip,
+                Game - other.Game,
+                Hands - other.Hands);
         }
 
-        public override string ToString() => $"{Triangles / 1000} k triangles, {Draws} draws, {Frame:0.0} ms, chip {Chip:0.0} ms";
+        public override string ToString()
+        {
+            return $"{Triangles / 1000} k triangles, {Draws} draws, {Frame:0.0} ms (game {Game:0.0}, handing over {Hands:0.0}, chip {Chip:0.0})";
+        }
     }
 }

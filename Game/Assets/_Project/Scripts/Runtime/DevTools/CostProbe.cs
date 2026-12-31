@@ -21,14 +21,13 @@ namespace Idukki.DevTools
     /// </summary>
     public sealed class CostProbe : MonoBehaviour
     {
-        const float Settles = 0.5f, Looks = 1.5f;
+        const float Settles = 0.4f, Looks = 1f;
 
         readonly StringBuilder _table = new StringBuilder();
         readonly FrameTiming[] _timing = new FrameTiming[1];
         ProfilerRecorder _triangles, _draws, _garbage;
         List<int> _levels;
         PictureCost _last;
-        string _processor;
         float _wasted;
         int _lines;
         bool _done;
@@ -70,17 +69,20 @@ namespace Idukki.DevTools
                 PictureCost all = _last;
                 if (Application.isBatchMode) Keep("cost_" + (level + 1));
                 Say($"{QualityLevels.NameOf((QualityLevels.Level)level)}: {all}");
-                Say($"    {_processor}; {all.Limit}");
+                Say($"    garbage {_wasted:0.0} KB a picture; {all.Limit}");
                 foreach ((string what, Action<bool> there) in Parts().ToList())
                 {
+                    yield return Measure();          // the street moves on: each part is held against the whole just before it
+                    all = _last;
                     there(false);
                     yield return Measure();
                     there(true);
                     PictureCost costs = all.Less(_last);
-                    if (costs.Matters) Say($"    {what}: {costs}");
+                    Say($"    {what}: {costs}");
                 }
             }
 
+            yield return EveryLevel(levels);
             levels.Choose(had);
             _news = "Saved: " + SavedFile.Keep($"measure {System.DateTime.Now:yyyy-MM-dd HH.mm.ss}.txt", _table.ToString()) + "\nTouch to close";
             _done = true;
@@ -103,6 +105,18 @@ namespace Idukki.DevTools
         {
             var look = new GUIStyle(GUI.skin.box) { alignment = TextAnchor.MiddleCenter, fontSize = Mathf.Max(11, Screen.height / 46), wordWrap = false };
             GUI.Box(new Rect(Screen.width * 0.2f, Screen.height * 0.16f, Screen.width * 0.6f, Screen.height * 0.12f), _news, look);
+        }
+
+        IEnumerator EveryLevel(QualityLevels levels)
+        {
+            Say("Every level:");
+            foreach (QualityLevels.Level level in Enum.GetValues(typeof(QualityLevels.Level)))
+            {
+                levels.Choose((int)level);
+                yield return new WaitForSecondsRealtime(1.5f);
+                yield return Measure();
+                Say($"    {QualityLevels.NameOf(level)}: {_last}");
+            }
         }
 
         // What keeps the processor busy, by the engine's own names for it: with nothing drawn, the forty longest and all that throws memory away.
@@ -149,8 +163,7 @@ namespace Idukki.DevTools
             }
 
             _wasted = PictureCost.Middle(garbage);
-            _processor = $"the game {PictureCost.Middle(game):0.0} ms, handing over to the chip {PictureCost.Middle(hands):0.0} ms, garbage {_wasted:0.0} KB a picture";
-            _last = new PictureCost(_triangles.LastValue, _draws.LastValue, PictureCost.Middle(frame), PictureCost.Middle(chip));
+            _last = new PictureCost(_triangles.LastValue, _draws.LastValue, PictureCost.Middle(frame), PictureCost.Middle(chip), PictureCost.Middle(game), PictureCost.Middle(hands));
         }
 
         static void Keep(string name)
