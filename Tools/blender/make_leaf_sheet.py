@@ -26,12 +26,12 @@ sc = bpy.context.scene
 
 JACK, MANGO = (0.105, 0.235, 0.055), (0.12, 0.255, 0.065)
 FIELDS = {  # name: (width, height in units of 512, drawing)
-    "Jackfruit": (2, 2, rosettes(JACK, (0.17, 0.23), 0.50, "obovate", 13, 8, 0.40, (0.30, 0.42, 0.10))),
-    "Mango": (2, 2, rosettes(MANGO, (0.23, 0.31), 0.235, "lance", 12, 11, 0.38, (0.36, 0.20, 0.10))),
+    "Jackfruit": (2, 2, rosettes(JACK, (0.17, 0.23), 0.46, "obovate", 13, 7, 0.42, (0.30, 0.42, 0.10))),
+    "Mango": (2, 2, rosettes(MANGO, (0.23, 0.31), 0.22, "lance", 12, 9, 0.42, (0.36, 0.20, 0.10))),
     "Anjili": (2, 2, leafy((0.13, 0.27, 0.07), (0.16, 0.23), 0.52, "oval", 12, 0.40)),
     "SilverOak": (2, 2, feathery((0.25, 0.33, 0.17), (0.52, 0.55, 0.46))),
     "Murikku": (2, 2, three((0.20, 0.37, 0.09), (0.12, 0.17), 0.86, "rhomb", 9, 0.40, keep=0.62)),
-    "Teak": (2, 2, rosettes((0.24, 0.36, 0.12), (0.27, 0.37), 0.60, "oval", 10, 5, 0.36)),
+    "Teak": (2, 2, rosettes((0.24, 0.36, 0.12), (0.27, 0.37), 0.56, "oval", 9, 4, 0.42, fine=0.50)),
     "Eucalyptus": (2, 2, leafy((0.26, 0.36, 0.20), (0.19, 0.28), 0.13, "lance", 9, 0.42, (15, 55), 2, 25, 38)),
     "Bamboo": (2, 2, bamboo),
     "RedCedar": (2, 2, pinnate((0.20, 0.34, 0.09), 11, 0.075, 0.32, "lance", 9, (0.24, 0.33), 26)),
@@ -145,8 +145,8 @@ def draw(name, w, h, make):
     # A little unevenness, as leaves have, and less of the paint-box: darker, not so pure a green.
     g = np.random.default_rng(3)
     H, W = a.shape[:2]
-    spots = np.repeat(np.repeat(g.normal(0, 0.055, (H // 8, W // 8)), 8, 0), 8, 1) + np.repeat(
-        np.repeat(g.normal(0, 0.05, (H // 2, W // 2)), 2, 0), 2, 1
+    spots = np.repeat(np.repeat(g.normal(0, 0.035, (H // 8, W // 8)), 8, 0), 8, 1) + np.repeat(
+        np.repeat(g.normal(0, 0.022, (H // 2, W // 2)), 2, 0), 2, 1
     )
     grey = a[..., :3].mean(2, keepdims=True)
     a[..., :3] = np.clip((a[..., :3] * 0.84 + grey * 0.16) * SHADE.get(name, 0.84) * (1 + spots[..., None]), 0, 1)

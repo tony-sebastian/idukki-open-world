@@ -15,3 +15,13 @@ who has done it already. This is the first look round (2027-01-01). Each point g
 
 **Beware:** Unity's drawing of many things by the graphics chip itself (GPU Resident Drawer) does not go with a mirror whose view is cut at the water (told by the makers of a
 mirror asset for Unity 6). If we ever switch that on, look at `WaterMirror` first.
+
+## What was built (2027-01-01)
+
+| Point | How | Where | Cost |
+|---|---|---|---|
+| Puddles and wet roads | Our own road shader (`Idukki/Road`): one picture of clouds says where water stands, only where the road is level (within about 3 degrees); the wetter, the more. What stands by the road: Unity 6.7's Screen Space Reflection, a volume of its own (`Rendering/WetMirror`), quarter or half size, 16 or 32 steps | Medium, High, Ultra on computers; phones mirror the sky | None when dry: the shader asks one number and the reflection pass is not drawn. Only `Idukki/Road` is built with its keyword (`ShaderStripping`), or every lit shader would be built twice |
+| Brooks and ponds | A ray of 6 to 12 growing steps in the water's own shader (`IdukkiMirror.hlsl`), through the depth and the picture that the water needs anyway for its bed | All levels but the two lowest on phones | Only the points of the water, only where it is looked at flat |
+| Light in the air | `Rendering/AirLight`, `Idukki/AirLight`: the sun's shadows asked at 8 to 16 places along each look, a quarter of the size each way, laid over without crossing edges; how strong is a rule (`SunInTheAir`) | Medium, High, Ultra on computers | A sixteenth of the points; nothing at night or under dark cloud. Unity's own volumetric fog lies in URP 6.7 but is not released (`VOLUMETRIC_FOG`): look again with each new version |
+| Blur of what moves | URP's Motion Blur, camera and things | High, Ultra on computers | It uses what the smoothing over time works out anyway |
+| Skin | `Idukki/Skin`: each colour of the light reaches round the edge into the shade by its own amount, after the curve of Penner's look-up picture but as sums; two highlights; short dark hair has none | Everybody, every level, phones too | As URP's Lit |

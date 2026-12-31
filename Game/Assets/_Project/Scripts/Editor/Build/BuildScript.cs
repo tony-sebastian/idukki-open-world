@@ -129,6 +129,17 @@ namespace Idukki.Editor.Build
                     options = BuildOptions.CompressWithLz4HC,
                 }
             );
+            foreach (BuildStep step in report.steps)
+            {
+                foreach (BuildStepMessage said in step.messages)
+                {
+                    if (said.type is LogType.Error or LogType.Exception)
+                    {
+                        Debug.Log($"IDUKKI_WHY {step.name}: {said.content}");
+                    }
+                }
+            }
+
             Debug.Log(
                 $"IDUKKI_BUILD {report.summary.result} {target} size={report.summary.totalSize} errors={report.summary.totalErrors} -> {root}"
             );

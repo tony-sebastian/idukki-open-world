@@ -260,7 +260,9 @@ is, locally; 3. N30, the new small map: "the map is the priority" (`docs/briefs/
   Rust in the game (reasons told to the owner the same evening): Burst does the same work without a build for every platform. Online missions later: a server in C# with the same `Idukki.Rules`.
 - [ ] **N34b What the graphics chip of his phone does (his three files, 2027-01-01 01:01 to 01:15, version before the far forest).** Ultra at the river 232 ms a picture, trees 215 of them; at the junction
   166 and 132. Without trees the chip still needs some 46 ms on Ultra and 30 on High: next are shadows (7 to 16 ms), grass (7 to 16), the mirror (8), bloom (4 to 6). Compare with his next
-  files, made on High at the same two places.
+  files, made on High at the same two places. **Read those first:** a phone lowers the chip's clock while it waits for the processor, and in these files it waited for the trees all the time (even Extra
+  Low, a sixth of the points, is said to take the chip 25 ms). The chip's times are therefore too long by an unknown share. Done without waiting: shadows of the two lowest levels from a
+  picture a quarter the size (`ShadowPoints`).
 - [ ] **N34 The game runs well on phones (owner, 2026-12-31: "At least High should work" on an iQOO Neo7 Pro).** Done: trees in groups, levels
   for phones, Auto, simpler people and vehicles, one shadow shape a house, "Measure this device". Next, in the order his phone's own
   table says (near houses are one draw each further off since 2026-12-31): smooth leaf edges with the chip's samples;

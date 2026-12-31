@@ -12,19 +12,17 @@ namespace Idukki.World
     /// The weather of the hills: clear days, cloud, mist that comes down over the ridges, rain and downpours with thunder, one going over into the next in a
     /// minute or so. Which weather follows which, how long each lasts, how wet the ground is, how hard it blows, when lightning strikes and how loud the
     /// rain is are rules (<c>Rules/World</c>: <c>WeatherCourse</c>, <c>Lightning</c>, <c>RainFall</c>, <c>Overcast</c>). What it changes are parts of their
-    /// own (WeatherParts): the light, the wet roads, the rain, its sound, and the roof over one's head. A scene without weather looks as on a clear day.
+    /// own (WeatherParts): the light, the rain, its sound, and the roof over one's head. A scene without weather looks as on a clear day.
     /// </summary>
     public sealed partial class Weather : MonoBehaviour
     {
         static readonly int SkyWeather = Shader.PropertyToID("_SkyWeather");
         static readonly int WetId = Shader.PropertyToID("_IdukkiWet");
+        static readonly int RainId = Shader.PropertyToID("_IdukkiRain");
         static readonly int WindId = Shader.PropertyToID("_IdukkiWind");
 
         [SerializeField]
         Material _rain;
-
-        [SerializeField]
-        Material[] _roads = System.Array.Empty<Material>();
 
         [SerializeField]
         AudioMixerGroup _group;
@@ -42,7 +40,6 @@ namespace Idukki.World
         readonly Shelter _shelter = new Shelter();
         WeatherCourse _course = new WeatherCourse(9f);
         WeatherLight _sky;
-        WetRoads _wet;
         RainStreaks _streaks;
         RainSounds _sounds;
         float _drift;
@@ -84,10 +81,9 @@ namespace Idukki.World
         /// <summary>Kept as it is until changed again: for checking, and for the story.</summary>
         public bool Held => _course.Held;
 
-        public void Configure(Material rain, Material[] roads, AudioMixerGroup group, AudioClip light, AudioClip heavy, AudioClip roof)
+        public void Configure(Material rain, AudioMixerGroup group, AudioClip light, AudioClip heavy, AudioClip roof)
         {
             _rain = rain;
-            _roads = roads;
             _group = group;
             _light = light;
             _heavy = heavy;
@@ -118,7 +114,6 @@ namespace Idukki.World
                 return;
             }
 
-            _wet.Show(0f);
             _streaks.Forget();
         }
 
@@ -127,6 +122,7 @@ namespace Idukki.World
             Hold = 1f;
             Shader.SetGlobalVector(SkyWeather, Vector4.zero);
             Shader.SetGlobalFloat(WetId, 0f);
+            Shader.SetGlobalFloat(RainId, 0f);
         }
 
         // The scene's own light is read once, before anything is changed: not in Awake, when it may not be there yet.
@@ -138,7 +134,6 @@ namespace Idukki.World
             }
 
             _sky = new WeatherLight();
-            _wet = new WetRoads(_roads);
             _streaks = new RainStreaks(_rain);
             _sounds = new RainSounds(transform, _group, _light, _heavy, _roof);
         }
@@ -200,10 +195,12 @@ namespace Idukki.World
             float flash = _storm.Flicker(Time.time);
             Shader.SetGlobalVector(SkyWeather, new Vector4(air.Cloud, air.Dark, flash, _drift));
             Shader.SetGlobalFloat(WindId, Wind);
-            Shader.SetGlobalFloat(WetId, Wet);
+            Shader.SetGlobalFloat(WetId, Wet); // the roads darken and gather water by themselves (Art/Shaders/IdukkiRoad)
+            Shader.SetGlobalFloat(RainId, air.Rain);
+            WetMirror.Show(Mirroring.OnTheRoads(Wet));
             Hold = _course.Hold;
             _sky.Show(air, flash, atOnce);
-            _wet.Show(Wet);
+            _sky.Beam(air, Wet);
         }
 
         void LateUpdate()

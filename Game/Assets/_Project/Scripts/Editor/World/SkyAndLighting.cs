@@ -1,9 +1,11 @@
 using System;
 using Idukki.Editor.Art;
+using Idukki.Rendering;
 using Idukki.World;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 namespace Idukki.Editor.World
 {
@@ -117,6 +119,44 @@ namespace Idukki.Editor.World
             }
             so.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(asset);
+            GiveWetRoadsTheirMirror();
+            LightTheAir();
+        }
+
+        // Sunbeams in haze (Rendering/AirLight says when they are drawn).
+        static void LightTheAir()
+        {
+            var shader = AssetDatabase.LoadAssetAtPath<Shader>("Assets/_Project/Art/Shaders/IdukkiAirLight.shader");
+            Extend<AirLight>("AirLight", air => air.Configure(shader));
+        }
+
+        // Unity's own screen reflections, for the renderer with ambient occlusion only; Rendering/WetMirror says when they are drawn.
+        static void GiveWetRoadsTheirMirror() => Extend<ScreenSpaceReflectionRendererFeature>("ScreenSpaceReflection", _ => { });
+
+        static void Extend<T>(string name, Action<T> configure)
+            where T : ScriptableRendererFeature
+        {
+            var renderer = AssetDatabase.LoadAssetAtPath<UniversalRendererData>("Assets/Settings/PC_Renderer.asset");
+            if (renderer.rendererFeatures.Exists(f => f is T))
+            {
+                return;
+            }
+
+            var feature = ScriptableObject.CreateInstance<T>();
+            feature.name = name;
+            configure(feature);
+            AssetDatabase.AddObjectToAsset(feature, renderer);
+            AssetDatabase.TryGetGUIDAndLocalFileIdentifier(feature, out _, out long id);
+            var so = new SerializedObject(renderer);
+            SerializedProperty list = so.FindProperty("m_RendererFeatures");
+            SerializedProperty ids = so.FindProperty("m_RendererFeatureMap");
+            list.InsertArrayElementAtIndex(list.arraySize);
+            list.GetArrayElementAtIndex(list.arraySize - 1).objectReferenceValue = feature;
+            ids.InsertArrayElementAtIndex(ids.arraySize);
+            ids.GetArrayElementAtIndex(ids.arraySize - 1).longValue = id;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(renderer);
+            AssetDatabase.SaveAssets();
         }
 
         // What a phone draws with: no picture is carried out of the chip and back that need not be (docs/briefs/phone-pictures.md).

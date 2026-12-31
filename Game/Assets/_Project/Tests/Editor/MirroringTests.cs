@@ -35,6 +35,34 @@ namespace Idukki.Tests
         }
 
         [Test]
+        public void ABrookShowsItsBedOnlyCloseByAndARiverFromAfar()
+        {
+            Assert.IsTrue(Mirroring.ShowsWhatLiesUnderIt(10f, 1f), "beside a brook");
+            Assert.IsFalse(Mirroring.ShowsWhatLiesUnderIt(80f, 1f), "a brook across the field");
+            Assert.IsTrue(Mirroring.ShowsWhatLiesUnderIt(80f, 5f), "the river across the field");
+        }
+
+        [Test]
+        public void RoadsMirrorWhatStandsByThemOnlyWhenWet()
+        {
+            Assert.IsFalse(Mirroring.OnTheRoads(0f));
+            Assert.IsTrue(Mirroring.OnTheRoads(1f));
+        }
+
+        [Test]
+        public void APhoneNeverDrawsWhatOnlyAComputerCanPayFor()
+        {
+            for (int level = 0; level < 5; level++)
+            {
+                PictureLevel phone = PictureLevel.Of(level, true);
+                Assert.AreEqual(0, phone.WetRoads, $"screen reflections, level {level}");
+                Assert.AreEqual(0, phone.AirLight, $"light in the air, level {level}");
+                Assert.AreEqual(0f, phone.Blur, $"blur, level {level}");
+                Assert.LessOrEqual(phone.MirrorSteps, 8, $"steps of a brook's mirror, level {level}");
+            }
+        }
+
+        [Test]
         public void UnderWaterThereIsNoMirror()
         {
             Assert.AreEqual(0f, Mirroring.Strength(0f, -0.5f));

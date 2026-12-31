@@ -278,7 +278,6 @@ namespace Idukki.Editor.World
                 .AddComponent<Weather>()
                 .Configure(
                     MaterialLibrary.Save(new Material(Shader.Find("Idukki/Rain")) { name = "M_FX_Rain" }, "M_FX_Rain"),
-                    new[] { MaterialLibrary.Pbr("M_Road_Asphalt", "Tar", 4f, Surfaces.Asphalt, 1f, MaterialLibrary.AmbientCG) },
                     AudioAssets.Group("Ambience"),
                     Rain("Light"),
                     Rain("Heavy"),

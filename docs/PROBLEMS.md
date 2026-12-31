@@ -95,6 +95,18 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 
 ## Movements and characters
 
+### P-0085 Leaves as large as plates (2027-01-01)
+- **Seen:** the owner, 00:07: "currently I feel it like cartoonish". In the game's own pictures the crowns are lumps of large flat leaves with a closed outline.
+- **Cause:** a card of 1.8 m carried a spray whose leaves were 20 to 30 cm long, twice a real mango's or jackfruit's, closed to one mass, all of nearly one green.
+- **Fix:** `leaf_spray.py`: leaves of their real size, twigs that branch once more, tufts with air between them, one leaf in five shining, few yellow ones, less grain (`FINE`, `offshoots`, `hue`).
+- **Guard:** the sizes are said beside `FINE`; compare a new sheet with a photograph of the tree before it goes in.
+
+### P-0084 The ground's paint was packed for computers on phones too (2027-01-01)
+- **Seen:** the first iPhone build: "BC7 compressed textures are not supported when publishing to iPhone", `Terrain_Tile_0_0.asset`. Android had said nothing.
+- **Cause:** `TerrainBuilder` packs the painted layers itself, always as BC7. Textures brought in by the importer are set for phones by `PhoneTextures`; this one is made, not brought in.
+- **Fix:** ASTC when the game is for a phone. The build now says why it failed (`IDUKKI_WHY`).
+- **Guard:** the iPhone build itself: it refuses such a texture.
+
 ### P-0003 He leaned back for one frame as the dive began (2026-12-30)
 - **Seen:** in the dive film, the first frame after take-off shows him tipped backwards, knees bent, as if falling on his back.
 - **Cause:** the rule subtracted the dive pose's own 90 degrees at once (later: over a fixed 0.08 s), while the animator was still

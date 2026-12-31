@@ -17,6 +17,7 @@ namespace Idukki.Rendering
 
         static readonly int Picture = Shader.PropertyToID("_WaterMirror");
         static readonly int How = Shader.PropertyToID("_WaterMirrorHow");
+        static readonly int TooFar = Shader.PropertyToID("_WaterTooFar");
 
         Camera _eye;
         UniversalAdditionalCameraData _asks;
@@ -72,12 +73,14 @@ namespace Idukki.Rendering
             Vector3 me = transform.position;
             float best = float.MaxValue;
             float level = _level;
+            bool through = !QualityLevels.Phone; // a computer has the picture behind the water always
             foreach (WaterMap map in WaterMap.All)
             {
                 map.Around(me, Mirroring.Reach, (point, slope) =>
                 {
                     float away = Mathf.Max(0f, new Vector2(point.x - me.x, point.z - me.z).magnitude - point.w);
-                    if (point.w < 2.5f || away >= best)
+                    through |= Mirroring.ShowsWhatLiesUnderIt(away, point.w);
+                    if (point.w < Mirroring.Brook || away >= best)
                     {
                         return; // a brook is too narrow to mirror anything
                     }
@@ -92,9 +95,8 @@ namespace Idukki.Rendering
 
             // The water shows what lies under it: it needs the picture behind it and how deep that is. A phone makes neither but here,
             // because both are carried out of the chip and back.
-            CameraOverrideOption option = Mirroring.ShowsWhatLiesUnderIt(best)
-                ? CameraOverrideOption.On
-                : CameraOverrideOption.UsePipelineSettings;
+            CameraOverrideOption option = through ? CameraOverrideOption.On : CameraOverrideOption.UsePipelineSettings;
+            Shader.SetGlobalFloat(TooFar, through ? 0f : 1f);
             _asks.requiresDepthOption = option;
             _asks.requiresColorOption = option;
         }

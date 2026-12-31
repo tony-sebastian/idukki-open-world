@@ -156,15 +156,13 @@ namespace Idukki.Tests.Editor
             Assert.AreEqual(1f, Overcast.Sun(0f, 0f), "a clear day keeps all its sun");
             Assert.AreEqual(1f, Overcast.Shadow(0f));
             Assert.AreEqual(1f, Overcast.Reflections(0f, 0f));
-            Assert.AreEqual(1f, Overcast.WetSmoother(0f));
-            Assert.AreEqual(1f, Overcast.WetDarker(0f));
             Assert.Less(Overcast.Sun(1f, 0.8f), Overcast.Sun(1f, 0.2f), "darker cloud, less sun");
             Assert.Less(Overcast.Sun(1f, 0f), 0.5f);
             Assert.Less(Overcast.Shadow(1f), 0.5f, "under cloud shadows are faint");
             Assert.Less(Overcast.SkyLight(1f), 1f);
             Assert.Less(Overcast.HazeLight(1f), 0.5f);
-            Assert.Greater(Overcast.WetSmoother(1f), 1.5f, "a wet road shines");
-            Assert.Less(Overcast.WetDarker(1f), 0.5f, "and is dark");
+            Assert.IsFalse(Mirroring.OnTheRoads(0f), "a dry road mirrors nothing");
+            Assert.IsTrue(Mirroring.OnTheRoads(1f), "a wet one what stands by it");
         }
 
         [Test]

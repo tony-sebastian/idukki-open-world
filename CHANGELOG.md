@@ -11,6 +11,13 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 - **The controls on a phone are made anew** (the owner, 01:24: "a complete redesign ... very easy to play"): signs instead of words in circles, the hit button under the right thumb and the
   others in a bow round it, upright pedals, speed at the foot of the picture. What can be done here ("Get in", "Talk", "Take passengers", "Sleep") is one green button that comes and goes, and what
   a house offers has a button for the first time. Each button says its word until it has been used three times. The small map is tapped for the large one. No name of a key anywhere.
+- **Water mirrors what stands by it, everywhere** (N39 a): after rain the roads darken and puddles gather where they lie flat, clear on tar and brown on earth, with rings of drops, and the shops,
+  people and trees beside them are seen in them (Unity's own screen reflections, drawn only while the roads are wet; Medium and up on computers, the sky alone on phones). Brooks, small ponds and the
+  river on the lower levels mirror their banks from the picture that is there already, on phones from Medium up. On a phone water further off than 90 m no longer shows an empty picture as its bed.
+- **Light in the air** (N39 e): sunbeams between trees and roofs when the sun is low, in haze and after rain, made at a quarter of the size; Medium and up on computers.
+- **Skin like skin** (N39 d): light goes into it and comes out again, red the furthest, so the edge between light and shade on a face is soft and warm, not grey and hard as on clay (shader
+  `Idukki/Skin`, for everybody, on every level and on phones; done with sums, it costs no more than before).
+- **What moves fast is blurred a little** (N39 f), as a film camera sees it: High and Ultra on computers, with a switch under Settings, Graphics.
 - **Towards a real look** (the owner, 00:07: "currently I feel it like cartoonish"): walls, concrete, stone, roads, roofs and earth give back as much light as real ones (P-0083), walls and iron
   show years of rain and red earth, and only the front of a shop is painted.
 - Models are made with Blender 5.3.1 (Python 3.13), fetched by `Tools/dev/blender.sh`; what it makes was held against 4.1.1 (`docs/UPGRADE.md`).

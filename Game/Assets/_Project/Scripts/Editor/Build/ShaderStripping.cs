@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEditor.Build;
 using UnityEditor.Rendering;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace Idukki.Editor.Build
 {
@@ -16,6 +17,10 @@ namespace Idukki.Editor.Build
         public const int MaxTerrainLayers = 4;
         const string TerrainAddPass = "Hidden/Universal Render Pipeline/Terrain/Lit (Add Pass)";
 
+        // Of our things only roads mirror what is on the screen (Rendering/WetMirror). Every other shader would be built twice for it.
+        const string Road = "Idukki/Road";
+        const string Mirrors = "_SCREEN_SPACE_REFLECTION";
+
         public int callbackOrder => 0;
 
         public void OnProcessShader(Shader shader, ShaderSnippetData snippet, IList<ShaderCompilerData> data)
@@ -23,6 +28,22 @@ namespace Idukki.Editor.Build
             if (shader.name == TerrainAddPass)
             {
                 data.Clear(); // TerrainBuilder refuses a terrain with more than MaxTerrainLayers
+            }
+            else if (shader.name != Road)
+            {
+                LeaveOutMirrors(shader, data);
+            }
+        }
+
+        static void LeaveOutMirrors(Shader shader, IList<ShaderCompilerData> data)
+        {
+            var mirrors = new ShaderKeyword(shader, Mirrors);
+            for (int i = data.Count - 1; i >= 0; i--)
+            {
+                if (data[i].shaderKeywordSet.IsEnabled(mirrors))
+                {
+                    data.RemoveAt(i);
+                }
             }
         }
     }

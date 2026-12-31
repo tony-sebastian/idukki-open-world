@@ -60,7 +60,7 @@ class Spray:
             "rhomb": lambda t: min(t / 0.35, (1 - t) / 0.65) if t > 0 else 0,
         }[shape]
         w = [max(0.0, prof(i / n)) * width * 0.5 for i in range(n + 1)]
-        light = rnd.uniform(0.86, 1.12)
+        light = rnd.uniform(0.74, 1.18) if rnd.random() < 0.8 else rnd.uniform(1.15, 1.5)  # one in five lies flat to the sky and shines
         side = 1 if math.cos(a) > 0 else -1
         for s in (1, -1):
             k = light * (1.10 if s * side > 0 else 0.84)
@@ -89,11 +89,14 @@ class Spray:
         return pts[-1]
 
 
-FINE = 0.62  # how large a leaf is beside its spray: a spray is some 1.6 m of branch
+FINE = 0.40  # how large a leaf is beside its spray: a spray is some 1.8 m of branch, a leaf of mango or jack a hand long (P-0085)
 
 
 def hue(base, spread=0.10):
-    k = rnd.uniform(1 - spread, 1 + spread)
+    """No two leaves the same: some new and light, now and then one that goes yellow."""
+    k = rnd.uniform(1 - 1.6 * spread, 1 + 2.2 * spread)
+    if spread == 0.10 and base[1] > base[0] and rnd.random() < 0.035:
+        base = (base[1] * 1.05, base[1], base[2])
     return (base[0] * k * rnd.uniform(0.9, 1.15), base[1] * k, base[2] * k * rnd.uniform(0.85, 1.1))
 
 
@@ -105,7 +108,20 @@ def dim(c, k):
     return tuple(x * k for x in c)
 
 
-def twigs(s, count, reach, spread=(28, 62), top=0.80, w=0.0075):
+def offshoots(s, foot, end, a, length, w, spots):
+    """The twigs of a twig, to both sides, shorter towards its end: they carry most of the leaves, in tufts with air between them."""
+    for k, u in enumerate((0.30, 0.45, 0.60, 0.75, 0.88)):
+        if rnd.random() < 0.3:
+            continue
+        b = a + (1 if k % 2 else -1) * rnd.uniform(30, 62)
+        reach = length * (0.62 - 0.42 * u) * rnd.uniform(0.7, 1.2)
+        x, y = foot[0] + (end[0] - foot[0]) * u, foot[1] + (end[1] - foot[1]) * u
+        tip = (x + math.cos(math.radians(b)) * reach, y + math.sin(math.radians(b)) * reach)
+        s.stem((x, y), tip, w * 0.3)
+        spots.extend((x + (tip[0] - x) * v, y + (tip[1] - y) * v, b, max(u, v)) for v in (0.35, 0.55, 0.75, 0.9, 1.0))
+
+
+def twigs(s, count, reach, spread=(28, 62), top=0.80, w=0.0075, finer=False):
     """A branch with side twigs left and right. Returns the points along them where leaves sit: (x, y, direction, how far out)."""
     s.stem((0, 0), (rnd.uniform(-0.02, 0.02), top), w)
     spots = []
@@ -119,6 +135,9 @@ def twigs(s, count, reach, spread=(28, 62), top=0.80, w=0.0075):
         s.stem(a0, m, w * 0.5)
         for j in range(9):
             u = 0.16 + 0.84 * j / 8
-            spots.append((a0[0] + (m[0] - a0[0]) * u, a0[1] + (m[1] - a0[1]) * u, a, u))
+            if not finer or j % 2 or j == 8:
+                spots.append((a0[0] + (m[0] - a0[0]) * u, a0[1] + (m[1] - a0[1]) * u, a, u))
+        if finer:
+            offshoots(s, a0, m, a, L, w, spots)
     spots.extend((0, top * (0.15 + 0.85 * j / 10), 90, j / 10) for j in range(11))
     return spots

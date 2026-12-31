@@ -1,4 +1,5 @@
 using Idukki.Core;
+using Idukki.Rendering;
 using Idukki.Rules.World;
 using UnityEngine;
 
@@ -34,6 +35,13 @@ namespace Idukki.World
                 Thick = 1f,
                 Level = 1f,
             };
+        }
+
+        /// <summary>The sunbeams in haze and after rain.</summary>
+        public void Beam(Air air, float wet)
+        {
+            float height = _sun ? -_sun.transform.forward.y : 0f;
+            AirLight.Strength = SunInTheAir.Strength(height, air, wet);
         }
 
         /// <param name="flash">How strongly lightning lights everything now.</param>

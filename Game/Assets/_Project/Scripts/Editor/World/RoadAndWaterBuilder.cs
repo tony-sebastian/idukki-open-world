@@ -14,8 +14,8 @@ namespace Idukki.Editor.World
 
         public static void Create(WorldBuild build)
         {
-            Material asphalt = MaterialLibrary.Pbr("M_Road_Asphalt", "Tar", 4f, Surfaces.Asphalt, 1f, MaterialLibrary.AmbientCG);
-            Material dirt = MaterialLibrary.Pbr("M_Road_Dirt", "DirtRoad", 3f, Surfaces.DirtRoad);
+            Material asphalt = MaterialLibrary.Road("M_Road_Asphalt", "Tar", 4f, Surfaces.Asphalt, WetRoad.Tar, MaterialLibrary.AmbientCG);
+            Material dirt = MaterialLibrary.Road("M_Road_Dirt", "DirtRoad", 3f, Surfaces.DirtRoad, WetRoad.Earth);
             Transform roads = new GameObject("Roads").transform;
             for (int r = 0; r < build.Roads.Count; r++)
             {
@@ -68,7 +68,7 @@ namespace Idukki.Editor.World
         {
             // Beside a junction the earth slopes from the tar down to the ground, as along the road (CreateShoulders), and falls away under that.
             Transform skirts = new GameObject("Junction Skirts").transform;
-            Material bank = MaterialLibrary.Pbr("M_Road_Bank", "Laterite", 3f, Surfaces.RedEarth);
+            Material bank = MaterialLibrary.Road("M_Road_Bank", "Laterite", 3f, Surfaces.RedEarth, WetRoad.Verge);
             for (int j = 0; j < build.Junctions.Count; j++)
             {
                 if (build.PatchOf.TryGetValue(j, out JunctionPatch patch))

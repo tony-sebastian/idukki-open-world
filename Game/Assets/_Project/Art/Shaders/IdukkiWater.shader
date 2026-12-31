@@ -29,7 +29,8 @@ Shader "Idukki/Water"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareOpaqueTexture.hlsl"
             #include "IdukkiWater.hlsl"
-            TEXTURE2D(_Ripples); SAMPLER(sampler_Ripples); TEXTURE2D(_WaterMirror); SAMPLER(sampler_WaterMirror); float4 _WaterMirrorHow;          // the world seen from below (Rendering/WaterMirror): how strong, at what height
+            #include "IdukkiMirror.hlsl"
+            TEXTURE2D(_Ripples); SAMPLER(sampler_Ripples); TEXTURE2D(_WaterMirror); SAMPLER(sampler_WaterMirror); float4 _WaterMirrorHow; float _WaterTooFar;          // the world seen from below (Rendering/WaterMirror): how strong, at what height
             CBUFFER_START(UnityPerMaterial) float4 _Ripples_ST; float _RippleScale, _RippleStrength, _Still; CBUFFER_END
 
             struct Attributes { float4 position : POSITION; half4 colour : COLOR; float2 uv : TEXCOORD0; float2 flow : TEXCOORD1; UNITY_VERTEX_INPUT_INSTANCE_ID };
@@ -69,6 +70,7 @@ Shader "Idukki/Water"
 
                 // Through the water: how much of it lies between the surface and what is under it, along the line of sight.
                 float here = i.screen.w; float2 bend = slope * 0.026 * saturate(4 / distance + 0.15); float under = LinearEyeDepth(SampleSceneDepth(uv + bend), _ZBufferParams); if (under < here) { bend = 0; under = LinearEyeDepth(SampleSceneDepth(uv), _ZBufferParams); }
+                if (_WaterTooFar > 0.5) under = here + 4;          // a phone has no picture of what lies behind far water: deep water is shown
                 float path = max(0, under - here) * distance / max(here, 0.01), depth = path * max(view.y, 0.05); half3 bed = SampleSceneColor(uv + bend);
                 float3 bedAt = i.world - view * path; bed *= 1 + LightNet(bedAt.xz + sun.direction.xz * depth, time) * exp(-depth * 0.35) * saturate(depth * 3) * shade * 0.75;
                 half3 left = WaterLeft(path * 0.8), body = WaterGlows * lit * (1.6 + 0.35 * min(speed, 3)); half3 through = bed * left + body * (1 - left);
@@ -76,6 +78,7 @@ Shader "Idukki/Water"
                 float3 n = normalize(float3(slope.x, 1, slope.y)); half facing = saturate(dot(n, view)), mirrored = 0.02 + 0.98 * pow(1 - facing, 5); float3 way = reflect(-view, n); way.y = max(way.y, 0.04);
                 half3 sheen = GlossyEnvironmentReflection(way, lerp(0.16, 0.34, saturate(distance / 60)), 1); // Near him the water mirrors what really stands there: hills, trees, bridges, himself. The ripples pull the picture about, more up and down than sideways.
                 float2 seen = float2(uv.x + slope.x * 0.10, 1 - uv.y - slope.y * 0.16); half true_ = _WaterMirrorHow.x * (1 - smoothstep(0.5, 1.6, abs(i.world.y - _WaterMirrorHow.y))); if (true_ > 0.001) sheen = lerp(sheen, SAMPLE_TEXTURE2D_LOD(_WaterMirror, sampler_WaterMirror, seen, 0).rgb, true_);
+                if (_WaterTooFar < 0.5 && true_ < 0.99 && mirrored > 0.05) { half4 met = MirroredFromThePicture(i.world, way, i.clip.xy); sheen = lerp(sheen, met.rgb, met.a * (1 - true_)); }          // brooks, small ponds, and rivers on the lower levels
                 half3 c = lerp(through, sheen, mirrored * 0.92);
                 half3 h = SafeNormalize(sun.direction + view); c += sun.color * shade * pow(saturate(dot(n, h)), 420) * 5 * saturate(sun.direction.y * 4);
 

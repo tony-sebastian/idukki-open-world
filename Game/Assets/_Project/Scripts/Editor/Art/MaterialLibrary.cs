@@ -105,6 +105,24 @@ namespace Idukki.Editor.Art
             return Save(m, name);
         }
 
+        /// <summary>A road, which gets wet and gathers puddles in the rain (shader Idukki/Road).</summary>
+        public static Material Road(string name, string set, float metresPerTile, Color seen, WetRoad wet, string from = PolyHaven)
+        {
+            string b = from + set + "/T_" + set;
+            var m = new Material(Load<Shader>("Assets/_Project/Art/Shaders/IdukkiRoad.shader")) { enableInstancing = true };
+            m.SetTexture("_BaseMap", Load<Texture2D>(b + "_Albedo.jpg"));
+            m.SetTextureScale("_BaseMap", Vector2.one / metresPerTile);
+            m.SetColor("_BaseColor", PictureColour.TintFor(m.GetTexture("_BaseMap"), seen));
+            m.SetTexture("_BumpMap", Load<Texture2D>(b + "_Normal.jpg"));
+            m.SetTexture("_MetallicGlossMap", Load<Texture2D>(b + "_Mask.png"));
+            m.SetTexture("_Grime", Load<Texture2D>(Own + "Grime/T_Grime_Mask.png"));
+            m.SetFloat("_Drinks", wet.Drinks);
+            m.SetFloat("_Puddles", wet.Puddles);
+            m.SetColor("_Soup", wet.Water);
+            m.SetFloat("_Clouded", wet.Clouded);
+            return Save(m, name);
+        }
+
         public static Material Plain(string name, Color color, float smoothness, float metallic = 0f, Color? emission = null)
         {
             var m = NewLit();
@@ -170,6 +188,20 @@ namespace Idukki.Editor.Art
                 m.SetOverrideTag("RenderType", "TransparentCutout");
                 m.renderQueue = (int)RenderQueue.AlphaTest;
             }
+            return Save(m, name);
+        }
+
+        /// <summary>Skin (Idukki/Skin): light goes in and comes out again, red the furthest.</summary>
+        public static Material Skin(string name, Texture2D albedo, Texture2D normal, float smoothness)
+        {
+            var m = new Material(Load<Shader>("Assets/_Project/Art/Shaders/IdukkiSkin.shader"));
+            m.SetTexture("_BaseMap", albedo);
+            m.SetFloat("_Smoothness", smoothness);
+            if (normal)
+            {
+                m.SetTexture("_BumpMap", normal);
+            }
+
             return Save(m, name);
         }
 

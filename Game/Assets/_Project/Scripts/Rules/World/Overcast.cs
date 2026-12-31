@@ -36,18 +36,6 @@ namespace Idukki.Rules.World
             return Maths.Lerp(1f, 0.42f, dark);
         }
 
-        /// <summary>How many times smoother a wet road is than a dry one.</summary>
-        public static float WetSmoother(float wet)
-        {
-            return Maths.Lerp(1f, 1.55f, wet);
-        }
-
-        /// <summary>The share of its colour a wet road keeps: it is darker.</summary>
-        public static float WetDarker(float wet)
-        {
-            return Maths.Lerp(1f, 0.42f, wet);
-        }
-
         /// <summary>The light of a flash on the sky's own light and in the haze, and on the sun's strength.</summary>
         public const float FlashOnTheSun = 1.4f;
         const float FlashOnTheSky = 0.35f;

@@ -74,7 +74,20 @@ namespace Idukki.Core
             set => Set(ref _showFps, value, "ShowFps");
         }
 
-        /// <summary>Whether crashes dent, burn and destroy vehicles. Off: they shrug everything off.</summary>
+        /// <summary>Whether what moves fast is blurred, on the levels that have it (Rendering/MovingBlur). Some people get ill from it.</summary>
+        public static bool MovingBlur
+        {
+            get
+            {
+                Load();
+                return _blur;
+            }
+            set => Set(ref _blur, value, "MovingBlur");
+        }
+
+        [NoAutoStaticsCleanup]
+        static bool _blur = true;
+
         /// <summary>Blood, and heads that come off. The game is for adults; it can be switched off all the same.</summary>
         public static bool Gore
         {
@@ -172,6 +185,7 @@ namespace Idukki.Core
             _invertY = PlayerPrefs.GetInt(Prefix + "InvertY", 0) == 1;
             _showFps = PlayerPrefs.GetInt(Prefix + "ShowFps", 0) == 1;
             _damage = PlayerPrefs.GetInt(Prefix + "VehicleDamage", 1) == 1;
+            _blur = PlayerPrefs.GetInt(Prefix + "MovingBlur", 1) == 1;
             _gore = PlayerPrefs.GetInt(Prefix + "Gore", 1) == 1;
             _letters = PlayerPrefs.GetInt(Prefix + "MalayalamLetters", 1) == 1;
             _master = Mathf.Clamp01(PlayerPrefs.GetFloat(Prefix + "Master", 0.8f));

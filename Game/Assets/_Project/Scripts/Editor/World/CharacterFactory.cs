@@ -162,13 +162,17 @@ namespace Idukki.Editor.World
             skin.sharedMaterials = System.Array.ConvertAll(part.textures, t =>
             {
                 string shade = cloth && dye != Color.white ? "_" + look : "";
+                if (part.part is "Body" or "Head")
+                {
+                    return MaterialLibrary.Skin("M_" + t.Substring(2, t.Length - 6), MaterialLibrary.Load<Texture2D>(dir + t), null, 0.26f);
+                }
+
                 Material m = MaterialLibrary.Character(
                     "M_" + t.Substring(2, t.Length - 6) + shade,
                     MaterialLibrary.Load<Texture2D>(dir + t),
                     null,
                     part.part switch
                     {
-                        "Body" or "Head" => 0.22f,
                         "Eyes" => 0.85f,
                         "Shoes" => 0.3f,
                         _ => 0.08f,

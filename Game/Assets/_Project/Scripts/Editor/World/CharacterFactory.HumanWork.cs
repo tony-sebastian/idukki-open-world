@@ -48,8 +48,8 @@ namespace Idukki.Editor.World
                 _person.name = "PF_Character_" + _who;
                 var look = new Dictionary<string, (float smoothness, bool cutout)>
                 {
-                    ["Body"] = (0.22f, false),
-                    ["Head"] = (0.22f, false),
+                    ["Body"] = (0.26f, false),
+                    ["Head"] = (0.26f, false),
                     ["Boxer"] = (0.06f, false),
                     ["Clothes"] = (0.08f, false),
                     ["Mundu"] = (0.10f, false),
@@ -74,6 +74,8 @@ namespace Idukki.Editor.World
                     Debug.LogWarning("IDUKKI_WARN character part with no material rule: " + part.name);
                     return;
                 }
+                part.updateWhenOffscreen = false;
+                part.skinnedMotionVectors = false;
                 string picture = key == "Clothes" && Tex("Shirt", "Albedo") ? "Shirt" : key;
                 Texture2D albedo = Tex(picture, "Albedo");
                 if (!albedo)
@@ -83,6 +85,17 @@ namespace Idukki.Editor.World
                 // The mundu as his hands leave it has two sides in one place, each lit for itself: seen from its own side only, or both are drawn over each
                 // other.
                 bool twoSided = part.name is "Mundu" or "MunduOverShirt";
+                if (key is "Body" or "Head")
+                {
+                    part.sharedMaterial = MaterialLibrary.Skin(
+                        $"M_{_who}_" + picture,
+                        albedo,
+                        Tex(picture, "Normal"),
+                        look[key].smoothness
+                    );
+                    return;
+                }
+
                 part.sharedMaterial = MaterialLibrary.Character(
                     $"M_{_who}_" + picture + (twoSided ? "Tied" : ""),
                     albedo,
@@ -98,30 +111,32 @@ namespace Idukki.Editor.World
 
                 if (key is "Clothes" or "Mundu" or "Boxer")
                 {
-                    // Cloth is one layer, seen from both sides at every hem and sleeve. The mundu's picture covers the whole cloth,
-                    // so its weave is laid over it as a detail that repeats: faintly, a weave to be felt, not squared paper seen from across the road.
-                    Material cloth = part.sharedMaterial;
-                    cloth.SetFloat("_Cull", (float)(twoSided ? UnityEngine.Rendering.CullMode.Back : UnityEngine.Rendering.CullMode.Off));
-                    cloth.doubleSidedGI = true;
-                    if (key == "Mundu" && Tex("Clothes", "Normal"))
-                    {
-                        cloth.SetTexture("_DetailNormalMap", Tex("Clothes", "Normal"));
-                        cloth.SetTextureScale("_DetailAlbedoMap", new Vector2(5.2f, 2.3f));
-                        cloth.SetFloat("_DetailNormalMapScale", 0.28f);
-                        cloth.EnableKeyword("_DETAIL_MULX2");
-                    }
-                    // The boxer's knit repeats every 16 mm; its picture goes once round him and from hem to waist.
-                    if (key == "Boxer" && Tex("Boxer", "Normal"))
-                    {
-                        cloth.SetTexture("_DetailNormalMap", Tex("Boxer", "Normal"));
-                        cloth.SetTextureScale("_DetailAlbedoMap", new Vector2(62f, 15f));
-                        cloth.SetFloat("_DetailNormalMapScale", 0.5f);
-                        cloth.EnableKeyword("_DETAIL_MULX2");
-                    }
-                    EditorUtility.SetDirty(cloth);
+                    MakeItCloth(part.sharedMaterial, key, twoSided);
                 }
-                part.updateWhenOffscreen = false;
-                part.skinnedMotionVectors = false;
+            }
+
+            void MakeItCloth(Material cloth, string key, bool twoSided)
+            {
+                // Cloth is one layer, seen from both sides at every hem and sleeve. The mundu's picture covers the whole cloth,
+                // so its weave is laid over it as a detail that repeats: faintly, a weave to be felt, not squared paper seen from across the road.
+                cloth.SetFloat("_Cull", (float)(twoSided ? UnityEngine.Rendering.CullMode.Back : UnityEngine.Rendering.CullMode.Off));
+                cloth.doubleSidedGI = true;
+                if (key == "Mundu" && Tex("Clothes", "Normal"))
+                {
+                    cloth.SetTexture("_DetailNormalMap", Tex("Clothes", "Normal"));
+                    cloth.SetTextureScale("_DetailAlbedoMap", new Vector2(5.2f, 2.3f));
+                    cloth.SetFloat("_DetailNormalMapScale", 0.28f);
+                    cloth.EnableKeyword("_DETAIL_MULX2");
+                }
+                // The boxer's knit repeats every 16 mm; its picture goes once round him and from hem to waist.
+                if (key == "Boxer" && Tex("Boxer", "Normal"))
+                {
+                    cloth.SetTexture("_DetailNormalMap", Tex("Boxer", "Normal"));
+                    cloth.SetTextureScale("_DetailAlbedoMap", new Vector2(62f, 15f));
+                    cloth.SetFloat("_DetailNormalMapScale", 0.5f);
+                    cloth.EnableKeyword("_DETAIL_MULX2");
+                }
+                EditorUtility.SetDirty(cloth);
             }
 
             void CheckTheBody()

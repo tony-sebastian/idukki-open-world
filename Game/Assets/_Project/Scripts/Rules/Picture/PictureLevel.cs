@@ -67,6 +67,8 @@ namespace Idukki.Rules.Picture
                 Care = 2,
                 Sharpen = 0.35f,
                 Mirror = 0.30f,
+                AirLight = 8,
+                WetRoads = 1,
             },
             new PictureLevel
             {
@@ -82,6 +84,9 @@ namespace Idukki.Rules.Picture
                 Care = 3,
                 Sharpen = 0.35f,
                 Mirror = 0.45f,
+                AirLight = 12,
+                Blur = 0.25f,
+                WetRoads = 2,
             },
             new PictureLevel
             {
@@ -97,6 +102,9 @@ namespace Idukki.Rules.Picture
                 Care = 4,
                 Sharpen = 0.35f,
                 Mirror = 0.60f,
+                AirLight = 16,
+                Blur = 0.3f,
+                WetRoads = 2,
             },
         };
 
@@ -183,6 +191,9 @@ namespace Idukki.Rules.Picture
 
         public int Cascades { get; private set; }
 
+        /// <summary>Points along one side of the picture the shadows are taken from: a small one is enough for a phone's short shadows.</summary>
+        public int ShadowPoints { get; private set; } = 4096;
+
         /// <summary>How far grass is drawn, in metres, and how much of it.</summary>
         public float Grass { get; private set; }
 
@@ -231,6 +242,21 @@ namespace Idukki.Rules.Picture
         /// <summary>How far that mirror sees, in metres: it draws the world a second time.</summary>
         public float MirrorSees { get; private set; } = 1800f;
 
+        /// <summary>
+        /// By how many steps a ray from a brook looks for what stands round it in the picture that is there already (Art/Shaders/IdukkiMirror.hlsl); 0: the
+        /// sky alone is mirrored.
+        /// </summary>
+        public int MirrorSteps { get; private set; } = 12;
+
+        /// <summary>What a wet road mirrors of what stands by it: 0 the sky alone, 1 roughly, 2 with care.</summary>
+        public int WetRoads { get; private set; }
+
+        /// <summary>At how many places along each look the light in the air is asked for (World/SunInTheAir); 0: not drawn.</summary>
+        public int AirLight { get; private set; }
+
+        /// <summary>How much of a picture's time what moves is blurred over, 0 to 1; 0: not at all.</summary>
+        public float Blur { get; private set; }
+
         /// <summary>Most pictures a second.</summary>
         public int Rate { get; private set; } = 120;
 
@@ -260,9 +286,14 @@ namespace Idukki.Rules.Picture
             level.Light = true;
             level.Edges = level.Lines >= 810 ? Smoothing.Four : Smoothing.Two;
             level.Rate = 60;
+            level.ShadowPoints = level.Shadows <= 30f ? 1024 : 2048;
             level.TreesBlend = 300f;
             level.ShapeError = level.Lines >= 810 ? 3f : 5f;
             level.MirrorSees = 450f;
+            level.MirrorSteps =
+                level.Lines >= 810 ? 8
+                : level.Lines >= 720 ? 6
+                : 0;
             level.SwapsAtOnce = 1f;
             level.Glow = level.Lines >= 720 ? 1 : 0;
             return level;

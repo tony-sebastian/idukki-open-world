@@ -61,6 +61,7 @@
                         <ui:VisualElement class="row desk"><ui:Label text="Full screen" class="row__label" /><ui:Label text="F11" class="row__key" /><ui:Toggle name="fullscreen" class="switch" /></ui:VisualElement>
                         <ui:VisualElement class="row desk"><ui:Label text="Resolution" class="row__label" /><ui:Button name="size-less" text="Lower" class="btn btn--small step" /><ui:Label name="size" text="" class="step__value" /><ui:Button name="size-more" text="Higher" class="btn btn--small step" /></ui:VisualElement>
                         <ui:VisualElement class="row"><ui:Label text="Show frame rate while playing" class="row__label" /><ui:Toggle name="show-fps" class="switch" /></ui:VisualElement>
+                        <ui:VisualElement class="row desk"><ui:Label text="Blur what moves fast (High and Ultra)" class="row__label" /><ui:Toggle name="moving-blur" class="switch" /></ui:VisualElement>
                         <ui:Label text="Game" class="caption" />
                         <ui:VisualElement class="row"><ui:Label text="Subtitles in Malayalam letters" class="row__label" /><ui:Toggle name="malayalam" class="switch" /></ui:VisualElement>
                         <ui:VisualElement class="row"><ui:Label text="Blood and severed heads (18+)" class="row__label" /><ui:Toggle name="gore" class="switch" /></ui:VisualElement>

@@ -45,6 +45,11 @@ namespace Idukki.UI
                 ShowSize();
             });
             form.Switch("show-fps", GameSettings.ShowFps, on => GameSettings.ShowFps = on);
+            form.Switch("moving-blur", GameSettings.MovingBlur, on =>
+            {
+                GameSettings.MovingBlur = on;
+                MovingBlur.Set(QualityLevels.Instance.Now);
+            });
             form.Switch("malayalam", GameSettings.MalayalamLetters, on => GameSettings.MalayalamLetters = on);
             form.Switch("gore", GameSettings.Gore, on => GameSettings.Gore = on);
             form.Switch("vehicle-damage", GameSettings.VehicleDamage, on => GameSettings.VehicleDamage = on);

@@ -26,8 +26,20 @@ namespace Idukki.Rules.World
             return Maths.Clamp((Reach - metresToWater) / FadesIn, 0f, 1f);
         }
 
-        /// <summary>Whether the water is near enough for its bed to be seen through it.</summary>
-        public static bool ShowsWhatLiesUnderIt(float metresToWater) => metresToWater < 220f;
+        /// <summary>Half the width of water, in metres, below which it is a brook: too narrow for a second look at the world.</summary>
+        public const float Brook = 2.5f;
+
+        /// <summary>How wet the roads must be before what stands by them is mirrored in them.</summary>
+        const float RoadsMirrorFrom = 0.4f;
+
+        /// <summary>Whether the water is near enough for its bed to be seen through it; a brook shows its own only close by.</summary>
+        public static bool ShowsWhatLiesUnderIt(float metresToWater, float halfItsWidth)
+        {
+            return metresToWater < (halfItsWidth < Brook ? 35f : 220f);
+        }
+
+        /// <summary>Whether the roads are so wet that what stands by them is seen in them.</summary>
+        public static bool OnTheRoads(float wet) => wet > RoadsMirrorFrom;
 
         /// <summary>
         /// Whether the look from below is cut off exactly at the surface. Close to the water that cut runs almost through the eye, and

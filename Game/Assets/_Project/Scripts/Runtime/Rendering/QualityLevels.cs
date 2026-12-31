@@ -176,6 +176,7 @@ namespace Idukki.Rendering
             QualitySettings.meshLodThreshold = l.ShapeError;
             Shader.SetGlobalFloat("_GrassReach", l.Grass); // grass grows smaller towards the end of its range
             Shader.SetGlobalFloat("_IdukkiFarViews", level == Level.ExtraLow ? 1f : 3f);
+            Shader.SetGlobalFloat("_IdukkiMirrorSteps", l.MirrorSteps);
             ToTerrains();
             FarForest.Reach(l.TreesOneByOne, l.Trees, l.TreesBlend);
 
@@ -187,11 +188,14 @@ namespace Idukki.Rendering
             {
                 urp.shadowDistance = l.Shadows;
                 urp.shadowCascadeCount = l.Cascades;
+                urp.mainLightShadowmapResolution = l.ShadowPoints;
                 urp.renderScale = l.ScaleOn(Screen.height) * (_auto?.Sharpness ?? 1f);
                 urp.msaaSampleCount = overTime ? 1 : (int)l.Edges;
             }
 
             Glow.Set(l);
+            AirLight.Steps = l.AirLight;
+            MovingBlur.Set(l);
             Camera cam = Camera.main;
             if (!cam || !cam.TryGetComponent(out UniversalAdditionalCameraData data))
             {
