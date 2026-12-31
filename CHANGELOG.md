@@ -13,6 +13,12 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
   for further off.
 - A vehicle's sound fades out with the distance and none is made beyond its reach; before, every engine on the map was worked out all the time
   and heard faintly everywhere (P-0062).
+- What lies over the picture has a layout for phones: the small map and his health at the top left, the speed at the right over the pedals; it lay
+  under his thumbs. No key is named on a phone, and the computer's gear and "Esc" are gone from there (P-0065).
+- Trees on a phone go over from one shape to the next in one step; they stayed speckled (P-0066).
+- The HUD is seven small parts with their rules apart and tested (`Rules/Display`, `Runtime/UI/HudParts`): 102 decisions became 7 (N13).
+- The six women's clothes are in the game with the hidden parts under them left out; nothing of her innerwear is seen as she stands, walks and sits.
+- The men of the village have simpler shapes for further off again: they wear the player's body, which had been left out.
 - Twelve times less memory is thrown away in every picture (13.9 KB, now 1.1), so the game stops less often to clear it up (P-0064). What throws it away
   is listed with `-idukki-garbage` (`Editor/Build/GarbageList`).
 - The hanging end of a saree flows over the shoulder and down the back in one piece (P-0063).

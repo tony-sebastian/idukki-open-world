@@ -199,6 +199,21 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
   far back it lies. The second cloth of a set-mundu runs on over the pleats of the first; it was cut off beside them.
 - **Guard:** a new cut of cloth is looked at in plain white first. A print hides what the form does.
 
+### P-0066 Trees on a phone were speckled (2026-12-31)
+- **Seen:** the assistant, in a picture as a phone shows it: the crowns of trees at middle distance stood in loose dots.
+- **Cause:** one shape of a tree goes over into the next in scattered points. A computer smooths those over time (TAA); a phone has no such thing, and
+  a tree that stands in between stays so for as long as he stands. `QualitySettings.enableLODCrossFade` off does not end it for the terrain's trees.
+- **Fix:** `IdukkiSwap.hlsl`: on a phone the change is made in one step, half way.
+- **Guard:** look at a phone's picture, not at the computer's: `PlayHere.Begin` with `-idukki-phone -idukki-touch -idukki-hud` makes three
+  (`Builds/Previews/hud_*.png`). Do that for every change of the picture on phones or of what lies over it.
+
+### P-0065 On a phone the map, his health and the speed lay under his thumbs (2026-12-31)
+- **Seen:** the assistant, after reading the article the owner sent about controls: the HUD had only the computer's layout, with everything in
+  the two lower corners, where the stick and the pedals are. Its prompts named keys ("F   Get in") that a phone does not have.
+- **Cause:** the touch controls were built and looked at without the HUD under them.
+- **Fix:** `hud--touch` and `touch` in the style sheets; `Prompts.Words(..., touch)`.
+- **Guard:** `OnAPhoneNoKeyIsEverNamed`, and the pictures named under P-0066.
+
 ### P-0064 14 KB of memory thrown away in every picture (2026-12-31)
 - **Seen:** `-idukki-cost`: the game's own code threw away 14 KB a picture; every so often the game stands still to clear that up.
 - **Cause:** two lines made 93% of it. Every man of the village compared what he wears (`Shown`, a struct) with `Equals`, which for a struct without

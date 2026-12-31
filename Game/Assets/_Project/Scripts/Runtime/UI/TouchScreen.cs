@@ -39,11 +39,20 @@ namespace Idukki.UI
         /// <summary>While he arranges the buttons they do nothing.</summary>
         public bool Arranging { get; set; }
 
+        /// <summary>Whether the game is played with the fingers: on a phone, or on a computer that is asked to play one.</summary>
+        public static bool Asked { get; private set; }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        static void Ask()
+        {
+            bool played = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-idukki-touch") >= 0;
+            Asked = played || Application.isMobilePlatform;
+        }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
         {
-            bool asked = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-idukki-touch") >= 0;
-            if (asked || Application.isMobilePlatform) Make();
+            if (Asked) Make();
         }
 
         public static TouchScreen Make()

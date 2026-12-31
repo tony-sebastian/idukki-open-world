@@ -11,13 +11,13 @@ Shader "Idukki/Bark"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
         #include "IdukkiLamps.hlsl"
-        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/LODCrossFade.hlsl"
+        #include "IdukkiSwap.hlsl"
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap); TEXTURE2D(_BumpMap); SAMPLER(sampler_BumpMap);
         CBUFFER_START(UnityPerMaterial) float4 _BaseMap_ST; half4 _BaseColor; CBUFFER_END half _Rough;
         struct Attributes { float4 position : POSITION; float3 normal : NORMAL; float4 tangent : TANGENT; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
         struct Varyings { float4 clip : SV_POSITION; float2 uv : TEXCOORD0; float3 world : TEXCOORD1; half3 normal : TEXCOORD2; half4 tangent : TEXCOORD3; half4 lightFog : TEXCOORD4; UNITY_VERTEX_INPUT_INSTANCE_ID };
         #if defined(LOD_FADE_CROSSFADE)
-        #define FADE(i) UNITY_SETUP_INSTANCE_ID(i); LODFadeCrossFade(i.clip);
+        #define FADE(i) UNITY_SETUP_INSTANCE_ID(i); Swap(i.clip);
         #else
         #define FADE(i)
         #endif

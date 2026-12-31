@@ -100,6 +100,33 @@ def hidden_under(ob, cloth, rig, margin=0.015):
     return out
 
 
+def close_inside(ob, like, height, spokes=28):
+    """Closes a skirt inside, at a height, with its own cloth: who looks up from her hem (she lies on the ground) sees petticoat with her legs in it, and
+    never her innerwear. `like`: the skirt whose shape and movement it takes, whole; the faces are added to `ob`."""
+    at = [like.matrix_world @ v.co for v in like.data.vertices]; band = [i for i, q in enumerate(at) if abs(q.z - height) < 0.03]; mid = sum((at[i] for i in band), Vector()) / len(band); ring = []
+    for k in range(spokes):
+        way = 2 * math.pi * k / spokes; d = Vector((math.cos(way), math.sin(way), 0)); near = max(band, key=lambda i: (at[i] - mid).normalized().dot(d) - 0.2 * abs(at[i].z - height)); far = (at[near] - mid).dot(d)
+        ring.append((Vector((mid.x, mid.y, height)) + d * far * 0.93, {like.vertex_groups[g.group].name: g.weight for g in like.data.vertices[near].groups if g.weight > 0.001}))
+    centre = {}
+    for _, w in ring:
+        for bone, x in w.items(): centre[bone] = centre.get(bone, 0.0) + x / spokes
+    names = {g.name: g.index for g in ob.vertex_groups}
+    for bone in centre:
+        if bone not in names: names[bone] = ob.vertex_groups.new(name=bone).index
+    bm = bmesh.new(); bm.from_mesh(ob.data); weights = bm.verts.layers.deform.verify(); uv = bm.loops.layers.uv.active; bm.faces.ensure_lookup_table(); one = bm.faces[0].loops[0][uv].uv.copy() if uv else None; back = ob.matrix_world.inverted()
+    def point(q, w):
+        v = bm.verts.new(back @ q)
+        for bone, x in w.items(): v[weights][names[bone]] = x
+        for key in bm.verts.layers.shape.values(): v[key] = v.co
+        return v
+    rim = [point(q, w) for q, w in ring]; heart = point(Vector((mid.x, mid.y, height)), centre)
+    for a, b in zip(rim, rim[1:] + rim[:1]):
+        f = bm.faces.new((b, a, heart)); f.smooth = True          # it looks down, to where one can look in
+        if uv:
+            for l in f.loops: l[uv].uv = one
+    bm.to_mesh(ob.data); bm.free(); ob.data.update(); print("GARMENT %s is closed inside at %.2f m" % (ob.name, height))
+
+
 def leave_out_unseen(ob, cloth, rig, margin=None, hem=0.0, round_her=False):
     """Takes away what of a garment (or of her skin) is covered for good by the one over it: what is never seen can only come through (P-0059).
     Two kinds of faces go. With a `margin`: all that is covered as she stands and lies further than that (never nearer than 12 mm) from any edge of the upper cloth

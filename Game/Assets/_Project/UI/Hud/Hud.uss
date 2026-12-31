@@ -77,3 +77,11 @@
 .lamp--on { background-color: rgb(236, 74, 60); }
 .police__bar { margin-top: 9px; height: 6px; border-radius: 3px; background-color: rgba(255, 255, 255, 0.18); overflow: hidden; }
 .police__fill { height: 100%; width: 100%; background-color: rgb(110, 150, 246); }
+
+/* On a phone the lower corners are the thumbs': the map and how he is go to the top left, the vehicle's panel to the right under the menu's
+   buttons and over the pedals, the police to the left of the menu's buttons. All a little smaller. (Rules/Touch/TouchLayout holds where the buttons lie.) */
+.hud--touch .hud__left { left: 40px; top: 24px; bottom: auto; transform-origin: left top; scale: 0.68; }
+.hud--touch .hud__right { right: 40px; top: 146px; bottom: auto; transform-origin: right top; scale: 0.72; }
+.hud--touch .police { top: 20px; right: 470px; transform-origin: right top; scale: 0.9; }
+.hud--touch .hud__prompt { bottom: 40px; }
+.hud--touch .hud__subtitle { bottom: 100px; max-width: 46%; }

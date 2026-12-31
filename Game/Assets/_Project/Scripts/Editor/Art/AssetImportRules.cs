@@ -10,7 +10,7 @@ namespace Idukki.Editor.Art
         const string Root = "Assets/_Project/";
 
         /// <summary>Raise this with every change to a rule. Unity keeps earlier import results, here and on the build server, until it changes.</summary>
-        public override uint GetVersion() => 10;
+        public override uint GetVersion() => 11;
 
         void OnPreprocessTexture()
         {
@@ -61,8 +61,8 @@ namespace Idukki.Editor.Art
             var mi = (ModelImporter)assetImporter; mi.importCameras = false; mi.importLights = false; mi.importBlendShapes = assetPath.Contains("/Characters/") && !assetPath.Contains("/Animations/");        // faces that blink and speak (People/Face)
             mi.importNormals = ModelImporterNormals.Import; mi.isReadable = assetPath.Contains("/Vehicles/") || (assetPath.Contains("/Characters/") && !assetPath.Contains("/Animations/"));        // vehicles are dented at run time (VehicleDamage)
             // People, vehicles and what stands in the shops each carry simpler shapes of themselves for further off (Unity's Mesh LOD): a hundred people in the town were 650,000 triangles.
-            // Not the player, who is always near, nor what has such shapes from Blender: plants and the jeep.
-            mi.generateMeshLods = (assetPath.Contains("/Characters/") && !assetPath.Contains("SM_Character_Human_A") && !assetPath.Contains("/Animations/")) || assetPath.Contains("/Animals/") || assetPath.Contains("/Buildings/") || (assetPath.Contains("/Vehicles/") && !assetPath.Contains("/Vehicles/Jeep/"));
+            // The player's too: the men of the village wear his body. Not what has such shapes from Blender: plants and the jeep.
+            mi.generateMeshLods = (assetPath.Contains("/Characters/") && !assetPath.Contains("/Animations/")) || assetPath.Contains("/Animals/") || assetPath.Contains("/Buildings/") || (assetPath.Contains("/Vehicles/") && !assetPath.Contains("/Vehicles/Jeep/"));
             if (assetPath.Contains("/Animals/Mugger/")) { mi.animationType = ModelImporterAnimationType.Generic; mi.avatarSetup = ModelImporterAvatarSetup.NoAvatar; mi.optimizeGameObjects = false; return; }          // moved bone by bone in code (Animals/Crocodile)
             if (!assetPath.Contains("/Characters/")) { mi.animationType = ModelImporterAnimationType.None; return; }
             // People: Unity's Humanoid, so a clip made for one character plays on any other. The captured movement is put on the

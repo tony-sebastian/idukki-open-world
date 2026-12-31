@@ -188,8 +188,14 @@ namespace Idukki.Tests.Play
             var picture = new RenderTexture(640, 360, 24);
             eye.targetTexture = picture;
             using var draws = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, "Draw Calls Count");
-            yield return Seconds(2f);
-            long seen = draws.LastValue;
+            yield return Seconds(1f);
+            long seen = 0;          // the most of many frames: in some nothing is drawn
+            for (int i = 0; i < 60; i++)
+            {
+                yield return Frame();
+                seen = System.Math.Max(seen, draws.LastValue);
+            }
+
             eye.targetTexture = null;
             picture.Release();
             levels.Choose((int)had);

@@ -24,7 +24,6 @@ Player/PlayerBody.cs 68
 Player/PlayerSession.cs 69
 Player/PlayerWalker.cs 95
 UI/DressShop.cs 28
-UI/Hud.cs 102
 UI/PauseMenu.cs 83
 UI/WorldMap.cs 101
 Vehicles/Headlamps.cs 26

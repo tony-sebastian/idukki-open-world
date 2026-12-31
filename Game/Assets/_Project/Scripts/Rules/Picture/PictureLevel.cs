@@ -118,6 +118,9 @@ namespace Idukki.Rules.Picture
         /// <summary>The soft glow round what is very bright: not at all, made quickly at a quarter of the size, or with care.</summary>
         public int Glow { get; private set; } = 2;
 
+        /// <summary>1: a tree goes over from shape to shape in one step; 0: in scattered points, to be smoothed over time (P-0066).</summary>
+        public float SwapsAtOnce { get; private set; }
+
         /// <summary>How sharp the mirror on the water is, as a share of the picture; 0: the sky alone is mirrored.</summary>
         public float Mirror { get; private set; }
 
@@ -151,6 +154,7 @@ namespace Idukki.Rules.Picture
             level.Rate = 60;
             level.ShapeError = level.Lines >= 810 ? 3f : 5f;
             level.MirrorSees = 450f;
+            level.SwapsAtOnce = 1f;
             level.Glow = level.Lines >= 720 ? 1 : 0;
             return level;
         }

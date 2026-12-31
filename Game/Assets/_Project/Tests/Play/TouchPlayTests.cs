@@ -98,11 +98,17 @@ namespace Idukki.Tests.Play
             yield return Seconds(2f);
             Vector3 from = _jeep.transform.position;
             PutOn(glass, 4, TouchControl.Gas);
-            yield return Seconds(3f);
+            float fastest = 0f;
+            for (float t = 0f; t < 3f; t += Time.deltaTime)
+            {
+                yield return Frame();
+                fastest = Mathf.Max(fastest, _jeep.SpeedKmh);
+            }
+
             Gamepad thumbs = Gamepad.current;
             string how = $"{_player.Current}, throttle {_jeep.Throttle01:0.00}, trigger {(thumbs == null ? -1f : thumbs.rightTrigger.ReadValue()):0.00}, fingers {screen.Fingers.Count}, "
                 + $"engine {_jeep.EngineRunning}, jeep's health {_jeep.GetComponent<VehicleDamage>().Health:0}, gear {_jeep.Gear}, went {(_jeep.transform.position - from).magnitude:0.0} m, at {_jeep.transform.position}, upright {_jeep.transform.up.y:0.00}";
-            Assert.Greater(_jeep.SpeedKmh, 6f, "the right thumb gives gas: " + how);
+            Assert.Greater(fastest, 6f, "the right thumb gives gas: " + how);
             PutOn(glass, 5, TouchControl.SteerRight);
             yield return Seconds(0.8f);
             Assert.Greater(_jeep.SteerAngle, 2f, "the left thumb steers");

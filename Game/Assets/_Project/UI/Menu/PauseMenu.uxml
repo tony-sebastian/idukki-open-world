@@ -23,7 +23,7 @@
                     <ui:Button name="resume" text="Resume" class="btn btn--main" />
                     <ui:Button name="open-settings" text="Settings" class="btn btn--main" />
                     <ui:Button name="open-credits" text="Credits" class="btn btn--main" />
-                    <ui:Button name="quit" text="Quit to desktop" class="btn btn--main" />
+                    <ui:Button name="quit" text="Quit the game" class="btn btn--main" />
                 </ui:VisualElement>
                 <ui:Label text="Esc  Resume" class="hint" />
                 <ui:Label name="version" text="" class="hint hint--version" />

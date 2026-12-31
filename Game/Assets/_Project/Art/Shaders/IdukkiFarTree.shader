@@ -16,7 +16,7 @@ Shader "Idukki/FarTree"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
         #include "IdukkiLamps.hlsl"
-        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/LODCrossFade.hlsl"
+        #include "IdukkiSwap.hlsl"
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap); TEXTURE2D(_FacingMap); SAMPLER(sampler_FacingMap);
         // _Through stands outside the block on purpose: a shader that suits Unity's SRP Batcher is drawn by it, one tree at a time (26 000 draws, P-0061). So many trees go in one draw.
         CBUFFER_START(UnityPerMaterial) float4 _Ball, _Reach; half _Cutoff; CBUFFER_END half _Through;
@@ -71,7 +71,7 @@ Shader "Idukki/FarTree"
             clip(colour.a - _Cutoff); colour.rgb /= colour.a; facing = TransformObjectToWorldNormal(facing); return colour;
         }
         #if defined(LOD_FADE_CROSSFADE)
-        #define FADE(i) UNITY_SETUP_INSTANCE_ID(i); LODFadeCrossFade(i.clip);
+        #define FADE(i) UNITY_SETUP_INSTANCE_ID(i); Swap(i.clip);
         #else
         #define FADE(i) UNITY_SETUP_INSTANCE_ID(i);
         #endif

@@ -29,6 +29,8 @@ SRC = os.path.join(ROCKETBOX, "Assets", "Avatars", WHO); os.makedirs(WORK, exist
 P = "mixamorig:"
 HEIGHT = float(os.environ.get("IDUKKI_HEIGHT", "1.71"))
 
+KNEE_UP = 0.56          # metres above the ground: between her knees and her innerwear, where a skirt is closed inside (garments.close_inside)
+
 def names():
     n = {"Bip01 Pelvis": "Hips", "Bip01 Spine": "Spine", "Bip01 Spine1": "Spine1", "Bip01 Spine2": "Spine2", "Bip01 Neck": "Neck", "Bip01 Head": "Head",
          "Bip01 LEye": "LeftEye", "Bip01 REye": "RightEye"}
@@ -816,6 +818,7 @@ def person(who):
     if sewn:
         for o in made[:4]:          # (not the dupatta: its net is as coarse as it may be)
             m = o.modifiers.new("Lighter", "DECIMATE"); m.ratio = 0.30 if o in made[:2] else 0.40; o.modifiers.move(len(o.modifiers) - 1, 0); bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier=m.name)
+        if len(made) == 3: garments.close_inside(made[2], made[2], KNEE_UP)          # the house gown
         for below in made[:2]: garments.leave_out_unseen(below, made[3] if len(made) > 3 else made[2], rig, 0.012)          # (P-0059)
         print("MAN worn: %s triangles" % [sum(len(f.vertices) - 2 for f in o.data.polygons) for o in made]); garments.through(rig, body, [(o.data.materials[0].name, [o]) for o in made])
         if os.environ.get("IDUKKI_KEEP"): bpy.ops.wm.save_as_mainfile(filepath=os.environ["IDUKKI_KEEP"], copy=True)
@@ -830,7 +833,9 @@ def person(who):
     # What lies wholly under something else and is never seen is left out: it could only come through (P-0059). Not the blouse under the
     # pallu: that hangs loose behind her, and from the side one sees in under it.
     if as_worn and upto == "":
+        petticoat = made[2].copy(); petticoat.data = made[2].data.copy()          # as it is before most of it goes
         for below, over, whole in ((made[0], made[4], False), (made[1], made[2], False), (made[2], worn, True), (made[3], worn, True)): garments.leave_out_unseen(below, over, rig, 0.012, round_her=whole)
+        garments.close_inside(made[2], petticoat, KNEE_UP); bpy.data.objects.remove(petticoat)
     if as_worn and made:          # what comes through what, in every way she moves (reported; docs/briefs/womens-dress.md)
         kinds_ = [("inners", made[:2])] + ([("pavada", made[2:4])] if len(made) > 2 else []) + ([("what is over them", made[4:])] if len(made) > 4 else [])
         garments.through(rig, body, kinds_)

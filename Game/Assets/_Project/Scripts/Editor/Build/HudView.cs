@@ -1,0 +1,78 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Idukki.Player;
+using Idukki.UI;
+using Idukki.Vehicles;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Idukki.Editor.Build
+{
+    /// <summary>
+    /// Pictures of the running game with everything that lies over it, as a long phone shows it: with <see cref="PlayHere"/> and the start options
+    /// -idukki-hud -idukki-touch -idukki-phone. On foot, beside a vehicle, and driving. They come to Builds/Previews/hud_*.png.
+    /// </summary>
+    public static class HudView
+    {
+        const int Wide = 2400;
+        const int High = 1080;
+        const float SettlesIn = 40f;
+
+        static RenderTexture _picture;
+        static float _next = SettlesIn;
+        static readonly Queue<(string Name, System.Action Do)> Steps = new Queue<(string, System.Action)>();
+
+        [InitializeOnLoadMethod]
+        static void Boot()
+        {
+            if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-idukki-hud") < 0) return;
+            EditorApplication.update += Look;
+        }
+
+        static void Look()
+        {
+            if (!EditorApplication.isPlaying || Time.realtimeSinceStartup < _next) return;
+            if (!_picture)
+            {
+                Begin();
+                return;
+            }
+
+            (string name, System.Action act) = Steps.Dequeue();
+            if (name.Length > 0) Keep(name);
+            act?.Invoke();
+            _next = Time.realtimeSinceStartup + 25f;
+            if (Steps.Count > 0) return;
+            EditorApplication.update -= Look;
+            Debug.Log("IDUKKI_HUD done");
+        }
+
+        static void Begin()
+        {
+            _picture = new RenderTexture(Wide, High, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            Camera.main.targetTexture = _picture;
+            foreach (UIDocument document in Object.FindObjectsByType<UIDocument>()) document.panelSettings.targetTexture = _picture;
+            foreach (UIDocument document in Object.FindObjectsByType<UIDocument>()) document.panelSettings.clearColor = false;
+            var player = Object.FindAnyObjectByType<PlayerSession>();
+            VehicleController near = VehicleController.All.Where(v => v && !v.Occupied).OrderBy(v => Vector3.Distance(v.transform.position, player.transform.position)).First();
+            Steps.Enqueue(("", null));
+            Steps.Enqueue(("hud_on_foot", () => player.StandAt(near.transform.TransformPoint(new Vector3(1.6f, 0f, 0.4f)), near.transform.eulerAngles.y)));
+            Steps.Enqueue(("hud_beside_a_vehicle", () => player.GetInto(near)));
+            Steps.Enqueue(("hud_driving", null));
+            _next = Time.realtimeSinceStartup + 10f;
+        }
+
+        static void Keep(string name)
+        {
+            var picture = new Texture2D(Wide, High, TextureFormat.RGB24, false);
+            RenderTexture.active = _picture;
+            picture.ReadPixels(new Rect(0f, 0f, Wide, High), 0, 0);
+            RenderTexture.active = null;
+            Directory.CreateDirectory("Builds/Previews");
+            File.WriteAllBytes($"Builds/Previews/{name}.png", picture.EncodeToPNG());
+            Debug.Log("IDUKKI_HUD " + name);
+        }
+    }
+}

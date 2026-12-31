@@ -128,3 +128,7 @@
 
 /* One line of the credits */
 .credit { margin: 3px 4px; font-size: var(--size-caption); color: var(--text-dim); white-space: normal; }
+
+/* On a phone there is a button for the menu among the others (TouchScreen), and no Esc. */
+.touch .gear, .touch .corner__key, .touch .hint { display: none; }
+.touch .hint--version { display: flex; }

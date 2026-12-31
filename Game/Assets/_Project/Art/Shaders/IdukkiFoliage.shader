@@ -16,7 +16,7 @@ Shader "Idukki/Foliage"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
         #include "IdukkiLamps.hlsl"
         #include "IdukkiWind.hlsl"
-        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/LODCrossFade.hlsl"
+        #include "IdukkiSwap.hlsl"
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
         // _Through stands outside the block on purpose: a shader that suits Unity's SRP Batcher is drawn by it, one tree at a time (26 000 draws, P-0061). So many trees go in one draw.
         CBUFFER_START(UnityPerMaterial) float4 _BaseMap_ST; half4 _BaseColor; half _Cutoff, _Wind; CBUFFER_END half _Through;
@@ -27,7 +27,7 @@ Shader "Idukki/Foliage"
             float rock = 1 + 0.35 * sin(t * 1.3 + WindDice(root) * 6.28), flutter = sin(t * 5.2 + dot(p, float3(1.3, 0.9, 1.7))) * 0.030 * _Wind * WindAt(p.xz).z * saturate(length(local.xz)); return p + float3(wind.x * 0.20 * crown * rock + flutter, flutter * 0.6, wind.y * 0.20 * crown * rock - flutter); }
         // From one level of detail to the next both are drawn for a while, each in the points the other leaves out.
         #if defined(LOD_FADE_CROSSFADE)
-        #define FADE(i) UNITY_SETUP_INSTANCE_ID(i); LODFadeCrossFade(i.clip);
+        #define FADE(i) UNITY_SETUP_INSTANCE_ID(i); Swap(i.clip);
         #else
         #define FADE(i)
         #endif

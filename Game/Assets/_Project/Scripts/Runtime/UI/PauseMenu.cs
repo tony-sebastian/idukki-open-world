@@ -38,6 +38,7 @@ namespace Idukki.UI
         {
             _controls = GameControls.Instance; Root = GetComponent<UIDocument>().rootVisualElement; if (Root == null) return;
             Root.style.flexGrow = 1; Root.pickingMode = PickingMode.Ignore;
+            Root.EnableInClassList("touch", TouchScreen.Asked);
             _overlay = Root.Q("overlay"); _corner = Root.Q("corner"); _pause = Root.Q("page-pause"); _settings = Root.Q("page-settings"); _quit = Root.Q("page-quit"); _credits = Root.Q("page-credits");
             _facts = Root.Q("level-facts"); Root.Q<Label>("version").text = "Development build " + Application.version; _fps = Root.Q<Label>("fps"); _status = Root.Q<Label>("quality-status"); _place = Root.Q<Label>("pause-place");
 

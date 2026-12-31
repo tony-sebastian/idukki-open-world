@@ -142,6 +142,10 @@ namespace Idukki.Rendering
             Shader.SetGlobalFloat("_GrassReach", l.Grass);          // grass grows smaller towards the end of its range
             Shader.SetGlobalFloat("_IdukkiFarViews", level == Level.ExtraLow ? 1f : 3f);
             ToTerrains();
+
+            // One tree goes over into the next in scattered points, which a computer smooths away over time. A phone does not: there it would stay speckled.
+            QualitySettings.enableLODCrossFade = l.SwapsAtOnce == 0f;
+            Shader.SetGlobalFloat("_IdukkiSwapAtOnce", l.SwapsAtOnce);          // (and the setting alone does not end it for trees)
             bool overTime = l.Edges == Smoothing.OverTime;
             if (GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp)
             {
