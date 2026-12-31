@@ -32,6 +32,8 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
   (sky, mirrored sky, ridge before the sun): `Daylight` 28 decisions became 10 (N13).
 - Who is heard in the hills when, how a drummer's hand goes and when fish flee are rules with tests: `NatureSound` 37 decisions became 9, `FishSchools`
   34 became 16, `Drummer` 32 became 28 (N13).
+- The urumi's blade and the form it is swung by are plain rules with tests, free of Unity: the same blade to 0.002 mm, old and new side by side over
+  2,700 pictures; one way of bringing an arm to a place for drummer and swordsman (N13).
 - The player's body is made of parts (head, way into a seat, movements, what is in his hands): 68 became 39 (N13).
 - The police: jeeps, constables, sight and station are parts of their own (N13: `Law` 71 decisions became 19).
 - The weather is made of parts (light, wet roads, rain, its sound, the roof over one's head) and its colours are rules with tests (N13: `Weather` 71

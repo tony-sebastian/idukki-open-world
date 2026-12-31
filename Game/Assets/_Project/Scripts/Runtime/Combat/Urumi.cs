@@ -35,7 +35,7 @@ namespace Idukki.Combat
         BladeLook _look;
         GameObject _hilt;
         GameControls _controls;
-        UrumiForm.Pose _pose, _from;
+        UrumiPose _pose, _from;
         float _much;
         bool _begun;
 
@@ -60,7 +60,7 @@ namespace Idukki.Combat
         public float Lift { get; private set; }
 
         /// <summary>How far the tip is from the hand. For tests.</summary>
-        public float FurthestTip => Vector3.Distance(_blade.At[SteelRibbon.Nodes - 1], _rig.Hand.position);
+        public float FurthestTip => Vector3.Distance(_blade.At[SteelRibbon.Nodes - 1].ToEngine(), _rig.Hand.position);
 
         public SteelRibbon Blade => _blade;
 
@@ -143,9 +143,9 @@ namespace Idukki.Combat
         {
             float dt = Mathf.Min(Time.deltaTime, 0.05f);
             if (!Drawn || dt <= 0f) return;
-            SteelRibbon.Grip grip = Swing(dt);
+            BladeGrip grip = Swing(dt);
             if (!_begun) TakeInHand(grip);
-            _hilt.transform.SetPositionAndRotation(grip.At - grip.Way * 0.06f, Quaternion.LookRotation(grip.Edge, grip.Way));
+            _hilt.transform.SetPositionAndRotation((grip.At - grip.Way * 0.06f).ToEngine(), Quaternion.LookRotation(grip.Edge.ToEngine(), grip.Way.ToEngine()));
             _unwinding.Step(Striking == Strokes.Whirl, _strokes.Time, FurthestTip, dt);
             ThrowOut(_unwinding.Throws * ThrownOut * dt);
             _blade.Posts.Clear();
@@ -153,7 +153,7 @@ namespace Idukki.Combat
             _touch.People(Striking);
             _touch.Floor();
             _blade.Move(grip, dt, before => _look.Remember(_blade, Time.time, before));
-            foreach (SteelRibbon.Hit hit in _blade.Hits) Bite(hit);
+            foreach (BladeHit hit in _blade.Hits) Bite(hit);
             _touch.Clash(Aiming);
             _touch.Sing();
             Shine();
@@ -183,13 +183,13 @@ namespace Idukki.Combat
         }
 
         // The hand on its way through the stroke, or sinking back to his side.
-        SteelRibbon.Grip Swing(float dt)
+        BladeGrip Swing(float dt)
         {
             float time = _strokes.Time;
             if (Aiming)
             {
-                UrumiForm.Pose to = Striking == Strokes.Whirl ? UrumiForm.Whirl(time * UrumiForm.Best.Rate) : UrumiForm.Stroke(Striking, time);
-                _pose = UrumiForm.Pose.Blend(_from, to, Mathf.SmoothStep(0f, 1f, time / 0.12f));
+                UrumiPose to = Striking == Strokes.Whirl ? UrumiForm.Whirl(time * UrumiForm.Best.Rate) : UrumiForm.Stroke(Striking, time);
+                _pose = UrumiPose.Blend(_from, to, Mathf.SmoothStep(0f, 1f, time / 0.12f));
             }
 
             Turn = Aiming ? _pose.Turn : 0f;
@@ -199,7 +199,7 @@ namespace Idukki.Combat
             return _rig.Pose(_pose, Mathf.SmoothStep(0f, 1f, _much), dt);
         }
 
-        void TakeInHand(SteelRibbon.Grip grip)
+        void TakeInHand(BladeGrip grip)
         {
             _blade.Posts.Clear();
             _rig.Own(_blade.Posts);
@@ -213,17 +213,17 @@ namespace Idukki.Combat
             if (much <= 0f) return;
             for (int i = 6; i < SteelRibbon.Nodes; i++)
             {
-                Vector3 away = _blade.At[i] - _walker.transform.position;
+                Vector3 away = _blade.At[i].ToEngine() - _walker.transform.position;
                 away.y = 0f;
-                _blade.Velocity[i] += away.normalized * (much * i / SteelRibbon.Nodes);
+                _blade.Velocity[i] += (away.normalized * (much * i / SteelRibbon.Nodes)).ToRule();
             }
         }
 
-        void Bite(SteelRibbon.Hit hit)
+        void Bite(BladeHit hit)
         {
             Person p = _touch.Cut(hit);
             if (!p) return;
-            Vector3 way = hit.Velocity;
+            Vector3 way = hit.Velocity.ToEngine();
             way.y *= 0.3f;
             bool dies = p.Struck(_walker.transform.position + Vector3.up * 1.15f, way.normalized, Striking == Strokes.Leap);
             Cut?.Invoke(p, dies);
