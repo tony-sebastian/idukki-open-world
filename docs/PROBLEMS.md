@@ -232,6 +232,8 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
   counted an empty picture. The first mend (reading the most of 60 frames) was a guess, and wrong. The clue was in the log all along: 89 pictures a
   second from a processor that draws by itself.
 - **Fix:** the test lets the camera see while it counts, and shuts its eyes again.
+- **And then (same day):** seeing, it drew 60 pictures on level High with a processor, eight seconds and more for each, and the round stood in it for
+  an hour and a half (run 52942718287, stopped by hand). Four small pictures are enough: draws do not depend on the size.
 - **Guard:** the test's own lower limit of 50, which is what caught it: **a test that measures says what is too little as well as what is too much.**
 
 ### P-0068 Shining patches on the roads of a phone (2026-12-31, **to be confirmed on the owner's phone**)

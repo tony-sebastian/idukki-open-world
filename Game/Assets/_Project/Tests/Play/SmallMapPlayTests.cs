@@ -186,14 +186,14 @@ namespace Idukki.Tests.Play
             QualityLevels.Level had = levels.Current;
             levels.Choose((int)QualityLevels.Level.High);
             Camera eye = Camera.main;
-            var picture = new RenderTexture(640, 360, 24);
+            var picture = new RenderTexture(160, 90, 24);
             eye.targetTexture = picture;
             int mask = eye.cullingMask;
             eye.cullingMask = ~0;          // every play test begins with a camera that sees nothing, to save time (P-0069)
             using var draws = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, "Draw Calls Count");
-            yield return Seconds(1f);
-            long seen = 0;          // the most of many frames
-            for (int i = 0; i < 60; i++)
+            yield return Frame();
+            long seen = 0;          // the most of a few pictures: a processor that draws by itself takes seconds for each
+            for (int i = 0; i < 4; i++)
             {
                 yield return Frame();
                 seen = System.Math.Max(seen, draws.LastValue);
