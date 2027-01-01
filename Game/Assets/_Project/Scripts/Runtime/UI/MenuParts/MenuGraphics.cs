@@ -17,6 +17,7 @@ namespace Idukki.UI
         readonly Button _smaller;
         readonly Button _larger;
         readonly Toggle _fullScreen;
+        readonly MenuRecording _recording;
         readonly List<(Button Button, int Choice)> _quality = new List<(Button Button, int Choice)>();
 
         /// <param name="close">Closes the menu, so that the game can be measured.</param>
@@ -37,6 +38,7 @@ namespace Idukki.UI
                 close();
             });
 
+            _recording = new MenuRecording(root, form, close);
             _smaller = form.Click("size-less", () => Resize(-1));
             _larger = form.Click("size-more", () => Resize(1));
             _fullScreen = form.Switch("fullscreen", !DisplayMode.Windowed, on =>
@@ -59,6 +61,7 @@ namespace Idukki.UI
         public void Begin()
         {
             _fullScreen.SetValueWithoutNotify(!DisplayMode.Windowed);
+            _recording.Show();
             ShowSize();
             Refresh();
         }

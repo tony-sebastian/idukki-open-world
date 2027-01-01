@@ -25,10 +25,7 @@ namespace Idukki.DevTools
         const float Looks = 1f;
 
         readonly StringBuilder _table = new StringBuilder();
-        readonly FrameTiming[] _timing = new FrameTiming[1];
-        ProfilerRecorder _triangles;
-        ProfilerRecorder _draws;
-        ProfilerRecorder _garbage;
+        PictureMeter _meter;
         List<int> _levels;
         PictureCost _last;
         float _wasted;
@@ -66,9 +63,7 @@ namespace Idukki.DevTools
 
         IEnumerator Start()
         {
-            _triangles = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Triangles Count");
-            _draws = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Draw Calls Count");
-            _garbage = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC Allocated In Frame");
+            _meter = new PictureMeter();
             yield return new WaitUntil(() => WorldStreamer.Instance && WorldStreamer.Instance.Settled);
             yield return new WaitForSecondsRealtime(2f);
             if (Application.isBatchMode)
@@ -127,12 +122,7 @@ namespace Idukki.DevTools
             Destroy(gameObject);
         }
 
-        void OnDestroy()
-        {
-            _triangles.Dispose();
-            _draws.Dispose();
-            _garbage.Dispose();
-        }
+        void OnDestroy() => _meter?.Dispose();
 
         void OnGUI()
         {
@@ -149,7 +139,7 @@ namespace Idukki.DevTools
         {
             Say("Every level:");
             var all = new List<(string, PictureCost)>();
-            foreach (QualityLevels.Level level in Enum.GetValues(typeof(QualityLevels.Level)))
+            foreach (QualityLevels.Level level in Enumerable.Range(0, PictureLevel.Count(QualityLevels.Phone)))
             {
                 levels.Choose((int)level);
                 yield return new WaitForSecondsRealtime(1.5f);
@@ -216,35 +206,15 @@ namespace Idukki.DevTools
         {
             Application.targetFrameRate = -1; // as fast as it can: a level's own limit would hide what the picture costs
             yield return new WaitForSecondsRealtime(Settles);
-            var chip = new List<float>();
-            var game = new List<float>();
-            var hands = new List<float>();
-            var garbage = new List<float>();
-            var frame = new List<float>();
+            _meter.Clear();
             for (float t = 0f; t < Looks; t += Time.unscaledDeltaTime)
             {
                 yield return null;
-                FrameTimingManager.CaptureFrameTimings();
-                garbage.Add(_garbage.LastValue / 1024f);
-                if (FrameTimingManager.GetLatestTimings(1, _timing) > 0)
-                {
-                    chip.Add((float)_timing[0].gpuFrameTime);
-                    game.Add((float)_timing[0].cpuMainThreadFrameTime);
-                    hands.Add((float)_timing[0].cpuRenderThreadFrameTime);
-                }
-
-                frame.Add(Time.unscaledDeltaTime * 1000f);
+                _meter.Picture();
             }
 
-            _wasted = PictureCost.Middle(garbage);
-            _last = new PictureCost(
-                _triangles.LastValue,
-                _draws.LastValue,
-                PictureCost.Middle(frame),
-                PictureCost.Middle(chip),
-                PictureCost.Middle(game),
-                PictureCost.Middle(hands)
-            );
+            _wasted = _meter.Garbage;
+            _last = _meter.Cost;
         }
 
         static void Keep(string name)

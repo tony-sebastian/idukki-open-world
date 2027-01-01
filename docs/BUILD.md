@@ -56,6 +56,11 @@ newest file in `Logs`, and ask them to press F8 while the fault is on screen**: 
 **What a PC can do** (the owner, 2026-12-31): Settings > Graphics > "Measure this device", two minutes without touching anything. The table (`measure <date>.txt`: chip and
 driver, what each part of the world costs, every level) is written into the same `Logs` folder, and a click at the end opens it. The whole folder is what to send.
 
+**A whole ride** (the owner, 2027-01-01): the same page, "Record while I play": **Start recording**, play as you like (walk, drive, talk, teleport by the map, change the level), then the same button,
+**Stop and save**. `recording <date> <commit>.txt` lies with the other files (`Downloads/Kunnimanikkavu` on a phone). `RideRecord` writes: the whole ride, the worst moments with what happened in the three
+seconds before, by place, by what he did, by level, what each part of the picture costs (one is left out for a second in every six; a switch turns that off), then every second and every event. If the
+game ends in the middle, the next start keeps what there was as `recording unfinished <date>.txt`.
+
 | Lines beginning `IDUKKI <seconds> ...` | What they say |
 |---|---|
 | `start:` | the build (commit and time, stamped by `BuildScript.Stamp` from `GITHUB_SHA` or git), Unity, the start options, the PC, the graphics chip and driver |

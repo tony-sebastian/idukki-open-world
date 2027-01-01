@@ -47,6 +47,10 @@ namespace Idukki.Diagnostics
         /// <summary>Seconds since the game started, by a clock that a paused or slowed world does not stop.</summary>
         public static double Seconds => Clock.Elapsed.TotalSeconds;
 
+        /// <summary>A line was said, whatever the detail chosen: its area and its text. A recording listens to it.</summary>
+        [NoAutoStaticsCleanup]
+        public static event Action<string, string> Said;
+
         /// <summary>A line of full detail: an event, the pulse, what is on screen.</summary>
         public static void Say(string area, string text) => Write(Detail.Full, area, text);
 
@@ -58,6 +62,7 @@ namespace Idukki.Diagnostics
 
         static void Write(Detail level, string area, string text)
         {
+            Said?.Invoke(area, text);
             if (!LogDetail.Writes(Chosen, level))
             {
                 return;

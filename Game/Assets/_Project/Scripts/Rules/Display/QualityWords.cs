@@ -43,6 +43,10 @@ namespace Idukki.Rules.Display
             return automatic ? $"{pace}, Auto: {level}" : $"{pace}, {level}";
         }
 
+        /// <summary>Before it while a recording goes on (less than nothing: none does).</summary>
+        public static string Recorded(float seconds) => seconds < 0f ? "" : $"Recording {Diagnostics.RideRecord.Clock(seconds)}   ";
+
+        /// <summary>The frame rate in words.</summary>
         public static string Rate(float fps)
         {
             if (fps <= 0f)

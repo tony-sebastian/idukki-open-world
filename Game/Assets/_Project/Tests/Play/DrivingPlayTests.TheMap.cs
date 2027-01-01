@@ -69,6 +69,42 @@ namespace Idukki.Tests.Play
             Assert.IsFalse(GameState.MenuOpen);
         }
 
+        // The owner, 2027-01-01: started in the settings, he plays as he likes, and stops it there again; one text file says it all.
+        [UnityTest]
+        public IEnumerator ARecordingIsStartedAndStoppedInTheSettingsAndSaysWhatHeDid()
+        {
+            _menu.Show(PauseMenu.Page.Graphics);
+            yield return Press("record");
+            Assert.AreEqual(PauseMenu.Page.Closed, _menu.Current, "he can play at once");
+            Assert.IsNotNull(Idukki.DevTools.RideRecorder.Instance, "the recording goes on");
+            yield return Seconds(9f); // long enough for one part to be left out and put back
+            yield return Tap(Key.Escape);
+            _menu.Show(PauseMenu.Page.Graphics);
+            yield return null;
+            Assert.AreEqual("Stop and save", _menu.Root.Q<Button>("record").text);
+            yield return Press("record");
+            Assert.IsNull(Idukki.DevTools.RideRecorder.Instance, "it has stopped");
+            string told = _menu.Root.Q<Label>("record-status").text;
+            StringAssert.StartsWith("Saved: ", told);
+            string report = System.IO.File.ReadAllText(told.Substring("Saved: ".Length));
+            StringAssert.Contains("Build: commit", report);
+            StringAssert.Contains("The worst moments", report);
+            StringAssert.Contains("shadows:", report, "one part was tried");
+            StringAssert.Contains("pressed ", report, "his buttons are in it");
+        }
+
+        IEnumerator Press(string name)
+        {
+            Button button = _menu.Root.Q<Button>(name);
+            using (NavigationSubmitEvent press = NavigationSubmitEvent.GetPooled())
+            {
+                press.target = button;
+                button.SendEvent(press);
+            }
+
+            yield return null;
+        }
+
         // The owner's rule of 2026-12-30: a log sent in must say what the game ran on, what was on the screen and what happened.
         [UnityTest]
         public IEnumerator TheLogSaysWhatTheGameRunsOnWhatIsOnTheScreenAndWhatHappened()

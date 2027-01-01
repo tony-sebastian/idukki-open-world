@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Idukki.Controls;
 using Idukki.Core;
+using Idukki.DevTools;
 using Idukki.Rendering;
 using Idukki.Rules.Display;
 using Idukki.World;
@@ -166,7 +167,8 @@ namespace Idukki.UI
             _nextStatus = Time.unscaledTime + StatusEvery;
             bool shown = GameSettings.ShowFps && Current == Page.Closed;
             QualityLevels levels = QualityLevels.Instance;
-            _fps.text = shown ? QualityWords.Corner(levels.Fps, levels.Automatic, QualityLevels.NameOf(levels.Current)) : "";
+            _fps.text = QualityWords.Recorded(RideRecorder.Now);
+            _fps.text += shown ? QualityWords.Corner(levels.Fps, levels.Automatic, QualityLevels.NameOf(levels.Current)) : "";
             if (Current == Page.Graphics)
             {
                 _graphics.Refresh();

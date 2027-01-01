@@ -63,6 +63,17 @@ namespace Idukki.Rules.Diagnostics
             return sorted.Count == 0 ? 0f : sorted[sorted.Count / 2];
         }
 
+        /// <summary>The middle of several, each number for itself.</summary>
+        public static PictureCost Middle(IReadOnlyCollection<PictureCost> all) =>
+            new PictureCost(
+                (long)Middle(all.Select(c => (float)c.Triangles)),
+                (long)Middle(all.Select(c => (float)c.Draws)),
+                Middle(all.Select(c => c.Frame)),
+                Middle(all.Select(c => c.Chip)),
+                Middle(all.Select(c => c.Game)),
+                Middle(all.Select(c => c.Hands))
+            );
+
         public PictureCost Less(PictureCost other)
         {
             return new PictureCost(

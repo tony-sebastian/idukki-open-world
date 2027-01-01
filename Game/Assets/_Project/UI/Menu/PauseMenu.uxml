@@ -58,6 +58,9 @@
                         <ui:Label name="quality-status" text="" class="status" />
                         <ui:VisualElement name="level-facts" class="facts" />
                         <ui:VisualElement class="row"><ui:Label text="What costs what (two minutes)" class="row__label" /><ui:Button name="measure" text="Measure this device" class="btn btn--small" /></ui:VisualElement>
+                        <ui:VisualElement class="row"><ui:Label text="Record while I play" class="row__label" /><ui:Button name="record" text="Start recording" class="btn btn--small" /></ui:VisualElement>
+                        <ui:VisualElement class="row"><ui:Label text="Recording tries things off and on" class="row__label" /><ui:Toggle name="record-tries" value="true" class="switch" /></ui:VisualElement>
+                        <ui:Label name="record-status" text="" class="status" />
                         <ui:Label text="Display" class="caption" />
                         <ui:VisualElement class="row desk"><ui:Label text="Full screen" class="row__label" /><ui:Label text="F11" class="row__key" /><ui:Toggle name="fullscreen" class="switch" /></ui:VisualElement>
                         <ui:VisualElement class="row desk"><ui:Label text="Resolution" class="row__label" /><ui:Button name="size-less" text="Lower" class="btn btn--small step" /><ui:Label name="size" text="" class="step__value" /><ui:Button name="size-more" text="Higher" class="btn btn--small step" /></ui:VisualElement>

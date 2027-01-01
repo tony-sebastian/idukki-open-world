@@ -1,5 +1,6 @@
 using Idukki.Controls;
 using Idukki.Core;
+using Idukki.Diagnostics;
 using Idukki.Player;
 using UnityEngine;
 
@@ -99,6 +100,7 @@ namespace Idukki.People
             Said = said;
             Means = means;
             _until = Time.time + ShownFor;
+            GameLog.Say("talk", means);
         }
 
         /// <summary>Has someone say their next line to the player.</summary>
