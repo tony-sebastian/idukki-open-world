@@ -103,6 +103,7 @@ namespace Idukki.Tests
         public void EveryButtonSaysWhatItDoesAndNoneNamesAKey()
         {
             var offers = new TouchOffers(false, false, "Sleep till morning", "Take passengers");
+            string style = System.IO.File.ReadAllText("Assets/_Project/UI/Touch/Touch.uss");
             foreach (bool driving in new[] { false, true })
             {
                 foreach (TouchControl control in TouchLayout.All)
@@ -115,6 +116,7 @@ namespace Idukki.Tests
                             System.IO.File.Exists($"Assets/_Project/UI/Touch/Signs/{on.Sign}.png"),
                             $"{control}: the sign {on.Sign}"
                         );
+                        StringAssert.Contains($".sign--{on.Sign} ", style, $"{control}: its sign is shown");
                     }
                 }
             }

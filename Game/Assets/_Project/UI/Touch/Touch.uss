@@ -57,7 +57,7 @@
 
 .sign--car { background-image: url("Signs/car.png"); }
 .sign--chat { background-image: url("Signs/chat.png"); }
-.sign--dive { background-image: url("Signs/dive.png"); }
+.sign--roll { background-image: url("Signs/roll.png"); }
 .sign--down { background-image: url("Signs/down.png"); }
 .sign--fare { background-image: url("Signs/fare.png"); }
 .sign--fist { background-image: url("Signs/fist.png"); }

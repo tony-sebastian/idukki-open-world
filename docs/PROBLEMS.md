@@ -95,6 +95,11 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 
 ## Movements and characters
 
+### P-0090 The new button "Roll" had a word and no picture (2027-01-01)
+- **Seen:** in the phone's pictures, half an hour after the push.
+- **Cause:** a sign stands in two places: its picture in `UI/Touch/Signs`, and its name in `Touch.uss`. The test asked for the picture only.
+- **Fix:** both. **Guard:** `EveryButtonSaysWhatItDoesAndNoneNamesAKey` asks for both.
+
 ### P-0089 Birds on the ground let him come within four metres (2027-01-01)
 - **Seen:** GitHub, run 53057418801: `BirdsSettleAndTakeOffWhenHeComesNear`, "they fly off, expected more than 0". Now and then only.
 - **Cause:** the distance was taken from the camera to the middle of the flock. A bird may stand 5 m from the middle and the camera 4 m behind the man: 13 m, and they fly at 9.
