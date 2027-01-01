@@ -101,6 +101,22 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 - **Fix:** what counts is the time since he was last further along than ever (`Patience.NowhereFor`). A patrol given up before his eyes does not vanish; it drives on.
 - **Guard:** `BackingOffAndTryingAgainAtTheSamePlaceIsNotGettingOn`. The traffic's log line now names what stands before the driver.
 
+### P-0105 Every fist in the game was half open (2027-01-01)
+- **Seen:** the first close picture of a man under his umbrella: the fingers stick out past the handle. A test handle photographed from four sides showed them bent back out.
+- **Cause:** `HandGrip.Close` bends each joint towards the palm by where the bone points at that moment. Once a finger has gone past a right angle that direction turns round, and the
+  next joint is bent back out. And it adds to what the clip left, so how far it closes depends on the clip.
+- **Fix:** `HandGrip.HoldOnTo(radius)`: one axis for the whole hand, each joint to the angle that lies round a handle so thick; `InTheFist` says where that handle is. The umbrella has it.
+  Broom, sticks, steering wheel and the drummers still have the old one: each is changed with a picture of its own (`docs/BACKLOG.md`), and the hands on the mundu, which the owner
+  has approved, are not touched.
+- **Guard:** `AHandGoesRoundWhatItHolds`; line 10 of "Every new model" in `docs/standards/ART.md`.
+
+### P-0104 An umbrella stayed open in a vehicle, and hung in the air where nobody was drawn (2027-01-01)
+- **Seen:** the owner asked what happens when people get into a vehicle or go under a shop; the code was read for it.
+- **Cause:** who sits no longer lives through `Person.Live`, where alone the umbrella was told anything; and a person who is not drawn switches off the renderers he was made with, not
+  what he was given later. Roofs were not looked for at all, and all opened in the same picture.
+- **Fix:** a rule of its own (`UmbrellaHabit`), asked when he sits as well; the umbrella asks its owner whether he is drawn and on his feet; `RoofsAround.IsOver`.
+- **Guard:** `UmbrellaHabitTests`, `RainWetsTheRoadIsHeardAndBringsOutUmbrellas`; line 3 of "Every new model" in `docs/standards/ART.md`.
+
 ### P-0103 The inside of a kaili was a grey film, as if one saw through it (2027-01-01)
 - **Seen:** a film of six people walking: a pale patch in the front of the cloth, and the cloth of the back leg grey, at full steps. The same in every simpler shape.
 - **Cause:** Unity's Lit material does not turn the facing round for the inner side of a cloth. It then takes the look for the flattest there is, where everything mirrors, and lays

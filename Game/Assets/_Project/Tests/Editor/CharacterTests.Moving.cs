@@ -54,6 +54,26 @@ namespace Idukki.Tests
         }
 
         [Test]
+        public void NoHeavyModelIsWithoutSimplerShapes()
+        {
+            string[] heavy = AssetDatabase
+                .FindAssets("t:Mesh", new[] { "Assets/_Project/Art" })
+                .Select(AssetDatabase.GUIDToAssetPath)
+                .Distinct()
+                // a movement brings a body that is not used; some have files of their own for it
+                .Where(path =>
+                    !path.Contains("/Animations/") && !path.Contains("_LOD") && !System.IO.File.Exists(path.Replace(".fbx", "_Plain.fbx"))
+                )
+                .SelectMany(path => AssetDatabase.LoadAllAssetsAtPath(path).OfType<Mesh>().Select(mesh => (path, mesh)))
+                .Where(m =>
+                    m.mesh.lodCount < 2 && Enumerable.Range(0, m.mesh.subMeshCount).Sum(i => (long)m.mesh.GetIndexCount(i)) > 3 * 3000
+                )
+                .Select(m => $"{m.path}, {m.mesh.name}")
+                .ToArray();
+            Assert.IsEmpty(heavy, "docs/standards/ART.md, 'Every new model', line 2");
+        }
+
+        [Test]
         public void EveryClipIsMeasuredAgainstTheCharactersOwnBody()
         {
             foreach (string name in new[] { "Idle", "Walk", "Jog", "Run", "Drive" })

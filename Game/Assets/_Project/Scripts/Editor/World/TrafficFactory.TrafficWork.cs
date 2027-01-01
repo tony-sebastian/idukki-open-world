@@ -230,14 +230,21 @@ namespace Idukki.Editor.World
                     .AddComponent<Passersby>()
                     .Configure(
                         walkers,
-                        new[]
-                        {
-                            Cloth("Black", new Color(0.03f, 0.03f, 0.035f)),
-                            Cloth("Black", new Color(0.03f, 0.03f, 0.035f)),
-                            Cloth("Navy", new Color(0.05f, 0.08f, 0.20f)),
-                            Cloth("Maroon", new Color(0.28f, 0.04f, 0.07f)),
-                            Cloth("Green", new Color(0.05f, 0.20f, 0.12f)),
-                        },
+                        (
+                            new[]
+                            {
+                                Cloth("Black"),
+                                Cloth("Black"),
+                                Cloth("Black"),
+                                Cloth("Navy"),
+                                Cloth("Maroon"),
+                                Cloth("Green"),
+                                Cloth("Grey_Check"),
+                                Cloth("Blue_Check"),
+                                Cloth("Flowers"),
+                            },
+                            new[] { Cloth("Rainbow"), Cloth("Dots"), Cloth("Navy") }
+                        ),
                         Art.MaterialLibrary.Plain("M_Umbrella_Steel", new Color(0.42f, 0.43f, 0.45f), 0.55f, 0.85f),
                         Art.MaterialLibrary.Plain("M_Umbrella_Handle", new Color(0.17f, 0.050f, 0.022f), 0.62f)
                     );
@@ -245,9 +252,14 @@ namespace Idukki.Editor.World
 
             GameObject P(string who) => AssetDatabase.LoadAssetAtPath<GameObject>($"{_gen}/Characters/PF_Person_{who}.prefab");
 
-            static Material Cloth(string name, Color c)
+            static Material Cloth(string name)
             {
-                return Art.WornCloth.Creased(Art.MaterialLibrary.Plain("M_Umbrella_" + name, c, 0.32f), Vector2.one, 0.12f); // thin and taut, a little shiny
+                Material m = Art.MaterialLibrary.Plain("M_Umbrella_" + name, Color.white, 0.32f); // thin and taut, a little shiny
+                m.SetTexture(
+                    "_BaseMap",
+                    Art.MaterialLibrary.Load<Texture2D>("Assets/_Project/Art/Props/Umbrella/T_Umbrella_" + name + ".png")
+                );
+                return Art.WornCloth.Creased(m, Vector2.one, 0.10f);
             }
         }
     }

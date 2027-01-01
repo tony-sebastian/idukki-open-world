@@ -9,7 +9,7 @@ namespace Idukki.People
         {
             Gait.Goes = false;
             Attending = ThePlayer.ComesUpTo(transform.position, _noticesWithin, out Vector3 toPlayer) && !Busy;
-            _umbrella.Step(Now().HandsAreFree, _voice);
+            _umbrella.Step(dt, Now().HandsAreFree, _voice);
             _body.Looks(Now().Mood());
             if (_wounds.Reels(Health, dt))
             {

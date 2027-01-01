@@ -38,3 +38,7 @@ Searched after the first umbrella had been made without searching (the owner ask
 | github.com/flint21c1996/Umbrella, Unity 6 | none given | Nothing: no licence |
 | 3dassets.dev, "Indian Bazaar Street and Temple", light models of stalls and glasses | CC0 | Not reached from the workspace |
 | Sketchfab, "Indian Blue Snack Kiosk" | CC BY | Needs an account there |
+
+**What people do with umbrellas in rain, in other games:** openOMSI (bus simulator): half the grown-ups, up first and then open, folded under a roof and at a bus's door, carried
+closed. "Any NPCs" (Unreal): half of them, others hurry to a shelter within 60 m. GTA V: eight people in three seconds change to rain. Taken: the ideas, no code. Not done yet:
+those without one hurry to the next roof.

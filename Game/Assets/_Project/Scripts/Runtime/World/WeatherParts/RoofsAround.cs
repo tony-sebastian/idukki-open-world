@@ -17,6 +17,8 @@ namespace Idukki.World
         static readonly int MapId = Shader.PropertyToID("_IdukkiRoofs");
         static readonly int AtId = Shader.PropertyToID("_IdukkiRoofsAt");
 
+        static readonly RaycastHit[] s_over = new RaycastHit[8];
+
         readonly Texture2D _map = new Texture2D(RoofMap.Side, RoofMap.Side, TextureFormat.RHalf, false, true)
         {
             name = "Roofs Around",
@@ -47,6 +49,29 @@ namespace Idukki.World
             {
                 Look(me);
             }
+        }
+
+        /// <summary>Whether something over this place keeps the rain off: a roof, an awning, a vehicle that stands; not a tree, and nobody's head.</summary>
+        public static bool IsOver(Vector3 head)
+        {
+            int n = Physics.RaycastNonAlloc(
+                head,
+                Vector3.up,
+                s_over,
+                RoofMap.LooksFrom,
+                Physics.DefaultRaycastLayers,
+                QueryTriggerInteraction.Ignore
+            );
+            for (int i = 0; i < n; i++)
+            {
+                Collider it = s_over[i].collider;
+                if (it is not TerrainCollider && KeepsOff(it))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         public void Dispose()
@@ -113,9 +138,13 @@ namespace Idukki.World
                 return -RoofMap.LooksFrom;
             }
 
+            return (KeepsOff(it) ? hit.point.y : it.bounds.min.y) - _from.y;
+        }
+
+        static bool KeepsOff(Collider it)
+        {
             Rigidbody body = it.attachedRigidbody;
-            bool keepsOff = RoofMap.KeepsRainOff(it is CapsuleCollider or CharacterController, body ? body.linearVelocity.magnitude : 0f);
-            return (keepsOff ? hit.point.y : it.bounds.min.y) - _from.y;
+            return RoofMap.KeepsRainOff(it is CapsuleCollider or CharacterController, body ? body.linearVelocity.magnitude : 0f);
         }
     }
 }

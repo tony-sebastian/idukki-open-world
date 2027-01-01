@@ -95,19 +95,5 @@ namespace Idukki.Tests
             Assert.IsTrue(Attention.IsGone(13f, 60f));
             Assert.IsFalse(Attention.IsGone(13f, 20f), "he can still be seen");
         }
-
-        [Test]
-        public void InTheRainMostHaveAnUmbrella()
-        {
-            int with = 0;
-            for (int voice = 0; voice < 10; voice++)
-            {
-                with += Attention.TakesAnUmbrella(0.5f, true, false, voice) ? 1 : 0;
-            }
-
-            Assert.AreEqual(8, with);
-            Assert.IsFalse(Attention.TakesAnUmbrella(0f, true, false, 0), "it is dry");
-            Assert.IsFalse(Attention.TakesAnUmbrella(0.5f, false, false, 0), "under a roof");
-        }
     }
 }

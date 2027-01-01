@@ -30,14 +30,5 @@ namespace Idukki.Rules.People
 
         /// <summary>Somebody who got down and walked away is gone for good once nobody would miss him.</summary>
         public static bool IsGone(float leftFor, float metresAway) => leftFor > GoneAfter && metresAway > GoneFrom;
-
-        /// <summary>
-        /// Out in the rain he puts his umbrella up. Those under a roof or with their hands full do not (<paramref name="canHoldOne"/>),
-        /// a child does not, and one in five has forgotten it.
-        /// </summary>
-        public static bool TakesAnUmbrella(float raining, bool canHoldOne, bool child, int voice)
-        {
-            return raining > 0.12f && canHoldOne && !child && voice % 5 != 4;
-        }
     }
 }

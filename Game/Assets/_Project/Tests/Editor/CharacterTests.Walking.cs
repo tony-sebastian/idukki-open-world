@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Idukki.Editor.World;
+using Idukki.People;
 using Idukki.Rules.People;
 using NUnit.Framework;
 using UnityEditor;
@@ -69,6 +70,43 @@ namespace Idukki.Tests
             }
 
             Assert.IsEmpty(wrong, "metres a second the standing foot goes back");
+        }
+
+        // P-0105: a fist that was half open, because past a right angle the next joint bent back out.
+        [Test]
+        public void AHandGoesRoundWhatItHolds(
+            [Values("PF_Person_Man_Mundu", "PF_Person_Woman_Saree")] string who,
+            [Values(true, false)] bool right
+        )
+        {
+            const float Handle = 0.0125f;
+            GameObject he = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>($"{WorldBuild.Gen}/Characters/{who}.prefab"));
+            try
+            {
+                Animator body = he.GetComponentInChildren<Animator>();
+                body.Rebind();
+                body.Update(0.1f);
+                var hand = new HandGrip(body, right);
+                hand.HoldOnTo(Handle, 1f);
+                Vector3 middle = hand.InTheFist;
+                Vector3 along = hand.ThumbSide;
+                HumanBodyBones first = right ? HumanBodyBones.RightIndexProximal : HumanBodyBones.LeftIndexProximal;
+                for (int finger = 0; finger < 4; finger++)
+                {
+                    Vector3 From(int joint) =>
+                        Vector3.ProjectOnPlane(body.GetBoneTransform(first + finger * 3 + joint).position - middle, along);
+                    Assert.Greater(
+                        Vector3.Angle(From(0), From(1)) + Vector3.Angle(From(1), From(2)),
+                        90f,
+                        $"finger {finger} goes round it"
+                    );
+                    Assert.That(From(2).magnitude, Is.InRange(Handle, 0.045f), $"finger {finger}: its end is at the handle");
+                }
+            }
+            finally
+            {
+                Object.DestroyImmediate(he);
+            }
         }
     }
 }

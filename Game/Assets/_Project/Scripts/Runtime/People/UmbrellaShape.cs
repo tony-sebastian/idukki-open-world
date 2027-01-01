@@ -6,17 +6,16 @@ using UnityEngine;
 namespace Idukki.People
 {
     /// <summary>
-    /// The two shapes every umbrella shares. What opens: eight panels drawn tight between the ribs, each with its own facing so that the seams show, seen from
-    /// above and below, and the steel under them (ribs, and the stretchers that the runner pushes out). What is held: the shaft with its tip, and the
-    /// handle with its crook. Dome, rim and handle follow a free model that was looked at beside it (Mint, "Open Black Umbrella", CC0); that one is a single
-    /// shell of 18,600 triangles which cannot open, so its file is not used.
+    /// The shapes of one kind of umbrella, shared by all who have it. What opens: eight panels drawn tight between the ribs, each with its own facing so that
+    /// the seams show, seen from above and below, and the steel under them (ribs, and the stretchers that the runner pushes out). What is held: the shaft with
+    /// its tip, and the handle. Dome, rim and handle of the long one follow a free model that was looked at beside it (Mint, "Open Black Umbrella", CC0); that
+    /// one is a single shell of 18,600 triangles which cannot open, so its file is not used.
     /// </summary>
-    static partial class UmbrellaShape
+    sealed partial class UmbrellaShape
     {
-        public const float Shaft = 0.78f;
+        /// <summary>Radius of what the hand goes round.</summary>
+        public const float Grip = 0.0125f;
 
-        const float Radius = 0.54f;
-        const float Drop = 0.29f;
         const int Ribs = 8;
         const int PerPanel = 4;
         const int Rings = 6;
@@ -24,48 +23,114 @@ namespace Idukki.People
         const float CutIn = 0.10f; // and how far the rim is cut in between them
         const float Rib = 0.0019f; // radius of the steel
         const float Shank = 0.0048f;
-        const float Grip = 0.0125f;
-        const float Crook = 0.034f;
-        const float Runner = -0.25f; // where the stretchers come together, under the top
+        const float FoldedRibs = 0.075f; // radians from the shaft: the cloth is as thick as that
+
+        // The long one with a crook (kaalan kuda), and the one that slides together and goes into a bag.
+        [AutoStaticsCleanup]
+        static UmbrellaShape _long;
 
         [AutoStaticsCleanup]
-        static Mesh _roof;
+        static UmbrellaShape _short;
 
-        [AutoStaticsCleanup]
-        static Mesh _stick;
+        readonly float _radius;
+        readonly float _drop;
+        readonly bool _slides;
+
+        UmbrellaShape(float radius, float drop, float shaft, bool slides)
+        {
+            _radius = radius;
+            _drop = drop;
+            _slides = slides;
+            Shaft = shaft;
+            Roof = MakeRoof(Rings, PerPanel, true);
+            FarOff = MakeRoof(2, 1, false);
+            Steel = MakeSteel();
+            Handle = MakeHandle();
+        }
+
+        public static UmbrellaShape Long => _long ??= new UmbrellaShape(0.54f, 0.29f, 0.78f, false);
+
+        public static UmbrellaShape Short => _short ??= new UmbrellaShape(0.48f, 0.21f, 0.56f, true);
+
+        /// <summary>From the handle to the top, when it is open.</summary>
+        public float Shaft { get; }
 
         /// <summary>First the cloth, then the steel.</summary>
-        public static Mesh Roof => _roof ? _roof : _roof = MakeRoof();
+        public Mesh Roof { get; }
 
-        /// <summary>First the steel, then the handle.</summary>
-        public static Mesh Stick => _stick ? _stick : _stick = MakeStick();
+        /// <summary>The cloth alone, in few triangles, for one that is far off.</summary>
+        public Mesh FarOff { get; }
 
-        static Mesh MakeRoof()
+        /// <summary>The shaft and its tip.</summary>
+        public Mesh Steel { get; }
+
+        public Mesh Handle { get; }
+
+        /// <summary>From the handle to the end of the tip, folded.</summary>
+        public float Folded => Shaft * Slid(0f) + 0.055f;
+
+        /// <summary>Where along it he holds it when it is folded: the long one by its middle, the short one by its handle.</summary>
+        public float HeldAt => _slides ? 0.02f : 0.40f;
+
+        /// <summary>Where along it he holds it when it is up.</summary>
+        public float HandOn => _slides ? 0f : 0.05f;
+
+        /// <summary>How much of its length the shaft has, when it is open so far: one that slides together is short when it is folded.</summary>
+        public float Slid(float open) => _slides ? Mathf.Lerp(0.38f, 1f, open) : 1f;
+
+        /// <summary>The cloth across and along when it is open so far: ribs of one length that swing out from the shaft.</summary>
+        public Vector3 Spread(float open)
+        {
+            float wide = Mathf.Atan2(_radius, _drop);
+            float now = Mathf.Lerp(FoldedRibs, wide, open);
+            float across = Mathf.Sin(now) / Mathf.Sin(wide);
+            return new Vector3(across, Mathf.Cos(now) / Mathf.Cos(wide) * Slid(open), across);
+        }
+
+        Mesh MakeRoof(int rings, int perPanel, bool ribs)
         {
             var made = new Shape();
             for (int panel = 0; panel < Ribs; panel++)
             {
-                Panel(made, panel);
+                Panel(made, panel, rings, perPanel);
+            }
+
+            if (!ribs)
+            {
+                return made.Done("Umbrella Far Off", _radius);
             }
 
             made.NextPart();
+            float runner = -_drop * 0.86f;
             for (int rib = 0; rib < Ribs; rib++)
             {
                 float turn = rib / (float)Ribs;
-                made.Tube(Enumerable.Range(0, Rings + 1).Select(r => UnderTheCloth(r / (float)Rings, turn)).ToArray(), Rib, 3);
-                made.Tube(new[] { new Vector3(0f, Runner, 0f), UnderTheCloth(0.52f, turn) }, Rib, 3);
+                made.Tube(Enumerable.Range(0, rings + 1).Select(r => UnderTheCloth(r / (float)rings, turn)).ToArray(), Rib, 3);
+                made.Tube(new[] { new Vector3(0f, runner, 0f), UnderTheCloth(0.52f, turn) }, Rib, 3);
             }
 
-            made.Tube(new[] { new Vector3(0f, Runner - 0.03f, 0f), new Vector3(0f, Runner + 0.012f, 0f) }, Shank * 1.9f, 8);
-            return made.Done("Umbrella Cloth");
+            made.Tube(new[] { new Vector3(0f, runner - 0.03f, 0f), new Vector3(0f, runner + 0.012f, 0f) }, Shank * 1.9f, 8);
+            return made.Done("Umbrella Cloth", _radius);
         }
 
-        static Mesh MakeStick()
+        Mesh MakeSteel()
         {
             var made = new Shape();
             made.Tube(new[] { Vector3.zero, Vector3.up * (Shaft + 0.02f) }, Shank, 8);
-            made.Tube(new[] { Vector3.up * (Shaft - 0.004f), Vector3.up * (Shaft + 0.055f) }, Shank * 0.8f, 6);
-            made.NextPart();
+            made.Tube(new[] { Vector3.up * (Shaft - 0.004f), Vector3.up * (Shaft + (_slides ? 0.02f : 0.055f)) }, Shank * 0.8f, 6);
+            return made.Done("Umbrella Steel", _radius);
+        }
+
+        Mesh MakeHandle()
+        {
+            var made = new Shape();
+            if (_slides)
+            {
+                made.Tube(new[] { Vector3.up * 0.045f, Vector3.down * 0.035f }, 0.0155f, 8);
+                return made.Done("Umbrella Handle", _radius);
+            }
+
+            const float Crook = 0.034f;
             var way = new List<Vector3> { new Vector3(0f, 0.10f, 0f), new Vector3(0f, -0.075f, 0f) };
             for (int i = 1; i <= 7; i++)
             {
@@ -74,55 +139,54 @@ namespace Idukki.People
             }
 
             made.Tube(way.ToArray(), Grip, 8);
-            return made.Done("Umbrella Stick");
+            return made.Done("Umbrella Handle", _radius);
         }
 
-        static void Panel(Shape made, int panel)
+        void Panel(Shape made, int panel, int rings, int perPanel)
         {
-            var above = new int[(Rings + 1) * (PerPanel + 1)];
+            var above = new int[(rings + 1) * (perPanel + 1)];
             var below = new int[above.Length];
             for (int i = 0; i < above.Length; i++)
             {
-                int step = i % (PerPanel + 1);
-                Vector3 at = OnTheCloth(i / (PerPanel + 1) / (float)Rings, panel, step / (float)PerPanel);
+                int step = i % (perPanel + 1);
+                Vector3 at = OnTheCloth(i / (perPanel + 1) / (float)rings, panel, step / (float)perPanel);
                 above[i] = made.Point(at);
                 below[i] = made.Point(at);
             }
 
-            for (int i = 0; i < Rings * (PerPanel + 1); i++)
+            for (int i = 0; i < rings * (perPanel + 1); i++)
             {
-                if (i % (PerPanel + 1) == PerPanel)
+                if (i % (perPanel + 1) == perPanel)
                 {
                     continue;
                 }
 
-                int j = i + PerPanel + 1;
+                int j = i + perPanel + 1;
                 made.Face(above[i], above[i + 1], above[j], above[j + 1]);
                 made.Face(below[i], below[j], below[i + 1], below[j + 1]);
             }
         }
 
         // Between the ribs the cloth hangs in a little, towards the rim more.
-        static Vector3 OnTheCloth(float share, int panel, float across)
+        Vector3 OnTheCloth(float share, int panel, float across)
         {
             float between = 1f - Mathf.Pow(Mathf.Abs(across * 2f - 1f), 2f);
             float turn = (panel + across) / Ribs;
             Vector3 taut = Vector3.Lerp(AtTheRib(share, panel / (float)Ribs), AtTheRib(share, (panel + 1f) / Ribs), across);
-            Vector3 round = AtTheRib(share, turn);
-            Vector3 at = Vector3.Lerp(round, taut, 0.7f);
+            Vector3 at = Vector3.Lerp(AtTheRib(share, turn), taut, 0.7f);
             float cut = 1f - CutIn * between * share * share * share;
             return new Vector3(at.x * cut, at.y * cut - HangsIn * between * share, at.z * cut);
         }
 
-        static Vector3 AtTheRib(float share, float turn)
+        Vector3 AtTheRib(float share, float turn)
         {
             float angle = turn * Mathf.PI * 2f;
-            float away = Radius * Mathf.Sin(share * 1.25f) / Mathf.Sin(1.25f);
-            return new Vector3(Mathf.Cos(angle) * away, -Drop * share * share, Mathf.Sin(angle) * away);
+            float away = _radius * Mathf.Sin(share * 1.25f) / Mathf.Sin(1.25f);
+            return new Vector3(Mathf.Cos(angle) * away, -_drop * share * share, Mathf.Sin(angle) * away);
         }
 
         // The tips look out a finger's breadth beyond the cloth.
-        static Vector3 UnderTheCloth(float share, float turn)
+        Vector3 UnderTheCloth(float share, float turn)
         {
             Vector3 at = AtTheRib(share, turn);
             return share < 1f ? at + Vector3.down * (Rib * 1.6f) : new Vector3(at.x * 1.018f, at.y - 0.004f, at.z * 1.018f);
@@ -182,14 +246,14 @@ namespace Idukki.People
                 }
             }
 
-            public Mesh Done(string name)
+            public Mesh Done(string name, float radius)
             {
                 var mesh = new Mesh
                 {
                     name = name,
                     hideFlags = HideFlags.HideAndDontSave,
                     vertices = _points.ToArray(),
-                    uv = _points.ConvertAll(p => new Vector2(p.x, p.z)).ToArray(),
+                    uv = _points.ConvertAll(p => new Vector2(p.x / (2f * radius) + 0.5f, p.z / (2f * radius) + 0.5f)).ToArray(),
                     subMeshCount = _parts.Count,
                 };
                 for (int i = 0; i < _parts.Count; i++)

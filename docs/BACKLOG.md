@@ -327,3 +327,4 @@ is, locally; 3. N30, the new small map: "the map is the priority" (`docs/briefs/
 - [ ] B9 Hands seen close up in the game (the first-person scene shows none), fingers judged in the walk; steps; getting into the jeep and auto; face and hair (MF).
 - [ ] B4 Rocketbox animations (MIT) read in as a motion source: turns, sitting down, standing up, talking with the hands, waiting.
 - [ ] B5 Rocketbox animals (MIT) for item 10d: cow, bull, goat, dog, hen, rooster, duck.
+- The new grip (`HandGrip.HoldOnTo`, P-0105) for broom, stick in hand, steering wheel, handlebar and drumsticks, each with close pictures before and after. Not the hands on the mundu (approved).

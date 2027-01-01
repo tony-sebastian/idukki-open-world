@@ -38,6 +38,21 @@ Anything temporary ends in `_Placeholder` and is listed for replacement in the r
 Every mesh needs LODs, a simple collision mesh and lightmap-safe UVs. Texel density target: 512 px per metre
 for hero assets, 256 for the rest.
 
+## Every new model: nothing of this is left out (owner, 2027-01-01)
+
+What was worked out once, for trees, people or vehicles, holds for whatever comes after. A model is finished when each line is done, or its brief says why it does not apply.
+
+1. **Looked at how others have it** (rule 15): free models, open Unity projects, photographs. What was found and taken is in its brief.
+2. **Simpler shapes far off:** Mesh LODs at import (`AssetImportRules`), or for shapes made in code a far one (`UmbrellaShape.FarOff`). `NoHeavyModelIsWithoutSimplerShapes`.
+3. **Gone when its owner is gone:** what somebody holds or wears is not drawn when he is not, and falls or goes with him.
+4. **Shadow only near** (`Attention.CastsAShadow`, or the level's shadow distance).
+5. **Drawn together:** one material for all of a kind, instancing on, one shared mesh; no mesh or material made for each copy.
+6. **Wind, if wind would move it** (`IdukkiWind.hlsl`, or a few degrees of sway in code), and **rain**: wet, and dry under a roof (`IdukkiWet.hlsl`, `RoofsAround.IsOver`).
+7. **Not all alike and not all at once:** colours, sizes and moments differ by the number of whoever has it (P-0061's trees, `WayOfWalking`, `UmbrellaHabit`).
+8. **The phone:** measured on High there ("Measure this device"); what it costs is in the brief.
+9. **In its own folder** under `Art/<Kind>/<Name>/` with its pictures, its movements in `Animations` inside it, the prefixes above, and its licence recorded.
+10. **Held by a real hand:** fingers that go round it (`HandGrip.HoldOnTo`, `InTheFist`), looked at from close by before it is called done (P-0105).
+
 ## Licences
 Only original work, CC0, or licences that allow commercial use and redistribution in a game. Record every
 third-party asset in `docs/ATTRIBUTION.md` before committing it. No ripped models, no logos of real brands

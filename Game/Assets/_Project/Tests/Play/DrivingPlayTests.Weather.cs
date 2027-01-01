@@ -65,8 +65,9 @@ namespace Idukki.Tests.Play
                 one.transform.position + Vector3.up * 1.2f
             );
             weather.Set(Weather.Kind.Clear, true, true);
-            yield return Seconds(1.2f);
+            yield return Seconds(18f); // each in his own time
             Assert.Less(one.GetComponent<Umbrella>().Open, 0.05f, "down again");
+            Assert.IsTrue(one.GetComponent<Umbrella>().Shown, "and in her hand");
             Assert.AreEqual(haze, RenderSettings.fogDensity, haze * 0.01f);
             Assert.AreEqual(sun, RenderSettings.sun.intensity, 0.01f);
             Object.Destroy(one.gameObject);

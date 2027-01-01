@@ -96,6 +96,11 @@ namespace Idukki.People
 
         public bool IsWoman => _woman;
 
+        internal bool IsOld => name.Contains("Old");
+
+        /// <summary>His number, by which he differs from others.</summary>
+        internal int Voice => _voice;
+
         public Role Is => _role;
 
         public bool Dead => Health.Dead;
@@ -109,7 +114,7 @@ namespace Idukki.People
         public bool Fights => _harm.Fights;
 
         /// <summary>Whether he hits back rather than runs.</summary>
-        public bool Brave => PersonHealth.IsBrave(_child, Police, _woman, name.Contains("Old"), _voice);
+        public bool Brave => PersonHealth.IsBrave(_child, Police, _woman, IsOld, _voice);
 
         public Habit Does => _habit;
 
@@ -139,7 +144,7 @@ namespace Idukki.People
 
         PersonGait Gait => _gait ??= new PersonGait(_body.Animator, HisWalk);
 
-        WayOfWalking HisWalk => WayOfWalking.Of(_voice, name.Contains("Old"));
+        WayOfWalking HisWalk => WayOfWalking.Of(_voice, IsOld);
 
         public void Configure(Role role, int voice, bool walks, Vector3 beatEnd, float walkClipSpeed)
         {
@@ -232,6 +237,7 @@ namespace Idukki.People
             _body.Draw(true);
             _body.Walk(0f, 1f);
             _body.Drive(true);
+            _umbrella.Step(0f, true, _voice); // folded before he sits
         }
 
         /// <summary>Gets down at a place and walks away towards another; once out of sight he is gone.</summary>
@@ -301,6 +307,7 @@ namespace Idukki.People
 
             if (Seated)
             {
+                _umbrella.Step(dt, true, _voice);
                 return;
             }
 

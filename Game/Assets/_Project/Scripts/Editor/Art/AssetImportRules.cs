@@ -161,12 +161,9 @@ namespace Idukki.Editor.Art
             mi.isReadable = assetPath.Contains("/Vehicles/") || (assetPath.Contains("/Characters/") && !assetPath.Contains("/Animations/"));
             // People, vehicles and what stands in the shops each carry simpler shapes of themselves for further off (Unity's Mesh LOD): a hundred people in the
             // town were 650,000 triangles.
-            // The player's too: the men of the village wear his body. Not the plants, which have such shapes from Blender.
-            mi.generateMeshLods =
-                (assetPath.Contains("/Characters/") && !assetPath.Contains("/Animations/"))
-                || assetPath.Contains("/Animals/")
-                || assetPath.Contains("/Buildings/")
-                || assetPath.Contains("/Vehicles/");
+            // The player's too: the men of the village wear his body. Everything new has them without being named here; not the plants, which have such
+            // shapes from Blender, nor a movement, whose body is not used.
+            mi.generateMeshLods = !assetPath.Contains("/Animations/") && !assetPath.Contains("/Vegetation/");
             if (assetPath.Contains("/Animals/Mugger/"))
             {
                 mi.animationType = ModelImporterAnimationType.Generic;
