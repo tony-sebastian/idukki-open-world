@@ -10,7 +10,6 @@ using Idukki.Rules.Picture;
 using Idukki.World;
 using Unity.Profiling;
 using UnityEngine;
-using UnityEngine.Rendering.Universal;
 
 namespace Idukki.DevTools
 {
@@ -53,7 +52,7 @@ namespace Idukki.DevTools
 
         IEnumerator MeasureTheParts()
         {
-            foreach ((string what, Action<bool> there) in Parts().ToList())
+            foreach ((string what, Action<bool> there) in CostParts.All().ToList())
             {
                 yield return Measure(); // the street moves on: each part is held against the whole just before it
                 PictureCost all = _last;
@@ -79,15 +78,11 @@ namespace Idukki.DevTools
 
             QualityLevels levels = QualityLevels.Instance;
             int had = levels.Automatic ? -1 : (int)levels.Current;
-            Say(
-                $"{System.DateTime.Now:yyyy-MM-dd HH:mm}, version {Application.version}, {SystemInfo.operatingSystem}, "
-                    + $"{SystemInfo.systemMemorySize} MB, {SystemInfo.graphicsMemorySize} MB for pictures"
-            );
-            Say($"{SystemInfo.processorType}, {SystemInfo.processorCount} cores");
-            Say(
-                $"{SystemInfo.deviceModel}, {SystemInfo.graphicsDeviceName}, {SystemInfo.graphicsDeviceType}, {Screen.width}x{Screen.height}"
-            );
-            Say(SystemInfo.graphicsDeviceVersion);
+            foreach (string line in CostHeading.Lines())
+            {
+                Say(line);
+            }
+
             foreach (int level in _levels)
             {
                 if (level < 0)
@@ -111,9 +106,10 @@ namespace Idukki.DevTools
 
             yield return EveryLevel(levels);
             levels.Choose(had);
+            Say("Warmth after: " + Warmth.Now());
             _news =
                 "Saved: "
-                + SavedFile.Keep($"measure {System.DateTime.Now:yyyy-MM-dd HH.mm.ss}.txt", _table.ToString())
+                + SavedFile.Keep($"measure {System.DateTime.Now:yyyy-MM-dd HH.mm.ss} {CostHeading.Commit}.txt", _table.ToString())
                 + "\n"
                 + SavedFile.WhatAPressDoes;
             _done = true;
@@ -159,7 +155,7 @@ namespace Idukki.DevTools
                 yield return new WaitForSecondsRealtime(1.5f);
                 yield return Measure();
                 all.Add((QualityLevels.NameOf(level), _last));
-                Say($"    {QualityLevels.NameOf(level)}: {_last.Against(AutomaticLevel.AtLeast)}");
+                Say($"    {QualityLevels.NameOf(level)}: {_last.Against(AutomaticLevel.AtLeast)}; drawn {CostHeading.Drawn()}");
             }
 
             Say(
@@ -267,62 +263,6 @@ namespace Idukki.DevTools
             _table.AppendLine(line);
             _news = $"Measuring: please do not touch the screen ({++_lines})";
             Debug.Log("IDUKKI_COST " + line);
-        }
-
-        static IEnumerable<(string, Action<bool>)> Parts()
-        {
-            Camera eye = Camera.main;
-            UniversalAdditionalCameraData how = eye.GetUniversalAdditionalCameraData();
-            Terrain[] grounds = Ground.There().ToArray();
-            FarForest[] forests = FindObjectsByType<FarForest>();
-            QualityLevels levels = QualityLevels.Instance;
-            yield return ("shadows", there => how.renderShadows = there);
-            yield return ("colours, bloom", there => how.renderPostProcessing = there);
-            yield return ("grass", there => Without(levels, there, grounds, t => t.detailObjectDistance = 0f));
-            yield return ("trees and shrubs", there =>
-            {
-                Without(levels, there, grounds, t => t.treeDistance = 0f);
-                Each(forests, f => f.enabled = there);
-            });
-            yield return ("ground", there => Each(grounds, t => t.drawHeightmap = there));
-            yield return ("water mirror", there => eye.GetComponent<WaterMirror>().enabled = there);
-            foreach (IGrouping<string, Renderer> kind in FindObjectsByType<Renderer>().Where(r => r.enabled && r.isVisible).GroupBy(Kind))
-            {
-                Renderer[] these = kind.ToArray();
-                yield return ($"{kind.Key} ({these.Length})", there => Each(these, r => r.enabled = there));
-            }
-        }
-
-        static void Each<T>(IEnumerable<T> all, Action<T> does)
-            where T : UnityEngine.Object
-        {
-            foreach (T one in all.Where(o => o))
-            {
-                does(one);
-            }
-        }
-
-        // The levels put back what they want on the ground as soon as they are at work again.
-        static void Without(QualityLevels levels, bool there, Terrain[] grounds, Action<Terrain> leavesOut)
-        {
-            levels.enabled = there;
-            if (!there)
-            {
-                Each(grounds, leavesOut);
-            }
-        }
-
-        // What it belongs to: the name under the square of the world, or at the very top.
-        static string Kind(Renderer r)
-        {
-            Transform t = r.transform;
-            while (t.parent && t.parent.parent && !t.parent.name.StartsWith("Square", StringComparison.Ordinal))
-            {
-                t = t.parent;
-            }
-
-            string name = t.parent && t.parent.name.StartsWith("Square", StringComparison.Ordinal) ? t.name : t.root.name;
-            return name.Split('(')[0].TrimEnd(' ', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9');
         }
     }
 }

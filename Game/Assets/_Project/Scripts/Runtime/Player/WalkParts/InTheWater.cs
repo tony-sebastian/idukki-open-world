@@ -10,6 +10,8 @@ namespace Idukki.Player
     /// Rules/OnFoot/WetBank).</summary>
     sealed class InTheWater
     {
+        const float FastestInWater = 14f; // metres a second, as for what falls into it
+
         readonly ManAfoot _he;
         readonly float _gravity;
         readonly float _dryLimit;
@@ -52,6 +54,14 @@ namespace Idukki.Player
             bool wet = WaterMap.Find(_he.It.position, out Water water);
             Depth = wet ? Mathf.Max(0f, water.Surface - _he.It.position.y) : 0f;
             _current = Depth > 0f ? water.Flow : Vector3.zero;
+            Vector3 against = _he.Velocity - _current;
+            float pace = new Vector2(against.x, against.z).magnitude; // what keeps his feet on the ground is no movement
+            if (RingField.IsStirredBy(Depth, pace))
+            {
+                var surface = new Vector3(_he.It.position.x, water.Surface, _he.It.position.z);
+                Rendering.WaterRings.Stir(surface, pace / FastestInWater);
+            }
+
             bool swims = _he.Course.Now == Doing.Swimming;
             float push = swims ? 0f : Wading.PushOfCurrent(Depth); // wading in a current he is pushed along with it
             if (push > 0f)

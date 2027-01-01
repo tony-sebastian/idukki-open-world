@@ -112,6 +112,26 @@ namespace Idukki.Tests.Play
             yield return Drained();
         }
 
+        [UnityTest, Timeout(600000)]
+        public IEnumerator RingsRunFromASwimmerAndTheWaterComesToRest()
+        {
+            yield return OnFoot();
+            var rings = Object.FindAnyObjectByType<WaterRings>();
+            Assert.IsNotNull(rings, "the scene has them");
+            bool on = WaterRings.On;
+            WaterRings.On = true;
+            Tank(9f);
+            _player.GetComponent<PlayerWalker>().Teleport(_tankTop + Vector3.up * 0.6f, 0f);
+            yield return Seconds(2f);
+            Assert.IsTrue(rings.Alive, "he has fallen in");
+            Assert.IsNotNull(rings.Heights);
+            yield return Drained();
+            yield return Seconds(9f);
+            Assert.IsFalse(rings.Alive, "nothing stirs it");
+            Assert.IsTrue(!rings.Heights, "and it costs nothing any more");
+            WaterRings.On = on;
+        }
+
         [UnityTest]
         public IEnumerator AJumpFromHighUpTakesHimDeepAndTheCurrentCarriesHim()
         {

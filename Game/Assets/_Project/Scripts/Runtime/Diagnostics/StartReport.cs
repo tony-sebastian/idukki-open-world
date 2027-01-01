@@ -198,8 +198,10 @@ namespace Idukki.Diagnostics
             );
         }
 
-        // Which commit this build was made from: the build writes it into Resources (Editor/Build/BuildScript). None in the editor.
-        static string Build()
+        /// <summary>
+        /// Which commit this build was made from, and when: the build writes it into Resources (Editor/Build/BuildScript). None in the editor.
+        /// </summary>
+        public static string Build()
         {
             var stamp = Resources.Load<TextAsset>("build-stamp");
             return stamp ? stamp.text.Trim() : "not stamped";

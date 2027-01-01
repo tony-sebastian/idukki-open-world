@@ -196,6 +196,7 @@ namespace Idukki.Rendering
 
             Glow.Set(l);
             AirLight.Steps = l.AirLight;
+            WaterRings.On = l.Rings;
             MovingBlur.Set(l);
             Camera cam = Camera.main;
             if (!cam || !cam.TryGetComponent(out UniversalAdditionalCameraData data))

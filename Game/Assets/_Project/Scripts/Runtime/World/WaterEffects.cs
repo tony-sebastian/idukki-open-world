@@ -58,6 +58,7 @@ namespace Idukki.World
             }
 
             var p = new ParticleSystem.EmitParams();
+            Rendering.WaterRings.Stir(at, strength);
             int drops = Mathf.RoundToInt(Mathf.Lerp(8f, 90f, strength));
             for (int i = 0; i < drops; i++)
             {
@@ -92,6 +93,11 @@ namespace Idukki.World
 
             velocity.y = 0f;
             float speed = velocity.magnitude;
+            if (speed > 0.15f)
+            {
+                Rendering.WaterRings.Stir(at, Mathf.Clamp01(speed / 14f));
+            }
+
             if (speed < 0.5f)
             {
                 return;

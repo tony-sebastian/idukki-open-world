@@ -67,6 +67,7 @@ namespace Idukki.Rules.Picture
                 Care = 2,
                 Sharpen = 0.35f,
                 Mirror = 0.30f,
+                Rings = true,
                 AirLight = 8,
                 WetRoads = 1,
             },
@@ -84,6 +85,7 @@ namespace Idukki.Rules.Picture
                 Care = 3,
                 Sharpen = 0.35f,
                 Mirror = 0.45f,
+                Rings = true,
                 AirLight = 12,
                 Blur = 0.25f,
                 WetRoads = 2,
@@ -102,6 +104,7 @@ namespace Idukki.Rules.Picture
                 Care = 4,
                 Sharpen = 0.35f,
                 Mirror = 0.60f,
+                Rings = true,
                 AirLight = 16,
                 Blur = 0.3f,
                 WetRoads = 2,
@@ -149,6 +152,7 @@ namespace Idukki.Rules.Picture
                     TreesOneByOne = 80f,
                     Detail = 0.42f,
                     Lines = 720,
+                    Rings = true,
                     GroundError = 11f,
                 }
             ),
@@ -163,6 +167,7 @@ namespace Idukki.Rules.Picture
                     TreesOneByOne = 110f,
                     Detail = 0.52f,
                     Lines = 810,
+                    Rings = true,
                     GroundError = 8f,
                     Mirror = 0.25f,
                 }
@@ -178,6 +183,7 @@ namespace Idukki.Rules.Picture
                     TreesOneByOne = 160f,
                     Detail = 0.9f,
                     Lines = 1080,
+                    Rings = true,
                     GroundError = 6f,
                     Mirror = 0.35f,
                 }
@@ -252,6 +258,9 @@ namespace Idukki.Rules.Picture
 
         /// <summary>What a wet road mirrors of what stands by it: 0 the sky alone, 1 roughly, 2 with care.</summary>
         public int WetRoads { get; private set; }
+
+        /// <summary>Whether rings run over the water from what stirs it (Rendering/WaterRings).</summary>
+        public bool Rings { get; private set; }
 
         /// <summary>At how many places along each look the light in the air is asked for (World/SunInTheAir); 0: not drawn.</summary>
         public int AirLight { get; private set; }

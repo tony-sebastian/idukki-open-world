@@ -95,6 +95,12 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 
 ## Movements and characters
 
+### P-0093 A man standing in the river dug a pit in it (2027-01-01)
+- **Seen:** the first picture of the new rings, with the heights written out beside it: 0.40 m deep round him, the deepest the sum allows. He stood still.
+- **Cause:** two. Whatever stirs took a little off the water in every step, without end; and the small pull that keeps his feet on the ground counted as movement.
+- **Fix:** the water is pressed TO a depth (`RingField.Pressed`), and what goes down in the middle stands up round it; only movement along the ground counts.
+- **Guard:** `AManTreadingWaterDigsNoPit`.
+
 ### P-0092 Puddles shone under a parked auto (2027-01-01)
 - **Seen:** the rain picture from the side, enlarged, before the push: wet ground between its wheels, though the map of roofs had it.
 - **Cause:** open squares held "30 m below". The graphics card blends neighbouring squares, so next to such a hole every roof lost half a square (0.3 m) all round; of an auto 1.2 m wide hardly more than a strip was left. In the picture itself a second thing hid it: the map still lay where he had stood before. It is read in one go when pictures come slowly, but that was asked of the game's clock, which never says more than 0.1 s; at some seconds a picture, as here, it was never done. On a real machine it takes some ten pictures.

@@ -30,16 +30,16 @@ Shader "Idukki/Water"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareOpaqueTexture.hlsl"
             #include "IdukkiWater.hlsl"
             #include "IdukkiMirror.hlsl"
-            TEXTURE2D(_Ripples); SAMPLER(sampler_Ripples); TEXTURE2D(_WaterMirror); SAMPLER(sampler_WaterMirror); float4 _WaterMirrorHow; float _WaterTooFar;          // the world seen from below (Rendering/WaterMirror): how strong, at what height
+            TEXTURE2D(_Ripples); SAMPLER(sampler_Ripples); TEXTURE2D(_WaterMirror); SAMPLER(sampler_WaterMirror); TEXTURE2D(_IdukkiRings); SAMPLER(sampler_IdukkiRings); float4 _IdukkiRingsAt; float4 _WaterMirrorHow; float _WaterTooFar;          // the world seen from below (Rendering/WaterMirror): how strong, at what height
             CBUFFER_START(UnityPerMaterial) float4 _Ripples_ST; float _RippleScale, _RippleStrength, _Still; CBUFFER_END
 
             struct Attributes { float4 position : POSITION; half4 colour : COLOR; float2 uv : TEXCOORD0; float2 flow : TEXCOORD1; UNITY_VERTEX_INPUT_INSTANCE_ID };
-            struct Varyings { float4 clip : SV_POSITION; float3 world : TEXCOORD0; half4 colour : COLOR; float4 screen : TEXCOORD1; float3 flowFog : TEXCOORD2; UNITY_VERTEX_OUTPUT_STEREO };
+            struct Varyings { float4 clip : SV_POSITION; float3 world : TEXCOORD0; half4 colour : COLOR; float4 screen : TEXCOORD1; float3 flowFog : TEXCOORD2; float2 along : TEXCOORD3; UNITY_VERTEX_OUTPUT_STEREO };
 
             Varyings Vert(Attributes v)
             {
                 Varyings o; UNITY_SETUP_INSTANCE_ID(v); UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o); VertexPositionInputs p = GetVertexPositionInputs(v.position.xyz);
-                o.clip = p.positionCS; o.world = p.positionWS; o.colour = v.colour; o.screen = ComputeScreenPos(p.positionCS); o.flowFog = float3(v.flow, ComputeFogFactor(p.positionCS.z)); return o;
+                o.clip = p.positionCS; o.world = p.positionWS; o.colour = v.colour; o.along = v.uv; o.screen = ComputeScreenPos(p.positionCS); o.flowFog = float3(v.flow, ComputeFogFactor(p.positionCS.z)); return o;
             }
 
             half2 Slope(float2 p) { half3 n = UnpackNormal(SAMPLE_TEXTURE2D(_Ripples, sampler_Ripples, p)); return n.xy; }
@@ -53,10 +53,25 @@ Shader "Idukki/Water"
                 n *= 0.45 + 1.0 * SAMPLE_TEXTURE2D(_WaterPatterns, sampler_WaterPatterns, p * 0.021 - flow * time * 0.004).b; foam = lerp(SAMPLE_TEXTURE2D(_WaterPatterns, sampler_WaterPatterns, pa * 0.21).g, SAMPLE_TEXTURE2D(_WaterPatterns, sampler_WaterPatterns, pb * 0.21).g, fade); return n;
             }
 
+            // Rings from steps, swimmers and wheels (Rendering/WaterRings): which way the water leans with them.
+            half2 RingSlope(float2 p)
+            {
+                float2 uv = (p - _IdukkiRingsAt.xy) * _IdukkiRingsAt.z; if (_IdukkiRingsAt.z <= 0 || any(abs(uv - 0.5) > 0.49)) return 0; float e = _IdukkiRingsAt.z * _IdukkiRingsAt.w;
+                #define HEIGHT(x, y) SAMPLE_TEXTURE2D_LOD(_IdukkiRings, sampler_IdukkiRings, uv + float2(x, y), 0).r
+                return -half2(HEIGHT(e, 0) - HEIGHT(-e, 0), HEIGHT(0, e) - HEIGHT(0, -e)) / (2 * _IdukkiRingsAt.w);
+            }
+            // Foam drawn out into threads along the river, where it runs fast. along: metres from the middle, and metres down the river, so that the threads follow its bends.
+            half Threads(float2 along, float speed, float time)
+            {
+                half fast = smoothstep(0.7, 1.9, speed) * (1 - _Still); if (fast < 0.01) return 0; const float Turn = 2.3; float a = frac(time / Turn), b = frac(time / Turn + 0.5);
+                float2 uv = along * float2(0.37, 0.042), run = float2(0, speed * Turn * 0.042); half f = lerp(SAMPLE_TEXTURE2D(_WaterPatterns, sampler_WaterPatterns, uv - run * (a - 0.5)).g, SAMPLE_TEXTURE2D(_WaterPatterns, sampler_WaterPatterns, uv - run * (b - 0.5) + 0.43).g, abs(a * 2 - 1));
+                return saturate((f - (1 - 0.38 * fast)) * 3.5) * fast;
+            }
+
             half4 Frag(Varyings i, bool front : SV_IsFrontFace) : SV_Target
             {
                 float time = _Time.y; float speed = length(i.flowFog.xy); half broken; half2 slope = Ripples(i.world.xz, i.flowFog.xy, time, broken) * _RippleStrength * (0.35 + 0.35 * min(speed, 2.5) + _Still * 0.12);
-                float3 toEye = GetCameraPositionWS() - i.world; float distance = length(toEye); float3 view = toEye / distance; slope *= saturate(1.15 - distance / 420);        // far ripples are finer than a pixel
+                float3 toEye = GetCameraPositionWS() - i.world; float distance = length(toEye); float3 view = toEye / distance; slope *= saturate(1.15 - distance / 420); slope += clamp(RingSlope(i.world.xz) * 1.8, -0.45, 0.45);        // far ripples are finer than a pixel
                 float2 uv = i.screen.xy / i.screen.w; Light sun = GetMainLight(TransformWorldToShadowCoord(i.world)); half shade = sun.shadowAttenuation; half3 sky = SampleSH(half3(0, 1, 0)); half3 lit = sun.color * shade * saturate(sun.direction.y) + sky;
 
                 if (_WorldSpaceCameraPos.y < i.world.y - 0.002 && view.y < 0)         // seen from below
@@ -83,7 +98,7 @@ Shader "Idukki/Water"
                 half3 h = SafeNormalize(sun.direction + view); c += sun.color * shade * pow(saturate(dot(n, h)), 420) * 5 * saturate(sun.direction.y * 4);
 
                 // White water: where it drops, where it runs fast, and a thin broken line where it laps the bank.
-                half rough = saturate(i.colour.g * 1.25) * (1 - _Still), lap = (1 - smoothstep(0.02, 0.16, depth)) * 0.5 * saturate(speed + 0.25); half white = saturate((broken - (1 - max(rough, lap))) * 3.2); c = lerp(c, lit * 0.62, white * 0.85);
+                half rough = saturate(i.colour.g * 1.25) * (1 - _Still), lap = (1 - smoothstep(0.02, 0.16, depth)) * 0.5 * saturate(speed + 0.25); half white = max(saturate((broken - (1 - max(rough, lap))) * 3.2), Threads(i.along, speed, time) * 0.7); c = lerp(c, lit * 0.62, white * 0.85);
                 c = lerp(bed, c, saturate(depth * 14)); c = MixFog(c, i.flowFog.z); return half4(c, 1);
             }
             ENDHLSL
