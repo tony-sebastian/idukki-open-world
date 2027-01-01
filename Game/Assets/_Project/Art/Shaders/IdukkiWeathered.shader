@@ -46,13 +46,17 @@ Shader "Idukki/Weathered"
                 UNITY_SETUP_INSTANCE_ID(i); float2 uv = i.uv * _BaseMap_ST.xy + _BaseMap_ST.zw; half3 stuff = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uv).rgb; half4 mask = SAMPLE_TEXTURE2D(_MetallicGlossMap, sampler_MetallicGlossMap, uv);
                 half3 relief = UnpackNormalScale(SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, uv), _BumpScale); half3 flat = normalize(i.normal); half upright = saturate(1.6 - 1.8 * abs(flat.y));
                 // Each wall has its own piece of the picture: moved by where it stands.
-                float2 metres = i.uv + dot(TransformObjectToWorld(float3(0, 0, 0)).xz, float2(0.37, 0.61)); half4 broad = SAMPLE_TEXTURE2D(_Grime, sampler_Grime, metres / 5.3); half4 runs = SAMPLE_TEXTURE2D(_Grime, sampler_Grime, metres / float2(2.6, 7.1));
+                float own = dot(TransformObjectToWorld(float3(0, 0, 0)).xz, float2(0.37, 0.61)); float2 metres = i.uv + own; half4 broad = SAMPLE_TEXTURE2D(_Grime, sampler_Grime, metres / 5.3);
+                half4 column = SAMPLE_TEXTURE2D(_Grime, sampler_Grime, float2((metres.x + (broad.b - 0.5) * 0.025) / 5.1, own * 0.31)); // the same from top to bottom: what runs down begins at the top
                 float over = max(i.own.x, 0), under = max(i.own.y, 0);
 
                 half3 paint = stuff * _BaseColor.rgb; half grey = dot(paint, half3(0.30, 0.59, 0.11));
                 paint = lerp(paint, lerp(paint, grey.xxx, 0.45) * 1.12 + 0.03, smoothstep(0.35, 0.95, broad.r) * _Pale); paint *= lerp(1, 0.80 + 0.30 * broad.b, 0.7);
-                half streak = smoothstep(0.52, 0.95, runs.g + 0.16 * (broad.r - 0.5)) * exp(-under * 0.75) * smoothstep(0.0, 0.05, under) * upright; half ledge = exp(-under * 9) * 0.45 * upright;
-                half damp = saturate(1.15 - over / (0.7 + 1.3 * broad.r)) * smoothstep(0.30, 0.80, runs.r * 0.5 + broad.g * 0.5) * upright;
+                
+                // A tongue of water hangs from the edge above, each as long as its own, many together in some places and none in others.
+                half reach = smoothstep(0.42, 1.0, column.g) * smoothstep(0.30, 0.75, column.r);
+                half streak = smoothstep(0, 1, (reach * 2.9 - under) / (0.35 + 0.5 * under)) * smoothstep(0.02, 0.5, reach) * (0.35 + 0.5 * broad.b) * (1 - 0.08 * min(under, 6)) * upright; half ledge = exp(-under * 9) * 0.45 * upright;
+                half damp = saturate(1.15 - over / (0.7 + 1.3 * broad.r)) * smoothstep(0.30, 0.80, broad.b * 0.35 + broad.r * 0.65) * upright;
                 half mud = saturate((0.22 + 0.55 * broad.g + 0.20 * broad.b - over) * 3.2) * lerp(0.45, 1, broad.b) * upright;
                 paint = lerp(paint, paint * _StreakColour.rgb * 3.2, saturate(streak + ledge) * _Streaks); paint = lerp(paint, paint * half3(0.34, 0.37, 0.26) + half3(0.006, 0.010, 0.004), damp * _Damp); paint = lerp(paint, lerp(half3(0.20, 0.090, 0.045), half3(0.33, 0.17, 0.095), broad.b), mud * _Mud);
                 half dirty = saturate(max(max(streak * _Streaks, damp * _Damp), mud * _Mud));

@@ -384,6 +384,8 @@ nobody has a moustache or another haircut. The police, the women and the childre
 trousers, the women the library's woman and her clothes (saree, set-mundu, churidar, nightie), the children a child's body.
 What follows describes those who are still MakeHuman bodies.
 
+After a school child is made anew, run `Tools/blender/go_round.py` on it (P-0088).
+
 `Tools/blender/make_people.py` makes sixteen people, each a body of its own (age, build, height, skin, hair) with the player's skeleton, so every clip plays on all of them:
 men in mundu and shirt, in lungi and T-shirt, at home in a lungi without a shirt, an old man with a thorthu on his shoulder; women in saree, set-mundu, churidar and nightie; a boy and
 a girl in school uniform. What MakeHuman does not have is made from the body itself: `wrap` (a cloth that hangs from the widest line above it and falls in folds: mundu, lungi, saree,

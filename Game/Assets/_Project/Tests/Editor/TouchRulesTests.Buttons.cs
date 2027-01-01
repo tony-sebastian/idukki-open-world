@@ -126,6 +126,8 @@ namespace Idukki.Tests
             );
             Assert.AreEqual("Get out", TouchWords.On(TouchControl.Enter, Sight(driving: true), offers).Word);
             Assert.AreEqual("Up", TouchWords.On(TouchControl.Jump, Sight(swims: true), offers).Word);
+            Assert.AreEqual("Under", TouchWords.On(TouchControl.Dive, Sight(swims: true), offers).Word);
+            Assert.AreEqual("Roll", TouchWords.On(TouchControl.Dive, Sight(), offers).Word, "that is what it does on dry land");
             Assert.AreEqual("Set upright", TouchWords.On(TouchControl.Enter, Sight(), new TouchOffers(true, false, "", "")).Word);
         }
 

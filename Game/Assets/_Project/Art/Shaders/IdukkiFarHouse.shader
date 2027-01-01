@@ -26,7 +26,7 @@ Shader "Idukki/Far House"
             o.normalFog = half4(TransformObjectToWorldNormal(v.normal), ComputeFogFactor(o.clip.z));
             o.colour = half4(v.colour.rgb * v.colour.rgb, v.colour.a);
             o.uvOwn = float3(v.uv * _TilesPerMetre, v.own.x);
-            o.wall = float4((v.uv + dot(TransformObjectToWorld(float3(0, 0, 0)).xz, float2(0.37, 0.61))) / float2(2.6, 7.1), v.heights);          // the same piece of dirt as on the near shape (IdukkiWeathered)
+            o.wall = float4((v.uv + dot(TransformObjectToWorld(float3(0, 0, 0)).xz, float2(0.37, 0.61))) / float2(5.1, 5.3), v.heights);          // the same piece of dirt as on the near shape (IdukkiWeathered)
             return o;
         }
         ENDHLSL
@@ -49,7 +49,8 @@ Shader "Idukki/Far House"
                 albedo *= lerp(1, tiles, roof);
                 // What years of rain have done to a wall, in one look: streaks under its top, green and earth at its foot.
                 half upright = saturate(1.6 - 1.8 * abs(n.y)) * step(0.9, i.colour.a) * step(0.02, i.wall.z + i.wall.w); half4 dirt = SAMPLE_TEXTURE2D(_Grime, sampler_Grime, i.wall.xy); float over = max(i.wall.z, 0), under = max(i.wall.w, 0);
-                half streak = smoothstep(0.50, 0.95, dirt.g) * exp(-under * 0.75) * smoothstep(0.0, 0.05, under), foot = saturate(1.1 - over / 1.3) * smoothstep(0.25, 0.75, dirt.r);
+                half2 column = SAMPLE_TEXTURE2D(_Grime, sampler_Grime, float2(i.wall.x, dot(TransformObjectToWorld(float3(0, 0, 0)).xz, float2(0.37, 0.61)) * 0.31)).rg; half reach = smoothstep(0.42, 1.0, column.g) * smoothstep(0.30, 0.75, column.r); // as Idukki/Weathered, close by
+                half streak = smoothstep(0, 1, (reach * 2.9 - under) / (0.35 + 0.5 * under)) * smoothstep(0.02, 0.5, reach), foot = saturate(1.1 - over / 1.3) * smoothstep(0.25, 0.75, dirt.r);
                 albedo = lerp(albedo, albedo * half3(1.10, 1.09, 1.06) * (0.88 + 0.24 * dirt.r), upright); albedo *= 1 - upright * streak * 0.55; albedo = lerp(albedo, albedo * half3(0.42, 0.42, 0.32) + half3(0.020, 0.012, 0.006), foot * upright * 0.6);
                 half3 c = albedo * (SampleSH(n) + sun.color * (saturate(dot(n, sun.direction)) * sun.shadowAttenuation * sun.distanceAttenuation));
                 half glass = step(i.colour.a, 0.2);

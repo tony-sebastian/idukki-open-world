@@ -13,6 +13,10 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
   a house offers has a button for the first time. Each button says its word until it has been used three times. The small map is tapped for the large one. No name of a key anywhere.
 - **Leaves of their real size** (P-0085): the sprays of every tree and shrub are drawn anew, with branching twigs, tufts in light and shade and air between them; waxed leaves shine in the sun. The sky
   is the paler blue of damp hill air.
+- **The school children are dressed properly** (P-0088): his shirt hangs over his trousers with a level hem, her skirt goes round her shirt.
+- **Clothes look worn** (N39 b): soft creases and threads on the clothes of women, children and police, and on the bed at home, as large on every garment as they really are. One picture look-up.
+- **Rain streaks on walls are tongues, not planks:** they taper, end at different heights and come in clusters, near and far.
+- **On a phone the button for rolling says "Roll"**; into deep water any jump is a dive, and under water it says "Under" as before.
 - **Signs and goods of shops stay whole across the street** on computers (P-0087): from 30 m on two shapes of each house were drawn in one another. That is over, and so is its cost.
 - **Houses further off keep their years of rain**: streaks and a green foot on their walls too, where they were flat boxes from 60 m on (one more picture read, no more draws).
 - **A rainy morning is dim, not dusk**: under dark cloud the picture opens up by about a stop, by day only, as eyes and cameras do.

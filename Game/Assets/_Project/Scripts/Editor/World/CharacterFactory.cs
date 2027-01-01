@@ -159,8 +159,10 @@ namespace Idukki.Editor.World
                 );
             }
 
+            int piece = -1;
             skin.sharedMaterials = System.Array.ConvertAll(part.textures, t =>
             {
+                piece++;
                 string shade = cloth && dye != Color.white ? "_" + look : "";
                 if (part.part is "Body" or "Head")
                 {
@@ -185,7 +187,11 @@ namespace Idukki.Editor.World
                     m.SetFloat("_Cull", (float)UnityEngine.Rendering.CullMode.Off);
                     m.doubleSidedGI = true;
                     m.SetColor("_BaseColor", dye);
-                    EditorUtility.SetDirty(m);
+                    WornCloth.Creased(
+                        m,
+                        WornCloth.PicturesAMetre(skin.sharedMesh, piece),
+                        name.EndsWith("Police", StringComparison.Ordinal) ? 0.2f : 0.45f
+                    );
                 }
                 return m; // cloth is one layer, seen from both sides at every hem
             });

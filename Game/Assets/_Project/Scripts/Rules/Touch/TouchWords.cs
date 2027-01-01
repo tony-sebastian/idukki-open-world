@@ -67,7 +67,7 @@ namespace Idukki.Rules.Touch
                 case TouchControl.Jump:
                     return sight.Swimming ? new TouchWord("up", "Up") : new TouchWord("jump", "Jump");
                 case TouchControl.Dive:
-                    return sight.Swimming ? new TouchWord("down", "Under") : new TouchWord("dive", "Dive");
+                    return sight.Swimming ? new TouchWord("down", "Under") : new TouchWord("roll", "Roll"); // into deep water any jump is a dive
                 case TouchControl.Strike when sight.Armed:
                     return new TouchWord("urumi", "Strike");
                 case TouchControl.Weapon when sight.Armed:

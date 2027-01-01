@@ -95,6 +95,14 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 
 ## Movements and characters
 
+### P-0088 The schoolboy's trousers came through his shirt, the girl's shirt through her skirt (2027-01-01)
+- **Seen:** in a picture made to judge new creases: a blue patch on the front of the shirt and three behind; red patches in the white at the girl's waist. In every build since the children are in the game.
+- **Cause:** `make_people.py` moves each garment outwards from the body by a fixed step. Where cloth spans a hollow (the seat, the front) the inner one lies further out than the outer one; nobody had run the
+  layers test on the children. The shirt's hem was cut in arches at the back, too.
+- **Fix:** `Tools/blender/go_round.py`: the outer garment goes round the widest line of the inner one, in every direction and at every height, and its hem is level. It changes only the points and the directions of
+  the cloth inside the FBX; skeleton and weights are not touched. After `make_people.py` has made a child anew it must be run again: `Boy_School ... 0 level`, `Girl_School ... 1`.
+- **Guard:** `SchoolClothesTests`.
+
 ### P-0087 Signs vanished and goods were dotted from 30 m on (2027-01-01)
 - **Seen:** in a picture of the running game a shop across the road had blank signs and speckled goods. On computers only: a phone's houses change at once.
 - **Cause:** houses went over softly into their far shape, over a quarter of the way, so from 0.31 of the picture's height down to 0.075. The shaders of their walls (`Idukki/Weathered`, `Idukki/Far House`) know nothing

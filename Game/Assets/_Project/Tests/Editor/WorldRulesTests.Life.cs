@@ -13,6 +13,29 @@ namespace Idukki.Tests
     {
         /// <summary>The trees of a cell are a run of numbers: that is how those near him are found without going through all (P-0074).</summary>
         [Test]
+        public void CreasesAreAsLargeAsTheyReallyAreOnEveryGarment()
+        {
+            // A sheet 2 m wide and 1 m high with one picture on it, and a corner drawn out to nothing that must not spoil the measure.
+            var sheet = new Mesh
+            {
+                vertices = new[]
+                {
+                    new Vector3(0f, 0f),
+                    new Vector3(2f, 0f),
+                    new Vector3(0f, 1f),
+                    new Vector3(2f, 1f),
+                    new Vector3(2.1f, 1f),
+                },
+                uv = new[] { Vector2.zero, Vector2.right, Vector2.up, Vector2.one, new Vector2(1.000001f, 1f) },
+                triangles = new[] { 0, 2, 1, 1, 2, 3, 1, 3, 4 },
+            };
+            Vector2 found = Idukki.Editor.Art.WornCloth.PicturesAMetre(sheet, 0);
+            Object.DestroyImmediate(sheet);
+            Assert.AreEqual(0.5f, found.x, 1e-3f);
+            Assert.AreEqual(1f, found.y, 1e-3f);
+        }
+
+        [Test]
         public void EveryTreeLiesInTheRunOfItsCell()
         {
             FarForest forest = _terrain.GetComponentInChildren<FarForest>(true);

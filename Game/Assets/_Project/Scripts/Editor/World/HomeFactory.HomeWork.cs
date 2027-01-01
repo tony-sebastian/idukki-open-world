@@ -54,6 +54,10 @@ namespace Idukki.Editor.World
                     ["Cloth"] = MaterialLibrary.Plain("M_Home_Cloth_" + tag, new Color(0.12f, 0.22f, 0.52f), 0.1f),
                     ["Green"] = MaterialLibrary.Plain("M_Home_Green_" + tag, new Color(0.20f, 0.36f, 0.30f), 0.5f, 0.3f),
                 };
+                foreach ((string cloth, float worn) in new[] { ("Sheet", 0.9f), ("Pillow", 0.7f), ("Cloth", 0.6f) })
+                {
+                    WornCloth.Creased(_mats[cloth], Vector2.one, worn); // shapes of MeshBuilder carry their metres
+                }
                 foreach (string indoors in new[] { "Floor", "Inside", "Wood", "Sheet", "Dark", "Screen", "Plastic" })
                 {
                     _mats[indoors].SetFloat("_EnvironmentReflections", 0f);
