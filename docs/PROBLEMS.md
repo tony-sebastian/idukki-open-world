@@ -95,6 +95,19 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 
 ## Movements and characters
 
+### P-0097 The vehicles on the road were 1.1 million triangles (2027-01-01)
+- **Seen:** the owner's "Measure this device" at the junction on Ultra: traffic 1,094,000 triangles, 12 ms of the phone's chip. A list of every part showed why.
+- **Cause:** four. The jeep was left out of Unity's simpler shapes, wheels and all; of the auto's body Unity makes none; the drivers made from the player in the looks A to E were still
+  told "always whole", for the test of P-0091 looked only at names with "Man"; and the six people in each bus were as fine as on the street, innerwear included.
+- **Fix:** simpler shapes for all vehicles; a plainer body for the auto (`make_plain.py`); `SimplerFarOff` for everybody made from the player, coarser for those in vehicles.
+- **Guard:** `NobodyOfTheVillageIsDrawnWholeFromFarAway` now goes through every person and every vehicle of the traffic; `NoVehicleOfTheTrafficIsFineFromFarAway`.
+
+### P-0096 A build fails because Unity's package server hangs up (2027-01-01)
+- **Seen:** macOS of `4f60a76` and Windows of `8f03f3f`, the other four of the same push green: "An error occurred while resolving packages", once "connection reset", once "503".
+- **Cause:** each machine fetches some packages from download.packages.unity.com when it starts; nobody tried a second time.
+- **Fix:** `Tools/ci/build_game.sh` tries up to three times, a minute apart, and only for this message.
+- **Guard:** the same lines; what it does is written in the build's own output.
+
 ### P-0095 Another graphics level chosen with rings on the water: an error in every picture (2027-01-01)
 - **Seen:** GitHub's play tests of `deaf9ac`: `TheWaterMirrorsTheWorldNearHimAndNowhereElse` and the three after it, "Material has been destroyed".
 - **Cause:** switched off, `WaterRings` threw its pictures and its material away but still counted the seconds since the last stir; switched on again within seven seconds it went on with what was gone.

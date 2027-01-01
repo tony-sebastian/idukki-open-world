@@ -18,7 +18,10 @@ namespace Idukki.Tests
         [Test]
         public void NobodyOfTheVillageIsDrawnWholeFromFarAway()
         {
-            string[] people = AssetDatabase.FindAssets("PF_Person_Man_ t:Prefab", new[] { WorldBuild.Gen + "/Characters" });
+            string[] people = AssetDatabase
+                .FindAssets("PF_Person_ t:Prefab", new[] { WorldBuild.Gen + "/Characters" })
+                .Concat(AssetDatabase.FindAssets("PF_Traffic_ t:Prefab", new[] { WorldBuild.Gen + "/Traffic" }))
+                .ToArray();
             Assert.IsNotEmpty(people);
             foreach (string id in people)
             {
@@ -30,6 +33,22 @@ namespace Idukki.Tests
                 )
                 {
                     Assert.AreEqual(-1, r.forceMeshLod, $"{path}, {r.name}: its simpler shapes are never used");
+                }
+            }
+        }
+
+        [Test]
+        public void NoVehicleOfTheTrafficIsFineFromFarAway()
+        {
+            foreach (string id in AssetDatabase.FindAssets("PF_Traffic_ t:Prefab", new[] { WorldBuild.Gen + "/Traffic" }))
+            {
+                GameObject vehicle = AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GUIDToAssetPath(id));
+                foreach (MeshFilter part in vehicle.GetComponentsInChildren<MeshFilter>(true))
+                {
+                    Mesh mesh = part.sharedMesh;
+                    bool large = mesh && Enumerable.Range(0, mesh.subMeshCount).Sum(i => mesh.GetIndexCount(i)) > 3 * 1500;
+                    bool hasFewer = mesh && (mesh.lodCount > 1 || part.TryGetComponent<LODGroup>(out _));
+                    Assert.IsTrue(!large || hasFewer, $"{vehicle.name}, {part.name}: no simpler shape");
                 }
             }
         }

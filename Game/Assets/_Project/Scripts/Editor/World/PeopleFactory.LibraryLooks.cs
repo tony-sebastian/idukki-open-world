@@ -134,11 +134,9 @@ namespace Idukki.Editor.World
             foreach (SkinnedMeshRenderer part in person.GetComponentsInChildren<SkinnedMeshRenderer>(true)) // also what he does not have on just now
             {
                 DyePart(part, man, made, look, gen, dye);
-                // The player is always near and always whole; a villager is mostly far off. He gets simpler shapes by his size on the screen, one step finer
-                // than Unity would choose, for his clothes lie in layers (P-0071, P-0091).
-                part.forceMeshLod = -1;
-                part.meshLodSelectionBias = -1f;
             }
+
+            SimplerFarOff.Let(person, SimplerFarOff.ForVillagers);
             Widen(gen, look, person, man.Girth);
             if (person.TryGetComponent(out MunduMovement moves))
             {

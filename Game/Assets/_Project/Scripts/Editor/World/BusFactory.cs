@@ -67,6 +67,8 @@ namespace Idukki.Editor.World
 
                 var who = (GameObject)Object.Instantiate(person);
                 who.name = "Passenger " + (i + 1);
+                SimplerFarOff.Let(who, SimplerFarOff.InAVehicle);
+                SimplerFarOff.WithoutInnerwear(who);
                 foreach (
                     System.Type extra in new[]
                     {

@@ -49,8 +49,20 @@ give_back() {
 trap give_back EXIT
 trap 'say "Stopped from outside"; exit 130' INT TERM       # a newer push cancels this run: return the seat on the way out
 
-# run_unity <stage label> <log file> <editor arguments...>: runs the editor, prints one progress line a minute, returns its exit code.
+# run_unity <stage label> <log file> <editor arguments...>: runs the editor, and runs it again, up to three times in all, when it could not fetch Unity's packages:
+# their server drops a connection now and then (P-0096). Nothing of ours has been done by then. Returns the editor's exit code.
 run_unity() {
+  local code try
+  for try in 1 2 3; do
+    run_once "$@"; code=$?
+    grep -aq "An error occurred while resolving packages" "$2" 2>/dev/null && [ $try -lt 3 ] || break
+    say "$1 | Unity's package server did not answer: trying again in a minute ($try of 2)"; sleep 60
+  done
+  return $code
+}
+
+# Runs the editor once and prints one progress line a minute.
+run_once() {
   local stage=$1 log=$2; shift 2; rm -f "$log"
   # Each machine works for its own platform from the start, or every texture would be made twice.
   local target=(); [ "$PART" = game ] && target=(-buildTarget "$TARGET")

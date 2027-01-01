@@ -84,6 +84,7 @@ namespace Idukki.Editor.World
                 rb.interpolation = RigidbodyInterpolation.Interpolate;
                 rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
                 _shell = Show("Body", _t, new Vector3(0f, -ride, 0f), bodyPart);
+                PlainFarOff(_shell, Part("SM_Vehicle_Auto_A_Body_Plain"));
                 Collider(new Vector3(0f, 0.64f, -0.10f), new Vector3(1.26f, 0.62f, 2.50f));
                 Collider(new Vector3(0f, 1.38f, -0.22f), new Vector3(1.22f, 0.56f, 2.05f));
             }
@@ -253,6 +254,22 @@ namespace Idukki.Editor.World
                 go.AddComponent<MeshFilter>().sharedMesh = part.mesh;
                 go.AddComponent<MeshRenderer>().sharedMaterials = part.materials;
                 return go;
+            }
+
+            // Its body with a fifth of the triangles from some twenty metres on; Unity makes no simpler shapes of this one by itself.
+            static void PlainFarOff(GameObject body, (Mesh mesh, Material[] materials) plain)
+            {
+                GameObject far = Show("BodyPlain", body.transform, Vector3.zero, plain, 0f);
+                LODGroup levels = body.AddComponent<LODGroup>();
+                levels.fadeMode = LODFadeMode.None;
+                levels.SetLODs(
+                    new[]
+                    {
+                        new LOD(0.13f, new Renderer[] { body.GetComponent<MeshRenderer>() }),
+                        new LOD(0.004f, new Renderer[] { far.GetComponent<MeshRenderer>() }),
+                    }
+                );
+                levels.RecalculateBounds();
             }
 
             void Collider(Vector3 centre, Vector3 size)

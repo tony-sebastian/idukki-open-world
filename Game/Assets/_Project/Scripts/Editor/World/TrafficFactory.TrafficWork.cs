@@ -161,6 +161,8 @@ namespace Idukki.Editor.World
                 person = AssetDatabase.LoadAssetAtPath<GameObject>($"{_gen}/Characters/PF_Person_{who}.prefab");
                 driver = (GameObject)Object.Instantiate(person);
                 driver.name = "Driver";
+                SimplerFarOff.Let(driver, SimplerFarOff.InAVehicle);
+                SimplerFarOff.WithoutInnerwear(driver);
                 foreach (
                     System.Type extra in new[]
                     {
