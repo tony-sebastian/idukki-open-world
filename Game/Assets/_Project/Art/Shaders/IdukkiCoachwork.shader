@@ -11,8 +11,8 @@ Shader "Idukki/Coachwork"
         #pragma target 3.5
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+        #include "Assets/_Project/Art/Shaders/IdukkiWet.hlsl"
         TEXTURE2D(_Creases); SAMPLER(sampler_Creases);
-        float _IdukkiWet; // how wet the world is, 0 to 1 (World/Weather)
         CBUFFER_START(UnityPerMaterial)
         half4 _BaseColor; half _Smoothness, _Metallic; float _DirtFrom, _DirtSpan; half _Dirt, _Cloth;
         CBUFFER_END
@@ -53,7 +53,7 @@ Shader "Idukki/Coachwork"
                     half worn = SAMPLE_TEXTURE2D_BIAS(_Creases, sampler_Creases, on * 0.31, 3).x; paint *= 0.75 + 0.5 * worn + _Cloth * 0.9 * (crease.x + crease.y); // bleached by the sun in patches, lighter along the creases
                 }
                 InputData d = (InputData)0; d.positionWS = i.world; d.normalWS = n; d.viewDirectionWS = GetWorldSpaceNormalizeViewDir(i.world); d.shadowCoord = TransformWorldToShadowCoord(i.world); d.fogCoord = i.own.w; d.bakedGI = SampleSH(n); d.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.clip); d.shadowMask = 1;
-                half rained = _IdukkiWet * saturate(0.55 + 0.6 * i.normal.y); paint *= 1 - rained * (_Cloth > 0.004 ? 0.35 : dirt * 0.4); smooth = lerp(smooth, max(smooth, _Cloth > 0.004 ? 0.45 : 0.82), rained * 0.8); // water stands on paint; cloth and earth drink it
+                half rained = Rained(i.world, 0.5) * saturate(0.25 + 0.9 * i.normal.y); paint *= 1 - rained * (_Cloth > 0.004 ? 0.35 : dirt * 0.4); smooth = lerp(smooth, max(smooth, _Cloth > 0.004 ? 0.45 : 0.82), rained * 0.8); // water stands on paint; cloth and earth drink it
                 SurfaceData s = (SurfaceData)0; s.albedo = paint; s.metallic = metal; s.smoothness = smooth; s.occlusion = 1; s.alpha = 1; half4 c = UniversalFragmentPBR(d, s); c.rgb = MixFog(c.rgb, i.own.w); return half4(c.rgb, 1);
             }
             ENDHLSL

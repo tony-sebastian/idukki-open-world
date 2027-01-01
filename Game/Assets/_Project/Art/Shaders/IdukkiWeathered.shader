@@ -16,8 +16,8 @@ Shader "Idukki/Weathered"
         #pragma target 3.5
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+        #include "Assets/_Project/Art/Shaders/IdukkiWet.hlsl"
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap); TEXTURE2D(_BumpMap); SAMPLER(sampler_BumpMap); TEXTURE2D(_MetallicGlossMap); SAMPLER(sampler_MetallicGlossMap); TEXTURE2D(_Grime); SAMPLER(sampler_Grime);
-        float _IdukkiWet; // how wet the world is, 0 to 1 (World/Weather)
         CBUFFER_START(UnityPerMaterial)
         float4 _BaseMap_ST; half4 _BaseColor, _StreakColour; half _BumpScale, _Mud, _Damp, _Streaks, _Pale, _Mean;
         CBUFFER_END
@@ -64,8 +64,8 @@ Shader "Idukki/Weathered"
 
                 half3 across = cross(flat, i.tangent.xyz) * i.tangent.w; half3 n = normalize(TransformTangentToWorld(relief, half3x3(i.tangent.xyz, across, flat)));
                 InputData d = (InputData)0; d.positionWS = i.world; d.normalWS = n; d.viewDirectionWS = GetWorldSpaceNormalizeViewDir(i.world); d.shadowCoord = TransformWorldToShadowCoord(i.world); d.fogCoord = i.own.z; d.bakedGI = SampleSH(n); d.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.clip); d.shadowMask = 1;
-                half wet = _IdukkiWet * lerp(0.35, 1, saturate(under * 1.2)) * lerp(0.6, 1, broad.r); paint *= 1 - 0.34 * wet; // plaster drinks; right under a ledge it stays drier
-                SurfaceData s = (SurfaceData)0; s.albedo = paint; s.metallic = mask.r * (1 - dirty); s.smoothness = lerp(mask.a * lerp(1, 0.45, dirty), 0.58, wet * 0.7); s.occlusion = mask.g; s.alpha = 1; half4 c = UniversalFragmentPBR(d, s); return half4(MixFog(c.rgb, i.own.z), 1);
+                half wet = Rained(i.world, broad.r) * max(saturate(flat.y * 1.6 - 0.4), max(0.8 * saturate(1 - over * 1.8), streak * 0.9)); paint *= 1 - 0.38 * wet; // rain falls on what looks up; of a wall it wets the foot, where it splashes, and where it runs down
+                SurfaceData s = (SurfaceData)0; s.albedo = paint; s.metallic = mask.r * (1 - dirty); s.smoothness = lerp(mask.a * lerp(1, 0.45, dirty), 0.58, wet * 0.6); s.occlusion = mask.g; s.alpha = 1; half4 c = UniversalFragmentPBR(d, s); return half4(MixFog(c.rgb, i.own.z), 1);
             }
             ENDHLSL
         }

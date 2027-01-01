@@ -16,10 +16,15 @@ namespace Idukki.Rules.World
         /// <summary>Seconds it takes to dry.</summary>
         public const float DryIn = 200f;
 
+        /// <summary>Seconds the puddles take to fill once the ground is wet, and to dry up: long after the road.</summary>
+        public const float PoolsIn = 80f;
+        public const float PoolsDryIn = 600f;
+
         /// <summary>The share of its hold a wheel loses on a road that is wet through.</summary>
         public const float LessHoldWhenWet = 0.20f;
 
         const float RainThatWets = 0.05f;
+        const float RunsOffFrom = 0.6f; // so wet is the ground before water stands on it
 
         // How each looks when it is fully there, in the order of the kinds.
         static readonly Air[] Full =
@@ -63,6 +68,9 @@ namespace Idukki.Rules.World
 
         /// <summary>How wet the ground is, 0 to 1.</summary>
         public float Wet { get; private set; }
+
+        /// <summary>How full the puddles are, 0 to 1.</summary>
+        public float Pools { get; private set; }
 
         /// <summary>Kept as it is until changed again: for checking, and for the story.</summary>
         public bool Held { get; private set; }
@@ -120,6 +128,7 @@ namespace Idukki.Rules.World
 
             Air = Full[(int)kind];
             Wet = Air.Rain > 0f ? 1f : 0f;
+            Pools = Wet;
         }
 
         /// <summary>Lets it change by itself again.</summary>
@@ -156,6 +165,14 @@ namespace Idukki.Rules.World
             bool wetting = rain > RainThatWets;
             float takes = wetting ? WetIn / Maths.Lerp(0.6f, 2f, rain) : DryIn;
             Wet = Maths.Towards(Wet, wetting ? 1f : 0f, dt / takes);
+            if (!wetting)
+            {
+                Pools = Maths.Towards(Pools, 0f, dt / PoolsDryIn);
+            }
+            else if (Wet > RunsOffFrom)
+            {
+                Pools = Maths.Towards(Pools, 1f, dt / PoolsIn);
+            }
         }
     }
 }

@@ -15,7 +15,8 @@ Shader "Idukki/Road"
         #pragma target 3.5
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
-        TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap); TEXTURE2D(_BumpMap); SAMPLER(sampler_BumpMap); TEXTURE2D(_MetallicGlossMap); SAMPLER(sampler_MetallicGlossMap); TEXTURE2D(_Grime); SAMPLER(sampler_Grime); float _IdukkiWet, _IdukkiRain;
+        #include "Assets/_Project/Art/Shaders/IdukkiWet.hlsl"
+        TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap); TEXTURE2D(_BumpMap); SAMPLER(sampler_BumpMap); TEXTURE2D(_MetallicGlossMap); SAMPLER(sampler_MetallicGlossMap); TEXTURE2D(_Grime); SAMPLER(sampler_Grime);
         CBUFFER_START(UnityPerMaterial)
         float4 _BaseMap_ST; half4 _BaseColor, _Soup; half _BumpScale, _Drinks, _Puddles, _Clouded;
         CBUFFER_END
@@ -29,8 +30,8 @@ Shader "Idukki/Road"
         // How deep a point lies under the water of a puddle, 0 to 1. Only where the road is level; the first of it comes after some rain.
         half Under(float3 world, half3 flat)
         {
-            half fill = saturate(_IdukkiWet * 1.6 - 0.6) * _Puddles; if (fill < 0.01) return 0;
-            half low = SAMPLE_TEXTURE2D(_Grime, sampler_Grime, world.xz / 13.7).r * 0.65 + SAMPLE_TEXTURE2D(_Grime, sampler_Grime, world.zx / 4.9).r * 0.35; half level = smoothstep(0.9965, 0.9992, flat.y); return smoothstep(0, 0.09, low - (0.78 - fill * 0.45)) * level;
+            half fill = _IdukkiPools * _Puddles; if (fill < 0.01) return 0;
+            half low = SAMPLE_TEXTURE2D(_Grime, sampler_Grime, world.xz / 13.7).r * 0.65 + SAMPLE_TEXTURE2D(_Grime, sampler_Grime, world.zx / 4.9).r * 0.35; half level = smoothstep(0.9965, 0.9992, flat.y); return smoothstep(0, 0.09, low - (0.78 - fill * 0.45)) * level * OpenToTheSky(world);
         }
         ENDHLSL
         Pass
@@ -57,9 +58,9 @@ Shader "Idukki/Road"
             {
                 float2 uv = i.uv * _BaseMap_ST.xy + _BaseMap_ST.zw; half3 colour = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uv).rgb * _BaseColor.rgb; half4 mask = SAMPLE_TEXTURE2D(_MetallicGlossMap, sampler_MetallicGlossMap, uv);
                 half3 relief = UnpackNormalScale(SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, uv), _BumpScale), flat = normalize(i.normalFog.xyz); half smooth_ = mask.a;
-                UNITY_BRANCH if (_IdukkiWet > 0.01)
+                UNITY_BRANCH if (max(_IdukkiWet, _IdukkiPools) > 0.01)
                 {
-                    half under = Under(i.world, flat); colour *= lerp(1, 1 - _Drinks, _IdukkiWet); smooth_ = lerp(smooth_, 0.62, _IdukkiWet * 0.75); relief.xy *= 1 - 0.35 * _IdukkiWet;
+                    half under = Under(i.world, flat), wet = max(Rained(i.world, SAMPLE_TEXTURE2D(_Grime, sampler_Grime, i.world.xz / 13.7).r), under); colour *= lerp(1, 1 - _Drinks, wet); smooth_ = lerp(smooth_, 0.62, wet * 0.75); relief.xy *= 1 - 0.35 * wet;
                     if (under > 0.004)
                     {
                         colour = lerp(colour, _Soup.rgb, under * _Clouded); smooth_ = lerp(smooth_, 0.96, saturate(under * 2)); relief.xy *= 1 - under;
@@ -95,7 +96,7 @@ Shader "Idukki/Road"
             #pragma fragment Frag
             #pragma multi_compile_instancing
             // In w how smooth it is: that is where the screen reflections look, and only puddles and very wet tar have any.
-            half4 Frag(Varyings i) : SV_Target { half3 flat = normalize(i.normalFog.xyz); return half4(flat, _IdukkiWet > 0.01 ? lerp(_IdukkiWet * 0.45, 0.96, saturate(Under(i.world, flat) * 2)) : 0); }
+            half4 Frag(Varyings i) : SV_Target { half3 flat = normalize(i.normalFog.xyz); return half4(flat, max(_IdukkiWet, _IdukkiPools) > 0.01 ? lerp(Rained(i.world, 0.5) * 0.45, 0.96, saturate(Under(i.world, flat) * 2)) : 0); }
             ENDHLSL }
     }
 }

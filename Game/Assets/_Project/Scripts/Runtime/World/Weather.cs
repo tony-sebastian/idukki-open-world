@@ -18,6 +18,7 @@ namespace Idukki.World
     {
         static readonly int SkyWeather = Shader.PropertyToID("_SkyWeather");
         static readonly int WetId = Shader.PropertyToID("_IdukkiWet");
+        static readonly int PoolsId = Shader.PropertyToID("_IdukkiPools");
         static readonly int RainId = Shader.PropertyToID("_IdukkiRain");
         static readonly int WindId = Shader.PropertyToID("_IdukkiWind");
 
@@ -40,6 +41,7 @@ namespace Idukki.World
         readonly Shelter _shelter = new Shelter();
         WeatherCourse _course = new WeatherCourse(9f);
         WeatherLight _sky;
+        RoofsAround _roofs;
         RainStreaks _streaks;
         RainSounds _sounds;
         float _drift;
@@ -115,6 +117,7 @@ namespace Idukki.World
             }
 
             _streaks.Forget();
+            _roofs.Dispose();
         }
 
         static void Fair()
@@ -122,6 +125,7 @@ namespace Idukki.World
             Hold = 1f;
             Shader.SetGlobalVector(SkyWeather, Vector4.zero);
             Shader.SetGlobalFloat(WetId, 0f);
+            Shader.SetGlobalFloat(PoolsId, 0f);
             Shader.SetGlobalFloat(RainId, 0f);
         }
 
@@ -135,6 +139,7 @@ namespace Idukki.World
 
             _sky = new WeatherLight();
             _streaks = new RainStreaks(_rain);
+            _roofs = new RoofsAround();
             _sounds = new RainSounds(transform, _group, _light, _heavy, _roof);
         }
 
@@ -195,9 +200,10 @@ namespace Idukki.World
             float flash = _storm.Flicker(Time.time);
             Shader.SetGlobalVector(SkyWeather, new Vector4(air.Cloud, air.Dark, flash, _drift));
             Shader.SetGlobalFloat(WindId, Wind);
-            Shader.SetGlobalFloat(WetId, Wet); // the roads darken and gather water by themselves (Art/Shaders/IdukkiRoad)
+            Shader.SetGlobalFloat(WetId, Wet); // the roads darken and gather water by themselves (Art/Shaders/IdukkiWet.hlsl)
+            Shader.SetGlobalFloat(PoolsId, _course.Pools);
             Shader.SetGlobalFloat(RainId, air.Rain);
-            WetMirror.Show(Mirroring.OnTheRoads(Wet));
+            WetMirror.Show(Mirroring.OnTheRoads(Mathf.Max(Wet, _course.Pools)));
             Hold = _course.Hold;
             _sky.Show(air, flash, atOnce);
             _sky.Beam(air, Wet);
@@ -212,6 +218,11 @@ namespace Idukki.World
             }
 
             float dt = Time.deltaTime;
+            if (Raining > 0.01f || Wet > 0f)
+            {
+                _roofs.Step(eye.transform.position, dt);
+            }
+
             if (Raining > 0.01f || _sounds.Heard)
             {
                 _shelter.Step(eye.transform.position, dt);

@@ -95,6 +95,12 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 
 ## Movements and characters
 
+### P-0092 Puddles shone under a parked auto (2027-01-01)
+- **Seen:** the rain picture from the side, enlarged, before the push: wet ground between its wheels, though the map of roofs had it.
+- **Cause:** open squares held "30 m below". The graphics card blends neighbouring squares, so next to such a hole every roof lost half a square (0.3 m) all round; of an auto 1.2 m wide hardly more than a strip was left. In the picture itself a second thing hid it: the map still lay where he had stood before. It is read in one go when pictures come slowly, but that was asked of the game's clock, which never says more than 0.1 s; at some seconds a picture, as here, it was never done. On a real machine it takes some ten pictures.
+- **Fix:** open squares hold the height of the ground itself (`RoofsAround.Overhead`): the edge lies where the roof's edge is. No dearer. How slow pictures come is asked of the real clock.
+- **Guard:** `ItIsDryUnderAParkedAutoWhereverItStandsInTheNet`; the picture `hud_dry_under_it` of `-idukki-hud -idukki-wet`.
+
 ### P-0091 Every man of the village was drawn whole at any distance (2027-01-01)
 - **Seen:** `-idukki-cost 4 -idukki-phone`: people are 701,000 of 1,669,000 triangles of a phone's picture on High. Each man 16,000 to 37,000, women and children a fraction further off.
 - **Cause:** the villagers are made from the player's prefab, and his parts say "never a simpler shape" (P-0071), which is right for the one man who is always near.

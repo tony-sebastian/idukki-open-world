@@ -15,8 +15,8 @@ Shader "Idukki/Stands"
         #pragma target 3.5
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+        #include "Assets/_Project/Art/Shaders/IdukkiWet.hlsl"
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap); TEXTURE2D(_BumpMap); SAMPLER(sampler_BumpMap); TEXTURE2D(_MetallicGlossMap); SAMPLER(sampler_MetallicGlossMap); TEXTURE2D(_Grime); SAMPLER(sampler_Grime); TEXTURE2D(_Plaster); SAMPLER(sampler_Plaster);
-        float _IdukkiWet; // how wet the world is, 0 to 1 (World/Weather)
         CBUFFER_START(UnityPerMaterial)
         float4 _BaseMap_ST; half4 _BaseColor; float _Top, _Metres, _ByPlace; half _Smoothness;
         CBUFFER_END
@@ -56,7 +56,7 @@ Shader "Idukki/Stands"
                 paint = lerp(paint, paint * half3(0.32, 0.32, 0.27), streak); paint = lerp(paint, paint * half3(0.34, 0.37, 0.26) + half3(0.006, 0.010, 0.004), damp * 0.7); paint = lerp(paint, lerp(half3(0.20, 0.090, 0.045), half3(0.33, 0.17, 0.095), broad.b), mud); half dirty = saturate(max(max(streak, damp), mud));
 
                 InputData d = (InputData)0; d.positionWS = i.world; d.normalWS = n; d.viewDirectionWS = GetWorldSpaceNormalizeViewDir(i.world); d.shadowCoord = TransformWorldToShadowCoord(i.world); d.fogCoord = i.own.w; d.bakedGI = SampleSH(n); d.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.clip); d.shadowMask = 1;
-                half wet = _IdukkiWet * lerp(0.4, 0.9, broad.r); paint *= 1 - 0.34 * wet * stuff; // most of it is under a roof or an eave: not as wet as the road
+                half wet = Rained(i.world, broad.r) * max(saturate(most.y * sign(own.y) * 1.6 - 0.4), max(0.8 * saturate(1 - over * 1.8) * upright, streak * 0.9)); paint *= 1 - 0.38 * wet * stuff; // as Idukki/Weathered
                 SurfaceData s = (SurfaceData)0; s.albedo = paint; s.metallic = mask.r * (1 - dirty); s.smoothness = lerp(mask.a * _Smoothness * lerp(1, 0.45, dirty), 0.58, wet * 0.6); s.occlusion = mask.g; s.alpha = 1; half4 c = UniversalFragmentPBR(d, s); return half4(MixFog(c.rgb, i.own.w), 1);
             }
             ENDHLSL

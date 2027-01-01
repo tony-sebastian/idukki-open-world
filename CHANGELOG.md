@@ -18,7 +18,7 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 - **Clothes look worn** (N39 b): soft creases and threads on the clothes of women, children and police, and on the bed at home, as large on every garment as they really are. One picture look-up.
 - **The waiting shed, the seat round the tree and the well have stood in the rain** (N39 b, shader `Idukki/Stands`): plaster, pale paint, streaks, earth at the foot, where there were flat colours; and the board over the shed says what it is, in Malayalam and English.
 - **A quarter fewer triangles on phones** (P-0091): the men of the village get simpler shapes further off, as women and children did. High at the start: 1,669,000 to 1,259,000.
-- **Rain wets more than the road:** walls darken and shine, hoods soak it up, water stands on the paint of vehicles; drier right under a ledge. It costs nothing when dry and next to nothing in the rain.
+- **Rain wets what it falls on** (the owner's video, N41): what looks up, the foot of a wall where it splashes, and the streaks where it runs down. Under roofs, awnings and standing vehicles it stays dry, and no drop is seen falling there (a small map of what is overhead, `RoofsAround`). High spots dry first, then the road; the puddles last, some ten minutes after the rain.
 - **His house and the wall round its yard have lived through some monsoons**, and so have the houses for sale: plaster, pale patches, earth at the foot, streaks under the coping (`Idukki/Stands`).
 - **Hoods and seats of jeep, auto and bus are cloth:** faint creases, bleached in patches, where they were black plastic.
 - **Rain streaks on walls are tongues, not planks:** they taper, end at different heights and come in clusters, near and far.

@@ -1,3 +1,4 @@
+using System;
 using Idukki.Rules.World;
 using NUnit.Framework;
 
@@ -13,6 +14,62 @@ namespace Idukki.Tests.Editor
             for (float t = 0f; t < seconds; t += Dt)
             {
                 course.Step(Dt);
+            }
+        }
+
+        [Test]
+        public void TheRoadDriesFirstAndThePuddlesLast()
+        {
+            var course = new WeatherCourse(1f);
+            course.Set(WeatherKind.Rain, false, true, 0f);
+            Run(course, 60f);
+            Assert.Less(course.Pools, course.Wet, "the ground is wet before water stands on it");
+            Run(course, 240f);
+            Assert.AreEqual(1f, course.Pools, 1e-3f, "after some minutes of rain they are full");
+            course.Set(WeatherKind.Clear, false, true, 0f);
+            Run(course, WeatherCourse.GoesOver + WeatherCourse.DryIn);
+            Assert.AreEqual(0f, course.Wet, 1e-3f, "the road is dry");
+            Assert.Greater(course.Pools, 0.4f, "and the puddles stand in it");
+            Run(course, WeatherCourse.PoolsDryIn);
+            Assert.AreEqual(0f, course.Pools, 1e-3f);
+        }
+
+        [Test]
+        public void TheMapOfRoofsIsNailedToTheWorldAndHasHimInTheMiddle()
+        {
+            float begins = RoofMap.Begins(100f);
+            Assert.AreEqual(begins, RoofMap.Begins(100.15f), 1e-4f, "a small step does not shift it");
+            Assert.AreEqual(100f, begins + RoofMap.Wide / 2f, RoofMap.Square);
+            Assert.AreEqual(-100.1f, RoofMap.Begins(-100.1f) + RoofMap.Wide / 2f, RoofMap.Square, "south and west of nought too");
+            Assert.AreEqual(RoofMap.Square, RoofMap.Middle(begins, 5) - RoofMap.Middle(begins, 4), 1e-4f);
+            Assert.IsFalse(RoofMap.IsStale(1f, 1f));
+            Assert.IsTrue(RoofMap.IsStale(8f, 0f), "he has walked on");
+            Assert.IsTrue(RoofMap.IsStale(0f, 5f), "a jeep may have driven off");
+            Assert.AreEqual(RoofMap.Side, RoofMap.RowsToRead(0.5f));
+            Assert.Less(RoofMap.RowsToRead(1f / 30f), RoofMap.Side / 4, "the work is spread over some pictures");
+            Assert.IsTrue(RoofMap.KeepsRainOff(false, 0f), "a roof, or a jeep that stands");
+            Assert.IsFalse(RoofMap.KeepsRainOff(false, 6f), "not one that drives by");
+            Assert.IsFalse(RoofMap.KeepsRainOff(true, 0f), "nor a tree");
+        }
+
+        [Test]
+        public void ItIsDryUnderAParkedAutoWhereverItStandsInTheNet()
+        {
+            const float half = 0.61f; // its hood is 1.22 m wide and 1.66 m high
+            for (float at = 0f; at < RoofMap.Square; at += 0.05f)
+            {
+                float Kept(int square) => Math.Abs(RoofMap.Middle(0f, square) - 3f - at) < half ? 1.66f : 0f;
+                float Dry(float aside)
+                {
+                    float place = (3f + at + aside) / RoofMap.Square - 0.5f; // as the graphics card reads between two squares
+                    int west = (int)Math.Floor(place);
+                    return RoofMap.Dry(Kept(west) + (Kept(west + 1) - Kept(west)) * (place - west));
+                }
+
+                Assert.Greater(Dry(0f), 0.95f, $"under its middle, {at} m along");
+                Assert.Greater(Dry(0.3f), 0.5f, $"under its right side, {at} m along");
+                Assert.Greater(Dry(-0.3f), 0.5f, $"under its left side, {at} m along");
+                Assert.Less(Dry(1.25f), 0.05f, $"and wet beside it, {at} m along");
             }
         }
 

@@ -87,7 +87,8 @@ namespace Idukki.Editor.Build
                 .All.Where(v => v && !v.Occupied)
                 .OrderBy(v => Vector3.Distance(v.transform.position, player.transform.position))
                 .First();
-            if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-idukki-wet") >= 0)
+            bool wet = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-idukki-wet") >= 0;
+            if (wet)
             {
                 Weather.Instance.Set(Weather.Kind.Downpour, true); // the ground is wet with it
                 Weather.Instance.Set(Weather.Kind.Clear);
@@ -110,6 +111,11 @@ namespace Idukki.Editor.Build
             Steps.Enqueue(("", () => Time.timeScale = 1f));
             Steps.Enqueue(("", () => player.StandAt(middle, stop.transform.eulerAngles.y + 90f)));
             Steps.Enqueue(("hud_on_the_road", null));
+            if (wet)
+            {
+                UnderAParkedOne(player, middle);
+            }
+
             Steps.Enqueue(
                 ("hud_on_foot", () =>
                     player.StandAt(near.transform.TransformPoint(new Vector3(1.6f, 0f, 0.4f)), near.transform.eulerAngles.y)
@@ -120,6 +126,19 @@ namespace Idukki.Editor.Build
             Steps.Enqueue(("hud_map", () => WorldMap.Instance.Show(false)));
             Menu();
             _next = Time.realtimeSinceStartup + 10f;
+        }
+
+        /// <summary>From the side and low: the ground under a parked auto has to be dry.</summary>
+        static void UnderAParkedOne(PlayerSession player, Vector3 middle)
+        {
+            VehicleController parked = VehicleController
+                .All.Where(v => v && v.name.Contains("Auto"))
+                .OrderBy(v => Vector3.Distance(v.transform.position, middle))
+                .First();
+            Vector3 beside = parked.transform.TransformPoint(new Vector3(-4.5f, 0.3f, 0f));
+            Steps.Enqueue(("", () => player.StandAt(beside, parked.transform.eulerAngles.y + 90f)));
+            Steps.Enqueue(("", null));
+            Steps.Enqueue(("hud_dry_under_it", null));
         }
 
         static void Menu()
