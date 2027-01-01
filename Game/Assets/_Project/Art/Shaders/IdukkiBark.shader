@@ -12,9 +12,10 @@ Shader "Idukki/Bark"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
         #include "IdukkiLamps.hlsl"
         #include "IdukkiSwap.hlsl"
+        #include "IdukkiTreeShape.hlsl"
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap); TEXTURE2D(_BumpMap); SAMPLER(sampler_BumpMap);
         CBUFFER_START(UnityPerMaterial) float4 _BaseMap_ST; half4 _BaseColor; CBUFFER_END half _Rough;
-        struct Attributes { float4 position : POSITION; float3 normal : NORMAL; float4 tangent : TANGENT; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
+        struct Attributes { float4 position : POSITION; float3 normal : NORMAL; float4 tangent : TANGENT; float2 uv : TEXCOORD0, joint : TEXCOORD1, limb : TEXCOORD2; UNITY_VERTEX_INPUT_INSTANCE_ID };
         struct Varyings { float4 clip : SV_POSITION; float2 uv : TEXCOORD0; float3 world : TEXCOORD1; half3 normal : TEXCOORD2; half4 tangent : TEXCOORD3; half4 lightFog : TEXCOORD4; UNITY_VERTEX_INPUT_INSTANCE_ID };
         #if defined(LOD_FADE_CROSSFADE)
         #define FADE(i) UNITY_SETUP_INSTANCE_ID(i); Swap(i.clip);
@@ -23,9 +24,9 @@ Shader "Idukki/Bark"
         #endif
         Varyings Vert(Attributes v)
         {
-            Varyings o = (Varyings)0; UNITY_SETUP_INSTANCE_ID(v); UNITY_TRANSFER_INSTANCE_ID(v, o);
-            o.world = TransformObjectToWorld(v.position.xyz); o.clip = TransformWorldToHClip(o.world); o.uv = TRANSFORM_TEX(v.uv, _BaseMap);
-            o.normal = TransformObjectToWorldNormal(v.normal); o.tangent = half4(TransformObjectToWorldDir(v.tangent.xyz), v.tangent.w * GetOddNegativeScale());
+            Varyings o = (Varyings)0; UNITY_SETUP_INSTANCE_ID(v); UNITY_TRANSFER_INSTANCE_ID(v, o); TreePoint p = Grown(v.position.xyz, v.normal, v.tangent.xyz, v.joint, v.limb);
+            o.world = TransformObjectToWorld(p.at); o.clip = TransformWorldToHClip(o.world); o.uv = TRANSFORM_TEX(v.uv, _BaseMap);
+            o.normal = TransformObjectToWorldNormal(p.facing); o.tangent = half4(TransformObjectToWorldDir(p.along), v.tangent.w * GetOddNegativeScale());
             o.lightFog = half4(SampleSH(o.normal) + LampLight(o.world, o.normal), ComputeFogFactor(o.clip.z)); return o;
         }
         ENDHLSL

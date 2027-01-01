@@ -27,6 +27,7 @@ def limb(m, j, rnd, el, pts, segs, top, low, size, tall, R, shape, near, r0, B, 
     az = j * 2.399963 + rnd.uniform(-0.35, 0.35)
     e = math.radians(el[0] + (el[1] - el[0]) * t + rnd.uniform(-9, 9))
     start = at(pts, segs, top, low + tall * t * 0.86 - size * 0.2 * (1 - t))
+    B.part(2 + j, start)
     L = max(size * 0.5, R * shape(t) * rnd.uniform(0.85, 1.12) / (0.30 + 0.70 * math.cos(e)) - size * 0.40)
     d1 = Vector((math.cos(az) * math.cos(e), math.sin(az) * math.cos(e), math.sin(e)))
     line = [start]
@@ -98,6 +99,7 @@ def tree(
         d = (d + Vector((rnd.uniform(-crook, crook), rnd.uniform(-crook, crook), 0.10))).normalized()
         pts.append(pts[-1] + d * (top + 0.5) / segs)
 
+    B.part(1)
     B.tube(pts, [r0 * (1.45 if i == 0 else 1.06 if i == 1 else 1 - 0.80 * i / segs) for i in range(segs + 1)], sides[0], vtile=1.6)
     low, tall = height * clear, height * (1 - clear)
     heart = Vector((pts[-1].x * 0.6, pts[-1].y * 0.6, low + tall * 0.42))
@@ -112,6 +114,7 @@ def tree(
         )
     for c in range(6 if near else 3):
         a = c * 2.4 + seed
+        B.part(100 + c, pts[-1])
         spray(
             B,
             R,
@@ -125,6 +128,7 @@ def tree(
             Vector((math.cos(a) * 0.8, math.sin(a) * 0.8, 1.0 if c % 2 else 0.5)).normalized(),
             size * big * rnd.uniform(0.85, 1.1),
         )
+    B.part(1)
     climb(vine, near, B, r0, rnd, height, pts, segs, top)
     for _ in range(fruit if near else 0):
         h0 = rnd.uniform(1.2, height * 0.42)
@@ -150,6 +154,7 @@ def palm(seed, lod, field, height, r0, fronds, length, width, lean, el=(78, -28)
     for i in range(segs):
         t = (i + 1) / segs
         pts.append(Vector((tilt.x * height * t * t, tilt.y * height * t * t, -0.4 + (height + 0.4) * t)))
+    B.part(1)
     B.tube(pts, [r0 * (1.5 if i == 0 else 1.0 - 0.28 * i / segs) for i in range(segs + 1)], sides, vtile=1.2)
     top = pts[-1]
     if shaft:
@@ -164,6 +169,7 @@ def palm(seed, lod, field, height, r0, fronds, length, width, lean, el=(78, -28)
         e0 = math.radians(el[0] + (el[1] - el[0]) * t**0.85 + rnd.uniform(-7, 7))
         L = length * rnd.uniform(0.88, 1.08) * (1 - 0.22 * (1 - t) ** 4)
         foot = top - Vector((0, 0, height * along * t)) + out * r0 * 0.6
+        B.part(2 + j, foot)
         line = [foot]
         for i in range(fs):
             e = e0 - math.radians(arch) * ((i + 0.5) / fs) ** 1.5
@@ -177,6 +183,7 @@ def palm(seed, lod, field, height, r0, fronds, length, width, lean, el=(78, -28)
             lambda p, o=out: (o * 0.45 + Vector((0, 0, 1))).normalized(),
             rnd.uniform(-0.35, 0.35),
         )
+    B.part(1)
     for k in range(nuts if near else 0):
         a = k * 2.1
         lump(
@@ -202,6 +209,7 @@ def bamboo(seed, lod, height=12.0):
         h = height * rnd.uniform(0.65, 1.05)
         bow = rnd.uniform(0.12, 0.42)
         foot = o * rnd.uniform(0.1, 0.85)
+        B.part(2 + j, foot)
         pts = [
             foot + Vector((0, 0, -0.3)) + (o * bow * (i / segs) ** 2.2 + Vector((0, 0, (i / segs) * (1 - 0.16 * bow * (i / segs))))) * h
             for i in range(segs + 1)

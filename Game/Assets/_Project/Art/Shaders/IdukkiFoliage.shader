@@ -15,12 +15,12 @@ Shader "Idukki/Foliage"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
         #include "IdukkiLamps.hlsl"
-        #include "IdukkiWind.hlsl"
+        #include "IdukkiTreeShape.hlsl"
         #include "IdukkiSwap.hlsl"
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
         // _Through stands outside the block on purpose: a shader that suits Unity's SRP Batcher is drawn by it, one tree at a time (26 000 draws, P-0061). So many trees go in one draw.
         CBUFFER_START(UnityPerMaterial) float4 _BaseMap_ST; half4 _BaseColor; half _Cutoff, _Wind; CBUFFER_END half _Through;
-        struct Attributes { float4 position : POSITION; float3 normal : NORMAL; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
+        struct Attributes { float4 position : POSITION; float3 normal : NORMAL; float2 uv : TEXCOORD0, joint : TEXCOORD1, limb : TEXCOORD2; UNITY_VERTEX_INPUT_INSTANCE_ID };
         struct Varyings { float4 clip : SV_POSITION; float2 uv : TEXCOORD0; float3 world : TEXCOORD1; half3 normal : TEXCOORD2; half4 lightFog : TEXCOORD3; UNITY_VERTEX_INPUT_INSTANCE_ID UNITY_VERTEX_OUTPUT_STEREO };
         // The whole tree leans and comes back, more the higher; the sprays flutter each in its own time.
         float3 Blown(float3 p, float3 local) { float2 root = float2(UNITY_MATRIX_M._m03, UNITY_MATRIX_M._m23); float t = _Time.y, high = saturate(local.y * 0.06) * _Wind, crown = high * high * 4; float3 wind = WindAt(root);          // the whole tree leans with the gusts, slowly rocking back; its leaves tremble as much as it blows where they are
@@ -45,7 +45,7 @@ Shader "Idukki/Foliage"
             #pragma multi_compile_fog
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
-            Varyings Vert(Attributes v) { Varyings o = (Varyings)0; UNITY_SETUP_INSTANCE_ID(v); UNITY_TRANSFER_INSTANCE_ID(v, o); o.world = Blown(TransformObjectToWorld(v.position.xyz), v.position.xyz); o.clip = TransformWorldToHClip(o.world); o.uv = TRANSFORM_TEX(v.uv, _BaseMap); o.normal = TransformObjectToWorldNormal(v.normal); o.lightFog = half4(SampleSH(o.normal) + LampLight(o.world, o.normal), ComputeFogFactor(o.clip.z)); return o; }
+            Varyings Vert(Attributes v) { Varyings o = (Varyings)0; UNITY_SETUP_INSTANCE_ID(v); UNITY_TRANSFER_INSTANCE_ID(v, o); TreePoint p = Grown(v.position.xyz, v.normal, 0, v.joint, v.limb); o.world = Blown(TransformObjectToWorld(p.at), p.at); o.clip = TransformWorldToHClip(o.world); o.uv = TRANSFORM_TEX(v.uv, _BaseMap); o.normal = TransformObjectToWorldNormal(p.facing); o.lightFog = half4(SampleSH(o.normal) + LampLight(o.world, o.normal), ComputeFogFactor(o.clip.z)); return o; }
             half4 Frag(Varyings i) : SV_Target
             {
                 FADE(i) half4 c = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv); clip(c.a - _Cutoff); half3 leaf = c.rgb * _BaseColor.rgb; Light sun = GetMainLight(TransformWorldToShadowCoord(i.world)); half shade = sun.shadowAttenuation;
@@ -66,7 +66,7 @@ Shader "Idukki/Foliage"
             #pragma instancing_options lodfade
             #pragma multi_compile_fragment _ LOD_FADE_CROSSFADE
             float3 _LightDirection;
-            Varyings Vert(Attributes v) { Varyings o = (Varyings)0; UNITY_SETUP_INSTANCE_ID(v); UNITY_TRANSFER_INSTANCE_ID(v, o); float3 w = Blown(TransformObjectToWorld(v.position.xyz), v.position.xyz); o.clip = TransformWorldToHClip(ApplyShadowBias(w, _LightDirection, _LightDirection));
+            Varyings Vert(Attributes v) { Varyings o = (Varyings)0; UNITY_SETUP_INSTANCE_ID(v); UNITY_TRANSFER_INSTANCE_ID(v, o); TreePoint p = Grown(v.position.xyz, v.normal, 0, v.joint, v.limb); float3 w = Blown(TransformObjectToWorld(p.at), p.at); o.clip = TransformWorldToHClip(ApplyShadowBias(w, _LightDirection, _LightDirection));
                 #if UNITY_REVERSED_Z
                 o.clip.z = min(o.clip.z, UNITY_NEAR_CLIP_VALUE);
                 #else
@@ -85,7 +85,7 @@ Shader "Idukki/Foliage"
             #pragma multi_compile_instancing
             #pragma instancing_options lodfade
             #pragma multi_compile_fragment _ LOD_FADE_CROSSFADE
-            Varyings Vert(Attributes v) { Varyings o = (Varyings)0; UNITY_SETUP_INSTANCE_ID(v); UNITY_TRANSFER_INSTANCE_ID(v, o); o.clip = TransformWorldToHClip(Blown(TransformObjectToWorld(v.position.xyz), v.position.xyz)); o.uv = TRANSFORM_TEX(v.uv, _BaseMap); return o; }
+            Varyings Vert(Attributes v) { Varyings o = (Varyings)0; UNITY_SETUP_INSTANCE_ID(v); UNITY_TRANSFER_INSTANCE_ID(v, o); TreePoint p = Grown(v.position.xyz, v.normal, 0, v.joint, v.limb); o.clip = TransformWorldToHClip(Blown(TransformObjectToWorld(p.at), p.at)); o.uv = TRANSFORM_TEX(v.uv, _BaseMap); return o; }
             half Frag(Varyings i) : SV_Target { FADE(i) Cut(i.uv); return i.clip.z; }
             ENDHLSL
         }
@@ -98,7 +98,7 @@ Shader "Idukki/Foliage"
             #pragma multi_compile_instancing
             #pragma instancing_options lodfade
             #pragma multi_compile_fragment _ LOD_FADE_CROSSFADE
-            Varyings Vert(Attributes v) { Varyings o = (Varyings)0; UNITY_SETUP_INSTANCE_ID(v); UNITY_TRANSFER_INSTANCE_ID(v, o); o.clip = TransformWorldToHClip(Blown(TransformObjectToWorld(v.position.xyz), v.position.xyz)); o.uv = TRANSFORM_TEX(v.uv, _BaseMap); o.normal = TransformObjectToWorldNormal(v.normal); return o; }
+            Varyings Vert(Attributes v) { Varyings o = (Varyings)0; UNITY_SETUP_INSTANCE_ID(v); UNITY_TRANSFER_INSTANCE_ID(v, o); TreePoint p = Grown(v.position.xyz, v.normal, 0, v.joint, v.limb); o.clip = TransformWorldToHClip(Blown(TransformObjectToWorld(p.at), p.at)); o.uv = TRANSFORM_TEX(v.uv, _BaseMap); o.normal = TransformObjectToWorldNormal(p.facing); return o; }
             half4 Frag(Varyings i) : SV_Target { FADE(i) Cut(i.uv); return half4(normalize(i.normal), 0); }
             ENDHLSL
         }

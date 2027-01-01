@@ -13,9 +13,25 @@ OUT, SHEET = sys.argv[sys.argv.index("--") + 1 :][:2]
 FIELD = json.loads(Path(SHEET).read_text(encoding="utf-8"))
 
 
+def joints(parts, count):
+    """For every point its joint as Unity sees it (x and z; height) and the number of its part: two spare pairs of picture coordinates."""
+    ends = [first for first, _, _ in parts[1:]] + [count]
+    flat, rest = [(0.0, 0.0)] * count, [(0.0, 0.0)] * count
+    for (first, number, (x, y, z)), end in zip(parts, ends, strict=True):
+        flat[first:end] = [(-x, -y)] * (end - first)
+        rest[first:end] = [(z, float(number))] * (end - first)
+    return flat, rest
+
+
 class Builder:
     def __init__(self):
         self.v, self.f, self.uv, self.mat, self.nrm = [], [], [], [], []
+        self.parts = []  # (first point, number, joint) of each part of a tree, in the order they were made
+
+    def part(self, number, joint=(0, 0, 0)):
+        """What is made from here on belongs to this part: 1 the trunk, 2 and up its limbs, each turning at its joint
+        (IdukkiTreeShape.hlsl)."""
+        self.parts.append((len(self.v), number, tuple(joint)))
 
     def tube(self, pts, radii, sides, vtile=2.0):
         ref, rings, dist = None, [], 0.0
@@ -79,6 +95,10 @@ class Builder:
             poly.use_smooth = True
             for li, uv in zip(poly.loop_indices, uvs, strict=False):
                 uvl.data[li].uv = uv
+        for name_, pairs in zip(("Joint", "Limb"), joints(self.parts, len(self.v)), strict=True) if self.parts else ():
+            layer = me.uv_layers.new(name=name_)
+            for loop in me.loops:
+                layer.data[loop.index].uv = pairs[loop.vertex_index]
         for mname in ("Bark", "Leaves"):
             me.materials.append(bpy.data.materials.get(mname) or bpy.data.materials.new(mname))
         normals = [None] * len(me.loops)
