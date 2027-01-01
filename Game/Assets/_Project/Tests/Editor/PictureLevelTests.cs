@@ -43,6 +43,19 @@ namespace Idukki.Tests
             }
         }
 
+        // P-0112: the owner's laptop, Intel UHD, took twice the time it had for a picture.
+        [Test]
+        public void TheLowestLevelIsForAChipInsideTheProcessor()
+        {
+            PictureLevel least = PictureLevel.Of(0, false);
+            Assert.LessOrEqual(least.ScaleOn(1080), 0.5f);
+            Assert.LessOrEqual(least.Shadows, 20f);
+            Assert.LessOrEqual(least.ShadowPoints, 1024);
+            Assert.LessOrEqual(least.TreesOneByOne, 60f);
+            Assert.AreEqual(0, least.Glow);
+            Assert.Zero(least.Grass);
+        }
+
         [Test]
         public void OnlyTreesCloseByAreDrawnOneByOneButAllThatThrowAShadow()
         {

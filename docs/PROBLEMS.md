@@ -101,6 +101,13 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 - **Fix:** what counts is the time since he was last further along than ever (`Patience.NowhereFor`). A patrol given up before his eyes does not vanish; it drives on.
 - **Guard:** `BackingOffAndTryingAgainAtTheSamePlaceIsNotGettingOn`. The traffic's log line now names what stands before the driver.
 
+### P-0112 Extra Low did not run on the owner's laptop (2027-01-01)
+- **Seen:** three measurements of `deea217` on Intel UHD graphics: 50 to 68 ms a picture on the lowest level (15 to 20 a second; 33 ms are wanted), the chip busy all the time.
+- **Cause:** the lowest level of computers was made for small graphics cards, not for a chip inside the processor: shadows took about 20 ms, trees 21, ground 12, glow and smoothing 8.
+- **Fix:** it is as lean as the lowest of phones: half the lines of the screen, short shadows from a small picture, no glow, trees as cards beyond 60 m, plainer shapes. The same view at 10 o'clock,
+  drawn here without a graphics chip: 1084 k triangles, 847 draws, 1196.9 ms before, 452 k triangles, 696 draws, 1170.5 ms after. What it comes to on the laptop itself is **not measured yet**.
+- **Guard:** `TheLowestLevelIsForAChipInsideTheProcessor`; the next "measure" file from that laptop.
+
 ### P-0111 The schoolboy's shirt was torn at the back of its hem, and a blue band hung under it (2027-01-01)
 - **Seen:** two dark dots at the back of his hem in a picture of the morning; from close by a slit of 5 cm, a step in the hem and a band like a skirt below it.
 - **Cause:** at the seams of the sewn shirt the two halves ran half a centimetre over one another and folded back; each half hung on the leg of its side alone; and the seat of his trousers reached 5 cm below the

@@ -23,20 +23,25 @@ namespace Idukki.Rules.Picture
     {
         static readonly PictureLevel[] s_computer =
         {
+            // For chips built into the processor: the owner's laptop (Intel UHD) took 50 to 68 ms for a picture of it, shadows alone 20 (P-0112).
             new PictureLevel
             {
-                Shadows = 30f,
+                Shadows = 20f,
                 Cascades = 1,
+                ShadowPoints = 1024,
                 Grass = 0f,
                 GrassShare = 0f,
-                Trees = 1200f,
-                TreesOneByOne = 130f,
-                Detail = 0.4f,
-                Scale = 0.6f,
-                GroundError = 16f,
+                Trees = 900f,
+                TreesOneByOne = 60f,
+                TreesBlend = 300f,
+                Detail = 0.25f,
+                ShapeError = 4f,
+                Scale = 0.5f,
+                GroundError = 20f,
                 Light = true,
                 Care = 1,
-                Sharpen = 0.25f,
+                Sharpen = 0.3f,
+                Glow = 0,
             },
             new PictureLevel
             {
