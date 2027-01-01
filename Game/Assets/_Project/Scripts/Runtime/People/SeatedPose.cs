@@ -9,6 +9,9 @@ namespace Idukki.People
     /// </summary>
     public sealed class SeatedPose
     {
+        const float RimThick = 0.015f;
+        const float BarThick = 0.018f;
+
         float _pedal;
         float _glance;
 
@@ -26,7 +29,8 @@ namespace Idukki.People
                 steering.GripLie(side == 0, out Vector3 fingers, out Vector3 thumb);
                 HandGrip hand = side == 0 ? left : right;
                 hand.Turn(fingers, thumb, amount, steering.GripsTurn ? 75f : 14f);
-                hand.Close(amount);
+                hand.HoldOnTo(steering.GripsTurn ? BarThick : RimThick, amount);
+                hand.BringTo(steering.Held(side == 0), amount);
             }
         }
 

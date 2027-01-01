@@ -139,8 +139,8 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 - **Cause:** `HandGrip.Close` bends each joint towards the palm by where the bone points at that moment. Once a finger has gone past a right angle that direction turns round, and the
   next joint is bent back out. And it adds to what the clip left, so how far it closes depends on the clip.
 - **Fix:** `HandGrip.HoldOnTo(radius)`: one axis for the whole hand, each joint to the angle that lies round a handle so thick; `InTheFist` says where that handle is. The umbrella has it.
-  Broom, sticks, steering wheel and the drummers still have the old one: each is changed with a picture of its own (`docs/BACKLOG.md`), and the hands on the mundu, which the owner
-  has approved, are not touched.
+  Since the same evening also wheel, bars, broom, stick and drumsticks: `BringTo` leads the arm so that the rim lies in the fist, for the wrists had been placed for the half-open hand. The hands on the
+  mundu, which the owner has approved, are not touched.
 - **Guard:** `AHandGoesRoundWhatItHolds`; line 10 of "Every new model" in `docs/standards/ART.md`.
 
 ### P-0104 An umbrella stayed open in a vehicle, and hung in the air where nobody was drawn (2027-01-01)

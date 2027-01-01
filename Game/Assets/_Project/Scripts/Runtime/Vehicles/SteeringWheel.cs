@@ -38,6 +38,8 @@ namespace Idukki.Vehicles
         [SerializeField]
         float _handsFollow = 55f; // rim: see RimGrip
 
+        static readonly Vector3 s_fromTheWrist = new Vector3(0f, 0.0095f, 0.0695f); // to the middle of the rubber (Tools/blender/make_auto.py)
+
         Quaternion _rest;
 
         public void Configure(VehicleController vehicle) => _vehicle = vehicle;
@@ -82,6 +84,21 @@ namespace Idukki.Vehicles
             );
         }
 
+        /// <summary>The middle of what he holds there: of the rim itself, or of the rubber on the bar.</summary>
+        public Vector3 Held(bool left)
+        {
+            if (_gripsTurnWithIt)
+            {
+                Vector3 middle = _rightGrip + s_fromTheWrist;
+                return transform.TransformPoint(left ? new Vector3(-middle.x, middle.y, middle.z) : middle);
+            }
+
+            Transform column = transform.parent ? transform.parent : transform;
+            return column.TransformPoint(
+                RimGrip(left, _vehicle ? WheelAngle(_vehicle.SteerAngle, _ratio) : 0f, _handsFollow, _gripRadius, 0f)
+            );
+        }
+
         /// <summary>How the hand lies there: which way the fingers reach over the rim or the grip, and which way the thumb's side looks (along the rim,
         /// upwards; on a handlebar inwards).</summary>
         /// <summary>Bars that are held like a bicycle's, not a rim.</summary>
@@ -94,7 +111,7 @@ namespace Idukki.Vehicles
                 float change = left && _vehicle ? _vehicle.Changing * 32f : 0f;
                 _twist = Mathf.MoveTowards(_twist, change, 260f * Time.deltaTime);
                 fingers = transform.TransformDirection(Quaternion.Euler(left ? _twist : 0f, 0f, 0f) * new Vector3(0f, 0.15f, 1f));
-                thumb = transform.TransformDirection(left ? Vector3.right : Vector3.left);
+                thumb = transform.TransformDirection(new Vector3(left ? 0.92f : -0.92f, -0.04f, 0.38f)); // along the rubber, inwards
                 return;
             }
             Transform column = transform.parent ? transform.parent : transform;

@@ -31,7 +31,7 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 - **Umbrellas as they are, and what people do with them:** two kinds (kaalan kuda, and the one that slides together), ribs, stretchers, eleven cloths, children's too. Everybody puts his
   up in his own time, folds it under a roof and in a vehicle, carries it a while after the rain. Far off a simpler shape; none left hanging in the air where its owner is not drawn.
 - A fixed list of what every new model gets (`docs/standards/ART.md`).
-- A hand that really closes round what it holds (P-0105), first at the umbrella.
+- A hand that really closes round what it holds (P-0105): umbrella, steering wheel, the auto's bars, broom, stick, drumsticks.
 - Simpler shapes for far off are made for every model at import, without naming its folder.
 - **Nobody walks like the next one (N41, video 3, first part):** each has steps of his own number and length, his own swing of each arm, posture, head and feet, from measured studies of people
   walking; somebody small takes more steps, the old are bent and slower.

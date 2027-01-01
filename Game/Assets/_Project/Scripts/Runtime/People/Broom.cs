@@ -6,6 +6,7 @@ namespace Idukki.People
     /// model hangs from the lower hand.</summary>
     public sealed class Broom : MonoBehaviour
     {
+        const float Thick = 0.013f; // the bundle where he holds it, and its stick
         const float Reach = 0.80f; // from the lower hand to the tips of the ribs
 
         [SerializeField]
@@ -47,10 +48,10 @@ namespace Idukki.People
                 return;
             }
 
-            _left.Close(0.85f);
-            _right.Close(0.85f);
-            Vector3 a = _left.Fist;
-            Vector3 b = _right.Fist;
+            _left.HoldOnTo(Thick, 1f);
+            _right.HoldOnTo(Thick, 1f);
+            Vector3 a = _left.InTheFist;
+            Vector3 b = _right.InTheFist;
             Vector3 up = a.y > b.y ? a : b;
             Vector3 low = a.y > b.y ? b : a;
             Vector3 way = low - up;

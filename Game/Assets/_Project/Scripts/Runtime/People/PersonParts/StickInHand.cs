@@ -7,6 +7,7 @@ namespace Idukki.People
     public sealed partial class StickInHand
     {
         const float HeldAt = 0.34f;
+        const float Thick = 0.014f;
 
         [AutoStaticsCleanup]
         static Material _wood;
@@ -31,9 +32,9 @@ namespace Idukki.People
 
         public void Hold(HandGrip hand)
         {
-            hand.Close(1f);
+            hand.HoldOnTo(Thick, 1f);
             Vector3 way = hand.ThumbSide;
-            _stick.SetPositionAndRotation(hand.Fist + way * HeldAt, Quaternion.FromToRotation(Vector3.up, way));
+            _stick.SetPositionAndRotation(hand.InTheFist + way * HeldAt, Quaternion.FromToRotation(Vector3.up, way));
         }
 
         Transform Make()
@@ -42,7 +43,7 @@ namespace Idukki.People
             go.name = "Stick";
             Object.Destroy(go.GetComponent<Collider>());
             go.transform.SetParent(_owner, false);
-            go.transform.localScale = new Vector3(0.028f, 0.52f, 0.028f);
+            go.transform.localScale = new Vector3(Thick * 2f, 0.52f, Thick * 2f);
             var look = go.GetComponent<MeshRenderer>();
             look.sharedMaterial = Wood(look.sharedMaterial);
             return go.transform;

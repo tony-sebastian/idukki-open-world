@@ -5,6 +5,8 @@ namespace Idukki.People
     /// <summary>An arm that is led: the closed fist is brought to a place, the elbow to the side it is told.</summary>
     sealed class DrummersArm
     {
+        const float StickThick = 0.010f;
+
         readonly Transform _hand;
         readonly TwoBones _arm;
         readonly HandGrip _grip;
@@ -27,9 +29,9 @@ namespace Idukki.People
         {
             _arm.Reach(fist - fingers * 0.07f, elbow);
             _grip.Turn(fingers, thumb, 1f, 80f);
-            _grip.Close(0.95f);
+            _grip.HoldOnTo(StickThick, 1f);
             Quaternion palm = _hand.rotation;
-            _arm.Reach(_hand.position + fist - _grip.Fist, elbow);
+            _arm.Reach(_hand.position + fist - _grip.InTheFist, elbow);
             _hand.rotation = palm;
         }
     }

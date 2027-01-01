@@ -13,6 +13,9 @@ namespace Idukki.People
         readonly Transform _wrist;
         readonly Transform[] _joints = new Transform[12];
         readonly bool _right;
+        readonly TwoBones _arm;
+        readonly Transform _upper;
+        readonly Transform _lower;
         readonly bool _whole = true;
 
         public HandGrip(Animator animator, bool right)
@@ -33,6 +36,9 @@ namespace Idukki.People
                 }
             }
 
+            _upper = animator.GetBoneTransform(right ? HumanBodyBones.RightUpperArm : HumanBodyBones.LeftUpperArm);
+            _lower = animator.GetBoneTransform(right ? HumanBodyBones.RightLowerArm : HumanBodyBones.LeftLowerArm);
+            _arm = new TwoBones(_upper, _lower, _wrist);
             if (!_wrist)
             {
                 _whole = false;
@@ -87,6 +93,19 @@ namespace Idukki.People
                 axis = -axis;
             }
             _wrist.rotation = Quaternion.AngleAxis(Mathf.Min(angle, limit) * amount, axis) * _wrist.rotation;
+        }
+
+        /// <summary>Leads the arm so that what the closed fingers go round lies at a place: the rim of a wheel, a bar. After <see cref="HoldOnTo"/>.</summary>
+        public void BringTo(Vector3 held, float amount)
+        {
+            if (!_whole || amount <= 0f)
+            {
+                return;
+            }
+
+            Quaternion palm = _wrist.rotation;
+            _arm.Reach(_wrist.position + (held - InTheFist) * amount, _lower.position - _upper.position);
+            _wrist.rotation = palm;
         }
 
         /// <summary>
