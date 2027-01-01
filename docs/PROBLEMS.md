@@ -101,6 +101,14 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 - **Fix:** what counts is the time since he was last further along than ever (`Patience.NowhereFor`). A patrol given up before his eyes does not vanish; it drives on.
 - **Guard:** `BackingOffAndTryingAgainAtTheSamePlaceIsNotGettingOn`. The traffic's log line now names what stands before the driver.
 
+### P-0111 The schoolboy's shirt was torn at the back of its hem, and a blue band hung under it (2027-01-01)
+- **Seen:** two dark dots at the back of his hem in a picture of the morning; from close by a slit of 5 cm, a step in the hem and a band like a skirt below it.
+- **Cause:** at the seams of the sewn shirt the two halves ran half a centimetre over one another and folded back; each half hung on the leg of its side alone; and the seat of his trousers reached 5 cm below the
+  shirt.
+- **Fix:** `Tools/blender/hem_of_shirt.py`, once after `go_round.py`: the seams laid flat, the weights evened out, the seat shortened. And at the owner's word
+  ("the buttocks is extending outwards for the men; that is not required"): a flat seat, and a shirt that falls in one line from the shoulder blades to the hem.
+- **Guard:** `NoPieceOfHisHemIsFoldedOver`; four sides, standing and walking, looked at.
+
 ### P-0110 A script that made the shops' picture sheet no longer ran (2027-01-01)
 - **Seen:** the assistant, making the petty shop: "inhomogeneous shape".
 - **Cause:** the linter's own mend RUF005 had turned an array and a colour that are added (`np.zeros(...) + (188, 164, 118)`) into a tuple of both. The script had not been run since.

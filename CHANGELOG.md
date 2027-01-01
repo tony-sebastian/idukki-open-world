@@ -22,6 +22,7 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
   half to twelve. `-idukki-hour` opens at a fixed hour.
 - **He begins in his room and opens the door himself**, from inside and from outside; nobody walks him out. The camera no longer looks through walls and roof (P-0108).
 - **Extreme, a level above Ultra** for strong cards (RTX 4080 and up); Auto may now go to Ultra or Extreme where the card has the memory and the speed.
+- The schoolboy's shirt has a whole hem (P-0111).
 - Auto says which level it has found; the frame rate and the level stand in the corner (can be switched off); a device that cannot hold the lowest level is told so once.
 - Grass dissolves in at full size, half as far again as before, and trees go softly from shape to shape on phones too (P-0109). Buses stay whole far off (P-0107).
 - One plain shape casts the shadow of a whole vehicle (P-0106).
