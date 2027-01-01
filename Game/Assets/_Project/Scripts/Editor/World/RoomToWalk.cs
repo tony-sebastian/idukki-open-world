@@ -1,4 +1,6 @@
 using System.Linq;
+using Idukki.People;
+using Idukki.Rules.Dress;
 using UnityEditor;
 using UnityEngine;
 
@@ -17,6 +19,7 @@ namespace Idukki.Editor.World
         const float AtTheHemBehind = 0.075f;
         const float Hem = 0.07f;
         const float OffTheCalf = 0.012f;
+        const float SlimmerCalf = 0.014f;
 
         static readonly string[] s_bones = { "Hips", "LeftUpLeg", "RightUpLeg", "LeftLeg", "RightLeg" };
 
@@ -26,28 +29,75 @@ namespace Idukki.Editor.World
             {
                 if (cloth.name is "MunduDown" or "MunduBare" && cloth.sharedMesh)
                 {
-                    cloth.sharedMesh = Made($"{gen}/Characters/SM_{cloth.name}_Walks.asset", person, cloth);
+                    Matrix4x4 toHim = person.transform.worldToLocalMatrix * cloth.transform.localToWorldMatrix;
+                    cloth.sharedMesh = Made($"{gen}/Characters/SM_{cloth.name}_Walks.asset", cloth.sharedMesh, mesh =>
+                        Hang(mesh, cloth, toHim)
+                    );
                 }
             }
+
+            SlimmerCalves(gen, person);
+        }
+
+        // Where his calf goes in under the hem it is a little slimmer, as his thigh is under a folded mundu (CoveredSkin): the cloth between the legs comes
+        // after the leg, and a spot of skin showed through it. Only on the bodies he has while the cloth is let down.
+        static void SlimmerCalves(string gen, GameObject person)
+        {
+            SkinnedMeshRenderer body = person.GetComponentsInChildren<SkinnedMeshRenderer>(true).FirstOrDefault(r => r.name == "Body");
+            if (!body || !person.TryGetComponent(out Mundu dressed))
+            {
+                return;
+            }
+
+            Matrix4x4 toHim = person.transform.worldToLocalMatrix * body.transform.localToWorldMatrix;
+            var worn = new SerializedObject(dressed);
+            SerializedProperty skins = worn.FindProperty("_skin");
+            foreach (UnderCloth way in new[] { UnderCloth.MunduAndShirt, UnderCloth.Mundu })
+            {
+                SerializedProperty skin = skins.GetArrayElementAtIndex((int)way);
+                var whole = (Mesh)skin.objectReferenceValue;
+                skin.objectReferenceValue = Made($"{gen}/Characters/SM_Body_{way}_Walks.asset", whole, mesh => Slim(mesh, toHim));
+            }
+
+            worn.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        static void Slim(Mesh mesh, Matrix4x4 toHim)
+        {
+            Vector3[] points = mesh.vertices;
+            Vector3[] outwards = mesh.normals;
+            Matrix4x4 back = toHim.inverse;
+            for (int i = 0; i < points.Length; i++)
+            {
+                Vector3 at = toHim.MultiplyPoint3x4(points[i]);
+                if (at.y > 0.5f || Mathf.Abs(at.x) > 0.25f)
+                {
+                    continue; // not his legs
+                }
+
+                float much = Mathf.SmoothStep(0f, SlimmerCalf, Mathf.InverseLerp(Hem + 0.015f, Hem + 0.06f, at.y));
+                points[i] = back.MultiplyPoint3x4(at - toHim.MultiplyVector(outwards[i]).normalized * much);
+            }
+
+            mesh.vertices = points;
         }
 
         // Made once for all of them.
-        static Mesh Made(string path, GameObject person, SkinnedMeshRenderer cloth)
+        static Mesh Made(string path, Mesh whole, System.Action<Mesh> change)
         {
-            string from =
-                AssetDatabase.GetAssetPath(cloth.sharedMesh)
-                + AssetDatabase.GetAssetDependencyHash(AssetDatabase.GetAssetPath(cloth.sharedMesh));
+            string file = AssetDatabase.GetAssetPath(whole);
+            string from = Hash128.Compute(file + AssetDatabase.GetAssetDependencyHash(file) + OffTheCalf + SlimmerCalf).ToString();
             var there = AssetDatabase.LoadAssetAtPath<Mesh>(path);
-            if (there && there.name == Hash128.Compute(from).ToString())
+            if (there && AssetDatabase.GetLabels(there).Contains(from))
             {
                 return there;
             }
 
-            Mesh mesh = Object.Instantiate(cloth.sharedMesh);
-            Hang(mesh, cloth, person.transform.worldToLocalMatrix * cloth.transform.localToWorldMatrix);
+            Mesh mesh = Object.Instantiate(whole);
+            change(mesh);
             AssetDatabase.DeleteAsset(path);
             AssetDatabase.CreateAsset(mesh, path);
-            mesh.name = Hash128.Compute(from).ToString();
+            AssetDatabase.SetLabels(mesh, new[] { from });
             return mesh;
         }
 

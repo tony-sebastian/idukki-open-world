@@ -109,7 +109,7 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 - **Also:** at every full step the back of the kaili came through its front between the legs (a triangle a hand wide), and a bit of calf through its back. The cloth went over from
   one leg to the other within 15 cm. Counted at 24 moments from eight sides for 25 ways of hanging it; the best is `RoomToWalk`, for the village's men only.
   **Guard:** `TheKailiGoesOverSoftlyFromLegToLeg`. The player's mundu is moved by the cloth itself and was left alone.
-  **Open:** for a moment of the step a spot of the right calf, a few centimetres, still shows through the back.
+  The last spot of calf went when his calf became 14 mm slimmer where it goes in under the hem (the same as his thigh under a folded mundu).
 
 ### P-0102 The bus "could not be driven": he had driven it against something (2027-01-01)
 - **Seen:** `ABusDrivesTheRoadStopsAtTheShelterAndCanBeDriven` on GitHub, 0.05 km/h after five seconds; the log of the same seconds says he had gone 12 m and was hurt by a knock.
