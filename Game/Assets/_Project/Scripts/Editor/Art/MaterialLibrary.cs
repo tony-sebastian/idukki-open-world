@@ -50,6 +50,17 @@ namespace Idukki.Editor.Art
             return m;
         }
 
+        /// <summary>
+        /// Makes a material shine by itself, black too if it is to be turned up later. Unity 6.7 goes by the flag: with the one of before (indirect light only)
+        /// it took the keyword out again as soon as the file was read, and no lamp in the world glowed (P-0118).
+        /// </summary>
+        public static void Shines(Material m, Color colour)
+        {
+            m.SetColor("_EmissionColor", colour);
+            m.EnableKeyword("_EMISSION");
+            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeDirectEmission;
+        }
+
         // GPU instancing on every material: the terrain draws its 180,000 trees in batches only when their materials allow it.
         static Material NewLit() => new Material(Shader.Find("Universal Render Pipeline/Lit")) { enableInstancing = true };
 
@@ -156,9 +167,7 @@ namespace Idukki.Editor.Art
             m.SetFloat("_Metallic", metallic);
             if (emission.HasValue)
             {
-                m.EnableKeyword("_EMISSION");
-                m.SetColor("_EmissionColor", emission.Value);
-                m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeIndirectEmission;
+                Shines(m, emission.Value);
             }
             return Save(m, name);
         }
@@ -276,9 +285,7 @@ namespace Idukki.Editor.Art
             if (glow > 0f)
             {
                 m.SetTexture("_EmissionMap", picture);
-                m.SetColor("_EmissionColor", Color.white * glow);
-                m.EnableKeyword("_EMISSION");
-                m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeIndirectEmission;
+                Shines(m, Color.white * glow);
             }
             return Save(m, name);
         }

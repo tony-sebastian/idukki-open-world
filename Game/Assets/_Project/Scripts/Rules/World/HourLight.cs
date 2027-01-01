@@ -13,6 +13,12 @@ namespace Idukki.Rules.World
         /// <summary>Below this the light is the moon's.</summary>
         public const float MoonBelow = -2.5f;
 
+        /// <summary>
+        /// The moon at its highest, as a share of the sun at noon. Far more than a real one: films light a night the same way, and the owner "couldn't see
+        /// anything sometimes" with half of it (P-0117).
+        /// </summary>
+        public const float FullMoon = 0.38f;
+
         /// <summary>The colour of moonlight.</summary>
         public static readonly Vector3 Moonlight = new Vector3(0.60f, 0.72f, 1f);
 
@@ -22,9 +28,9 @@ namespace Idukki.Rules.World
 
         static readonly Vector3[] SkyRows =
         {
-            new Vector3(.060f, .084f, .150f),
-            new Vector3(.095f, .125f, .215f),
-            new Vector3(.165f, .19f, .30f),
+            new Vector3(.180f, .225f, .345f),
+            new Vector3(.195f, .235f, .355f),
+            new Vector3(.225f, .245f, .370f),
             new Vector3(.32f, .32f, .43f),
             new Vector3(.48f, .46f, .52f),
             new Vector3(.60f, .59f, .62f),
@@ -33,9 +39,9 @@ namespace Idukki.Rules.World
 
         static readonly Vector3[] HorizonRows =
         {
-            new Vector3(.042f, .057f, .100f),
-            new Vector3(.072f, .086f, .140f),
-            new Vector3(.19f, .16f, .185f),
+            new Vector3(.140f, .175f, .265f),
+            new Vector3(.155f, .180f, .265f),
+            new Vector3(.215f, .195f, .250f),
             new Vector3(.42f, .31f, .27f),
             new Vector3(.48f, .37f, .28f),
             new Vector3(.58f, .50f, .42f),
@@ -44,9 +50,9 @@ namespace Idukki.Rules.World
 
         static readonly Vector3[] GroundRows =
         {
-            new Vector3(.018f, .023f, .030f),
-            new Vector3(.022f, .027f, .034f),
-            new Vector3(.030f, .030f, .030f),
+            new Vector3(.070f, .083f, .100f),
+            new Vector3(.070f, .080f, .095f),
+            new Vector3(.070f, .070f, .075f),
             new Vector3(.08f, .07f, .05f),
             new Vector3(.17f, .14f, .09f),
             new Vector3(.27f, .24f, .16f),
@@ -55,8 +61,8 @@ namespace Idukki.Rules.World
 
         static readonly Vector3[] HazeRows =
         {
-            new Vector3(.010f, .014f, .026f),
-            new Vector3(.018f, .022f, .040f),
+            new Vector3(.018f, .026f, .046f),
+            new Vector3(.026f, .033f, .056f),
             new Vector3(.10f, .09f, .12f),
             new Vector3(.38f, .27f, .24f),
             new Vector3(.58f, .42f, .31f),
@@ -174,7 +180,7 @@ namespace Idukki.Rules.World
         /// <summary>The strength of the moon's light, as a share of the sun's at noon; <paramref name="moonUp"/> is how high it stands (1 overhead).</summary>
         public static float MoonStrength(float sunHeight, float moonUp)
         {
-            return 0.20f * Maths.SmoothStep(0f, 1f, Maths.InverseLerp(MoonBelow, -9f, sunHeight)) * Maths.Clamp(moonUp * 9f, 0f, 1f);
+            return FullMoon * Maths.SmoothStep(0f, 1f, Maths.InverseLerp(MoonBelow, -9f, sunHeight)) * Maths.Clamp(moonUp * 9f, 0f, 1f);
         }
 
         /// <summary>How many times thicker the air is than at noon: the hills breathe out in the morning.</summary>

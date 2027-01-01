@@ -101,6 +101,33 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 - **Fix:** what counts is the time since he was last further along than ever (`Patience.NowhereFor`). A patrol given up before his eyes does not vanish; it drives on.
 - **Guard:** `BackingOffAndTryingAgainAtTheSamePlaceIsNotGettingOn`. The traffic's log line now names what stands before the driver.
 
+### P-0118 Nothing in the world glowed: street lamps, lamp glass, shop boards (2027-01-01)
+- **Seen:** the first bulbs hung in the shops lit the room and were themselves grey. Then: no material of the whole project had the keyword `_EMISSION`.
+- **Cause:** since Unity 6000.7 (2026-12-29) URP switches emission on by the flag `RealtimeDirectEmission`. Ours carried `RealtimeIndirectEmission`; when the file was read again the keyword was
+  taken out, without a word. Every lamp, tail lamp, beacon and lit board has been dull since then, and part of "the night is too dark" was this.
+- **Fix:** `MaterialLibrary.Shines`, the one place that makes a material shine; nobody sets the keyword by hand.
+- **Guard:** `WhatIsMadeToShineStillShinesWhenItsFileIsReadAgain`.
+
+### P-0117 At night one could not see anything (2027-01-01)
+- **Seen:** the owner: "the night looked very dark. I couldn't see anything sometimes ... moon lighting was very low".
+- **Cause:** the moon gave a fifth of the sun's light and the sky hardly any; under rain clouds even that was halved. Nobody had looked at a whole night: the clock had to be waited for.
+- **Fix:** as films and other games do (Far Cry 5 raised its moon and set a least light from the sky): `HourLight.FullMoon` 0.38, the sky's, horizon's and ground's light at night doubled, and his eyes
+  open a little on a night without a moon (`Overcast.EyesOpen`). The stars and the sky itself are as they were. Settings has a button for every third hour.
+- **Guard:** `HourLightRulesTests` (not under 0.3, not over 0.5; dusk stays brighter), pictures at 23 o'clock with every change of light.
+
+### P-0116 The jeep's light came from the middle of its front (2027-01-01)
+- **Seen:** the owner: "it's not coming from the two light bulbs ... it came from center of the front of the Jeep".
+- **Cause:** both lamps were one light, to save a light; and its place was the middle of all lamp glass, where the white reversing lamps had been put in with the head lamps: the middle of the jeep.
+- **Fix:** the reversing lamps are a slot of their own (`Tools/blender/reversing_lamps.py`) and are lit only in reverse; on the vehicle he drives each lamp throws its own beam, from where its glass is (`Lamps.Apart`); an auto has one lamp and one beam; the others on the road keep one, which costs half.
+- **Guard:** `EachOfTwoLampsThrowsItsOwnBeamAndTheAutoHasOne`; the play test of the evening counts two beams.
+
+### P-0115 On Ultra the phone goes smoothly and then drops at once (2027-01-01)
+- **Seen:** the owner, and his two files: a picture takes 33.1, 49.7 or 66.3 ms and nothing between.
+- **Cause:** a screen of 60 Hz shows a picture only on its own beat. The chip needs 39 to 56 ms on Ultra, more when the phone is warm: a little too late is a whole beat later.
+- **Fix:** `SteadyPicture`: before the chip runs out of its 30 ms, the picture is drawn with fewer lines (never under 70 %), and with all again when there is time to spare. Auto had such steps already;
+  now a level he chose has them too. Measurements switch it off. What the processor does (22 ms on every level of his phone) is not touched by it.
+- **Guard:** `SteadyPictureTests`; every change is in the log and in a recording. **Not yet seen on the phone.**
+
 ### P-0114 The lint found a warning once and never again (2027-01-01)
 - **Seen:** four finds in one run, "clean" in the next, with no file changed between them. They had been pushed.
 - **Cause:** `-warnaserror` makes the build fail only after the compiler has written its result; the next build sees that nothing is newer and compiles nothing, so nothing is said.

@@ -65,5 +65,25 @@ namespace Idukki.Tests.Editor
             Assert.IsFalse(Lamps.BeamLit(40f, most, most), "enough nearer ones are lit already");
             Assert.IsFalse(Lamps.BeamLit(Lamps.BeamSeenWithin + 1f, 0, most), "too far to matter");
         }
+
+        [Test]
+        public void TheWhiteLampsBehindAreLitOnlyInReverse()
+        {
+            Assert.IsTrue(Lamps.Backwards(-1, true, false));
+            Assert.IsFalse(Lamps.Backwards(1, true, false));
+            Assert.IsFalse(Lamps.Backwards(0, true, false));
+            Assert.IsFalse(Lamps.Backwards(-1, false, false), "parked with the gear in");
+            Assert.IsFalse(Lamps.Backwards(-1, true, true), "a wreck");
+        }
+
+        // P-0116: the jeep's light came from the middle of its front.
+        [Test]
+        public void EachOfTwoLampsThrowsItsOwnBeamAndTheAutoHasOne()
+        {
+            Assert.AreEqual(2, Lamps.Beams(Lamps.Apart(0.62f)));
+            Assert.AreEqual(0.53f, Lamps.Apart(0.62f), 0.001f, "from the middle of the glass, not from its edge");
+            Assert.AreEqual(1, Lamps.Beams(Lamps.Apart(0.1f)));
+            Assert.Less(Lamps.Share(2), Lamps.Share(1), "where two lie over one another it is not twice as bright");
+        }
     }
 }

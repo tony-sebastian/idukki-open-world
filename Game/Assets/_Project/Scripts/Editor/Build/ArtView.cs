@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Idukki.Editor.Art;
 using Idukki.World;
 using UnityEditor;
 using UnityEngine;
@@ -129,9 +130,7 @@ namespace Idukki.Editor.Build
             RenderSettings.skybox = sky;
             foreach (Material m in glowing)
             {
-                m.EnableKeyword("_EMISSION");
-                m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeIndirectEmission;
-                m.SetColor("_EmissionColor", new Color(0.42f, 0.42f, 0.42f));
+                MaterialLibrary.Shines(m, new Color(0.42f, 0.42f, 0.42f));
             }
             var profile = ScriptableObject.CreateInstance<VolumeProfile>();
             var colour = profile.Add<ColorAdjustments>(true);

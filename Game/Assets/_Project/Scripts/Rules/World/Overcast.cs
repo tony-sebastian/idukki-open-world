@@ -37,13 +37,14 @@ namespace Idukki.Rules.World
         }
 
         /// <summary>
-        /// How far his eyes open under dark cloud, in stops: a wet morning is dim, not dusk. By day only: the light of the evening and the night is as it is
-        /// meant to be.
+        /// How far his eyes open under dark cloud, in stops: a wet morning is dim, not dusk. At night they have got used to the
+        /// dark, and open farther still when clouds hide the moon (P-0117).
         /// </summary>
         /// <param name="day">How much daylight the hour gives, 0 to 1.</param>
         public static float EyesOpen(float cloud, float dark, float day)
         {
-            return 1.15f * MathF.Max(dark, cloud * 0.35f) * Maths.Clamp(day * 2f - 0.6f, 0f, 1f);
+            float thick = MathF.Max(dark, cloud * 0.35f);
+            return 1.15f * thick * Maths.Clamp(day * 2f - 0.6f, 0f, 1f) + (0.5f + 0.5f * thick) * Maths.Clamp(2.9f - day * 7f, 0f, 1f);
         }
 
         /// <summary>The light of a flash on the sky's own light and in the haze, and on the sun's strength.</summary>

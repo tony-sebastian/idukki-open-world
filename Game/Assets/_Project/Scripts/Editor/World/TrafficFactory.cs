@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Idukki.Editor.Art;
 using Idukki.Vehicles;
 using Idukki.World;
 using UnityEditor;
@@ -72,7 +73,7 @@ namespace Idukki.Editor.World
                         : i == 1 ? new Color(0.12f, 0.12f, 0.13f)
                         : new Color(0.03f, 0.08f, 0.75f)
                 );
-                m.EnableKeyword("_EMISSION");
+                MaterialLibrary.Shines(m, Color.black);
                 m.SetFloat("_Smoothness", 0.8f);
                 AssetDatabase.CreateAsset(m, $"{gen}/Traffic/{m.name}.mat");
                 part.GetComponent<MeshRenderer>().sharedMaterial = m;

@@ -328,6 +328,14 @@ is, locally; 3. N30, the new small map: "the map is the priority" (`docs/briefs/
 - [ ] B4 Rocketbox animations (MIT) read in as a motion source: turns, sitting down, standing up, talking with the hands, waiting.
 - [ ] B5 Rocketbox animals (MIT) for item 10d: cow, bull, goat, dog, hen, rooster, duck.
 - [ ] The new grip at broom, stick and drumsticks: looked at from close by (wheel and bars were, 2027-01-01).
+- [ ] **N44 Current for the villages (owner, 2027-01-01, 21:14: "electrical posts ... Kerala style ... three phase ... for homes one phase ... from that only the shop should get current").** After the buses (N43).
+  Read for it: KSEB's tender and transformer papers (11 kV three wires; 11 kV / 433-250 V; PSC poles 8 and 9 m; single phase two wires up to 5 kW, above that three phase four wires; a fifth wire for the street lights),
+  3DWorld's blog of 2021-11 and 2021-12 (three high wires, three low below, transformer at crossings, a drop to each house from the nearest pole whose way is clear), Cities: Skylines II. No code taken.
+  a. Posts along the roads at real spans, sagging wires in one mesh for a stretch of road, a transformer on two posts for each village; street lamps hang on the posts. b. A drop to every shop and house in reach, extra
+  posts for those farther in, no wire through a house or a tree. c. `Rules/World`: what feeds what (feeder, transformer, post, house, lamp), on or off, no arithmetic of current; `NightLights` asks it. Power cut by storm or a
+  post hit by a vehicle. d. The feeder begins at a point that a substation or a dam can take over later. Cost measured on every level.
+- [ ] **N43 The state buses (owner, 2027-01-01, 20:52), and whether new models are made in Three.js.** His kit: two buses as FBX, `Tools/threejs`, skill `threejs-models`. His order: first both buses in the game and tested,
+  then decide the rule. The private bus goes out in the same change ("I didn't like it", 20:54). The instructions are those of his PROMPT.md: no names, badges or plates of real companies.
 - [ ] **N42 The Extreme level seen on a strong card.** Built 2027-01-01 (a sixth level, computers only; Auto goes up to it from 12 GB of graphics memory, to Ultra from 8): grass to 280 m, shadows to 520 m, trees one by one to 620 m,
   1.5 times the points of a Full HD screen. Its speed cannot be measured here (no graphics card): needs "Measure this device" from somebody with such a card.
 - [ ] **The ground takes the grass's colour where the grass ends** (P-0109, second part): what others do so that the edge is not seen at all.

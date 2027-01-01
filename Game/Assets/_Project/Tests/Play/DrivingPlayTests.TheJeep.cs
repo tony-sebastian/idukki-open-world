@@ -157,16 +157,7 @@ namespace Idukki.Tests.Play
                     + $"second: {log})"
             );
             Assert.Greater(auto.transform.up.y, 0.9f, "upright");
-            Assert.Less(
-                Vector3.Distance(animator.GetBoneTransform(HumanBodyBones.LeftHand).position, cabin.Steering.GripWorld(true)),
-                0.15f,
-                "left hand on its grip"
-            );
-            Assert.Less(
-                Vector3.Distance(animator.GetBoneTransform(HumanBodyBones.RightHand).position, cabin.Steering.GripWorld(false)),
-                0.15f,
-                "right hand on its grip"
-            );
+            TheFistIsRound(animator, cabin.Steering);
             Assert.Less(
                 Mathf.Abs(auto.transform.InverseTransformPoint(animator.GetBoneTransform(HumanBodyBones.Hips).position).x),
                 0.12f,

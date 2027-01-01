@@ -23,6 +23,10 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 - **He begins in his room and opens the door himself**, from inside and from outside; nobody walks him out. The camera no longer looks through walls and roof (P-0108).
 - **Extreme, a level above Ultra** for strong cards (RTX 4080 and up); Auto may now go to Ultra or Extreme where the card has the memory and the speed.
 - The schoolboy's shirt has a whole hem (P-0111).
+- **Settings has the time of day:** eight buttons, three hours apart. The night is lighter: moon and sky give about twice the light (P-0117).
+- **Lamps hang in the shops:** old bulbs, CFLs, tube lights and LEDs, each with the colour of its light; more old bulbs in villages, more LEDs in towns. The petty shop has an old bulb.
+- The two lamps of the vehicle he drives each throw their own light (P-0116).
+- A level he chose himself keeps its pace too: fewer points for a moment rather than every second picture lost (P-0115).
 - On screens finer than full HD each level of a computer draws a set number of lines at most (P-0113): made for laptops with very fine screens.
 - **Extra Low on computers is much lighter** (P-0112), for laptops without a graphics card. The other levels are as they were.
 - **Record while I play** (Settings > Graphics): started and stopped by the player, it writes down a whole ride, second by second, with every event, the worst moments and what each part of the picture

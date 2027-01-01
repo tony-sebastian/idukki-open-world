@@ -238,7 +238,9 @@ namespace Idukki.Editor.World
                 {
                     if ((s.Open >> u & 1) != 0)
                     {
-                        shown.Add(Bazaar.Fit(go.transform, s.Trades[u], ShopFront(s, u)));
+                        shown.Add(
+                            Bazaar.Fit(go.transform, s.Trades[u], ShopFront(s, u), (s.Seed * 31 + u * 47 & 0x7fffffff) % 100, s.Storeys > 1)
+                        );
                     }
                 }
             }

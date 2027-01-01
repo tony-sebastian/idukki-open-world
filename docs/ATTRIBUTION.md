@@ -65,6 +65,7 @@ All Poly Haven and ambientCG assets are CC0 (public domain); attribution is give
 | Signs of the touch controls: Phosphor Icons, fill | `Game/Assets/_Project/UI/Touch/Signs/`, drawings in `Tools/ui/signs/` | Phosphor Icons | MIT (text beside the drawings) | https://github.com/phosphor-icons/core | made white; jump, roll, mundu and urumi are this project's own |
 | Faces: blink, speech, smile, frown | shape keys in `SM_Character_*.fbx` | MakeHuman community (expression units) | CC0 | https://github.com/makehumancommunity/makehuman-assets | combined and scaled by `Tools/blender/face_keys.py` |
 | Broom, load of sacks | `Game/Assets/_Project/Art/Props/Broom/`, `Art/Buildings/Shops/SM_Shop_Load.fbx` | this project | project licence | `Tools/blender/make_broom.py`, `Tools/blender/make_shops.py` | original work |
+| Lamps of the shops (old bulb, CFL, tube light, LED) | `Game/Assets/_Project/Art/Buildings/Shops/Lamps/` | this project | project licence | `Tools/blender/make_shop_lamps.py` |
 | Bus, its boards, umbrellas, gauges | `Game/Assets/_Project/Art/Vehicles/Bus/`, `Art/Vehicles/Dials/T_Dial_*.png` | this project; lettering Noto Sans Malayalam | project licence | `Tools/blender/make_bus.py`, `Tools/assets/make_bus_boards.py`, `Tools/assets/make_dial_numbers.py` | original work |
 
 The credits page of the game (Menu > Credits) is made from this file and `bird_sources.json`: run `python3 Tools/dev/make_credits.py` after any change here.

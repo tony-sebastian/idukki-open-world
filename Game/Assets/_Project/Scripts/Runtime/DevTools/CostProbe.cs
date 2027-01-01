@@ -73,6 +73,8 @@ namespace Idukki.DevTools
 
             QualityLevels levels = QualityLevels.Instance;
             int had = levels.Automatic ? -1 : (int)levels.Current;
+            levels.Steadies = false;
+            levels.Choose((int)levels.Current);
             foreach (string line in CostHeading.Lines())
             {
                 Say(line);
@@ -100,6 +102,7 @@ namespace Idukki.DevTools
             }
 
             yield return EveryLevel(levels);
+            levels.Steadies = true;
             levels.Choose(had);
             Say("Warmth after: " + Warmth.Now());
             _news =

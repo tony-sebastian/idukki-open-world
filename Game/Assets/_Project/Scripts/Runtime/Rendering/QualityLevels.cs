@@ -40,6 +40,7 @@ namespace Idukki.Rendering
         static readonly List<Terrain> s_terrains = new List<Terrain>();
 
         readonly SlowDevice _slow = new SlowDevice();
+        readonly PaceKeeper _pace = new PaceKeeper();
         AutomaticLevel _auto;
         float _clock;
         float _settle = SettleSeconds * 2f;
@@ -61,6 +62,13 @@ namespace Idukki.Rendering
 
         /// <summary>True when the game picks the level itself from the measured frame rate.</summary>
         public bool Automatic => _auto != null;
+
+        /// <summary>Whether it may draw fewer points to keep the pace. Off while a measurement asks what a level really costs.</summary>
+        public bool Steadies
+        {
+            get => _pace.Works;
+            set => _pace.Works = value;
+        }
 
         /// <summary>What is drawn now.</summary>
         public PictureLevel Now => PictureLevel.Of((int)Current, Phone);
@@ -112,9 +120,15 @@ namespace Idukki.Rendering
             MovingBlur.Each(Now, Time.unscaledDeltaTime);
             _settle -= Time.unscaledDeltaTime;
             bool counts = _settle <= 0f && WorldStreamer.Instance && WorldStreamer.Instance.Settled && !GameState.MenuOpen;
-            if (_auto != null && _auto.Drawn(Time.unscaledDeltaTime, counts))
+            if (_pace.Steps(counts))
             {
                 Apply((Level)_auto.Level);
+            }
+
+            // On a level he chose himself: fewer points for a moment rather than every second picture lost.
+            if (_pace.Drawn(counts))
+            {
+                SetSharpness();
             }
 
             _slow.Drawn(Time.unscaledDeltaTime, counts && Current == Level.ExtraLow);
@@ -128,6 +142,14 @@ namespace Idukki.Rendering
             Fps = _frames / _clock;
             _clock = 0f;
             _frames = 0;
+        }
+
+        void SetSharpness()
+        {
+            if (GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp)
+            {
+                urp.renderScale = Now.ScaleOn(Screen.height) * _pace.Sharpness;
+            }
         }
 
         void Use(int choice)
@@ -148,6 +170,7 @@ namespace Idukki.Rendering
                 );
             }
 
+            _pace.StartAnew(_auto);
             Apply((Level)choice);
         }
 
@@ -198,7 +221,7 @@ namespace Idukki.Rendering
                 urp.shadowDistance = l.Shadows;
                 urp.shadowCascadeCount = l.Cascades;
                 urp.mainLightShadowmapResolution = l.ShadowPoints;
-                urp.renderScale = l.ScaleOn(Screen.height) * (_auto?.Sharpness ?? 1f);
+                SetSharpness();
                 urp.msaaSampleCount = overTime ? 1 : (int)l.Edges;
             }
 

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Idukki.Core;
 using Idukki.Rendering;
 using Idukki.Rules.World;
 using Idukki.Vehicles;
@@ -109,7 +110,7 @@ namespace Idukki.World
                 _round.Tell(s, EveningLamps.CountsAs(Vector3.Distance(s.transform.position, me), false));
             }
 
-            foreach (Shop s in Shop.All)
+            foreach (HangingLamp s in HangingLamp.All)
             {
                 _round.Tell(s, EveningLamps.CountsAs(Vector3.Distance(s.transform.position, me), true));
             }
@@ -138,12 +139,9 @@ namespace Idukki.World
             }
 
             _moves[i] = place.Moves;
-            light.intensity = EveningLamps.Strength(
-                place.Lamp is StreetLamp,
-                dark,
-                place.Up,
-                Vector3.Distance(light.transform.position, me)
-            );
+            float kind = place.Lamp is HangingLamp lamp ? ShopLamp.Strength(lamp.Kind) : 1f;
+            light.intensity =
+                kind * EveningLamps.Strength(place.Lamp is StreetLamp, dark, place.Up, Vector3.Distance(light.transform.position, me));
             light.enabled = light.intensity > EveningLamps.Faintest;
         }
 
@@ -171,12 +169,10 @@ namespace Idukki.World
                 return;
             }
 
-            var shop = (Shop)lamp;
-            Transform keeper = shop.Keeper ? shop.Keeper : shop.transform;
             light.type = LightType.Point;
             light.range = 9.5f;
-            light.color = new Color(1f, 0.93f, 0.80f);
-            light.transform.position = keeper.position + Vector3.up * 2.3f + keeper.forward * 1.9f;
+            light.color = ShopLamp.Colour(((HangingLamp)lamp).Kind).ToColour();
+            light.transform.position = lamp.transform.position + Vector3.down * 0.12f; // under the glass, or its own holder is all it lights
         }
 
         // The nearest lights that shine now, head lamps too, for the leaves and the grass.
@@ -188,7 +184,7 @@ namespace Idukki.World
                 _shine.AddRange(_lights); // every picture: nothing here may make garbage
                 foreach (Headlamps h in Headlamps.All)
                 {
-                    _shine.Add(h.Light);
+                    h.Tell(_shine);
                 }
 
                 _shine.RemoveAll(l => !l || !l.enabled);

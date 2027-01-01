@@ -77,7 +77,11 @@ namespace Idukki.Tests.Play
             yield return Press("record");
             Assert.AreEqual(PauseMenu.Page.Closed, _menu.Current, "he can play at once");
             Assert.IsNotNull(Idukki.DevTools.RideRecorder.Instance, "the recording goes on");
-            yield return Seconds(9f); // long enough for one part to be left out and put back
+            for (float t = 0f; t < 60f && Idukki.DevTools.RideRecorder.Instance.Seconds < 8.5f; t += 0.5f)
+            {
+                yield return Seconds(0.5f); // by the recorder's own clock, which is the player's: one part is left out and put back
+            }
+
             yield return Tap(Key.Escape);
             _menu.Show(PauseMenu.Page.Graphics);
             yield return null;
@@ -91,6 +95,21 @@ namespace Idukki.Tests.Play
             StringAssert.Contains("The worst moments", report);
             StringAssert.Contains("shadows:", report, "one part was tried");
             StringAssert.Contains("pressed ", report, "his buttons are in it");
+        }
+
+        [UnityTest]
+        public IEnumerator InTheSettingsHeSetsTheHourAndSeesIt()
+        {
+            _menu.Show(PauseMenu.Page.Graphics);
+            yield return Press("hour-0");
+            Assert.AreEqual(0f, Idukki.World.Daylight.Instance.Hour, 0.01f);
+            yield return Press("hour-12");
+            Assert.AreEqual(12f, Idukki.World.Daylight.Instance.Hour, 0.01f);
+            Assert.AreEqual("It is 12:00 pm", _menu.Root.Q<Label>("hour-now").text);
+            Assert.IsTrue(_menu.Root.Q<Button>("hour-12").ClassListContains("choice--on"));
+            _menu.Show(PauseMenu.Page.Closed);
+            yield return Seconds(0.5f);
+            Assert.AreEqual(0f, Idukki.World.Daylight.Dark, 0.01f, "broad daylight");
         }
 
         IEnumerator Press(string name)

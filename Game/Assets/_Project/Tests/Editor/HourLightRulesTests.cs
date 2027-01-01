@@ -18,10 +18,10 @@ namespace Idukki.Tests.Editor
             float night = HourLight.Brightness(HourLight.Sky(-18f, NoonSky));
             float dusk = HourLight.Brightness(HourLight.Sky(0f, NoonSky));
             float day = HourLight.Brightness(HourLight.Sky(40f, NoonSky));
-            Assert.Less(night, dusk * 0.4f);
+            Assert.Less(night, dusk * 0.8f);
             Assert.Less(dusk, day * 0.5f);
             Assert.AreEqual(1f, HourLight.Level(HourLight.Sky(40f, NoonSky), NoonSky), 0.0001f);
-            Assert.Less(HourLight.Level(HourLight.Sky(-18f, NoonSky), NoonSky), 0.12f);
+            Assert.Less(HourLight.Level(HourLight.Sky(-18f, NoonSky), NoonSky), 0.30f, "a night, though one can see in it");
         }
 
         [Test]
@@ -52,7 +52,8 @@ namespace Idukki.Tests.Editor
             Assert.IsFalse(HourLight.ByMoon(-2f));
             Assert.IsTrue(HourLight.ByMoon(-3f));
             Assert.AreEqual(0f, HourLight.MoonStrength(-2.5f, 1f), "it comes in gently");
-            Assert.AreEqual(0.20f, HourLight.MoonStrength(-12f, 0.5f), 0.0001f, "a night one can see in");
+            Assert.AreEqual(HourLight.FullMoon, HourLight.MoonStrength(-12f, 0.5f), 0.0001f);
+            Assert.That(HourLight.FullMoon, Is.InRange(0.3f, 0.5f), "a night one can see in, and still a night (P-0117)");
             Assert.AreEqual(0f, HourLight.MoonStrength(-12f, 0f), "no light from a moon that is down");
         }
 

@@ -12,19 +12,15 @@ namespace Idukki.Vehicles
 {
     /// <summary>
     /// The lamps of a vehicle. Drivers switch them on when it gets dark; the player's come on by themselves too, until he uses the switch. Both head lamps
-    /// are one light, thrown forward and a little down; the glass glows on every vehicle, but only the nearest ones light the road. When they are on and how
-    /// bright is the rule's (Rules/Vehicles/Lamps); here the glass is lit and the beam made.
+    /// are one light, thrown forward and a little down, except on the vehicle he drives: there each lamp throws its own (P-0116). The glass glows on every
+    /// vehicle, but only the nearest ones light the road. When they are on and how bright is the rule's (Rules/Vehicles/Lamps); here the glass is lit and the
+    /// beam made.
     /// </summary>
     [RequireComponent(typeof(VehicleController))]
     public sealed class Headlamps : MonoBehaviour
     {
         [NoAutoStaticsCleanup]
         public static readonly List<Headlamps> All = new List<Headlamps>();
-
-        const float FullBeam = 1500f;
-
-        // A little higher than the glass: grazing light from lamp height hardly shows on tar.
-        static readonly Vector3 OverTheGlass = new Vector3(0f, 0.55f, 0.35f);
 
         [SerializeField]
         Glass[] _glass = Array.Empty<Glass>();
@@ -39,6 +35,7 @@ namespace Idukki.Vehicles
         VehicleController _vehicle;
         VehicleDamage _damage;
         LampGlass _glows;
+        LampBeams _beams;
 
         public static bool AnyOn
         {
@@ -56,7 +53,8 @@ namespace Idukki.Vehicles
             }
         }
 
-        public Light Light { get; private set; }
+        /// <summary>The beams thrown, none before the first evening.</summary>
+        public IReadOnlyList<Light> Beams => _beams.All;
 
         public bool On => _lamps.On;
 
@@ -84,6 +82,7 @@ namespace Idukki.Vehicles
             _vehicle = GetComponent<VehicleController>();
             _damage = GetComponent<VehicleDamage>();
             _glows = new LampGlass(_glass);
+            _beams = new LampBeams(transform, _glass, _at, _strength);
         }
 
         void OnEnable() => All.Add(this);
@@ -91,10 +90,7 @@ namespace Idukki.Vehicles
         void OnDisable()
         {
             All.Remove(this);
-            if (Light)
-            {
-                Light.enabled = false;
-            }
+            _beams.PutOut();
         }
 
         void Update()
@@ -102,40 +98,28 @@ namespace Idukki.Vehicles
             bool his = IsHis;
             bool dead = (_damage && _damage.Wrecked) || _vehicle.Drowned;
             _lamps.Step(Daylight.Dark, his && GameControls.Instance.Lamps.WasPressedThisFrame(), dead, _vehicle.Occupied);
-            _glows.Glow(On, Lamps.Tail(On, _vehicle.Braking, _vehicle.Occupied, dead));
-            Shine(On && (his || IsAmongTheNearest()));
+            _glows.Glow(
+                On,
+                Lamps.Tail(On, _vehicle.Braking, _vehicle.Occupied, dead),
+                Lamps.Backwards(_vehicle.Gear, _vehicle.Occupied, dead)
+            );
+            if (On && (his || IsAmongTheNearest()))
+            {
+                _beams.Shine(his, Lamps.Beam(Daylight.Dark));
+            }
+            else
+            {
+                _beams.PutOut();
+            }
         }
 
-        void Shine(bool lights)
+        /// <summary>Adds the beams to a list, without making garbage: it is asked at every picture.</summary>
+        public void Tell(List<Light> shining)
         {
-            if (lights && !Light)
+            for (int i = 0; i < _beams.All.Count; i++)
             {
-                Light = Beam();
+                shining.Add(_beams.All[i]);
             }
-
-            if (!Light)
-            {
-                return;
-            }
-
-            Light.enabled = lights;
-            Light.intensity = FullBeam * _strength * Lamps.Beam(Daylight.Dark);
-        }
-
-        Light Beam()
-        {
-            var go = new GameObject("Beam");
-            go.transform.SetParent(transform, false);
-            go.transform.SetLocalPositionAndRotation(_at + OverTheGlass, Quaternion.Euler(3.2f, 0f, 0f));
-            var beam = go.AddComponent<Light>();
-            beam.type = LightType.Spot;
-            beam.range = 75f;
-            beam.spotAngle = 56f;
-            beam.innerSpotAngle = 8f;
-            beam.color = new Color(1f, 0.93f, 0.80f);
-            beam.shadows = LightShadows.None;
-            beam.renderMode = LightRenderMode.ForcePixel;
-            return beam;
         }
 
         // Of those that are on, one of the so many nearest to the camera.
@@ -168,6 +152,10 @@ namespace Idukki.Vehicles
             public Renderer Of;
             public int Part;
             public bool Tail;
+            public bool Reverse;
+
+            /// <summary>At the front: it throws light on the road.</summary>
+            public bool Front => !Tail && !Reverse;
         }
     }
 }

@@ -50,6 +50,7 @@ namespace Idukki.Editor.World
                         0.1f,
                         new Color(0.25f, 0.24f, 0.20f)
                     ),
+                    ["Reverse"] = MaterialLibrary.Plain("M_Jeep_Reverse", new Color(0.88f, 0.88f, 0.86f), 0.85f, 0f, Color.black),
                     ["Amber"] = MaterialLibrary.Plain("M_Jeep_Indicator", new Color(0.95f, 0.50f, 0.05f), 0.85f),
                     ["RedLight"] = MaterialLibrary.Plain("M_Jeep_TailLight", new Color(0.60f, 0.03f, 0.03f), 0.85f, 0f, Color.black),
                     ["Plate"] = MaterialLibrary.Plain("M_Jeep_Plate", new Color(0.90f, 0.90f, 0.86f), 0.4f),

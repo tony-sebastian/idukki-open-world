@@ -288,8 +288,7 @@ namespace Idukki.Editor.World
             Color boards = BuildingFactory.Boards.GetColor("_EmissionColor");
             new GameObject("Night Lights")
                 .AddComponent<NightLights>()
-                .Configure(
-                    new[]
+                .Configure(new[]
                     {
                         new NightLights.Glowing
                         {
@@ -309,8 +308,7 @@ namespace Idukki.Editor.World
                             Day = Color.black,
                             Full = new Color(9f, 7.4f, 5.2f),
                         },
-                    }
-                );
+                    }.Concat(ShopLamps.Evening()).ToArray());
             AnimalFactory.Create(Gen);
             new GameObject("Bird Life").AddComponent<BirdLife>().Configure(BirdFactory.CreateAll(Gen));
         }

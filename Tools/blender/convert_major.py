@@ -41,7 +41,7 @@ SLOTS = {
     "Mirror": "Metal",
     "Fabric": "Seat",
     "Glass": "Glass",
-    "Glass Back Light White": "Lights",
+    "Glass Back Light White": "Reverse",
     "Glass Back Light": "RedLight",
     "Glass Back Light Orange": "Amber",
     "Rubber": "Rubber",

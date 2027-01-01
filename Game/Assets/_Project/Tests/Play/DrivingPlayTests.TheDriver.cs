@@ -186,28 +186,7 @@ namespace Idukki.Tests.Play
             float Reach(HumanBodyBones tip, HumanBodyBones wrist) =>
                 Vector3.Distance(animator.GetBoneTransform(tip).position, animator.GetBoneTransform(wrist).position);
             Assert.AreEqual(1f, body.Holding, 0.01f, "holding the wheel");
-            // Unity's own reading of the pose: a finger's "Stretched" muscle is +1 with the finger straight out and -1 with it closed into the palm.
-            var pose = new HumanPose();
-            var reader = new HumanPoseHandler(animator.avatar, animator.transform);
-            reader.GetHumanPose(ref pose);
-            reader.Dispose();
-            foreach (
-                string muscle in new[]
-                {
-                    "Left Index 1 Stretched",
-                    "Left Middle 2 Stretched",
-                    "Right Index 1 Stretched",
-                    "Right Middle 2 Stretched",
-                }
-            )
-            {
-                Assert.Less(
-                    pose.muscles[System.Array.IndexOf(HumanTrait.MuscleName, muscle)],
-                    -0.25f,
-                    muscle + ": the fingers close towards the palm, not backwards"
-                );
-            }
-
+            TheFistIsRound(animator, _vehicle.GetComponent<VehicleCabin>().Steering);
             float closedLeft = Reach(HumanBodyBones.LeftIndexDistal, HumanBodyBones.LeftHand);
             float closedRight = Reach(HumanBodyBones.RightMiddleDistal, HumanBodyBones.RightHand);
             Hold(Key.W);
@@ -232,6 +211,29 @@ namespace Idukki.Tests.Play
                 0.8f * Reach(HumanBodyBones.RightMiddleDistal, HumanBodyBones.RightHand),
                 "the right hand's fingers were closed at the wheel"
             );
+        }
+
+        // What he holds goes through the middle of his fist: every joint of his fingers lies round it, 3 to 4.5 cm off as measured on the jeep's wheel and on
+        // the auto's bar, and the wrist behind (P-0105). That a wrist is near the wheel says nothing of the hand.
+        static void TheFistIsRound(Animator animator, SteeringWheel wheel)
+        {
+            foreach (bool left in new[] { true, false })
+            {
+                float Off(string bone) =>
+                    Vector3.Distance(
+                        animator.GetBoneTransform(System.Enum.Parse<HumanBodyBones>((left ? "Left" : "Right") + bone)).position,
+                        wheel.Held(left)
+                    );
+                foreach (string finger in new[] { "Index", "Middle" })
+                {
+                    foreach (string joint in new[] { "Proximal", "Intermediate", "Distal" })
+                    {
+                        Assert.Less(Off(finger + joint), 0.055f, $"{(left ? "left" : "right")} {finger}{joint} round what he holds");
+                    }
+                }
+
+                Assert.That(Off("Hand"), Is.InRange(0.06f, 0.11f), "the wrist behind it");
+            }
         }
 
         [UnityTest]

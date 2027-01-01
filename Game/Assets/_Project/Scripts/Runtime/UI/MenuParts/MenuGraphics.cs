@@ -8,7 +8,7 @@ using UnityEngine.UIElements;
 
 namespace Idukki.UI
 {
-    /// <summary>Settings, Graphics: the level, what it means in figures, the window, and what is shown while playing.</summary>
+    /// <summary>Settings, Graphics: the hour, the level, what it means in figures, the window, and what is shown while playing.</summary>
     sealed class MenuGraphics
     {
         readonly VisualElement _facts;
@@ -18,6 +18,7 @@ namespace Idukki.UI
         readonly Button _larger;
         readonly Toggle _fullScreen;
         readonly MenuRecording _recording;
+        readonly MenuHours _hours;
         readonly List<(Button Button, int Choice)> _quality = new List<(Button Button, int Choice)>();
 
         /// <param name="close">Closes the menu, so that the game can be measured.</param>
@@ -39,6 +40,7 @@ namespace Idukki.UI
             });
 
             _recording = new MenuRecording(root, form, close);
+            _hours = new MenuHours(root, form);
             _smaller = form.Click("size-less", () => Resize(-1));
             _larger = form.Click("size-more", () => Resize(1));
             _fullScreen = form.Switch("fullscreen", !DisplayMode.Windowed, on =>
@@ -62,6 +64,7 @@ namespace Idukki.UI
         {
             _fullScreen.SetValueWithoutNotify(!DisplayMode.Windowed);
             _recording.Show();
+            _hours.Show();
             ShowSize();
             Refresh();
         }

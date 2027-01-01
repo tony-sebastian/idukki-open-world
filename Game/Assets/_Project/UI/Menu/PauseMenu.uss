@@ -71,6 +71,10 @@
 .choice--on .choice__note { color: rgb(46, 66, 30); }
 .menu .choice:focus { border-color: var(--text); }
 
+/* The hours: lower cards, with a word and nothing under it */
+.menu .choice--hour { height: 64px; padding: 0 6px; align-items: center; justify-content: center; font-size: var(--size-body); -unity-text-align: middle-center; -unity-font-style: bold; }
+.menu .choice--hour.choice--on { color: var(--accent-ink); }
+
 /* Setting rows */
 .row { flex-direction: row; align-items: center; height: 60px; padding: 0 20px; margin-bottom: 6px; border-radius: var(--radius); background-color: rgba(255, 255, 255, 0.04); }
 .row--foot { margin-top: 12px; margin-bottom: 0; height: auto; min-height: 60px; background-color: rgba(0, 0, 0, 0); padding: 0; }
@@ -143,6 +147,7 @@
 .touch .row { height: 82px; flex-shrink: 0; }
 .touch .choices { flex-wrap: wrap; flex-shrink: 0; }
 .touch .choice { flex-basis: 30%; height: 118px; margin-bottom: 10px; flex-shrink: 0; }
+.touch .choice--hour { flex-basis: 22%; height: 84px; }
 .touch .facts, .touch .status, .touch .caption { flex-shrink: 0; }
 .touch .btn--small { min-height: 60px; }
 .touch .switch .unity-toggle__checkmark { width: 44px; height: 44px; }

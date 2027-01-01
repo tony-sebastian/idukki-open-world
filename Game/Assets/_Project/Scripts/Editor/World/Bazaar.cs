@@ -146,9 +146,7 @@ namespace Idukki.Editor.World
             _things.SetTexture("_OcclusionMap", mask);
             _things.EnableKeyword("_OCCLUSIONMAP");
             _things.SetTexture("_EmissionMap", _things.GetTexture("_BaseMap"));
-            _things.SetColor("_EmissionColor", Color.black);
-            _things.EnableKeyword("_EMISSION");
-            _things.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeIndirectEmission;
+            MaterialLibrary.Shines(_things, Color.black);
             _things = MaterialLibrary.Save(_things, "M_Shop_Things");
             _glass = MaterialLibrary.Glass("M_Shop_Glass", new Color(0.80f, 0.90f, 0.92f, 0.10f));
         }
@@ -186,6 +184,11 @@ namespace Idukki.Editor.World
             Renderer[] all = s.Landmark == "Shed" ? new[] { draw, Board(go.transform) } : new[] { draw };
             group.SetLODs(new[] { new LOD(s.Landmark == "Lamp" ? 0.03f : 0.02f, all) });
             group.RecalculateBounds();
+            if (s.Landmark == "PettyShop")
+            {
+                ShopLamps.HangInTheBox(go.transform);
+            }
+
             if (s.Landmark == "TreeSeat")
             {
                 var tree = (GameObject)
@@ -347,8 +350,8 @@ namespace Idukki.Editor.World
             ["Furniture"] = (new Vector2(0.3f, -0.5f), new Vector2(0.1f, 0.45f)),
         };
 
-        /// <summary>Puts the room of a trade behind a shop's open front. Returns what is drawn of it.</summary>
-        public static Renderer Fit(Transform shop, int trade, Vector3 front)
+        /// <summary>Puts the room of a trade behind a shop's open front, with its lamp (by the shop's own number). Returns what is drawn of it.</summary>
+        public static Renderer Fit(Transform shop, int trade, Vector3 front, int chance, bool town)
         {
             Trade t = Trades[trade];
             var room = new GameObject("Shop (" + t.Name + ")").transform;
@@ -368,6 +371,7 @@ namespace Idukki.Editor.World
             room.gameObject.AddComponent<Shop>()
                 .Configure(t.Name, t.Sells, t.Price, t.Heals, t.Said, t.Means, Point("Stand", stand, 180f), Point("Keeper", keeper, 0f));
             Benches(room, t.Room);
+            ShopLamps.Hang(room, chance, town);
             if (t.Room is not ("Vegetables" or "Fish" or "Workshop"))
             {
                 Mesh blades = MaterialLibrary

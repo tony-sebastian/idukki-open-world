@@ -45,6 +45,9 @@
 
                     <ui:ScrollView name="tabpage-graphics" class="tabpage" horizontal-scroller-visibility="Hidden">
                         <ui:Label text="Graphics" class="heading" />
+                        <ui:Label text="Time of day" class="caption" />
+                        <ui:VisualElement name="hours" class="choices" />
+                        <ui:Label name="hour-now" text="" class="status" />
                         <ui:Label text="Quality" class="caption" />
                         <ui:VisualElement class="choices">
                             <ui:Button name="q-auto" class="btn choice"><ui:Label text="Auto" class="choice__name" /><ui:Label text="Finds what runs smoothly" class="choice__note" /></ui:Button>

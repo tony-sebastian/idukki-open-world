@@ -219,12 +219,12 @@ namespace Idukki.Tests.Play
                     + $"{RenderSettings.ambientSkyColor.grayscale:0.000}, {NightLights.Instance.Burning} lights burning of "
                     + $"{StreetLamp.All.Count} street lamps and {Shop.All.Count} shops"
             );
-            Assert.Less(sun.intensity, noon * 0.35f, "only the moon");
-            Assert.Less(RenderSettings.ambientSkyColor.grayscale, sky * 0.2f, "a dark sky");
+            Assert.Less(sun.intensity, noon * 0.45f, "only the moon");
+            Assert.Less(RenderSettings.ambientSkyColor.grayscale, sky * 0.36f, "a dark sky");
             Assert.Greater(sun.transform.forward.y, -1.01f);
             Assert.Less(sun.transform.forward.y, 0f, "the moon shines down");
             Assert.IsTrue(lamps.On, "his lamps came on by themselves");
-            Assert.IsTrue(lamps.Light && lamps.Light.enabled, "and light the road");
+            Assert.AreEqual(2, lamps.Beams.Count(b => b.enabled), "and each throws its own light on the road (P-0116)");
             Assert.Greater(NightLights.Instance.Burning, 0, "lamps by the road or in shops");
             yield return Tap(Key.L);
             yield return Seconds(0.3f);

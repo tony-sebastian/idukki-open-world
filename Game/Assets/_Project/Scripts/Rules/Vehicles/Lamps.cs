@@ -15,6 +15,13 @@ namespace Idukki.Rules.Vehicles
         /// <summary>Beyond so many metres from the eye a vehicle's beam is not lit, only its glass.</summary>
         public const float BeamSeenWithin = 120f;
 
+        /// <summary>A beam looks so many degrees down, and where there are two each looks a little outwards.</summary>
+        public const float Down = 3.2f;
+        public const float Out = 1.5f;
+
+        const float Glass = 0.09f; // from a lamp's edge to its middle
+        const float OneLamp = 0.3f; // nearer together than this they are one: the auto has a single lamp in the middle
+
         // How many beams besides the player's own are lit at once, by graphics level, lowest first.
         static readonly int[] Most = { 1, 1, 4, 6, 8 };
 
@@ -64,11 +71,23 @@ namespace Idukki.Rules.Vehicles
             return braking && occupied && !dead ? 0.8f : 0f;
         }
 
+        /// <summary>The white lamps behind: lit only in reverse.</summary>
+        public static bool Backwards(int gear, bool occupied, bool dead) => gear < 0 && occupied && !dead;
+
         /// <summary>The share of its full strength the beam has: at dusk a quarter, for one hardly sees it yet.</summary>
         public static float Beam(float darkness)
         {
             return Maths.Lerp(0.25f, 1f, darkness);
         }
+
+        /// <summary>How far from the middle each lamp sits, given how far the glass reaches to the side; 0 for a single lamp.</summary>
+        public static float Apart(float halfWidth) => halfWidth < OneLamp ? 0f : halfWidth - Glass;
+
+        /// <summary>How many beams are thrown with the lamps so far from the middle.</summary>
+        public static int Beams(float apart) => apart > 0f ? 2 : 1;
+
+        /// <summary>What each beam has of the whole: two lie over one another in the middle of the road.</summary>
+        public static float Share(int beams) => beams > 1 ? 0.62f : 1f;
 
         /// <summary>How many beams of other vehicles are lit at once on a graphics level (0 lowest).</summary>
         public static int MostBeams(int graphicsLevel)

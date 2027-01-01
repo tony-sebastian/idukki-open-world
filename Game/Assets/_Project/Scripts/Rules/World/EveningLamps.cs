@@ -25,7 +25,7 @@ namespace Idukki.Rules.World
         public const int MostMade = 24;
 
         const float StreetLampFull = 62f;
-        const float ShopFull = 8f;
+        const float ShopFull = 11f;
         const float ShopCountsFarther = 1.25f;
 
         // How many burn at once, by graphics level, lowest first.

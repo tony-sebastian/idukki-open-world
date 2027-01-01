@@ -68,6 +68,7 @@ namespace Idukki.Editor.World
                         || !(
                             m.name.EndsWith("_Headlight", StringComparison.Ordinal)
                             || m.name.EndsWith("_TailLight", StringComparison.Ordinal)
+                            || m.name.EndsWith("_Reverse", StringComparison.Ordinal)
                         )
                         || r.name is "Needle"
                         || r.GetComponentInParent<Dial>()
@@ -77,15 +78,17 @@ namespace Idukki.Editor.World
                     }
 
                     bool tail = m.name.EndsWith("_TailLight", StringComparison.Ordinal);
+                    bool reverse = m.name.EndsWith("_Reverse", StringComparison.Ordinal);
                     glass.Add(
                         new Headlamps.Glass
                         {
                             Of = r,
                             Part = k,
                             Tail = tail,
+                            Reverse = reverse,
                         }
                     );
-                    if (tail)
+                    if (tail || reverse)
                     {
                         continue;
                     }
