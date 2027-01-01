@@ -3,9 +3,9 @@ using System;
 namespace Idukki.Rules.Touch
 {
     /// <summary>
-    /// The stick under the left thumb. It has no place of its own: it lies where the thumb comes down, and when the thumb goes further than
-    /// the stick reaches, the stick comes along, so that turning round never needs a long way back. It only walks him: to run
-    /// there is a button of its own, or the thumb is slid on up to that button. Let go up there, he runs on by himself until the stick is touched again.
+    /// The stick under the left thumb. Its ring never moves: only the knob does, as far as the rim, however far the thumb goes (the owner, 2027-01-01; before,
+    /// the ring came along with the thumb). It only walks him: to run there is a button of its own, or the thumb is slid on up to that button. Let go up there,
+    /// he runs on by himself until the stick is touched again.
     /// </summary>
     public sealed class TouchStick
     {
@@ -13,14 +13,13 @@ namespace Idukki.Rules.Touch
         public const float Rest = 0.12f;
 
         /// <summary>How far beyond the rim, in reaches, the thumb goes ahead for him to run, and how straight ahead it must be.</summary>
-        public const float RunsFrom = 1.0f;
+        public const float RunsFrom = 0.75f;
         public const float StraightAhead = 0.85f;
 
         readonly float _reach;
-        float _cameDownY;
         float _middleX;
         float _middleY;
-        bool _wasFarAhead;
+        bool _farAhead;
 
         /// <param name="reach">How far the thumb pushes from the middle to the rim, in the same measure as the positions given.</param>
         public TouchStick(float reach)
@@ -48,16 +47,14 @@ namespace Idukki.Rules.Touch
         public float X { get; private set; }
         public float Y { get; private set; }
 
-        public float MiddleX => _middleX;
-        public float MiddleY => _middleY;
-
         /// <summary>The button for running: once to run, once more to walk. It may be pressed before he goes.</summary>
         public void ToggleSprint()
         {
             Sprints = !Sprints;
         }
 
-        public void Press(float x, float y)
+        /// <summary>The thumb has come down. What it does from here on is measured from this middle.</summary>
+        public void Press(float middleX, float middleY)
         {
             if (RunsOn)
             {
@@ -66,10 +63,9 @@ namespace Idukki.Rules.Touch
 
             Held = true;
             RunsOn = false;
-            _wasFarAhead = false;
-            _cameDownY = y;
-            _middleX = x;
-            _middleY = y;
+            _farAhead = false;
+            _middleX = middleX;
+            _middleY = middleY;
             Set(0f, 0f);
         }
 
@@ -84,30 +80,20 @@ namespace Idukki.Rules.Touch
             float dx = x - _middleX;
             float dy = y - _middleY;
             float far = Length(dx, dy);
-            if (far > _reach)
-            {
-                float over = (far - _reach) / far;
-                _middleX += dx * over;
-                _middleY += dy * over;
-                dx -= dx * over;
-                dy -= dy * over;
-            }
-
-            Set(dx / _reach, dy / _reach);
-            bool farAhead = FarAhead;
-            if (farAhead && !_wasFarAhead)
+            float kept = far > _reach ? 1f / far : 1f / _reach;
+            Set(dx * kept, dy * kept);
+            bool farAhead = dy >= _reach * (1f + RunsFrom) && dy >= far * StraightAhead;
+            if (farAhead && !_farAhead)
             {
                 Sprints = true; // once: the button can still take it back
             }
 
-            _wasFarAhead = farAhead;
+            _farAhead = farAhead;
         }
-
-        bool FarAhead => _middleY - _cameDownY >= _reach * RunsFrom && Y >= StraightAhead;
 
         public void Release()
         {
-            RunsOn = Held && Sprints && FarAhead;
+            RunsOn = Held && Sprints && _farAhead;
             Held = false;
             Sprints = RunsOn;
             Set(0f, RunsOn ? 1f : 0f);

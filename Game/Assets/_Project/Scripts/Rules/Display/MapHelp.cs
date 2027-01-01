@@ -9,10 +9,17 @@ namespace Idukki.Rules.Display
         {
             if (touch)
             {
-                return "Drag to move" + Between + "Two fingers to zoom" + Between + "Tap to mark a spot";
+                return "Drag to move" + Between + "Two fingers to zoom" + Between + "Tap a place to mark it or to go there";
             }
 
-            return "Drag to move" + Between + "Wheel to zoom" + Between + "Click to mark a spot" + Between + keyToClose + " to close";
+            return "Drag to move"
+                + Between
+                + "Wheel to zoom"
+                + Between
+                + "Click a place to mark it or to go there"
+                + Between
+                + keyToClose
+                + " to close";
         }
     }
 }

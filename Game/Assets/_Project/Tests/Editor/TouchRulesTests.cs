@@ -31,7 +31,7 @@ namespace Idukki.Tests
         }
 
         [Test]
-        public void TheStickLiesWhereTheThumbComesDownAndARestingThumbMovesNothing()
+        public void ARestingThumbMovesNothing()
         {
             var stick = new TouchStick(100f);
             stick.Press(300f, 200f);
@@ -99,15 +99,47 @@ namespace Idukki.Tests
         }
 
         [Test]
-        public void TheStickComesAlongSoThatTurningRoundIsShort()
+        public void TheRingStaysWhereItIsHoweverFarTheThumbGoes()
         {
             var stick = new TouchStick(100f);
             stick.Press(0f, 0f);
             stick.Move(0f, 400f);
-            Assert.AreEqual(1f, stick.Y, 1e-3f);
-            Assert.AreEqual(300f, stick.MiddleY, 1e-2f, "it came along");
-            stick.Move(0f, 250f);
-            Assert.Less(stick.Y, 0f, "a short way back turns him round");
+            Assert.AreEqual(1f, stick.Y, 1e-3f, "the knob is at the rim");
+            stick.Move(0f, 50f);
+            Assert.That(stick.Y, Is.InRange(0.3f, 0.6f), "and half way to it, when the thumb is back there: the middle has not moved");
+            stick.Move(0f, -100f);
+            Assert.AreEqual(-1f, stick.Y, 1e-3f);
+        }
+
+        [Test]
+        public void OnTheRingTheKnobComesUnderTheThumbAndBesideItTheThumbPushesFromWhereItIs()
+        {
+            var layout = new TouchLayout();
+            TouchPlace ring = layout.Of(TouchControl.Stick);
+            var hands = new TouchHands();
+            hands.Read(new[] { new Finger(1, ring.Side, ring.Up + ring.Size * 0.4f) }, layout, Sight(), 2f);
+            Assert.Greater(hands.Stick.Y, 0.5f, "pressed high on the ring: forward at once");
+            hands.Read(new[] { new Finger(1, ring.Side, ring.Up) }, layout, Sight(), 2f);
+            Assert.AreEqual(0f, hands.Stick.Y, 1e-4f, "its middle is the ring's");
+
+            hands = new TouchHands();
+            hands.Read(new[] { new Finger(1, 0.70f, 0.60f) }, layout, Sight(), 2f);
+            Assert.IsTrue(hands.Stick.Held);
+            Assert.AreEqual(0f, hands.Stick.Y, 1e-4f, "beside the ring: nothing yet");
+            hands.Read(new[] { new Finger(1, 0.70f, 0.60f + ring.Size * 0.5f) }, layout, Sight(), 2f);
+            Assert.AreEqual(1f, hands.Stick.Y, 1e-3f);
+        }
+
+        [Test]
+        public void SlidFromTheRingToTheRunButtonHeRuns()
+        {
+            var layout = new TouchLayout();
+            TouchPlace ring = layout.Of(TouchControl.Stick);
+            TouchPlace run = layout.Of(TouchControl.Sprint);
+            var hands = new TouchHands();
+            hands.Read(new[] { new Finger(1, ring.Side, ring.Up) }, layout, Sight(), 2f);
+            hands.Read(new[] { new Finger(1, run.Side, run.Up) }, layout, Sight(), 2f);
+            Assert.IsTrue(hands.Stick.Running);
         }
 
         [Test]
@@ -237,8 +269,13 @@ namespace Idukki.Tests
         {
             var hands = new TouchHands();
             var layout = new TouchLayout();
-            hands.Read(new[] { new Finger(1, 0.4f, 0.3f), new Finger(2, 1.2f, 0.6f) }, layout, Sight(), Wide);
-            hands.Read(new[] { new Finger(1, 0.4f, 0.5f), new Finger(2, 1.3f, 0.55f) }, layout, Sight(), Wide);
+            hands.Read(new[] { On(TouchControl.Stick), new Finger(2, 1.2f, 0.6f) }, layout, Sight(), Wide);
+            hands.Read(
+                new[] { new Finger(1, layout.Of(TouchControl.Stick).Side, 0.5f), new Finger(2, 1.3f, 0.55f) },
+                layout,
+                Sight(),
+                Wide
+            );
             Assert.AreEqual(1f, hands.Stick.Y, 1e-3f, "forward");
             Assert.IsFalse(hands.Stick.Running, "the stick alone walks him");
             Assert.AreEqual(0.1f, hands.LookX, 1e-3f);

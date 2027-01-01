@@ -90,9 +90,8 @@ namespace Idukki.UI
             stick.Show(false, held.Running);
             float high = _root.contentRect.height;
             TouchPlace home = layout.Of(TouchControl.Stick);
-            float x = held.Held ? held.MiddleX : TouchLayout.FromLeft(home, _root.contentRect.width / Mathf.Max(1f, high));
-            float y = held.Held ? held.MiddleY : home.Up;
-            stick.LieAt(new Vector2(x * high, high - y * high), new Vector2(held.X, held.Y));
+            float x = TouchLayout.FromLeft(home, _root.contentRect.width / Mathf.Max(1f, high));
+            stick.LieAt(new Vector2(x * high, high - home.Up * high), new Vector2(held.X, held.Y));
         }
     }
 }

@@ -30,7 +30,7 @@ His words are the brief; this is what was understood and said back to him. It re
   **only** by it. "Not some stones put on a bit of mud."
 
 ## Map screen
-- Teleport comes out. The map shows the places; one can be marked, and one goes there. That is all.
+- (Until 2027-01-01: no teleport.) **The owner, 2027-01-01, 10:07: a press on the map marks a place and shows a button "Teleport"; it sets him down on the ground there, his vehicle with him.**
 
 ## Stays exactly as it is
 - Every vehicle and its driving; the man and his movements; kailis and the village's people; the plants; rain, day and night; sound.

@@ -5,6 +5,7 @@ using Idukki.Player;
 using Idukki.Rendering;
 using Idukki.Rules.OnFoot;
 using Idukki.Rules.Water;
+using Idukki.UI;
 using Idukki.World;
 using NUnit.Framework;
 using UnityEngine;
@@ -20,7 +21,7 @@ namespace Idukki.Tests.Play
     {
         static IEnumerator SetDown(Vector3 at)
         {
-            SetHimDown go = SetHimDown.Make();
+            MapTravel go = MapTravel.Make();
             go.Go(at);
             yield return null;
             for (int i = 0; i < 4000 && go.Going; i++)

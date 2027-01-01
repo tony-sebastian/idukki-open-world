@@ -68,6 +68,14 @@ namespace Idukki.Player
             yield return _night.Lifts();
         }
 
+        /// <summary>The screen goes dark, something is done that takes its time, and it is light again.</summary>
+        public IEnumerator InTheDark(IEnumerator meanwhile)
+        {
+            yield return _night.Falls();
+            yield return meanwhile;
+            yield return _night.Lifts();
+        }
+
         /// <summary>Stands him inside the front door and has him walk out. The player can take over at any moment.</summary>
         public void ComeOutOf(House home)
         {

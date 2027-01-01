@@ -106,7 +106,7 @@ namespace Idukki.UI
             style.borderTopLeftRadius = style.borderTopRightRadius = style.borderBottomLeftRadius = style.borderBottomRightRadius = round;
         }
 
-        /// <summary>The stick where the thumb came down, in panel points from the top left, and its knob where the thumb is now.</summary>
+        /// <summary>The ring of the stick at its place, in panel points from the top left, and its knob where the thumb is now.</summary>
         public void LieAt(Vector2 middle, Vector2 knob)
         {
             float size = resolvedStyle.width;

@@ -71,7 +71,7 @@ namespace Idukki.Tests.Play
                     .All.Where(s => trades.Contains(s.Trade))
                     .OrderBy(s => (s.transform.position - _vehicle.transform.position).sqrMagnitude)
                     .FirstOrDefault();
-            var go = SetHimDown.Make();
+            var go = MapTravel.Make();
             foreach (
                 var village in Object
                     .FindAnyObjectByType<MapNames>()
@@ -155,7 +155,7 @@ namespace Idukki.Tests.Play
             yield return OnFoot();
             // The nearest village with a shelter: not every one has one.
             BusStop stop = null;
-            var go = SetHimDown.Make();
+            var go = MapTravel.Make();
             foreach (
                 var village in Object
                     .FindAnyObjectByType<MapNames>()

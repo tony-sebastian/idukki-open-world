@@ -149,7 +149,11 @@ namespace Idukki.Rules.Touch
                 _stick.ToggleSprint();
             }
 
-            _stick.Press(finger.X, finger.Y);
+            // On the ring the knob comes under the thumb. Beside it the thumb may come down anywhere, and pushes from there; the ring stays where it is.
+            bool onTheRing = layout.Off(TouchControl.Stick, finger.X, finger.Y, wide) <= 1f;
+            TouchPlace ring = layout.Of(TouchControl.Stick);
+            _stick.Press(onTheRing ? TouchLayout.FromLeft(ring, wide) : finger.X, onTheRing ? ring.Up : finger.Y);
+            _stick.Move(finger.X, finger.Y);
             return held;
         }
 

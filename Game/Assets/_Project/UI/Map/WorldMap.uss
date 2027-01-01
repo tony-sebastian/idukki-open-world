@@ -36,5 +36,10 @@
 .map__close { height: 54px; width: 130px; margin: 0 0 0 28px; border-width: 1px; border-color: var(--panel-line); border-radius: var(--radius); background-color: var(--control); color: var(--text); font-size: var(--size-body); }
 .map__close:hover { border-color: var(--accent); }
 
-/* On a phone the button to close is made for a thumb. */
+/* Goes with the marked spot, over the map. */
+.map__teleport { position: absolute; visibility: hidden; width: 170px; height: 58px; margin: 0; border-width: 0; border-radius: var(--radius); background-color: var(--accent); color: var(--accent-ink); font-size: var(--size-body); -unity-font-style: bold; }
+.map__teleport:hover { background-color: rgb(190, 228, 124); }
+
+/* On a phone the buttons are made for a thumb. */
 .touch .map__close { width: 190px; height: 68px; font-size: var(--size-label); -unity-font-style: bold; }
+.touch .map__teleport { width: 250px; height: 88px; font-size: var(--size-label); }

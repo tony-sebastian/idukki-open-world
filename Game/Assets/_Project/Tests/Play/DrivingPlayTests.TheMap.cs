@@ -126,10 +126,10 @@ namespace Idukki.Tests.Play
         /// <summary>The map shows the important places, says nothing of the plantation and has no way to jump to a place: one marks it and goes there. The
         /// plantation stands in the forest, far from any road.</summary>
         [UnityTest, Timeout(900000)]
-        public IEnumerator TheMapShowsThePlacesJumpsNowhereAndKeepsTheSecret()
+        public IEnumerator TheMapShowsThePlacesTakesHimThereAndKeepsTheSecret()
         {
             WorldMap map = WorldMap.Instance;
-            var go = SetHimDown.Make();
+            var go = MapTravel.Make();
             var names = Object.FindAnyObjectByType<Idukki.World.MapNames>().Entries;
             yield return OnFoot();
             yield return Tap(Key.M);
@@ -148,7 +148,6 @@ namespace Idukki.Tests.Play
                     .Any(l => l.text.Contains("plantation", System.StringComparison.CurrentCultureIgnoreCase)),
                 "the map keeps the secret"
             );
-            Assert.IsNull(map.Root.Q(className: "check"), "no panel to jump from");
             yield return ScreenLook(map.GetComponent<UnityEngine.UIElements.UIDocument>(), "large_map");
             IEnumerator Go(Vector3 at)
             {
@@ -218,6 +217,42 @@ namespace Idukki.Tests.Play
             Assert.Less(Vector3.Distance(_vehicle.transform.position, road), 8f);
             Assert.Greater(_vehicle.transform.up.y, 0.9f);
             Assert.AreEqual(health, _health.Current, 0.5f, "unhurt");
+        }
+
+        [UnityTest, Timeout(600000)]
+        public IEnumerator TheMapsButtonSetsHimDownWhereHePressed()
+        {
+            yield return OnFoot();
+            WorldMap map = WorldMap.Instance;
+            var button = map.Root.Q<UnityEngine.UIElements.Button>("teleport");
+            bool Shown() => button.resolvedStyle.visibility == UnityEngine.UIElements.Visibility.Visible;
+            map.Show(true);
+            yield return new WaitForSecondsRealtime(0.3f);
+            Assert.IsFalse(Shown(), "no button before a place is pressed");
+            Vector3 there = _startPosition + new Vector3(260f, 0f, 190f);
+            map.Mark(there);
+            yield return new WaitForSecondsRealtime(0.3f);
+            Assert.IsTrue(Shown(), "the button at the marked place");
+            yield return ScreenLook(map.GetComponent<UnityEngine.UIElements.UIDocument>(), "map_teleport");
+            WorldMap.Travel();
+            MapTravel travel = MapTravel.Make();
+            for (int i = 0; i < 4000 && travel.Going; i++)
+            {
+                yield return null;
+            }
+
+            Assert.IsFalse(travel.Going, "he arrives");
+            Assert.IsFalse(map.Open);
+            Assert.IsNull(WorldMap.Goal, "the mark has done its work");
+            yield return Seconds(1f);
+            Vector3 he = _player.transform.position;
+            Assert.Less(Vector2.Distance(new Vector2(he.x, he.z), new Vector2(there.x, there.z)), 42f);
+            Assert.That(
+                _player.GetComponent<PlayerWalker>().Now,
+                Is.EqualTo(Doing.Walking).Or.EqualTo(Doing.Swimming),
+                "on the ground, not falling"
+            );
+            Assert.AreEqual(0f, _player.GetComponent<HomeLife>().Dark, 0.01f, "the screen is light again");
         }
 
         // A screen of the game as a picture: Builds/Previews/look_[what].png.

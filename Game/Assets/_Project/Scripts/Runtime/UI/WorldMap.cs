@@ -13,7 +13,8 @@ namespace Idukki.UI
 {
     /// <summary>
     /// The large map (M): the whole world with the names of its places, roads and rivers, the player, his houses and his vehicle. Drag to move, wheel or two
-    /// fingers to zoom, a short press to mark a spot; the way there by road is then drawn here and on the small map. The game waits while it is open.
+    /// fingers to zoom, a short press to mark a spot; the way there by road is then drawn here and on the small map, and a button takes him there at once. The
+    /// game waits while it is open.
     /// </summary>
     [RequireComponent(typeof(UIDocument))]
     public sealed partial class WorldMap : MonoBehaviour
@@ -36,6 +37,7 @@ namespace Idukki.UI
         Label _money;
         Label _scaleText;
         Label _help;
+        Button _teleport;
         GameControls _controls;
         MapSheet _sheet;
         MapMarks _marks;
@@ -101,6 +103,8 @@ namespace Idukki.UI
             _scaleLine = Root.Q("scale-line");
             _scaleText = Root.Q<Label>("scale-text");
             _help = Root.Q<Label>("help");
+            _teleport = Root.Q<Button>("teleport");
+            _teleport.clicked += Travel;
             Root.Q<Button>("map-close").clicked += () => Show(false);
             VisualElement picture = Root.Q("picture");
             picture.style.width = _size.x;
@@ -209,6 +213,15 @@ namespace Idukki.UI
             Anew();
         }
 
+        /// <summary>Takes him to the marked spot at once.</summary>
+        public static void Travel()
+        {
+            if (Goal is { } goal)
+            {
+                MapTravel.Make().Go(goal);
+            }
+        }
+
         /// <summary>Takes the mark off the map.</summary>
         public void Clear()
         {
@@ -227,6 +240,23 @@ namespace Idukki.UI
             Refresh();
         }
 
+        // The button to go there stands at the marked spot, and only there.
+        void LayTheButton(Vector2 window)
+        {
+            bool there = false;
+            if (Goal is { } goal && MapTravel.Can(goal))
+            {
+                System.Numerics.Vector2 mark = _sheet.ToWindow(MapProjection.ToMap(goal, _size).ToRule());
+                there = BesideAMark.IsSeen(mark, window.ToRule());
+                Vector2 size = new Vector2(_teleport.resolvedStyle.width, _teleport.resolvedStyle.height);
+                Vector2 at = BesideAMark.Place(mark, size.ToRule(), window.ToRule()).ToEngine();
+                _teleport.style.left = _window.layout.x + at.x;
+                _teleport.style.top = _window.layout.y + at.y;
+            }
+
+            _teleport.style.visibility = there ? Visibility.Visible : Visibility.Hidden; // not taken out: then its size would not be known
+        }
+
         void Refresh()
         {
             Vector2 window = _window.layout.size;
@@ -240,6 +270,7 @@ namespace Idukki.UI
             _ground.style.translate = new Translate(corner.x, corner.y);
             _ground.style.scale = new Scale(new Vector3(_sheet.Zoom, _sheet.Zoom, 1f));
             _marks.Lay(_sheet);
+            LayTheButton(window);
             _line.style.width = window.x;
             _line.style.height = window.y;
             _line.Show(Way.Select(p => _sheet.ToWindow(MapProjection.ToMap(p, _size).ToRule()).ToEngine()), 5f);

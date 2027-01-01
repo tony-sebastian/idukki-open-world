@@ -152,6 +152,27 @@ namespace Idukki.Tests
         }
 
         [Test]
+        public void TheButtonToGoThereStandsByItsMarkAndInsideTheWindow()
+        {
+            var window = new Vector2(1000f, 600f);
+            var button = new Vector2(250f, 88f);
+            Assert.AreEqual(new Vector2(375f, 190f), BesideAMark.Place(new Vector2(500f, 300f), button, window), "over the mark");
+            Assert.Greater(BesideAMark.Place(new Vector2(500f, 20f), button, window).Y, 20f, "under it, at the upper edge");
+            foreach (float x in new[] { 0f, 500f, 1000f })
+            {
+                foreach (float y in new[] { 0f, 300f, 600f })
+                {
+                    Vector2 at = BesideAMark.Place(new Vector2(x, y), button, window);
+                    Assert.That(at.X, Is.InRange(0f, window.X - button.X), $"mark at {x}, {y}");
+                    Assert.That(at.Y, Is.InRange(0f, window.Y - button.Y), $"mark at {x}, {y}");
+                }
+            }
+
+            Assert.IsTrue(BesideAMark.IsSeen(new Vector2(10f, 10f), window));
+            Assert.IsFalse(BesideAMark.IsSeen(new Vector2(-5f, 10f), window), "the map was dragged on");
+        }
+
+        [Test]
         public void TheMapsHelpNamesNoWheelOnAPhone()
         {
             StringAssert.DoesNotContain("Wheel", MapHelp.Words("M", true));
