@@ -179,8 +179,7 @@ namespace Idukki.Editor.World
                 MakeLevel(s, level, go, paint, lods);
             }
             var group = go.AddComponent<LODGroup>();
-            group.fadeMode = Build.PhoneTextures.ForAPhone ? LODFadeMode.None : LODFadeMode.CrossFade;
-            lods[0].fadeTransitionWidth = lods[1].fadeTransitionWidth = 0.25f;
+            group.fadeMode = LODFadeMode.None; // both shapes have the same walls and colours: nothing to go over softly (P-0087)
             group.SetLODs(lods);
             group.RecalculateBounds();
             return go;

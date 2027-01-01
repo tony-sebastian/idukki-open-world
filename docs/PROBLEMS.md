@@ -95,6 +95,13 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 
 ## Movements and characters
 
+### P-0087 Signs vanished and goods were dotted from 30 m on (2027-01-01)
+- **Seen:** in a picture of the running game a shop across the road had blank signs and speckled goods. On computers only: a phone's houses change at once.
+- **Cause:** houses went over softly into their far shape, over a quarter of the way, so from 0.31 of the picture's height down to 0.075. The shaders of their walls (`Idukki/Weathered`, `Idukki/Far House`) know nothing
+  of it: both shapes were drawn whole, one in the other, and the far one lay in front. It cost every house in that range twice, too.
+- **Fix:** houses change at once; near and far have the same walls and the same colours.
+- **Guard:** `OnlyWhatKnowsHowGoesOverSoftlyIntoItsFarShape`.
+
 ### P-0086 The editor is killed while it takes pictures (2027-01-01, this workspace only)
 - **Seen:** a run ends in the middle, no error in its log; `dmesg` says "Memory cgroup out of memory". The workspace gives the shell 6 GB.
 - **Cause:** beside the editor (4 to 5 GB with the world open) stand helpers that only wait: Burst's compiler (0.9 GB), a standby importer (0.9 GB), the search index, and shared memory left by a killed editor.

@@ -184,6 +184,8 @@ namespace Idukki.Rules.Picture
             ),
         };
 
+        const float Shutter = 1f / 60f; // of this time Blur is the share
+
         PictureLevel() { }
 
         /// <summary>How far shadows are drawn, in metres, and in how many steps of sharpness.</summary>
@@ -263,6 +265,12 @@ namespace Idukki.Rules.Picture
         float Scale { get; set; }
 
         int Lines { get; set; }
+
+        /// <summary>
+        /// How much of this picture's time is blurred over. A shutter is open for a time of its own: when pictures come slowly they are not blurred more.
+        /// </summary>
+        /// <param name="seconds">How long this picture took.</param>
+        public float BlurOver(float seconds) => Blur * Math.Min(1f, Shutter / Math.Max(seconds, 1e-4f));
 
         public static PictureLevel Of(int level, bool phone)
         {

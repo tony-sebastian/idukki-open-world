@@ -104,6 +104,7 @@ namespace Idukki.Rendering
         void Update()
         {
             ToTerrains();
+            MovingBlur.Each(Now, Time.unscaledDeltaTime);
             _settle -= Time.unscaledDeltaTime;
             bool counts = _settle <= 0f && WorldStreamer.Instance && WorldStreamer.Instance.Settled && !GameState.MenuOpen;
             if (_auto != null && _auto.Drawn(Time.unscaledDeltaTime, counts))

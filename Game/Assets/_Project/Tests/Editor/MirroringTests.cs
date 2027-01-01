@@ -63,6 +63,15 @@ namespace Idukki.Tests
         }
 
         [Test]
+        public void SlowPicturesAreNotBlurredMore()
+        {
+            PictureLevel high = PictureLevel.Of(3, false);
+            Assert.AreEqual(high.Blur, high.BlurOver(1f / 60f), 1e-4f);
+            Assert.AreEqual(high.Blur * 0.5f, high.BlurOver(1f / 30f), 1e-3f, "half the share of a picture that is twice as long");
+            Assert.Less(high.BlurOver(1f), 0.01f);
+        }
+
+        [Test]
         public void UnderWaterThereIsNoMirror()
         {
             Assert.AreEqual(0f, Mirroring.Strength(0f, -0.5f));

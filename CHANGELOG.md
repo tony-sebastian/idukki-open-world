@@ -13,6 +13,7 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
   a house offers has a button for the first time. Each button says its word until it has been used three times. The small map is tapped for the large one. No name of a key anywhere.
 - **Leaves of their real size** (P-0085): the sprays of every tree and shrub are drawn anew, with branching twigs, tufts in light and shade and air between them; waxed leaves shine in the sun. The sky
   is the paler blue of damp hill air.
+- **Signs and goods of shops stay whole across the street** on computers (P-0087): from 30 m on two shapes of each house were drawn in one another. That is over, and so is its cost.
 - **Houses further off keep their years of rain**: streaks and a green foot on their walls too, where they were flat boxes from 60 m on (one more picture read, no more draws).
 - **A rainy morning is dim, not dusk**: under dark cloud the picture opens up by about a stop, by day only, as eyes and cameras do.
 - **Cardamom looks like cardamom**: clumps of leafy canes that lean outwards, in place of dark flat straps. **Steep banks are green**: ferns and tufts grow on cuts and stream banks up to 68 degrees, and
@@ -23,7 +24,7 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 - **Light in the air** (N39 e): sunbeams between trees and roofs when the sun is low, in haze and after rain, made at a quarter of the size; Medium and up on computers.
 - **Skin like skin** (N39 d): light goes into it and comes out again, red the furthest, so the edge between light and shade on a face is soft and warm, not grey and hard as on clay (shader
   `Idukki/Skin`, for everybody, on every level and on phones; done with sums, it costs no more than before).
-- **What moves fast is blurred a little** (N39 f), as a film camera sees it: High and Ultra on computers, with a switch under Settings, Graphics.
+- **What moves fast is blurred a little** (N39 f), as a film camera sees it: High and Ultra on computers, with a switch under Settings, Graphics. The shutter has a time of its own, so slow pictures are not blurred more.
 - **Towards a real look** (the owner, 00:07: "currently I feel it like cartoonish"): walls, concrete, stone, roads, roofs and earth give back as much light as real ones (P-0083), walls and iron
   show years of rain and red earth, and only the front of a shop is painted.
 - Models are made with Blender 5.3.1 (Python 3.13), fetched by `Tools/dev/blender.sh`; what it makes was held against 4.1.1 (`docs/UPGRADE.md`).

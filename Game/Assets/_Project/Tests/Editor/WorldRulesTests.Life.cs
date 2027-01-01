@@ -327,6 +327,24 @@ namespace Idukki.Tests
         }
 
         [Test]
+        public void OnlyWhatKnowsHowGoesOverSoftlyIntoItsFarShape()
+        {
+            var faults = new System.Collections.Generic.HashSet<string>();
+            foreach (LODGroup group in Object.FindObjectsByType<LODGroup>().Where(g => g.fadeMode == LODFadeMode.CrossFade))
+            {
+                foreach (Material look in group.GetLODs().SelectMany(l => l.renderers).Where(r => r).SelectMany(r => r.sharedMaterials))
+                {
+                    if (look && !look.shader.keywordSpace.FindKeyword("LOD_FADE_CROSSFADE").isValid)
+                    {
+                        faults.Add(group.name + ": " + look.shader.name);
+                    }
+                }
+            }
+
+            CollectionAssert.IsEmpty(faults, "drawn whole while its other shape is there too");
+        }
+
+        [Test]
         public void NoTreeGrowsOnARoad()
         {
             Transform roads = GameObject.Find("Roads").transform;
