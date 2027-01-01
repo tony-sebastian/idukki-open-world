@@ -108,6 +108,28 @@ namespace Idukki.Editor.Art
             return Save(m, name);
         }
 
+        /// <summary>
+        /// The same for a shape from Blender, which says nothing of heights: all is laid on by where a point lies on it, its feet at nought
+        /// (shader Idukki/Stands).
+        /// </summary>
+        /// <param name="paint">True: a painted wall, its colour even, the photograph only its plaster. False: the photograph itself.</param>
+        /// <param name="top">From how high the rain runs down it, in metres; nothing runs down under a roof.</param>
+        public static Material InTheRain(string name, string set, float metresPerTile, Color seen, bool paint, float top = 99f)
+        {
+            string b = PolyHaven + set + "/T_" + set;
+            var photo = Load<Texture2D>(b + "_Albedo.jpg");
+            var m = new Material(Load<Shader>("Assets/_Project/Art/Shaders/IdukkiStands.shader")) { enableInstancing = true };
+            m.SetTexture(paint ? "_Plaster" : "_BaseMap", photo);
+            m.SetColor("_BaseColor", paint ? seen : PictureColour.TintFor(photo, seen));
+            m.SetTexture("_MetallicGlossMap", Load<Texture2D>(b + "_Mask.png"));
+            m.SetTexture("_BumpMap", Load<Texture2D>(b + "_Normal.jpg"));
+            m.SetTexture("_Grime", Grime);
+            m.SetFloat("_ByPlace", 1f);
+            m.SetFloat("_Metres", metresPerTile);
+            m.SetFloat("_Top", top);
+            return Save(m, name);
+        }
+
         /// <summary>A road, which gets wet and gathers puddles in the rain (shader Idukki/Road).</summary>
         public static Material Road(string name, string set, float metresPerTile, Color seen, WetRoad wet, string from = PolyHaven)
         {

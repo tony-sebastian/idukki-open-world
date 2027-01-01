@@ -19,10 +19,9 @@ import numpy as np
 from io_scene_fbx import encode_bin, parse_fbx
 from mathutils import Vector
 from numpy.typing import NDArray
+from reach import LAYER, direction, widest
 
 APART = 0.005  # metres between the two cloths
-ROUND = 72  # directions
-LAYER = 0.01  # metres
 Field = NDArray[np.float64]
 
 
@@ -73,21 +72,6 @@ class Clothes:
         return np.array(rows)
 
 
-def widest(points: Field, low: float, high: float, middle: float) -> Field:
-    """How far a garment reaches in every direction at every height; nought where it is not."""
-    layers = max(1, math.ceil((high - low) / LAYER))
-    reach = np.zeros((layers, ROUND))
-    here = points[(points[:, 2] >= low) & (points[:, 2] < high)]
-    layer = np.minimum(((here[:, 2] - low) / LAYER).astype(int), layers - 1)
-    turn = ((np.arctan2(here[:, 1] - middle, here[:, 0]) / math.tau * ROUND).astype(int)) % ROUND
-    np.maximum.at(reach, (layer, turn), np.hypot(here[:, 0], here[:, 1] - middle))
-    wide = reach.copy()
-    for side in range(-3, 4):  # cloth spans a hollow: it does not follow the body into it
-        wide = np.maximum(wide, np.roll(reach, side, 1) * (1 - 0.012 * abs(side)))
-    up = np.maximum(wide, np.vstack([wide[1:], wide[-1:]]))
-    return np.maximum(up, np.vstack([wide[:1], wide[:-1]]))
-
-
 def turned(worn: Clothes, points: dict[int, Vector]) -> dict[int, Vector]:
     """Which way the cloth faces now at every point of the faces that moved."""
     for v, place in points.items():
@@ -123,8 +107,7 @@ def moved(path: str, outer: int, level: bool = False) -> tuple[dict[int, Vector]
         if not low <= z < high:
             continue
         far = math.hypot(x, y - middle)
-        turn = int(math.atan2(y - middle, x) / math.tau * ROUND) % ROUND
-        needs = reach[min(int((z - low) / LAYER), len(reach) - 1), turn] + APART
+        needs = reach[min(int((z - low) / LAYER), len(reach) - 1), direction(x, y - middle)] + APART
         hidden += far < needs - APART
         if far < needs - 1e-4:
             out = needs / max(far, 1e-3)

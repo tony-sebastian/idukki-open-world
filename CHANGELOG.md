@@ -17,6 +17,7 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 - **The school children are dressed properly** (P-0088): his shirt hangs over his trousers with a level hem, her skirt goes round her shirt.
 - **Clothes look worn** (N39 b): soft creases and threads on the clothes of women, children and police, and on the bed at home, as large on every garment as they really are. One picture look-up.
 - **The waiting shed, the seat round the tree and the well have stood in the rain** (N39 b, shader `Idukki/Stands`): plaster, pale paint, streaks, earth at the foot, where there were flat colours; and the board over the shed says what it is, in Malayalam and English.
+- **His house and the wall round its yard have lived through some monsoons**, and so have the houses for sale: plaster, pale patches, earth at the foot, streaks under the coping (`Idukki/Stands`).
 - **Hoods and seats of jeep, auto and bus are cloth:** faint creases, bleached in patches, where they were black plastic.
 - **Rain streaks on walls are tongues, not planks:** they taper, end at different heights and come in clusters, near and far.
 - **On a phone the button for rolling says "Roll"**; into deep water any jump is a dive, and under water it says "Under" as before.
