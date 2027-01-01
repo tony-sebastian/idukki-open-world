@@ -1,5 +1,6 @@
 using Idukki.Audio;
 using Idukki.Core;
+using Idukki.Diagnostics;
 using Idukki.Rendering;
 using Idukki.Rules.World;
 using Unity.Scripting.LifecycleManagement;
@@ -46,6 +47,7 @@ namespace Idukki.World
         RainSounds _sounds;
         float _drift;
         float _roofIn;
+        bool _opensIn; // the weather the game opens in is still to be chosen: by the hour, which is not known in Awake
 
         public enum Kind
         {
@@ -95,8 +97,9 @@ namespace Idukki.World
         void Awake()
         {
             Instance = this;
-            _course = new WeatherCourse(Random.Range(6f, 12f));
+            _course = new WeatherCourse(Random.Range(5f, 12f));
             Fair();
+            _opensIn = SaveGame.IsHisOwn && GameLog.After("-idukki-hour") == null;
         }
 
         void OnEnable() => Application.onBeforeRender += Follow;
@@ -166,6 +169,12 @@ namespace Idukki.World
             if (dt <= 0f)
             {
                 return;
+            }
+
+            if (_opensIn && Daylight.Instance)
+            {
+                _opensIn = false;
+                Set((Kind)(int)Opening.Weather(Daylight.Instance.Hour, Random.value), true);
             }
 
             if (_course.Due(dt))

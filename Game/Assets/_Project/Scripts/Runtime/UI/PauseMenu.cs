@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Idukki.Controls;
 using Idukki.Core;
 using Idukki.Rendering;
+using Idukki.Rules.Display;
 using Idukki.World;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
@@ -164,7 +165,8 @@ namespace Idukki.UI
 
             _nextStatus = Time.unscaledTime + StatusEvery;
             bool shown = GameSettings.ShowFps && Current == Page.Closed;
-            _fps.text = shown ? Mathf.RoundToInt(QualityLevels.Instance.Fps) + " fps" : "";
+            QualityLevels levels = QualityLevels.Instance;
+            _fps.text = shown ? QualityWords.Corner(levels.Fps, levels.Automatic, QualityLevels.NameOf(levels.Current)) : "";
             if (Current == Page.Graphics)
             {
                 _graphics.Refresh();

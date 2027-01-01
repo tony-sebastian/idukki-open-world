@@ -97,6 +97,11 @@ namespace Idukki.Editor.World
                 // one for the whole car: made anew for every part it wrote over itself, and the parts painted before lost theirs and stood there in pink
                 Material dyed = null;
                 dyed = Paint(name, paint, car, dyed);
+                if (isJeep)
+                {
+                    VehicleShadow.Give(car, _gen); // the player's own keeps the shadow of every part: he walks round it
+                }
+
                 GameObject person,
                     driver;
                 SeatDriver(who, car, out person, out driver);
@@ -181,6 +186,11 @@ namespace Idukki.Editor.World
                     }
                 }
                 driver.transform.SetParent(car.transform, false);
+                foreach (Renderer part in driver.GetComponentsInChildren<Renderer>(true))
+                {
+                    part.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; // he sits in the shade of the roof
+                }
+
                 driver.AddComponent<SeatedDriver>();
                 driver.GetComponent<Animator>().cullingMode = AnimatorCullingMode.CullCompletely;
             }

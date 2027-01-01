@@ -16,7 +16,7 @@ namespace Idukki.Rules.Picture
     }
 
     /// <summary>
-    /// What a graphics level draws, and how. Five levels, extra low to ultra, for computers and five others for phones: a phone's chip has
+    /// What a graphics level draws, and how. Six levels, extra low to extreme, for computers and five others, to ultra, for phones: a phone's chip has
     /// a tenth of the memory traffic of a graphics card, so the same name means less of what is far and fine there, not another game.
     /// </summary>
     public sealed class PictureLevel
@@ -42,7 +42,7 @@ namespace Idukki.Rules.Picture
             {
                 Shadows = 60f,
                 Cascades = 2,
-                Grass = 28f,
+                Grass = 42f,
                 GrassShare = 0.4f,
                 Trees = 2200f,
                 TreesOneByOne = 130f,
@@ -57,8 +57,8 @@ namespace Idukki.Rules.Picture
             {
                 Shadows = 130f,
                 Cascades = 3,
-                Grass = 50f,
-                GrassShare = 0.7f,
+                Grass = 75f,
+                GrassShare = 0.6f,
                 Trees = 3800f,
                 TreesOneByOne = 170f,
                 Detail = 1f,
@@ -75,8 +75,8 @@ namespace Idukki.Rules.Picture
             {
                 Shadows = 220f,
                 Cascades = 4,
-                Grass = 80f,
-                GrassShare = 1f,
+                Grass = 120f,
+                GrassShare = 0.85f,
                 Trees = 5000f,
                 TreesOneByOne = 230f,
                 Detail = 1.4f,
@@ -94,7 +94,7 @@ namespace Idukki.Rules.Picture
             {
                 Shadows = 320f,
                 Cascades = 4,
-                Grass = 120f,
+                Grass = 170f,
                 GrassShare = 1f,
                 Trees = 7000f,
                 TreesOneByOne = 330f,
@@ -106,6 +106,31 @@ namespace Idukki.Rules.Picture
                 Mirror = 0.60f,
                 Rings = true,
                 AirLight = 16,
+                Blur = 0.3f,
+                WetRoads = 2,
+            },
+            // For cards far beyond what Ultra asks (the owner, 2027-01-01: "will it have more graphics when it's run on a 5090?").
+            new PictureLevel
+            {
+                Shadows = 520f,
+                Cascades = 4,
+                ShadowPoints = 8192,
+                Grass = 280f,
+                GrassShare = 1f,
+                Trees = 9500f,
+                TreesOneByOne = 620f,
+                TreesBlend = 1800f,
+                Detail = 3.2f,
+                ShapeError = 0.5f,
+                Finest = 1600,
+                GroundError = 2f,
+                Care = 4,
+                Sharpen = 0.3f,
+                Mirror = 0.85f,
+                MirrorSees = 3500f,
+                MirrorSteps = 20,
+                Rings = true,
+                AirLight = 24,
                 Blur = 0.3f,
                 WetRoads = 2,
             },
@@ -132,8 +157,8 @@ namespace Idukki.Rules.Picture
                 {
                     Shadows = 28f,
                     Cascades = 1,
-                    Grass = 14f,
-                    GrassShare = 0.35f,
+                    Grass = 24f,
+                    GrassShare = 0.3f,
                     Trees = 900f,
                     TreesOneByOne = 70f,
                     Detail = 0.30f,
@@ -146,8 +171,8 @@ namespace Idukki.Rules.Picture
                 {
                     Shadows = 42f,
                     Cascades = 1,
-                    Grass = 22f,
-                    GrassShare = 0.5f,
+                    Grass = 34f,
+                    GrassShare = 0.4f,
                     Trees = 1500f,
                     TreesOneByOne = 80f,
                     Detail = 0.42f,
@@ -161,8 +186,8 @@ namespace Idukki.Rules.Picture
                 {
                     Shadows = 65f,
                     Cascades = 2,
-                    Grass = 32f,
-                    GrassShare = 0.5f,
+                    Grass = 48f,
+                    GrassShare = 0.45f,
                     Trees = 2500f,
                     TreesOneByOne = 110f,
                     Detail = 0.52f,
@@ -177,8 +202,8 @@ namespace Idukki.Rules.Picture
                 {
                     Shadows = 110f,
                     Cascades = 2,
-                    Grass = 50f,
-                    GrassShare = 0.6f,
+                    Grass = 72f,
+                    GrassShare = 0.55f,
                     Trees = 4000f,
                     TreesOneByOne = 160f,
                     Detail = 0.9f,
@@ -275,7 +300,10 @@ namespace Idukki.Rules.Picture
         /// <summary>Most pictures a second.</summary>
         public int Rate { get; private set; } = 120;
 
-        float Scale { get; set; }
+        /// <summary>A screen with fewer lines than this is drawn finer than it is and brought down to it: hair, leaves and wires get calm.</summary>
+        int Finest { get; set; }
+
+        float Scale { get; set; } = 1f;
 
         int Lines { get; set; }
 
@@ -284,6 +312,11 @@ namespace Idukki.Rules.Picture
         /// </summary>
         /// <param name="seconds">How long this picture took.</param>
         public float BlurOver(float seconds) => Blur * Math.Min(1f, Shutter / Math.Max(seconds, 1e-4f));
+
+        /// <summary>How many levels there are to choose from.</summary>
+        public static int Count(bool phone) => phone ? s_phone.Length : s_computer.Length;
+
+        public static bool Exists(int level, bool phone) => level >= 0 && level < Count(phone);
 
         public static PictureLevel Of(int level, bool phone)
         {
@@ -296,7 +329,7 @@ namespace Idukki.Rules.Picture
         {
             if (Lines == 0)
             {
-                return Scale;
+                return Finest > 0 ? Maths.Clamp(Finest / (float)Math.Max(1, linesOfTheScreen), 1f, 1.5f) : Scale;
             }
 
             return Maths.Clamp(Lines / (float)Math.Max(1, linesOfTheScreen), 0.4f, 1f);

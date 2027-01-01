@@ -16,7 +16,9 @@ namespace Idukki.Rules.Home
                 return $"Buy {house} for {price}";
             }
 
-            return "";
+            return offer == HomeOffer.OpenDoor ? "Open the door"
+                : offer == HomeOffer.CloseDoor ? "Close the door"
+                : "";
         }
 
         /// <summary>What a shop offers at its counter: what it sells, and the price when it asks one.</summary>

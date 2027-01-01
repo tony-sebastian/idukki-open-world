@@ -51,7 +51,8 @@ namespace Idukki.Player
             bool drivers = drives && _vehicle && _vehicle.enabled && _vehicle.CurrentView == FollowCamera.View.Driver;
             OnFoot = !drives && _foot && _foot.enabled && !_foot.ThirdPerson;
             Headless = drivers || OnFoot;
-            _head.Show(Headless, OnFoot);
+            bool noRoom = FromOutside && _foot.AtHisNeck;
+            _head.Show(Headless || noRoom, OnFoot || noRoom);
         }
     }
 }

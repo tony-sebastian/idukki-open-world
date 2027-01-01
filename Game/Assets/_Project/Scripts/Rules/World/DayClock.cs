@@ -1,16 +1,17 @@
 namespace Idukki.Rules.World
 {
     /// <summary>
-    /// The hour of the day. A day of the game lasts an hour of the player's, forty minutes of it light: the clock runs faster by night
-    /// than by day.
+    /// The hour of the day. A day of the game lasts an hour and a quarter of the player's, fifty minutes of it light: the clock runs faster by night
+    /// than by day. Others (read 2027-01-01): GTA V and Red Dead Redemption 2 48 minutes, the night twice as fast; Skyrim 72; The Witcher 3 96;
+    /// Cyberpunk 2077 three hours.
     /// </summary>
     public sealed class DayClock
     {
         /// <summary>Minutes of the player's time from dawn to dusk.</summary>
-        public const float DayMinutes = 40f;
+        public const float DayMinutes = 50f;
 
         /// <summary>Minutes of the player's time from dusk to dawn.</summary>
-        public const float NightMinutes = 20f;
+        public const float NightMinutes = 25f;
 
         /// <summary>The hour the light comes.</summary>
         public const float Dawn = 6f;

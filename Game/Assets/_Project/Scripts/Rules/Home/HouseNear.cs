@@ -12,8 +12,14 @@ namespace Idukki.Rules.Home
         /// <summary>Metres from him to the place before its door.</summary>
         public readonly float ToDoor;
 
-        public HouseNear(bool owned, float toBed, float toDoor)
+        /// <summary>Metres from him to the door itself, and whether that stands open.</summary>
+        public readonly float ToLeaf;
+        public readonly bool Open;
+
+        public HouseNear(bool owned, float toBed, float toDoor, float toLeaf = float.MaxValue, bool open = false)
         {
+            ToLeaf = toLeaf;
+            Open = open;
             Owned = owned;
             ToBed = toBed;
             ToDoor = toDoor;

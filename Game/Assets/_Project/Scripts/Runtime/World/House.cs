@@ -1,20 +1,18 @@
 using System.Collections.Generic;
 using Idukki.Core;
-using Idukki.Player;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace Idukki.World
 {
     /// <summary>
-    /// A house that can be lived in: its door opens for whoever comes up to it, its bed is where the player sleeps and saves, and a vehicle
+    /// A house that can be lived in: he opens and shuts its door, its bed is where the player sleeps and saves, and a vehicle
     /// stands in the yard. The first is his; others are for sale. Points are children of the house, so a house can stand anywhere.
     /// </summary>
     public sealed partial class House : MonoBehaviour
     {
-        const float OpenWithin = 1.9f;
         const float OpenAngle = 98f;
-        const float DegreesPerSecond = 190f;
+        const float DegreesPerSecond = 130f;
 
         [AutoStaticsCleanup]
         public static readonly List<House> All = new List<House>();
@@ -41,6 +39,7 @@ namespace Idukki.World
         Transform _parking;
 
         float _angle;
+        bool _open;
         Quaternion _shut;
 
         public string Name => _name;
@@ -55,6 +54,13 @@ namespace Idukki.World
 
         /// <summary>0 shut, 1 wide open.</summary>
         public float DoorOpen => _angle / OpenAngle;
+
+        /// <summary>The door itself, and whether it stands open or is being opened.</summary>
+        public Vector3 Leaf => _door.position;
+        public bool DoorIsOpen => _open;
+
+        /// <summary>Opens the front door, or shuts it.</summary>
+        public void TurnDoor() => _open = !_open;
 
         public void Configure(string name, int price, Transform door, Transform inside, Transform outside, Transform bed, Transform parking)
         {
@@ -90,17 +96,7 @@ namespace Idukki.World
 
         void Update()
         {
-            PlayerSession player = PlayerSession.Instance;
-            if (!player)
-            {
-                return;
-            }
-
-            Vector3 away = player.transform.position - _door.position;
-            float up = away.y;
-            away.y = 0f;
-            bool open =
-                Owned && player.Current == PlayerSession.Mode.OnFoot && away.sqrMagnitude < OpenWithin * OpenWithin && Mathf.Abs(up) < 1.5f;
+            bool open = _open;
             float angle = Mathf.MoveTowards(_angle, open ? OpenAngle : 0f, DegreesPerSecond * Time.deltaTime);
             if (Mathf.Approximately(angle, _angle))
             {

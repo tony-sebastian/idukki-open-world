@@ -227,6 +227,7 @@ namespace Idukki.Editor.World
                     .AddComponent<Idukki.Audio.VehicleAudio>()
                     .Configure(_controller, _car.GetComponent<VehicleInput>(), 1, Audio.AudioAssets.AutoSounds());
                 VehicleEffects.AddDamage(_car, _shell.GetComponent<MeshFilter>(), -1f, _gen);
+                VehicleShadow.Give(_car, _gen);
                 var prefab = PrefabUtility.SaveAsPrefabAsset(_car, _gen + "/Vehicles/PF_Vehicle_Auto_A.prefab");
                 Object.DestroyImmediate(_car);
                 return prefab;

@@ -49,11 +49,21 @@ namespace Idukki.Cameras
         /// <summary>True when the player is seen from behind; false when the view is through their eyes.</summary>
         public bool ThirdPerson { get; set; } = true;
 
+        /// <summary>There is so little room behind him that the view is all but from inside his head.</summary>
+        public bool AtHisNeck { get; private set; }
+
         /// <summary>He is looked at from in front, whole, standing to the left of the picture (the dress shop); turned round by so many degrees.</summary>
         public bool FromInFront { get; set; }
         public float TurnRound { get; set; }
 
+        const float ShoulderIndoors = 0.3f;
+        const float BehindIndoors = 1.7f;
+        const float NoRoom = 0.62f;
+        const float CeilingWithin = 2.2f; // metres over his neck
+
+        readonly RoomBehind _room = new RoomBehind();
         Camera _camera;
+        float _indoors;
         GameControls _controls;
         float _pitch;
         float _sway;
@@ -76,6 +86,9 @@ namespace Idukki.Cameras
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
         }
+
+        // Under a ceiling close over his head: the camera comes nearer, as there is no room for it behind him.
+        static bool Roofed(Vector3 neck) => Physics.Raycast(neck, Vector3.up, CeilingWithin, ~0, QueryTriggerInteraction.Ignore);
 
         void SeeHimFromInFront()
         {
@@ -102,19 +115,18 @@ namespace Idukki.Cameras
 
         void SeeOverHisShoulder(Quaternion view, float dt)
         {
-            Vector3 pivot = _walker.transform.position + Vector3.up * _shoulderHeight + _walker.transform.right * _shoulderSide;
+            // First from his neck to the side, then back from there: in a room the place over his shoulder can lie in the wall he stands by.
+            Transform he = _walker.transform;
+            Vector3 neck = he.position + Vector3.up * _shoulderHeight;
             Vector3 back = -(view * Vector3.forward);
-            float distance = _behind;
-            if (
-                Physics.SphereCast(pivot, _collisionRadius, back, out RaycastHit hit, _behind, ~0, QueryTriggerInteraction.Ignore)
-                && !hit.collider.transform.IsChildOf(_walker.transform)
-            )
-            {
-                distance = Mathf.Max(0.5f, hit.distance);
-            }
-
+            bool indoors = Roofed(neck);
+            _indoors = Mathf.MoveTowards(_indoors, indoors ? 1f : 0f, dt * 2f);
+            float side = _room.Clear(neck, he.right, Mathf.Lerp(_shoulderSide, ShoulderIndoors, _indoors), _collisionRadius, he);
+            Vector3 pivot = neck + he.right * side;
+            float distance = _room.Clear(pivot, back, Mathf.Lerp(_behind, BehindIndoors, _indoors), _collisionRadius, he);
+            AtHisNeck = (pivot + back * distance - neck).sqrMagnitude < NoRoom * NoRoom;
             transform.SetPositionAndRotation(pivot + back * distance, view);
-            _camera.nearClipPlane = 0.2f;
+            _camera.nearClipPlane = 0.1f; // less than the sphere that was swept: no wall is cut open
             _camera.fieldOfView = Mathf.Lerp(
                 _camera.fieldOfView,
                 _fieldOfView - 4f + (_walker.Running ? 3f : 0f),

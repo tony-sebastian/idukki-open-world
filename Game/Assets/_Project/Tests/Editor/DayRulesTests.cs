@@ -8,28 +8,28 @@ namespace Idukki.Tests
     public sealed class DayRulesTests
     {
         [Test]
-        public void ADayOfTheGameLastsAnHourOfThePlayers()
+        public void ADayOfTheGameLastsAnHourAndAQuarterOfThePlayers()
         {
             var clock = new DayClock(9.6f);
-            Pass(clock, 3600f);
-            Assert.AreEqual(9.6f, clock.Hour, 0.02f, "the same hour again");
-            Assert.AreEqual(9.6 + 24.0, clock.Gone, 0.02, "and a whole day gone");
+            Pass(clock, 75f * 60f);
+            Assert.AreEqual(9.6f, clock.Hour, 0.05f, "the same hour again");
+            Assert.AreEqual(9.6 + 24.0, clock.Gone, 0.05, "and a whole day gone");
         }
 
         [Test]
-        public void FortyMinutesOfItAreLightAndTwentyDark()
+        public void FiftyMinutesOfItAreLightAndTwentyFiveDark()
         {
             var day = new DayClock(DayClock.Dawn + 0.001f);
-            Pass(day, 39f * 60f);
-            Assert.Less(day.Hour, DayClock.Dusk, "still light after thirty-nine minutes");
+            Pass(day, 49f * 60f);
+            Assert.Less(day.Hour, DayClock.Dusk, "still light after forty-nine minutes");
             Pass(day, 2f * 60f);
-            Assert.Greater(day.Hour, DayClock.Dusk, "dark after forty-one");
+            Assert.Greater(day.Hour, DayClock.Dusk, "dark after fifty-one");
 
             var night = new DayClock(DayClock.Dusk + 0.001f);
-            Pass(night, 19f * 60f);
-            Assert.That(night.Hour, Is.InRange(5f, DayClock.Dawn), "nineteen minutes on it is not yet dawn");
+            Pass(night, 24f * 60f);
+            Assert.That(night.Hour, Is.InRange(5f, DayClock.Dawn), "twenty-four minutes on it is not yet dawn");
             Pass(night, 2f * 60f);
-            Assert.That(night.Hour, Is.InRange(DayClock.Dawn, 7f), "twenty-one minutes on it is");
+            Assert.That(night.Hour, Is.InRange(DayClock.Dawn, 7f), "twenty-six minutes on it is");
         }
 
         [Test]

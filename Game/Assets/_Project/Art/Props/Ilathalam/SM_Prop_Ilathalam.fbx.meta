@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: 0dad284f8e0dedb9b8b87b6510f20420
+guid: ef8badf225f041376a4ccda83ad4875f
 ModelImporter:
   serializedVersion: 24600
   internalIDToNameTable: []
@@ -61,7 +61,7 @@ ModelImporter:
     optimizeBones: 1
     generateMeshLods: 1
     meshLodGenerationFlags: 0
-    maximumMeshLod: -1
+    maximumMeshLod: 3
     importUVs: -1
     importVertexColors: 1
     meshOptimizationFlags: -1

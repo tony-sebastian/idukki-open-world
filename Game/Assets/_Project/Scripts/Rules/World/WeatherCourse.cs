@@ -40,15 +40,15 @@ namespace Idukki.Rules.World
         static readonly float[][] Next =
         {
             new[] { 0f, 0.75f, 0.25f, 0f, 0f },
-            new[] { 0.5f, 0f, 0.1f, 0.4f, 0f },
+            new[] { 0.45f, 0f, 0.05f, 0.5f, 0f },
             new[] { 0.6f, 0.4f, 0f, 0f, 0f },
             new[] { 0f, 0.6f, 0.1f, 0f, 0.3f },
             new[] { 0f, 0.15f, 0f, 0.85f, 0f },
         };
 
         // How long each lasts, in minutes: at least, at most.
-        static readonly float[] AtLeast = { 9f, 3f, 3f, 3f, 2f };
-        static readonly float[] AtMost = { 18f, 7f, 6f, 7f, 4f };
+        static readonly float[] AtLeast = { 5f, 2f, 3f, 1.5f, 1f };
+        static readonly float[] AtMost = { 20f, 8f, 6f, 12f, 6f };
 
         Air _from;
         float _over = 1f;

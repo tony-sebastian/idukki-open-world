@@ -194,7 +194,7 @@ namespace Idukki.Editor.World
                 Transform one = _root.GetChild(_root.childCount - 1);
                 one.GetComponent<Person>().SetHabit(Person.Habit.Sweep);
                 MeshFilter broom = MaterialLibrary
-                    .Load<GameObject>("Assets/_Project/Art/Props/SM_Prop_Broom.fbx")
+                    .Load<GameObject>("Assets/_Project/Art/Props/Broom/SM_Prop_Broom.fbx")
                     .GetComponentInChildren<MeshFilter>();
                 var held = new GameObject("Broom");
                 held.transform.SetParent(one, false);

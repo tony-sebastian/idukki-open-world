@@ -163,6 +163,14 @@ namespace Idukki.Editor.Art
             return Save(m, name);
         }
 
+        /// <summary>For shapes that are never seen and only cast a shadow: thin sheets cast it from both sides.</summary>
+        public static Material ShadowOnly()
+        {
+            Material m = NewLit();
+            m.SetFloat("_Cull", (float)CullMode.Off);
+            return Save(m, "M_Shadow_Only");
+        }
+
         public static Material Glass(string name, Color tint)
         {
             var m = NewLit();

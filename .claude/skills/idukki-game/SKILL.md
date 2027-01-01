@@ -227,7 +227,7 @@ fix all of it in one change; never fix one, push, and wait to learn of the next 
 ## It must run on a modest PC
 Before any work on speed, memory or the size of the game, read `references/performance-techniques.md`: twelve techniques by name, which the game has, and what to do first.
 The owner's own PC is a laptop with Intel UHD integrated graphics at 1920 x 1080, and the game has to be playable
-there. `Rendering/QualityLevels` holds five levels (Extra Low, Low, Medium, High, Ultra), chosen in Settings > Graphics, and
+there. `Rendering/QualityLevels` holds six levels (Extra Low, Low, Medium, High, Ultra, Extreme; a phone has the first five), chosen in Settings > Graphics, and
 an Auto mode that steps down by measured frame rate. Every new visual feature needs a value per level in that table
 (how far, how dense), and Extra Low must stay playable on integrated graphics. Costs in order: shadow cascades (each
 redraws the forest), grass, resolution, tree distance. Every generated material has GPU instancing on; without it the

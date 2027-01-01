@@ -101,6 +101,33 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 - **Fix:** what counts is the time since he was last further along than ever (`Patience.NowhereFor`). A patrol given up before his eyes does not vanish; it drives on.
 - **Guard:** `BackingOffAndTryingAgainAtTheSamePlaceIsNotGettingOn`. The traffic's log line now names what stands before the driver.
 
+### P-0109 Grass and trees "grow" while one rides (2027-01-01)
+- **Seen:** the owner on his phone: "whenever I'm riding I see like the grasses are growing kind of way ... the leaves are changing".
+- **Cause:** three. The grass shader made each clump smaller towards the end of its range, to hide the edge: coming nearer, it grew out of the ground, 30 m before him. On a phone a tree went over to its
+  finer shape in one step (P-0066 had to end the speckles). And P-0107.
+- **Fix:** each clump has a lot of its own and dissolves at full size, over the outer half of a range half as far again; trees go over by coverage, the new shape over the old one, where the chip takes several
+  samples a point. What others do (read for it): constant clumps on the screen, a fixed order in which they go, a dissolve, never a change of size.
+- **Guard:** `GrassThinsOutAndNeverShrinksAndATreeGoesSoftlyFromShapeToShape`.
+
+### P-0108 The camera looked through the walls of a room (2027-01-01)
+- **Seen:** the owner: "through the roof I should not see outside, through the wall I should not see outside".
+- **Cause:** the camera asked only for the first thing behind him. That was often his own body, and then the wall behind it was not asked about. And the place over his shoulder from which it was asked lies in
+  the wall when he stands close to one.
+- **Fix:** `RoomBehind` asks for everything on the way, first from the neck to the side and then back; under a ceiling the camera comes nearer.
+- **Guard:** the one class for both cameras; sixteen pictures of his room, four places, four ways.
+
+### P-0107 A bus lost its roof and sides far off and got them back as one came near (2027-01-01)
+- **Seen:** the assistant, in the shadow of a bus that had no roof. A picture of every simpler shape showed the rest: whole down to the third, then the roof goes, then all but the floor.
+- **Cause:** Unity halves the triangles of a mesh again and again, down to a few dozen, whatever becomes of the thing. Nobody had looked at the last ones.
+- **Fix:** no more than three simpler shapes for all that is not a person (`AssetImportRules.LastWholeShape`).
+- **Guard:** `NoVehicleOfTheTrafficIsFineFromFarAway` asks for that too. And: **every simpler shape is looked at once**, in a row, when a model is new.
+
+### P-0106 Half of all triangles in the town were shadows (2027-01-01)
+- **Seen:** the owner's five measurements of `ac731bf`: on High in the town 950,000 of 1,818,000, on Ultra 1,790,000 of 2,913,000.
+- **Cause:** every part of every vehicle cast its own shadow, as fine as it is drawn, in every step of the shadow.
+- **Fix:** one plain shape of 1,200 to 2,200 triangles casts it for the whole vehicle (`VehicleShadow`), as houses have had since 2026-12-31; who sits inside casts none. His own jeep keeps its parts.
+- **Guard:** `AVehicleOfTheTrafficCastsItsShadowInOnePlainShape`.
+
 ### P-0105 Every fist in the game was half open (2027-01-01)
 - **Seen:** the first close picture of a man under his umbrella: the fingers stick out past the handle. A test handle photographed from four sides showed them bent back out.
 - **Cause:** `HandGrip.Close` bends each joint towards the palm by where the bone points at that moment. Once a finger has gone past a right angle that direction turns round, and the

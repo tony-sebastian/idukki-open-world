@@ -3,6 +3,7 @@ using Idukki.Core;
 using Idukki.DevTools;
 using Idukki.Rendering;
 using Idukki.Rules.Display;
+using Idukki.Rules.Picture;
 using UnityEngine.UIElements;
 
 namespace Idukki.UI
@@ -10,8 +11,6 @@ namespace Idukki.UI
     /// <summary>Settings, Graphics: the level, what it means in figures, the window, and what is shown while playing.</summary>
     sealed class MenuGraphics
     {
-        const int Levels = 5;
-
         readonly VisualElement _facts;
         readonly Label _status;
         readonly Label _size;
@@ -26,7 +25,8 @@ namespace Idukki.UI
             _facts = root.Q("level-facts");
             _status = root.Q<Label>("quality-status");
             _size = root.Q<Label>("size");
-            for (int choice = -1; choice < Levels; choice++)
+            root.Q("q-5").There(!TouchScreen.Asked);
+            for (int choice = -1; choice < PictureLevel.Count(TouchScreen.Asked); choice++)
             {
                 Offer(root.Q<Button>(choice < 0 ? "q-auto" : "q-" + choice), choice, form);
             }
@@ -71,6 +71,13 @@ namespace Idukki.UI
             foreach ((Button button, int choice) in _quality)
             {
                 button.EnableInClassList("choice--on", choice == chosen);
+                if (choice < 0)
+                {
+                    button.Q<Label>(className: "choice__name").text = QualityWords.Auto(
+                        levels.Automatic,
+                        QualityLevels.NameOf(levels.Current)
+                    );
+                }
             }
 
             _status.text = QualityWords.Status(levels.Automatic, QualityLevels.NameOf(levels.Current), levels.Fps);

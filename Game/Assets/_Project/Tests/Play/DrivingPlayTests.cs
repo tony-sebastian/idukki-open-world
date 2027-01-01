@@ -248,25 +248,19 @@ namespace Idukki.Tests.Play
         // Only possible once, before anything else has happened: what a player sees when the game starts. Judged by the test below.
         IEnumerator HeComesOutOfHisHouse()
         {
-            for (int i = 0; i < 20 && !_player.GetComponent<PlayerWalker>().WalkingByHimself; i++)
+            for (int i = 0; i < 40; i++)
             {
-                yield return Frame(); // he sets out once the ground under him is there
+                yield return Frame(); // he stands once the ground under him is there
             }
 
             var house = Idukki.World.House.All.First(h => h.Price == 0);
             var walker = _player.GetComponent<PlayerWalker>();
             _start = "";
             float open = 0f;
-            if (_player.Current != PlayerSession.Mode.OnFoot)
-            {
-                _start += "he does not start on foot; ";
-            }
-
-            if (Vector3.Distance(_player.transform.position, house.Inside.position) > 0.6f)
-            {
-                _start += "he does not start inside his door; ";
-            }
-
+            HeStandsInHisRoom(house, walker);
+            yield return Tap(Key.E);
+            yield return Seconds(1f);
+            walker.WalkTo(house.Outside.position);
             for (int i = 0; i < 6 * FramesPerSecond && walker.WalkingByHimself; i++)
             {
                 yield return Frame();
@@ -293,7 +287,36 @@ namespace Idukki.Tests.Play
             {
                 _start += "his jeep does not stand level; ";
             }
-            // Down the steps and out through the gateway on foot, then back.
+
+            yield return HeWalksOutThroughTheGateway(house, walker);
+        }
+
+        void HeStandsInHisRoom(Idukki.World.House house, PlayerWalker walker)
+        {
+            if (_player.Current != PlayerSession.Mode.OnFoot)
+            {
+                _start += "he does not start on foot; ";
+            }
+
+            if (Vector3.Distance(_player.transform.position, house.Inside.position) > 0.6f)
+            {
+                _start += "he does not start inside his door; ";
+            }
+
+            if (walker.WalkingByHimself || house.DoorOpen > 0f)
+            {
+                _start += "he is not left to open the door himself; ";
+            }
+
+            if (_player.GetComponent<HomeLife>().Offer != "Open the door")
+            {
+                _start += "the door is not offered to him; ";
+            }
+        }
+
+        // Down the steps and out through the gateway on foot.
+        IEnumerator HeWalksOutThroughTheGateway(Idukki.World.House house, PlayerWalker walker)
+        {
             walker.WalkTo(house.transform.TransformPoint(new Vector3(-1.7f, 0f, 7.5f)));
             while (walker.WalkingByHimself)
             {
@@ -314,7 +337,7 @@ namespace Idukki.Tests.Play
         }
 
         [UnityTest]
-        public IEnumerator TheGameStartsWithHimComingOutOfHisHouse()
+        public IEnumerator TheGameStartsInHisRoomAndHeOpensTheDoorHimself()
         {
             yield return null;
             Assert.IsEmpty(_start);

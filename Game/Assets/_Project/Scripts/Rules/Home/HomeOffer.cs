@@ -11,5 +11,11 @@ namespace Idukki.Rules.Home
 
         /// <summary>The door of a house that is for sale.</summary>
         BuyHouse,
+
+        /// <summary>His own front door, shut: he can open it, from inside and from outside.</summary>
+        OpenDoor,
+
+        /// <summary>His own front door, open.</summary>
+        CloseDoor,
     }
 }

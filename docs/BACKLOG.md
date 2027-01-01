@@ -328,3 +328,7 @@ is, locally; 3. N30, the new small map: "the map is the priority" (`docs/briefs/
 - [ ] B4 Rocketbox animations (MIT) read in as a motion source: turns, sitting down, standing up, talking with the hands, waiting.
 - [ ] B5 Rocketbox animals (MIT) for item 10d: cow, bull, goat, dog, hen, rooster, duck.
 - The new grip (`HandGrip.HoldOnTo`, P-0105) for broom, stick in hand, steering wheel, handlebar and drumsticks, each with close pictures before and after. Not the hands on the mundu (approved).
+- [ ] **N42 The Extreme level seen on a strong card.** Built 2027-01-01 (a sixth level, computers only; Auto goes up to it from 12 GB of graphics memory, to Ultra from 8): grass to 280 m, shadows to 520 m, trees one by one to 620 m,
+  1.5 times the points of a Full HD screen. Its speed cannot be measured here (no graphics card): needs "Measure this device" from somebody with such a card.
+- [ ] **The ground takes the grass's colour where the grass ends** (P-0109, second part): what others do so that the edge is not seen at all.
+- [ ] His measurements of 2027-01-01, 17:00 to 17:14, `ac731bf`: High holds 30 at all five places (town, road, off-road track, Kattumadam); Ultra at one. Read the next ones against these.

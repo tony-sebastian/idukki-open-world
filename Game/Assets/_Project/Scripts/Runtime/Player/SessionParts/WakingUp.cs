@@ -49,7 +49,7 @@ namespace Idukki.Player
                 return false;
             }
 
-            life.ComeOutOf(home);
+            life.StandInside(home);
             life.BringVehicleHome();
             return true;
         }

@@ -90,7 +90,7 @@ namespace Idukki.Editor.World
                 who.transform.SetParent(bus, false);
                 who.transform.localPosition = places[i];
                 who.AddComponent<SeatedPassenger>().Configure(i);
-                foreach (Renderer r in who.GetComponentsInChildren<Renderer>())
+                foreach (Renderer r in who.GetComponentsInChildren<Renderer>(true))
                 {
                     r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 }

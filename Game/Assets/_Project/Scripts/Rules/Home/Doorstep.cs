@@ -14,6 +14,9 @@ namespace Idukki.Rules.Home
         /// <summary>Within so many metres of the door of a house for sale he can buy it.</summary>
         public const float AtDoor = 3f;
 
+        /// <summary>Within so many metres of his own front door he can reach it.</summary>
+        public const float AtLeaf = 1.9f;
+
         /// <summary>The house he is at. Of several, the last in the list.</summary>
         public static HouseHere Among(IReadOnlyList<HouseNear> houses)
         {
@@ -24,6 +27,10 @@ namespace Idukki.Rules.Home
                 if (house.Owned && house.ToBed < AtBed)
                 {
                     here = new HouseHere(i, HomeOffer.Sleep);
+                }
+                else if (house.Owned && house.ToLeaf < AtLeaf)
+                {
+                    here = new HouseHere(i, house.Open ? HomeOffer.CloseDoor : HomeOffer.OpenDoor);
                 }
                 else if (!house.Owned && house.ToDoor < AtDoor)
                 {
@@ -59,7 +66,7 @@ namespace Idukki.Rules.Home
                 return HomeDeed.BuyHouse;
             }
 
-            return HomeDeed.Nothing;
+            return house is HomeOffer.OpenDoor or HomeOffer.CloseDoor ? HomeDeed.TurnDoor : HomeDeed.Nothing;
         }
     }
 }

@@ -94,7 +94,7 @@ Shader "Idukki/FarTree"
             Varyings Vert(Attributes v) { Varyings o = ForEye(v); o.lampFog = half4(LampLight(o.world, half3(0, 1, 0)), ComputeFogFactor(o.clip.z)); return o; }
             half4 Frag(Varyings i) : SV_Target
             {
-                FADE(i) half3 n; half4 seen = TreeWithEdge(i, n); half3 leaf = seen.rgb; Light sun = GetMainLight(TransformWorldToShadowCoord(i.world)); half shade = sun.shadowAttenuation;
+                half swap = 1; UNITY_SETUP_INSTANCE_ID(i); if (_AlphaToMaskAvailable != 0 && _IdukkiSwapAtOnce > 0.5) swap = SwapCover(i.clip); else { FADE(i) } half3 n; half4 seen = TreeWithEdge(i, n); seen.a *= swap; clip(seen.a - 0.05); half3 leaf = seen.rgb; Light sun = GetMainLight(TransformWorldToShadowCoord(i.world)); half shade = sun.shadowAttenuation;
                 half lit = saturate(dot(n, sun.direction) * 0.72 + 0.28), against = saturate(dot(GetWorldSpaceNormalizeViewDir(i.world), -sun.direction)); against *= against; half3 through = leaf * half3(1.15, 1.25, 0.45) * (against * against * _Through);
                 half3 colour = leaf * (SampleSH(n) + i.lampFog.rgb) + (leaf * lit + through) * sun.color * shade; return half4(MixFog(colour, i.lampFog.w), seen.a);
             }

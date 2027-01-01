@@ -18,6 +18,14 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 - **Clothes look worn** (N39 b): soft creases and threads on the clothes of women, children and police, and on the bed at home, as large on every garment as they really are. One picture look-up.
 - **The waiting shed, the seat round the tree and the well have stood in the rain** (N39 b, shader `Idukki/Stands`): plaster, pale paint, streaks, earth at the foot, where there were flat colours; and the board over the shed says what it is, in Malayalam and English.
 - **A quarter fewer triangles on phones** (P-0091): the men of the village get simpler shapes further off, as women and children did. High at the start: 1,669,000 to 1,259,000.
+- **The game opens at another part of the day every time**, nights too, and now and then in rain; a day lasts 75 minutes, 50 of them light (`Opening`, `DayClock`). Rain is likelier and lasts from a minute and a
+  half to twelve. `-idukki-hour` opens at a fixed hour.
+- **He begins in his room and opens the door himself**, from inside and from outside; nobody walks him out. The camera no longer looks through walls and roof (P-0108).
+- **Extreme, a level above Ultra** for strong cards (RTX 4080 and up); Auto may now go to Ultra or Extreme where the card has the memory and the speed.
+- Auto says which level it has found; the frame rate and the level stand in the corner (can be switched off); a device that cannot hold the lowest level is told so once.
+- Grass dissolves in at full size, half as far again as before, and trees go softly from shape to shape on phones too (P-0109). Buses stay whole far off (P-0107).
+- One plain shape casts the shadow of a whole vehicle (P-0106).
+- Birds, broom, chenda, ilathalam, dials and plates have folders of their own; a test keeps it so.
 - **Umbrellas as they are, and what people do with them:** two kinds (kaalan kuda, and the one that slides together), ribs, stretchers, eleven cloths, children's too. Everybody puts his
   up in his own time, folds it under a roof and in a vehicle, carries it a while after the rain. Far off a simpler shape; none left hanging in the air where its owner is not drawn.
 - A fixed list of what every new model gets (`docs/standards/ART.md`).

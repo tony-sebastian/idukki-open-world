@@ -10,7 +10,7 @@ namespace Idukki.Rules.Picture
     /// </summary>
     public sealed class AutomaticLevel
     {
-        /// <summary>The highest it chooses by itself; ultra is only ever chosen by hand.</summary>
+        /// <summary>The highest it chooses by itself on most devices; above that only for cards that have the memory for it (<see cref="GoesTo"/>).</summary>
         public const int Highest = 3;
 
         /// <summary>Pictures a second it holds as long as the device can on any level (the owner, 2027-01-01: "at least 30").</summary>
@@ -27,6 +27,7 @@ namespace Idukki.Rules.Picture
         static readonly float[] s_sharp = { 0.72f, 0.85f, 1f };
 
         readonly float _plenty;
+        readonly int _top;
         int _rung;
         int _tooMuch = int.MaxValue;
         int _slow;
@@ -36,8 +37,10 @@ namespace Idukki.Rules.Picture
         float _seconds;
 
         /// <param name="most">Most pictures a second there can be: well means close to that.</param>
-        public AutomaticLevel(int begins, int most)
+        /// <param name="highest">The highest level it may go to.</param>
+        public AutomaticLevel(int begins, int most, int highest = Highest)
         {
+            _top = highest * s_sharp.Length + s_sharp.Length - 1;
             _rung = begins * s_sharp.Length + s_sharp.Length - 1;
             _plenty = MathF.Min(80f, most * 0.92f);
         }
@@ -46,8 +49,6 @@ namespace Idukki.Rules.Picture
 
         /// <summary>The share of the level's own points that is drawn, 1 for all.</summary>
         public float Sharpness => s_sharp[_rung % s_sharp.Length];
-
-        static int Top => Highest * s_sharp.Length + s_sharp.Length - 1;
 
         /// <summary>A picture has been drawn. True when something has changed with it.</summary>
         /// <param name="counts">The world is there, no menu is open, the last change of level is a moment ago.</param>
@@ -98,6 +99,12 @@ namespace Idukki.Rules.Picture
             return name.Contains("Mali-G7") || name.Contains("Mali-G6") ? 2 : 1;
         }
 
+        /// <summary>The highest level Auto may find by itself: a phone's stays at High, which spares its battery.</summary>
+        public static int GoesTo(string chip, int megabytes, bool phone) =>
+            phone || IsBuiltIn(chip ?? "") || megabytes < 7500 ? Highest
+            : megabytes < 11500 ? 4
+            : 5;
+
         static bool IsBuiltIn(string name) =>
             name.Contains("Intel") || name.Contains("UHD") || name.Contains("Iris") || name.Contains("Vega");
 
@@ -135,7 +142,7 @@ namespace Idukki.Rules.Picture
                 return GoTo(less ? WholeLevelDown() : _rung - 1);
             }
 
-            return _good >= GoodLooksToGoUp && _rung < Top && _rung + 1 < _tooMuch && GoTo(_rung + 1);
+            return _good >= GoodLooksToGoUp && _rung < _top && _rung + 1 < _tooMuch && GoTo(_rung + 1);
         }
 
         // Less sharp is not enough when it is this slow, and step by step it would take a minute: the next level down, with all its points.

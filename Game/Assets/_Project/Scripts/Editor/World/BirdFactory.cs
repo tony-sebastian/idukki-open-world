@@ -10,7 +10,7 @@ namespace Idukki.Editor.World
     /// </summary>
     public static partial class BirdFactory
     {
-        const string Dir = "Assets/_Project/Art/Birds/";
+        const string Dir = "Assets/_Project/Art/Animals/Bird/";
 
         public static List<BirdLife.Kind> CreateAll(string gen) => new Kinds(gen).Run();
 

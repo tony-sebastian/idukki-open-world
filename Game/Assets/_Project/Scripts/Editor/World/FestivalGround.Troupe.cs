@@ -141,9 +141,9 @@ namespace Idukki.Editor.World
                         -_places[i].out_
                     );
                     p.transform.localScale = Vector3.one * (0.96f + 0.02f * ((i * 5) % 4));
-                    Transform drum = cymbals ? null : Thing(p.transform, "SM_Prop_Chenda", "Chenda");
-                    Transform right = Thing(p.transform, cymbals ? "SM_Prop_Ilathalam" : "SM_Prop_Chenda_Stick", "Right");
-                    Transform left = Thing(p.transform, cymbals ? "SM_Prop_Ilathalam" : "SM_Prop_Chenda_Stick", "Left");
+                    Transform drum = cymbals ? null : Thing(p.transform, "Chenda/SM_Prop_Chenda", "Chenda");
+                    Transform right = Thing(p.transform, cymbals ? "Ilathalam/SM_Prop_Ilathalam" : "Chenda/SM_Prop_Chenda_Stick", "Right");
+                    Transform left = Thing(p.transform, cymbals ? "Ilathalam/SM_Prop_Ilathalam" : "Chenda/SM_Prop_Chenda_Stick", "Left");
                     bool leads = i is 3 or 4;
                     p.gameObject.AddComponent<Drummer>()
                         .Configure(

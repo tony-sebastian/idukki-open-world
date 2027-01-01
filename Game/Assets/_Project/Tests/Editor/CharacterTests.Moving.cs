@@ -46,10 +46,37 @@ namespace Idukki.Tests
                 foreach (MeshFilter part in vehicle.GetComponentsInChildren<MeshFilter>(true))
                 {
                     Mesh mesh = part.sharedMesh;
+                    Assert.IsTrue(
+                        !mesh || mesh.lodCount <= (part.name.Contains("heel") || mesh.name.Contains("Wheel") ? 6 : 4),
+                        $"{vehicle.name}, {part.name}: simpler than a vehicle can be and still be whole (P-0107)"
+                    );
+                    if (part.name == "Shadow")
+                    {
+                        continue; // has a test of its own
+                    }
+
                     bool large = mesh && Enumerable.Range(0, mesh.subMeshCount).Sum(i => mesh.GetIndexCount(i)) > 3 * 1500;
                     bool hasFewer = mesh && (mesh.lodCount > 1 || part.TryGetComponent<LODGroup>(out _));
                     Assert.IsTrue(!large || hasFewer, $"{vehicle.name}, {part.name}: no simpler shape");
                 }
+            }
+        }
+
+        // P-0106: half of all triangles in the town were shadows.
+        [Test]
+        public void AVehicleOfTheTrafficCastsItsShadowInOnePlainShape()
+        {
+            foreach (string id in AssetDatabase.FindAssets("PF_Traffic_ t:Prefab", new[] { WorldBuild.Gen + "/Traffic" }))
+            {
+                GameObject vehicle = AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GUIDToAssetPath(id));
+                Renderer[] cast = vehicle
+                    .GetComponentsInChildren<Renderer>(true)
+                    .Where(r => r.shadowCastingMode != UnityEngine.Rendering.ShadowCastingMode.Off)
+                    .ToArray();
+                Assert.AreEqual("Shadow", string.Join(", ", cast.Select(r => r.name)), vehicle.name);
+                Mesh shape = cast[0].GetComponent<MeshFilter>().sharedMesh;
+                Assert.That(shape.GetIndexCount(0) / 3, Is.InRange(100, 3000), vehicle.name);
+                Assert.Greater(shape.bounds.size.z, 2f, vehicle.name + ": as long as the vehicle");
             }
         }
 

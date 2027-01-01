@@ -53,6 +53,7 @@
                             <ui:Button name="q-2" class="btn choice"><ui:Label text="Medium" class="choice__name" /><ui:Label text="Entry graphics card" class="choice__note" /></ui:Button>
                             <ui:Button name="q-3" class="btn choice"><ui:Label text="High" class="choice__name" /><ui:Label text="Gaming PC" class="choice__note" /></ui:Button>
                             <ui:Button name="q-4" class="btn choice"><ui:Label text="Ultra" class="choice__name" /><ui:Label text="Farthest view, finest shadows" class="choice__note" /></ui:Button>
+                            <ui:Button name="q-5" class="btn choice"><ui:Label text="Extreme" class="choice__name" /><ui:Label text="RTX 4080, 5080 and above" class="choice__note" /></ui:Button>
                         </ui:VisualElement>
                         <ui:Label name="quality-status" text="" class="status" />
                         <ui:VisualElement name="level-facts" class="facts" />

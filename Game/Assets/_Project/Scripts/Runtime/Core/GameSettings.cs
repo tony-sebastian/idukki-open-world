@@ -183,7 +183,7 @@ namespace Idukki.Core
             _loaded = true;
             _mouse = Mathf.Clamp(PlayerPrefs.GetFloat(Prefix + "Mouse", 1f), MinMouseSensitivity, MaxMouseSensitivity);
             _invertY = PlayerPrefs.GetInt(Prefix + "InvertY", 0) == 1;
-            _showFps = PlayerPrefs.GetInt(Prefix + "ShowFps", 0) == 1;
+            _showFps = PlayerPrefs.GetInt(Prefix + "ShowFps", 1) == 1;
             _damage = PlayerPrefs.GetInt(Prefix + "VehicleDamage", 1) == 1;
             _blur = PlayerPrefs.GetInt(Prefix + "MovingBlur", 1) == 1;
             _gore = PlayerPrefs.GetInt(Prefix + "Gore", 1) == 1;

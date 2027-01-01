@@ -17,5 +17,8 @@ namespace Idukki.Rules.Home
 
         /// <summary>He buys the house at whose door he stands.</summary>
         BuyHouse,
+
+        /// <summary>He opens his front door, or shuts it.</summary>
+        TurnDoor,
     }
 }

@@ -13,7 +13,7 @@ using UnityEngine.Rendering.Universal;
 namespace Idukki.Rendering
 {
     /// <summary>
-    /// Graphics quality: five levels (Extra Low to Ultra) and an Auto mode that measures the frame rate and finds the level that runs
+    /// Graphics quality: six levels (Extra Low to Extreme; a phone has five) and an Auto mode that measures the frame rate and finds the level that runs
     /// smoothly. The player chooses in Settings > Graphics (UI/PauseMenu); the choice is remembered between sessions.
     /// Each level only changes how far and how densely things are drawn; nothing in the world itself changes. What each draws, on a
     /// computer and on a phone, and how Auto decides are rules (Rules/Picture); this only applies them.
@@ -27,17 +27,19 @@ namespace Idukki.Rendering
             Medium,
             High,
             Ultra,
+            Extreme,
         }
 
         const string PrefKey = "Idukki.Quality"; // -1 = Auto, otherwise a Level
-        const float MeasureSeconds = 3f;
+        const float MeasureSeconds = 1f;
         const float SettleSeconds = 1.5f;
 
-        static readonly string[] s_names = { "Extra Low", "Low", "Medium", "High", "Ultra" };
+        static readonly string[] s_names = { "Extra Low", "Low", "Medium", "High", "Ultra", "Extreme" };
 
         [AutoStaticsCleanup]
         static readonly List<Terrain> s_terrains = new List<Terrain>();
 
+        readonly SlowDevice _slow = new SlowDevice();
         AutomaticLevel _auto;
         float _clock;
         float _settle = SettleSeconds * 2f;
@@ -53,6 +55,9 @@ namespace Idukki.Rendering
         public Level Current { get; private set; } = Level.Medium;
 
         public float Fps { get; private set; }
+
+        /// <summary>Whether this device is too slow for the game.</summary>
+        public SlowDevice Slow => _slow;
 
         /// <summary>True when the game picks the level itself from the measured frame rate.</summary>
         public bool Automatic => _auto != null;
@@ -97,7 +102,7 @@ namespace Idukki.Rendering
             QualitySettings.vSyncCount = 0;
 
             // -idukki-quality <1-5> forces a level for this run without saving it (build checks, bug reports).
-            bool forced = int.TryParse(GameLog.After("-idukki-quality"), out int level) && level >= 1 && level <= s_names.Length;
+            bool forced = int.TryParse(GameLog.After("-idukki-quality"), out int level) && PictureLevel.Exists(level - 1, Phone);
             Use(forced ? level - 1 : PlayerPrefs.GetInt(PrefKey, -1));
         }
 
@@ -112,6 +117,7 @@ namespace Idukki.Rendering
                 Apply((Level)_auto.Level);
             }
 
+            _slow.Drawn(Time.unscaledDeltaTime, counts && Current == Level.ExtraLow);
             _clock += Time.unscaledDeltaTime;
             _frames++;
             if (_clock < MeasureSeconds)
@@ -127,12 +133,13 @@ namespace Idukki.Rendering
         void Use(int choice)
         {
             _auto = null;
-            if (choice < 0 || choice >= s_names.Length)
+            if (!PictureLevel.Exists(choice, Phone))
             {
                 string chip = SystemInfo.graphicsDeviceName;
                 _auto = new AutomaticLevel(
                     AutomaticLevel.BeginsAt(chip, SystemInfo.graphicsMemorySize, Phone),
-                    PictureLevel.Of(0, Phone).Rate
+                    PictureLevel.Of(0, Phone).Rate,
+                    AutomaticLevel.GoesTo(chip, SystemInfo.graphicsMemorySize, Phone)
                 );
                 choice = _auto.Level;
                 GameLog.Note(
@@ -175,7 +182,7 @@ namespace Idukki.Rendering
             Application.targetFrameRate = l.Rate;
             QualitySettings.lodBias = l.Detail;
             QualitySettings.meshLodThreshold = l.ShapeError;
-            Shader.SetGlobalFloat("_GrassReach", l.Grass); // grass grows smaller towards the end of its range
+            Shader.SetGlobalFloat("_GrassReach", l.Grass); // grass thins out towards the end of its range
             Shader.SetGlobalFloat("_GrassWider", l.GrassWider);
             Shader.SetGlobalFloat("_IdukkiFarViews", level == Level.ExtraLow ? 1f : 3f);
             Shader.SetGlobalFloat("_IdukkiMirrorSteps", l.MirrorSteps);

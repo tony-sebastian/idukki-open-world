@@ -58,6 +58,23 @@ namespace Idukki.Tests.Editor
             }
         }
 
+        // The owner, 2027-01-01: "let me stay in the room, then I can open the door myself ... from outside also".
+        [Test]
+        public void HisOwnDoorHeOpensAndShutsHimselfAndNobodyElsesOpens()
+        {
+            var shut = new HouseNear(true, 5f, 1f, Doorstep.AtLeaf - 0.1f);
+            Assert.AreEqual(HomeOffer.OpenDoor, Among(shut).Offer);
+            Assert.AreEqual(HomeOffer.CloseDoor, Among(new HouseNear(true, 5f, 1f, 1f, true)).Offer);
+            Assert.AreEqual(HomeOffer.Sleep, Among(new HouseNear(true, 1f, 1f, 1f)).Offer, "his bed comes first");
+            Assert.AreEqual(HomeOffer.Nothing, Among(new HouseNear(true, 5f, 3f, Doorstep.AtLeaf + 0.1f)).Offer);
+            Assert.AreEqual(HomeOffer.BuyHouse, Among(new HouseNear(false, 5f, 1f, 1f)).Offer, "not his");
+            Assert.AreEqual(HomeDeed.TurnDoor, Doorstep.Deed(HomeOffer.OpenDoor, false, false, false, true));
+            Assert.AreEqual(HomeDeed.TurnDoor, Doorstep.Deed(HomeOffer.CloseDoor, false, false, false, true));
+            Assert.AreEqual(HomeDeed.Nothing, Doorstep.Deed(HomeOffer.OpenDoor, false, false, false, false));
+            Assert.AreEqual("Open the door", HomeWords.Offer(HomeOffer.OpenDoor, "", ""));
+            Assert.AreEqual("Close the door", HomeWords.Offer(HomeOffer.CloseDoor, "", ""));
+        }
+
         [Test]
         public void WhatIsSaidAtABedADoorAndACounter()
         {

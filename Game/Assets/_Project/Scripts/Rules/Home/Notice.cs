@@ -12,10 +12,10 @@ namespace Idukki.Rules.Home
         public string Words { get; private set; } = "";
 
         /// <summary>Tells him something; it takes the place of whatever was there.</summary>
-        public void Say(string words)
+        public void Say(string words, float seconds = ShownFor)
         {
             Words = words;
-            _left = ShownFor;
+            _left = seconds;
         }
 
         /// <summary>One step of time, in seconds.</summary>

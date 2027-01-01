@@ -76,6 +76,7 @@ namespace Idukki.Editor.World
                 m.SetFloat("_Smoothness", 0.8f);
                 AssetDatabase.CreateAsset(m, $"{gen}/Traffic/{m.name}.mat");
                 part.GetComponent<MeshRenderer>().sharedMaterial = m;
+                part.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; // the car's one shape casts it
                 if (i != 1)
                 {
                     lamps.Add(part.GetComponent<MeshRenderer>());

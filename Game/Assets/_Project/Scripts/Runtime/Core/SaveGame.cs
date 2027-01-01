@@ -26,6 +26,9 @@ namespace Idukki.Core
         public float Hour = 7.4f; // the time of day, hours since midnight
         public List<string> Houses = new List<string>(); // houses he has bought
 
+        /// <summary>The player's own game, and not one that a test or a picture is made with.</summary>
+        public static bool IsHisOwn => _path == null || _path == Path.Combine(Application.persistentDataPath, "save.json");
+
         /// <summary>Where the file is. Tests point this somewhere else.</summary>
         public static string FilePath
         {

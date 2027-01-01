@@ -1,4 +1,6 @@
+using System.Globalization;
 using Idukki.Core;
+using Idukki.Diagnostics;
 using Idukki.Rules.World;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
@@ -112,11 +114,33 @@ namespace Idukki.World
             }
         }
 
+        const string LastOpening = "Idukki.LastOpening"; // the hour it opened at the last time
+
         void Awake()
         {
             Instance = this;
             _mirrored = new MirroredSky(_probe);
-            _clock = new DayClock(SaveGame.Current.Hour);
+            _clock = new DayClock(OpensAt());
+        }
+
+        // -idukki-hour <0-24> opens at that hour, for pictures and checks.
+        static float OpensAt()
+        {
+            string asked = GameLog.After("-idukki-hour");
+            if (float.TryParse(asked, NumberStyles.Float, CultureInfo.InvariantCulture, out float hour))
+            {
+                return hour;
+            }
+
+            if (!SaveGame.IsHisOwn)
+            {
+                return SaveGame.Current.Hour;
+            }
+
+            hour = Opening.Hour(PlayerPrefs.GetFloat(LastOpening, MorningHour), Random.value, Random.value);
+            PlayerPrefs.SetFloat(LastOpening, hour);
+            PlayerPrefs.Save();
+            return hour;
         }
 
         void OnDestroy()

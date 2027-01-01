@@ -62,7 +62,7 @@ namespace Idukki.Editor.World
             }
 
             // The numbers, as many as there are long marks: every quarter of the scale, drawn by Tools/assets/make_dial_numbers.py.
-            var picture = MaterialLibrary.Load<Texture2D>($"Assets/_Project/Art/Vehicles/T_Dial_{figures}.png");
+            var picture = MaterialLibrary.Load<Texture2D>($"Assets/_Project/Art/Vehicles/Dials/T_Dial_{figures}.png");
             Renderer numbers = Piece(
                 "Numbers",
                 sheet,

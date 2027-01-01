@@ -42,8 +42,16 @@ namespace Idukki.Tests.Play
             yield return Tap(Key.E);
             Assert.IsTrue(sale.Owned, "bought");
             Assert.AreEqual(had - sale.Price, Idukki.Core.SaveGame.Current.Money);
-            yield return Seconds(1f);
-            Assert.Greater(sale.DoorOpen, 0.9f, "and now it opens for him");
+            walker.Teleport(sale.transform.TransformPoint(new Vector3(-1.7f, 0.5f, 4.3f)), sale.transform.eulerAngles.y + 180f);
+            yield return Seconds(0.4f);
+            Assert.AreEqual("Open the door", life.Offer);
+            yield return Tap(Key.E);
+            yield return Seconds(1.2f);
+            Assert.Greater(sale.DoorOpen, 0.9f, "and now he can open it");
+            Assert.AreEqual("Close the door", life.Offer);
+            yield return Tap(Key.E);
+            yield return Seconds(1.2f);
+            Assert.Less(sale.DoorOpen, 0.01f, "and shut it");
             string path = Idukki.Core.SaveGame.FilePath;
             Idukki.Core.SaveGame.FilePath = path;
             Assert.IsTrue(sale.Owned, "still his after loading the game again");

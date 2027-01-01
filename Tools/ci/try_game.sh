@@ -28,16 +28,16 @@ read_log() {
 case $kind in
   Windows)
     exe=$(find "$folder" -maxdepth 2 -name "*.exe" ! -name "UnityCrashHandler*" | head -n 1); [ -n "$exe" ] || { fail "no .exe in the download"; exit 1; }
-    start "$exe" -screen-fullscreen 0 -screen-width 640 -screen-height 360 -idukki-quality 1; read_log ;;
+    start "$exe" -screen-fullscreen 0 -screen-width 640 -screen-height 360 -idukki-quality 1 -idukki-hour 9; read_log ;;
   Linux)
     sudo apt-get update -qq >/dev/null; sudo apt-get install -y -qq xvfb libgl1-mesa-dri >/dev/null
     exe=$(find "$folder" -maxdepth 2 -name "*.x86_64" | head -n 1); [ -n "$exe" ] || { fail "no program in the download"; exit 1; }
-    chmod +x "$exe"; export LIBGL_ALWAYS_SOFTWARE=1; start xvfb-run -a -s "-screen 0 640x360x24" "$exe" -screen-fullscreen 0 -screen-width 640 -screen-height 360 -idukki-quality 1; read_log ;;
+    chmod +x "$exe"; export LIBGL_ALWAYS_SOFTWARE=1; start xvfb-run -a -s "-screen 0 640x360x24" "$exe" -screen-fullscreen 0 -screen-width 640 -screen-height 360 -idukki-quality 1 -idukki-hour 9; read_log ;;
   macOS)
     app=$(find "$folder" -maxdepth 2 -name "*.app" | head -n 1); [ -n "$app" ] || { fail "no .app in the download"; exit 1; }
     exe=$(find "$app/Contents/MacOS" -type f | head -n 1); chmod +x "$exe"; xattr -cr "$app"; lipo -archs "$exe"
     # The download loses its signature's file rights: signed again for this machine alone.
-    codesign --force --deep --sign - "$app" 2>&1 | tail -n 2; start "$exe" -screen-fullscreen 0 -screen-width 640 -screen-height 360 -idukki-quality 1; read_log ;;
+    codesign --force --deep --sign - "$app" 2>&1 | tail -n 2; start "$exe" -screen-fullscreen 0 -screen-width 640 -screen-height 360 -idukki-quality 1 -idukki-hour 9; read_log ;;
   iOS)
     tar -xzf "$(find "$folder" -name Xcode.tar.gz | head -n 1)" || { fail "no Xcode project in the download"; exit 1; }
     xcodebuild -version

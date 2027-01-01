@@ -146,10 +146,10 @@ namespace Idukki.Tests.Editor
             Assert.IsFalse(course.Due(59f));
             Assert.IsTrue(course.Due(2f), "the first clear spell is over");
             course.Set(WeatherKind.Downpour, false, false, 0f);
-            Assert.IsFalse(course.Due(119f), "a downpour lasts two minutes at least");
+            Assert.IsFalse(course.Due(59f), "a downpour lasts a minute at least");
             Assert.IsTrue(course.Due(2f));
             course.Set(WeatherKind.Downpour, false, false, 1f);
-            Assert.IsFalse(course.Due(239f), "and four at most");
+            Assert.IsFalse(course.Due(359f), "and six at most");
             Assert.IsTrue(course.Due(2f));
             course.Set(WeatherKind.Mist, false, true, 0f);
             Assert.IsFalse(course.Due(100000f), "held, it stays, and its time does not run");

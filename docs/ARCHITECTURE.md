@@ -24,7 +24,7 @@ World data is engine-neutral on purpose: another engine can read the same height
   - `World/` `WorldStreamer` (loads the squares round the player) and `WorldTile` (one of them), `RoadGraph`, `Route`, `Traffic`, `WaterMap`, `House`, `WorldPlace` (named real locations), `Ground` (height of the ground when several terrains are
     loaded), `EnvironmentLighting` (owns the scene's sky light), `RoadSamples` (every road's centre line as built,
     kept in the scene so tests and later traffic can ask where the roads are)
-  - `Rendering/` `DisplayMode` (full screen, `F11`), `QualityLevels` (five levels, Auto mode driven by measured frame rate; chosen in Settings)
+  - `Rendering/` `DisplayMode` (full screen, `F11`), `QualityLevels` (six levels (a phone has five), Auto mode driven by measured frame rate; chosen in Settings)
   - `UI/` `PauseMenu` (pause and settings, UI Toolkit: `Assets/_Project/UI/Menu/PauseMenu.uxml` + `.uss`), `Hud` (minimap, health, place, speed, gear, revs: `UI/Hud/Hud.uxml`), `MapProjection` (world to map), `GearIcon`, `MapArrow`; shared look in `UI/Tokens.uss`
   - `DevTools/` `GodMode`, `AutoScreenshot` (`-idukki-shot`)
   - `Diagnostics/` the game's own log: `GameLog` (the file beside the game), `Diary` (keeps it through a run, F8), `StartReport`, `Pulse`, `UiReport` (what is on the screen); see `docs/BUILD.md`, "The game's log"

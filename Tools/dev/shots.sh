@@ -18,7 +18,7 @@ fi
 if [ ! -x Builds/Linux/IdukkiOpenWorld.x86_64 ]; then echo "no Linux player in Builds/Linux" >> "$S"; echo DONE >> "$S"; exit 1; fi
 mkdir -p Builds/Shots; find Builds/Shots -maxdepth 1 -name "*.png" -delete
 timeout 1800 xvfb-run -a -s "-screen 0 1280x720x24" Builds/Linux/IdukkiOpenWorld.x86_64 -force-glcore -screen-fullscreen 0 -screen-width 1280 -screen-height 720 \
-  -idukki-quality 2 -idukki-shot "$PWD/Builds/Shots" -logFile "$OUT/player.log" >/dev/null 2>&1
+  -idukki-quality 2 -idukki-hour 9 -idukki-shot "$PWD/Builds/Shots" -logFile "$OUT/player.log" >/dev/null 2>&1
 code=$?
 echo "player exit code $code (0 = it finished and quit; 124 = it ran out of time)" >> "$S"
 echo "exceptions in the player log: $(grep -c "Exception" "$OUT/player.log")" >> "$S"

@@ -15,7 +15,7 @@ namespace Idukki.Tests
         [TestCase(true)]
         public void AHigherLevelNeverDrawsLess(bool phone)
         {
-            for (int i = 1; i < 5; i++)
+            for (int i = 1; i < PictureLevel.Count(phone); i++)
             {
                 PictureLevel low = PictureLevel.Of(i - 1, phone);
                 PictureLevel high = PictureLevel.Of(i, phone);
@@ -59,6 +59,24 @@ namespace Idukki.Tests
                     );
                 }
             }
+        }
+
+        // The owner, 2027-01-01: a 5090 showed the same picture as a 3070, only faster.
+        [Test]
+        public void AStrongCardGetsMoreThanUltraAndAutoFindsItThere()
+        {
+            Assert.AreEqual(6, PictureLevel.Count(false));
+            Assert.AreEqual(5, PictureLevel.Count(true));
+            PictureLevel most = PictureLevel.Of(5, false);
+            Assert.Greater(most.ScaleOn(1080), 1.3f, "finer than the screen");
+            Assert.AreEqual(1f, most.ScaleOn(2160), "a 4K screen is fine enough");
+            Assert.AreEqual(5, AutomaticLevel.GoesTo("NVIDIA GeForce RTX 5090", 32000, false));
+            Assert.AreEqual(4, AutomaticLevel.GoesTo("NVIDIA GeForce RTX 3070", 8000, false));
+            Assert.AreEqual(3, AutomaticLevel.GoesTo("NVIDIA GeForce GTX 1050 Ti", 4000, false));
+            Assert.AreEqual(3, AutomaticLevel.GoesTo("Adreno (TM) 730", 11578, true));
+            var auto = new AutomaticLevel(2, 120, 5);
+            Run(auto, 90f, 1f / 118f);
+            Assert.AreEqual(5, auto.Level);
         }
 
         [Test]

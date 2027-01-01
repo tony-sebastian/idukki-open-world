@@ -5,6 +5,7 @@ using System.Linq;
 using Idukki.Controls;
 using Idukki.Core;
 using Idukki.People;
+using Idukki.Rendering;
 using Idukki.Rules.Home;
 using Idukki.UI;
 using Idukki.World;
@@ -13,19 +14,20 @@ using UnityEngine;
 namespace Idukki.Player
 {
     /// <summary>
-    /// The player and his houses. The game begins in the house he last slept in: the door opens and he walks out onto the veranda. At his bed he
+    /// The player and his houses. The game begins in the house he last slept in: he opens the door himself. At his bed he
     /// can sleep, which heals him and saves the game; at the door of a house that is for sale he can buy it; at the counter of a shop he can have what it
     /// sells. What is offered where, what the key does and what is said are rules (<c>Rules/Home</c>); this component finds the houses and does it.
     /// </summary>
     [RequireComponent(typeof(PlayerSession), typeof(PlayerWalker))]
     public sealed class HomeLife : MonoBehaviour
     {
+        const float WarningFor = 12f; // seconds
+
         readonly Notice _told = new Notice();
         readonly Night _night = new Night();
         readonly HisVehicle _own = new HisVehicle();
         readonly List<HouseNear> _near = new List<HouseNear>();
         PlayerSession _player;
-        PlayerWalker _walker;
         PlayerHealth _health;
         GameControls _controls;
 
@@ -76,13 +78,6 @@ namespace Idukki.Player
             yield return _night.Lifts();
         }
 
-        /// <summary>Stands him inside the front door and has him walk out. The player can take over at any moment.</summary>
-        public void ComeOutOf(House home)
-        {
-            StandInside(home);
-            _walker.WalkTo(home.Outside.position);
-        }
-
         /// <summary>Has his own vehicle standing in the yard of the house he is at, repaired, unless it is there already and whole.</summary>
         public void BringVehicleHome() => _own.BringTo(Home());
 
@@ -105,7 +100,6 @@ namespace Idukki.Player
         void Awake()
         {
             _player = GetComponent<PlayerSession>();
-            _walker = GetComponent<PlayerWalker>();
             _health = GetComponent<PlayerHealth>();
             _controls = GameControls.Instance;
         }
@@ -132,18 +126,29 @@ namespace Idukki.Player
 
             _own.Is(_player.FirstVehicle);
             _health.Set(SaveGame.Current.Health);
-            ComeOutOf(home);
+            StandInside(home); // again, now that there is a floor
         }
 
         void Update()
         {
             _told.Step(Time.deltaTime);
+            Warn();
             bool free = _player.Current == PlayerSession.Mode.OnFoot && Dark <= 0f;
             HouseHere here = Doorstep.Among(Around(free));
             House house = here.Index < 0 ? null : House.All[here.Index];
             At = free && !house ? Shop.At(transform.position) : null;
             Offer = At ? AtTheCounter() : AtTheHouse(here.Offer, house);
             Do(Doorstep.Deed(here.Offer, At, At && At.Price == 0, GameState.MenuOpen, _controls.Talk.WasPressedThisFrame()), house);
+        }
+
+        // That the device is too slow for the game, said once (Rules/Picture/TooSlow).
+        void Warn()
+        {
+            string slow = QualityLevels.Instance ? QualityLevels.Instance.Slow.Take() : "";
+            if (slow.Length > 0)
+            {
+                _told.Say(slow, WarningFor);
+            }
         }
 
         static string AtTheHouse(HomeOffer offer, House house)
@@ -161,7 +166,15 @@ namespace Idukki.Player
             for (int i = 0; free && i < House.All.Count; i++)
             {
                 House h = House.All[i];
-                _near.Add(new HouseNear(h.Owned, Vector3.Distance(h.Bed.position, me), Vector3.Distance(h.Outside.position, me)));
+                _near.Add(
+                    new HouseNear(
+                        h.Owned,
+                        Vector3.Distance(h.Bed.position, me),
+                        Vector3.Distance(h.Outside.position, me),
+                        Vector3.Distance(h.Leaf, me),
+                        h.DoorIsOpen
+                    )
+                );
             }
 
             return _near;
@@ -184,6 +197,9 @@ namespace Idukki.Player
                 case HomeDeed.Sleep:
                     StartCoroutine(Sleep(house));
                     break;
+                case HomeDeed.TurnDoor:
+                    house.TurnDoor();
+                    break;
                 case HomeDeed.BuyHouse:
                     bool bought = house.Buy();
                     Tell(HomeWords.AfterTheDoor(bought, house.Name, SaveGame.Rupees(SaveGame.Current.Money)));
@@ -202,7 +218,8 @@ namespace Idukki.Player
             Tell(HomeWords.AfterTheCounter(bought, SaveGame.Rupees(SaveGame.Current.Money)));
         }
 
-        void StandInside(House home) => _player.StandAt(home.Inside.position, home.Inside.eulerAngles.y);
+        /// <summary>Puts him in the front room, before the door.</summary>
+        public void StandInside(House home) => _player.StandAt(home.Inside.position, home.Inside.eulerAngles.y);
 
         IEnumerator Sleep(House house)
         {

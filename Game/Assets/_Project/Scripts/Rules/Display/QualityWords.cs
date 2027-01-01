@@ -14,6 +14,7 @@ namespace Idukki.Rules.Display
             "Entry graphics card",
             "Gaming PC",
             "Farthest view, finest shadows",
+            "RTX 4080, 5080 and above",
         };
 
         static readonly string[] OnAPhone =
@@ -30,6 +31,16 @@ namespace Idukki.Rules.Display
         public static string Note(int choice, bool phone)
         {
             return (phone ? OnAPhone : OnAComputer)[choice + 1];
+        }
+
+        /// <summary>The name on Auto's own button: with the level it has found, while it is on.</summary>
+        public static string Auto(bool on, string level) => on ? $"Auto: {level}" : "Auto";
+
+        /// <summary>In the corner of the game: "31 fps, High".</summary>
+        public static string Corner(float fps, bool automatic, string level)
+        {
+            string pace = fps > 0f ? (int)Math.Round(fps) + " fps" : "... fps";
+            return automatic ? $"{pace}, Auto: {level}" : $"{pace}, {level}";
         }
 
         public static string Rate(float fps)

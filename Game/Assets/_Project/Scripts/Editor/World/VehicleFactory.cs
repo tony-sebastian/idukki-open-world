@@ -60,7 +60,7 @@ namespace Idukki.Editor.World
         internal static Material PlateNumber(int number, bool behind) =>
             MaterialLibrary.Character(
                 (behind ? "M_PlateBack_" : "M_Plate_") + number,
-                MaterialLibrary.Load<Texture2D>($"Assets/_Project/Art/Vehicles/T_Plate{(behind ? "Back" : "")}_{number}.png"),
+                MaterialLibrary.Load<Texture2D>($"Assets/_Project/Art/Vehicles/Plates/T_Plate{(behind ? "Back" : "")}_{number}.png"),
                 null,
                 0.3f,
                 true,

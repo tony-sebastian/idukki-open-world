@@ -74,7 +74,7 @@ namespace Idukki.Cameras
         [SerializeField]
         float _speedForFullGainKmh = 80f;
 
-        readonly RaycastHit[] _hits = new RaycastHit[16];
+        readonly RoomBehind _room = new RoomBehind();
         readonly EyesOnTheRoad _eyes = new EyesOnTheRoad();
         Camera _camera;
         VehicleInput _input;
@@ -187,7 +187,8 @@ namespace Idukki.Cameras
             float headingYaw = Mathf.Atan2(_heading.x, _heading.z) * Mathf.Rad2Deg;
             Vector3 back = Quaternion.Euler(_eyes.OrbitPitch, headingYaw + _eyes.OrbitYaw, 0f) * Vector3.back;
             Vector3 pivot = _target.position + Vector3.up * _pivotHeight;
-            Vector3 wanted = pivot + back * Mathf.Max(_minDistance, Clear(pivot, back, _distance + 1.5f * fast));
+            Vector3 wanted =
+                pivot + back * Mathf.Max(_minDistance, _room.Clear(pivot, back, _distance + 1.5f * fast, _collisionRadius, _target));
             if (Ground.TryHeight(wanted, out float ground))
             {
                 wanted.y = Mathf.Max(wanted.y, ground + 0.6f);
@@ -211,22 +212,6 @@ namespace Idukki.Cameras
             going.y = 0f;
             bool forward = going.magnitude * 3.6f > 8f && Vector3.Dot(going, flat) > 0f;
             return forward ? Vector3.Slerp(flat, going.normalized, 0.35f) : flat;
-        }
-
-        // Sweeps from the vehicle towards the wanted spot and stops in front of the first thing that is not the vehicle.
-        float Clear(Vector3 pivot, Vector3 back, float arm)
-        {
-            int count = Physics.SphereCastNonAlloc(pivot, _collisionRadius, back, _hits, arm, ~0, QueryTriggerInteraction.Ignore);
-            for (int i = 0; i < count; i++)
-            {
-                RaycastHit h = _hits[i];
-                if (h.distance > 0f && !h.collider.transform.IsChildOf(_target))
-                {
-                    arm = Mathf.Min(arm, h.distance);
-                }
-            }
-
-            return arm;
         }
 
         void Lens(float near, float fov, float dt)
