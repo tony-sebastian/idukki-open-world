@@ -154,6 +154,7 @@ namespace Idukki.Editor.World
 
             RiverLevels.PoolsAndRapids(Waters);
             RiverWidths.Widen(Waters, Roads);
+            PoolsOfStreams.Dig(Waters, Roads);
             RiverLevels.Mouths(Waters);
         }
 

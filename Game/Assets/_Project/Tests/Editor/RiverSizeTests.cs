@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Idukki.Rules.Water;
 using NUnit.Framework;
 
@@ -24,6 +25,78 @@ namespace Idukki.Tests
         {
             Assert.Less(RiverSize.StreamDepth(RiverSize.StreamHalf(0.2f), 1f), 1.2f);
             Assert.Greater(RiverSize.StreamDepth(RiverSize.StreamHalf(25f), 0.8f), Wading.SwimDepth + 1f);
+        }
+
+        // A stream down a slope, a point every two metres, flatter from 40 to 70 metres.
+        static (List<float> along, List<float> height, List<bool> free) Hillside(float length)
+        {
+            var along = new List<float>();
+            var height = new List<float>();
+            var free = new List<bool>();
+            float h = 100f;
+            for (float m = 0f; m <= length; m += 2f)
+            {
+                along.Add(m);
+                height.Add(h);
+                free.Add(true);
+                h -= m is > 40f and < 70f ? 0.02f : 0.15f;
+            }
+
+            return (along, height, free);
+        }
+
+        [Test]
+        public void NearItsSourceAStreamHasAPoolToSwimAndDiveIn()
+        {
+            (List<float> along, List<float> height, List<bool> free) = Hillside(700f);
+            List<int> pools = StreamPools.Choose(along, height, free);
+            Assert.That(along[pools[0]], Is.InRange(40f, 70f), "where it is flattest");
+            Assert.That(pools.Count, Is.InRange(3, 5), "and more on the way down");
+            Assert.Greater(RiverSize.StreamDepth(StreamPools.Half, 0f), Wading.SwimDepth + 0.8f, "whatever the place");
+            Assert.AreEqual(1f, StreamPools.Share(0f));
+            Assert.AreEqual(0f, StreamPools.Share(StreamPools.Reach));
+        }
+
+        [Test]
+        public void APoolLiesLevelAndNoWaterRunsUphill()
+        {
+            (List<float> along, List<float> height, List<bool> free) = Hillside(700f);
+            var before = new List<float>(height);
+            List<int> pools = StreamPools.Choose(along, height, free);
+            foreach (int pool in pools)
+            {
+                StreamPools.Level(along, height, pool);
+                Assert.AreEqual(height[pool - 2], height[pool + 2], 1e-4f, "level in its middle");
+            }
+
+            for (int i = 1; i < height.Count; i++)
+            {
+                Assert.LessOrEqual(height[i], height[i - 1] + 1e-4f, $"at {along[i]} m");
+                Assert.LessOrEqual(height[i], before[i] + 1e-4f, "dug in, never heaped up");
+            }
+        }
+
+        [Test]
+        public void NoPoolIsDugUnderARoadOrIntoASteepSlope()
+        {
+            (List<float> along, List<float> height, List<bool> free) = Hillside(120f);
+            for (int i = 0; i < free.Count; i++)
+            {
+                free[i] = along[i] is < 40f or > 70f;
+            }
+
+            foreach (int pool in StreamPools.Choose(along, height, free))
+            {
+                Assert.That(along[pool], Is.Not.InRange(40f - StreamPools.Reach, 70f + StreamPools.Reach));
+            }
+
+            for (int i = 0; i < height.Count; i++)
+            {
+                height[i] = 100f - along[i] * 0.4f;
+                free[i] = true;
+            }
+
+            Assert.IsEmpty(StreamPools.Choose(along, height, free), "it tumbles down there");
         }
 
         [Test]

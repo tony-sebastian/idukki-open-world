@@ -74,7 +74,7 @@ Shader "Idukki/Water"
                 float3 toEye = GetCameraPositionWS() - i.world; float distance = length(toEye); float3 view = toEye / distance; slope *= saturate(1.15 - distance / 420); slope += clamp(RingSlope(i.world.xz) * 1.8, -0.45, 0.45);        // far ripples are finer than a pixel
                 float2 uv = i.screen.xy / i.screen.w; Light sun = GetMainLight(TransformWorldToShadowCoord(i.world)); half shade = sun.shadowAttenuation; half3 sky = SampleSH(half3(0, 1, 0)); half3 lit = sun.color * shade * saturate(sun.direction.y) + sky;
 
-                if (_WorldSpaceCameraPos.y < i.world.y - 0.002 && view.y < 0)         // seen from below
+                if (!front && _WorldSpaceCameraPos.y < i.world.y - 0.002 && view.y < 0)         // its underside is seen; the rapid above him, higher than his eyes, is not (P-0094)
                 {
                     float3 up = -view, n = normalize(float3(slope.x * 1.5, 1, slope.y * 1.5)); float cosine = saturate(dot(up, n)), sine2 = 1.77 * (1 - cosine * cosine);      // refractive index 1.33, squared
                     half outside = 1 - smoothstep(0.86, 1.0, sine2); float bent = sqrt(saturate(1 - sine2)); half back = 0.02 + 0.98 * pow(1 - bent, 5);

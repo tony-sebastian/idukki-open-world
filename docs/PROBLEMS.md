@@ -95,6 +95,12 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 
 ## Movements and characters
 
+### P-0094 A rapid above the eye was a dark green slab (2027-01-01)
+- **Seen:** looking up a stream from its new pool, enlarged: everything above the white water one flat dark green.
+- **Cause:** the water shader took "higher than the camera" for "seen from under water". That is right for level water only; a rapid comes down from above his eyes.
+- **Fix:** the underside is asked for as well (`front` in `IdukkiWater.shader`): every surface of water is built facing up.
+- **Guard:** looked at from the pool and from the bottom of the river; the rule stands in the shader beside the line.
+
 ### P-0093 A man standing in the river dug a pit in it (2027-01-01)
 - **Seen:** the first picture of the new rings, with the heights written out beside it: 0.40 m deep round him, the deepest the sum allows. He stood still.
 - **Cause:** two. Whatever stirs took a little off the water in every step, without end; and the small pull that keeps his feet on the ground counted as movement.

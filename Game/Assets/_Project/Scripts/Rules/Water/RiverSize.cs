@@ -14,6 +14,8 @@ namespace Idukki.Rules.Water
         public const float RiverBank = 6f;
         public const float StreamBank = 2.2f;
 
+        const float WadedUpTo = 2.8f; // half the width of a stream that is nowhere too deep to stand in
+
         /// <summary>Half the width of a river's bed after so many kilometres of water above it.</summary>
         public static float RiverHalf(float kilometres) => Maths.Clamp(16f + 1.7f * MathF.Sqrt(kilometres), 18f, 27f);
 
@@ -25,7 +27,10 @@ namespace Idukki.Rules.Water
         public static float StreamDepth(float half, float pool)
         {
             float deepest = 0.42f + 0.34f * half;
-            return Maths.Lerp(0.42f, deepest, Maths.Clamp(0.35f + pool, 0f, 1f));
+            float usual = Maths.Lerp(0.42f, deepest, Maths.Clamp(0.35f + pool, 0f, 1f));
+
+            // Where a stream is as wide as a pool it is as deep as one, whatever the place (StreamPools).
+            return Maths.Lerp(usual, Math.Max(usual, StreamPools.Depth), Maths.InverseLerp(WadedUpTo, StreamPools.Half - 0.3f, half));
         }
     }
 }
