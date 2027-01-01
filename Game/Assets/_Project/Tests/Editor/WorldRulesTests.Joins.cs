@@ -24,23 +24,12 @@ namespace Idukki.Tests
             OverlappingRoadsLieLevel(roads);
             // A road strip that ends at a junction built as one surface ends exactly on that junction's rim: the two corners of the
             // strip's end are corners of the junction, to the centimetre, so there is neither a gap nor an overlap along the seam.
-            List<MeshFilter> junctions = StripsEndAtTheirJunctions();
-            var strips = new List<MeshFilter>();
-            foreach (MeshFilter mf in roads.GetComponentsInChildren<MeshFilter>())
-            {
-                if (mf.name == "Junction")
-                {
-                    junctions.Add(mf);
-                }
-                else if (!mf.name.StartsWith("Junction", StringComparison.Ordinal))
-                {
-                    strips.Add(mf);
-                }
-            }
+            MeshFilter[] all = roads.GetComponentsInChildren<MeshFilter>();
+            MeshFilter[] junctions = all.Where(m => m.name == "Junction").ToArray();
             int ends = 0;
             int loose = 0;
             string where = "";
-            foreach (MeshFilter strip in strips)
+            foreach (MeshFilter strip in all.Where(m => !m.name.StartsWith("Junction", StringComparison.Ordinal)))
             {
                 Vector3[] v = strip.sharedMesh.vertices;
                 if (v.Length < 4)
@@ -48,52 +37,19 @@ namespace Idukki.Tests
                     continue;
                 }
 
-                foreach (int k in new[] { 0, 1, v.Length - 2, v.Length - 1 })
+                foreach (Vector3 corner in new[] { v[0], v[1], v[^2], v[^1] })
                 {
-                    bool near = false;
-                    bool met = false;
-                    foreach (MeshFilter junction in junctions)
-                    {
-                        Bounds b = junction.sharedMesh.bounds;
-                        b.Expand(new Vector3(0.1f, 2f, 0.1f));
-                        if (!b.Contains(v[k]))
-                        {
-                            continue;
-                        }
-
-                        near = true;
-                        foreach (Vector3 q in junction.sharedMesh.vertices)
-                        {
-                            if ((q - v[k]).sqrMagnitude < 0.03f * 0.03f)
-                            {
-                                met = true;
-                                break;
-                            }
-                        }
-
-                        if (met)
-                        {
-                            break;
-                        }
-                    }
-                    if (!near)
-                    {
-                        continue;
-                    }
-
-                    ends++;
-                    if (!met)
+                    (bool near, bool met) = AtAJunction(corner, junctions);
+                    ends += near ? 1 : 0;
+                    if (near && !met)
                     {
                         loose++;
-                        if (where.Length < 200)
-                        {
-                            where += $" {strip.name} {v[k]}";
-                        }
+                        where += where.Length < 200 ? $" {strip.name} {corner}" : "";
                     }
                 }
             }
-            Assert.GreaterOrEqual(junctions.Count, Junctions, "junctions built as one surface");
-            Assert.GreaterOrEqual(ends, junctions.Count * 3, "road strips that end at those junctions");
+            Assert.GreaterOrEqual(junctions.Length, Junctions, "junctions built as one surface");
+            Assert.GreaterOrEqual(ends, junctions.Length * 3, "road strips that end at those junctions");
             Assert.Less(
                 loose,
                 Mathf.Max(4, ends / 25),
@@ -101,9 +57,27 @@ namespace Idukki.Tests
             );
         }
 
-        static List<MeshFilter> StripsEndAtTheirJunctions()
+        // Whether a corner of a road lies in the box of a junction, and whether it is one of that junction's own corners, to 3 cm.
+        static (bool near, bool met) AtAJunction(Vector3 corner, IEnumerable<MeshFilter> junctions)
         {
-            return new List<MeshFilter>();
+            bool near = false;
+            foreach (MeshFilter junction in junctions)
+            {
+                Bounds b = junction.sharedMesh.bounds;
+                b.Expand(new Vector3(0.1f, 2f, 0.1f));
+                if (!b.Contains(corner))
+                {
+                    continue;
+                }
+
+                near = true;
+                if (junction.sharedMesh.vertices.Any(q => (q - corner).sqrMagnitude < 0.03f * 0.03f))
+                {
+                    return (true, true);
+                }
+            }
+
+            return (near, false);
         }
 
         void OverlappingRoadsLieLevel(Transform roads)
@@ -198,78 +172,15 @@ namespace Idukki.Tests
             Physics.SyncTransforms();
             Transform roads = GameObject.Find("Roads").transform;
             Vector3[] p = roads.GetComponent<RoadSamples>().Points;
-            var bends = new System.Collections.Generic.List<(float bend, Vector3 at)>();
-            float Top(Vector3 at)
-            {
-                float best = float.NaN;
-                float near = 0.6f;
-                foreach (RaycastHit h in Physics.RaycastAll(at + Vector3.up * 3f, Vector3.down, 6f))
-                {
-                    if (h.collider.transform.IsChildOf(roads) && Mathf.Abs(h.point.y - at.y) < near)
-                    {
-                        near = Mathf.Abs(h.point.y - at.y);
-                        best = h.point.y;
-                    }
-                }
-
-                return best;
-            }
-            float Flat(Vector3 a, Vector3 b) => new Vector2(a.x - b.x, a.z - b.z).magnitude;
-            var y = new float[p.Length];
-            for (int i = 0; i < p.Length; i++)
-            {
-                y[i] = Top(p[i]);
-            }
-
-            for (int i = 1; i + 1 < p.Length; i++)
-            {
-                float a = Flat(p[i - 1], p[i]);
-                float b = Flat(p[i], p[i + 1]);
-                if (a > 2.5f || b > 2.5f || a < 1.2f || b < 1.2f || float.IsNaN(y[i - 1]) || float.IsNaN(y[i]) || float.IsNaN(y[i + 1]))
-                {
-                    continue;
-                }
-                // Straight ahead, as a wheel feels it: going round a sharp corner on a slope a road's own line turns from uphill to downhill without any crest
-                // in the tar.
-                float bend = Mathf.Abs((y[i + 1] - y[i]) / b - (y[i] - y[i - 1]) / a);
-                if (
-                    bend > 0.06f
-                    && Vector2.Angle(
-                        new Vector2(p[i].x - p[i - 1].x, p[i].z - p[i - 1].z),
-                        new Vector2(p[i + 1].x - p[i].x, p[i + 1].z - p[i].z)
-                    ) > 12f
-                )
-                {
-                    Vector3 ahead = p[i + 1] - p[i - 1];
-                    ahead.y = 0f;
-                    ahead = ahead.normalized * 2f;
-                    float before = Top(p[i] - ahead);
-                    float after = Top(p[i] + ahead);
-                    if (!float.IsNaN(before) && !float.IsNaN(after))
-                    {
-                        bend = Mathf.Abs(after + before - 2f * y[i]) / 2f;
-                    }
-                }
-                bends.Add((bend, p[i]));
-            }
+            List<(float bend, Vector3 at)> bends = ChangesOfSlope(p, at => TopOfTheRoad(at, roads));
             bends.Sort((u, w) => w.bend.CompareTo(u.bend));
             int rough = bends.FindIndex(b => b.bend < 0.06f);
             string worst = "";
-            for (int i = 0; i < Mathf.Min(12, bends.Count); i++)
+            foreach ((float bend, Vector3 at) in bends.Take(12))
             {
-                worst += $" [{bends[i].bend:0.000} at east {bends[i].at.x:0}, north {bends[i].at.z:0} {Names(bends[i].at)}]";
+                worst += $" [{bend:0.000} at east {at.x:0}, north {at.z:0} {EverythingAt(at)}]";
             }
 
-            string Names(Vector3 at)
-            {
-                string n = "";
-                foreach (RaycastHit h in Physics.RaycastAll(at + Vector3.up * 3f, Vector3.down, 6f))
-                {
-                    n += h.collider.name + " " + (h.point.y - at.y).ToString("0.00", CultureInfo.InvariantCulture) + ",";
-                }
-
-                return n;
-            }
             Debug.Log(
                 $"IDUKKI_RIDE {_place}: {rough} of {bends.Count} points where the slope changes by more than 6% within 2 m; the worst:{worst}"
             );
@@ -282,6 +193,69 @@ namespace Idukki.Tests
             );
         }
 
+        static List<(float bend, Vector3 at)> ChangesOfSlope(Vector3[] p, System.Func<Vector3, float> top)
+        {
+            var bends = new List<(float bend, Vector3 at)>();
+            float[] y = p.Select(top).ToArray();
+            for (int i = 1; i + 1 < p.Length; i++)
+            {
+                float a = Flat(p[i] - p[i - 1]).magnitude;
+                float b = Flat(p[i + 1] - p[i]).magnitude;
+                if (a > 2.5f || b > 2.5f || a < 1.2f || b < 1.2f || float.IsNaN(y[i - 1]) || float.IsNaN(y[i]) || float.IsNaN(y[i + 1]))
+                {
+                    continue;
+                }
+                // Straight ahead, as a wheel feels it: going round a sharp corner on a slope a road's own line turns from uphill to downhill without any crest
+                // in the tar.
+                float bend = Mathf.Abs((y[i + 1] - y[i]) / b - (y[i] - y[i - 1]) / a);
+                if (bend > 0.06f && Vector2.Angle(Flat(p[i] - p[i - 1]), Flat(p[i + 1] - p[i])) > 12f)
+                {
+                    Vector3 ahead = p[i + 1] - p[i - 1];
+                    ahead.y = 0f;
+                    ahead = ahead.normalized * 2f;
+                    float before = top(p[i] - ahead);
+                    float after = top(p[i] + ahead);
+                    if (!float.IsNaN(before) && !float.IsNaN(after))
+                    {
+                        bend = Mathf.Abs(after + before - 2f * y[i]) / 2f;
+                    }
+                }
+                bends.Add((bend, p[i]));
+            }
+
+            return bends;
+        }
+
+        static Vector2 Flat(Vector3 way) => new Vector2(way.x, way.z);
+
+        // The height of the tar at a place, of the surface nearest to it; not a number where there is none within 60 cm.
+        static float TopOfTheRoad(Vector3 at, Transform roads)
+        {
+            float best = float.NaN;
+            float near = 0.6f;
+            foreach (RaycastHit h in Physics.RaycastAll(at + Vector3.up * 3f, Vector3.down, 6f))
+            {
+                if (h.collider.transform.IsChildOf(roads) && Mathf.Abs(h.point.y - at.y) < near)
+                {
+                    near = Mathf.Abs(h.point.y - at.y);
+                    best = h.point.y;
+                }
+            }
+
+            return best;
+        }
+
+        static string EverythingAt(Vector3 at)
+        {
+            string all = "";
+            foreach (RaycastHit h in Physics.RaycastAll(at + Vector3.up * 3f, Vector3.down, 6f))
+            {
+                all += h.collider.name + " " + (h.point.y - at.y).ToString("0.00", CultureInfo.InvariantCulture) + ",";
+            }
+
+            return all;
+        }
+
         [Test]
         public void TheMainRoadIsPainted()
         {
@@ -289,7 +263,7 @@ namespace Idukki.Tests
             Assert.IsNotNull(markings, "road markings");
             Assert.Greater(markings.transform.childCount, Enough(5, 2), "centre and edge lines along the main road");
             Physics.SyncTransforms();
-            var beyond = new System.Collections.Generic.List<(string name, Vector3 at)>();
+            var beyond = new List<(string name, Vector3 at)>();
             foreach (MeshFilter line in markings.GetComponentsInChildren<MeshFilter>()) // paint lies on a road or a bridge deck: not in the air, not buried
             {
                 Vector3 v = line.transform.TransformPoint(line.sharedMesh.vertices[0]);

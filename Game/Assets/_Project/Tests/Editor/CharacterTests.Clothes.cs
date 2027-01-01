@@ -93,39 +93,7 @@ namespace Idukki.Tests
                 int whole = Part(person, "Body").sharedMesh.triangles.Length;
                 mundu.Have(true, true);
                 BothOnHim(person, mundu, whole);
-                mundu.Have(true, false);
-                Assert.IsTrue(
-                    Drawn(person, "Mundu")
-                        && !Drawn(person, "MunduOverShirt")
-                        && !Drawn(person, "MunduBare")
-                        && !Drawn(person, "Clothes")
-                        && !Drawn(person, "ClothesTucked"),
-                    "shirt off, the mundu still folded up"
-                );
-                WholeAndPressedBy(person, whole, "MunduUp");
-                mundu.Wear(false);
-                Assert.IsTrue(
-                    Drawn(person, "MunduBare") && !Drawn(person, "MunduDown") && !Drawn(person, "Mundu"),
-                    "shirt off, let down: the mundu whole, tied at his waist"
-                );
-                WholeAndPressedBy(person, whole, "Mundu");
-                mundu.Have(false, true);
-                Assert.IsTrue(
-                    !Drawn(person, "Mundu") && !Drawn(person, "MunduDown") && !Drawn(person, "MunduBare") && Drawn(person, "Clothes"),
-                    "mundu off: the shirt hanging out over his boxer"
-                );
-                WholeAndPressedBy(person, whole, "Shirt");
-                mundu.Have(false, false);
-                Assert.IsFalse(
-                    person
-                        .GetComponentsInChildren<SkinnedMeshRenderer>(true)
-                        .Any(r =>
-                            (r.name.StartsWith("Mundu", StringComparison.Ordinal) || r.name.StartsWith("Clothes", StringComparison.Ordinal))
-                            && r.gameObject.activeSelf
-                        ),
-                    "in his boxer alone"
-                );
-                WholeAndPressedBy(person, whole, null);
+                OnePieceAfterAnother(person, mundu, whole);
                 Assert.Less(
                     High(Part(person, "Boxer")),
                     High(up) - 0.01f,
@@ -142,6 +110,43 @@ namespace Idukki.Tests
             {
                 Object.DestroyImmediate(person);
             }
+        }
+
+        static void OnePieceAfterAnother(GameObject person, People.Mundu mundu, int whole)
+        {
+            mundu.Have(true, false);
+            Assert.IsTrue(
+                Drawn(person, "Mundu")
+                    && !Drawn(person, "MunduOverShirt")
+                    && !Drawn(person, "MunduBare")
+                    && !Drawn(person, "Clothes")
+                    && !Drawn(person, "ClothesTucked"),
+                "shirt off, the mundu still folded up"
+            );
+            WholeAndPressedBy(person, whole, "MunduUp");
+            mundu.Wear(false);
+            Assert.IsTrue(
+                Drawn(person, "MunduBare") && !Drawn(person, "MunduDown") && !Drawn(person, "Mundu"),
+                "shirt off, let down: the mundu whole, tied at his waist"
+            );
+            WholeAndPressedBy(person, whole, "Mundu");
+            mundu.Have(false, true);
+            Assert.IsTrue(
+                !Drawn(person, "Mundu") && !Drawn(person, "MunduDown") && !Drawn(person, "MunduBare") && Drawn(person, "Clothes"),
+                "mundu off: the shirt hanging out over his boxer"
+            );
+            WholeAndPressedBy(person, whole, "Shirt");
+            mundu.Have(false, false);
+            Assert.IsFalse(
+                person
+                    .GetComponentsInChildren<SkinnedMeshRenderer>(true)
+                    .Any(r =>
+                        (r.name.StartsWith("Mundu", StringComparison.Ordinal) || r.name.StartsWith("Clothes", StringComparison.Ordinal))
+                        && r.gameObject.activeSelf
+                    ),
+                "in his boxer alone"
+            );
+            WholeAndPressedBy(person, whole, null);
         }
 
         static void BothOnHim(GameObject person, People.Mundu mundu, int whole)
