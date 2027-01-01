@@ -101,6 +101,12 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 - **Fix:** what counts is the time since he was last further along than ever (`Patience.NowhereFor`). A patrol given up before his eyes does not vanish; it drives on.
 - **Guard:** `BackingOffAndTryingAgainAtTheSamePlaceIsNotGettingOn`. The traffic's log line now names what stands before the driver.
 
+### P-0123 His hands hang in the air beside the motorcycle's grips (2027-01-02)
+- **Seen:** the play test on GitHub: a finger 11 cm from the middle of the grip. In my own pictures of the evening before it was there to be seen, left hand, and I had called them good.
+- **Cause:** the bar of a motorcycle lies 72 cm before the shoulders of a man who sits up straight with his hips where the seat's middle is; his arm with the fist is 60 long. An arm that does not reach stops short without a word.
+- **Fix:** he sits 12 cm further forward and bows 13 degrees from the hips (`VehicleCabin.Bowed`); his feet stand 3 cm further out, so that his knees are beside the tank and not in it.
+- **Guard:** `TheFistIsRound` in `HisMotorcycleStandsInTheYardAndRides`. Hands on a new vehicle are looked at enlarged, both of them, and measured before the picture is called good.
+
 ### P-0122 A motorcycle that shook itself to pieces, and one that lay on its side (2027-01-01)
 - **Seen:** in the first tries it fell over standing; held harder, it leapt into the air within ten steps; on its stand it fell to the other side.
 - **Cause:** a machine on two wheels tips over the line on which its tyres stand, with its weight half a metre above: turned about its own middle the push was four times too weak; made so much stronger it came through in one step

@@ -40,6 +40,7 @@ namespace Idukki.People
             Transform car = vehicle.transform;
             float dt = Time.deltaTime;
             SteeringWheel steering = cabin.Steering;
+            animator.bodyRotation = Quaternion.AngleAxis(cabin.Bowed, car.right) * animator.bodyRotation;
             _pedal = Mathf.MoveTowards(_pedal, vehicle.Throttle01, dt * 5f);
             _glance = Mathf.Lerp(_glance, look ?? vehicle.SteerAngle * 0.8f, 1f - Mathf.Exp(-5f * dt));
             for (int side = 0; side < 2; side++)

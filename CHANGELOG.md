@@ -31,6 +31,7 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
   shape, how many changed it (and how many at once), and how much is drawn outside his view.
 - The motorcycle parks on its side stand, which really bears it, and falls without it; it has the weight of a real one against turning; and is kept clean.
 - Trees go over to their far picture one by one and softly, no longer in blocks of 128 metres (P-0121).
+- On the motorcycle his hands hold the grips: he sits further forward, bows to the bar, and his knees are beside the tank (P-0123).
 - The credits name the team: Tony Sebastian, Game Developer; Caleb Thomas, 3D Modeler and Animator.
 - **New models are written in Three.js first** (rule 16, skill `threejs-models`, decision 0011).
 - **Settings has the time of day:** eight buttons, three hours apart. The night is lighter: moon and sky give about twice the light (P-0117).

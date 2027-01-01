@@ -51,6 +51,9 @@ namespace Idukki.Vehicles
         [SerializeField]
         float _floor = 0.06f;
 
+        [SerializeField]
+        float _bowed; // degrees he bends forward from the hips
+
         /// <summary>Where the player "is" while driving: the middle of the driver's chest, more or less.</summary>
         public Vector3 SeatPoint => _seatPoint;
 
@@ -70,6 +73,11 @@ namespace Idukki.Vehicles
 
         /// <summary>The steering wheel or handlebar the driver holds.</summary>
         public SteeringWheel Steering => _steering;
+
+        /// <summary>How far he bends forward from the hips to reach what he holds, in degrees: on a motorcycle the bar lies far before him.</summary>
+        public float Bowed => _bowed;
+
+        public void ConfigureBow(float degrees) => _bowed = degrees;
 
         /// <summary>Height of the cabin floor. Nothing of a seated person may be below it.</summary>
         public float Floor => _floor;

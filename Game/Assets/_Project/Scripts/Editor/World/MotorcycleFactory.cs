@@ -193,7 +193,7 @@ namespace Idukki.Editor.World
                 var cabin = _it.AddComponent<VehicleCabin>();
                 cabin.Configure(
                     new Vector3(0f, Cushion + 0.32f - Ride, -0.33f),
-                    new Vector3(0f, Cushion - 0.41f - Ride, -0.36f),
+                    new Vector3(0f, Cushion - 0.41f - Ride, -0.235f),
                     new Vector3(0f, Cushion + 0.70f - Ride, -0.24f),
                     -0.75f,
                     4.6f,
@@ -201,12 +201,13 @@ namespace Idukki.Editor.World
                     _bar
                 );
                 cabin.ConfigureFeet(
-                    new Vector3(-0.175f, 0.405f - Ride, -0.09f),
+                    new Vector3(-0.205f, 0.405f - Ride, -0.07f),
                     2f,
-                    new Vector3(0.175f, 0.405f - Ride, -0.09f),
+                    new Vector3(0.205f, 0.405f - Ride, -0.07f),
                     2f,
                     0.285f - Ride
                 );
+                cabin.ConfigureBow(13f);
                 cabin.ConfigurePassenger(new Vector3(0f, 0.896f - 0.41f - Ride, -0.72f));
                 // The needle; its face is drawn on the model.
                 GaugeFactory.Add(
