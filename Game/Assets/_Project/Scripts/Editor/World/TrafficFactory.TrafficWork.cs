@@ -237,7 +237,9 @@ namespace Idukki.Editor.World
                             Cloth("Navy", new Color(0.05f, 0.08f, 0.20f)),
                             Cloth("Maroon", new Color(0.28f, 0.04f, 0.07f)),
                             Cloth("Green", new Color(0.05f, 0.20f, 0.12f)),
-                        }
+                        },
+                        Art.MaterialLibrary.Plain("M_Umbrella_Steel", new Color(0.42f, 0.43f, 0.45f), 0.55f, 0.85f),
+                        Art.MaterialLibrary.Plain("M_Umbrella_Handle", new Color(0.17f, 0.050f, 0.022f), 0.62f)
                     );
             }
 
@@ -245,8 +247,7 @@ namespace Idukki.Editor.World
 
             static Material Cloth(string name, Color c)
             {
-                Material m = Art.MaterialLibrary.Plain("M_Umbrella_" + name, c, 0.35f);
-                return m;
+                return Art.WornCloth.Creased(Art.MaterialLibrary.Plain("M_Umbrella_" + name, c, 0.32f), Vector2.one, 0.12f); // thin and taut, a little shiny
             }
         }
     }

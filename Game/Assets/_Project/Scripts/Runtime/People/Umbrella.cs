@@ -33,9 +33,10 @@ namespace Idukki.People
             _grip = new HandGrip(_animator, true);
             _whole = new GameObject("Umbrella").transform;
             _whole.SetParent(transform, false);
-            Material cloth = Passersby.Instance ? Passersby.Instance.Cloth(name.GetHashCode() ^ GetEntityId().GetHashCode()) : null;
-            _cloth = Part("Cloth", UmbrellaShape.Roof, cloth);
-            Part("Stick", UmbrellaShape.Stick, cloth);
+            Passersby has = Passersby.Instance;
+            Material cloth = has ? has.Cloth(name.GetHashCode() ^ GetEntityId().GetHashCode()) : null;
+            _cloth = Part("Cloth", UmbrellaShape.Roof, cloth, has ? has.Steel : null);
+            Part("Stick", UmbrellaShape.Stick, has ? has.Steel : null, has ? has.Handle : null);
             _whole.gameObject.SetActive(false);
         }
 
@@ -80,12 +81,12 @@ namespace Idukki.People
             _cloth.localScale = new Vector3(wide, Mathf.Lerp(3.2f, 1f, wide), wide);
         }
 
-        Transform Part(string part, Mesh mesh, Material material)
+        Transform Part(string part, Mesh mesh, params Material[] materials)
         {
             var go = new GameObject(part);
             go.transform.SetParent(_whole, false);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            go.AddComponent<MeshRenderer>().sharedMaterial = material;
+            go.AddComponent<MeshRenderer>().sharedMaterials = materials;
             return go.transform;
         }
     }

@@ -26,3 +26,15 @@ mirror asset for Unity 6). If we ever switch that on, look at `WaterMirror` firs
 | Blur of what moves | URP's Motion Blur, camera and things | High, Ultra on computers | It uses what the smoothing over time works out anyway |
 | Skin | `Idukki/Skin`: each colour of the light reaches round the edge into the shade by its own amount, after the curve of Penner's look-up picture but as sums; two highlights; short dark hair has none | Everybody, every level, phones too | As URP's Lit |
 | Materials | Dirt by where a point lies, from one picture: houses (`Idukki/Weathered`, far ones the same), what stands at junctions (`Idukki/Stands`). Cloth from one picture of creases: clothes, hoods, seats, the bed | All levels | Counted in looks at a picture for each point, not measured in milliseconds yet: houses as before (5), junction things 6 where there were 3, clothes and hoods 1 to 2 more. No new draws but one (the shed's board) |
+
+## Umbrella and petty shop: what others have (2027-01-01)
+
+Searched after the first umbrella had been made without searching (the owner asked; rule 15 was not kept there).
+
+| Found | Licence | Taken |
+|---|---|---|
+| Mint, "Open Black Umbrella", 18,606 triangles, one shell | CC0 | The dome, the rim cut in between the ribs, the brown handle, by eye. Not the file: it cannot open and is some ten times ours |
+| Mint, "Indian Tea Stall" and "Indonesian Warung Stall", 19,000 each | CC0 | Looked at only: jars and goods are painted blobs close up. From the warung: corrugated iron roof, frame of posts, awning |
+| github.com/flint21c1996/Umbrella, Unity 6 | none given | Nothing: no licence |
+| 3dassets.dev, "Indian Bazaar Street and Temple", light models of stalls and glasses | CC0 | Not reached from the workspace |
+| Sketchfab, "Indian Blue Snack Kiosk" | CC BY | Needs an account there |

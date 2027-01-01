@@ -23,6 +23,12 @@ namespace Idukki.World
         Material[] _umbrellas = System.Array.Empty<Material>();
 
         [SerializeField]
+        Material _umbrellaSteel;
+
+        [SerializeField]
+        Material _umbrellaHandle;
+
+        [SerializeField]
         int _inVillage = 9;
 
         [SerializeField]
@@ -59,11 +65,18 @@ namespace Idukki.World
 
         static bool WorldIsThere => !WorldStreamer.Instance || WorldStreamer.Instance.Ready;
 
-        public void Configure(GameObject[] prefabs, Material[] umbrellas)
+        public void Configure(GameObject[] prefabs, Material[] umbrellas, Material steel, Material handle)
         {
             _prefabs = prefabs;
             _umbrellas = umbrellas;
+            _umbrellaSteel = steel;
+            _umbrellaHandle = handle;
         }
+
+        /// <summary>An umbrella's ribs and shaft.</summary>
+        public Material Steel => _umbrellaSteel;
+
+        public Material Handle => _umbrellaHandle;
 
         /// <summary>One of the umbrella cloths, for whoever needs one.</summary>
         public Material Cloth(int seed) => _umbrellas.Length == 0 ? null : _umbrellas[Mathf.Abs(seed) % _umbrellas.Length];
