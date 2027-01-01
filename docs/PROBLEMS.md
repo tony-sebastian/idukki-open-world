@@ -95,6 +95,12 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 
 ## Movements and characters
 
+### P-0095 Another graphics level chosen with rings on the water: an error in every picture (2027-01-01)
+- **Seen:** GitHub's play tests of `deaf9ac`: `TheWaterMirrorsTheWorldNearHimAndNowhereElse` and the three after it, "Material has been destroyed".
+- **Cause:** switched off, `WaterRings` threw its pictures and its material away but still counted the seconds since the last stir; switched on again within seven seconds it went on with what was gone.
+- **Fix:** what is put away is at rest (`Release`).
+- **Guard:** `RingsRunFromASwimmerAndTheWaterComesToRest` switches them off and on in the middle.
+
 ### P-0094 A rapid above the eye was a dark green slab (2027-01-01)
 - **Seen:** looking up a stream from its new pool, enlarged: everything above the white water one flat dark green.
 - **Cause:** the water shader took "higher than the camera" for "seen from under water". That is right for level water only; a rapid comes down from above his eyes.

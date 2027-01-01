@@ -148,6 +148,7 @@ namespace Idukki.Rendering
 
         void Release()
         {
+            _since = float.MaxValue; // put away is at rest: switched on again, the rings begin anew with the next stir (P-0095)
             if (!_heights)
             {
                 return;

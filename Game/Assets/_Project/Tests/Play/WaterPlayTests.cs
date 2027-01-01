@@ -125,6 +125,12 @@ namespace Idukki.Tests.Play
             yield return Seconds(2f);
             Assert.IsTrue(rings.Alive, "he has fallen in");
             Assert.IsNotNull(rings.Heights);
+            WaterRings.On = false; // as when another graphics level is chosen with rings on the water
+            yield return null;
+            yield return null;
+            Assert.IsTrue(!rings.Heights, "put away");
+            WaterRings.On = true;
+            yield return Seconds(0.5f); // an error in the log would end the test here
             yield return Drained();
             yield return Seconds(9f);
             Assert.IsFalse(rings.Alive, "nothing stirs it");
