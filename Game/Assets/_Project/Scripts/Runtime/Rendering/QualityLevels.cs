@@ -176,6 +176,7 @@ namespace Idukki.Rendering
             QualitySettings.lodBias = l.Detail;
             QualitySettings.meshLodThreshold = l.ShapeError;
             Shader.SetGlobalFloat("_GrassReach", l.Grass); // grass grows smaller towards the end of its range
+            Shader.SetGlobalFloat("_GrassWider", l.GrassWider);
             Shader.SetGlobalFloat("_IdukkiFarViews", level == Level.ExtraLow ? 1f : 3f);
             Shader.SetGlobalFloat("_IdukkiMirrorSteps", l.MirrorSteps);
             ToTerrains();

@@ -14,6 +14,7 @@ Shader "Idukki/Grass"
         #include "IdukkiLamps.hlsl"
         #include "IdukkiWind.hlsl"
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap); float _GrassReach;          // how far grass is drawn, set by QualityLevels; 0: not known, no shrinking
+        float _GrassWider;          // most levels have fewer clumps, each so much wider that the ground is as covered; 0: as they were made
         CBUFFER_START(UnityPerMaterial) float4 _BaseMap_ST; half4 _BaseColor; half _Cutoff; CBUFFER_END
         struct Attributes { float4 position : POSITION; float3 normal : NORMAL; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
         struct Varyings { float4 clip : SV_POSITION; float2 uv : TEXCOORD0; float3 world : TEXCOORD1; half3 normal : TEXCOORD2; half4 lightFog : TEXCOORD3; half3 tint : TEXCOORD4; UNITY_VERTEX_OUTPUT_STEREO };
@@ -21,7 +22,7 @@ Shader "Idukki/Grass"
         float3 Placed(Attributes v, out float2 root)
         {
             float4x4 m = GetObjectToWorldMatrix(); float3 foot = float3(m._m03, m._m13, m._m23); root = foot.xz; float3 p = TransformObjectToWorld(v.position.xyz) - foot; float away = distance(foot, _WorldSpaceCameraPos);
-            float left = _GrassReach > 1 ? saturate((_GrassReach - away) / (_GrassReach * 0.35)) : 1; p *= smoothstep(0, 1, left); float high = saturate(p.y * 1.6); high *= high; float t = _Time.y;
+            float left = _GrassReach > 1 ? saturate((_GrassReach - away) / (_GrassReach * 0.35)) : 1; p *= smoothstep(0, 1, left); p.xz *= 1 + _GrassWider; float high = saturate(p.y * 1.6); high *= high; float t = _Time.y;
             float3 wind = WindAt(root); float2 bend = wind.xy * 0.42 * high; float down = dot(bend, bend); p.y -= down / max(0.15, p.y) * 0.5;          // a blade that leans over does not grow longer
             p.xz += bend + sin(t * 14 + p.zx * 9 + WindDice(root) * 6.28) * 0.014 * wind.z * high; return foot + p;
         }

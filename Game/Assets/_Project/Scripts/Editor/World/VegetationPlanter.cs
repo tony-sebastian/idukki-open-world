@@ -189,6 +189,7 @@ namespace Idukki.Editor.World
                     prototype = VegetationFactory.Grass(name),
                     renderMode = DetailRenderMode.VertexLit,
                     useInstancing = true,
+                    useDensityScaling = true, // or the levels' share of grass says nothing to it (P-0098)
                     minWidth = small,
                     maxWidth = large,
                     minHeight = small,

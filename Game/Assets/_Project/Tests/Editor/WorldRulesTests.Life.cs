@@ -13,6 +13,14 @@ namespace Idukki.Tests
     {
         /// <summary>The trees of a cell are a run of numbers: that is how those near him are found without going through all (P-0074).</summary>
         [Test]
+        public void EveryKindOfGrassFollowsTheGraphicsLevel()
+        {
+            DetailPrototype[] kinds = _terrain.terrainData.detailPrototypes;
+            Assert.IsNotEmpty(kinds);
+            Assert.IsTrue(kinds.All(k => k.useDensityScaling), "or every device draws all of it");
+        }
+
+        [Test]
         public void CreasesAreAsLargeAsTheyReallyAreOnEveryGarment()
         {
             // A sheet 2 m wide and 1 m high with one picture on it, and a corner drawn out to nothing that must not spoil the measure.

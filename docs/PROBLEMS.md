@@ -95,6 +95,12 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 
 ## Movements and characters
 
+### P-0098 The share of grass of every graphics level did nothing (2027-01-01)
+- **Seen:** measuring thinner grass for phones: 810,000 triangles with the share at 0.7 and at 0.42, the same clumps in both pictures.
+- **Cause:** a kind of grass must itself say that it follows the terrain's density (`useDensityScaling`); ours did not, so every device drew all of it since the beginning.
+- **Fix:** they say so. Where there are fewer clumps they grow wider and cover as much ground (`PictureLevel.GrassWider`).
+- **Guard:** `EveryKindOfGrassFollowsTheGraphicsLevel`.
+
 ### P-0097 The vehicles on the road were 1.1 million triangles (2027-01-01)
 - **Seen:** the owner's "Measure this device" at the junction on Ultra: traffic 1,094,000 triangles, 12 ms of the phone's chip. A list of every part showed why.
 - **Cause:** four. The jeep was left out of Unity's simpler shapes, wheels and all; of the auto's body Unity makes none; the drivers made from the player in the looks A to E were still

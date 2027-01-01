@@ -162,7 +162,7 @@ namespace Idukki.Rules.Picture
                     Shadows = 65f,
                     Cascades = 2,
                     Grass = 32f,
-                    GrassShare = 0.7f,
+                    GrassShare = 0.5f,
                     Trees = 2500f,
                     TreesOneByOne = 110f,
                     Detail = 0.52f,
@@ -178,7 +178,7 @@ namespace Idukki.Rules.Picture
                     Shadows = 110f,
                     Cascades = 2,
                     Grass = 50f,
-                    GrassShare = 1f,
+                    GrassShare = 0.6f,
                     Trees = 4000f,
                     TreesOneByOne = 160f,
                     Detail = 0.9f,
@@ -190,6 +190,7 @@ namespace Idukki.Rules.Picture
             ),
         };
 
+        const float WidestGrass = 1.5f; // wider than that a clump looks squashed
         const float Shutter = 1f / 60f; // of this time Blur is the share
 
         PictureLevel() { }
@@ -206,6 +207,9 @@ namespace Idukki.Rules.Picture
         public float Grass { get; private set; }
 
         public float GrassShare { get; private set; }
+
+        /// <summary>How much wider the clumps grow where there are fewer of them, so that they cover as much ground as all of them would.</summary>
+        public float GrassWider => GrassShare > 0f ? Math.Min(WidestGrass, 1f / MathF.Sqrt(GrassShare)) - 1f : 0f;
 
         /// <summary>How far trees are drawn, in metres.</summary>
         public float Trees { get; private set; }

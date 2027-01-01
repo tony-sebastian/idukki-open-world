@@ -63,6 +63,21 @@ namespace Idukki.Tests
         }
 
         [Test]
+        public void FewerClumpsOfGrassGrowWiderAndCoverTheGround()
+        {
+            PictureLevel all = PictureLevel.Of(4, false);
+            Assert.AreEqual(1f, all.GrassShare);
+            Assert.AreEqual(0f, all.GrassWider, 1e-6f, "all of it, as it was made");
+            foreach (PictureLevel level in new[] { PictureLevel.Of(2, false), PictureLevel.Of(3, true), PictureLevel.Of(4, true) })
+            {
+                float covers = level.GrassShare * (1f + level.GrassWider) * (1f + level.GrassWider);
+                Assert.AreEqual(1f, covers, 0.01f);
+            }
+
+            Assert.AreEqual(0f, PictureLevel.Of(0, false).GrassWider, "none");
+        }
+
+        [Test]
         public void SlowPicturesAreNotBlurredMore()
         {
             PictureLevel high = PictureLevel.Of(3, false);
