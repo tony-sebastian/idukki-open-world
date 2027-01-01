@@ -30,8 +30,10 @@ namespace Idukki.Nature
         /// <summary>How often some have been put to flight.</summary>
         public int TakenOff { get; private set; }
 
+        /// <param name="watcher">From where they are seen.</param>
+        /// <param name="him">Where he is himself: it is he they mind, not the camera behind him.</param>
         /// <param name="fair">It is light and does not pour: otherwise they are off to their trees.</param>
-        public void Step(IReadOnlyList<BirdLife.Kind> kinds, Vector3 watcher, bool fair, float now, float dt)
+        public void Step(IReadOnlyList<BirdLife.Kind> kinds, Vector3 watcher, Vector3 him, bool fair, float now, float dt)
         {
             _wait -= dt;
             if (_wait <= 0f)
@@ -45,7 +47,7 @@ namespace Idukki.Nature
 
             for (int i = _flocks.Count - 1; i >= 0; i--)
             {
-                if (StepOne(_flocks[i], watcher, fair, now, dt))
+                if (StepOne(_flocks[i], watcher, him, fair, now, dt))
                 {
                     _flocks.RemoveAt(i);
                 }
@@ -89,10 +91,9 @@ namespace Idukki.Nature
         }
 
         // True when it is gone from the ground.
-        bool StepOne(Flock f, Vector3 watcher, bool fair, float now, float dt)
+        bool StepOne(Flock f, Vector3 watcher, Vector3 him, bool fair, float now, float dt)
         {
-            float away = Flat(f.Centre - watcher);
-            if (OnTheGround.IsForgotten(away))
+            if (OnTheGround.IsForgotten(Flat(f.Centre - watcher)))
             {
                 foreach (Standing b in f.Birds)
                 {
@@ -102,7 +103,7 @@ namespace Idukki.Nature
                 return true;
             }
 
-            if (Startled(f, watcher, away, out Vector3 from) || now > f.Until || !fair)
+            if (Startled(f, him, out Vector3 from) || now > f.Until || !fair)
             {
                 Vector3 way = f.Centre - from;
                 way.y = 0f;
@@ -120,10 +121,17 @@ namespace Idukki.Nature
             return false;
         }
 
-        bool Startled(Flock f, Vector3 watcher, float away, out Vector3 from)
+        // The bird nearest to him flies up, and the others with it.
+        bool Startled(Flock f, Vector3 him, out Vector3 from)
         {
-            from = watcher;
-            if (OnTheGround.StartledBySomebody(away, watcher.y - f.Centre.y))
+            from = him;
+            float nearest = float.MaxValue;
+            foreach (Standing b in f.Birds)
+            {
+                nearest = Mathf.Min(nearest, Flat(b.Bird.Root.position - him));
+            }
+
+            if (OnTheGround.StartledBySomebody(nearest, him.y - f.Centre.y))
             {
                 return true;
             }

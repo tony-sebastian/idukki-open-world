@@ -13,11 +13,13 @@ namespace Idukki.Editor.Art
         static readonly int s_bumps = Shader.PropertyToID("_DetailNormalMap");
         static readonly int s_howStrong = Shader.PropertyToID("_DetailNormalMapScale");
 
+        public static Texture2D Picture => MaterialLibrary.Load<Texture2D>(MaterialLibrary.Own + "Cloth/T_Cloth_Normal.png");
+
         /// <param name="picturesAMetre">How often the cloth's own picture goes into a metre, across and up (<see cref="PicturesAMetre"/>).</param>
         /// <param name="worn">1: crumpled; 0.45: cotton that is worn all day; less where the cloth's own picture has folds already.</param>
         public static Material Creased(Material cloth, Vector2 picturesAMetre, float worn)
         {
-            cloth.SetTexture(s_bumps, MaterialLibrary.Load<Texture2D>(MaterialLibrary.Own + "Cloth/T_Cloth_Normal.png"));
+            cloth.SetTexture(s_bumps, Picture);
             cloth.SetTextureScale("_DetailAlbedoMap", new Vector2(1f / (picturesAMetre.x * Metres), 1f / (picturesAMetre.y * Metres)));
             cloth.SetFloat(s_howStrong, worn);
             cloth.EnableKeyword("_DETAIL_MULX2");

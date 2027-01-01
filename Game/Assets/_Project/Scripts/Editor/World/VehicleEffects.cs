@@ -106,9 +106,11 @@ namespace Idukki.Editor.World
                 return false;
             }
 
+            bool seat = m.name.EndsWith("_Seat", StringComparison.Ordinal);
             bool wheel = m.name.Contains("_Rubber") || m.name.Contains("_Rim");
             if (
                 !wheel
+                && !seat
                 && !m.name.Contains("_Paint")
                 && !m.name.Contains("_Yellow")
                 && !m.name.Contains("_Canvas")
@@ -131,8 +133,18 @@ namespace Idukki.Editor.World
             m.SetColor("_BaseColor", paint);
             m.SetFloat("_Smoothness", shine);
             m.SetFloat("_Metallic", metal);
-            m.SetFloat("_DirtFrom", wheel ? 1.05f : 1.15f);
+            m.SetFloat(
+                "_DirtFrom",
+                wheel ? 1.05f
+                    : seat ? 0.2f
+                    : 1.15f
+            );
             m.SetFloat("_DirtSpan", wheel ? 1.7f : 0.95f);
+            if (seat || m.name.Contains("_Canvas"))
+            {
+                m.SetTexture("_Creases", WornCloth.Picture);
+                m.SetFloat("_Cloth", seat ? 0.22f : 0.26f);
+            }
             m.enableInstancing = true;
             EditorUtility.SetDirty(m);
             return true;

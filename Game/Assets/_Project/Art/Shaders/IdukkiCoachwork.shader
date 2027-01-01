@@ -2,7 +2,8 @@
 // the wheels, in splashes, and is dull where the paint shines.
 Shader "Idukki/Coachwork"
 {
-    Properties { _BaseColor ("Paint", Color) = (1,1,1,1) _Smoothness ("Smoothness", Range(0,1)) = 0.7 _Metallic ("Metallic", Range(0,1)) = 0 _DirtFrom ("Clean above, metres", Float) = 1.1 _DirtSpan ("Fades over, metres", Float) = 1.3 _Dirt ("Dirt", Range(0,1)) = 0 }
+    Properties { _BaseColor ("Paint", Color) = (1,1,1,1) _Smoothness ("Smoothness", Range(0,1)) = 0.7 _Metallic ("Metallic", Range(0,1)) = 0 _DirtFrom ("Clean above, metres", Float) = 1.1 _DirtSpan ("Fades over, metres", Float) = 1.3 _Dirt ("Dirt", Range(0,1)) = 0
+        _Cloth ("Creases, if it is cloth", Range(0,1)) = 0 [NoScaleOffset] _Creases ("Of cloth, 1.3 m: it is stretched", 2D) = "bump" {} }
     SubShader
     {
         Tags { "RenderType" = "Opaque" "Queue" = "Geometry" "RenderPipeline" = "UniversalPipeline" }
@@ -10,8 +11,9 @@ Shader "Idukki/Coachwork"
         #pragma target 3.5
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+        TEXTURE2D(_Creases); SAMPLER(sampler_Creases);
         CBUFFER_START(UnityPerMaterial)
-        half4 _BaseColor; half _Smoothness, _Metallic; float _DirtFrom, _DirtSpan; half _Dirt;
+        half4 _BaseColor; half _Smoothness, _Metallic; float _DirtFrom, _DirtSpan; half _Dirt, _Cloth;
         CBUFFER_END
         struct Attributes { float4 position : POSITION; float3 normal : NORMAL; UNITY_VERTEX_INPUT_INSTANCE_ID };
         struct Varyings { float4 clip : SV_POSITION; float3 world : TEXCOORD0; half3 normal : TEXCOORD1; float4 own : TEXCOORD2; UNITY_VERTEX_INPUT_INSTANCE_ID UNITY_VERTEX_OUTPUT_STEREO };
@@ -41,7 +43,15 @@ Shader "Idukki/Coachwork"
                     dirt = saturate((_Dirt * (0.35 + 1.5 * low) + (broad - 0.5) * 0.55 + (fine - 0.5) * 0.30 - 0.18) * 1.7) * smoothstep(0, 0.12, _Dirt); dirt = max(dirt, smoothstep(0.80 - 0.45 * _Dirt * low, 0.86, splash) * _Dirt * low); dirt *= 0.93;
                     half3 earth = lerp(half3(0.235, 0.105, 0.050), half3(0.36, 0.20, 0.115), fine * 0.6 + splash * 0.4); paint = lerp(paint, earth, dirt); smooth = lerp(smooth, 0.12, saturate(dirt * 1.4)); metal *= 1 - dirt;
                 }
-                half3 n = normalize(i.normal); InputData d = (InputData)0; d.positionWS = i.world; d.normalWS = n; d.viewDirectionWS = GetWorldSpaceNormalizeViewDir(i.world); d.shadowCoord = TransformWorldToShadowCoord(i.world); d.fogCoord = i.own.w; d.bakedGI = SampleSH(n); d.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.clip); d.shadowMask = 1;
+                half3 n = normalize(i.normal);
+                if (_Cloth > 0.004) // a hood, a seat: creases laid on from the side it faces most, by where it is on the vehicle; no places for a picture are needed
+                {
+                    half3 own = TransformWorldToObjectNormal(n), most = abs(own); bool side = most.x > most.y && most.x > most.z, top = !side && most.y > most.z;
+                    float2 on = (side ? i.own.zy : top ? i.own.xz : i.own.xy) / 1.3; half2 crease = UnpackNormal(SAMPLE_TEXTURE2D(_Creases, sampler_Creases, on)).xy * _Cloth;
+                    own += side ? half3(0, crease.y, crease.x) : top ? half3(crease.x, 0, crease.y) : half3(crease, 0); n = TransformObjectToWorldNormal(own);
+                    half worn = SAMPLE_TEXTURE2D_BIAS(_Creases, sampler_Creases, on * 0.31, 3).x; paint *= 0.75 + 0.5 * worn + _Cloth * 0.9 * (crease.x + crease.y); // bleached by the sun in patches, lighter along the creases
+                }
+                InputData d = (InputData)0; d.positionWS = i.world; d.normalWS = n; d.viewDirectionWS = GetWorldSpaceNormalizeViewDir(i.world); d.shadowCoord = TransformWorldToShadowCoord(i.world); d.fogCoord = i.own.w; d.bakedGI = SampleSH(n); d.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.clip); d.shadowMask = 1;
                 SurfaceData s = (SurfaceData)0; s.albedo = paint; s.metallic = metal; s.smoothness = smooth; s.occlusion = 1; s.alpha = 1; half4 c = UniversalFragmentPBR(d, s); c.rgb = MixFog(c.rgb, i.own.w); return half4(c.rgb, 1);
             }
             ENDHLSL

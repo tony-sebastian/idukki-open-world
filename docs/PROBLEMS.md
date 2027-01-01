@@ -95,6 +95,12 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 
 ## Movements and characters
 
+### P-0089 Birds on the ground let him come within four metres (2027-01-01)
+- **Seen:** GitHub, run 53057418801: `BirdsSettleAndTakeOffWhenHeComesNear`, "they fly off, expected more than 0". Now and then only.
+- **Cause:** the distance was taken from the camera to the middle of the flock. A bird may stand 5 m from the middle and the camera 4 m behind the man: 13 m, and they fly at 9.
+- **Fix:** it is the man they mind, and the bird nearest to him counts (`BirdFlocks.Startled`).
+- **Guard:** the same test, which can no longer miss.
+
 ### P-0088 The schoolboy's trousers came through his shirt, the girl's shirt through her skirt (2027-01-01)
 - **Seen:** in a picture made to judge new creases: a blue patch on the front of the shirt and three behind; red patches in the white at the girl's waist. In every build since the children are in the game.
 - **Cause:** `make_people.py` moves each garment outwards from the body by a fixed step. Where cloth spans a hollow (the seat, the front) the inner one lies further out than the outer one; nobody had run the

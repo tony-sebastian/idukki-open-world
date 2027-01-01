@@ -128,6 +128,9 @@ namespace Idukki.Editor.World
             };
 
         static Material _things;
+
+        // What is built at a junction has stood in the rain, as the houses have; each kind by its own height (shader Idukki/Stands).
+        static readonly string[] s_built = { "Shed", "TreeSeat", "Well" };
         static Material _glass;
 
         public static void Begin()
@@ -180,7 +183,8 @@ namespace Idukki.Editor.World
             Renderer draw = Model(go.transform, s.Landmark);
             draw.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
             var group = go.AddComponent<LODGroup>();
-            group.SetLODs(new[] { new LOD(s.Landmark == "Lamp" ? 0.03f : 0.02f, new[] { draw }) });
+            Renderer[] all = s.Landmark == "Shed" ? new[] { draw, Board(go.transform) } : new[] { draw };
+            group.SetLODs(new[] { new LOD(s.Landmark == "Lamp" ? 0.03f : 0.02f, all) });
             group.RecalculateBounds();
             if (s.Landmark == "TreeSeat")
             {
@@ -252,9 +256,47 @@ namespace Idukki.Editor.World
             go.transform.localRotation = Quaternion.Euler(0f, 180f, 0f); // exported with its front towards -Z, like the houses
             go.AddComponent<MeshFilter>().sharedMesh = seen;
             var draw = go.AddComponent<MeshRenderer>();
-            draw.sharedMaterials = seen.subMeshCount > 1 ? new[] { _things, _glass } : new[] { _things };
+            Material of = s_built.Contains(name) ? Built(name, seen.bounds.max.y) : _things;
+            draw.sharedMaterials = seen.subMeshCount > 1 ? new[] { of, _glass } : new[] { of };
             go.AddComponent<MeshCollider>().sharedMesh = Part("SM_Shop_" + name + "_Solid");
             return draw;
+        }
+
+        // What the board over the waiting shed says; the board itself, 2 m by 28 cm, is in the model (Tools/blender/shop_street.py).
+        internal static Renderer Board(Transform shed)
+        {
+            var words = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            Object.DestroyImmediate(words.GetComponent<Collider>());
+            words.name = "Board";
+            words.isStatic = true;
+            words.transform.SetParent(shed, false);
+            words.transform.localPosition = new Vector3(0f, 2.62f, 1.625f);
+            words.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            words.transform.localScale = new Vector3(2f, 0.28f, 1f);
+            var draw = words.GetComponent<MeshRenderer>();
+            draw.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            draw.sharedMaterial = MaterialLibrary.Plain(
+                "M_Shed_Board",
+                MaterialLibrary.Load<Texture2D>("Assets/_Project/Art/Signs/T_Shed_Board.png"),
+                0.55f
+            );
+            return draw;
+        }
+
+        static Material Built(string name, float high)
+        {
+            const string Plaster = MaterialLibrary.PolyHaven + "PaintedPlaster/T_PaintedPlaster";
+            var m = new Material(MaterialLibrary.Load<Shader>("Assets/_Project/Art/Shaders/IdukkiStands.shader"))
+            {
+                enableInstancing = true,
+            };
+            m.SetTexture("_BaseMap", _things.GetTexture("_BaseMap"));
+            m.SetTexture("_MetallicGlossMap", _things.GetTexture("_MetallicGlossMap"));
+            m.SetTexture("_BumpMap", MaterialLibrary.Load<Texture2D>(Plaster + "_Normal.jpg"));
+            m.SetTexture("_Plaster", MaterialLibrary.Load<Texture2D>(Plaster + "_Albedo.jpg"));
+            m.SetTexture("_Grime", MaterialLibrary.Grime);
+            m.SetFloat("_Top", high);
+            return MaterialLibrary.Save(m, "M_Built_" + name);
         }
 
         /// <summary>A load of full sacks for the back of a jeep, as a prefab.</summary>

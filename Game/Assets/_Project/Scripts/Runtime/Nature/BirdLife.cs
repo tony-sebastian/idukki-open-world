@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Idukki.Player;
 using Idukki.Rules.Nature;
 using Idukki.World;
 using Unity.Scripting.LifecycleManagement;
@@ -106,7 +107,9 @@ namespace Idukki.Nature
             bool pours = Weather.Instance && Weather.Instance.Raining >= 0.4f;
             bool night = Daylight.Instance && Daylight.Elevation(Daylight.Instance.Hour) < -1f;
             bool fair = !pours && !night;
-            _ground.Step(_kinds, here, fair, now, dt);
+            PlayerSession him = PlayerSession.Instance;
+            bool afoot = him && him.Current == PlayerSession.Mode.OnFoot;
+            _ground.Step(_kinds, here, afoot ? him.transform.position : here, fair, now, dt);
             _sky.Step(here, _sight, now, dt);
             _wait -= dt;
             if (_wait > 0f || !fair)
