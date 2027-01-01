@@ -1,6 +1,7 @@
 using Idukki.Rules.World;
 using Idukki.World;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
 namespace Idukki.Rendering
@@ -24,6 +25,8 @@ namespace Idukki.Rendering
         Camera _below;
         RenderTexture _picture;
         float _next;
+        float _detail;
+        float _grass;
         float _nearest = float.MaxValue;
         float _level;
 
@@ -34,10 +37,14 @@ namespace Idukki.Rendering
         {
             _eye = GetComponent<Camera>();
             _asks = _eye.GetUniversalAdditionalCameraData();
+            RenderPipelineManager.beginCameraRendering += DrawSimpler;
+            RenderPipelineManager.endCameraRendering += DrawAsBefore;
         }
 
         void OnDisable()
         {
+            RenderPipelineManager.beginCameraRendering -= DrawSimpler;
+            RenderPipelineManager.endCameraRendering -= DrawAsBefore;
             Show(0f);
             if (_below)
             {
@@ -65,6 +72,40 @@ namespace Idukki.Rendering
 
             Fit(sharp);
             LookFromBelow();
+        }
+
+        // Only for the look from below: no blades of grass, and trees and houses in simpler shapes. Nobody can tell in moving water, and it is the whole world
+        // drawn a second time (the owner's phone by the river, 2027-01-01: 781,000 triangles).
+        void DrawSimpler(ScriptableRenderContext context, Camera camera)
+        {
+            if (camera != _below)
+            {
+                return;
+            }
+
+            _detail = QualitySettings.lodBias;
+            _grass = QualityLevels.Instance.Now.Grass;
+            QualitySettings.lodBias = _detail * Mirroring.Detail;
+            LetGrassReach(0f);
+        }
+
+        void DrawAsBefore(ScriptableRenderContext context, Camera camera)
+        {
+            if (camera != _below)
+            {
+                return;
+            }
+
+            QualitySettings.lodBias = _detail;
+            LetGrassReach(_grass);
+        }
+
+        static void LetGrassReach(float metres)
+        {
+            foreach (Terrain ground in Terrain.activeTerrains)
+            {
+                ground.detailObjectDistance = metres;
+            }
         }
 
         // The surface nearest to him sets the height of the mirror. Where the river has dropped further on, the shader lets the mirror go.

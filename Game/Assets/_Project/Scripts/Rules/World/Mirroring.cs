@@ -42,6 +42,11 @@ namespace Idukki.Rules.World
         public static bool OnTheRoads(float wet) => wet > RoadsMirrorFrom;
 
         /// <summary>
+        /// How long things keep their fine shape in the mirror, as a share of how long they do for the eye: the picture is small and the ripples pull it about.
+        /// </summary>
+        public const float Detail = 0.4f;
+
+        /// <summary>
         /// Whether the look from below is cut off exactly at the surface. Close to the water that cut runs almost through the eye, and
         /// the engine can no longer say what is seen (a swimmer's error, docs/PROBLEMS.md, P-0051): there it looks uncut.
         /// </summary>
