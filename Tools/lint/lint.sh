@@ -37,8 +37,9 @@ if [ ${#py[@]} -gt 0 ]; then
   step "Python tests" python -m pytest -q -p no:cacheprovider Tools/tests
 fi
 [ $(( ${#cs[@]} + ${#py[@]} )) -gt 0 ] && step "lengths" python3 -I Tools/lint/size.py
+# TreatWarningsAsErrors: the compiler itself must fail. With -warnaserror alone it had written its result, and the next run found nothing to do and said "clean" (P-0114).
 types() { # kept first, looked at after: a search at the end of the pipe that stops at the first line made the whole pipe fail, and that read as "clean" (P-0081)
-  local said; said=$("$DOTNET" build "$1" -v m -clp:NoSummary -warnaserror -p:UnityData="$UNITY_DATA" | sed 's/ \[.*csproj\]//; s/(https[^)]*)//' | grep -E ": (error|warning)|error MSB" | sort -u)
+  local said; said=$("$DOTNET" build "$1" -v m -clp:NoSummary -warnaserror -p:TreatWarningsAsErrors=true -p:UnityData="$UNITY_DATA" | sed 's/ \[.*csproj\]//; s/(https[^)]*)//' | grep -E ": (error|warning)|error MSB" | sort -u)
   [ -z "$said" ] || { echo "$said"; return 1; }
 }
 if [ ${#cs[@]} -gt 0 ]; then

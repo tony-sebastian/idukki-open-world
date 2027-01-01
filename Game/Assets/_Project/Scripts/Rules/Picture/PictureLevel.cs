@@ -37,6 +37,7 @@ namespace Idukki.Rules.Picture
                 Detail = 0.25f,
                 ShapeError = 4f,
                 Scale = 0.5f,
+                Most = 600,
                 GroundError = 20f,
                 Light = true,
                 Care = 1,
@@ -53,6 +54,7 @@ namespace Idukki.Rules.Picture
                 TreesOneByOne = 130f,
                 Detail = 0.65f,
                 Scale = 0.8f,
+                Most = 900,
                 GroundError = 10f,
                 Light = true,
                 Care = 1,
@@ -68,6 +70,7 @@ namespace Idukki.Rules.Picture
                 TreesOneByOne = 170f,
                 Detail = 1f,
                 Scale = 1f,
+                Most = 1080,
                 GroundError = 6f,
                 Care = 2,
                 Sharpen = 0.35f,
@@ -86,6 +89,7 @@ namespace Idukki.Rules.Picture
                 TreesOneByOne = 230f,
                 Detail = 1.4f,
                 Scale = 1f,
+                Most = 1260,
                 GroundError = 4f,
                 Care = 3,
                 Sharpen = 0.35f,
@@ -105,6 +109,7 @@ namespace Idukki.Rules.Picture
                 TreesOneByOne = 330f,
                 Detail = 2f,
                 Scale = 1f,
+                Most = 1440,
                 GroundError = 3f,
                 Care = 4,
                 Sharpen = 0.35f,
@@ -310,6 +315,9 @@ namespace Idukki.Rules.Picture
 
         float Scale { get; set; } = 1f;
 
+        /// <summary>The most lines a computer's level draws: on a small, very fine screen more cost much and show little (P-0113).</summary>
+        int Most { get; set; }
+
         int Lines { get; set; }
 
         /// <summary>
@@ -334,7 +342,9 @@ namespace Idukki.Rules.Picture
         {
             if (Lines == 0)
             {
-                return Finest > 0 ? Maths.Clamp(Finest / (float)Math.Max(1, linesOfTheScreen), 1f, 1.5f) : Scale;
+                return Finest > 0
+                    ? Maths.Clamp(Finest / (float)Math.Max(1, linesOfTheScreen), 1f, 1.5f)
+                    : Math.Min(Scale, Most / (float)Math.Max(1, linesOfTheScreen));
             }
 
             return Maths.Clamp(Lines / (float)Math.Max(1, linesOfTheScreen), 0.4f, 1f);

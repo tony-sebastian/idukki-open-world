@@ -101,6 +101,18 @@ namespace Idukki.Tests
             Assert.AreEqual(1f, high.ScaleOn(720), "a small screen is not drawn larger than it is");
         }
 
+        // P-0113: a MacBook Air of 2880 x 1800 points drew every one of them from Medium up.
+        [Test]
+        public void AVeryFineScreenIsNotPaidForInFull()
+        {
+            Assert.AreEqual(1080f, PictureLevel.Of(2, false).ScaleOn(1800) * 1800f, 1f);
+            Assert.AreEqual(1260f, PictureLevel.Of(3, false).ScaleOn(1800) * 1800f, 1f);
+            for (int level = 2; level < 5; level++)
+            {
+                Assert.AreEqual(1f, PictureLevel.Of(level, false).ScaleOn(1080), "on a full HD screen nothing is taken away");
+            }
+        }
+
         [Test]
         public void ADeviceBeginsWhereItsChipCanKeepUp()
         {

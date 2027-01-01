@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using Idukki.Rules.Diagnostics;
 using NUnit.Framework;
@@ -27,7 +28,7 @@ namespace Idukki.Tests.Editor
             ride.Note(2f, "pressed Jump");
             ride.Note(11f, "teleport: to Nedumkandam");
             string[] lines = ride.Lines().ToArray();
-            int head = System.Array.FindIndex(lines, l => l.StartsWith("The worst moments"));
+            int head = Array.FindIndex(lines, l => l.StartsWith("The worst moments", StringComparison.Ordinal));
             StringAssert.Contains("0:12 30 fps, longest 240 ms", lines[head + 1]);
             StringAssert.Contains("teleport: to Nedumkandam", lines[head + 2]);
             StringAssert.DoesNotContain("Jump", lines[head + 2] + lines[head + 3], "ten seconds earlier is no cause");
@@ -40,7 +41,9 @@ namespace Idukki.Tests.Editor
             ride.Add(Second(0, 60, 17f, "the river"));
             ride.Add(Second(1, 22, 60f, "the market"));
             string report = Report(ride);
-            Assert.Less(report.IndexOf("the market: 22.0 fps"), report.IndexOf("the river: 60.0 fps"));
+            int market = report.IndexOf("the market: 22.0 fps", StringComparison.Ordinal);
+            Assert.Less(market, report.IndexOf("the river: 60.0 fps", StringComparison.Ordinal));
+            Assert.GreaterOrEqual(market, 0);
             StringAssert.Contains("Seconds under 30 pictures: 1 of 2", report);
             StringAssert.Contains("(felt as a hitch): 1", report);
         }

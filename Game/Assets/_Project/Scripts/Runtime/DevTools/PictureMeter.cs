@@ -18,6 +18,8 @@ namespace Idukki.DevTools
         readonly List<float> _game = new List<float>();
         readonly List<float> _hands = new List<float>();
         readonly List<float> _garbage = new List<float>();
+        readonly List<float> _shapes = new List<float>();
+        readonly List<float> _calls = new List<float>();
         readonly List<float> _frame = new List<float>();
         ProfilerRecorder _triangles = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Triangles Count");
         ProfilerRecorder _draws = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Draw Calls Count");
@@ -35,8 +37,8 @@ namespace Idukki.DevTools
         /// <summary>The middle of all of them.</summary>
         public PictureCost Cost =>
             new PictureCost(
-                _triangles.LastValue,
-                _draws.LastValue,
+                (long)PictureCost.Middle(_shapes),
+                (long)PictureCost.Middle(_calls),
                 PictureCost.Middle(_frame),
                 PictureCost.Middle(_chip),
                 PictureCost.Middle(_game),
@@ -47,6 +49,8 @@ namespace Idukki.DevTools
         public void Picture()
         {
             FrameTimingManager.CaptureFrameTimings();
+            _shapes.Add(_triangles.LastValue);
+            _calls.Add(_draws.LastValue);
             _garbage.Add(_thrown.LastValue / 1024f);
             if (FrameTimingManager.GetLatestTimings(1, _timing) > 0)
             {
@@ -64,6 +68,8 @@ namespace Idukki.DevTools
             _game.Clear();
             _hands.Clear();
             _garbage.Clear();
+            _shapes.Clear();
+            _calls.Clear();
             _frame.Clear();
         }
 

@@ -101,6 +101,19 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 - **Fix:** what counts is the time since he was last further along than ever (`Patience.NowhereFor`). A patrol given up before his eyes does not vanish; it drives on.
 - **Guard:** `BackingOffAndTryingAgainAtTheSamePlaceIsNotGettingOn`. The traffic's log line now names what stands before the driver.
 
+### P-0114 The lint found a warning once and never again (2027-01-01)
+- **Seen:** four finds in one run, "clean" in the next, with no file changed between them. They had been pushed.
+- **Cause:** `-warnaserror` makes the build fail only after the compiler has written its result; the next build sees that nothing is newer and compiles nothing, so nothing is said.
+- **Fix:** `-p:TreatWarningsAsErrors=true`: the compiler itself fails and writes nothing, so a find is said until it is mended.
+- **Guard:** tried with a warning put in on purpose: two runs, both "Not clean".
+
+### P-0113 A MacBook Air missed 30 pictures a second on Medium and High (2027-01-01)
+- **Seen:** five measurements of `deea217` on an M1: Medium 29 to 38 ms, High 32 to 43; Low, with two thirds of the points, 15 to 18. Triangles and draws in the files jumped to 0 or to double.
+- **Cause:** its screen has 2880 x 1800 points and all were drawn, two and a half times those of full HD. The counts were those of one single picture.
+- **Fix:** `PictureLevel.Most`: a computer's level draws at most 600, 900, 1080, 1260 or 1440 lines (Extreme: all), brought up to the screen's size. `PictureMeter` takes the middle of the counts of all pictures.
+  The gain on the Mac is **not measured yet**.
+- **Guard:** `AVeryFineScreenIsNotPaidForInFull`; the next "measure" file from that Mac.
+
 ### P-0112 Extra Low did not run on the owner's laptop (2027-01-01)
 - **Seen:** three measurements of `deea217` on Intel UHD graphics: 50 to 68 ms a picture on the lowest level (15 to 20 a second; 33 ms are wanted), the chip busy all the time.
 - **Cause:** the lowest level of computers was made for small graphics cards, not for a chip inside the processor: shadows took about 20 ms, trees 21, ground 12, glow and smoothing 8.
