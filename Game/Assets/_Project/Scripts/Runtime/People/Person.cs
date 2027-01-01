@@ -131,6 +131,9 @@ namespace Idukki.People
 
         public bool Walks => _walks;
 
+        /// <summary>The far end of his beat; the near one is where he starts.</summary>
+        public Vector3 BeatEnd => _beatEnd;
+
         /// <summary>True while he has stopped to attend to the player.</summary>
         public bool Attending { get; private set; }
 

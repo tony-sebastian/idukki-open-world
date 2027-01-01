@@ -16,22 +16,21 @@ Shader "Idukki/FarForest"
         #pragma require 2darray
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+        #include "IdukkiSwap.hlsl"
         #include "IdukkiLeafEdge.hlsl"
         TEXTURE2D_ARRAY(_Colours); SAMPLER(sampler_Colours); TEXTURE2D_ARRAY(_Facings); SAMPLER(sampler_Facings);
         CBUFFER_START(UnityPerMaterial) half _Cutoff, _Through; CBUFFER_END
         #define KINDS 32
         #define SIDE 16.0
-        #define CELL 128.0
         float4 _IdukkiForestBall[KINDS];          // of each kind: middle and radius
         float4 _IdukkiForestReach[KINDS];         // half width, half height
-        float4 _IdukkiForestRange;                // cells nearer than this are drawn tree by tree; trees further than that not at all; beyond the third one picture instead of three, a third of the work; in metres
-        float4 _IdukkiForestEye;                  // where he stood when it was last looked which cells are near
+        float4 _IdukkiForestRange;                // (the first is not asked here); trees further than the second not at all; beyond the third one picture instead of three, a third of the work; in metres
         float _IdukkiFarViews;                    // 1: only the nearest picture (Extra Low); otherwise three
         struct Attributes { float4 foot : POSITION; float4 tree : TEXCOORD0; };          // where it stands; how far turned, its width and height against the kind's, and four times its kind and the corner
         struct Varyings
         {
             float4 clip : SV_POSITION; float4 a : TEXCOORD0, b : TEXCOORD1, c : TEXCOORD2;
-            nointerpolation float4 cellsAB : TEXCOORD3; nointerpolation float4 cellC : TEXCOORD4; float3 world : TEXCOORD5; nointerpolation float4 turnKindFog : TEXCOORD6;
+            nointerpolation float4 cellsAB : TEXCOORD3; nointerpolation float4 cellC : TEXCOORD4; float3 world : TEXCOORD5; nointerpolation float4 turnKindFog : TEXCOORD6; nointerpolation half handed : TEXCOORD7;
         };
 
         float2 Folded(float3 d) { float2 p = d.xz / (abs(d.x) + abs(d.y) + abs(d.z)); return float2(p.x + p.y, p.x - p.y) * 0.5 + 0.5; }
@@ -45,15 +44,10 @@ Shader "Idukki/FarForest"
         float3 Turned(float3 v, float2 t) { return float3(v.x * t.y + v.z * t.x, v.y, v.z * t.y - v.x * t.x); }          // t: sine and cosine
         float3 TurnedBack(float3 v, float2 t) { return float3(v.x * t.y - v.z * t.x, v.y, v.z * t.y + v.x * t.x); }
 
-        bool CellIsNear(float3 at, float3 inWorld)          // Rules/World/TreeCells.Near, word for word
-        {
-            float2 eye = _IdukkiForestEye.xz - (inWorld - at).xz, gap = max(abs(eye - (floor(at.xz / CELL) + 0.5) * CELL) - CELL * 0.5, 0); return dot(gap, gap) < _IdukkiForestRange.x * _IdukkiForestRange.x;
-        }
-
         Varyings ForEye(Attributes v)
         {
             Varyings o = (Varyings)0; float3 foot = TransformObjectToWorld(v.foot.xyz), from = GetCameraPositionWS(); float away = distance(foot, from);
-            if (away > _IdukkiForestRange.y || CellIsNear(v.foot.xyz, foot)) { o.clip = float4(2, 2, 2, 1); return o; }
+            float handed = CardShare(foot.xz); if (away > _IdukkiForestRange.y || (handed <= 0 && _IdukkiTreesEye.w > 0)) { o.clip = float4(2, 2, 2, 1); return o; }
             int code = (int)round(v.tree.w), kind = code >> 2, which = code & 3; float2 corner = float2(which == 1 || which == 2 ? 1 : -1, which >= 2 ? 1 : -1), t; sincos(v.tree.x, t.x, t.y);
             float4 ball = _IdukkiForestBall[kind], reach = _IdukkiForestReach[kind]; float3 size = v.tree.yzy;
             float3 eye = TurnedBack(from - foot, t) / size - ball.xyz, d = normalize(eye), x, y; if (abs(d.y) > 0.9995) d = normalize(d + float3(0.03, 0, 0)); Axes(d, x, y);
@@ -63,7 +57,7 @@ Shader "Idukki/FarForest"
             w *= w; w /= w.x + w.y + w.z;
             if (_IdukkiFarViews == 1 || away > _IdukkiForestRange.z) { w = w.x >= max(w.y, w.z) ? float3(1, 0, 0) : w.y >= w.z ? float3(0, 1, 0) : float3(0, 0, 1); }
             o.a = InPicture(one, p, along); o.b = InPicture(two, p, along); o.c = InPicture(three, p, along); o.cellsAB = float4(one, two); o.cellC = float4(three, w.xy);
-            o.world = foot + Turned((ball.xyz + p * ball.w) * size, t); o.clip = TransformWorldToHClip(o.world); o.turnKindFog = float4(t, kind, ComputeFogFactor(o.clip.z)); return o;
+            o.world = foot + Turned((ball.xyz + p * ball.w) * size, t); o.clip = TransformWorldToHClip(o.world); o.turnKindFog = float4(t, kind, ComputeFogFactor(o.clip.z)); o.handed = _IdukkiTreesEye.w > 0 ? handed : 1; return o;
         }
 
         void Add(float4 at, float2 cell, float kind, half w, inout half4 colour, inout half3 facing)
@@ -79,8 +73,8 @@ Shader "Idukki/FarForest"
             Add(i.a, i.cellsAB.xy, kind, i.cellC.z, colour, facing); Add(i.b, i.cellsAB.zw, kind, i.cellC.w, colour, facing); Add(i.c, i.cellC.xy, kind, 1 - i.cellC.z - i.cellC.w, colour, facing);
             facing = normalize(Turned(facing, i.turnKindFog.xy)); return colour;
         }
-        half4 Tree(Varyings i, out half3 facing) { half4 colour = Seen(i, facing); clip(colour.a - _Cutoff); return half4(colour.rgb / colour.a, 1); }
-        half4 TreeWithEdge(Varyings i, out half3 facing) { half4 colour = Seen(i, facing); half covered = LeafEdge(colour.a, _Cutoff); return half4(colour.rgb / max(colour.a, 0.001), covered); }
+        half4 Tree(Varyings i, out half3 facing) { CardComes(i.clip, i.handed); half4 colour = Seen(i, facing); clip(colour.a - _Cutoff); return half4(colour.rgb / colour.a, 1); }
+        half4 TreeWithEdge(Varyings i, out half3 facing) { half4 colour = Seen(i, facing); half covered = LeafEdge(colour.a, _Cutoff); if (_AlphaToMaskAvailable != 0 && _IdukkiSwapAtOnce > 0.5) { covered *= CardCover(i.clip, i.handed); clip(covered - 0.05); } else CardComes(i.clip, i.handed); return half4(colour.rgb / max(colour.a, 0.001), covered); }
         ENDHLSL
         Pass
         {

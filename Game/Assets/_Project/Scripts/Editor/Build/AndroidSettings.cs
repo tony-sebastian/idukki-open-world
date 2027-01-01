@@ -20,7 +20,7 @@ namespace Idukki.Editor.Build
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel29;
-            PlayerSettings.Android.useCustomKeystore = false; // signed with a debug key until he has an account for a shop
+            SignedByOneKey();
             PlayerSettings.Android.optimizedFramePacing = true; // each picture as long on the screen as the next (P-0082)
             OnItsSide();
             PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, false);
@@ -29,6 +29,25 @@ namespace Idukki.Editor.Build
             EditorUserBuildSettings.buildAppBundle = false;
             DirectionsAsTheyAre();
             Debug.Log("IDUKKI_ANDROID settings applied: " + Package);
+        }
+
+        // Test builds are all signed by one key, or a new version could not go over the old one (P-0120; Tools/dev/signing.sh). Without the file, as in a copy
+        // of this repository, by a key of the moment. The password is the one that every debug key has; what is kept secret is the file.
+        static void SignedByOneKey()
+        {
+            const string EveryDebugKeys = "android";
+            string key = System.IO.Path.GetFullPath("../.signing/android-debug.keystore");
+            bool ours = System.IO.File.Exists(key);
+            PlayerSettings.Android.useCustomKeystore = ours;
+            if (ours)
+            {
+                PlayerSettings.Android.keystoreName = key;
+                PlayerSettings.Android.keystorePass = EveryDebugKeys;
+                PlayerSettings.Android.keyaliasName = "androiddebugkey";
+                PlayerSettings.Android.keyaliasPass = EveryDebugKeys;
+            }
+
+            Debug.Log("IDUKKI_ANDROID signed by " + (ours ? "the key of our test builds" : "a key of the moment"));
         }
 
         /// <summary>The screen lies on its side, whichever side that is.</summary>

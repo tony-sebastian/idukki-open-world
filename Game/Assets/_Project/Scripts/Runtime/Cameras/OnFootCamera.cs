@@ -141,7 +141,7 @@ namespace Idukki.Cameras
                 return;
             }
 
-            bool capture = !GameState.MenuOpen;
+            bool capture = GameState.PointerLooks;
             Cursor.lockState = capture ? CursorLockMode.Locked : CursorLockMode.None;
             Cursor.visible = !capture;
             float dt = Time.deltaTime;

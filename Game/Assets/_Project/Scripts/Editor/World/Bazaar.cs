@@ -200,6 +200,7 @@ namespace Idukki.Editor.World
                 tree.transform.SetParent(go.transform, false);
                 tree.transform.localPosition = new Vector3(0f, 0.3f, 0f);
                 tree.transform.localRotation = Quaternion.Euler(0f, s.Seed % 360, 0f);
+                TownTree.StaysItself(tree);
             }
             return go;
         }

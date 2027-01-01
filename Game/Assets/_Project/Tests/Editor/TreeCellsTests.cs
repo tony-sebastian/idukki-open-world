@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.IO;
 using Idukki.Rules.World;
 using NUnit.Framework;
@@ -40,12 +41,36 @@ namespace Idukki.Tests
             Assert.AreEqual(9, TreeCells.Across(1025f));
         }
 
-        /// <summary>The shader leaves out what is drawn one by one: were its cells others, trees would be missing or be there twice.</summary>
         [Test]
-        public void TheShaderHasTheSameCells()
+        public void ATreeGoesOverToItsCardByItselfAndSoftly()
         {
-            string shader = File.ReadAllText("Assets/_Project/Art/Shaders/IdukkiFarForest.shader");
-            StringAssert.Contains($"#define CELL {TreeCells.Side:0.0}\n", shader);
+            const float reach = 110f;
+            Assert.Zero(TreeCells.CardShare(50f, reach), "near him it is a tree");
+            Assert.Zero(TreeCells.CardShare(reach - TreeCells.Softly, reach));
+            Assert.AreEqual(0.5f, TreeCells.CardShare(reach - TreeCells.Softly * 0.5f, reach), 0.001f);
+            Assert.AreEqual(
+                1f,
+                TreeCells.CardShare(reach, reach),
+                "beyond its reach there is the card alone: its cell may not be near any more"
+            );
+            Assert.GreaterOrEqual(TreeCells.Softly, 2f * 8f, "at 60 km/h (17 m/s) it takes a second at least, or it is a jump again");
+        }
+
+        /// <summary>The trees and the forest ask one and the same, or trees would be missing or be there twice.</summary>
+        [Test]
+        public void TheShadersAskTheSame()
+        {
+            string both = File.ReadAllText("Assets/_Project/Art/Shaders/IdukkiSwap.hlsl");
+            StringAssert.Contains(
+                $"saturate((distance(root, _IdukkiTreesEye.xz) - _IdukkiTreesEye.w) / {TreeCells.Softly.ToString("0.0", CultureInfo.InvariantCulture)} + 1.0)",
+                both
+            );
+            foreach (string shader in new[] { "FarForest", "FarTree", "Foliage", "Bark" })
+            {
+                string code = File.ReadAllText($"Assets/_Project/Art/Shaders/Idukki{shader}.shader");
+                StringAssert.Contains("IdukkiSwap.hlsl", code);
+                StringAssert.Contains("handed", code, shader);
+            }
         }
     }
 }

@@ -88,6 +88,11 @@ namespace Idukki.Editor.World
             }
 
             jeep.transform.SetPositionAndRotation(home.Parking.position, home.Parking.rotation);
+            var motorcycle = (GameObject)PrefabUtility.InstantiatePrefab(MotorcycleFactory.Create(Gen));
+            motorcycle.transform.SetPositionAndRotation(
+                home.transform.TransformPoint(new Vector3(0.5f, 0.5f, 7.3f)), // in his yard, between the door and the jeep (the owner, 2027-01-01)
+                home.transform.rotation * Quaternion.Euler(0f, 24f, 0f)
+            );
 
             GameObject camera = CreateCamera(jeep.transform);
             var follow = camera.GetComponent<FollowCamera>();
@@ -308,7 +313,7 @@ namespace Idukki.Editor.World
                             Day = Color.black,
                             Full = new Color(9f, 7.4f, 5.2f),
                         },
-                    }.Concat(ShopLamps.Evening()).ToArray());
+                    }.Concat(ShopLamps.Evening()).Concat(BusFactory.Evening()).ToArray());
             AnimalFactory.Create(Gen);
             new GameObject("Bird Life").AddComponent<BirdLife>().Configure(BirdFactory.CreateAll(Gen));
         }

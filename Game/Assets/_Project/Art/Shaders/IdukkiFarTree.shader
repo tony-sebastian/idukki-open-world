@@ -5,7 +5,7 @@ Shader "Idukki/FarTree"
     Properties
     {
         [NoScaleOffset] _BaseMap ("Colour and cover", 2D) = "white" {} [NoScaleOffset] _FacingMap ("Facing and depth", 2D) = "bump" {}
-        _Ball ("Middle and radius", Vector) = (0, 5, 0, 6) _Reach ("Half width, half height, views a side", Vector) = (4, 6, 16, 0) _Cutoff ("Cut", Range(0, 1)) = 0.4 _Through ("Light through the leaves", Float) = 0.55
+        _Ball ("Middle and radius", Vector) = (0, 5, 0, 6) _Reach ("Half width, half height, views a side", Vector) = (4, 6, 16, 0) _Cutoff ("Cut", Range(0, 1)) = 0.4 _Through ("Light through the leaves", Float) = 0.55 [HideInInspector] _Stays ("Has no card in the forest", Float) = 0
     }
     SubShader
     {
@@ -27,7 +27,7 @@ Shader "Idukki/FarTree"
         {
             float4 clip : SV_POSITION; float4 a : TEXCOORD0, b : TEXCOORD1, c : TEXCOORD2;          // where in each picture (xy, -1 to 1), and how that moves with depth (zw)
             nointerpolation float4 cellsAB : TEXCOORD3; nointerpolation float4 cellC : TEXCOORD4;                 // which pictures; zw of the second: the weights of the first two
-            float3 world : TEXCOORD5; half4 lampFog : TEXCOORD6; UNITY_VERTEX_INPUT_INSTANCE_ID UNITY_VERTEX_OUTPUT_STEREO
+            float3 world : TEXCOORD5; half4 lampFog : TEXCOORD6; nointerpolation half handed : TEXCOORD7; UNITY_VERTEX_INPUT_INSTANCE_ID UNITY_VERTEX_OUTPUT_STEREO
         };
 
         // The upper half of all directions, folded flat into a square and back.
@@ -51,12 +51,12 @@ Shader "Idukki/FarTree"
             w *= w; w /= w.x + w.y + w.z;          // the nearest picture counts for more than its share: three in equal parts are a blur
             if (_IdukkiFarViews == 1) { w = w.x >= max(w.y, w.z) ? float3(1, 0, 0) : w.y >= w.z ? float3(0, 1, 0) : float3(0, 0, 1); }
             o.a = InPicture(one, p, along); o.b = InPicture(two, p, along); o.c = InPicture(three, p, along); o.cellsAB = float4(one, two); o.cellC = float4(three, w.xy);
-            o.world = TransformObjectToWorld(_Ball.xyz + p * _Ball.w); return o;
+            o.world = TransformObjectToWorld(_Ball.xyz + p * _Ball.w); o.handed = Handed(); return o;
         }
         Varyings ForEye(Attributes v)
         {
             UNITY_SETUP_INSTANCE_ID(v); float3 eye = TransformWorldToObject(GetCameraPositionWS()) - _Ball.xyz; bool near = unity_OrthoParams.w == 0; if (!near) eye = TransformWorldToObjectDir(-GetViewForwardDir(), false) * 1000;
-            Varyings o = Card(v, eye, near); o.clip = TransformWorldToHClip(o.world); return o;
+            Varyings o = Card(v, eye, near); o.clip = TransformWorldToHClip(o.world); Gone(o.clip, o.handed); return o;
         }
 
         void Add(float4 at, float2 cell, half w, inout half4 colour, inout half3 facing)
@@ -74,9 +74,9 @@ Shader "Idukki/FarTree"
         half4 Tree(Varyings i, out half3 facing) { half4 colour = Seen(i, facing); clip(colour.a - _Cutoff); return half4(colour.rgb / colour.a, 1); }
         half4 TreeWithEdge(Varyings i, out half3 facing) { half4 colour = Seen(i, facing); half covered = LeafEdge(colour.a, _Cutoff); return half4(colour.rgb / max(colour.a, 0.001), covered); }
         #if defined(LOD_FADE_CROSSFADE)
-        #define FADE(i) UNITY_SETUP_INSTANCE_ID(i); Swap(i.clip);
+        #define FADE(i) UNITY_SETUP_INSTANCE_ID(i); Swap(i.clip); OwnLeaves(i.clip, i.handed);
         #else
-        #define FADE(i) UNITY_SETUP_INSTANCE_ID(i);
+        #define FADE(i) UNITY_SETUP_INSTANCE_ID(i); OwnLeaves(i.clip, i.handed);
         #endif
         ENDHLSL
         Pass
@@ -94,7 +94,7 @@ Shader "Idukki/FarTree"
             Varyings Vert(Attributes v) { Varyings o = ForEye(v); o.lampFog = half4(LampLight(o.world, half3(0, 1, 0)), ComputeFogFactor(o.clip.z)); return o; }
             half4 Frag(Varyings i) : SV_Target
             {
-                half swap = 1; UNITY_SETUP_INSTANCE_ID(i); if (_AlphaToMaskAvailable != 0 && _IdukkiSwapAtOnce > 0.5) swap = SwapCover(i.clip); else { FADE(i) } half3 n; half4 seen = TreeWithEdge(i, n); seen.a *= swap; clip(seen.a - 0.05); half3 leaf = seen.rgb; Light sun = GetMainLight(TransformWorldToShadowCoord(i.world)); half shade = sun.shadowAttenuation;
+                half swap = 1; UNITY_SETUP_INSTANCE_ID(i); if (_AlphaToMaskAvailable != 0 && _IdukkiSwapAtOnce > 0.5) swap = SwapCover(i.clip) * OwnCover(i.clip, i.handed); else { FADE(i) } half3 n; half4 seen = TreeWithEdge(i, n); seen.a *= swap; clip(seen.a - 0.05); half3 leaf = seen.rgb; Light sun = GetMainLight(TransformWorldToShadowCoord(i.world)); half shade = sun.shadowAttenuation;
                 half lit = saturate(dot(n, sun.direction) * 0.72 + 0.28), against = saturate(dot(GetWorldSpaceNormalizeViewDir(i.world), -sun.direction)); against *= against; half3 through = leaf * half3(1.15, 1.25, 0.45) * (against * against * _Through);
                 half3 colour = leaf * (SampleSH(n) + i.lampFog.rgb) + (leaf * lit + through) * sun.color * shade; return half4(MixFog(colour, i.lampFog.w), seen.a);
             }

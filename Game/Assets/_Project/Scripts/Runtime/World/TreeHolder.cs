@@ -12,7 +12,10 @@ namespace Idukki.World
     /// </summary>
     public sealed partial class TreeHolder
     {
-        const float Shown = 1000f; // any but 0: how far off the trees go is told by their cell
+        const float Further = 6f; // than the last of them is seen; what is beyond is not even looked at by the chip
+
+        [AutoStaticsCleanup]
+        static float s_seenTo = 110f;
 
         [AutoStaticsCleanup]
         static readonly HashSet<Terrain> s_all = new HashSet<Terrain>();
@@ -37,7 +40,7 @@ namespace Idukki.World
             _terrain = go.AddComponent<Terrain>();
             _terrain.terrainData = _data;
             _terrain.drawHeightmap = false;
-            _terrain.treeDistance = Shown;
+            _terrain.treeDistance = s_seenTo + Further;
             _terrain.allowAutoConnect = false;
             _terrain.shadowCastingMode = ground.shadowCastingMode;
             _terrain.renderingLayerMask = ground.renderingLayerMask;
@@ -45,6 +48,16 @@ namespace Idukki.World
             _terrain.treeLODBiasMultiplier = ground.treeLODBiasMultiplier;
             _terrain.detailObjectDistance = 0f;
             s_all.Add(_terrain);
+        }
+
+        /// <summary>As far as this there are trees of their own.</summary>
+        public static void SeenTo(float metres)
+        {
+            s_seenTo = metres;
+            foreach (Terrain holder in s_all)
+            {
+                holder.treeDistance = metres + Further;
+            }
         }
 
         /// <summary>Takes these out of a list of terrains: they are not ground.</summary>

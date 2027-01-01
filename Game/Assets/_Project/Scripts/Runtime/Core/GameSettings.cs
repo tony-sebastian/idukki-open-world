@@ -229,10 +229,17 @@ namespace Idukki.Core
         [NoAutoStaticsCleanup]
         public static bool MenuOpen { get; set; }
 
+        /// <summary>The pointer is asked for by something that floats over the game (the view from above), and the game goes on.</summary>
+        [NoAutoStaticsCleanup]
+        public static bool PointerFree { get; set; }
+
+        /// <summary>Whether the pointer turns his head, and is hidden.</summary>
+        public static bool PointerLooks => !MenuOpen && !PointerFree;
+
         /// <summary>Nothing moves: a menu is open, or the world waits for its ground.</summary>
         public static bool Stands => MenuOpen || Time.timeScale <= 0f;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void Reset() => MenuOpen = false;
+        static void Reset() => MenuOpen = PointerFree = false;
     }
 }

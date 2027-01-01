@@ -109,7 +109,18 @@ namespace Idukki.Tests
         public void EverybodyWhoMustBeNamedIsInTheCredits()
         {
             string page = System.IO.File.ReadAllText("Assets/_Project/UI/Menu/Credits.txt");
-            foreach (string name in new[] { "Copernicus", "ESA WorldCover", "kalhan", "Ian Mason", "Carnegie Mellon" })
+            foreach (
+                string name in new[]
+                {
+                    "Tony Sebastian",
+                    "Caleb Thomas",
+                    "Copernicus",
+                    "ESA WorldCover",
+                    "kalhan",
+                    "Ian Mason",
+                    "Carnegie Mellon",
+                }
+            )
             {
                 StringAssert.Contains(name, page);
             }

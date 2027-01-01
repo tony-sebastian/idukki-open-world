@@ -101,6 +101,33 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 - **Fix:** what counts is the time since he was last further along than ever (`Patience.NowhereFor`). A patrol given up before his eyes does not vanish; it drives on.
 - **Guard:** `BackingOffAndTryingAgainAtTheSamePlaceIsNotGettingOn`. The traffic's log line now names what stands before the driver.
 
+### P-0122 A motorcycle that shook itself to pieces, and one that lay on its side (2027-01-01)
+- **Seen:** in the first tries it fell over standing; held harder, it leapt into the air within ten steps; on its stand it fell to the other side.
+- **Cause:** a machine on two wheels tips over the line on which its tyres stand, with its weight half a metre above: turned about its own middle the push was four times too weak; made so much stronger it came through in one step
+  only by the tyres' grip, and overshot every step. And the stand of the model reached the ground with the machine upright, so that it pushed it over to the right.
+- **Fix:** it is turned and its middle is moved aside with it, both by the same rule (`TwoWheels`); the stand is 1 cm shorter and reaches 28 cm out (at 20 the springs of the wheels lifted it over) and bears by a small ball of its own; set down it is leaned over onto it, and further over than 24 degrees nobody holds it.
+- **Guard:** `BalanceTests`, play test `HisMotorcycleStandsInTheYardAndRides`; the import writes how far it leans on its stand (`IDUKKI_STAND`). First tries log lean and speed in every step, not every half second.
+
+### P-0121 Trees change their shape in blocks while he drives (2027-01-01)
+- **Seen:** the owner, 23:21: "whenever I'm moving on a vehicle or running ... the shape of the tree changes ... in an abrupt way".
+- **Cause:** whether a tree is drawn as itself or as a card of the far forest was asked for a whole cell of 128 m: all its trees, 150 and more, went over in one and the same picture.
+- **Fix:** each tree goes over by itself, over 22 m of way, the card first under the whole tree and then the tree away (`TreeCells.CardShare`, `IdukkiSwap.hlsl`). Trees of their own now end at the reach itself and not at the end of their
+  cell, and those beyond are not handed to the chip.
+- **Guard:** `TreeCellsTests` (softly enough at 60 km/h; both shaders ask the same); the view from above counts how many go over at once and writes JUMP into the recording.
+
+### P-0120 Every package for Android was signed by another key (2027-01-01)
+- **Seen:** looking for why his phone called a package invalid. That was a damaged download: fetched again, it was installed. But six packages compared bore six signers.
+- **Cause:** nothing named a key, so each build machine made itself one. Android installs a version over another only if one key signed both: each time the game, and the saved game with it, had to be removed first.
+- **Fix:** one key for test builds, locked in the repository with the key of the licensed movements (`Tools/dev/signing.sh`), unlocked by the build (`AndroidSettings`). A shop gets a key of its own, kept by the owner.
+- **Guard:** `Tools/ci/try_game.sh` holds the signer of each package against `Tools/ci/android-signer.txt`.
+
+### P-0119 The police never came past the junction: somebody walked up and down in the lane (2027-01-01)
+- **Seen:** `ThePoliceComeByJeepTakeHimInAndGiveUpWhenHeHides` on GitHub (`feaa4bd`): four jeeps one after another stood at (-106, 633, 831) before "Walker (Stand 1)", were given up, and the time ran out. It is
+  the junction that P-0099 and its neighbour had left open.
+- **Cause:** the man who walks past an auto stand did so 1.7 m to the right of the autos, which stand with their left wheels at the edge: half a metre from the middle of the road, and on into the bend.
+- **Fix:** he walks behind the autos, off the tar (`PeopleFactory.BehindTheAutos`).
+- **Guard:** `NobodyHasHisBeatInTheLane` measures every beat near the start against the net of roads.
+
 ### P-0118 Nothing in the world glowed: street lamps, lamp glass, shop boards (2027-01-01)
 - **Seen:** the first bulbs hung in the shops lit the room and were themselves grey. Then: no material of the whole project had the keyword `_EMISSION`.
 - **Cause:** since Unity 6000.7 (2026-12-29) URP switches emission on by the flag `RealtimeDirectEmission`. Ours carried `RealtimeIndirectEmission`; when the file was read again the keyword was

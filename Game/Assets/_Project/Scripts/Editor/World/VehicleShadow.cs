@@ -13,6 +13,19 @@ namespace Idukki.Editor.World
     /// </summary>
     static class VehicleShadow
     {
+        static readonly string[] Within =
+        {
+            "Seat",
+            "_Lining",
+            "_CabinLight",
+            "_Curtain",
+            "_Steel",
+            "_Rim", // in the shadow of its tyre
+            "_Dial",
+            "Indicator",
+            "light",
+            "Light",
+        };
         const int OfABody = 1200; // triangles, at most
         const int OfABus = 3000;
         const float Long = 6f; // metres
@@ -91,7 +104,7 @@ namespace Idukki.Editor.World
             {
                 Material look = part.sharedMaterials[Mathf.Min(sub, part.sharedMaterials.Length - 1)];
                 // Light comes through the glass, and nobody sees the shadow of a seat under a roof.
-                if (look && (look.renderQueue >= (int)RenderQueue.Transparent || look.name.Contains("Seat")))
+                if (look && (look.renderQueue >= (int)RenderQueue.Transparent || Within.Any(look.name.Contains)))
                 {
                     continue;
                 }

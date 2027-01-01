@@ -179,8 +179,14 @@ namespace Idukki.UI
                 }
 
                 Vector2 at = touch.position.ReadValue();
-                _fingers.Add(new Finger(touch.touchId.ReadValue(), at.x / high, at.y / high));
+                var finger = new Finger(touch.touchId.ReadValue(), at.x / high, at.y / high);
+                if (!DevTools.TopView.Takes(finger.Id, finger.X, finger.Y))
+                {
+                    _fingers.Add(finger);
+                }
             }
+
+            DevTools.TopView.FingersDone();
         }
 
         public IReadOnlyList<Finger> Fingers => _fingers;

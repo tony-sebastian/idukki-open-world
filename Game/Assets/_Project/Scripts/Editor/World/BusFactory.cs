@@ -7,37 +7,79 @@ using UnityEngine;
 namespace Idukki.Editor.World
 {
     /// <summary>
-    /// The private bus of the hills (Tools/blender/make_bus.py): the same vehicle code as the jeep, with the weight, engine and gears of a bus, its places to
-    /// sit, and a board that says where it goes.
-    /// Model axes as they arrive: x right, y up, z forward once turned round; the origin is on the ground midway between the axles.
+    /// The two state buses, Minnal and Super Fast (Tools/threejs/models/state_bus.js, brought over by Tools/blender/bring_glb.py): the same vehicle code as the
+    /// jeep, with the weight, engine and gears of such a bus, its seats, a door that opens at the stops and a board that says where it goes. They carry no
+    /// name or badge of a real company.
+    /// Model axes as they arrive: x right, y up, z forward once turned round; the origin is on the ground midway between the axles. The numbers are those of
+    /// the .json that the model's script writes.
     /// </summary>
     public static partial class BusFactory
     {
-        static readonly int[] BackWheels = { 2, 3 };
-
-        const string Dir = "Assets/_Project/Art/Vehicles/Bus/";
-        const float Radius = 0.47f;
-        const float HalfTrack = 1.03f;
-        const float HalfBase = 2.20f;
-        const float Ride = 0.90f;
+        const string Dir = "Assets/_Project/Art/Vehicles/StateBus/";
+        const float Radius = 0.51f;
+        const float HalfTrackFront = 1.08f;
+        const float HalfTrackBack = 1.06f;
+        const float HalfBase = 2.825f;
+        const float Ride = 0.95f;
         const float Travel = 0.24f;
-        const float Floor = 0.98f;
-        private static readonly int[] steered = new[] { 0, 1 };
+        const float Floor = 1.03f;
+        const float Cushion = 1.48f;
 
-        /// <summary>Where the passengers sit, on the cushion, in the prefab's space: two rows of benches with a gangway.</summary>
+        /// <summary>From the middle between the axles to its nose, and half its width.</summary>
+        public const float Nose = 4.95f;
+        public const float HalfWidth = 1.27f;
+
+        static readonly int[] BackWheels = { 2, 3 };
+        static readonly int[] Steered = { 0, 1 };
+
+        /// <summary>What the two differ in.</summary>
+        public sealed class Kind
+        {
+            public string Name { get; set; }
+            public Color Paint { get; set; }
+            public Color Seat { get; set; }
+            public Color Rim { get; set; }
+
+            /// <summary>Where it goes: one of the pictures in Boards.</summary>
+            public string To { get; set; }
+        }
+
+        public static Kind Minnal { get; } =
+            new Kind
+            {
+                Name = "Minnal",
+                Paint = new Color(0.957f, 0.953f, 0.937f),
+                Seat = new Color(0.15f, 0.23f, 0.46f),
+                Rim = new Color(0.333f, 0.345f, 0.361f),
+                To = "Kunnimanikkavu",
+            };
+
+        public static Kind SuperFast { get; } =
+            new Kind
+            {
+                Name = "SuperFast",
+                Paint = new Color(0.949f, 0.839f, 0.235f),
+                Seat = new Color(0.478f, 0.165f, 0.133f),
+                Rim = new Color(0.851f, 0.725f, 0.173f),
+                To = "Vadakkumala",
+            };
+
+        /// <summary>Where the passengers sit, on the cushion, in the prefab's space: eleven rows of two and two, the first without the door's side.</summary>
         static IEnumerable<Vector3> Places()
         {
-            for (int row = 0; row < 7; row++)
+            for (int row = 0; row < 11; row++)
             {
-                foreach (float x in new[] { -0.98f, -0.56f, 0.34f, 0.92f })
+                foreach (float x in new[] { 0.98f, 0.53f, -0.53f, -0.98f })
                 {
-                    yield return new Vector3(x, Floor + 0.46f - Ride, -3.0f + row * 0.74f);
+                    if (row > 0 || x > 0f)
+                    {
+                        yield return new Vector3(x, Cushion - Ride, 2.855f - row * 0.76f);
+                    }
                 }
             }
         }
 
-        public static GameObject Create(string gen, string name, Color paint, Color band, Color stripe, string board) =>
-            new BusWork(gen, name, paint, band, stripe, board).Run();
+        public static GameObject Create(string gen, Kind kind) => new BusWork(gen, kind).Run();
 
         /// <summary>Seats some people in a bus that is on the road: more by the windows than on the gangway.</summary>
         public static void Fill(Transform bus, string gen, int many, int seed)

@@ -183,12 +183,17 @@ namespace Idukki.Tests.Play
                 "both feet inside the cabin"
             );
             // Fingers closed round the rim at the wheel, open again on foot.
-            float Reach(HumanBodyBones tip, HumanBodyBones wrist) =>
-                Vector3.Distance(animator.GetBoneTransform(tip).position, animator.GetBoneTransform(wrist).position);
+            // How far a finger is bent: between its first bone and its last, in degrees.
+            float Bent(string finger)
+            {
+                Vector3 At(string joint) => animator.GetBoneTransform(System.Enum.Parse<HumanBodyBones>(finger + joint)).position;
+                return Vector3.Angle(At("Intermediate") - At("Proximal"), At("Distal") - At("Intermediate"));
+            }
+
             Assert.AreEqual(1f, body.Holding, 0.01f, "holding the wheel");
             TheFistIsRound(animator, _vehicle.GetComponent<VehicleCabin>().Steering);
-            float closedLeft = Reach(HumanBodyBones.LeftIndexDistal, HumanBodyBones.LeftHand);
-            float closedRight = Reach(HumanBodyBones.RightMiddleDistal, HumanBodyBones.RightHand);
+            float closedLeft = Bent("LeftIndex");
+            float closedRight = Bent("RightMiddle");
             Hold(Key.W);
             yield return Seconds(3f);
             Hold();
@@ -201,16 +206,8 @@ namespace Idukki.Tests.Play
             yield return Tap(Key.F);
             yield return Seconds(1f);
             Assert.AreEqual(PlayerSession.Mode.OnFoot, _player.Current);
-            Assert.Less(
-                closedLeft,
-                0.8f * Reach(HumanBodyBones.LeftIndexDistal, HumanBodyBones.LeftHand),
-                "the left hand's fingers were closed at the wheel"
-            );
-            Assert.Less(
-                closedRight,
-                0.8f * Reach(HumanBodyBones.RightMiddleDistal, HumanBodyBones.RightHand),
-                "the right hand's fingers were closed at the wheel"
-            );
+            Assert.Greater(closedLeft, Bent("LeftIndex") + 20f, "the left hand's fingers were closed at the wheel");
+            Assert.Greater(closedRight, Bent("RightMiddle") + 20f, "the right hand's fingers were closed at the wheel");
         }
 
         // What he holds goes through the middle of his fist: every joint of his fingers lies round it, 3 to 4.5 cm off as measured on the jeep's wheel and on

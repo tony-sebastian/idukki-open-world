@@ -142,6 +142,7 @@ namespace Idukki.Tests.Play
             _vehicle.gameObject.SetActive(false);
             auto.Teleport(_startPosition + Vector3.up * 0.1f, _startRotation);
             yield return Seconds(1f);
+            TheFistIsRound(animator, cabin.Steering); // standing: a test looks between two pictures, when a moving auto is ahead of the bones
             string log = "";
             Hold(Key.W);
             for (int i = 0; i < 14; i++)
@@ -157,7 +158,6 @@ namespace Idukki.Tests.Play
                     + $"second: {log})"
             );
             Assert.Greater(auto.transform.up.y, 0.9f, "upright");
-            TheFistIsRound(animator, cabin.Steering);
             Assert.Less(
                 Mathf.Abs(auto.transform.InverseTransformPoint(animator.GetBoneTransform(HumanBodyBones.Hips).position).x),
                 0.12f,

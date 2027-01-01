@@ -132,7 +132,7 @@ namespace Idukki.Cameras
                 return;
             }
             // The pointer belongs to the camera while driving and to the menu while that is open.
-            bool capture = !GameState.MenuOpen;
+            bool capture = GameState.PointerLooks;
             Cursor.lockState = capture ? CursorLockMode.Locked : CursorLockMode.None;
             Cursor.visible = !capture;
             if (_input && _input.ToggleViewPressedThisFrame)

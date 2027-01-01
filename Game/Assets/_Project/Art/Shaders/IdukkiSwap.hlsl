@@ -23,4 +23,28 @@ half SwapCover(float4 clipPosition)
     #endif
 }
 
+// The last swap of all: from a tree of its own to its card in the far forest (Idukki/FarForest). Each tree by itself, by how far it stands from him, over some metres (Rules/World/TreeCells.CardShare,
+// word for word): before, all trees of a cell of 128 metres went over in one picture, and he saw it from the jeep (P-0121).
+float4 _IdukkiTreesEye; // where he is; w: as far as this there are trees of their own, in metres (0: they stay everywhere)
+half _Stays;            // 1: a tree that has no card in the forest (those of the town)
+
+float CardShare(float2 root)
+{
+    return _IdukkiTreesEye.w <= 0 ? 0 : saturate((distance(root, _IdukkiTreesEye.xz) - _IdukkiTreesEye.w) / 22.0 + 1.0);
+}
+
+// Of the tree that is drawn now: 0 it is itself, 1 only its card is left.
+float Handed() { return _Stays > 0.5 ? 0 : CardShare(float2(UNITY_MATRIX_M._m03, UNITY_MATRIX_M._m23)); }
+
+// A tree that is all card is drawn nowhere.
+void Gone(inout float4 clipPosition, float handed) { if (handed >= 1) clipPosition = float4(2, 2, 2, 1); }
+
+// How much of a point each of the two covers. First the card comes in under the tree, which is whole as long; then the tree goes. So the crown never gets thin in between.
+half OwnCover(float4 clipPosition, half handed) { return saturate(2 - 2 * handed + (InterleavedGradientNoise(clipPosition.xy, 0) - 0.5) * 0.25); }
+half CardCover(float4 clipPosition, half handed) { return saturate(2 * handed + (InterleavedGradientNoise(clipPosition.xy, 0) - 0.5) * 0.25); }
+
+// Where a point is there or not there: scattered points in the same shares.
+void OwnLeaves(float4 clipPosition, half handed) { if (handed > 0) clip(2 - 2 * handed - InterleavedGradientNoise(clipPosition.xy, 1)); }
+void CardComes(float4 clipPosition, half handed) { if (handed < 1) clip(2 * handed - InterleavedGradientNoise(clipPosition.yx, 2)); }
+
 #endif

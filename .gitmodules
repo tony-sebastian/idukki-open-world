@@ -45,3 +45,7 @@
 [submodule ".claude/skills/idukki-game/external/khelevaster-ship-it_MeshTailor"]
 	path = .claude/skills/idukki-game/external/khelevaster-ship-it_MeshTailor
 	url = https://github.com/khelevaster-ship-it/MeshTailor
+[submodule ".claude/skills/idukki-game/external/rohanarun_OpenSceneAnything"]
+	path = .claude/skills/idukki-game/external/rohanarun_OpenSceneAnything
+	url = https://github.com/rohanarun/OpenSceneAnything.git
+	shallow = true

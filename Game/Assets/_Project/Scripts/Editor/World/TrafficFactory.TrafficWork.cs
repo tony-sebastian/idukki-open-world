@@ -41,30 +41,8 @@ namespace Idukki.Editor.World
                 var auto = AssetDatabase.LoadAssetAtPath<GameObject>(_gen + "/Vehicles/PF_Vehicle_Auto_A.prefab");
                 _made = new List<GameObject>();
                 // (vehicle, who drives, cruising speed, paint or null for its own)
-                GameObject red = BusFactory.Create(
-                    _gen,
-                    "Red",
-                    new Color(0.42f, 0.03f, 0.05f),
-                    new Color(0.90f, 0.84f, 0.66f),
-                    new Color(0.92f, 0.58f, 0.08f),
-                    "Kunnimanikkavu"
-                );
-                GameObject blue = BusFactory.Create(
-                    _gen,
-                    "Blue",
-                    new Color(0.05f, 0.20f, 0.42f),
-                    new Color(0.92f, 0.92f, 0.90f),
-                    new Color(0.93f, 0.76f, 0.10f),
-                    "Elathottam"
-                );
-                GameObject white = BusFactory.Create(
-                    _gen,
-                    "White",
-                    new Color(0.86f, 0.85f, 0.80f),
-                    new Color(0.06f, 0.32f, 0.20f),
-                    new Color(0.80f, 0.16f, 0.08f),
-                    "Vadakkumala"
-                );
+                GameObject minnal = BusFactory.Create(_gen, BusFactory.Minnal);
+                GameObject fast = BusFactory.Create(_gen, BusFactory.SuperFast);
                 int plate = 1;
                 foreach (
                     (string name, GameObject vehicle, string who, float kmh, Color? paint) in new[]
@@ -72,12 +50,11 @@ namespace Idukki.Editor.World
                         ("Auto_1", auto, "D", 31f, (Color?)null),
                         ("Jeep_Green", jeep, "B", 38f, new Color(0.10f, 0.25f, 0.16f)),
                         ("Auto_2", auto, "A", 28f, null),
-                        ("Bus_Red", red, "Man_Mundu", 30f, null),
+                        ("Bus_Minnal", minnal, "Man_Mundu", 34f, null),
                         ("Jeep_Maroon", jeep, "C", 34f, new Color(0.36f, 0.05f, 0.06f)),
                         ("Auto_3", auto, "E", 33f, null),
                         ("Jeep_White", jeep, "D", 41f, new Color(0.86f, 0.86f, 0.83f)),
-                        ("Bus_Blue", blue, "B", 31f, null),
-                        ("Bus_White", white, "C", 29f, null),
+                        ("Bus_SuperFast", fast, "B", 32f, null),
                         ("Jeep_Blue", jeep, "A", 36f, new Color(0.10f, 0.24f, 0.44f)),
                         ("Police", jeep, "Man_Police", 40f, new Color(0.80f, 0.80f, 0.78f)),
                     }
@@ -111,17 +88,17 @@ namespace Idukki.Editor.World
                         driver,
                         person,
                         kmh,
-                        isBus ? 4.35f
+                        isBus ? BusFactory.Nose
                             : isJeep ? 1.95f
                             : 1.35f,
-                        isBus ? 1.22f
+                        isBus ? BusFactory.HalfWidth
                             : isJeep ? 0.86f
                             : 0.65f
                     );
                 if (isBus)
                 {
                     car.GetComponent<TrafficDriver>().MakeBus();
-                    BusFactory.Fill(car.transform, _gen, 6, name.Length);
+                    BusFactory.Fill(car.transform, _gen, 8, name.Length);
                 }
                 if (name == "Police")
                 {

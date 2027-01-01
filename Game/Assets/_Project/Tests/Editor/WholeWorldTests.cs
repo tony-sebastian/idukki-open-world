@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Idukki.Editor.World;
+using Idukki.People;
 using Idukki.World;
 using NUnit.Framework;
 using UnityEditor.SceneManagement;
@@ -46,6 +47,55 @@ namespace Idukki.Tests
             Debug.Log("IDUKKI_WAYS" + list);
             Assert.IsEmpty(lost);
         }
+
+        /// <summary>Who walks up and down all day does it beside the road: a jeep of the police never got past one who did it in the lane (P-0119).</summary>
+        [Test]
+        public void NobodyHasHisBeatInTheLane()
+        {
+            WorldScenes.OpenStart();
+            Vector3 start = GameObject.Find("Road Start").transform.position;
+            WorldScenes.Around(start, 400f);
+            var roads = Object.FindAnyObjectByType<RoadGraph>();
+            roads.Read();
+            var near = new List<int>();
+            var next = new List<int>();
+            var wrong = new List<string>();
+            int walkers = 0;
+            foreach (Person one in Object.FindObjectsByType<Person>().Where(p => p.Walks))
+            {
+                walkers++;
+                for (float way = 0f; way <= 1f; way += 0.1f)
+                {
+                    Vector3 at = Vector3.Lerp(one.transform.position, one.BeatEnd, way);
+                    near.Clear();
+                    roads.Around(at, 25f, near);
+                    float into = near.Select(i => FromTheEdge(roads, i, at, next)).DefaultIfEmpty(0f).Max();
+                    if (into > 0.6f)
+                    {
+                        wrong.Add($"{one.name} {into:0.0} m into the road at {at:0}");
+                        break;
+                    }
+                }
+            }
+
+            Assert.Greater(walkers, 0, "somebody walks there");
+            Assert.IsEmpty(string.Join("; ", wrong));
+        }
+
+        // How far inside the road that begins at a point of the net somebody stands; less than nothing is beside it.
+        static float FromTheEdge(RoadGraph roads, int i, Vector3 at, List<int> next)
+        {
+            next.Clear();
+            roads.Next(i, next);
+            Vector3 a = Flat(roads.Point(i));
+            float off = next.Select(j => Flat(roads.Point(j)) - a)
+                .Select(along => (Flat(at) - a - along * Mathf.Clamp01(Vector3.Dot(Flat(at) - a, along) / along.sqrMagnitude)).magnitude)
+                .DefaultIfEmpty(float.MaxValue)
+                .Min();
+            return roads.HalfWidth(i) - off;
+        }
+
+        static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0f, v.z);
 
         [Test]
         public void SquaresMeetWithoutASeam()

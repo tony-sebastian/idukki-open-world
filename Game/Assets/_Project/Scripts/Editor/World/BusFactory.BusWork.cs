@@ -11,26 +11,25 @@ namespace Idukki.Editor.World
     {
         sealed class BusWork
         {
+            // Nearer than this (of the picture's height) the whole bus; then the one with a third of the triangles.
+            const float WholeFrom = 0.34f;
+            const float SeenTo = 0.006f;
+            const float DriverX = 0.72f;
+            const float LeafWidth = 0.41f; // from the front post to where the second leaf of the door hangs
+            const float Mass = 10300f; // unladen about 8.8 tonnes (published: chassis 4.3; its body and seats about as much again) and twenty people
+
             readonly string _gen;
-            readonly string _name;
-            readonly Color _paint;
-            readonly Color _band;
-            readonly Color _stripe;
-            readonly string _board;
+            readonly Kind _kind;
             Dictionary<string, Material> _mats;
             GameObject _car;
             Transform _t;
             MeshFilter _shell;
             VehicleController _controller;
 
-            public BusWork(string gen, string name, Color paint, Color band, Color stripe, string board)
+            public BusWork(string gen, Kind kind)
             {
                 _gen = gen;
-                _name = name;
-                _paint = paint;
-                _band = band;
-                _stripe = stripe;
-                _board = board;
+                _kind = kind;
             }
 
             public GameObject Run()
@@ -38,6 +37,8 @@ namespace Idukki.Editor.World
                 MakeMaterials();
                 MakeBody();
                 MakeWheels();
+                MakeDoor();
+                MakeBoard();
                 MakeCabin();
                 return MakeVoice();
             }
@@ -49,56 +50,96 @@ namespace Idukki.Editor.World
                     AssetDatabase.CreateFolder(_gen, "Vehicles");
                 }
 
+                var livery = MaterialLibrary.Load<Texture2D>($"{Dir}T_Vehicle_StateBus_{_kind.Name}_Livery_Albedo.png");
+                Material glass = MaterialLibrary.Glass("M_Jeep_Glass", new Color(0.70f, 0.80f, 0.82f, 0.10f));
+                Material lamp = MaterialLibrary.Plain(
+                    "M_Jeep_Headlight",
+                    new Color(0.92f, 0.93f, 0.90f),
+                    0.95f,
+                    0.1f,
+                    new Color(0.25f, 0.24f, 0.20f)
+                );
+                Material tail = MaterialLibrary.Plain("M_Jeep_TailLight", new Color(0.60f, 0.03f, 0.03f), 0.85f, 0f, Color.black);
+                Material dark = MaterialLibrary.Plain("M_Jeep_DarkTrim", new Color(0.035f, 0.035f, 0.038f), 0.38f, 0.3f);
+                Material steel = MaterialLibrary.Plain("M_Bus_Steel", new Color(0.58f, 0.59f, 0.61f), 0.7f, 0.9f);
                 _mats = new Dictionary<string, Material>
                 {
-                    ["Paint"] = MaterialLibrary.Plain("M_Bus_Paint_" + _name, _paint, 0.72f, 0.1f),
-                    ["Trim"] = MaterialLibrary.Plain("M_Bus_Trim_" + _name, _band, 0.7f),
-                    ["Stripe"] = MaterialLibrary.Plain("M_Bus_Stripe_" + _name, _stripe, 0.7f),
+                    ["Livery"] = MaterialLibrary.Plain("M_Bus_Livery_" + _kind.Name, livery, 0.7f),
+                    ["LiveryCut"] = MaterialLibrary.CutOut("M_Bus_LiveryCut_" + _kind.Name, livery, 0.65f),
+                    ["Paint"] = MaterialLibrary.Plain("M_Bus_Paint_" + _kind.Name, _kind.Paint, 0.68f),
+                    ["PaintDoor"] = MaterialLibrary.Plain("M_Bus_PaintDoor_" + _kind.Name, _kind.Paint, 0.68f),
+                    ["Seat"] = Seat(_kind),
+                    ["Rim"] = MaterialLibrary.Plain("M_Bus_Rim_" + _kind.Name, _kind.Rim, 0.5f, 0.25f),
+                    ["Curtain"] = Curtain(),
+                    ["Lining"] = Lining(),
+                    ["CabinLight"] = CabinLight(),
+                    ["Floor"] = MaterialLibrary.Plain("M_Bus_Floor", new Color(0.14f, 0.13f, 0.12f), 0.2f),
                     ["Rubber"] = MaterialLibrary.Plain("M_Jeep_Rubber", new Color(0.03f, 0.03f, 0.032f), 0.28f),
-                    ["Rim"] = MaterialLibrary.Plain("M_Bus_Rim", new Color(0.60f, 0.60f, 0.57f), 0.45f, 0.3f),
-                    ["Metal"] = MaterialLibrary.Plain("M_Bus_Steel", new Color(0.58f, 0.59f, 0.61f), 0.7f, 0.9f),
-                    ["Glass"] = MaterialLibrary.Glass("M_Jeep_Glass", new Color(0.70f, 0.80f, 0.82f, 0.10f)),
-                    ["Seat"] = MaterialLibrary.Plain("M_Bus_Seat", new Color(0.07f, 0.16f, 0.33f), 0.45f),
-                    ["Dark"] = MaterialLibrary.Plain("M_Jeep_DarkTrim", new Color(0.035f, 0.035f, 0.038f), 0.38f, 0.3f),
-                    ["Floor"] = MaterialLibrary.Plain("M_Bus_Floor", new Color(0.14f, 0.12f, 0.10f), 0.2f),
-                    ["Lights"] = MaterialLibrary.Plain(
-                        "M_Jeep_Headlight",
-                        new Color(0.92f, 0.93f, 0.90f),
-                        0.95f,
-                        0.1f,
-                        new Color(0.25f, 0.24f, 0.20f)
-                    ),
+                    ["Metal"] = steel,
+                    ["Mirror"] = steel,
+                    ["Glass"] = glass,
+                    ["Dark"] = dark,
+                    ["Lights"] = lamp,
+                    ["LampGlass"] = lamp,
                     ["Amber"] = MaterialLibrary.Plain("M_Jeep_Indicator", new Color(0.95f, 0.50f, 0.05f), 0.85f),
-                    ["RedLight"] = MaterialLibrary.Plain("M_Jeep_TailLight", new Color(0.60f, 0.03f, 0.03f), 0.85f, 0f, Color.black),
-                    ["Plate"] = MaterialLibrary.Plain("M_Auto_Plate", new Color(0.92f, 0.80f, 0.20f), 0.4f),
-                    ["Board"] = MaterialLibrary.Plain(
-                        "M_Bus_Board_" + _board,
-                        MaterialLibrary.Load<Texture2D>(Dir + $"T_Bus_Board_{_board}.png"),
-                        0.3f,
-                        0.25f
-                    ),
+                    ["RedLight"] = tail,
+                    ["BrakeLight"] = tail,
+                    ["Dial"] = MaterialLibrary.Plain("M_Bus_Dial", new Color(0.90f, 0.90f, 0.87f), 0.6f),
                 };
-                _mats["Board"].SetFloat("_Cull", 0f);
-                _mats["Board"].mainTextureScale = new Vector2(-1f, 1f);
-                _mats["Board"].mainTextureOffset = new Vector2(1f, 0f);
-                EditorUtility.SetDirty(_mats["Board"]);
-                _mats["Dial"] = MaterialLibrary.Plain("M_Bus_Dial", new Color(0.90f, 0.90f, 0.87f), 0.6f);
             }
 
             void MakeBody()
             {
-                _car = new GameObject("PF_Vehicle_Bus_" + _name);
+                _car = new GameObject("PF_Vehicle_Bus_" + _kind.Name);
                 _t = _car.transform;
                 var rb = _car.AddComponent<Rigidbody>();
-                rb.mass = 8200f;
+                rb.mass = Mass;
                 rb.linearDamping = 0.03f;
                 rb.angularDamping = 0.35f;
                 rb.interpolation = RigidbodyInterpolation.Interpolate;
                 rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
                 _shell = Part("Body", _t, Vector3.down * Ride, 180f);
-                Part("Board", _t, Vector3.down * Ride, 180f);
-                Box(new Vector3(0f, 1.10f, -0.35f), new Vector3(2.40f, 1.02f, 8.70f));
-                Box(new Vector3(0f, 2.33f, -0.38f), new Vector3(2.34f, 1.44f, 8.30f));
+                MeshFilter far = Part("Body", _t, Vector3.down * Ride, 180f, "Traffic/", "Traffic");
+                far.name = "BodyPlain";
+                var levels = _shell.gameObject.AddComponent<LODGroup>();
+                levels.fadeMode = LODFadeMode.None;
+                levels.SetLODs(
+                    new[]
+                    {
+                        new LOD(WholeFrom, new Renderer[] { _shell.GetComponent<MeshRenderer>() }),
+                        new LOD(SeenTo, new Renderer[] { far.GetComponent<MeshRenderer>() }),
+                    }
+                );
+                levels.RecalculateBounds();
+                Box(new Vector3(0f, 1.18f, -0.54f), new Vector3(2.48f, 1.12f, 10.66f));
+                Box(new Vector3(0f, 2.42f, -0.58f), new Vector3(2.44f, 1.36f, 10.40f));
+            }
+
+            void MakeDoor()
+            {
+                MeshFilter door = Part("Door", _t, new Vector3(-1.25f, 0.53f - Ride, 4.333f), 180f);
+                MeshFilter second = Part("DoorLeaf", door.transform, Vector3.forward * LeafWidth, 0f);
+                door.gameObject.AddComponent<BusDoor>().Configure(_controller, second.transform);
+            }
+
+            // Behind the windscreen, high on the door's side, as they all have it: Malayalam and English.
+            void MakeBoard()
+            {
+                var board = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                Object.DestroyImmediate(board.GetComponent<Collider>());
+                board.name = "Board";
+                board.transform.SetParent(_t, false);
+                board.transform.localPosition = new Vector3(-0.55f, 2.72f - Ride, 4.50f);
+                board.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+                board.transform.localScale = new Vector3(1.20f, 0.16f, 1f);
+                var draw = board.GetComponent<MeshRenderer>();
+                draw.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                draw.sharedMaterial = MaterialLibrary.Plain(
+                    "M_Bus_Board_" + _kind.To,
+                    MaterialLibrary.Load<Texture2D>($"{Dir}Boards/T_Bus_Board_{_kind.To}.png"),
+                    0.3f,
+                    0.25f
+                );
             }
 
             void MakeWheels()
@@ -108,7 +149,11 @@ namespace Idukki.Editor.World
                 var seen = new Transform[4];
                 for (int i = 0; i < 4; i++)
                 {
-                    var at = new Vector3(i % 2 == 0 ? -HalfTrack : HalfTrack, Radius - Ride, i < 2 ? HalfBase : -HalfBase);
+                    var at = new Vector3(
+                        (i % 2 == 0 ? -1f : 1f) * (i < 2 ? HalfTrackFront : HalfTrackBack),
+                        Radius - Ride,
+                        i < 2 ? HalfBase : -HalfBase
+                    );
                     var go = new GameObject("WheelCollider_" + names[i]);
                     go.transform.SetParent(_t, false);
                     go.transform.localPosition = at + Vector3.up * Travel * 0.5f;
@@ -120,24 +165,11 @@ namespace Idukki.Editor.World
                     w.wheelDampingRate = 2f;
                     w.suspensionSpring = new JointSpring
                     {
-                        spring = 175000f,
-                        damper = 19000f,
+                        spring = 215000f,
+                        damper = 23500f,
                         targetPosition = 0.5f,
                     };
-                    WheelFrictionCurve f = w.forwardFriction;
-                    WheelFrictionCurve s = w.sidewaysFriction;
-                    f.extremumSlip = 0.35f;
-                    f.extremumValue = 1f;
-                    f.asymptoteSlip = 0.8f;
-                    f.asymptoteValue = 0.65f;
-                    f.stiffness = 1.25f;
-                    s.extremumSlip = 0.22f;
-                    s.extremumValue = 1f;
-                    s.asymptoteSlip = 0.5f;
-                    s.asymptoteValue = 0.72f;
-                    s.stiffness = 1.35f;
-                    w.forwardFriction = f;
-                    w.sidewaysFriction = s;
+                    Grip(w);
                     Transform pivot = new GameObject("Wheel_" + names[i]).transform;
                     pivot.SetParent(_t, false);
                     pivot.localPosition = at;
@@ -151,85 +183,105 @@ namespace Idukki.Editor.World
                     wheels,
                     seen,
                     "Bus",
-                    steered,
+                    Steered,
                     BackWheels,
-                    9000f,
-                    44f,
-                    new Vector3(0f, -0.10f, -0.15f),
+                    12500f,
+                    38f,
+                    new Vector3(0f, -0.05f, -0.30f),
                     0.30f,
                     2f * HalfBase,
                     12
                 );
             }
 
+            static void Grip(WheelCollider w)
+            {
+                WheelFrictionCurve f = w.forwardFriction;
+                WheelFrictionCurve s = w.sidewaysFriction;
+                f.extremumSlip = 0.35f;
+                f.extremumValue = 1f;
+                f.asymptoteSlip = 0.8f;
+                f.asymptoteValue = 0.65f;
+                f.stiffness = 1.25f;
+                s.extremumSlip = 0.22f;
+                s.extremumValue = 1f;
+                s.asymptoteSlip = 0.5f;
+                s.asymptoteValue = 0.72f;
+                s.stiffness = 1.35f;
+                w.forwardFriction = f;
+                w.sidewaysFriction = s;
+            }
+
             void MakeCabin()
             {
                 // A large, flat wheel on an upright column; the driver sits high behind the windscreen.
                 SteeringWheel steering = MakeSteering();
-                GaugeFactory.Add(
-                    _t,
-                    new Vector3(0.70f, 1.50f - Ride, 3.45f),
-                    new Vector3(0f, 0.75f, -0.66f),
-                    0.055f,
-                    true,
-                    _controller,
-                    80f,
-                    _mats["Dial"],
-                    _mats["Dark"],
-                    _mats["RedLight"]
+                var eye = new Vector3(DriverX, 2.18f - Ride, 3.395f);
+                Dials();
+                foreach (float side in new[] { -1f, 1f })
+                {
+                    VehicleFactory.AddMirror(_t, new Vector3(side * 1.49f, 2.38f - Ride, 4.745f), eye, 0.19f, 0.34f, _mats["Dark"]);
+                }
+
+                _car.AddComponent<VehicleInWater>()
+                    .Configure(new Vector3(2.5f, 2.3f, 10.6f), new Vector3(0f, 0.6f, -0.56f), new Vector3(0f, 0.3f, 3.9f), 16f);
+                var cabin = _car.AddComponent<VehicleCabin>();
+                cabin.Configure(
+                    new Vector3(DriverX, 1.80f - Ride, 3.43f),
+                    new Vector3(DriverX, 1.07f - Ride, 3.41f),
+                    eye,
+                    -2.0f,
+                    14.5f,
+                    2.2f,
+                    steering
                 );
-                var eye = new Vector3(0.70f, 2.13f - Ride, 2.62f);
-                foreach ((float side, Dial.Reading reads) in new[] { (-1f, Dial.Reading.Fuel), (1f, Dial.Reading.Heat) })
+                cabin.ConfigureFeet(
+                    new Vector3(DriverX - 0.14f, Floor + 0.114f - Ride, 3.84f),
+                    12f,
+                    new Vector3(DriverX + 0.14f, Floor + 0.124f - Ride, 3.90f),
+                    30f,
+                    Floor - Ride
+                );
+                cabin.ConfigurePassenger(new Vector3(-0.98f, 1.07f - Ride, 2.07f));
+            }
+
+            void Dials()
+            {
+                foreach (
+                    (float side, float size, float most, Dial.Reading reads) in new[]
+                    {
+                        (0f, 0.055f, 80f, Dial.Reading.Speed),
+                        (-0.13f, 0.035f, 1f, Dial.Reading.Fuel),
+                        (0.13f, 0.035f, 1f, Dial.Reading.Heat),
+                    }
+                )
                 {
                     GaugeFactory.Add(
                         _t,
-                        new Vector3(0.70f + side * 0.12f, 1.50f - Ride, 3.45f),
+                        new Vector3(DriverX + side, 1.775f - Ride, 4.235f),
                         new Vector3(0f, 0.75f, -0.66f),
-                        0.035f,
+                        size,
                         true,
                         _controller,
-                        1f,
+                        most,
                         _mats["Dial"],
                         _mats["Dark"],
                         _mats["RedLight"],
                         reads
                     );
                 }
-
-                VehicleFactory.AddMirror(_t, new Vector3(1.46f, 1.89f - Ride, 4.08f), eye, 0.18f, 0.30f, _mats["Dark"]);
-                VehicleFactory.AddMirror(_t, new Vector3(-1.46f, 1.89f - Ride, 4.08f), eye, 0.18f, 0.30f, _mats["Dark"]);
-                _car.AddComponent<VehicleInWater>()
-                    .Configure(new Vector3(2.4f, 2.2f, 8.6f), new Vector3(0f, 0.6f, -0.35f), new Vector3(0f, 0.3f, 3.2f), 14f);
-                var cabin = _car.AddComponent<VehicleCabin>();
-                cabin.Configure(
-                    new Vector3(0.70f, 1.75f - Ride, 2.62f),
-                    new Vector3(0.70f, 1.03f - Ride, 2.58f),
-                    eye,
-                    -1.95f,
-                    12.5f,
-                    2.0f,
-                    steering
-                );
-                cabin.ConfigureFeet(
-                    new Vector3(0.56f, Floor + 0.114f - Ride, 3.05f),
-                    12f,
-                    new Vector3(0.84f, Floor + 0.124f - Ride, 3.10f),
-                    30f,
-                    Floor - Ride
-                );
-                cabin.ConfigurePassenger(new Vector3(-0.98f, 1.03f - Ride, 2.0f));
             }
 
             SteeringWheel MakeSteering()
             {
                 Transform column = new GameObject("SteeringColumn").transform;
                 column.SetParent(_t, false);
-                column.localPosition = new Vector3(0.70f, 1.63f - Ride, 3.13f);
-                column.localRotation = Quaternion.Euler(56f, 0f, 0f);
+                column.localPosition = new Vector3(DriverX, 1.86f - Ride, 3.995f);
+                column.localRotation = Quaternion.Euler(60f, 0f, 0f);
                 MeshFilter rim = Part("SteeringWheel", column, Vector3.zero, 0f);
                 var steering = rim.gameObject.AddComponent<SteeringWheel>();
                 steering.Configure(_controller);
-                steering.ConfigureRim(0.24f);
+                steering.ConfigureRim(0.25f);
                 return steering;
             }
 
@@ -254,9 +306,9 @@ namespace Idukki.Editor.World
                 return saved;
             }
 
-            MeshFilter Part(string file, Transform under, Vector3 at, float yaw)
+            MeshFilter Part(string file, Transform under, Vector3 at, float yaw, string folder = "", string of = "")
             {
-                var model = MaterialLibrary.Load<GameObject>(Dir + "SM_Vehicle_Bus_A_" + file + ".fbx");
+                var model = MaterialLibrary.Load<GameObject>($"{Dir}{folder}SM_Vehicle_StateBus_{_kind.Name}{of}_{file}.fbx");
                 var from = model.GetComponentInChildren<MeshRenderer>().sharedMaterials;
                 var go = new GameObject(file);
                 go.transform.SetParent(under, false);
@@ -265,7 +317,13 @@ namespace Idukki.Editor.World
                 var filter = go.AddComponent<MeshFilter>();
                 filter.sharedMesh = model.GetComponentInChildren<MeshFilter>().sharedMesh;
                 go.AddComponent<MeshRenderer>().sharedMaterials = from.Select(m =>
-                        m && _mats.TryGetValue(m.name, out Material mine) ? mine : _mats["Dark"]
+                        m
+                        && _mats.TryGetValue(
+                            file.StartsWith("Door", System.StringComparison.Ordinal) && m.name == "Paint" ? "PaintDoor" : m.name,
+                            out Material mine
+                        )
+                            ? mine
+                            : _mats["Dark"]
                     )
                     .ToArray();
                 return filter;

@@ -23,6 +23,16 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 - **He begins in his room and opens the door himself**, from inside and from outside; nobody walks him out. The camera no longer looks through walls and roof (P-0108).
 - **Extreme, a level above Ultra** for strong cards (RTX 4080 and up); Auto may now go to Ultra or Extreme where the card has the memory and the speed.
 - The schoolboy's shirt has a whole hem (P-0111).
+- **Two state buses, the Minnal and the Super Fast, in place of the private bus** (N43): made by the owner in Three.js, with their names (decision 0011), folding doors, steps, pedals, gear lever,
+  rails to hold on to, lamps under the roof in the evening. Mud now lies on painted pictures too.
+- **A motorcycle stands in his yard** (N46): the black 350 of 2010 to 2015, written in Three.js, without the maker's name. It rides, leans into bends and rests on its stand.
+- **The view from above** (N45a): Settings, Graphics, "View from above while playing". A window that floats over the game, is slid, pulled larger, filled and closed, on a phone and on a computer (there Alt frees the pointer). In colour what
+  is drawn in his view, grey what is not drawn, red what is drawn though he does not look there; a dot for each near tree, its colour its shape. While it is open the ride is recorded, and every second says which way he looked, the trees by
+  shape, how many changed it (and how many at once), and how much is drawn outside his view.
+- The motorcycle parks on its side stand, which really bears it, and falls without it; it has the weight of a real one against turning; and is kept clean.
+- Trees go over to their far picture one by one and softly, no longer in blocks of 128 metres (P-0121).
+- The credits name the team: Tony Sebastian, Game Developer; Caleb Thomas, 3D Modeler and Animator.
+- **New models are written in Three.js first** (rule 16, skill `threejs-models`, decision 0011).
 - **Settings has the time of day:** eight buttons, three hours apart. The night is lighter: moon and sky give about twice the light (P-0117).
 - **Lamps hang in the shops:** old bulbs, CFLs, tube lights and LEDs, each with the colour of its light; more old bulbs in villages, more LEDs in towns. The petty shop has an old bulb.
 - The two lamps of the vehicle he drives each throw their own light (P-0116).

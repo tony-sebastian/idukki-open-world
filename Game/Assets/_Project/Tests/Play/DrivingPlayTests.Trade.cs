@@ -149,7 +149,7 @@ namespace Idukki.Tests.Play
         {
             GameObject kind = Resources
                 .FindObjectsOfTypeAll<TrafficDriver>()
-                .First(t => t.name.Contains("Bus_Red") && !t.gameObject.scene.IsValid())
+                .First(t => t.name.Contains("Bus_Minnal") && !t.gameObject.scene.IsValid())
                 .gameObject;
             RoadGraph road = RoadGraph.Instance;
             yield return OnFoot();

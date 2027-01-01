@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The figures of a speedometer (km/h, a 270 degree sweep, zero at lower left) on clear ground: T_Dial_80.png for the auto, T_Dial_120.png
-for the jeep; and the faces of the small gauges, T_Dial_Fuel, _Heat, _Charge and _Oil;
+for the jeep, T_Dial_160.png for the motorcycle; and the faces of the small gauges, T_Dial_Fuel, _Heat, _Charge and _Oil;
 and number plates, T_Plate_1.png to T_Plate_8.png in one line for the front, T_PlateBack_ in two for the back: Idukki's 06, in a series with
 the letter O, which is never given out, so none is anybody's number.
 Usage: make_dial_numbers.py <out dir>"""
@@ -17,7 +17,7 @@ def font(s):
     return ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", s)
 
 
-for full in (80, 120):
+for full in (80, 120, 160):
     im = Image.new("RGBA", (N, N), (16, 16, 18, 0))
     d = ImageDraw.Draw(im)
     for i in range(0, 9, 2):

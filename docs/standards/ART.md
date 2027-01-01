@@ -12,6 +12,8 @@ shop fronts and hand-lettered signs. Reference from real photos of the actual pl
 - Models: `.fbx` (or `.glb`), one asset per file, source `.blend` kept in `Game/Assets/_Project/Art/_Source`.
 - Textures: `.png` or `.tga`, power-of-two, square where possible. Albedo sRGB; normal, mask and height linear.
 - Material workflow: URP Lit, metallic. Maps: `_Albedo`, `_Normal`, `_Mask` (R metallic, G occlusion, A smoothness).
+- New vehicles, props, signs, machines and buildings are written in Three.js (`Tools/threejs/models/`, skill `threejs-models`) and come to Unity as FBX parts by way of `Tools/blender/bring_glb.py`.
+  The script is the source and is kept; the FBX is made from it again after every change.
 
 ## Naming
 `<Prefix>_<Category>_<Name>_<Variant>` in PascalCase.
@@ -56,7 +58,7 @@ What was worked out once, for trees, people or vehicles, holds for whatever come
 ## Licences
 Only original work, CC0, or licences that allow commercial use and redistribution in a game. Record every
 third-party asset in `docs/ATTRIBUTION.md` before committing it. No ripped models, no logos of real brands
-without permission, no AI-generated assets unless the tool's licence allows commercial use and it is recorded.
+without permission (one exception by the owner's word: the two state buses, decision 0011), no AI-generated assets unless the tool's licence allows commercial use and it is recorded.
 
 ## People and culture
 Faces of real people are not used without their consent. Religious buildings and rituals are shown with

@@ -2,7 +2,7 @@
 // _Rough stands outside the block on purpose, so that all trunks of a kind near one another go in one draw.
 Shader "Idukki/Bark"
 {
-    Properties { _BaseMap ("Bark", 2D) = "white" {} [Normal] _BumpMap ("Relief", 2D) = "bump" {} _BaseColor ("Tint", Color) = (1, 1, 1, 1) _Rough ("How deep the relief is", Float) = 1 }
+    Properties { _BaseMap ("Bark", 2D) = "white" {} [Normal] _BumpMap ("Relief", 2D) = "bump" {} _BaseColor ("Tint", Color) = (1, 1, 1, 1) _Rough ("How deep the relief is", Float) = 1 [HideInInspector] _Stays ("Has no card in the forest", Float) = 0 }
     SubShader
     {
         Tags { "RenderType" = "Opaque" "Queue" = "Geometry" "RenderPipeline" = "UniversalPipeline" }
@@ -16,18 +16,18 @@ Shader "Idukki/Bark"
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap); TEXTURE2D(_BumpMap); SAMPLER(sampler_BumpMap);
         CBUFFER_START(UnityPerMaterial) float4 _BaseMap_ST; half4 _BaseColor; CBUFFER_END half _Rough;
         struct Attributes { float4 position : POSITION; float3 normal : NORMAL; float4 tangent : TANGENT; float2 uv : TEXCOORD0, joint : TEXCOORD1, limb : TEXCOORD2; UNITY_VERTEX_INPUT_INSTANCE_ID };
-        struct Varyings { float4 clip : SV_POSITION; float2 uv : TEXCOORD0; float3 world : TEXCOORD1; half3 normal : TEXCOORD2; half4 tangent : TEXCOORD3; half4 lightFog : TEXCOORD4; UNITY_VERTEX_INPUT_INSTANCE_ID };
+        struct Varyings { float4 clip : SV_POSITION; float2 uv : TEXCOORD0; float3 world : TEXCOORD1; half3 normal : TEXCOORD2; half4 tangent : TEXCOORD3; half4 lightFog : TEXCOORD4; nointerpolation half handed : TEXCOORD5; UNITY_VERTEX_INPUT_INSTANCE_ID };
         #if defined(LOD_FADE_CROSSFADE)
-        #define FADE(i) UNITY_SETUP_INSTANCE_ID(i); Swap(i.clip);
+        #define FADE(i) UNITY_SETUP_INSTANCE_ID(i); Swap(i.clip); OwnLeaves(i.clip, i.handed);
         #else
-        #define FADE(i)
+        #define FADE(i) OwnLeaves(i.clip, i.handed);
         #endif
         Varyings Vert(Attributes v)
         {
-            Varyings o = (Varyings)0; UNITY_SETUP_INSTANCE_ID(v); UNITY_TRANSFER_INSTANCE_ID(v, o); TreePoint p = Grown(v.position.xyz, v.normal, v.tangent.xyz, v.joint, v.limb);
+            Varyings o = (Varyings)0; UNITY_SETUP_INSTANCE_ID(v); UNITY_TRANSFER_INSTANCE_ID(v, o); TreePoint p = Grown(v.position.xyz, v.normal, v.tangent.xyz, v.joint, v.limb); o.handed = Handed();
             o.world = TransformObjectToWorld(p.at); o.clip = TransformWorldToHClip(o.world); o.uv = TRANSFORM_TEX(v.uv, _BaseMap);
             o.normal = TransformObjectToWorldNormal(p.facing); o.tangent = half4(TransformObjectToWorldDir(p.along), v.tangent.w * GetOddNegativeScale());
-            o.lightFog = half4(SampleSH(o.normal) + LampLight(o.world, o.normal), ComputeFogFactor(o.clip.z)); return o;
+            o.lightFog = half4(SampleSH(o.normal) + LampLight(o.world, o.normal), ComputeFogFactor(o.clip.z)); Gone(o.clip, o.handed); return o;
         }
         ENDHLSL
         Pass
@@ -70,7 +70,7 @@ Shader "Idukki/Bark"
                 #else
                 o.clip.z = max(o.clip.z, UNITY_NEAR_CLIP_VALUE);
                 #endif
-                return o;
+                Gone(o.clip, o.handed); return o;
             }
             half4 Frag(Varyings i) : SV_Target { FADE(i) return 0; }
             ENDHLSL

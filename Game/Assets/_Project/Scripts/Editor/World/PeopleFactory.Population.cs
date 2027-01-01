@@ -183,6 +183,8 @@ namespace Idukki.Editor.World
                 }
             }
 
+            const float BehindTheAutos = -1.45f; // metres from the middle of an auto: they stand with their left wheels at the edge of the tar
+
             void PlaceDriver(VehicleController auto)
             {
                 bool first = auto.name.EndsWith(" 1", StringComparison.Ordinal);
@@ -226,17 +228,18 @@ namespace Idukki.Editor.World
                         one.GetComponent<Person>().SetHabit(Person.Habit.Chat);
                     }
                 }
-                // Someone walking the edge of the road past the stand and back.
+                // Someone walking past behind the stand and back, off the road: in front of it he walked in the lane, and every jeep of the police stood
+                // before him where the road bends (P-0119).
                 if (first)
                 {
                     Place(
                         $"Walker ({where})",
                         Person.Role.Bystander,
                         _abroad,
-                        t.TransformPoint(new Vector3(1.7f, -0.4f, 6f)),
+                        t.TransformPoint(new Vector3(BehindTheAutos, -0.4f, 0.5f)),
                         t.eulerAngles.y + 180f,
                         true,
-                        t.TransformPoint(new Vector3(1.7f, -0.4f, -15f))
+                        t.TransformPoint(new Vector3(BehindTheAutos, -0.4f, -15f))
                     );
                 }
             }

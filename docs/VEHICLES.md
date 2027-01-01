@@ -26,6 +26,39 @@ What the model gives on a level road, full throttle (`VehicleSpec.FullThrottleRu
 between 100 and 124 km/h and 0-60 km/h between 7 and 15 seconds. No published acceleration time was found, so that bound is a
 plausibility check, not a match to a measured figure.
 
+## State bus (Minnal, Super Fast)
+
+Figures in `VehicleSpec.Bus`; model `Tools/threejs/models/state_bus.js`; 60,000 triangles near, 21,000 in the traffic. A bus of 222 inches between the axles, as the state's bodies are built on.
+
+| Figure | Value | Source |
+|---|---|---|
+| Wheelbase, length, width, height | 5.65, 10.7, 2.5, 3.35 m | the model; the chassis maker's brochure has 222 in (5.64 m) |
+| Weight in the game | 10,300 kg | **estimated**: chassis 4,320 kg (brochure), body and seats about as much again, some twenty people; gross 14,660 kg (brochure) |
+| Power, torque | 135 kW at 2500 rpm, 550 Nm from 1500 to 2100 rpm | the chassis maker's brochure |
+| Top speed | 80 km/h | the chassis maker's brochure |
+| Turning radius | 11.05 m | the chassis maker's brochure; it gives a lock of 38 degrees |
+| Gear ratios, axle | 6.50, 4.22, 2.44, 1.52, 1.00; reverse 8.05; 5.857 | see `VehicleSpec.Bus` |
+| Tyres | radius 0.51 m | the model (10.00-20) |
+| Drag area, rolling resistance, driveline efficiency | 5.2 m2, 0.011, 0.86 | **estimated** |
+
+## Motorcycle, 350 cc (the Bullet of 2010 to 2015)
+
+Figures in `VehicleSpec.Bullet350`; model `Tools/threejs/models/motorcycle.js`, without the maker's name or badge. What holds it up is a rule of its own (`Rules/Vehicles/Balance`, `TwoWheels`): it leans as far as the bend
+needs at its speed, 42 degrees at most, stands on its rider's feet, and rests 9 degrees to the left on its stand.
+
+| Figure | Value | Source |
+|---|---|---|
+| Engine | 346 cc, one cylinder, 70 x 90 mm | owner's manual of the Bullet 350 (royalenfield.com) |
+| Power, torque | 19.8 bhp at 5250 rpm, 28 Nm at 4000 rpm | owner's manuals of the same engine |
+| Idling | 1050 rpm | the same |
+| Gears | 3.06, 2.01, 1.52, 1.21, 1.00; 2.15 before them, 2.375 behind | the same |
+| Kerb weight | 183 kg (kick start) | the same |
+| Wheelbase, length, width, height, seat | 1370, 2140, 810, 1120, 800 mm | bikez.com, 350 of 2011 |
+| Tyres | 3.25-19 both, radius 0.325 m | the same |
+| Drag area, rolling resistance, driveline efficiency | 0.62 m2, 0.018, 0.88 | **estimated** |
+| Torque curve between the two published points | see `VehicleSpec` | **shaped** |
+| Sound | the auto's single cylinder, much deeper | **until there is a recording of one** |
+
 ## Bajaj RE (petrol) auto rickshaw
 
 The three-wheeled taxi that waits at every junction. One steered wheel at the front, two driven wheels at the back, the driver

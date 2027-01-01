@@ -1,5 +1,7 @@
 # Idukki
-Made by Tony Sebastian in the hills of Idukki, Kerala.
+Game Developer: Tony Sebastian
+3D Modeler and Animator: Caleb Thomas
+Made in the hills of Idukki, Kerala.
 
 # Map and land
 Elevation: produced using Copernicus WorldDEM-30 (c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
@@ -12,13 +14,13 @@ Unity 6.7 LTS, Universal Render Pipeline, Input System (Unity Technologies, Unit
 Ground, road, wall, roof, door and bark textures: Poly Haven (CC0)
 Tar of the roads Asphalt031: ambientCG (CC0)
 Sky kloofendal_48d_partly_cloudy_puresky: Poly Haven (CC0)
-Leaf and grass scans LeafSet022, Foliage008, Foliage001: ambientCG (CC0)
+Leaf and grass scans LeafSet022, Foliage008 (crotons), Foliage001: ambientCG (CC0)
 Human body, skeleton and skin weights (MakeHuman base mesh and targets, MPFB2 mixamo_unity rig): MakeHuman community (CC0)
 Moves: jump, fall, land, roll, climb, swim, tread water, push, flip, slide, three sword strokes, guard, struck, death, getting up; punches, drinking, sitting, talkin: Quaternius, Universal Animation Library 1 and 2 (Standard) (CC0)
 Steps, splashes, swimming, crashes, glass, fire, explosions, doors: Freesound: 62974 24srtx; 117318 hugobeaumont; 119765 spenceomatic; 166258 hpnguyen52; 205748 Yuval; 237375 squareal; 245714 Feedbackdesignz; 265582 aglinder; 267566 Snudio_Records; 331167 Adielees9; 335179 jorgepotter; 340539 mickyman5000; 342413 ivolipa; 372518 dawidwmika; 389804 krnash; 398263 gabytoledosci; 416073 Keisser; 422742 KieranKeegan; 444134 lurpsis; 466781 HogantheLogan; 471190 Worldmaxter; 485487 Master_64; 486947 nathanmanaker; 503305 hugogoggin; 524524 vero.marengere; 530145 tbsounddesigns; 530146 tbsounddesigns; 530147 tbsounddesigns; 538949 Rico_Casazza; 542026 Rob_Marion; 545511 kr-sound; 554380 JamGrif; 554565 Greg_Surr; 554570 Greg_Surr; 587193 derplayer; 587194 derplayer; 587198 derplayer; 607912 IENBA (CC0)
 Urumi: blade in the air, steel, cuts, cries, falls: Freesound: 82027 raubana; 148973 deleted_user_2104797; 181265 CapsLok; 217317 JarredGibb; 217320 JarredGibb; 217326 JarredGibb; 217328 JarredGibb; 266346 Ephisus; 346692 deleted_user_2104797; 417035 FunWithSound; 430056 BeeProductive; 451127 bolkmar; 451128 bolkmar; 464436 kaygrum; 475296 hetsumani; 542516 matthewHoldenSound; 547191 MrFossy; 547193 MrFossy; 547195 MrFossy; 547202 MrFossy; 547204 MrFossy; 547205 MrFossy; 614064 magnuswaker (CC0 1.0)
 Sixteen people: MakeHuman skins, hair, eyes, brows and one shirt; all other clothes and slippers: MakeHuman community (system assets pack); clothes: this project (CC0; project licence)
-What stands in the shops: 55 scanned models (furniture, food, tools, vessels): Poly Haven, many artists; the list of names is in the script; rooms, goods, cloth and papers by this project (CC0 1.0; project licence)
+What stands in the shops: 55 scanned models (furniture, food, tools, vessels) and four surfaces: Poly Haven, many artists; the list of names is in the script; rooms, goods, cloth and papers by this project (CC0 1.0; project licence)
 The player: body, face shapes, skin pictures (repainted), half-sleeve shirt (from another of the library's men, repainted white), and his walk, run, fast run and sta: Microsoft Rocketbox avatar library: Professions/Sports_Male_01 (body), Adults/Male_Adult_11 (shirt), Animations/ (commit 0943055, 2022-10-02) (MIT, Copyright (c) 2020 Microsoft; text below)
 Six women of the village (saree, set-mundu, churidar, nightie): body, face shapes and skin pictures: Microsoft Rocketbox avatar library: Professions/Sports_Female_01 (body), Adults/Male_Adult_11 (shirt), Animations/ (commit 0943055, 2022-10-02) (MIT, Copyright (c) 2020 Microsoft; text below)
 Motion capture clips 39_04 (walk), 16_36 (jog), 09_09 (run), 14_30 (seated), 13_24 (sweeping): Carnegie Mellon University Graphics Lab; BVH conversion by B. Hahne ("free for use in research and commercial projects worldwide")
@@ -40,6 +42,7 @@ Siren of the police jeep: 157867: Jefflix (freesound.org) (CC0 1.0)
 Letters of the Malayalam subtitles: Noto Sans Malayalam SemiBold: The Noto Project Authors (SIL OFL 1.1 (text beside the font))
 Signs of the touch controls: Phosphor Icons, fill: Phosphor Icons (MIT (text beside the drawings))
 Faces: blink, speech, smile, frown: MakeHuman community (expression units) (CC0)
+Three.js 0.188.0: three.js authors (MIT; not shipped)
 
 # Birds recorded by
 Abhinav Thakur (CC BY 4.0): Acridotheres tristis

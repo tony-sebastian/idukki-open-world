@@ -47,11 +47,12 @@ namespace Idukki.Vehicles
         public void ConfigureRim(float radius) => _gripRadius = radius;
 
         /// <summary>Sets this up as a handlebar (or anything else that turns one for one about the upright axis).</summary>
-        public void ConfigureHandlebar(VehicleController vehicle, Vector3 rightGrip)
+        /// <param name="axis">What it turns about, if not the upright: the head of a motorcycle leans back.</param>
+        public void ConfigureHandlebar(VehicleController vehicle, Vector3 rightGrip, Vector3? axis = null)
         {
             _vehicle = vehicle;
             _ratio = 1f;
-            _axis = Vector3.up;
+            _axis = axis ?? Vector3.up;
             _sense = 1f;
             _gripsTurnWithIt = true;
             _rightGrip = rightGrip;

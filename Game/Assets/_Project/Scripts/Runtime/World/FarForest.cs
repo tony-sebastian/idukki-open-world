@@ -16,10 +16,13 @@ namespace Idukki.World
         static readonly int BallId = Shader.PropertyToID("_IdukkiForestBall");
         static readonly int ReachId = Shader.PropertyToID("_IdukkiForestReach");
         static readonly int RangeId = Shader.PropertyToID("_IdukkiForestRange");
-        static readonly int EyeId = Shader.PropertyToID("_IdukkiForestEye");
+        static readonly int EyeId = Shader.PropertyToID("_IdukkiTreesEye");
 
         [AutoStaticsCleanup]
         static readonly List<FarForest> s_all = new List<FarForest>();
+
+        [AutoStaticsCleanup]
+        static readonly List<(Terrain Ground, int From, int To)> s_near = new List<(Terrain Ground, int From, int To)>();
 
         [AutoStaticsCleanup]
         static float s_from = 110f;
@@ -89,10 +92,17 @@ namespace Idukki.World
         {
             s_blends = blends;
             s_from = from + TreeCells.Step;
+            TreeHolder.SeenTo(from);
             s_to = to;
             Shader.SetGlobalVector(RangeId, new Vector4(s_from, to, blends, 0f));
             s_again = true;
         }
+
+        /// <summary>As far as this there are trees of their own; each goes over to its card a little before.</summary>
+        public static float TreesTo => s_from - TreeCells.Step;
+
+        /// <summary>The cells whose trees are drawn one by one now: of which ground, and from which of its trees to which.</summary>
+        public static IReadOnlyList<(Terrain Ground, int From, int To)> NearCells => s_near;
 
         /// <summary>The tree distance for a ground: none where its trees are drawn here.</summary>
         public static float LeftToTheGround(Terrain ground, float distance)
@@ -144,7 +154,7 @@ namespace Idukki.World
             }
         }
 
-        // The first of them looks for all: the shader is told of one place, and what it leaves out has to be there one by one in the same picture.
+        // The first of them looks for all. Where he is, the shaders are told with every picture; which cells are near is looked at after some metres.
         void Update()
         {
             if (s_all[0] != this)
@@ -159,6 +169,7 @@ namespace Idukki.World
             }
 
             Vector3 at = eye.transform.position;
+            Shader.SetGlobalVector(EyeId, new Vector4(at.x, at.y, at.z, TreesTo));
             if (!s_again && (at - s_eye).sqrMagnitude < TreeCells.Step * TreeCells.Step)
             {
                 return;
@@ -166,7 +177,6 @@ namespace Idukki.World
 
             s_again = false;
             s_eye = at;
-            Shader.SetGlobalVector(EyeId, at);
             foreach (FarForest forest in s_all)
             {
                 forest.Arrange(at);
@@ -198,6 +208,7 @@ namespace Idukki.World
                     TreeHolder holder = _spare.Count > 0 ? _spare.Pop() : new TreeHolder(_ground, transform);
                     holder.Fill(_ground.terrainData, cell % across, cell / across, _firstOfCell[cell], _firstOfCell[cell + 1]);
                     _held[cell] = holder;
+                    s_near.Add((_ground, _firstOfCell[cell], _firstOfCell[cell + 1]));
                 }
             }
         }
@@ -212,6 +223,7 @@ namespace Idukki.World
             _held[cell].Empty();
             _spare.Push(_held[cell]);
             _held[cell] = null;
+            s_near.Remove((_ground, _firstOfCell[cell], _firstOfCell[cell + 1]));
         }
     }
 }

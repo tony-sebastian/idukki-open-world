@@ -82,40 +82,79 @@ namespace Idukki.Rules.Vehicles
         }
 
         /// <summary>
-        /// A full-sized private bus on a 12-tonne chassis, half full: typical figures of the class (about 5.7 litres, 97 kW at 2400 rpm,
-        /// 420 Nm at 1500 rpm, five gears), not of one maker's model.
+        /// A state bus of 222 inches between the axles, about half full. Published figures of a chassis of just this size, BS III: six cylinders, 5.76 litres,
+        /// 135 kW at 2500 rpm, 550 Nm from 1500 to 2100, 10.9 m long, at most 80 km/h (docs/VEHICLES.md); gears and axle of an older sheet of the
+        /// same chassis. Its weight with body, seats and twenty people is worked out from the chassis's.
         /// </summary>
         public static VehicleSpec Bus()
         {
             return new VehicleSpec
             {
-                Name = "Private bus",
-                KerbWeightKg = 8200f,
+                Name = "State bus",
+                KerbWeightKg = 10300f,
                 IdleRpm = 600f,
-                GovernedRpm = 2650f,
+                GovernedRpm = 2700f,
                 LaunchRpm = 1200f,
                 LeastClimbKmh = 24f,
                 TorqueCurve = new[]
                 {
-                    new TorquePoint(600f, 300f),
-                    new TorquePoint(1000f, 385f),
-                    new TorquePoint(1500f, 420f),
-                    new TorquePoint(2000f, 400f),
-                    new TorquePoint(2400f, 372f),
-                    new TorquePoint(2650f, 300f),
+                    new TorquePoint(600f, 330f),
+                    new TorquePoint(1000f, 460f),
+                    new TorquePoint(1500f, 550f),
+                    new TorquePoint(2100f, 550f),
+                    new TorquePoint(2500f, 516f),
+                    new TorquePoint(2700f, 380f),
                 },
-                GearRatios = new[] { 7.10f, 4.20f, 2.55f, 1.56f, 1.00f },
-                ReverseRatio = 6.60f,
-                FinalDrive = 5.83f,
+                GearRatios = new[] { 6.50f, 4.22f, 2.44f, 1.52f, 1.00f },
+                ReverseRatio = 8.05f,
+                FinalDrive = 5.857f,
                 DrivelineEfficiency = 0.86f,
-                TyreRadius = 0.47f,
-                DragArea = 5.0f,
+                TyreRadius = 0.51f,
+                DragArea = 5.2f,
                 RollingResistance = 0.011f,
-                ShiftUpRpm = 2150f,
-                ShiftDownRpm = 1000f,
-                EngineBrakingNm = 170f,
+                ShiftUpRpm = 2200f,
+                ShiftDownRpm = 1050f,
+                EngineBrakingNm = 190f,
                 LowRange = 1.5f,
                 CrawlKmh = 9f,
+            };
+        }
+
+        /// <summary>
+        /// The Bullet of 350 cc with its engine and gears in one case, 2010 to 2015. The owner's manual gives every ratio: 2.15 before the gears, 3.06, 2.01,
+        /// 1.52, 1.21 and 1.00 in them, 2.375 behind; 28 Nm at 4000, idling at 1050; 19.8 bhp at 5250 (docs/VEHICLES.md).
+        /// </summary>
+        public static VehicleSpec Bullet350()
+        {
+            return new VehicleSpec
+            {
+                Name = "Motorcycle, 350 cc",
+                KerbWeightKg = 183f,
+                IdleRpm = 1050f,
+                GovernedRpm = 5600f,
+                LaunchRpm = 2200f,
+                LeastClimbKmh = 45f,
+                TorqueCurve = new[]
+                {
+                    new TorquePoint(1050f, 19f),
+                    new TorquePoint(2000f, 24f),
+                    new TorquePoint(3000f, 27f),
+                    new TorquePoint(4000f, 28f),
+                    new TorquePoint(5250f, 26.85f),
+                    new TorquePoint(5600f, 23.5f),
+                },
+                GearRatios = new[] { 3.06f, 2.01f, 1.52f, 1.21f, 1.00f },
+                ReverseRatio = 9f, // it has none: he walks it backwards
+                FinalDrive = 5.106f, // 2.15 x 2.375
+                DrivelineEfficiency = 0.88f,
+                TyreRadius = 0.325f,
+                DragArea = 0.62f,
+                RollingResistance = 0.018f,
+                ShiftUpRpm = 4300f,
+                ShiftDownRpm = 1800f,
+                EngineBrakingNm = 9f,
+                LowRange = 1f,
+                CrawlKmh = 8f,
             };
         }
 
@@ -125,6 +164,11 @@ namespace Idukki.Rules.Vehicles
             if (model == "BajajRE")
             {
                 return BajajRE();
+            }
+
+            if (model == "Bullet350")
+            {
+                return Bullet350();
             }
 
             if (model == "Bus")

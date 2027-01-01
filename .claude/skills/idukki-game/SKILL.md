@@ -26,6 +26,7 @@ things stand and what to do next.
 | `Game/Assets/_Project/Art/{Vegetation,Vehicles,Environment}` | assets built by the scripts in `Tools/` (committed) |
 | `WorldData/kunnimanikkavu` | heights, land cover + `world.json` (engine-neutral) of the world, 4 x 4 squares; made by `Tools/geo/make_small_world.py` |
 | `Tools/geo/fetch_world.sh`, `build_world.py` | (for new hills only) fetch the open data and build `WorldData` from Copernicus DEM + OpenStreetMap + ESA WorldCover |
+| `Tools/threejs/`, skill `threejs-models` | **new vehicles, props, signs, machines and buildings are written here first** (rule 16, decision 0011): a model script in JavaScript, one command builds and photographs it, one more makes the FBX parts |
 | `Tools/assets/`, `Tools/blender/` | texture fetch, foliage and sky tools; Blender scripts for trees and the jeep |
 | `.claude/skills/idukki-game/references/` | notes from research: `graphics-techniques.md` (the look), `performance-techniques.md` (speed and size), `owner-videos.md` (every video the owner sent, what it teaches, what is built), `studio-voice-music.md` (how a studio works, faces that speak, music) |
 | `docs/standards/` | CODING, ART, AUDIO, GIT - binding for people and agents |
@@ -68,6 +69,7 @@ every hit, not only the one the link named (P-0029).
 | `khelevaster-ship-it_MeshTailor/` | khelevaster-ship-it (MIT) | **read before any garment is made or changed** (the owner, 2026-12-30): how clothes are kept from clipping. `rig_core.js`: `transferWeights` and `inpaintWeights` (weights of tight and of loose cloth), `covered` (skin covered in every pose), `insidePoints`; `drape_core.js`: `exactOut`, `edgesOut`, `tipsOut` (skin between the cloth's points); `pose_core.js`: `layUnder`, `look` (a lower layer showing through, looked for from 26 sides); `test/`: each check proved by breaking what it guards. It is JavaScript for the browser: its methods are ours in `Tools/blender/garments.py`, no code copied so far. If code is ever copied, its MIT notice goes into `docs/CREDITS.md` |
 | `0x-wzw_fashion-design/SKILL.md` | 0x-wzw (MIT) | its section 3 and 4 only: a written spec for each garment (measurements, seams, grain of the cloth) before it is built. The rest is about running a clothing brand |
 | `freshtechbro_claudedesignskills/plugins/` | freshtechbro (MIT) | web 3D; here only `blender-web-pipeline` and `substance-3d-texturing` as background for cloth pictures |
+| `rohanarun_OpenSceneAnything/` | rohanarun (Apache 2.0) | a real place from one video: cameras, measures, and a generator for each thing, compared with the film. To be analysed (N47); use `--provider files`, never a key. Only films of the owner's own or with a licence |
 | `wrong-nebula_sculta/` | wrong-nebula (MIT) | small solid models from a few lines of text, checked for holes, with a picture, in a second: `Tools/dev/sculta.sh`. For kilometre stones, tanks, gates, benches, signs. Not for people, trees, cloth, ground or anything already built by `Tools/blender`. It does not make the game smaller |
 `git clone --depth 1 https://github.com/in0finite/SanAndreasUnity` (the owner's watch list, 2026-12-31) is an open-world game in Unity to read beside ours: streaming by areas
 and focus points (`World/WorldSystem`), states of a person on foot (`Ped/States`), who chases and flees (`PedAI`). Its code is MIT. **Its models, textures and sounds are not in it:** it reads
@@ -305,7 +307,7 @@ comparing `Builds/Previews` before and after (they must match) and by a `-idukki
   list of models or fields run all three: the fields move. `PICTURES=/tmp/rooms` draws one picture of each room. A new trade needs a board (its number is its place on the sheet), a room and a line in `Trades`.
   Look at shops with `IDUKKI_PLACES='$x;z;n'` (the n open shops nearest a point and the landmarks). People in still pictures have their arms out; in the game they do not.
 - Lettering in Malayalam is drawn with Pillow and raqm (`Tools/assets/make_sign_atlas.py`, `make_shop_boards.py`), and looked at: some fonts do not join doubled letters. Trade words only,
-  never a real business or brand.
+  never a real business or brand. One exception, by the owner's word: the names on the two state buses (decision 0011).
 - Models come from Blender with transforms applied and origin at world zero before joining. Blender (x, y, z)
   arrives in Unity as (-x, z, -y); the jeep body is turned 180 degrees in its prefab. India drives on the left: the
   steering wheel is on the vehicle's right.
@@ -442,7 +444,7 @@ Look at junctions after any change to roads: `Idukki > Build > Capture Junctions
   never sizes or positions, which force a layout. The minimap picture is baked by `MapBaker` from the world data, so a
   new kind of thing in the world (a path, a bus stop) is added to the map there.
 - Vehicles: each is a `VehicleSpec` of published figures (`docs/VEHICLES.md`); see the physics rules above. A new vehicle
-  is a Blender script, a spec, a factory method and a `VehicleCabin` (seat, eyes, door side, steering): nothing else in the
+  is a model script (Three.js first: `threejs-models`), a spec, a factory method and a `VehicleCabin` (seat, eyes, door side, steering): nothing else in the
   game may assume which vehicle the player is in (ask `PlayerSession.Vehicle`). Never look a vehicle up with
   `FindFirstObjectByType<VehicleController>()`: there are many. Small wheels need `_wheelSubsteps`; a three-wheeler needs
   `_steerWithinG` or keyboard steering tips it over. An empty vehicle sleeps: wake its body when the driver pulls away.

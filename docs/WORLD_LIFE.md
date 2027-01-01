@@ -22,8 +22,10 @@ backs a little if it still does not come round. `APatrolComesRoundTheSharpTurnOn
 
 ## Buses
 
-`Editor/World/BusFactory` (model `Tools/blender/make_bus.py`, boards `Tools/assets/make_bus_boards.py`): the same vehicle code as the jeep with a bus's weight, engine and gears. `TrafficDriver.MakeBus`
-makes it stop at every `BusStop` (the shelters of `Bazaar`) on its way. `SeatedPassenger` poses whoever sits in it. No real operator's name or livery is used.
+`Editor/World/BusFactory` (two state buses, the Minnal and the Super Fast: `Tools/threejs/models/state_bus.js`; boards `Tools/assets/make_bus_boards.py`): the same vehicle code as the jeep with a bus's weight, engine and gears. `TrafficDriver.MakeBus`
+makes it stop at every `BusStop` (the shelters of `Bazaar`) on its way. `SeatedPassenger` poses whoever sits in it. They bear their real names by the owner's word
+(decision 0011). The doors are the rule's (`Rules/Vehicles/FoldingDoor`): two leaves that bend inwards, worked by air. They are open only while
+the bus stands at a stop, or stands with the player at the wheel. In the evening the lamps under the roof burn (`BusFactory.Evening`).
 
 ## People about their day
 

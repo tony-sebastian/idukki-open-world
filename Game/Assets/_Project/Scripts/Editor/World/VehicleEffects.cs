@@ -100,6 +100,8 @@ namespace Idukki.Editor.World
             }
         }
 
+        static readonly string[] s_painted = { "_Paint", "_Yellow", "_Canvas", "_Trim_", "_Stripe_", "_Livery_" };
+
         /// <summary>Gives a vehicle's plain paint the shader that shows dirt, keeping its colour and shine. False if earth does not cling to such a
         /// thing.</summary>
         public static bool Coach(Material m)
@@ -111,15 +113,7 @@ namespace Idukki.Editor.World
 
             bool seat = m.name.EndsWith("_Seat", StringComparison.Ordinal);
             bool wheel = m.name.Contains("_Rubber") || m.name.Contains("_Rim");
-            if (
-                !wheel
-                && !seat
-                && !m.name.Contains("_Paint")
-                && !m.name.Contains("_Yellow")
-                && !m.name.Contains("_Canvas")
-                && !m.name.Contains("_Trim_")
-                && !m.name.Contains("_Stripe_")
-            )
+            if (!wheel && !seat && !System.Array.Exists(s_painted, m.name.Contains))
             {
                 return false;
             }
@@ -132,17 +126,35 @@ namespace Idukki.Editor.World
             Color paint = m.GetColor("_BaseColor");
             float shine = m.GetFloat("_Smoothness");
             float metal = m.GetFloat("_Metallic");
+            Texture picture = m.GetTexture("_BaseMap");
             m.shader = Shader.Find("Idukki/Coachwork");
             m.SetColor("_BaseColor", paint);
             m.SetFloat("_Smoothness", shine);
             m.SetFloat("_Metallic", metal);
+            if (picture)
+            {
+                m.SetTexture("_BaseMap", picture);
+                m.SetFloat("_Picture", 1f);
+                m.EnableKeyword("_PICTURE");
+            }
+
             m.SetFloat(
                 "_DirtFrom",
                 wheel ? 1.05f
                     : seat ? 0.2f
+                    : m.name.Contains("_PaintDoor") ? 0.62f // measured from its own foot, half a metre above the road
                     : 1.15f
             );
             m.SetFloat("_DirtSpan", wheel ? 1.7f : 0.95f);
+            m.SetFloat("_DirtHigh", m.name.StartsWith("M_Bus", StringComparison.Ordinal) && !wheel ? 0.15f : 1f); // a bus is washed at the depot, and is high
+            if (m.name.StartsWith("M_Moto", StringComparison.Ordinal))
+            {
+                // Wiped with a cloth every morning: a breath of dust all over. Nothing "low down": its wheels and fork are parts of their own and measure
+                // the height from their own middle, so that they stood there in mud to the top.
+                m.SetFloat("_DirtFrom", -10f);
+                m.SetFloat("_DirtHigh", 0.1f);
+            }
+
             if (seat || m.name.Contains("_Canvas"))
             {
                 m.SetTexture("_Creases", WornCloth.Picture);

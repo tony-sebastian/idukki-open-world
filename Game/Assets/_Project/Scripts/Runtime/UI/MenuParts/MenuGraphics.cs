@@ -19,6 +19,7 @@ namespace Idukki.UI
         readonly Toggle _fullScreen;
         readonly MenuRecording _recording;
         readonly MenuHours _hours;
+        readonly Toggle _top;
         readonly List<(Button Button, int Choice)> _quality = new List<(Button Button, int Choice)>();
 
         /// <param name="close">Closes the menu, so that the game can be measured.</param>
@@ -49,6 +50,7 @@ namespace Idukki.UI
                 ShowSize();
             });
             form.Switch("show-fps", GameSettings.ShowFps, on => GameSettings.ShowFps = on);
+            _top = form.Switch("top-view", TopView.Instance, TopView.Show);
             form.Switch("moving-blur", GameSettings.MovingBlur, on =>
             {
                 GameSettings.MovingBlur = on;
@@ -63,6 +65,7 @@ namespace Idukki.UI
         public void Begin()
         {
             _fullScreen.SetValueWithoutNotify(!DisplayMode.Windowed);
+            _top.SetValueWithoutNotify(TopView.Instance);
             _recording.Show();
             _hours.Show();
             ShowSize();

@@ -69,6 +69,12 @@ jobs:
         env:
           LICENSED_ASSETS_KEY: ${{ secrets.LICENSED_ASSETS_KEY }}
         run: Tools/dev/licensed.sh unlock
+      # One key for every package, so that a new version goes over the old one on a phone (P-0120).
+      - name: Unlock the key for Android
+        if: inputs.platform == 'Android'
+        env:
+          LICENSED_ASSETS_KEY: ${{ secrets.LICENSED_ASSETS_KEY }}
+        run: Tools/dev/signing.sh unlock
       # The virtual display's packages, so that they are fetched once and not in every build.
       - uses: actions/cache@v6
         with: { path: .debs, key: "debs-6000.7.1f1-${{ inputs.image }}" }

@@ -53,6 +53,9 @@ case $kind in
     tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1); size=$(( $(stat -c %s "$apk") / 1048576 ))
     { echo "size $size MB"; "$tools/aapt2" dump badging "$apk"; "$tools/apksigner" verify --verbose --print-certs "$apk"; unzip -l "$apk" | sort -k1 -n -r | head -n 25; } > package.txt 2>&1; cut -c1-220 package.txt | head -n 60
     "$tools/apksigner" verify "$apk" >/dev/null 2>&1 || fail "its signature does not hold: a phone would refuse it"
+    # Signed by another key than the last one, it does not go over the version that is on the phone (P-0120). A copy of this repository has not our key.
+    signer=$(cat Tools/ci/android-signer.txt 2>/dev/null)
+    if [ "${GITHUB_REPOSITORY:-}" = tony-sebastian/idukki-open-world ]; then grep -q "$signer" package.txt || fail "it is not signed with our key: it cannot be installed over the last version"; fi
     grep -q "native-code: 'arm64-v8a'" package.txt || fail "it is not for 64-bit phones"
     grep -qE "(minSdkVersion|sdkVersion):'(2[4-9]|3[0-9])'" package.txt || fail "the oldest Android it runs on is not as planned"
     grep -q "uses-feature: name='android.hardware.touchscreen'" package.txt || grep -q "touchscreen" package.txt || echo "(touch screen not named: fine)"

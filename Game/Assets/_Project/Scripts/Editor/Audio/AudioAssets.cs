@@ -65,6 +65,28 @@ namespace Idukki.Editor.Audio
 
         public static VehicleSoundBank AutoSounds() => VehicleSounds("Auto");
 
+        /// <summary>The motorcycle: the auto's single cylinder, played much deeper, until there are recordings of one.</summary>
+        public static VehicleSoundBank BulletSounds()
+        {
+            const string path = "Assets/_Project/Audio/Vehicles/SB_Bullet.asset";
+            VehicleSoundBank auto = AutoSounds();
+            var bank = AssetDatabase.LoadAssetAtPath<VehicleSoundBank>(path);
+            if (!bank)
+            {
+                bank = ScriptableObject.CreateInstance<VehicleSoundBank>();
+                AssetDatabase.CreateAsset(bank, path);
+            }
+
+            EditorUtility.CopySerialized(auto, bank);
+            bank.name = "SB_Bullet";
+            bank.IdleRpm = 1050f;
+            bank.IdleNote = auto.IdleNote * 0.62f;
+            bank.RevRange = 4500f;
+            EditorUtility.SetDirty(bank);
+            AssetDatabase.SaveAssetIfDirty(bank);
+            return bank;
+        }
+
         /// <summary>The bus: the jeep's diesel recordings, played deeper and over a bus's range of revs, until there are recordings of a bus.</summary>
         public static VehicleSoundBank BusSounds()
         {

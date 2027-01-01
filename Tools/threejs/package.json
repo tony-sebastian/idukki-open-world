@@ -1,0 +1,7 @@
+{
+  "name": "idukki-model-workshop",
+  "private": true,
+  "type": "module",
+  "description": "Models built in Three.js code and carried to Unity as FBX",
+  "dependencies": { "three": "0.188.0" }
+}

@@ -45,3 +45,5 @@ This file is for any AI coding agent (Claude Code, Codex, Cursor, Copilot and ot
 15. **First see how others have done it (owner's rule, 2027-01-01: "going forward, whatever I asked, this is how you have to do it").** Before a feature he asks for is built: search the internet for
     how it is done well and cheaply in Unity today, and look for an open project made after 2020 that already has it; say in the brief what was found, what is taken and why. Take code
     only where the licence allows a sold game. Everything is built the optimised way: its cost is measured on every level, before and after.
+16. **New models are built in Three.js first (owner's rule, 2027-01-01).** Before any new vehicle, prop, sign, machine or building: read `.claude/skills/threejs-models/SKILL.md`.
+    People, animals, clothes and plants stay in Blender. A good model that exists is not made again only to change the tool.

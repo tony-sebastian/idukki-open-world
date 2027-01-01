@@ -1,0 +1,16 @@
+<!doctype html>
+<meta charset="utf-8" />
+<script type="importmap">
+  { "imports": { "three": "./node_modules/three/build/three.module.js", "three/addons/": "./node_modules/three/examples/jsm/" } }
+</script>
+<script type="module">
+  // page.html?model=ksrtc_bus : loads models/ksrtc_bus.js and waits for make_model.py to ask for things.
+  import { assemble, exportGlb, picture } from "./lib/kit.js";
+  const model = await import(`./models/${new URLSearchParams(location.search).get("model")}.js`);
+  window.make = async (options) => {
+    window.made = assemble(await model.build(options));
+    return { ...window.made.report, glb: await exportGlb(window.made), livery: window.made.livery?.toDataURL("image/png") ?? null };
+  };
+  window.picture = (glb, view) => picture(glb, view);
+  window.ready = true;
+</script>

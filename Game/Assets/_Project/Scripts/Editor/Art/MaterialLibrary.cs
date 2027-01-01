@@ -276,6 +276,19 @@ namespace Idukki.Editor.Art
             return Save(m, name);
         }
 
+        /// <summary>A picture with holes in it: what is clear in the picture is not there.</summary>
+        public static Material CutOut(string name, Texture2D picture, float smoothness)
+        {
+            Material m = Plain(name, picture, smoothness);
+            m.SetFloat("_AlphaClip", 1f);
+            m.SetFloat("_Cutoff", 0.5f);
+            m.EnableKeyword("_ALPHATEST_ON");
+            m.SetOverrideTag("RenderType", "TransparentCutout");
+            m.renderQueue = (int)RenderQueue.AlphaTest;
+            UnityEditor.EditorUtility.SetDirty(m);
+            return m;
+        }
+
         /// <summary>One picture on a flat thing. Road signs have a reflective face: some of its own light keeps it readable against the sky.</summary>
         public static Material Plain(string name, Texture2D picture, float smoothness, float glow = 0f)
         {
