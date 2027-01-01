@@ -252,6 +252,7 @@ is, locally; 3. N30, the new small map: "the map is the priority" (`docs/briefs/
   - [x] g. Film colours (ACES): in the game since the first weeks (`SkyAndLighting`). Look at them again when d and e are in.
   - [x] h. **Automatic never below 30 pictures a second.** *(Built 2027-01-01: `Rules/Picture/AutomaticLevel.cs`; to be confirmed on his phone.)* Before: it goes down when it falls under 40 for some seconds. Missing: when the lowest level is still under 30 it must draw
     fewer points still; "Measure this device" says plainly whether 30 is held on each level and what costs most.
+- [ ] **N41 His five videos (owner, 2027-01-01, 07:44): trees that differ, rain as in GTA 6, people in layers, a stream's light and foam, rings that spread.** What each asks, what we have, what it costs, and the order: `docs/briefs/five-videos.md`.
 - [ ] **N36 Every big system held against the best that is open to read (owner, 2026-12-31, 21:46: "did you take any reference ... released after 2024 or 2023?").** The roads were made without
   one. For each system: what recent work does (2023 or later, open source, talks, Unity's own samples), what we take, what we mend, in a brief. Order: far trees and phone speed, roads, water,
   traffic, climbing and movement. Code is taken only where its licence allows a sold game.

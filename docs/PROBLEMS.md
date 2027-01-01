@@ -95,6 +95,12 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 
 ## Movements and characters
 
+### P-0091 Every man of the village was drawn whole at any distance (2027-01-01)
+- **Seen:** `-idukki-cost 4 -idukki-phone`: people are 701,000 of 1,669,000 triangles of a phone's picture on High. Each man 16,000 to 37,000, women and children a fraction further off.
+- **Cause:** the villagers are made from the player's prefab, and his parts say "never a simpler shape" (P-0071), which is right for the one man who is always near.
+- **Fix:** a villager's parts choose by their size on the screen again, one step finer than Unity would (`PeopleFactory.LibraryMan`). Looked at from 4, 8 and 16 m beside the whole shape: no difference. People 311,000, the picture 1,259,000.
+- **Guard:** `NobodyOfTheVillageIsDrawnWholeFromFarAway`.
+
 ### P-0090 The new button "Roll" had a word and no picture (2027-01-01)
 - **Seen:** in the phone's pictures, half an hour after the push.
 - **Cause:** a sign stands in two places: its picture in `UI/Touch/Signs`, and its name in `Touch.uss`. The test asked for the picture only.

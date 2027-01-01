@@ -16,6 +16,25 @@ namespace Idukki.Tests
                 .First(c => !c.name.StartsWith("__preview__", StringComparison.Ordinal));
 
         [Test]
+        public void NobodyOfTheVillageIsDrawnWholeFromFarAway()
+        {
+            string[] people = AssetDatabase.FindAssets("PF_Person_Man_ t:Prefab", new[] { WorldBuild.Gen + "/Characters" });
+            Assert.IsNotEmpty(people);
+            foreach (string id in people)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(id);
+                foreach (
+                    SkinnedMeshRenderer r in AssetDatabase
+                        .LoadAssetAtPath<GameObject>(path)
+                        .GetComponentsInChildren<SkinnedMeshRenderer>(true)
+                )
+                {
+                    Assert.AreEqual(-1, r.forceMeshLod, $"{path}, {r.name}: its simpler shapes are never used");
+                }
+            }
+        }
+
+        [Test]
         public void EveryClipIsMeasuredAgainstTheCharactersOwnBody()
         {
             foreach (string name in new[] { "Idle", "Walk", "Jog", "Run", "Drive" })
