@@ -67,6 +67,7 @@ IDS = [
     "jug_01",
     "wooden_display_shelves_01",
 ]
+TEXTURES = ["blue_painted_planks", "wood_cabinet_worn_long", "old_planks_02", "rusty_metal_02"]  # CC0 too
 UA = {"User-Agent": "idukki-open-world asset fetcher"}
 
 
@@ -90,3 +91,11 @@ if __name__ == "__main__":
         os.makedirs(d, exist_ok=True)
         Path(done).write_bytes(get(f["url"]))
         print(i, flush=True)
+    os.makedirs(os.path.join(out, "textures"), exist_ok=True)
+    for name in TEXTURES:
+        have = json.loads(get("https://api.polyhaven.com/files/" + name))
+        for part, kind, suffix in (("Diffuse", "diff", "jpg"), ("Rough", "rough", "jpg"), ("Displacement", "disp", "png")):
+            to = Path(out, "textures", f"{name}_{kind}.{suffix}")
+            if not to.exists():
+                to.write_bytes(get(have[part]["1k"][suffix]["url"]))
+                print(to.name, flush=True)

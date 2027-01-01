@@ -42,3 +42,7 @@ Searched after the first umbrella had been made without searching (the owner ask
 **What people do with umbrellas in rain, in other games:** openOMSI (bus simulator): half the grown-ups, up first and then open, folded under a roof and at a bus's door, carried
 closed. "Any NPCs" (Unreal): half of them, others hurry to a shelter within 60 m. GTA V: eight people in three seconds change to rain. Taken: the ideas, no code. Not done yet:
 those without one hurry to the next roof.
+
+**Petty shop, what was taken:** from an environment artist's account of a kiosk of this kind (80.lv, "Texturing Kiosk Inspired by East European Towns", 2026): corrugated iron as a real wave with thickness, not a picture of one.
+From one of a potion shop (80.lv, 2025): glass jars whose content is a solid thing with the goods drawn on it, clear glass only round it. Free kiosks (Mint, Grab3D, Carve; CC0) were looked at: single shells
+or toy-like, none a Kerala box on legs, so none is used. Scanned planks of Poly Haven (CC0). Cost: 12,000 triangles near, two draws, simpler shapes further off.

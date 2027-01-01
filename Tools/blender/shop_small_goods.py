@@ -6,14 +6,14 @@ from mathutils import Matrix, Vector
 from shop_kit import (
     BACK,
     BLACK,
+    BLUE,
     BROWN,
-    CREAM,
+    GREEN,
     GREY,
     LIME,
     ORANGE,
     RED,
     STEEL,
-    TAN,
     WHITE,
     YELLOW,
     R,
@@ -40,18 +40,27 @@ def packets(r, x0, x1, y, z, tall=0.26, field="packets", n=8, size=(0.09, 0.15),
         x += R.uniform(0, 0.03)
 
 
+def jar(r, x, y, z, h, kind, lid):
+    """A glass jar with its screw lid. What is in it is a smaller shape of its own, with the sweets drawn on it; the glass is clear."""
+    full = h * R.uniform(0.45, 0.7)
+    show = cell("sweets", 4, kind)
+    off = R.random()
+
+    def side(u, v):  # the picture goes round twice, there and back, so that there is no seam
+        return show(abs((u * 2 + off) % 2 - 1), v * full / h)
+
+    r.lathe(x, y, z, [(0.055, 0.006), (0.0575, 0.014), (0.0575, full)], side, 10)
+    r.lathe(
+        x, y, z, [(0.0575, full), (0.03, full + 0.008), (0, full + 0.004)], lambda u, _v: show(0.5 + 0.4 * math.cos(u * 6.283), 0.5), 10
+    )
+    r.lathe(x, y, z, [(0.052, 0), (0.0625, 0.008), (0.0625, h * 0.74), (0.045, h * 0.85)], lambda u, v: (u, v), 10, mat=1)
+    r.lathe(x, y, z, [(0.049, h * 0.84), (0.051, h * 0.86), (0.051, h * 0.97), (0.046, h), (0, h)], lid, 10)
+
+
 def jars(r, x0, x1, y, z, h=0.24, fill=None):
     x = x0 + 0.07
     while x < x1 - 0.06:
-        c = R.choice(fill or [ORANGE, TAN, BROWN, YELLOW, RED, CREAM])
-        r.lathe(
-            x,
-            y,
-            z,
-            [(0.05, 0), (0.062, 0.01), (0.062, h * 0.72), (0.045, h * 0.82), (0.052, h * 0.82), (0.052, h), (0, h)],
-            [c, c, WHITE, RED, RED, RED],
-            10,
-        )
+        jar(r, x, y, z, h, R.choice(fill or range(16)), R.choice((RED, RED, YELLOW, BLUE, GREEN)))
         x += R.uniform(0.135, 0.16)
 
 

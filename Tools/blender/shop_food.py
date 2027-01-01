@@ -12,15 +12,12 @@ from shop_kit import (
     BRASS,
     BROWN,
     COPPER,
-    CREAM,
     DARK,
     GREY,
     IRON,
     RED,
     STEEL,
-    TAN,
     WHITE,
-    YELLOW,
     R,
     plain,
 )
@@ -143,7 +140,7 @@ def bakery(r):
 def provision(r):
     counter(r, -0.95, 0.75, -1.05, -0.5, 0.92, "wood")
     scales(r, -0.65, -0.78, 0.92)
-    jars(r, -0.35, 0.7, -0.62, 0.92, 0.2, [CREAM, BROWN, TAN, YELLOW])
+    jars(r, -0.35, 0.7, -0.62, 0.92, 0.2, [3, 7, 9, 11])
     shelves(
         r,
         [

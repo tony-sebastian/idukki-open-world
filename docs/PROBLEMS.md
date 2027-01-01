@@ -101,6 +101,12 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 - **Fix:** what counts is the time since he was last further along than ever (`Patience.NowhereFor`). A patrol given up before his eyes does not vanish; it drives on.
 - **Guard:** `BackingOffAndTryingAgainAtTheSamePlaceIsNotGettingOn`. The traffic's log line now names what stands before the driver.
 
+### P-0110 A script that made the shops' picture sheet no longer ran (2027-01-01)
+- **Seen:** the assistant, making the petty shop: "inhomogeneous shape".
+- **Cause:** the linter's own mend RUF005 had turned an array and a colour that are added (`np.zeros(...) + (188, 164, 118)`) into a tuple of both. The script had not been run since.
+- **Fix:** `np.full`; RUF005 is off in `ruff.toml`.
+- **Guard:** every other `(*` in `Tools` was read: no second one. What a linter has changed by itself in a script is run once before it is pushed.
+
 ### P-0109 Grass and trees "grow" while one rides (2027-01-01)
 - **Seen:** the owner on his phone: "whenever I'm riding I see like the grasses are growing kind of way ... the leaves are changing".
 - **Cause:** three. The grass shader made each clump smaller towards the end of its range, to hide the edge: coming nearer, it grew out of the ground, 30 m before him. On a phone a tree went over to its

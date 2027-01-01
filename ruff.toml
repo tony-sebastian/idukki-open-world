@@ -6,6 +6,7 @@ extend-exclude = ["external", "Game/Library"]
 [lint]
 select = ["E", "F", "W", "I", "B", "C4", "SIM", "UP", "PL", "RUF", "PERF", "PIE", "RET", "N", "NPY"]
 ignore = [
+    "RUF005", # its mend turned an array sum (np.zeros + a colour) into a tuple: P-0110
   "PLR2004", # a number in a shape is a measure in metres, not a riddle; what it measures stands beside it
   "PLR0911", # how long and how tangled a function may be: Tools/lint/size.py, one limit for both languages
   "PLR0912",

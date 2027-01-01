@@ -26,6 +26,8 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 - Grass dissolves in at full size, half as far again as before, and trees go softly from shape to shape on phones too (P-0109). Buses stay whole far off (P-0107).
 - One plain shape casts the shadow of a whole vehicle (P-0106).
 - Birds, broom, chenda, ilathalam, dials and plates have folders of their own; a test keeps it so.
+- **The petty shop as it is built:** upright painted planks (scanned, CC0), battens, a frame on legs, a shutter propped up over the counter, corrugated iron, glass jars with sixteen kinds of sweets in them. All shops have the
+  scanned wood, the jars, and bananas that are bananas.
 - **Umbrellas as they are, and what people do with them:** two kinds (kaalan kuda, and the one that slides together), ribs, stretchers, eleven cloths, children's too. Everybody puts his
   up in his own time, folds it under a roof and in a vehicle, carries it a while after the rain. Far off a simpler shape; none left hanging in the air where its owner is not drawn.
 - A fixed list of what every new model gets (`docs/standards/ART.md`).

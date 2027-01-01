@@ -8,6 +8,7 @@ from mathutils import Matrix, Vector
 from shop_kit import (
     BLUE,
     BRASS,
+    BROWN,
     GREEN,
     PAINTS,
     PI,
@@ -119,26 +120,48 @@ def snacks(r, x0, x1, y, z):  # vada, bonda, banana fritters, in heaps on steel 
         k += 1
 
 
+def banana(r, foot, out, size):
+    """One banana: it leaves the stalk outwards, hangs a little and bends up to its dark tip."""
+    skin = [(0.06, 0.62), (0.22, 0.86)]  # a clean yellow piece of the scanned skin
+    rings = []
+    shape = (
+        (0.0, 0.0, 0.006),
+        (0.030, -0.012, 0.0085),
+        (0.066, -0.010, 0.0165),
+        (0.098, 0.014, 0.0175),
+        (0.116, 0.062, 0.0125),
+        (0.117, 0.076, 0.005),
+    )
+    side = Vector((-out.y, out.x, 0))
+    for k, (away, up, thick) in enumerate(shape):
+        middle = foot + out * (away * size) + Vector((0, 0, up * size))
+        before, after = shape[max(k - 1, 0)], shape[min(k + 1, len(shape) - 1)]
+        along = (out * (after[0] - before[0]) + Vector((0, 0, after[1] - before[1]))).normalized()
+        over = side.cross(along)
+        rings.append([middle + (side * math.cos(a) + over * math.sin(a)) * thick * size for a in (m * PI / 2 for m in range(4))])
+    off = R.uniform(0, 0.05)
+    for k in range(len(shape) - 1):
+        look = BROWN if k == len(shape) - 2 else None
+        for m in range(4):
+            n = (m + 1) % 4
+            u0, u1 = (skin[0][0] + off + (skin[1][0] - skin[0][0]) * c / 4 for c in (m, m + 1))
+            v0, v1 = (skin[0][1] + (skin[1][1] - skin[0][1]) * c / 5 for c in (k, k + 1))
+            t = [look(0, 0)] * 4 if look else [uv("bananas", u, v) for u, v in ((u0, v0), (u1, v0), (u1, v1), (u0, v1))]
+            r.face([rings[k][m], rings[k][n], rings[k + 1][n], rings[k + 1][m]], t)
+
+
 def bananas(r, x, y, z, n=1):
-    """A whole bunch as it is cut from the plant, hanging from its stalk: hands of bananas in rings, smaller towards the tip."""
-    tall = 0.34 + 0.15 * n
+    """A whole bunch as it is cut from the plant, hanging from its stalk: hands of bananas round it, smaller towards the tip."""
+    hands = 2 * n + 2
+    tall = 0.20 + 0.07 * hands
     r.rod((x, y, z), (x, y, z - 0.1), 0.006, plain(14))
-    r.lathe(x, y, z - 0.1 - tall, [(0.014, 0), (0.024, 0.1), (0.028, tall)], plain(7, 3), 7)
-    for i in range(n + 1):
-        for k in range(4):
-            a = k * 90 + i * 45 + R.uniform(-12, 12)
-            f = 1 - 0.1 * i
-            t = math.radians(a)
-            r.put(
-                "bananas",
-                x + 0.075 * f * math.cos(t),
-                y + 0.075 * f * math.sin(t),
-                z - 0.30 - i * 0.15,
-                a - 90,
-                0.82 * f,
-                130,
-                Matrix.Rotation(math.radians(-38), 4, "X"),
-            )
+    r.lathe(x, y, z - 0.1 - tall, [(0.010, 0), (0.017, 0.1), (0.021, tall)], plain(7, 3), 7)
+    for i in range(hands):
+        size = 1.12 - 0.07 * i
+        for k in range(13):
+            a = k * 2 * PI / 13 + i * 0.7 + R.uniform(-0.08, 0.08)
+            out = Vector((math.cos(a), math.sin(a), 0))
+            banana(r, Vector((x, y, z - 0.24 - i * 0.07 + R.uniform(-0.006, 0.006))) + out * 0.012, out, size * R.uniform(0.93, 1.05))
 
 
 def sack(r, x, y, top, s=1.0, h=0.62):

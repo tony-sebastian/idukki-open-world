@@ -19,6 +19,7 @@ from PIL import Image, ImageDraw, ImageFilter
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from fetch_shop_models import IDS
 from shop_sheet import ROOT, C, albedo, drawn, field, fields, font, grid, mask, normal, rnd, shade, taken
+from shop_sweets import sweets
 
 SRC = sys.argv[1]
 OUT = f"{ROOT}/Game/Assets/_Project/Art/Buildings/Shops"
@@ -202,7 +203,7 @@ for j in range(8):
         d.rectangle((i * 64 + 2, j * 64 + 2, i * 64 + 61, j * 64 + 61), shade((226, 230, 226), k))
         db.rounded_rectangle((i * 64 + 2, j * 64 + 2, i * 64 + 61, j * 64 + 61), 4, 255)
 drawn("tiles", 512, im, 205, 0, b)
-a = (*np.zeros((512, 512, 3), np.float32), 188, 164, 118)
+a = np.full((512, 512, 3), (188, 164, 118), np.float32)
 y, x = np.mgrid[0:512, 0:512]
 w = 0.5 + 0.25 * np.sin(x * np.pi / 3) + 0.25 * np.sin(y * np.pi / 3)
 a *= (0.72 + 0.3 * w)[..., None] * (0.9 + 0.1 * np.random.default_rng(2).random((512, 512)))[..., None]
@@ -210,31 +211,26 @@ im = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
 drawn("jute", 512, im, 20, 0, Image.fromarray((w * 255).astype(np.uint8)))
 
 
-def wood(ground, seed):
-    r = np.random.default_rng(seed)
-    _y, x = np.mgrid[0:512, 0:512] / 512
-    g = (
-        np.asarray(Image.fromarray((r.random((6, 90)) * 255).astype(np.uint8)).resize((512, 512), Image.Resampling.BICUBIC)).astype(
-            np.float32
-        )
-        / 255
-    )
-    fine = (
-        np.asarray(Image.fromarray((r.random((20, 512)) * 255).astype(np.uint8)).resize((512, 512), Image.Resampling.BICUBIC)).astype(
-            np.float32
-        )
-        / 255
-    )
-    k = 0.66 + 0.32 * g + 0.16 * fine
-    k *= np.where((x * 4 % 1) < 0.012, 0.45, 1)
-    return Image.fromarray(np.clip(np.array(ground)[None, None] * k[..., None], 0, 255).astype(np.uint8)), Image.fromarray(
-        (np.clip(k, 0, 1) * 255).astype(np.uint8)
-    )
+def scanned(name, asset, size, smooth, turned=False, tint=(1.0, 1.0, 1.0), dull=0.0):
+    """A scanned surface of Poly Haven (CC0). Its grain runs up; a tint brings its paint to what is seen here."""
+    picture = Image.open(f"{SRC}/textures/{asset}_diff.jpg").convert("RGB")
+    rough = Image.open(f"{SRC}/textures/{asset}_rough.jpg").convert("L")
+    high = Image.open(f"{SRC}/textures/{asset}_disp.png")
+    high = Image.fromarray((np.asarray(high).astype(np.float32) / max(1, np.asarray(high).max()) * 255).astype(np.uint8))
+    if turned:
+        picture, rough, high = (p.transpose(Image.Transpose.ROTATE_90) for p in (picture, rough, high))
+    a = np.asarray(picture).astype(np.float32)
+    grey = a.mean(axis=2, keepdims=True)
+    a = (grey + (a - grey) * (1 - dull)) * np.array(tint, np.float32)
+    gloss = Image.fromarray(np.clip((255 - np.asarray(rough).astype(np.float32)) * smooth, 0, 255).astype(np.uint8)).resize((size, size))
+    drawn(name, size, Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)), gloss, 0, high)
 
 
-for name, ground, smooth in (("wood", (128, 82, 48), 90), ("plank", (158, 134, 104), 40), ("blue", (58, 112, 150), 80)):
-    im, b = wood(ground, len(name))
-    drawn(name, 512, im, smooth, 0, b)
+scanned("blue", "blue_painted_planks", 1024, 0.9, True, (0.72, 1.02, 1.22), -0.5)
+scanned("wood", "wood_cabinet_worn_long", 1024, 0.8, False, (0.86, 0.84, 0.95), 0.3)
+scanned("plank", "old_planks_02", 512, 0.6, False, (1.15, 1.1, 1.02))
+scanned("tin", "rusty_metal_02", 512, 0.9, False, (0.74, 0.74, 0.76), 0.45)
+drawn("sweets", 512, grid(4, 2048, sweets), 130)
 # Plain colours, 16 x 16: rows 0-5 dull, 6-10 glossy, 11-15 bare metal.
 PLAIN = [
     (245, 243, 236),

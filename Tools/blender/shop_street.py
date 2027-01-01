@@ -3,7 +3,7 @@
 import math
 
 import numpy as np
-from mathutils import Matrix
+from mathutils import Matrix, Vector
 from shop_fittings import bench
 from shop_goods import bananas, full_sack
 from shop_kit import BROWN, GREEN, IRON, PI, PINK, STEEL, TEAL, R, cell, plain, whole
@@ -123,40 +123,97 @@ def tree_seat(r):  # a round seat of stone round the foot of a great tree; the t
     return {}
 
 
-def petty_shop(r):  # the wooden box on legs that sells everything small
-    Matrix.Translation((0, 0, 0.45))
-    [r.wood(x - 0.05, x + 0.05, y - 0.05, y + 0.05, -0.9, 0.45) for x in (-0.95, 0.95) for y in (-0.6, 0.55)]
-    look = "blue"
-    r.wood(-1.05, 1.05, -0.7, 0.6, 0.42, 0.48, look=look)
-    r.wood(-1.05, 1.05, -0.7, -0.66, 0.48, 2.2, look=look)
-    [r.wood(x - 0.02, x + 0.02, -0.68, 0.6, 0.48, 2.2, look=look) for x in (-1.03, 1.03)]
-    r.wood(-1.05, 1.05, 0.56, 0.6, 0.48, 1.0, look=look)
-    r.wood(-1.12, 1.12, 0.3, 0.85, 1.0, 1.04)
-    r.hit(-1.08, 1.08, -0.7, 0.85, -0.9, 2.2)
-    M = Matrix.Translation((0, 0, 2.28)) @ Matrix.Rotation(math.radians(-7), 4, "X")
-    r.box(-1.35, 1.35, -1.0, 1.35, 0, 0.025, plain(2, 13), turn=M)
-    r.wood(-1.2, 1.2, 0.6, 0.64, 2.1, 2.2)
-    [r.rod((x, 0.58, 1.0), (x, 0.58, 2.2), 0.025, BROWN) for x in (-1.0, 1.0)]
+def boards(r, a0, a1, at, z0, z1, along="x", look="blue", wide=0.13, thick=0.018, turn=None):
+    """A wall of upright boards, no two quite alike: a finger's gap here and there, one a little proud of the next."""
+    a = a0
+    while a < a1 - 0.03:
+        w = min(wide * R.uniform(0.85, 1.12), a1 - a)
+        out, short = R.uniform(-0.003, 0.003), R.uniform(0, 0.012)
+        lo, hi = a + 0.002, a + w - 0.002
+        box = (lo, hi, at + out, at + out + thick) if along == "x" else (at + out, at + out + thick, lo, hi)
+        r.wood(*box, z0 + short, z1, look=look, turn=turn)
+        a += w
+
+
+def iron_roof(r, x0, x1, y0, y1, turn, pitch=0.076, deep=0.009):
+    """Corrugated iron sheets, seen from above and below, their edges lapped."""
+    look = whole("tin")
+    steps = round((x1 - x0) / pitch * 4)
+    bend = (0.0, 1.0, 0.0, -1.0)
+    for k in range(steps):
+        xa, xb = x0 + (x1 - x0) * k / steps, x0 + (x1 - x0) * (k + 1) / steps
+        za, zb = bend[k % 4] * deep, bend[(k + 1) % 4] * deep
+        u0, u1 = k / steps, (k + 1) / steps
+        q = [turn @ Vector(p) for p in ((xa, y0, za), (xb, y0, zb), (xb, y1, zb), (xa, y1, za))]
+        t = [look(u0, 0.1), look(u1, 0.1), look(u1, 0.95), look(u0, 0.95)]
+        r.face(q, t)
+        under = turn.to_3x3() @ Vector((0, 0, -0.0015))  # two faces on the same points would be taken for one
+        r.face([p + under for p in q[::-1]], t[::-1])
+
+
+def petty_box(r):  # the box itself: legs on stones, a frame of posts, boards and battens
+    posts = [(x, y) for x in (-1.0, 1.0) for y in (-0.62, 0.56)]
+    for x, y in posts:
+        r.wood(x - 0.04, x + 0.04, y - 0.04, y + 0.04, -0.15, 2.14 if y > 0 else 2.0, look="wood")
+        r.box(x - 0.13, x + 0.13, y - 0.12, y + 0.12, -0.9, -0.15, plain(1, 3))
+    for y in (-0.6, -0.02, 0.54):
+        r.wood(-1.04, 1.04, y - 0.03, y + 0.03, 0.36, 0.43)
+    for k in range(9):
+        y = -0.66 + k * 0.14
+        r.wood(-1.05, 1.05, y + 0.002, y + 0.137, 0.43, 0.455, look="plank")
+    boards(r, -1.05, 1.05, -0.685, 0.38, 2.06)
+    boards(r, -0.67, 0.6, -1.065, 0.38, 2.1, "y")
+    boards(r, -0.67, 0.6, 1.047, 0.38, 2.1, "y")
+    boards(r, -1.05, 1.05, 0.6, 0.38, 0.99)
+    for z in (0.6, 1.25, 1.95):  # battens, inside and out
+        r.wood(-1.04, 1.04, -0.71, -0.685, z, z + 0.05)
+        for side in (-1, 1):
+            r.wood(side * 1.078 - 0.012, side * 1.078 + 0.012, -0.66, 0.6, z, z + 0.05)
+    for z in (0.44, 0.9):
+        r.wood(-1.06, 1.06, 0.618, 0.64, z, z + 0.055)
+    r.wood(-1.04, 1.04, 0.52, 0.6, 2.08, 2.16)
+
+
+def petty_front(r):  # the counter, and the shutter that is propped up over it by day
     for k in range(3):
-        z = 1.12 + k * 0.32
-        r.wood(-1.0, 1.0, -0.64, -0.4, z - 0.02, z, look=look)
-        (packets, jars, packets)[k](r, -0.98, 0.98, -0.45, z, 0.24)
-    jars(r, -1.05, 0.1, 0.62, 1.04, 0.22)
-    [strips(r, x, 0.72, 2.17, R.randint(6, 9)) for x in np.arange(-1.0, 0.2, 0.12)]
-    r.rod((-1.1, 0.72, 2.17), (1.1, 0.72, 2.17), 0.008, IRON)
-    bananas(r, 0.55, 0.72, 2.17, 1)
-    bananas(r, 0.9, 0.72, 2.17, 2)
-    [
-        r.sheet(
-            (-1.06, 0.4 - k * 0.36, 0.75),
-            (-1.06, 0.1 - k * 0.36, 0.75),
-            (-1.06, 0.1 - k * 0.36, 1.15),
-            (-1.06, 0.4 - k * 0.36, 1.15),
-            cell("papers", 4, 8 + k),
-        )
-        for k in range(3)
-    ]
-    bottles(r, 0.2, 0.9, 0.6, 1.04, 0.22)
+        y = 0.34 + k * 0.17
+        r.wood(-1.12, 1.12, y + 0.002, y + 0.167, 1.0, 1.03, look="plank")
+    for x in (-0.95, 0, 0.95):
+        r.rod((x, 0.63, 0.78), (x, 0.82, 0.99), 0.016, whole("wood"))
+    hinge = Matrix.Translation((0, 0.63, 2.06)) @ Matrix.Rotation(math.radians(-72), 4, "X")
+    boards(r, -1.04, 1.04, 0, 0, 0.92, turn=hinge)
+    for z in (0.1, 0.76):
+        r.wood(-1.02, 1.02, -0.024, 0, z, z + 0.055, look="wood", turn=hinge)
+    for x in (-0.98, 0.98):
+        r.rod((x, 0.61, 1.2), hinge @ Vector((x, -0.01, 0.8)), 0.013, whole("wood"))
+
+
+def petty_goods(r):
+    for k in range(3):
+        z = 1.14 + k * 0.3
+        r.wood(-1.0, 1.0, -0.62, -0.4, z - 0.02, z, look="plank")
+        (packets, jars, packets)[k](r, -0.94, 0.94, -0.45, z, 0.24)
+    jars(r, -1.08, 0.05, 0.72, 1.03, 0.2)
+    bottles(r, 0.5, 1.05, 0.72, 1.03, 0.22)
+    r.rod((-1.0, 0.5, 2.03), (1.0, 0.5, 2.03), 0.006, IRON)
+    for x in np.arange(-0.96, 0.1, 0.105):
+        strips(r, x + R.uniform(-0.012, 0.012), 0.5, 2.03, R.randint(4, 8))
+    bananas(r, 0.42, 0.86, 2.03, 1)
+    bananas(r, 0.85, 0.84, 2.03, 2)
+    for k in range(3):
+        y = 0.45 - k * 0.38
+        r.sheet((-1.094, y, 0.72), (-1.094, y - 0.3, 0.72), (-1.094, y - 0.3, 1.12), (-1.094, y, 1.12), cell("papers", 4, 8 + k))
+
+
+def petty_shop(r):  # the wooden box on legs that sells everything small
+    petty_box(r)
+    petty_front(r)
+    petty_goods(r)
+    lean = Matrix.Translation((0, 0, 2.2)) @ Matrix.Rotation(math.radians(5), 4, "X")
+    for y in (-0.72, 0.1, 0.95):
+        r.wood(-1.22, 1.22, y - 0.025, y + 0.025, -0.055, -0.01, turn=lean)
+    iron_roof(r, -1.32, 1.32, -0.98, 1.3, lean)
+    r.hit(-1.1, 1.1, -0.72, 0.85, -0.9, 2.2)
     bench(r, -1.75, 0.2, 90, 1.2, "plank")
     return {}
 
