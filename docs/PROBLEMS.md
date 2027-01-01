@@ -95,6 +95,12 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 
 ## Movements and characters
 
+### P-0099 A police jeep stood on the way for good and no other was sent; so did stuck traffic (2027-01-01)
+- **Seen:** `ThePoliceComeByJeepTakeHimInAndGiveUpWhenHeHides` on GitHub: for 100 seconds the jeep went forward, back and forward again 183 m from him.
+- **Cause:** who backs off begins his count of being stuck anew, and he backs off after 9 seconds at the latest. A patrol is replaced after 12, other traffic after longer still: never.
+- **Fix:** what counts is the time since he was last further along than ever (`Patience.NowhereFor`). A patrol given up before his eyes does not vanish; it drives on.
+- **Guard:** `BackingOffAndTryingAgainAtTheSamePlaceIsNotGettingOn`. The traffic's log line now names what stands before the driver.
+
 ### P-0098 The share of grass of every graphics level did nothing (2027-01-01)
 - **Seen:** measuring thinner grass for phones: 810,000 triangles with the share at 0.7 and at 0.42, the same clumps in both pictures.
 - **Cause:** a kind of grass must itself say that it follows the terrain's density (`useDensityScaling`); ours did not, so every device drew all of it since the beginning.

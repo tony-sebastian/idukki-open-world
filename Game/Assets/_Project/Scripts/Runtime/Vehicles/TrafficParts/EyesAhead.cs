@@ -16,6 +16,7 @@ namespace Idukki.Vehicles
         readonly Transform _it;
         readonly float _halfLength;
         readonly float _halfWidth;
+        Collider _before;
 
         public EyesAhead(Rigidbody body, float halfLength, float halfWidth)
         {
@@ -31,12 +32,19 @@ namespace Idukki.Vehicles
         /// <summary>What is there is driven, and comes towards him.</summary>
         public bool Meets { get; private set; }
 
-        public void Forget() => Clear = NothingThere;
+        /// <summary>What it is, for a log.</summary>
+        public string Before => _before ? _before.name : "nothing";
+
+        public void Forget()
+        {
+            Clear = NothingThere;
+            _before = null;
+        }
 
         /// <param name="spot">Where he steers for.</param>
         public void Look(Vector3 spot, float speed)
         {
-            Clear = NothingThere;
+            Forget();
             Meets = false;
             Vector3 from = _it.TransformPoint(new Vector3(0f, 0.35f, _halfLength * 0.5f));
             Vector3 way = spot - _it.position;
@@ -47,7 +55,7 @@ namespace Idukki.Vehicles
             {
                 if (Counts(_seen[i]))
                 {
-                    Note(_seen[i].distance, _seen[i].collider.attachedRigidbody);
+                    Note(_seen[i].distance, _seen[i].collider);
                 }
             }
         }
@@ -60,8 +68,9 @@ namespace Idukki.Vehicles
             return moves && hit.distance > 0f && hit.normal.y <= GroundRatherThanAThing;
         }
 
-        void Note(float distance, Rigidbody other)
+        void Note(float distance, Collider what)
         {
+            Rigidbody other = what.attachedRigidbody;
             float along = other && !other.isKinematic ? Vector3.Dot(other.linearVelocity, _it.forward) : 0f;
             float gap = distance - _halfLength * 0.5f + Mathf.Max(0f, along) * GoesWithHim;
             if (gap >= Clear)
@@ -70,6 +79,7 @@ namespace Idukki.Vehicles
             }
 
             Clear = gap;
+            _before = what;
             Meets = other && ComesTowards(other);
         }
 

@@ -53,8 +53,8 @@ namespace Idukki.Vehicles
 
         public bool Driving => _driver && _driver.activeSelf;
 
-        /// <summary>Seconds it has been trying to go and not moving.</summary>
-        public float StuckFor => _patience.StuckFor;
+        /// <summary>Seconds it has been trying to go and not getting on, backing off and trying again included.</summary>
+        public float StuckFor => _patience.NowhereFor;
 
         /// <summary>How far he is off the line he means to keep, in metres. For tests.</summary>
         public float OffLine => _road.Off(transform.position);
@@ -64,7 +64,8 @@ namespace Idukki.Vehicles
         /// <summary>What he is about, in a line. For tests.</summary>
         public string State =>
             $"at {transform.position:0}, {_vehicle.SpeedKmh:0} km/h, {_road.Count} points ahead, off his line by {OffLine:0.0} m, "
-            + $"clear for {_eyes.Clear:0.0} m{(_eyes.Meets ? " and meets somebody" : "")}, blocked {_patience.BlockedFor:0.0} s, stuck {StuckFor:0.0} s, "
+            + $"clear for {_eyes.Clear:0.0} m before {_eyes.Before}{(_eyes.Meets ? ", who meets him" : "")}, "
+            + $"blocked {_patience.BlockedFor:0.0} s, stuck {StuckFor:0.0} s, "
             + $"backs {_patience.Backs}, over {_patience.Over:0.0}, at the edge {_patience.Edge:0.0}, heading "
             + $"{transform.eulerAngles.y:0}, spot {_spot:0} at {_turned:0} degrees";
 

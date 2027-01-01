@@ -136,8 +136,22 @@ namespace Idukki.World
             }
             else if (Pursuit.PatrolLost(far, jeep.StuckFor))
             {
-                Remove(jeep);
+                LetGo(jeep);
             }
+        }
+
+        // Another is sent for it. One that he looks at does not vanish before his eyes: it goes on by itself until it is over or he is far away.
+        void LetGo(TrafficDriver jeep)
+        {
+            if (!InView.Sees(jeep.transform.position))
+            {
+                Remove(jeep);
+                return;
+            }
+
+            jeep.Hunting = null;
+            _coming.Remove(jeep);
+            _empty.Add(jeep);
         }
 
         void Remove(TrafficDriver jeep)

@@ -1,3 +1,4 @@
+using System;
 using Idukki.Rules.Vehicles;
 using NUnit.Framework;
 
@@ -87,6 +88,29 @@ namespace Idukki.Tests
             Assert.IsTrue(backed);
             he.Waits();
             Assert.AreEqual(0f, he.StuckFor);
+        }
+
+        // P-0099: forward against the thing, back, forward again, for a minute and a half, and never given up.
+        [Test]
+        public void BackingOffAndTryingAgainAtTheSamePlaceIsNotGettingOn()
+        {
+            var he = new Patience();
+            float at = 0f;
+            for (float t = 0f; t < 60f; t += Dt)
+            {
+                float speed = he.Backs ? -2f : (at < 0f ? 2f : 0f);
+                at += speed * Dt;
+                he.Step(Dt, Math.Max(0.5f, -at), false, speed, 0f, 5f);
+            }
+
+            Assert.Less(he.StuckFor, 12f, "this alone never tells");
+            Assert.Greater(he.NowhereFor, 50f);
+            for (float t = 0f; t < 4f; t += Dt)
+            {
+                he.Step(Dt, 99f, false, 6f, 0f, 8f);
+            }
+
+            Assert.Less(he.NowhereFor, 2f, "the way is free: he gets on");
         }
 
         [Test]

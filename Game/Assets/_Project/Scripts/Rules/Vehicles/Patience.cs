@@ -14,10 +14,13 @@ namespace Idukki.Rules.Vehicles
         const float KeepsToTheEdgeFor = 3f;
         const float ShiftsASecond = 0.8f;
         const float LongBlocked = 9f;
+        const float GetsOnBy = 6f; // metres further than he ever was
 
         float _passing;
         float _backing;
         float _meeting;
+        float _gone;
+        float _furthest;
 
         /// <summary>How far over he is on the other side, 0 to 1.</summary>
         public float Over { get; private set; }
@@ -30,6 +33,10 @@ namespace Idukki.Rules.Vehicles
 
         /// <summary>Seconds he has been trying to go and not moving.</summary>
         public float StuckFor { get; private set; }
+
+        /// <summary>Seconds since he was last further along than ever before. Backing off and trying again at the same place is not getting on, and does
+        /// not begin this anew as it does <see cref="StuckFor"/> (P-0099).</summary>
+        public float NowhereFor { get; private set; }
 
         /// <summary>He drives round something.</summary>
         public bool Passes => _passing > 0f;
@@ -44,6 +51,7 @@ namespace Idukki.Rules.Vehicles
         {
             BlockedFor = 0f;
             StuckFor = 0f;
+            NowhereFor = 0f;
         }
 
         /// <summary>A moment more.</summary>
@@ -53,6 +61,7 @@ namespace Idukki.Rules.Vehicles
         /// <param name="metres">How far off that spot is.</param>
         public void Step(float dt, float clear, bool meets, float speed, float angle, float metres)
         {
+            GetsOn(dt, speed);
             _meeting = meets ? KeepsToTheEdgeFor : _meeting - dt;
             bool edge = _meeting > 0f;
             _passing -= dt;
@@ -81,6 +90,17 @@ namespace Idukki.Rules.Vehicles
 
             BlockedFor = clear < AtTheWheel.Gap + 2.5f && speed < 1f ? BlockedFor + dt : 0f;
             StuckFor = speed < 0.5f ? StuckFor + dt : 0f;
+        }
+
+        void GetsOn(float dt, float speed)
+        {
+            _gone += speed * dt;
+            NowhereFor += dt;
+            if (_gone > _furthest + GetsOnBy)
+            {
+                _furthest = _gone;
+                NowhereFor = 0f;
+            }
         }
 
         void BeginsToBack(float speed, float angle, float metres)
