@@ -137,6 +137,7 @@ namespace Idukki.Editor.World
             }
 
             SimplerFarOff.Let(person, SimplerFarOff.ForVillagers);
+            RoomToWalk.Give(gen, person);
             Widen(gen, look, person, man.Girth);
             if (person.TryGetComponent(out MunduMovement moves))
             {

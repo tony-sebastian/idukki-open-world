@@ -106,7 +106,10 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 - **Cause:** Unity's Lit material does not turn the facing round for the inner side of a cloth. It then takes the look for the flattest there is, where everything mirrors, and lays
   the sky over it. Proved by the same moments with and without the shine.
 - **Fix:** worn cloth mirrors nothing (`WornCloth.Matt`). **Guard:** `NoClothThatIsSeenFromInsideMirrorsTheSky`.
-- **Open:** once in a step the back of the kaili comes through its front between the legs, and a bit of calf through the back of it. Both are in the shape of the cloth, not in the light.
+- **Also:** at every full step the back of the kaili came through its front between the legs (a triangle a hand wide), and a bit of calf through its back. The cloth went over from
+  one leg to the other within 15 cm. Counted at 24 moments from eight sides for 25 ways of hanging it; the best is `RoomToWalk`, for the village's men only.
+  **Guard:** `TheKailiGoesOverSoftlyFromLegToLeg`. The player's mundu is moved by the cloth itself and was left alone.
+  **Open:** for a moment of the step a spot of the right calf, a few centimetres, still shows through the back.
 
 ### P-0102 The bus "could not be driven": he had driven it against something (2027-01-01)
 - **Seen:** `ABusDrivesTheRoadStopsAtTheShelterAndCanBeDriven` on GitHub, 0.05 km/h after five seconds; the log of the same seconds says he had gone 12 m and was hurt by a knock.

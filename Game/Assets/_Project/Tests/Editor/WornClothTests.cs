@@ -29,5 +29,24 @@ namespace Idukki.Tests
                 .ToArray();
             Assert.IsEmpty(wrong);
         }
+
+        [Test]
+        public void TheKailiGoesOverSoftlyFromLegToLeg()
+        {
+            string path = WorldBuild.Gen + "/Characters/PF_Person_Man_Mundu.prefab";
+            SkinnedMeshRenderer cloth = AssetDatabase
+                .LoadAssetAtPath<GameObject>(path)
+                .GetComponentsInChildren<SkinnedMeshRenderer>(true)
+                .First(r => r.name == "MunduDown");
+            Mesh mesh = cloth.sharedMesh;
+            Vector3[] at = mesh.vertices.Select(cloth.transform.TransformPoint).ToArray();
+            BoneWeight[] weights = mesh.boneWeights;
+            int[] between = Enumerable
+                .Range(0, at.Length)
+                .Where(i => at[i].y < 0.2f && at[i].z > 0.08f && Mathf.Abs(at[i].x) is > 0.06f and < 0.09f)
+                .ToArray();
+            Assert.IsNotEmpty(between);
+            Assert.Less(between.Max(i => weights[i].weight0), 0.93f, "no point between the legs in front belongs to one leg alone");
+        }
     }
 }

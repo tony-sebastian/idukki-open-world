@@ -20,6 +20,7 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 - **A quarter fewer triangles on phones** (P-0091): the men of the village get simpler shapes further off, as women and children did. High at the start: 1,669,000 to 1,259,000.
 - **Nobody walks like the next one (N41, video 3, first part):** each has steps of his own number and length, his own swing of each arm, posture, head and feet, from measured studies of people
   walking; somebody small takes more steps, the old are bent and slower.
+- The back of a villager's kaili no longer comes through its front at a full step (P-0103).
 - The inside of a mundu, kaili or saree is cloth and no longer a grey film (P-0103).
 - **Feet no longer slide at an easy walk** (P-0101), the player's neither.
 - **Smooth leaf edges on phones:** leaves, far trees and grass give their edge to the chip's samples (`IdukkiLeafEdge.hlsl`); "Measure this device" says what it costs.

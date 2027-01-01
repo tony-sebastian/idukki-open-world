@@ -82,6 +82,7 @@ namespace Idukki.Editor.World
                 person.name = "PF_Person_" + look.name;
                 person.transform.localScale = Vector3.one * look.height;
                 SimplerFarOff.Let(person, SimplerFarOff.ForVillagers);
+                RoomToWalk.Give(_gen, person);
                 var dyedCloth = (Material)null;
                 // also the parts not worn just now: the shirt is there twice
                 foreach (SkinnedMeshRenderer part in person.GetComponentsInChildren<SkinnedMeshRenderer>(true))
