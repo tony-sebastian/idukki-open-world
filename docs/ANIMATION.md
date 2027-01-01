@@ -156,3 +156,8 @@ One entry for every movement that was hard. Newest first.
 ### Walking and standing
 
 - Captured movements, put right by hand: `docs/CHARACTERS.md`, "What makes a captured walk look robotic".
+- **Everybody's own walk** (2027-01-01): one captured walk for all, made his own on the bones (`PersonGait`) by a rule (`WayOfWalking`) from his number. What it is taken from:
+  steps a minute 110 give or take 9, more for the small (doi 10.3390/s25020581); the left arm swings more in two of three people, right-handed or not (Arm swing asymmetry in overground
+  walking, Sci Rep 2018); 33 and 29 degrees, give or take 11 (PMC12023011); feet 5.6 degrees about the mean (PMC4886808). The captured man swings 46 degrees: that is why all swing less than he.
+  Not measured but chosen: how far the old bend (8 degrees) and how much slower they go (0.84).
+- **Check after every change:** `NobodysFeetSlideOverTheRoad`, `WayOfWalkingTests`, and a film of six people side by side from the front.

@@ -102,7 +102,7 @@ namespace Idukki.Rendering
 
         static void LetGrassReach(float metres)
         {
-            foreach (Terrain ground in Terrain.activeTerrains)
+            foreach (Terrain ground in Ground.There()) // not those that hold the near trees: they have no grass to give back (P-0100)
             {
                 ground.detailObjectDistance = metres;
             }

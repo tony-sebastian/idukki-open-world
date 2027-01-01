@@ -17,6 +17,9 @@ namespace Idukki.People
         /// <summary>Off while seated, swimming or in the air: then the clip has the last word.</summary>
         public bool Planted { get; set; } = true;
 
+        /// <summary>Degrees his feet point further out than in the captured movement (Rules/People/WayOfWalking).</summary>
+        public float ToesOut { get; set; }
+
         /// <summary>How far the hips have been lowered, in metres.</summary>
         public float Sink => -_hips;
 
@@ -59,7 +62,8 @@ namespace Idukki.People
                 _animator.SetIKPositionWeight(goal, _weight);
                 _animator.SetIKPosition(goal, foot);
                 _animator.SetIKRotationWeight(goal, _weight);
-                _animator.SetIKRotation(goal, Quaternion.FromToRotation(Vector3.up, _normal[i]) * _animator.GetIKRotation(goal));
+                Quaternion outwards = Quaternion.AngleAxis(i == 0 ? -ToesOut : ToesOut, Vector3.up);
+                _animator.SetIKRotation(goal, Quaternion.FromToRotation(Vector3.up, _normal[i]) * outwards * _animator.GetIKRotation(goal));
             }
             _hips = Mathf.Lerp(_hips, _onASeat ? 0f : lowest, ease);
             _animator.bodyPosition += Vector3.up * (_hips * _weight);

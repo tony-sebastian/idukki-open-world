@@ -39,12 +39,5 @@ namespace Idukki.Rules.People
         {
             return raining > 0.12f && canHoldOne && !child && voice % 5 != 4;
         }
-
-        /// <summary>How fast his legs go in the walking clip, for the speed he has: 1 as it was made.</summary>
-        public static float LegsGo(float speed, float clipSpeed)
-        {
-            float slow = clipSpeed * 0.75f;
-            return speed > 0.2f && speed < slow ? Maths.Clamp(speed / slow, 0.6f, 1f) : 1f;
-        }
     }
 }

@@ -32,7 +32,7 @@ namespace Idukki.People
         float _pace = 1.3f;
 
         [SerializeField]
-        float _walkClipSpeed = 1.47f;
+        float _walkClipSpeed = 1.39f;
 
         [SerializeField]
         float _noticesWithin = 4.5f; // turns to the player inside this distance
@@ -61,6 +61,7 @@ namespace Idukki.People
         PersonPastime _pastime;
         PersonHealth _health;
         PersonWays _ways;
+        PersonGait _gait;
         float _moving;
         float _owed;
         int _line;
@@ -134,7 +135,11 @@ namespace Idukki.People
 
         PersonPastime Pastime => _pastime ??= new PersonPastime(_habit, _voice, _body);
 
-        PersonWays Ways => _ways ??= new PersonWays(transform, _legs, _voice);
+        PersonWays Ways => _ways ??= new PersonWays(transform, _legs, _voice, HisWalk.Speed);
+
+        PersonGait Gait => _gait ??= new PersonGait(_body.Animator, HisWalk);
+
+        WayOfWalking HisWalk => WayOfWalking.Of(_voice, name.Contains("Old"));
 
         public void Configure(Role role, int voice, bool walks, Vector3 beatEnd, float walkClipSpeed)
         {
@@ -146,6 +151,7 @@ namespace Idukki.People
             _health = null;
             _pastime = null;
             _ways = null;
+            _gait = null;
         }
 
         public void SetChild()
@@ -217,6 +223,7 @@ namespace Idukki.People
             Ways.Forget();
             Seated = true;
             Attending = false;
+            Gait.Goes = false;
             _body.Takes(false);
             transform.SetParent(vehicle, false);
             transform.SetLocalPositionAndRotation(seat, Quaternion.identity);
@@ -287,6 +294,7 @@ namespace Idukki.People
             if (Health.Lies)
             {
                 Attending = false;
+                Gait.Goes = false;
                 _wounds.Lie(Health, dt);
                 return;
             }
@@ -322,6 +330,8 @@ namespace Idukki.People
                 _body.Animator.Update(dt);
             }
         }
+
+        void OnAnimatorIK(int layer) => Gait.Pose();
 
         void LateUpdate()
         {

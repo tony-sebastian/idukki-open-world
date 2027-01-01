@@ -101,6 +101,32 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 - **Fix:** what counts is the time since he was last further along than ever (`Patience.NowhereFor`). A patrol given up before his eyes does not vanish; it drives on.
 - **Guard:** `BackingOffAndTryingAgainAtTheSamePlaceIsNotGettingOn`. The traffic's log line now names what stands before the driver.
 
+### P-0103 The inside of a kaili was a grey film, as if one saw through it (2027-01-01)
+- **Seen:** a film of six people walking: a pale patch in the front of the cloth, and the cloth of the back leg grey, at full steps. The same in every simpler shape.
+- **Cause:** Unity's Lit material does not turn the facing round for the inner side of a cloth. It then takes the look for the flattest there is, where everything mirrors, and lays
+  the sky over it. Proved by the same moments with and without the shine.
+- **Fix:** worn cloth mirrors nothing (`WornCloth.Matt`). **Guard:** `NoClothThatIsSeenFromInsideMirrorsTheSky`.
+- **Open:** once in a step the back of the kaili comes through its front between the legs, and a bit of calf through the back of it. Both are in the shape of the cloth, not in the light.
+
+### P-0102 The bus "could not be driven": he had driven it against something (2027-01-01)
+- **Seen:** `ABusDrivesTheRoadStopsAtTheShelterAndCanBeDriven` on GitHub, 0.05 km/h after five seconds; the log of the same seconds says he had gone 12 m and was hurt by a knock.
+- **Cause:** the test steers nowhere and asks for the speed at the end. Since the bus stops a little elsewhere, something stands across its way in the junction.
+- **Fix and guard:** the test asks for the fastest he went. **Open:** what stands in the junction at (-104, 633, 834), where the police jeep of P-0099 was held too; the
+  driver's line in the log names it from now on ("clear for ... before ...").
+
+### P-0101 At an easy walk everybody's feet slid over the ground (2027-01-01, since the first walk)
+- **Seen:** a new test that measures the standing foot: somebody who goes 1.1 m/s moved it back at 0.36. At 1 m/s it was one step in three seconds.
+- **Cause:** slower than the captured walk, the walk was mixed with standing. Unity plays what it mixes in step, so the length of the mixture lies between that of the two: the walk is
+  1.07 seconds long, the standing 11.67. Besides, nobody's height was counted in, and the walk's speed was still that of an older clip (1.47, now 1.39).
+- **Fix:** between standing and walking lies the standing held still for as long as one walk (`StandsStill`, for the limp and the hurt arm too). One rule for all, the player included,
+  says which walk and how fast: `StepsAtSpeed`.
+- **Guard:** `NobodysFeetSlideOverTheRoad` measures every villager at four speeds; `TheLegsKeepUpWithTheGround`. **Rule:** two clips that are mixed by speed are of about the same length.
+
+### P-0100 After the water had been mirrored, grass was on where the level had switched it off (2027-01-01)
+- **Seen:** `TheGraphicsLevelReachesSquaresThatComeLater` on GitHub: 50 m of grass on "Trees Close By" at Extra Low.
+- **Cause:** the simpler mirror (N34c) takes the grass from every terrain and gives it back to every terrain, also to those that only hold the near trees and never had any.
+- **Fix and guard:** it asks `Ground.There()`, which leaves those out; that test. **Rule:** never `Terrain.activeTerrains` in the game, always `Ground.There()`.
+
 ### P-0098 The share of grass of every graphics level did nothing (2027-01-01)
 - **Seen:** measuring thinner grass for phones: 810,000 triangles with the share at 0.7 and at 0.42, the same clumps in both pictures.
 - **Cause:** a kind of grass must itself say that it follows the terrain's density (`useDensityScaling`); ours did not, so every device drew all of it since the beginning.

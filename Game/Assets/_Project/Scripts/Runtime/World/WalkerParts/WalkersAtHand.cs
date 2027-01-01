@@ -11,7 +11,7 @@ namespace Idukki.World
     sealed class WalkersAtHand
     {
         const float SeenWithin = 150f;
-        const float WalkClipSpeed = 1.47f;
+        const float WalkClipSpeed = 1.39f;
 
         readonly GameObject[] _prefabs;
         readonly Transform _under;
@@ -59,7 +59,7 @@ namespace Idukki.World
         Person Make(Vector3 at, Quaternion facing)
         {
             GameObject made = Object.Instantiate(_prefabs[_made % _prefabs.Length], at, facing, _under);
-            made.name = "Passer-by";
+            made.name = "Passer-by, " + _prefabs[_made % _prefabs.Length].name; // an old one is known by it
             var one = made.GetComponent<Person>();
             one.Configure(Person.Role.Bystander, _made++, false, Vector3.zero, WalkClipSpeed);
             one.SetSeenWithin(SeenWithin);

@@ -13,6 +13,8 @@ namespace Idukki.Editor.World
     {
         sealed partial class HumanWork
         {
+            const float AlmostStands = 0.1f;
+
             void MakeAnimator()
             {
                 if (!AssetDatabase.IsValidFolder(_gen + "/Characters"))
@@ -43,6 +45,7 @@ namespace Idukki.Editor.World
                 tree.blendParameter = "Speed";
                 tree.useAutomaticThresholds = false;
                 tree.AddChild(_idle, 0f);
+                tree.AddChild(StandsStill(_idle, _walk), AlmostStands);
                 tree.AddChild(_walk, Gait.Walk);
                 tree.AddChild(_jog, Mathf.Clamp(_jog.averageSpeed.magnitude, Gait.Walk + 0.4f, Gait.Run - 0.3f));
                 tree.AddChild(_run, Gait.Run);
@@ -178,6 +181,33 @@ namespace Idukki.Editor.World
                 return clip;
             }
 
+            // Unity plays what it mixes in step: a walk of one second mixed with a standing of eleven is played a tenth as fast, and his feet slid over the
+            // road at every speed below the captured one (P-0101). So between standing and walking lies how he stands, held still for as long as a walk.
+            AnimationClip StandsStill(AnimationClip stands, AnimationClip walks)
+            {
+                string path = $"{_gen}/Characters/ANIM_Still_{stands.name.Split('|').Last()}.anim";
+                var still = AssetDatabase.LoadAssetAtPath<AnimationClip>(path);
+                if (!still)
+                {
+                    still = new AnimationClip();
+                    AssetDatabase.CreateAsset(still, path);
+                }
+
+                still.ClearCurves();
+                foreach (EditorCurveBinding b in AnimationUtility.GetCurveBindings(stands))
+                {
+                    float at = AnimationUtility.GetEditorCurve(stands, b).Evaluate(0f);
+                    AnimationUtility.SetEditorCurve(still, b, AnimationCurve.Constant(0f, walks.length, at));
+                }
+
+                AnimationClipSettings how = AnimationUtility.GetAnimationClipSettings(stands);
+                how.startTime = 0f;
+                how.stopTime = walks.length;
+                AnimationUtility.SetAnimationClipSettings(still, how);
+                EditorUtility.SetDirty(still);
+                return still;
+            }
+
             // Standing, walking and running of somebody with a bad leg or arm, by the same speed.
             void About(Idukki.Rules.People.Goes how, AnimationClip stands, AnimationClip walks, AnimationClip runs)
             {
@@ -187,6 +217,7 @@ namespace Idukki.Editor.World
                 float w = Mathf.Max(0.5f, walks.averageSpeed.magnitude);
                 float r = Mathf.Max(w + 0.4f, runs.averageSpeed.magnitude);
                 by.AddChild(stands, 0f);
+                by.AddChild(StandsStill(stands, walks), AlmostStands);
                 by.AddChild(walks, w);
                 by.AddChild(runs, r);
                 Debug.Log($"IDUKKI_HUMAN {state.name}: walks at {w:0.00}, runs at {r:0.00} m/s");

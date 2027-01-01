@@ -128,10 +128,17 @@ namespace Idukki.Tests
         [Test]
         public void TheLegsKeepUpWithTheGround()
         {
-            Assert.AreEqual(1f, ShownMovement.LegsGo(0f, 1.35f, 4.2f), "standing");
-            Assert.AreEqual(1f, ShownMovement.LegsGo(2f, 1.35f, 4.2f), "the blend does it");
-            Assert.Less(ShownMovement.LegsGo(0.7f, 1.35f, 4.2f), 1f);
-            Assert.Greater(ShownMovement.LegsGo(5f, 1.35f, 4.2f), 1f);
+            Assert.AreEqual((0f, 1f), StepsAtSpeed.For(0f, 1.35f, 4.2f), "standing");
+            Assert.AreEqual(1f, StepsAtSpeed.For(2f, 1.35f, 4.2f).Rate, "the blend does it");
+            for (float speed = 0.3f; speed < 7f; speed += 0.1f)
+            {
+                (float clip, float rate) = StepsAtSpeed.For(speed, 1.35f, 4.2f, 0.95f);
+                Assert.AreEqual(speed, clip * rate * 0.95f, 1e-3f, "his feet stay where he sets them");
+            }
+
+            Assert.Less(StepsAtSpeed.For(0.7f, 1.35f, 4.2f).Rate, 1f, "slower: fewer steps");
+            Assert.Less(StepsAtSpeed.For(0.7f, 1.35f, 4.2f).Clip, 1.35f, "and shorter ones");
+            Assert.Greater(StepsAtSpeed.For(5f, 1.35f, 4.2f).Rate, 1f);
         }
     }
 }

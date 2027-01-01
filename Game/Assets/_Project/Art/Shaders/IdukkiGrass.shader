@@ -13,6 +13,7 @@ Shader "Idukki/Grass"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
         #include "IdukkiLamps.hlsl"
         #include "IdukkiWind.hlsl"
+        #include "IdukkiLeafEdge.hlsl"
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap); float _GrassReach;          // how far grass is drawn, set by QualityLevels; 0: not known, no shrinking
         float _GrassWider;          // most levels have fewer clumps, each so much wider that the ground is as covered; 0: as they were made
         CBUFFER_START(UnityPerMaterial) float4 _BaseMap_ST; half4 _BaseColor; half _Cutoff; CBUFFER_END
@@ -26,11 +27,12 @@ Shader "Idukki/Grass"
             float3 wind = WindAt(root); float2 bend = wind.xy * 0.42 * high; float down = dot(bend, bend); p.y -= down / max(0.15, p.y) * 0.5;          // a blade that leans over does not grow longer
             p.xz += bend + sin(t * 14 + p.zx * 9 + WindDice(root) * 6.28) * 0.014 * wind.z * high; return foot + p;
         }
-        void Cut(float2 uv, float4 clipAt) { half a = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uv).a; float noise = InterleavedGradientNoise(clipAt.xy, 0); clip(a - lerp(_Cutoff, 0.12 + noise * 0.8, saturate(1 - frac(uv.y * 2) * 9))); }
+        half CutAt(float2 uv, float4 clipAt) { float noise = InterleavedGradientNoise(clipAt.xy, 0); return lerp(_Cutoff, 0.12 + noise * 0.8, saturate(1 - frac(uv.y * 2) * 9)); }
+        void Cut(float2 uv, float4 clipAt) { clip(SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uv).a - CutAt(uv, clipAt)); }
         ENDHLSL
         Pass
         {
-            Name "Forward" Tags { "LightMode" = "UniversalForward" }
+            Name "Forward" Tags { "LightMode" = "UniversalForward" } AlphaToMask On
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag
@@ -45,9 +47,9 @@ Shader "Idukki/Grass"
             }
             half4 Frag(Varyings i) : SV_Target
             {
-                Cut(i.uv, i.clip); half3 leaf = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).rgb * _BaseColor.rgb * i.tint; Light sun = GetMainLight(TransformWorldToShadowCoord(i.world)); half high = saturate(frac(i.uv.y * 2) * 1.6);
+                half4 blade = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv); half covered = LeafEdge(blade.a, CutAt(i.uv, i.clip)); half3 leaf = blade.rgb * _BaseColor.rgb * i.tint; Light sun = GetMainLight(TransformWorldToShadowCoord(i.world)); half high = saturate(frac(i.uv.y * 2) * 1.6);
                 half lit = saturate(dot(i.normal, sun.direction) * 0.7 + 0.3), against = saturate(dot(GetWorldSpaceNormalizeViewDir(i.world), -sun.direction)); half3 through = leaf * half3(1.1, 1.2, 0.4) * against * against * 0.6;
-                half3 colour = (leaf * i.lightFog.rgb + (leaf * lit + through) * sun.color * sun.shadowAttenuation) * lerp(0.55, 1, high); return half4(MixFog(colour, i.lightFog.w), 1);
+                half3 colour = (leaf * i.lightFog.rgb + (leaf * lit + through) * sun.color * sun.shadowAttenuation) * lerp(0.55, 1, high); return half4(MixFog(colour, i.lightFog.w), covered);
             }
             ENDHLSL
         }

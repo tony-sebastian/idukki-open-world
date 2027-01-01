@@ -61,21 +61,6 @@ namespace Idukki.Rules.Body
         }
 
         /// <summary>
-        /// How fast the locomotion plays so that his feet keep up with the ground: the clips were captured at their own speeds, and
-        /// between and beyond them they are played slower or faster.
-        /// </summary>
-        public static float LegsGo(float speed, float walkClip, float runClip)
-        {
-            if (speed > runClip)
-            {
-                return speed / runClip;
-            }
-
-            float slow = walkClip * 0.75f;
-            return speed > 0.2f && speed < slow ? System.Math.Max(0.6f, speed / slow) : 1f;
-        }
-
-        /// <summary>
         /// Through his own eyes the body stands a little behind the eye, further at a run, so that looking down he sees his chest, arms and
         /// feet, and never the inside of a face.
         /// </summary>

@@ -45,6 +45,7 @@ namespace Idukki.Player
         readonly Facing _facing = new Facing();
         Animator _animator;
         FootPlacement _feet;
+        float _legs;
         HandsAtWork _hands;
         ThroughHisEyes _eyes;
         WayIntoASeat _climb;
@@ -97,6 +98,7 @@ namespace Idukki.Player
         {
             _animator = GetComponent<Animator>();
             _feet = GetComponent<FootPlacement>();
+            _legs = LegLength.Of(_animator);
             _eyes = new ThroughHisEyes(_animator, _vehicleCamera, _footCamera);
             _hands = new HandsAtWork(_animator);
             _climb = new WayIntoASeat(transform);
@@ -195,8 +197,9 @@ namespace Idukki.Player
         void Keep(float speed, bool seated)
         {
             _shownSpeed = Mathf.Lerp(_shownSpeed, speed, 1f - Mathf.Exp(-10f * Time.deltaTime));
-            _animator.SetFloat(Speed, _shownSpeed);
-            _animator.speed = seated ? 1f : ShownMovement.LegsGo(_shownSpeed, _walkClipSpeed, _runClipSpeed);
+            (float clip, float rate) = StepsAtSpeed.For(_shownSpeed, _walkClipSpeed, _runClipSpeed, _legs);
+            _animator.SetFloat(Speed, clip);
+            _animator.speed = seated ? 1f : rate;
         }
 
         float Heading()

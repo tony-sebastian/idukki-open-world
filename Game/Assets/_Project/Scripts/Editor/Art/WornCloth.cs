@@ -8,6 +8,18 @@ namespace Idukki.Editor.Art
     /// <summary>Soft creases and threads laid over anything of cloth (Tools/assets/make_cloth.py), as large as they really are on every garment.</summary>
     public static class WornCloth
     {
+        /// <summary>
+        /// No shine of the sky on it. Unity's material does not turn the facing of a cloth round for its inner side, takes that for the flattest of looks and
+        /// lays the sky over it: the inside of a kaili was a grey film in every full step (P-0103).
+        /// </summary>
+        public static void Matt(Material cloth)
+        {
+            cloth.SetFloat("_WorkflowMode", 0f);
+            cloth.EnableKeyword("_SPECULAR_SETUP");
+            cloth.SetColor("_SpecColor", Color.black);
+            cloth.SetFloat("_Smoothness", 0f);
+        }
+
         const float Metres = 0.6f; // of cloth in the picture, as make_cloth.py says
 
         static readonly int s_bumps = Shader.PropertyToID("_DetailNormalMap");

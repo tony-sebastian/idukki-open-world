@@ -7,6 +7,7 @@ namespace Idukki.People
     {
         void Live(float dt)
         {
+            Gait.Goes = false;
             Attending = ThePlayer.ComesUpTo(transform.position, _noticesWithin, out Vector3 toPlayer) && !Busy;
             _umbrella.Step(Now().HandsAreFree, _voice);
             _body.Looks(Now().Mood());
@@ -29,7 +30,9 @@ namespace Idukki.People
 
             float speed = Do(now.Which(), toPlayer, dt);
             _moving = Mathf.Lerp(_moving, speed, 1f - Mathf.Exp(-8f * dt));
-            _body.Walk(_moving, Attention.LegsGo(_moving, _walkClipSpeed));
+            (float clip, float rate) = Gait.Legs(_moving, _walkClipSpeed);
+            _body.Walk(clip, rate);
+            Gait.Goes = !now.Fights;
         }
 
         PersonNow Now()

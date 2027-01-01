@@ -250,14 +250,7 @@ namespace Idukki.Tests.Play
                 vehicle.transform.TransformPoint(new Vector3(-7f, 2f, 7f)),
                 vehicle.transform.TransformPoint(new Vector3(0f, 0.6f, 0f))
             );
-            // The player takes it.
-            Assert.IsTrue(_player.GetInto(vehicle));
-            yield return Seconds(1f);
-            float was = vehicle.SpeedKmh;
-            Hold(Key.W);
-            yield return Seconds(5f);
-            Hold();
-            Assert.Greater(vehicle.SpeedKmh, was + 4f, "he drives it");
+            yield return HeTakesItAndDrives(vehicle);
             yield return ShowMe(
                 "bus_driver",
                 vehicle.transform.TransformPoint(new Vector3(2.6f, 1.5f, 4.4f)),
@@ -266,6 +259,24 @@ namespace Idukki.Tests.Play
             _player.GetInto(_jeep);
             yield return Seconds(0.3f);
             Object.Destroy(bus.gameObject);
+        }
+
+        IEnumerator HeTakesItAndDrives(Idukki.Vehicles.VehicleController vehicle)
+        {
+            Assert.IsTrue(_player.GetInto(vehicle));
+            yield return Seconds(1f);
+            float was = vehicle.SpeedKmh;
+            // Straight on from the shelter: what stands across the junction may end it (it did, P-0102), so what counts is the fastest he went.
+            float drove = was;
+            Hold(Key.W);
+            for (int i = 0; i < 5 * FramesPerSecond; i++)
+            {
+                yield return Frame();
+                drove = Mathf.Max(drove, vehicle.SpeedKmh);
+            }
+
+            Hold();
+            Assert.Greater(drove, was + 4f, "he drives it");
         }
     }
 }

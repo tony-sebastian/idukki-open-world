@@ -17,6 +17,7 @@ Shader "Idukki/FarTree"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
         #include "IdukkiLamps.hlsl"
         #include "IdukkiSwap.hlsl"
+        #include "IdukkiLeafEdge.hlsl"
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap); TEXTURE2D(_FacingMap); SAMPLER(sampler_FacingMap);
         // _Through stands outside the block on purpose: a shader that suits Unity's SRP Batcher is drawn by it, one tree at a time (26 000 draws, P-0061). So many trees go in one draw.
         CBUFFER_START(UnityPerMaterial) float4 _Ball, _Reach; half _Cutoff; CBUFFER_END half _Through;
@@ -65,11 +66,13 @@ Shader "Idukki/FarTree"
             uv = (cell + clamp(there, -edge, edge) * 0.5 + 0.5) * size; half4 c = SAMPLE_TEXTURE2D_GRAD(_BaseMap, sampler_BaseMap, uv, across, down); if (any(abs(there) > 1)) c.a = 0; f = SAMPLE_TEXTURE2D_GRAD(_FacingMap, sampler_FacingMap, uv, across, down);
             colour += half4(c.rgb * c.a, c.a) * w; facing += (f.rgb * 2 - 1) * (c.a * w);
         }
-        half4 Tree(Varyings i, out half3 facing)
+        half4 Seen(Varyings i, out half3 facing)
         {
             half4 colour = 0; facing = half3(0, 0.0001, 0); Add(i.a, i.cellsAB.xy, i.cellC.z, colour, facing); Add(i.b, i.cellsAB.zw, i.cellC.w, colour, facing); Add(i.c, i.cellC.xy, 1 - i.cellC.z - i.cellC.w, colour, facing);
-            clip(colour.a - _Cutoff); colour.rgb /= colour.a; facing = TransformObjectToWorldNormal(facing); return colour;
+            facing = TransformObjectToWorldNormal(facing); return colour;
         }
+        half4 Tree(Varyings i, out half3 facing) { half4 colour = Seen(i, facing); clip(colour.a - _Cutoff); return half4(colour.rgb / colour.a, 1); }
+        half4 TreeWithEdge(Varyings i, out half3 facing) { half4 colour = Seen(i, facing); half covered = LeafEdge(colour.a, _Cutoff); return half4(colour.rgb / max(colour.a, 0.001), covered); }
         #if defined(LOD_FADE_CROSSFADE)
         #define FADE(i) UNITY_SETUP_INSTANCE_ID(i); Swap(i.clip);
         #else
@@ -78,7 +81,7 @@ Shader "Idukki/FarTree"
         ENDHLSL
         Pass
         {
-            Name "Forward" Tags { "LightMode" = "UniversalForward" }
+            Name "Forward" Tags { "LightMode" = "UniversalForward" } AlphaToMask On
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag
@@ -91,9 +94,9 @@ Shader "Idukki/FarTree"
             Varyings Vert(Attributes v) { Varyings o = ForEye(v); o.lampFog = half4(LampLight(o.world, half3(0, 1, 0)), ComputeFogFactor(o.clip.z)); return o; }
             half4 Frag(Varyings i) : SV_Target
             {
-                FADE(i) half3 n; half3 leaf = Tree(i, n).rgb; Light sun = GetMainLight(TransformWorldToShadowCoord(i.world)); half shade = sun.shadowAttenuation;
+                FADE(i) half3 n; half4 seen = TreeWithEdge(i, n); half3 leaf = seen.rgb; Light sun = GetMainLight(TransformWorldToShadowCoord(i.world)); half shade = sun.shadowAttenuation;
                 half lit = saturate(dot(n, sun.direction) * 0.72 + 0.28), against = saturate(dot(GetWorldSpaceNormalizeViewDir(i.world), -sun.direction)); against *= against; half3 through = leaf * half3(1.15, 1.25, 0.45) * (against * against * _Through);
-                half3 colour = leaf * (SampleSH(n) + i.lampFog.rgb) + (leaf * lit + through) * sun.color * shade; return half4(MixFog(colour, i.lampFog.w), 1);
+                half3 colour = leaf * (SampleSH(n) + i.lampFog.rgb) + (leaf * lit + through) * sun.color * shade; return half4(MixFog(colour, i.lampFog.w), seen.a);
             }
             ENDHLSL
         }

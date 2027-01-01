@@ -14,15 +14,17 @@ namespace Idukki.People
         readonly Transform _him;
         readonly PersonLegs _legs;
         readonly Beat _beat;
+        readonly float _speed;
         Vector3 _start;
         Vector3? _errand;
         bool _leaves;
         float _gone;
 
-        public PersonWays(Transform him, PersonLegs legs, int voice)
+        public PersonWays(Transform him, PersonLegs legs, int voice, float speed)
         {
             _him = him;
             _legs = legs;
+            _speed = speed;
             _beat = new Beat(voice);
             _start = him.position;
         }
@@ -75,7 +77,7 @@ namespace Idukki.People
         public float Beat(Vector3 end, float pace, float dt)
         {
             Vector3 to = Level((_beat.Outbound ? end : _start) - _him.position);
-            return _beat.Walks(to.magnitude, dt) ? _legs.Towards(to, pace, dt) : 0f;
+            return _beat.Walks(to.magnitude, dt) ? _legs.Towards(to, pace * _speed, dt) : 0f;
         }
 
         public float Errand(float dt)
@@ -83,7 +85,7 @@ namespace Idukki.People
             Vector3 to = Level(_errand.Value - _him.position);
             if (to.magnitude > Arrived)
             {
-                return _legs.Towards(to, ErrandPace, dt);
+                return _legs.Towards(to, ErrandPace * _speed, dt);
             }
 
             if (_leaves)

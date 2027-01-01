@@ -17,6 +17,7 @@ Shader "Idukki/Foliage"
         #include "IdukkiLamps.hlsl"
         #include "IdukkiTreeShape.hlsl"
         #include "IdukkiSwap.hlsl"
+        #include "IdukkiLeafEdge.hlsl"
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
         // _Through stands outside the block on purpose: a shader that suits Unity's SRP Batcher is drawn by it, one tree at a time (26 000 draws, P-0061). So many trees go in one draw.
         CBUFFER_START(UnityPerMaterial) float4 _BaseMap_ST; half4 _BaseColor; half _Cutoff, _Wind; CBUFFER_END half _Through;
@@ -35,7 +36,7 @@ Shader "Idukki/Foliage"
         ENDHLSL
         Pass
         {
-            Name "Forward" Tags { "LightMode" = "UniversalForward" }
+            Name "Forward" Tags { "LightMode" = "UniversalForward" } AlphaToMask On
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag
@@ -48,11 +49,11 @@ Shader "Idukki/Foliage"
             Varyings Vert(Attributes v) { Varyings o = (Varyings)0; UNITY_SETUP_INSTANCE_ID(v); UNITY_TRANSFER_INSTANCE_ID(v, o); TreePoint p = Grown(v.position.xyz, v.normal, 0, v.joint, v.limb); o.world = Blown(TransformObjectToWorld(p.at), p.at); o.clip = TransformWorldToHClip(o.world); o.uv = TRANSFORM_TEX(v.uv, _BaseMap); o.normal = TransformObjectToWorldNormal(p.facing); o.lightFog = half4(SampleSH(o.normal) + LampLight(o.world, o.normal), ComputeFogFactor(o.clip.z)); return o; }
             half4 Frag(Varyings i) : SV_Target
             {
-                FADE(i) half4 c = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv); clip(c.a - _Cutoff); half3 leaf = c.rgb * _BaseColor.rgb; Light sun = GetMainLight(TransformWorldToShadowCoord(i.world)); half shade = sun.shadowAttenuation;
+                FADE(i) half4 c = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv); half covered = LeafEdge(c.a, _Cutoff); half3 leaf = c.rgb * _BaseColor.rgb; Light sun = GetMainLight(TransformWorldToShadowCoord(i.world)); half shade = sun.shadowAttenuation;
                 half lit = saturate(dot(normalize(i.normal), sun.direction) * 0.72 + 0.28), against = saturate(dot(GetWorldSpaceNormalizeViewDir(i.world), -sun.direction)); against *= against; half3 through = leaf * half3(1.15, 1.25, 0.45) * (against * against * _Through);
                 // Leaves of the tropics are waxed: those that lie right for it throw the sun back as it is, white; the bright ones of the picture are those.
                 half3 half_ = SafeNormalize(sun.direction + GetWorldSpaceNormalizeViewDir(i.world)); half wax = pow(saturate(dot(normalize(i.normal), half_)), 9) * saturate(c.g * 5 - 0.35) * 0.055;
-                half3 colour = leaf * i.lightFog.rgb + (leaf * lit + through + wax) * sun.color * shade; return half4(MixFog(colour, i.lightFog.w), 1);
+                half3 colour = leaf * i.lightFog.rgb + (leaf * lit + through + wax) * sun.color * shade; return half4(MixFog(colour, i.lightFog.w), covered);
             }
             ENDHLSL
         }

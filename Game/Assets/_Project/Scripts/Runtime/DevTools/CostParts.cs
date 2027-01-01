@@ -11,6 +11,8 @@ namespace Idukki.DevTools
     /// <summary>The parts of a picture that <see cref="CostProbe"/> leaves out one by one: shadows, grass, trees, every kind of thing in view.</summary>
     static class CostParts
     {
+        static readonly int HardLeaves = Shader.PropertyToID("_IdukkiHardLeaves");
+
         public static IEnumerable<(string What, Action<bool> There)> All()
         {
             Camera eye = Camera.main;
@@ -26,6 +28,7 @@ namespace Idukki.DevTools
                 Without(levels, there, grounds, t => t.treeDistance = 0f);
                 Each(forests, f => f.enabled = there);
             });
+            yield return ("smooth leaf edges", there => Shader.SetGlobalFloat(HardLeaves, there ? 0f : 1f));
             yield return ("ground", there => Each(grounds, t => t.drawHeightmap = there));
             yield return ("water mirror", there => eye.GetComponent<WaterMirror>().enabled = there);
             foreach (

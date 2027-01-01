@@ -16,6 +16,7 @@ Shader "Idukki/FarForest"
         #pragma require 2darray
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+        #include "IdukkiLeafEdge.hlsl"
         TEXTURE2D_ARRAY(_Colours); SAMPLER(sampler_Colours); TEXTURE2D_ARRAY(_Facings); SAMPLER(sampler_Facings);
         CBUFFER_START(UnityPerMaterial) half _Cutoff, _Through; CBUFFER_END
         #define KINDS 32
@@ -72,16 +73,18 @@ Shader "Idukki/FarForest"
             uv = (cell + clamp(there, -edge, edge) * 0.5 + 0.5) * size; half4 c = SAMPLE_TEXTURE2D_ARRAY_GRAD(_Colours, sampler_Colours, uv, kind, across, down); if (any(abs(there) > 1)) c.a = 0; f = SAMPLE_TEXTURE2D_ARRAY_GRAD(_Facings, sampler_Facings, uv, kind, across, down);
             colour += half4(c.rgb * c.a, c.a) * w; facing += (f.rgb * 2 - 1) * (c.a * w);
         }
-        half4 Tree(Varyings i, out half3 facing)
+        half4 Seen(Varyings i, out half3 facing)
         {
             half4 colour = 0; facing = half3(0, 0.0001, 0); float kind = i.turnKindFog.z;
             Add(i.a, i.cellsAB.xy, kind, i.cellC.z, colour, facing); Add(i.b, i.cellsAB.zw, kind, i.cellC.w, colour, facing); Add(i.c, i.cellC.xy, kind, 1 - i.cellC.z - i.cellC.w, colour, facing);
-            clip(colour.a - _Cutoff); colour.rgb /= colour.a; facing = normalize(Turned(facing, i.turnKindFog.xy)); return colour;
+            facing = normalize(Turned(facing, i.turnKindFog.xy)); return colour;
         }
+        half4 Tree(Varyings i, out half3 facing) { half4 colour = Seen(i, facing); clip(colour.a - _Cutoff); return half4(colour.rgb / colour.a, 1); }
+        half4 TreeWithEdge(Varyings i, out half3 facing) { half4 colour = Seen(i, facing); half covered = LeafEdge(colour.a, _Cutoff); return half4(colour.rgb / max(colour.a, 0.001), covered); }
         ENDHLSL
         Pass
         {
-            Name "Forward" Tags { "LightMode" = "UniversalForward" }
+            Name "Forward" Tags { "LightMode" = "UniversalForward" } AlphaToMask On
             HLSLPROGRAM
             #pragma vertex ForEye
             #pragma fragment Frag
@@ -89,9 +92,9 @@ Shader "Idukki/FarForest"
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
             half4 Frag(Varyings i) : SV_Target
             {
-                half3 n; half3 leaf = Tree(i, n).rgb; Light sun = GetMainLight(TransformWorldToShadowCoord(i.world)); half shade = sun.shadowAttenuation;
+                half3 n; half4 seen = TreeWithEdge(i, n); half3 leaf = seen.rgb; Light sun = GetMainLight(TransformWorldToShadowCoord(i.world)); half shade = sun.shadowAttenuation;
                 half lit = saturate(dot(n, sun.direction) * 0.72 + 0.28), against = saturate(dot(GetWorldSpaceNormalizeViewDir(i.world), -sun.direction)); against *= against; half3 through = leaf * half3(1.15, 1.25, 0.45) * (against * against * _Through);
-                half3 colour = leaf * SampleSH(n) + (leaf * lit + through) * sun.color * shade; return half4(MixFog(colour, i.turnKindFog.w), 1);
+                half3 colour = leaf * SampleSH(n) + (leaf * lit + through) * sun.color * shade; return half4(MixFog(colour, i.turnKindFog.w), seen.a);
             }
             ENDHLSL
         }

@@ -10,7 +10,8 @@ He asked: pictures five a second, the speech as text, what is required, how it g
 | 4 | **Stream and pool without simulation.** Foam drawn out along the flow, picture carried by the flow, net of light on the bed, colour by depth | Flow, foam, waterfall, colour by depth, and (found on a second look) the net of light on the bed and a thin white line at the bank | Foam in long threads where it runs fast | One or two look-ups on water near by |
 | 5 | **Rings that spread** (Clearwater, github.com/Aureliengmz/clearwater, MIT, for the web): a stone, rain, a boat | Rings of rain drawn from a formula; a swimmer leaves none | A grid of heights round the player (256 x 256) that waves run through; feet, swimmer, crocodile, wheels, rain disturb it | One small picture a step; not on the two lowest levels |
 
-Done 2027-01-01: 2 (rain), 1 (trees), 4 and 5 (rings by our own sum, no code of Clearwater taken). Open: 3.
+Done 2027-01-01: 2 (rain), 1 (trees), 4 and 5 (rings by our own sum, no code of Clearwater taken). 3, first part: everybody's own walk (`WayOfWalking`), by turning bones after the one movement, which costs less than layers. Open of 3: what the arms do meanwhile (behind the back, holding the
+mundu, a bag), bracing and the catching step.
 
 Order: 2 (mends what is wrong), 1 (seen everywhere), 4 and 5 (water), 3 (longest; rule 12 asks for real reference first).
 What is said in video 3 of GTA 6 in numbers (600,000 movements, under 4 GB) is the maker's own claim; nothing is built on it.

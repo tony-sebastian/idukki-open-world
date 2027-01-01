@@ -186,6 +186,7 @@ namespace Idukki.Editor.World
                 {
                     m.SetFloat("_Cull", (float)UnityEngine.Rendering.CullMode.Off);
                     m.doubleSidedGI = true;
+                    WornCloth.Matt(m);
                     m.SetColor("_BaseColor", dye);
                     WornCloth.Creased(
                         m,

@@ -121,6 +121,7 @@ namespace Idukki.Editor.World
                 // so its weave is laid over it as a detail that repeats: faintly, a weave to be felt, not squared paper seen from across the road.
                 cloth.SetFloat("_Cull", (float)(twoSided ? UnityEngine.Rendering.CullMode.Back : UnityEngine.Rendering.CullMode.Off));
                 cloth.doubleSidedGI = true;
+                WornCloth.Matt(cloth);
                 if (key == "Mundu" && Tex("Clothes", "Normal"))
                 {
                     cloth.SetTexture("_DetailNormalMap", Tex("Clothes", "Normal"));

@@ -266,7 +266,7 @@ is, locally; 3. N30, the new small map: "the map is the priority" (`docs/briefs/
   village (33 ms) and at the junction (33 ms, the chip at its limit), not at the river and waterfall (50 ms: chip 40, game 36). Ultra 50 to 66 ms; the night before 232 at the river. The chip's
   time on Ultra: river trees 13.9, grass 13.6, and 781 k triangles in the mirror; junction shadows 14.9, trees 14.2, traffic 12.0 with 1,094 k triangles. **Done 2027-01-01, 11:10:** the mirror draws half (722 k to 364 k triangles, 406 to 300
   draws at a pool). **Also done that day:** traffic in
-  simpler shapes far off (P-0097); grass follows the graphics level, half the triangles on a phone's High (288 k to 144 k at one spot, P-0098). **To do:** leaf edges by the chip's samples. Then his next files at the same places.
+  simpler shapes far off (P-0097); grass follows the graphics level, half the triangles on a phone's High (288 k to 144 k at one spot, P-0098). Leaf edges by the chip's samples ("smooth leaf edges" in the file says what they cost). Then his next files at the same places.
 - [ ] **N34b What the graphics chip of his phone does (his three files, 2027-01-01 01:01 to 01:15, version before the far forest).** Ultra at the river 232 ms a picture, trees 215 of them; at the junction
   166 and 132. Without trees the chip still needs some 46 ms on Ultra and 30 on High: next are shadows (7 to 16 ms), grass (7 to 16), the mirror (8), bloom (4 to 6). Compare with his next
   files, made on High at the same two places. **Read those first:** a phone lowers the chip's clock while it waits for the processor, and in these files it waited for the trees all the time (even Extra

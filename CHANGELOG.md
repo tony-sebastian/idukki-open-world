@@ -18,6 +18,12 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 - **Clothes look worn** (N39 b): soft creases and threads on the clothes of women, children and police, and on the bed at home, as large on every garment as they really are. One picture look-up.
 - **The waiting shed, the seat round the tree and the well have stood in the rain** (N39 b, shader `Idukki/Stands`): plaster, pale paint, streaks, earth at the foot, where there were flat colours; and the board over the shed says what it is, in Malayalam and English.
 - **A quarter fewer triangles on phones** (P-0091): the men of the village get simpler shapes further off, as women and children did. High at the start: 1,669,000 to 1,259,000.
+- **Nobody walks like the next one (N41, video 3, first part):** each has steps of his own number and length, his own swing of each arm, posture, head and feet, from measured studies of people
+  walking; somebody small takes more steps, the old are bent and slower.
+- The inside of a mundu, kaili or saree is cloth and no longer a grey film (P-0103).
+- **Feet no longer slide at an easy walk** (P-0101), the player's neither.
+- **Smooth leaf edges on phones:** leaves, far trees and grass give their edge to the chip's samples (`IdukkiLeafEdge.hlsl`); "Measure this device" says what it costs.
+- After the water had been mirrored, grass was on where it should be off (P-0100).
 - **A police jeep or any vehicle that cannot get on is replaced** (P-0099): one that kept backing off and trying again at the same place stood there for good.
 - **Grass follows the graphics level** (P-0098: until now every device drew all of it, whatever its level): fewer clumps on lower levels and on phones, each wider, so that the ground is as green. High and Ultra on a computer keep every clump.
 - **Traffic is light from afar** (his phone at the junction, P-0097): jeeps, autos, their drivers and the people in the buses go over to simpler shapes with distance; near him nothing changes.
