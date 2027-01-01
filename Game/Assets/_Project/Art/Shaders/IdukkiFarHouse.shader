@@ -12,6 +12,7 @@ Shader "Idukki/Far House"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
         TEXTURE2D(_Tiles); SAMPLER(sampler_Tiles); TEXTURE2D(_Grime); SAMPLER(sampler_Grime);
+        float _IdukkiWet; // how wet the world is, 0 to 1 (World/Weather)
         CBUFFER_START(UnityPerMaterial)
         half4 _TilesMean; float _TilesPerMetre;
         CBUFFER_END
@@ -52,6 +53,7 @@ Shader "Idukki/Far House"
                 half2 column = SAMPLE_TEXTURE2D(_Grime, sampler_Grime, float2(i.wall.x, dot(TransformObjectToWorld(float3(0, 0, 0)).xz, float2(0.37, 0.61)) * 0.31)).rg; half reach = smoothstep(0.42, 1.0, column.g) * smoothstep(0.30, 0.75, column.r); // as Idukki/Weathered, close by
                 half streak = smoothstep(0, 1, (reach * 2.9 - under) / (0.35 + 0.5 * under)) * smoothstep(0.02, 0.5, reach), foot = saturate(1.1 - over / 1.3) * smoothstep(0.25, 0.75, dirt.r);
                 albedo = lerp(albedo, albedo * half3(1.10, 1.09, 1.06) * (0.88 + 0.24 * dirt.r), upright); albedo *= 1 - upright * streak * 0.55; albedo = lerp(albedo, albedo * half3(0.42, 0.42, 0.32) + half3(0.020, 0.012, 0.006), foot * upright * 0.6);
+                albedo *= 1 - 0.28 * _IdukkiWet; // as the near walls (Idukki/Weathered)
                 half3 c = albedo * (SampleSH(n) + sun.color * (saturate(dot(n, sun.direction)) * sun.shadowAttenuation * sun.distanceAttenuation));
                 half glass = step(i.colour.a, 0.2);
                 half3 view = GetWorldSpaceNormalizeViewDir(i.world);
