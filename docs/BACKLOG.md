@@ -359,6 +359,11 @@ is, locally; 3. N30, the new small map: "the map is the priority" (`docs/briefs/
   A test counts the red. b. Groups drawn in one go (`FarForest`, grass, stones): is a group outside the view, or mostly outside, still drawn? Smaller cells or one by one on the chip where the count says so. c. Behind hills
   and houses: Unity's GPU Resident Drawer with occlusion on computers, tried and measured on every level; on the phone by hills alone, worked out beforehand, if the chip there cannot. Shadows of what is not
   seen stay. No code of the videos is taken.
+  *c measured first, 2027-01-02 (from the heights alone, 60 places on the roads, tree tops 20 m, every one of 25 places of a cell behind the land):* of the forest up to 250 m 3 % is behind hills, 250 to 600 m 30 %, 600 to 1,200 m **54 %**,
+  1,200 to 2,500 m **79 %** (from 2.5 m over the road; from 8 m: 1, 22, 48, 76). So: far forest and far squares by the land itself, on every chip; near him it is not worth a thought. Unity's own way (Resident Drawer, GPU
+  occlusion) needs compute and Vulkan and cannot be measured here: a trial for strong computers later.
+  *Then asked of the pieces as they are (512 m):* 88 in reach, 55 % of them wholly hidden. But in view the far forest is only 7 to 12 draws and up to 100,000 triangles (N48): leaving the hidden half out saves about 5 draws and 50,000
+  triangles. Cheap to do (a coarse sheet of lowest heights, asked every 12 m he goes), small gain: **after N48 a, the near trees, 176 to 269 draws, where the cost is.**
 - [ ] **N46 A motorcycle outside his home (owner, 2027-01-01, 21:56: "Royal Enfield bullet ... 2010 to 2015 time ... outside my home, I want that bullet ... use this one [Three.js] to create that").** After the buses, and the first new
   model made by the Three.js way from the first line: **its time is written down** (his question whether it is faster). Photographs from every side and the published measures are looked at, never put on it. The shape of the old
   single-cylinder machine of 2010 to 2015; **no name, badge or tank lettering of the maker** (`docs/standards/ART.md`), as with the buses.
@@ -378,7 +383,7 @@ is, locally; 3. N30, the new small map: "the map is the priority" (`docs/briefs/
  *Seen in the same pictures:* between shirt and mundu his belly and the boxer show in front as he sits astride: the shape for it has to close that too. The pose changed after the first try: take the bones anew
   (hips 0.869 m over the ground and 0.372 behind the middle, thighs 0.114 outwards and 0.35 forward).  f. **The side stand (owner, 23:43).** Parked it rests on its stand and stays; without the stand it falls. Down: pushed with the back of the heel before he gets off. Up: flicked with the ball of the foot, behind
   the big toe, and the spring takes it the rest of the way. Barefoot and in slippers alike. The stand that really bears is built first; the foot needs real film first (rule 12), together with getting on and the kick-start.
-  *Done 2027-01-02:* e, for the folded mundu, and what lies under his clothes (P-0124). **Open in e:** a long mundu shows the folded shape ridden up; it gets its own.
+  *Done 2027-01-02:* e, for the folded mundu, and what lies under his clothes (P-0124). **Open in e:** a long mundu shows the folded shape ridden up. Worked out long by the same physics (2027-01-02) it lies over the whole tank, half a metre forward, in the way of the bar: asked the owner whether one folds it before getting on.
   g. In a hard crash the machine goes down and he comes off it (seen in an open project, 2027-01-02).
 - [ ] **N47 Real places from one video of a phone (owner, 2027-01-01, 22:11: "another gem, again in backlog for analysis ... no need of api key since you are the agent doing everything ... clone and keep").** Kept:
   `external/rohanarun_OpenSceneAnything` (Apache 2.0; its example clips are other people's and are not used). First look: from one video it finds where the camera stood (COLMAP), measures the place, and an agent writes each
