@@ -29,6 +29,12 @@ namespace Idukki.World
         static NearTrees s_trees;
 
         [AutoStaticsCleanup]
+        static FarTrees s_cards;
+
+        [AutoStaticsCleanup]
+        static Vector3 s_he;
+
+        [AutoStaticsCleanup]
         static float s_from = 110f;
 
         [AutoStaticsCleanup]
@@ -47,7 +53,13 @@ namespace Idukki.World
         Terrain _ground;
 
         [SerializeField]
-        Renderer[] _stretches = System.Array.Empty<Renderer>();
+        Mesh[] _stretches = System.Array.Empty<Mesh>();
+
+        [SerializeField]
+        Material _look;
+
+        [SerializeField]
+        float[] _lowest = System.Array.Empty<float>(); // of the land, piece by piece (Rules/World/BehindLand)
 
         [SerializeField]
         Vector4[] _ball = System.Array.Empty<Vector4>();
@@ -58,9 +70,9 @@ namespace Idukki.World
         [SerializeField]
         int[] _firstOfCell = System.Array.Empty<int>(); // the ground's trees lie cell after cell; one more at the end
 
+        readonly HashSet<FarStretch> _mine = new HashSet<FarStretch>();
+        LowestLand _land;
         TreeCell[] _held = System.Array.Empty<TreeCell>();
-
-        public IReadOnlyList<Renderer> Stretches => _stretches;
 
         /// <summary>With which number of the ground's trees each cell begins; one more at the end.</summary>
         public IReadOnlyList<int> FirstOfCell => _firstOfCell;
@@ -80,13 +92,20 @@ namespace Idukki.World
             }
         }
 
-        public void Configure(Terrain ground, Renderer[] stretches, Vector4[] ball, Vector4[] reach, int[] firstOfCell)
+        public void Configure(Terrain ground, int[] firstOfCell, float[] lowest)
         {
             _ground = ground;
+            _firstOfCell = firstOfCell;
+            _lowest = lowest;
+        }
+
+        /// <summary>Its stretches of cards, and how all of them look.</summary>
+        public void Configure(Mesh[] stretches, Material look, Vector4[] ball, Vector4[] reach)
+        {
             _stretches = stretches;
+            _look = look;
             _ball = ball;
             _reach = reach;
-            _firstOfCell = firstOfCell;
         }
 
         /// <summary>How far off the trees are at least drawn one by one, and how far they are drawn at all.</summary>
@@ -124,12 +143,21 @@ namespace Idukki.World
         {
             s_all.Add(this);
             s_trees ??= new NearTrees();
+            s_cards ??= new FarTrees();
             RenderPipelineManager.beginCameraRendering += DrawNear;
             Shader.SetGlobalVectorArray(BallId, _ball);
             Shader.SetGlobalVectorArray(ReachId, _reach);
             Shader.SetGlobalVector(RangeId, new Vector4(s_from, s_to, s_blends, 0f));
             _held = new TreeCell[Mathf.Max(_firstOfCell.Length - 1, 0)];
             _ground.treeDistance = 0f;
+            Vector3 corner = transform.position;
+            _land = new LowestLand(_lowest, corner.x, corner.z, _ground.terrainData.size.x);
+            foreach (Mesh stretch in _stretches)
+            {
+                _mine.Add(new FarStretch(stretch, corner));
+            }
+
+            s_cards.Add(_land, _mine);
             s_again = true;
         }
 
@@ -142,13 +170,8 @@ namespace Idukki.World
                 LetGo(cell);
             }
 
-            foreach (Renderer stretch in _stretches)
-            {
-                if (stretch)
-                {
-                    stretch.enabled = false;
-                }
-            }
+            s_cards.Remove(_land, _mine);
+            _mine.Clear();
 
             if (s_all.Count == 0)
             {
@@ -164,6 +187,7 @@ namespace Idukki.World
             if (looksHere && s_all[0] == this)
             {
                 s_trees.Draw(eye, gameObject.layer);
+                s_cards.Draw(eye, _look, s_he, s_to, gameObject.layer);
             }
         }
 
@@ -182,6 +206,8 @@ namespace Idukki.World
             }
 
             Vector3 at = eye.transform.position;
+            s_he = at;
+            s_cards.Ask(at);
             Shader.SetGlobalVector(EyeId, new Vector4(at.x, at.y, at.z, TreesTo));
             if (!s_again && (at - s_eye).sqrMagnitude < TreeCells.Step * TreeCells.Step)
             {
@@ -198,11 +224,6 @@ namespace Idukki.World
 
         void Arrange(Vector3 eye)
         {
-            foreach (Renderer stretch in _stretches)
-            {
-                stretch.enabled = Mathf.Sqrt(stretch.bounds.SqrDistance(eye)) < s_to + TreeCells.Step;
-            }
-
             Vector3 from = eye - transform.position;
             int across = TreeCells.Across(_ground.terrainData.size.x);
             for (int cell = 0; cell < _held.Length; cell++)

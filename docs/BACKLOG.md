@@ -366,6 +366,9 @@ is, locally; 3. N30, the new small map: "the map is the priority" (`docs/briefs/
   occlusion) needs compute and Vulkan and cannot be measured here: a trial for strong computers later.
   *Then asked of the pieces as they are (512 m):* 88 in reach, 55 % of them wholly hidden. But in view the far forest is only 7 to 12 draws and up to 100,000 triangles (N48): leaving the hidden half out saves about 5 draws and 50,000
   triangles. Cheap to do (a coarse sheet of lowest heights, asked every 12 m he goes), small gain: **after N48 a, the near trees, 176 to 269 draws, where the cost is.**
+  *b and c done for the far forest, 2027-01-02 (`World/TreeParts/FarTrees`, rules `ForestRuns`, `BehindLand`):* a stretch keeps its one shape, with a part for every run of cells, four draws at the most. Behind hills: a sheet of lowest heights,
+  32 m, 96 cells asked with every picture. Checked by drawing **only** what is called hidden: 128 views, 12 points of 75 million seen. 18 to 77 % of the cells fall away; in the view to 50,000 triangles less, draws about the same.
+  *Still red:* long pieces of road; houses and the ground of far squares behind hills (the same `BehindLand` can be asked).
 - [ ] **N46 A motorcycle outside his home (owner, 2027-01-01, 21:56: "Royal Enfield bullet ... 2010 to 2015 time ... outside my home, I want that bullet ... use this one [Three.js] to create that").** After the buses, and the first new
   model made by the Three.js way from the first line: **its time is written down** (his question whether it is faster). Photographs from every side and the published measures are looked at, never put on it. The shape of the old
   single-cylinder machine of 2010 to 2015; **no name, badge or tank lettering of the maker** (`docs/standards/ART.md`), as with the buses.

@@ -17,8 +17,9 @@ namespace Idukki.Editor.World
     /// </summary>
     public static class FarForestBaker
     {
-        const float Stretch = 512f;
+        const float Stretch = ForestRuns.Across * TreeCells.Side;
         const int Most = 16000; // trees in a shape: four points each, and an index of 16 bits
+        const float Piece = 32f; // of the sheet of lowest heights
         const int Columns = 8;
         const int ColourSide = FarTreeBaker.Views * FarTreeBaker.Cell / 2;
         const int FacingSide = ColourSide / 2;
@@ -74,10 +75,14 @@ namespace Idukki.Editor.World
             var root = new GameObject("Far Forest");
             root.transform.SetParent(terrain.transform, false);
             Object host = null;
-            var stretches = new List<Renderer>();
+            var stretches = new List<Mesh>();
             foreach (KeyValuePair<(int, int, int), List<Card>> place in places)
             {
-                Mesh shape = Shape($"SM_Forest_{square}_{place.Key.Item1}_{place.Key.Item2}_{place.Key.Item3}", place.Value);
+                Mesh shape = Shape(
+                    $"SM_Forest_{square}_{place.Key.Item1}_{place.Key.Item2}_{place.Key.Item3}",
+                    place.Value,
+                    new Vector2(place.Key.Item1, place.Key.Item2) * Stretch
+                );
                 if (host)
                 {
                     AssetDatabase.AddObjectToAsset(shape, host);
@@ -86,18 +91,12 @@ namespace Idukki.Editor.World
                 {
                     AssetDatabase.CreateAsset(host = shape, $"{gen}/Tiles/{square}_Forest.asset");
                 }
-                var go = new GameObject("Stretch");
-                go.transform.SetParent(root.transform, false);
-                go.AddComponent<MeshFilter>().sharedMesh = shape;
-                var draw = go.AddComponent<MeshRenderer>();
-                draw.sharedMaterial = s_look;
-                draw.shadowCastingMode = ShadowCastingMode.Off;
-                draw.lightProbeUsage = LightProbeUsage.Off;
-                draw.reflectionProbeUsage = ReflectionProbeUsage.Off;
-                stretches.Add(draw);
+                stretches.Add(shape);
             }
 
-            root.AddComponent<FarForest>().Configure(terrain, stretches.ToArray(), Whole(s_ball), Whole(s_reach), firstOfCell);
+            var forest = root.AddComponent<FarForest>();
+            forest.Configure(terrain, firstOfCell, Lowest(ground, terrain.transform.position.y));
+            forest.Configure(stretches.ToArray(), s_look, Whole(s_ball), Whole(s_reach));
             Debug.Log($"IDUKKI_FOREST {square}: {places.Values.Sum(p => p.Count) / 4} far trees in {stretches.Count} stretches");
         }
 
@@ -167,7 +166,33 @@ namespace Idukki.Editor.World
             return places;
         }
 
-        static Mesh Shape(string name, List<Card> cards)
+        // The lowest height in each piece of 32 metres, in the world.
+        static float[] Lowest(TerrainData ground, float foot)
+        {
+            int across = Mathf.RoundToInt(ground.size.x / Piece);
+            int res = ground.heightmapResolution;
+            float[,] heights = ground.GetHeights(0, 0, res, res);
+            var lowest = new float[across * across];
+            for (int i = 0; i < lowest.Length; i++)
+            {
+                int x0 = i % across * (res - 1) / across;
+                int z0 = i / across * (res - 1) / across;
+                float least = 1f;
+                for (int z = z0; z <= z0 + (res - 1) / across; z++)
+                {
+                    for (int x = x0; x <= x0 + (res - 1) / across; x++)
+                    {
+                        least = Mathf.Min(least, heights[z, x]);
+                    }
+                }
+
+                lowest[i] = foot + least * ground.size.y;
+            }
+
+            return lowest;
+        }
+
+        static Mesh Shape(string name, List<Card> cards, Vector2 from)
         {
             var mesh = new Mesh { name = name, indexFormat = IndexFormat.UInt16 };
             mesh.SetVertexBufferParams(
@@ -185,16 +210,56 @@ namespace Idukki.Editor.World
                 }
             }
 
-            mesh.SetIndices(index, MeshTopology.Triangles, 0, false);
-            var bounds = new Bounds(cards[0].Foot, Vector3.zero);
-            foreach (Card card in cards)
-            {
-                bounds.Encapsulate(card.Foot);
-            }
-            bounds.Expand(60f); // the crowns: no tree is higher than thirty metres
-            mesh.bounds = bounds;
+            mesh.SetIndexBufferParams(index.Length, IndexFormat.UInt16);
+            mesh.SetIndexBufferData(index, 0, 0, index.Length);
+            mesh.SetSubMeshes(Parts(cards, from), MeshUpdateFlags.DontRecalculateBounds | MeshUpdateFlags.DontValidateIndices);
+            mesh.bounds = mesh.GetSubMesh(ForestRuns.Whole).bounds;
             mesh.UploadMeshData(false);
             return mesh;
+        }
+
+        // The whole of it, and of each row every run of cells. The trees lie cell after cell (CellAfterCell).
+        static SubMeshDescriptor[] Parts(List<Card> cards, Vector2 begins)
+        {
+            const int across = ForestRuns.Across;
+            int Cell(Card card) =>
+                Mathf.Clamp(TreeCells.At(card.Foot.z - begins.y), 0, across - 1) * across
+                + Mathf.Clamp(TreeCells.At(card.Foot.x - begins.x), 0, across - 1);
+
+            int[] cells = cards.Select(Cell).ToArray();
+            int First(int cell) => System.Array.FindIndex(cells, c => c >= cell) is int at and >= 0 ? at : cells.Length;
+            var parts = new SubMeshDescriptor[ForestRuns.Count];
+            parts[ForestRuns.Whole] = Run(cards, 0, cards.Count);
+            for (int run = 0; run < across * across * across; run++)
+            {
+                int row = run / (across * across);
+                int from = run / across % across;
+                int to = run % across;
+                if (from <= to)
+                {
+                    parts[ForestRuns.Part(row, from, to)] = Run(cards, First(row * across + from), First(row * across + to + 1));
+                }
+            }
+
+            return parts;
+        }
+
+        static SubMeshDescriptor Run(List<Card> cards, int from, int to)
+        {
+            var room = new Bounds(from < to ? cards[from].Foot : Vector3.zero, Vector3.zero);
+            for (int i = from; i < to; i++)
+            {
+                room.Encapsulate(cards[i].Foot);
+            }
+
+            // The crowns stand out to the sides and up: no tree is higher than 35 metres.
+            room.SetMinMax(room.min - new Vector3(12f, 2f, 12f), room.max + new Vector3(12f, 35f, 12f));
+            return new SubMeshDescriptor(from / 4 * 6, (to - from) / 4 * 6)
+            {
+                bounds = room,
+                firstVertex = from,
+                vertexCount = to - from,
+            };
         }
 
         static ushort Half(float value) => Mathf.FloatToHalf(value);
