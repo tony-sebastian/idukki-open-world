@@ -10,6 +10,8 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
   Auto finds the level of graphics, quickly and with what stands outside, not in his room. Then picture and sound come together. Never longer than 40 seconds after the world is there (`StartUp`).
 - **The name** (N51 b): a working title, "Monsoon Road", in one place (`GameName`). Nothing the player reads says Idukki. Saved games of a computer come along; its settings begin anew.
 - **His door opens though he stands behind it**, and he stays where he is (N51 c, P-0142).
+- **What one feels of a vehicle is what one sees of it** (N51 d, P-0144): close shells round the bodywork of jeep, auto and buses in place of two boxes; the motorcycle reaches as far as its wheels do, its bar is
+  round at the ends. Metal slides along metal with little grip, and throws a few sparks. Weight and turning as before, so they drive as before.
 - **Gears as a driver changes them** (N51 e, `Gearbox`): early when driven gently, late with the foot down, a lower one when it is put down, straight to the right one after braking, kept downhill so that the
   engine holds back. The pull goes and comes back softly, the revs fall into the next gear; each vehicle takes its own time (motorcycle 0.30 s, auto 0.35, jeep 0.45, Minnal 0.60, bus 0.75).
 - **Roads, shoulders, paint and rivers are drawn in pieces of 130 m**, and no forest straight behind him (P-0141).

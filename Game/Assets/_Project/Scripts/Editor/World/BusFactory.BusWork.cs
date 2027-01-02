@@ -23,6 +23,7 @@ namespace Idukki.Editor.World
             Dictionary<string, Material> _mats;
             GameObject _car;
             Transform _t;
+            static readonly Vector3 s_heavy = new Vector3(0f, -0.05f, -0.30f);
             MeshFilter _shell;
             VehicleController _controller;
 
@@ -88,6 +89,8 @@ namespace Idukki.Editor.World
                 };
             }
 
+            string Model => _kind == Minnal ? "Minnal" : "Bus";
+
             void MakeBody()
             {
                 _car = new GameObject("PF_Vehicle_Bus_" + _kind.Name);
@@ -113,6 +116,13 @@ namespace Idukki.Editor.World
                 levels.RecalculateBounds();
                 Box(new Vector3(0f, 1.18f, -0.54f), new Vector3(2.48f, 1.12f, 10.66f));
                 Box(new Vector3(0f, 2.42f, -0.58f), new Vector3(2.44f, 1.36f, 10.40f));
+                BodyShape.Put(
+                    _car,
+                    _shell.GetComponentsInChildren<MeshFilter>(),
+                    Model,
+                    s_heavy,
+                    new BodyShape.Cut(0.62f - Ride, 1.72f - Ride, 5, 1.27f)
+                );
             }
 
             void MakeDoor()
@@ -179,19 +189,7 @@ namespace Idukki.Editor.World
                 }
                 _car.AddComponent<VehicleInput>().enabled = false;
                 _controller = _car.AddComponent<VehicleController>();
-                _controller.Configure(
-                    wheels,
-                    seen,
-                    _kind == Minnal ? "Minnal" : "Bus",
-                    Steered,
-                    BackWheels,
-                    12500f,
-                    38f,
-                    new Vector3(0f, -0.05f, -0.30f),
-                    0.30f,
-                    2f * HalfBase,
-                    12
-                );
+                _controller.Configure(wheels, seen, Model, Steered, BackWheels, 12500f, 38f, s_heavy, 0.30f, 2f * HalfBase, 12);
             }
 
             static void Grip(WheelCollider w)

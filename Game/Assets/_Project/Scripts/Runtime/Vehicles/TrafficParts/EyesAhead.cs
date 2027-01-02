@@ -11,7 +11,7 @@ namespace Idukki.Vehicles
         const float GoesWithHim = 0.8f;
         const float FacesHim = -0.3f;
 
-        readonly RaycastHit[] _seen = new RaycastHit[12];
+        readonly RaycastHit[] _seen = new RaycastHit[40];
         readonly Rigidbody _body;
         readonly Transform _it;
         readonly float _halfLength;

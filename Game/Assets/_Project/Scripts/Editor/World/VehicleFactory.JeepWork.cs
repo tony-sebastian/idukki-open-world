@@ -83,8 +83,20 @@ namespace Idukki.Editor.World
                     .sharedMesh;
                 MakePlainBody(plain);
                 HangTheSpare();
+                MakeItsShells();
+            }
+
+            void MakeItsShells()
+            {
                 Collider(new Vector3(0, 0.86f, -0.06f), new Vector3(1.66f, 0.66f, 3.45f));
                 Collider(new Vector3(0, 1.54f, -0.78f), new Vector3(1.64f, 0.76f, 2.05f));
+                BodyShape.Put(
+                    _car,
+                    _visual.GetComponentsInChildren<MeshFilter>(),
+                    "MahindraMajor",
+                    VehicleController.JeepIsHeavyAt,
+                    new BodyShape.Cut(0.50f - RideHeight, 1.16f - RideHeight, 5, 0.85f)
+                );
             }
 
             void MakePlainBody(Mesh plain)

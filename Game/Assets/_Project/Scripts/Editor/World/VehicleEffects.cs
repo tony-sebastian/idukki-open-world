@@ -37,6 +37,7 @@ namespace Idukki.Editor.World
                     vehicle.name.Contains("Auto") ? 0.55f : 1f
                 );
             vehicle.AddComponent<WheelSpray>().Configure(_mud, _dust);
+            vehicle.AddComponent<Sparks>().Configure(_sparks);
             vehicle.AddComponent<VehicleDamage>().Configure(bodywork, engineAt, _prefab, _burnt);
             // What earth clings to: the painted panels, the hood and the wheels.
             var dirty = new System.Collections.Generic.List<Renderer>();
@@ -231,6 +232,7 @@ namespace Idukki.Editor.World
 
         static ParticleSystem _mud;
         static ParticleSystem _dust;
+        static ParticleSystem _sparks;
 
         // One spray for clods, one for dust; Vehicles/WheelSpray says when and where.
         static ParticleSystem Spray(string gen, string name, Material look, int most, float falls, float grow, Color colour)

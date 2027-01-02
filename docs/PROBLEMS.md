@@ -139,6 +139,15 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 - **Tried again after it:** all world tests (level across, downhill, no holes, no steps); first cut wrongly in the middle of a row, which three of them caught.
 - **Guard:** `InPiecesTests`.
 
+### P-0144 A blow before the motorcycle had touched the jeep, and metal that stuck to metal (the owner, 2027-01-02, 13:27)
+- **Cause:** every vehicle was felt as two boxes, with square corners in the air where the body is round; the motorcycle's ended 0.45 m before its front wheel did, which went into the other first; and the grip was that of
+  rubber on wood (0.6).
+- **Fix:** `BodyShape`: shells round the visible points, slice by slice, without mirrors; sheet metal (0.28); wheels of the motorcycle as discs, the bar with round ends. `Sparks` where two slide along each other.
+- **Found in the first trial:** the front wheel slid under the jeep's sill (a low bar in place of a disc); the square end of the handlebar hooked on the corner at the back; mirrors made the shell wider than the body.
+- **Tried again after it:** how hard each is to turn is taken from the old boxes and kept (`Shells_do_not_change_how_it_drives`); nothing reaches lower than before, for kerbs and stones; drivers' eyes keep 48 hits, as each has more
+  parts now (`EyesAhead`).
+- **Guard:** `VehicleShapeTests`.
+
 ### P-0142 The house door pushed him aside (the owner, 2027-01-02, 13:27)
 - **Cause:** the leaf is a solid thing that is turned by hand, without regard for what stands there; whoever stands in its way is pressed out of it by the engine.
 - **Fix:** `LeafBeforeHim`: while the door turns, and after it as long as he stands in the leaf, the two do not touch.

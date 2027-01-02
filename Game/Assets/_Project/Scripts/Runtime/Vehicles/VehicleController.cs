@@ -19,6 +19,9 @@ namespace Idukki.Vehicles
         static readonly List<VehicleController> Vehicles = new List<VehicleController>();
 
         [Header("Wheels (a jeep: front-left, front-right, rear-left, rear-right; an auto: front, rear-left, rear-right)")]
+        /// <summary>Where the jeep's weight sits, from its origin.</summary>
+        public static readonly Vector3 JeepIsHeavyAt = new Vector3(0f, -0.45f, 0.1f);
+
         [SerializeField]
         WheelCollider[] _wheels = new WheelCollider[4];
 
@@ -51,7 +54,7 @@ namespace Idukki.Vehicles
         float _steerReturnRate = 4.5f;
 
         [SerializeField]
-        Vector3 _centerOfMass = new Vector3(0f, -0.45f, 0.1f);
+        Vector3 _centerOfMass = JeepIsHeavyAt;
 
         [SerializeField]
         float _steerWithinG = 0f;

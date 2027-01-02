@@ -54,6 +54,9 @@ namespace Idukki.Editor.World
                 _mud = Spray(_gen, "Mud", clod, 260, 1f, 1f, new Color(0.17f, 0.095f, 0.055f, 1f));
                 _dust = Spray(_gen, "Dust", _smoke, 120, -0.01f, 2.6f, new Color(0.62f, 0.40f, 0.26f, 0.42f));
 
+                Material glow = Sprite("M_FX_Spark", "T_FX_Spray", true);
+                AssetDatabase.CreateAsset(glow, _gen + "/Vehicles/M_FX_Spark.mat");
+                _sparks = Spray(_gen, "Sparks", glow, 80, 0.9f, 1f, new Color(1f, 0.72f, 0.35f, 1f));
                 _root = new GameObject("PF_FX_VehicleDamage");
             }
 

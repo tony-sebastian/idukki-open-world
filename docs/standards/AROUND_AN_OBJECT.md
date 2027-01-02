@@ -46,3 +46,16 @@ five of eight situations were wrong. He does not want to have to ask.
 | He walks out of the leaf | solid again | | solid again | `LeafBeforeHim` |
 | He turns it back half way | follows his hand | right | the same | `House.Update` |
 | Somebody else stands there | as he | nobody lives in his house yet | open: when people come in | `docs/BACKLOG.md` N53 |
+
+### Two vehicles that touch (2027-01-02)
+
+| Situation | In life | In the game before | Now | Held by |
+|---|---|---|---|---|
+| Side along side, moving | scrapes past, loses a little speed, sparks | stuck, or a blow from the air | slides along, sparks | trial with motorcycle and jeep; `VehicleShapeTests` |
+| Square into it | stops, dents, the rider may come off | the wheel went in first | stops at the wheel | the same; `ComesOff` |
+| Against a corner | turns away from it, or hooks | square corner in the air | round bar, close corner | the same |
+| One stands, one comes from behind | pushes it on | right | the same | `DrivingPlayTests.Crashes` |
+| One on its side or roof | slides, scrapes | box edges | the shells touch the ground | `SettingUpright` tests |
+| Over a kerb or a stone | wheels climb it | right | nothing lower than before | off-road track play test |
+| A person between them | the children's rule and `SomebodyRunInto` | right | the same | `FightPlayTests` |
+| In water, sinking | as on land, slower | right | the same | `VehicleInWater` tests |

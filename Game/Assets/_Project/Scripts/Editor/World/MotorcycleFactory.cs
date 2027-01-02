@@ -91,7 +91,9 @@ namespace Idukki.Editor.World
                 rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
                 _shell = Part("Body", _t, Vector3.down * Ride);
                 Box(new Vector3(0f, 0.58f, -0.10f), new Vector3(0.30f, 0.56f, 1.30f));
-                Box(new Vector3(0f, 1.00f, 0.28f), new Vector3(0.62f, 0.26f, 0.22f));
+                Bar(new Vector3(0f, 1.00f, 0.28f));
+                End(HalfBase, "front wheel");
+                End(-HalfBase, "back wheel");
                 Part("Kick", _t, new Vector3(0.105f, 0.405f - Ride, -0.155f));
             }
 
@@ -100,7 +102,22 @@ namespace Idukki.Editor.World
                 var c = _it.AddComponent<BoxCollider>();
                 c.center = centre + Vector3.down * Ride;
                 c.size = size;
+                c.sharedMaterial = BodyShape.Metal();
             }
+
+            // Round at its ends, as grips and hands are: it slides off a corner.
+            void Bar(Vector3 centre)
+            {
+                var c = _it.AddComponent<CapsuleCollider>();
+                c.direction = 0;
+                c.center = centre + Vector3.down * Ride;
+                c.radius = 0.13f;
+                c.height = 0.62f;
+                c.sharedMaterial = BodyShape.Metal();
+            }
+
+            void End(float z, string name) =>
+                BodyShape.Disc(_it, new Vector3(0f, Radius - Ride, z), Radius + 0.01f, 0.06f, 0.34f - Ride, name);
 
             void MakeWheels()
             {

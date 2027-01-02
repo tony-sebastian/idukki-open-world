@@ -22,6 +22,7 @@ namespace Idukki.Editor.World
             (Mesh mesh, Material[] materials) _barPart;
             GameObject _car;
             Transform _t;
+            static readonly Vector3 s_heavy = new Vector3(0f, -0.08f, -0.30f);
             GameObject _shell;
             WheelCollider[] _colliders;
             Transform[] _visuals;
@@ -87,6 +88,13 @@ namespace Idukki.Editor.World
                 PlainFarOff(_shell, Part("SM_Vehicle_Auto_A_Body_Plain"));
                 Collider(new Vector3(0f, 0.64f, -0.10f), new Vector3(1.26f, 0.62f, 2.50f));
                 Collider(new Vector3(0f, 1.38f, -0.22f), new Vector3(1.22f, 0.56f, 2.05f));
+                BodyShape.Put(
+                    _car,
+                    _shell.GetComponentsInChildren<MeshFilter>(),
+                    "BajajRE",
+                    s_heavy,
+                    new BodyShape.Cut(0.33f - ride, 0.95f - ride, 4, 0.67f)
+                );
             }
 
             void MakeWheels()
@@ -154,7 +162,7 @@ namespace Idukki.Editor.World
                     AutoBackWheels,
                     450f,
                     42f,
-                    new Vector3(0f, -0.08f, -0.30f),
+                    s_heavy,
                     0.42f,
                     2f * halfBase,
                     16
