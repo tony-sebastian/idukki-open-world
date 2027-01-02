@@ -4,6 +4,7 @@ using Idukki.Controls;
 using Idukki.Core;
 using Idukki.Player;
 using Idukki.Rules.Display;
+using Idukki.Rules.Saves;
 using Idukki.World;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
@@ -191,7 +192,7 @@ namespace Idukki.UI
             PlayerSession player = PlayerSession.Instance;
             string key = GameControls.KeyName(_controls.Rebindable.First(e => e.Action == _controls.Map), false);
             _help.text = MapHelp.Words(key, TouchScreen.Asked);
-            _money.text = SaveGame.Rupees(SaveGame.Current.Money);
+            _money.text = Rupees.Written(SaveGame.Current.Money);
             _sheet.Show(MapProjection.ToMap(player.transform.position, _size).ToRule());
             _marks.Build(player);
             _map.schedule.Execute(Refresh).StartingIn(0);

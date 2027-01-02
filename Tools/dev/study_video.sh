@@ -5,9 +5,9 @@
 # Needs ffmpeg, tesseract, python3 with pillow, numpy and faster-whisper (pip install faster-whisper; it fetches its model on the first run).
 set -euo pipefail
 IN=$(realpath "$1"); NAME=${2:-$(basename "${IN%.*}")}; OUT="/tmp/study/${NAME:?}"; mkdir -p "$OUT/f"; cd "$OUT"
-[ -e /swapfile ] && ! swapon --show | grep -q /swapfile && swapon /swapfile || true
+if [ -e /swapfile ] && [[ $(swapon --show) != */swapfile* ]]; then swapon /swapfile || echo "no swap file" >&2; fi
 ffprobe -v error -show_entries format=duration:stream=codec_type,width,height,r_frame_rate -of compact "$IN" | tee video.txt
-ffmpeg -v error -y -i "$IN" -vf fps=${FPS:-3},scale=540:-2 -q:v 3 f/%04d.jpg
+ffmpeg -v error -y -i "$IN" -vf fps="${FPS:-3}",scale=540:-2 -q:v 3 f/%04d.jpg
 if ffmpeg -v error -y -i "$IN" -vn -ac 1 -ar 16000 sound.wav; then
 nice -n 5 python3 - > words.txt <<'P'
 import wave, numpy as np
@@ -28,4 +28,4 @@ for s in range(0, len(files), per):
 P
 last=""; : > screen.txt
 for f in f/*.jpg; do t=$(tesseract "$f" - --psm 11 2>/dev/null | grep -E '[A-Za-z0-9]{3,}' | tr '\n' ' ' || true); [ -n "$t" ] && [ "$t" != "$last" ] && echo "$(awk -v r="${FPS:-3}" -v n="$(basename "$f" .jpg)" 'BEGIN{printf "%.1f", (n-1)/r}') s  $t" >> screen.txt; last=$t; done
-echo "In $OUT: words.txt, screen.txt, sheet_*.jpg ($(ls sheet_*.jpg | wc -l)), f/ ($(ls f | wc -l) pictures)"
+echo "In $OUT: words.txt, screen.txt, sheet_*.jpg ($(find . -maxdepth 1 -name 'sheet_*.jpg' | wc -l)), f/ ($(find f -type f | wc -l) pictures)"

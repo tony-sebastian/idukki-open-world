@@ -22,14 +22,14 @@ for arg in "$@"; do case "$arg" in noimport) import=0;; whole) importer=Idukki.E
 while pgrep -x "Unity|Unity Main Thre|IdukkiOpenWorld.*" >/dev/null; do sleep 5; done
 unity() { timeout "$1" xvfb-run -a -s "-screen 0 1280x720x24" "$U" -batchmode -force-glcore -projectPath Game "${@:2}" >/dev/null 2>&1; }
 if [ $import = 1 ]; then
-  unity ${IMPORT_LIMIT:-7200} -executeMethod "$importer" -logFile "$OUT/import.log"
+  unity "${IMPORT_LIMIT:-7200}" -executeMethod "$importer" -logFile "$OUT/import.log"
   grep -E "error CS|IDUKKI_(FAIL|IMPORT_OK|WORLD|CLOCK|WARN|JUNCTIONS|ROAD_GROUND|FINGERPRINT)" "$OUT/import.log" | cut -c1-220 | sort -u | head -8 >> "$S"
   grep -qE "IDUKKI_IMPORT_OK|IDUKKI_WORLD_REUSED" "$OUT/import.log" || { echo "import failed: read $OUT/import.log" >> "$S"; echo DONE >> "$S"; exit 1; }
 fi
 status=0
 for kind in $kinds; do
-  platform=EditMode; [ $kind = play ] && platform=PlayMode
-  unity ${TEST_LIMIT:-3600} -runTests -testPlatform $platform ${filter:+-testFilter "$filter"} -testResults "$OUT/$kind.xml" -logFile "$OUT/$kind.log"
+  platform=EditMode; [ "$kind" = play ] && platform=PlayMode
+  unity "${TEST_LIMIT:-3600}" -runTests -testPlatform $platform ${filter:+-testFilter "$filter"} -testResults "$OUT/$kind.xml" -logFile "$OUT/$kind.log"
   grep -E "error CS" "$OUT/$kind.log" | sort -u | cut -c1-200 | head -5 >> "$S"
   python3 -I Tools/dev/test_report.py "$OUT/$kind.xml" "$kind tests" >> "$S" || status=1
 done

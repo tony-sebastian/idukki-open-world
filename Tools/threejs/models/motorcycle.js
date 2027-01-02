@@ -2,10 +2,10 @@
 // Without the maker's name or badge. Metres, front +Z, left side +X, ground y = 0, origin midway between the axles.
 import * as THREE from "three";
 import { bake } from "../lib/kit.js";
-import { KICK, engine, kick } from "./motorcycle/engine.js";
-import { STAND, frame, stand } from "./motorcycle/frame.js";
+import { engine, KICK, kick } from "./motorcycle/engine.js";
+import { frame, STAND, stand } from "./motorcycle/frame.js";
 import { legs, steering } from "./motorcycle/front.js";
-import { FRONT, HEAD, RADIUS, RAKE, REAR, put, slotOf } from "./motorcycle/shared.js";
+import { FRONT, HEAD, put, RADIUS, RAKE, REAR, slotOf } from "./motorcycle/shared.js";
 import { wheel } from "./motorcycle/wheels.js";
 
 const drawn = (w, h, draw) => {
@@ -52,7 +52,9 @@ const number = (lines) => (x, w, h) => {
   x.textBaseline = "middle";
   const high = (h * 0.8) / lines.length;
   x.font = `${high * 0.92}px Anton`;
-  lines.forEach((line, i) => x.fillText(line, w / 2, h * 0.12 + high * (i + 0.5), w * 0.88));
+  lines.forEach((line, i) => {
+    x.fillText(line, w / 2, h * 0.12 + high * (i + 0.5), w * 0.88);
+  });
 };
 
 async function fonts() {
@@ -67,7 +69,11 @@ async function fonts() {
 }
 
 function pictures() {
-  const all = { dial: drawn(512, 512, face), plate: drawn(512, 256, number(["KL 00 G", "2011"])), back: drawn(512, 256, number(["KL 00 G", "2011"])) };
+  const all = {
+    dial: drawn(512, 512, face),
+    plate: drawn(512, 256, number(["KL 00 G", "2011"])),
+    back: drawn(512, 256, number(["KL 00 G", "2011"])),
+  };
   const sheet = {
     size: [1024, 1024],
     pictures: new Map([

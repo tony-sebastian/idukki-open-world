@@ -1,6 +1,7 @@
 using Idukki.Audio;
 using Idukki.Core;
 using Idukki.People;
+using Idukki.Rules.Saves;
 using Idukki.Rules.Work;
 using Idukki.UI;
 using Idukki.Vehicles;
@@ -223,7 +224,7 @@ namespace Idukki.Player
 
         void IDeliveryWorld.Tell(DeliveryNews news, int rupees)
         {
-            string money = SaveGame.Rupees(rupees);
+            string money = Rupees.Written(rupees);
             if (news == DeliveryNews.WhereTo)
             {
                 _fares.Tell(_carried.WhereTo(DestinationName), RideWords.To(DestinationName, money));

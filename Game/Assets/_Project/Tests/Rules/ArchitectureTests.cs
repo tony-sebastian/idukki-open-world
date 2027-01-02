@@ -4,7 +4,6 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
-using UnityEngine;
 
 namespace Idukki.Tests
 {
@@ -27,11 +26,10 @@ namespace Idukki.Tests
         static readonly Regex AndOr = new Regex(@"&&|\|\|");
         static readonly Regex EitherOr = new Regex(@"(?<![?])\?(?![?.\[])");
 
-        static string Project => Path.Combine(Application.dataPath, "_Project");
+        static string Project => Path.Combine("Assets", "_Project");
         static string Rules => Path.Combine(Project, "Scripts", "Rules");
         static string Runtime => Path.Combine(Project, "Scripts", "Runtime");
-        static string ListOfOldComponents =>
-            Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "docs", "standards", "components-holding-rules.txt"));
+        static string ListOfOldComponents => Path.Combine("..", "docs", "standards", "components-holding-rules.txt");
 
         [Test]
         public void TheRulesCannotSeeTheEngine()

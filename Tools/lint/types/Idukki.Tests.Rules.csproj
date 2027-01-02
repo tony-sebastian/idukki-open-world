@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>Idukki.Tests.Rules</AssemblyName>
+    <SeesTests>true</SeesTests>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(Code)Tests/Rules/**/*.cs" />
+    <Reference Include="$(UnityData)/Resources/PackageManager/BuiltInPackages/com.unity.ext.nunit/net472/unity-custom/nunit.framework.dll" Private="false" />
+    <ProjectReference Include="Idukki.Rules.csproj" />
+  </ItemGroup>
+</Project>

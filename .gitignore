@@ -46,3 +46,4 @@ InitTestScene*.unity.meta
 
 Tools/lint/types/.out/
 .tools/
+Tools/quick/.out/

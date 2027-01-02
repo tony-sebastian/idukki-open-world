@@ -1,5 +1,5 @@
 // What is painted on the state buses: sides, front, back and the frame of the windscreen, each drawn on a canvas.
-import { L, W, Y0, YB, YP, YS, cv } from "./measures.js";
+import { cv, L, W, Y0, YB, YP, YS } from "./measures.js";
 // ---- liveries
 export const K = {
   minnal: {
@@ -40,7 +40,10 @@ export const K = {
 };
 export const poly = (x, P, f, s, w) => {
   x.beginPath();
-  P.forEach((p, i) => (i ? x.lineTo(...p) : x.moveTo(...p)));
+  P.forEach((p, i) => {
+    if (i) x.lineTo(...p);
+    else x.moveTo(...p);
+  });
   x.closePath();
   if (f) {
     x.fillStyle = f;
@@ -253,7 +256,15 @@ export function frontTex(k) {
       x.fillStyle = "rgba(0,0,0,.3)";
       x.fillRect(0, Y(YS), W, 0.012);
       if (q.name)
-        txt(x, k === "jet" ? "SILVER LINE JET" : q.name, X(0), Y(1.61), k === "jet" ? 0.09 : 0.12, k === "jet" ? "SansB" : "SerifB", "#22499a");
+        txt(
+          x,
+          k === "jet" ? "SILVER LINE JET" : q.name,
+          X(0),
+          Y(1.61),
+          k === "jet" ? 0.09 : 0.12,
+          k === "jet" ? "SansB" : "SerifB",
+          "#22499a",
+        );
       if (q.no) txt(x, q.no, X(-0.86), Y(1.4), 0.17, "Anton", "#c4161c");
       if (k === "jet") {
         x.fillStyle = "#d8431f";
@@ -330,8 +341,7 @@ export function frontTex(k) {
 }
 /** @param within the same sheet from the driver's seat: lettering stuck on glass is white from behind. */
 export function screenTex(k, within = false) {
-  const q = K[k],
-    S = 620,
+  const S = 620,
     H = 1.24;
   return cv(Math.round(W * S), Math.round(H * S), (x) => {
     x.scale(S, S);

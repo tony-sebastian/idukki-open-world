@@ -143,7 +143,9 @@ export function swollen({ z0, z1, wide, top, bottom, square = 2.5, rows = 44, ro
 /** The outline round some circles in one plane ([z, y, r]), as a chain would lie round them. */
 export function round(circles, grow = 0) {
   const points = [];
-  for (const [z, y, r] of circles) for (let i = 0; i < 48; i++) points.push([z + (r + grow) * Math.cos((i * Math.PI) / 24), y + (r + grow) * Math.sin((i * Math.PI) / 24)]);
+  for (const [z, y, r] of circles)
+    for (let i = 0; i < 48; i++)
+      points.push([z + (r + grow) * Math.cos((i * Math.PI) / 24), y + (r + grow) * Math.sin((i * Math.PI) / 24)]);
   points.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
   const half = (list) => {
@@ -160,7 +162,14 @@ export function round(circles, grow = 0) {
 /** A plate cut to an outline of [z, y], from x = a to x = b, its edge rounded by `soft`. */
 export function plate(outline, a, b, soft = 0.006, steps = 3) {
   const shape = new THREE.Shape(outline.map(([z, y]) => new THREE.Vector2(-z, y)));
-  const g = new THREE.ExtrudeGeometry(shape, { depth: b - a - 2 * soft, bevelEnabled: soft > 0, bevelSize: soft, bevelThickness: soft, bevelSegments: steps, bevelOffset: -soft });
+  const g = new THREE.ExtrudeGeometry(shape, {
+    depth: b - a - 2 * soft,
+    bevelEnabled: soft > 0,
+    bevelSize: soft,
+    bevelThickness: soft,
+    bevelSegments: steps,
+    bevelOffset: -soft,
+  });
   g.translate(0, 0, a + soft);
   return g.rotateY(Math.PI / 2);
 }

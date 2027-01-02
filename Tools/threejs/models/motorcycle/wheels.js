@@ -1,6 +1,6 @@
 // The two spoked wheels and the mudguards.
 import * as THREE from "three";
-import { RADIUS, chrome, dark, metal, put, rod, rubber, turned } from "./shared.js";
+import { chrome, dark, metal, put, RADIUS, rod, rubber, turned } from "./shared.js";
 
 const TYRE = [
   [0.243, -0.03],
@@ -58,7 +58,14 @@ function spokes(group, hub, half) {
     const lean = i % 4 < 2 ? 1 : -1;
     const a = (i / 40) * 2 * Math.PI;
     const b = a + lean * 0.62;
-    rod(group, [side * half, hub * Math.cos(b), hub * Math.sin(b)], [side * 0.004, 0.226 * Math.cos(a), 0.226 * Math.sin(a)], 0.0017, chrome, 5);
+    rod(
+      group,
+      [side * half, hub * Math.cos(b), hub * Math.sin(b)],
+      [side * 0.004, 0.226 * Math.cos(a), 0.226 * Math.sin(a)],
+      0.0017,
+      chrome,
+      5,
+    );
   }
 }
 
@@ -91,7 +98,19 @@ export function wheel(driven) {
     ),
     metal,
   );
-  for (let i = 0; i < 4; i++) put(g, turned([[drum - 0.004, -0.0025 + i * 0.018 - 0.027], [drum + 0.003, i * 0.018 - 0.027], [drum - 0.004, 0.0025 + i * 0.018 - 0.027]], 48), metal);
+  for (let i = 0; i < 4; i++)
+    put(
+      g,
+      turned(
+        [
+          [drum - 0.004, -0.0025 + i * 0.018 - 0.027],
+          [drum + 0.003, i * 0.018 - 0.027],
+          [drum - 0.004, 0.0025 + i * 0.018 - 0.027],
+        ],
+        48,
+      ),
+      metal,
+    );
   if (driven) sprocket(g);
   return g;
 }

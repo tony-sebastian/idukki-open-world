@@ -4,9 +4,10 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { bake } from "../lib/kit.js";
-import { FA, L, RA, W, Y0, YB, YP, YR, YT, loadFonts, std } from "./state_bus/measures.js";
-import { K, frontTex, rearTex, screenTex, sideTex, write } from "./state_bus/livery.js";
-import { DZ0, DZ1, ZE, ZS, driversPlace, face, sideGeo, zF } from "./state_bus/shapes.js";
+import { frontTex, K, rearTex, screenTex, sideTex, write } from "./state_bus/livery.js";
+import { FA, L, loadFonts, RA, std, W, Y0, YB, YP, YR, YT } from "./state_bus/measures.js";
+import { DZ0, DZ1, driversPlace, face, sideGeo, ZE, ZS, zF } from "./state_bus/shapes.js";
+
 async function makeBus(k = "minnal") {
   const q = K[k],
     g = new THREE.Group(),
@@ -58,7 +59,7 @@ async function makeBus(k = "minnal") {
     add(ge, body);
   }
   // glass
-  const gl = (B.glass = new THREE.MeshPhysicalMaterial({
+  const gl = new THREE.MeshPhysicalMaterial({
     color: 0x1a2228,
     roughness: 0.05,
     metalness: 0,
@@ -67,13 +68,16 @@ async function makeBus(k = "minnal") {
     envMapIntensity: 1.6,
     side: THREE.DoubleSide,
     depthWrite: false,
-  }));
-  const ws = (B.screen = gl.clone());
+  });
+  B.glass = gl;
+  const ws = gl.clone();
+  B.screen = ws;
   ws.opacity = 0.3;
   add(face(1.72, 2.96, 12, 1, -0.012), ws, false);
   const sm = std(0xffffff, { map: screenTex(k), transparent: true, roughness: 0.35, alphaTest: 0.05 });
   add(face(1.72, 2.96, 12, 1), sm);
-  add(face(1.72, 2.96, 12, 1), (B.within = Object.assign(sm.clone(), { map: screenTex(k, true), side: THREE.BackSide })));
+  B.within = Object.assign(sm.clone(), { map: screenTex(k, true), side: THREE.BackSide });
+  add(face(1.72, 2.96, 12, 1), B.within);
   // window band on both sides
   const N = fast ? 9 : 7;
   for (const s of [1, -1]) {
@@ -135,7 +139,8 @@ async function makeBus(k = "minnal") {
         const a = z0 + (i + 0.5) * pw;
         bx(0.03, yM - yL, 0.035, s * (W / 2 - 0.022), (yL + yM) / 2, a, pil);
       }
-      const cu = (B.cu ??= std(0xcdb68c, { roughness: 0.95, side: THREE.DoubleSide, emissive: 0xcdb68c, emissiveIntensity: 0 }));
+      B.cu ??= std(0xcdb68c, { roughness: 0.95, side: THREE.DoubleSide, emissive: 0xcdb68c, emissiveIntensity: 0 });
+      const cu = B.cu;
       const cs = [];
       for (let i = 0; i < N; i++)
         for (const e of [0, 1]) {
@@ -162,7 +167,8 @@ async function makeBus(k = "minnal") {
     // Two leaves: they bend inwards in the middle and lie together at the front post.
     B.door = new THREE.Group();
     g.add(B.door);
-    g.add((B.leaf = new THREE.Group()));
+    B.leaf = new THREE.Group();
+    g.add(B.leaf);
     for (const s of [-1, 1]) {
       const on = s > 0 ? B.door : B.leaf;
       const mk = (w, h, d, x, y, zz, m) => {
@@ -299,13 +305,15 @@ async function makeBus(k = "minnal") {
   bx(0.24, 0.28, DZ1 - DZ0, W / 2 - 0.62, 0.64, (DZ0 + DZ1) / 2, B.fl);
   bx(0.02, 0.24, DZ1 - DZ0, W / 2 - well, 0.89, (DZ0 + DZ1) / 2, dk);
   for (const z of [DZ0 - 0.01, DZ1 + 0.02]) bx(well - 0.04, 0.56, 0.02, W / 2 - well / 2 - 0.02, 0.73, z, dk);
-  bx(W - 0.05, 0.03, ZS - ZE, 0, YT + 0.0, 0, (B.ce = std(0xd8d4c6, { roughness: 0.8, emissive: 0xd8d4c6, emissiveIntensity: 0 })));
+  B.ce = std(0xd8d4c6, { roughness: 0.8, emissive: 0xd8d4c6, emissiveIntensity: 0 });
+  bx(W - 0.05, 0.03, ZS - ZE, 0, YT + 0.0, 0, B.ce);
   B.ce.side = THREE.DoubleSide;
   for (const side of [1, -1]) add(sideGeo(side), B.ce, false).position.x = -0.012 * side; // the paint of the outside is not seen from within
   // seats 2 + 2
   {
-    const se = (B.seat = std(q.seat, { roughness: 0.8, emissive: q.seat, emissiveIntensity: 0 })),
-      G = [];
+    const se = std(q.seat, { roughness: 0.8, emissive: q.seat, emissiveIntensity: 0 });
+    B.seat = se;
+    const G = [];
     const base = new RoundedBoxGeometry(0.44, 0.12, 0.44, 2, 0.04),
       back = new RoundedBoxGeometry(0.43, 0.72, 0.1, 2, 0.045),
       n = 11;
@@ -344,7 +352,8 @@ async function makeBus(k = "minnal") {
   // dashboard, wheel, driver seat
   bx(1.56, 0.34, 0.34, -0.295, 1.55, L / 2 - 0.48, blk, 0.06); // it ends where the door begins
   {
-    const sw = (B.sw = new THREE.Group());
+    const sw = new THREE.Group();
+    B.sw = sw;
     const t = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.017, 10, 40), blk);
     sw.add(t);
     for (let i = 0; i < 3; i++) {
@@ -639,7 +648,12 @@ export async function build(options = {}) {
       seats: B.seats.map((p) => unity(...p)),
     },
     clips: (root) => [
-      bake(root, "Drive", 2, Object.fromEntries(["Wheel", "WheelFR", "WheelRear", "WheelRR"].map((n) => [n, (t) => [(t / 2) * 2 * Math.PI, 0, 0]]))),
+      bake(
+        root,
+        "Drive",
+        2,
+        Object.fromEntries(["Wheel", "WheelFR", "WheelRear", "WheelRR"].map((n) => [n, (t) => [(t / 2) * 2 * Math.PI, 0, 0]])),
+      ),
       bake(root, "DoorOpen", 1.5, { Door: (t) => [0, (1.4 * (1 - Math.cos((Math.PI * t) / 1.5))) / 2, 0] }),
       bake(root, "SteerTurn", 3, { SteeringWheel: (t) => [0, 0, 2.5 * Math.sin((t / 3) * 2 * Math.PI)] }),
     ],

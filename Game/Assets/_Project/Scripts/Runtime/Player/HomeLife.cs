@@ -7,6 +7,7 @@ using Idukki.Core;
 using Idukki.People;
 using Idukki.Rendering;
 using Idukki.Rules.Home;
+using Idukki.Rules.Saves;
 using Idukki.UI;
 using Idukki.World;
 using UnityEngine;
@@ -153,10 +154,10 @@ namespace Idukki.Player
 
         static string AtTheHouse(HomeOffer offer, House house)
         {
-            return house ? HomeWords.Offer(offer, house.Name, SaveGame.Rupees(house.Price)) : "";
+            return house ? HomeWords.Offer(offer, house.Name, Rupees.Written(house.Price)) : "";
         }
 
-        string AtTheCounter() => HomeWords.AtCounter(At.Sells, SaveGame.Rupees(At.Price), At.Price == 0);
+        string AtTheCounter() => HomeWords.AtCounter(At.Sells, Rupees.Written(At.Price), At.Price == 0);
 
         // How near he is to each house's bed and door.
         List<HouseNear> Around(bool free)
@@ -202,7 +203,7 @@ namespace Idukki.Player
                     break;
                 case HomeDeed.BuyHouse:
                     bool bought = house.Buy();
-                    Tell(HomeWords.AfterTheDoor(bought, house.Name, SaveGame.Rupees(SaveGame.Current.Money)));
+                    Tell(HomeWords.AfterTheDoor(bought, house.Name, Rupees.Written(SaveGame.Current.Money)));
                     break;
             }
         }
@@ -215,7 +216,7 @@ namespace Idukki.Player
                 GetComponent<Talk>().Say(At.Thanks.said, At.Thanks.means);
             }
 
-            Tell(HomeWords.AfterTheCounter(bought, SaveGame.Rupees(SaveGame.Current.Money)));
+            Tell(HomeWords.AfterTheCounter(bought, Rupees.Written(SaveGame.Current.Money)));
         }
 
         /// <summary>Puts him in the front room, before the door.</summary>

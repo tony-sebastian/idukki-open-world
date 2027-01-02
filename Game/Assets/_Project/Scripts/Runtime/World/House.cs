@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Idukki.Core;
+using Idukki.Rules.Saves;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
@@ -77,7 +78,7 @@ namespace Idukki.World
         /// <summary>Pays for the house and saves. False if it is his already or he has not the money.</summary>
         public bool Buy()
         {
-            SaveGame game = SaveGame.Current;
+            SavedGame game = SaveGame.Current;
             if (Owned || game.Money < _price)
             {
                 return false;

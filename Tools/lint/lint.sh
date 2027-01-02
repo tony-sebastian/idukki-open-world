@@ -36,6 +36,14 @@ if [ ${#py[@]} -gt 0 ]; then
   step "Python types" ty check --error-on-warning --output-format concise "${py[@]}"
   step "Python tests" python -m pytest -q -p no:cacheprovider Tools/tests
 fi
+mapfile -t sh < <(changed '*.sh'; changed '.githooks/*'); mapfile -t js < <(changed 'Tools/threejs/*')
+if [ ${#sh[@]} -gt 0 ]; then step "shell scripts" shellcheck -f gcc -S style "${sh[@]}"; fi
+if [ ${#js[@]} -gt 0 ]; then
+  biome=Tools/threejs/node_modules/.bin/biome; [ -x $biome ] || { echo "biome is missing: run Tools/dev/setup.sh" >&2; exit 2; }
+  [ $fix = 1 ] && (cd Tools/threejs && node_modules/.bin/biome check --write . >/dev/null 2>&1)
+  models() { (cd Tools/threejs && node_modules/.bin/biome ci --error-on-warnings .); }
+  step "model scripts" models
+fi
 # Before anything else could be read by others: no password, key or login cookie (the owner, 2027-01-02). Also in what was added and taken out again since.
 if [ $all = 1 ]; then step "no secrets" python Tools/lint/secrets_search.py; else step "no secrets" python Tools/lint/secrets_search.py --since "$since"; fi
 [ $(( ${#cs[@]} + ${#py[@]} )) -gt 0 ] && step "lengths" python3 -I Tools/lint/size.py
@@ -48,5 +56,8 @@ if [ ${#cs[@]} -gt 0 ]; then
   if [ $fast = 0 ] && [ -d "$UNITY_DATA/Managed/UnityEngine" ] && [ -d Game/Library/ScriptAssemblies ]; then step "C# types, all" types Tools/lint/types/All.slnx
   else step "C# types, the rules" types Tools/lint/types/Idukki.Rules.csproj; fi
 fi
+# What the game decides, tested without Unity: some 660 tests in a few seconds.
+rules() { local said; said=$("$DOTNET" test Tools/quick -v q --nologo 2>&1); local how=$?; [ "$how" = 0 ] || echo "$said" | grep -vE "^ *at |^$" | tail -40; return "$how"; }
+if [ ${#cs[@]} -gt 0 ]; then step "the rules of the game" rules; fi
 [ $bad = 0 ] && echo "clean" || echo "Not clean. Tools/lint/lint.sh --fix puts right what can be put right by itself."
 exit $bad

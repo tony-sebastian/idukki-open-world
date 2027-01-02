@@ -1,7 +1,7 @@
 # Coding standard (C#)
 
 ## Rules and glue (the major rule; decision 0009)
-This comes before everything else in this file. It is checked by the compiler and by `Tests/Editor/ArchitectureTests.cs`.
+This comes before everything else in this file. It is checked by the compiler and by `Tests/Rules/ArchitectureTests.cs`.
 - **A rule is what the game decides** (how fast he wades, when he swims, how long his breath lasts, what a fare pays, what he wears,
   what a crash costs, what the weather does next). Rules live in `Scripts/Rules` (assembly `Idukki.Rules`), which cannot see the
   engine: `UnityEngine` does not compile there.
@@ -73,7 +73,8 @@ Units go in the name when not metres, seconds or degrees: `SpeedKmh`, `_topSpeed
 
 ## Quality gates
 - `Tools/lint/lint.sh` says "clean" ([CHECKS](CHECKS.md)): no errors and no warnings, the compiler's or any analyser's.
-- Every rule has edit-mode tests in `Assets/_Project/Tests/Editor`, written with the rule. Play tests are for what needs the
+- Every rule has tests in `Assets/_Project/Tests/Rules`, written with the rule: an assembly that cannot see Unity either. `dotnet test Tools/quick` runs them all in seconds without Unity; Unity runs them too. What needs Unity's
+  types but no running game is in `Tests/Editor`. Play tests are for what needs the
   engine running.
 - `ArchitectureTests` pass: the rules cannot see the engine, are written one statement to a line, and no new component holds rules.
 - What we draw ourselves (`Graphics.RenderMesh...`) chooses by `eye.cullingMatrix`, never by the eye's own place and angle: the view from above lends itself another's (P-0131).

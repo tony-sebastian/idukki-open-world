@@ -187,12 +187,13 @@ is, locally; 3. N30, the new small map: "the map is the priority" (`docs/briefs/
 
 - [ ] **N65 FIRST OF ALL: the refactor, whole (owner, 2027-01-02, 20:24, before the night: "From now on, focus on refactor only ... Whatever else we have discussed, you need to add it to backlog").** In this order; each part pushed by itself, green:
   - [x] 0. (Done 2027-01-02.) **No secret ever in the repository.** A search for secrets in every push (hook and GitHub), logins and fetchers in the owner's Claude skill, keys for GitHub as its own secrets only.
-  - [ ] 1. **A save file with a version.** What he has (money, place, houses, health, time, what is loaded) in one file, not scattered in Unity's settings store. Rule in `Idukki.Rules`: a version number, one step from each version to the next,
+  - [x] 1. (Done 2027-01-02, `docs/SAVES.md`. A saved game with a version number was there already, since December; what was missing: steps between versions, keeping what it does not know, a newer file, the one before.) **A save file with a version.** What he has (money, place, houses, health, time, what is loaded) in one file, not scattered in Unity's settings store. Rule in `Idukki.Rules`: a version number, one step from each version to the next,
     what is unknown is kept, what is missing gets its usual value; written beside and then put in its place, the one before kept; a broken file never stops the game. Tests with a file of every older version, also the store of today's game. An
     update of the game (exe over exe, APK over APK) keeps it: tested.
-  - [ ] 2. Checks for the Three.js scripts and the shell scripts, like those for C# and Python.
+  - [x] 2. (Done 2027-01-02: Biome and ShellCheck, `docs/standards/CHECKS.md`; five scripts could say "not found" of what was there.) Checks for the Three.js scripts and the shell scripts, like those for C# and Python.
   - [ ] 3. The play tests cut to size: `known-too-long.txt` down to nothing.
-  - [ ] 4. Faster play tests: a small stage without the world for those that do not need it (N27 a), the round split over machines (b).
+  - [x] 4a. (Done 2027-01-02.) The tests of the rules run without Unity: 660 in 5 seconds.
+  - [ ] 4b. Faster play tests: a small stage without the world for those that do not need it (N27 a), the round split over machines (b).
   - [ ] 5. The code that builds the world: what it decides into rules with quick tests, as decision 0009 did for the game.
   - [ ] 6. Parts that reach into one another (`.Instance`, 262 times; `Find...`, 32): handed what they need instead. No new ones: a test counts.
   - [ ] 7. Quick tests for the calculations of the Python tools.

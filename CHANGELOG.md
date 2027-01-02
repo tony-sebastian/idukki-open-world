@@ -9,6 +9,10 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 - **A dive, always** (N63 a): standing or running, when the water begins within about a metre and a half before him and is deep enough further out; he leaps as far as it takes. In shallow water a jump stays a jump.
 - **Out of the water without a break** (N63 b): the shallower it gets, the more he comes upright; he treads water, his feet find the ground, and when they bear him he walks. Going in it is the same the other way round.
 - **Auto eases** from one level of graphics to another over six seconds (N63 c), and one picture that hung no longer counts as a slow device (P-0149). A level he chose himself stays.
+- **The saved game comes through every update** (N65, 1): steps from each form to the next, what an older game does not know is kept, a newer file is left alone, a broken one gives way to the one before. Fines and what is bought at a counter are saved at
+  once. `docs/SAVES.md`.
+- **The rules of the game are tested without Unity** (N65, 4a): `dotnet test Tools/quick`, 660 tests in 5 seconds, in every check before a push.
+- Shell scripts and Three.js models are checked before every push too (N65, 2). Found on the way: with `pipefail`, `... | grep -q` could fail on what it had found (licence, iPhone build); mended.
 - **Every push is searched for secrets** (N65, 0), by the hook and by a job of its own on GitHub; scripts that fetch with the owner's logins are out of the repository.
 - **Cardamom as it stands on the hills** (N63 e): 42 canes from one foot, leaning outwards, long leaves left and right, and at the foot the long runners with the pods. Every leaf by itself to about 7 m (6,944 triangles), 1,084 to 11 m, 62
   beyond. In the estates the clumps stand 2.4 to 2.7 m apart. Its picture is painted by `make_cardamom_sheet.py`.

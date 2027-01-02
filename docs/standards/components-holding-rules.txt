@@ -1,4 +1,4 @@
-# Components that still hold rules of the game (decision 0009; checked by Tests/Editor/ArchitectureTests.cs).
+# Components that still hold rules of the game (decision 0009; checked by Tests/Rules/ArchitectureTests.cs).
 # One line each: the file under Game/Assets/_Project/Scripts/Runtime, and the number of things it decides: its "if", loops,
 # cases and catches, its "and" and "or", and its either-or ("? :"), outside comments and text.
 # This list only gets shorter. A component not listed here may decide at most 25 things. A listed component may not

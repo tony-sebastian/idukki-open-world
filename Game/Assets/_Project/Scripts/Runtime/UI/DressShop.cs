@@ -3,6 +3,7 @@ using Idukki.Controls;
 using Idukki.Core;
 using Idukki.Player;
 using Idukki.Rules.Home;
+using Idukki.Rules.Saves;
 using Idukki.World;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
@@ -165,7 +166,7 @@ namespace Idukki.UI
         void Refresh()
         {
             int mine = _clothes.Mine();
-            _money.text = ClothesWords.Purse(SaveGame.Rupees(SaveGame.Current.Money));
+            _money.text = ClothesWords.Purse(Rupees.Written(SaveGame.Current.Money));
             _list.Refresh(_clothes, mine);
             _buy.text = ClothesWords.OnTheButton(_clothes.Owns(_clothes.On));
             _buy.SetEnabled(_clothes.On != mine);

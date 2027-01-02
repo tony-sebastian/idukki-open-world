@@ -10,6 +10,7 @@ python3 -m venv --system-site-packages .tools/venv
 .tools/venv/bin/python -m pip install --quiet --disable-pip-version-check --ignore-installed --no-deps -r Tools/lint/requirements.txt
 .tools/venv/bin/python -m pip install --quiet --disable-pip-version-check -r Tools/lint/requirements.txt -r Tools/requirements.txt
 DOTNET_CLI_TELEMETRY_OPTOUT=1 "$DOTNET" tool restore
+npm ci --silent --no-audit --no-fund --prefix Tools/threejs   # the checker of the model scripts, and Three.js itself
 chmod +x Tools/lint/lint.sh .githooks/pre-push
 git config core.hooksPath .githooks
 echo "Ready: Tools/lint/lint.sh runs before every push."

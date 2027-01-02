@@ -1,33 +1,34 @@
 using System;
-using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
+using Idukki.Diagnostics;
+using Idukki.Rules.Saves;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace Idukki.Core
 {
     /// <summary>
-    /// The saved game: one small JSON file in the player's own folder, written when he sleeps or buys something. Written to a second file first and
-    /// then swapped in, so a crash or a power cut while saving never loses the game before it. A file that cannot be read is kept aside, not deleted.
+    /// The file of the saved game, in the player's own folder: an update of the game leaves that folder alone. Written when he sleeps, earns or spends,
+    /// to a second file first and then swapped in; the one before stays beside it. What is in it, and how one of any other version is read, is
+    /// a rule (<see cref="SaveForm"/>). A file that cannot be read is kept aside, never deleted; one that a newer game wrote in a
+    /// form ours does not know is left as it is, for that game, and ours plays with a file of its own.
     /// </summary>
-    [Serializable]
-    public sealed class SaveGame
+    public static class SaveGame
     {
-        public const int CurrentVersion = 1;
-        public const int StartingMoney = 500000;
+        const string FileName = "save.json";
 
-        public int Version = CurrentVersion;
-        public int Money = StartingMoney; // rupees
-        public float Health = 100f;
-        public string Home = ""; // the house he last slept in
-        public List<string> Clothes = new List<string>(); // clothes he has bought
-        public string Wearing = ""; // and what he has on
-        public float Hour = 7.4f; // the time of day, hours since midnight
-        public List<string> Houses = new List<string>(); // houses he has bought
+        [NoAutoStaticsCleanup]
+        static string _path;
+
+        [NoAutoStaticsCleanup]
+        static SavedGame _current;
+
+        [NoAutoStaticsCleanup]
+        public static event Action Saved;
 
         /// <summary>The player's own game, and not one that a test or a picture is made with.</summary>
-        public static bool IsHisOwn => _path == null || _path == Path.Combine(Application.persistentDataPath, "save.json");
+        public static bool IsHisOwn =>
+            _path == null || Path.GetDirectoryName(_path) == Path.GetDirectoryName(Path.Combine(Application.persistentDataPath, FileName));
 
         /// <summary>Where the file is. Tests point this somewhere else.</summary>
         public static string FilePath
@@ -40,11 +41,16 @@ namespace Idukki.Core
             }
         }
 
+        /// <summary>The game being played; loaded on first use, new if there is none.</summary>
+        public static SavedGame Current => _current ??= Load();
+
+        static string Before => Path.ChangeExtension(FilePath, ".before.json");
+
         // A computer keeps saved games under the game's name. What he saved under the name before comes with him.
         static string His()
         {
-            string own = Path.Combine(Application.persistentDataPath, "save.json");
-            string before = Path.Combine(Application.persistentDataPath, "..", Rules.GameName.Before, "save.json");
+            string own = Path.Combine(Application.persistentDataPath, FileName);
+            string before = Path.Combine(Application.persistentDataPath, "..", Rules.GameName.Before, FileName);
             if (!File.Exists(own) && File.Exists(before))
             {
                 File.Copy(before, own);
@@ -52,18 +58,6 @@ namespace Idukki.Core
 
             return own;
         }
-
-        [NoAutoStaticsCleanup]
-        static string _path;
-
-        [NoAutoStaticsCleanup]
-        static SaveGame _current;
-
-        /// <summary>The game being played; loaded on first use, new if there is none.</summary>
-        public static SaveGame Current => _current ??= Load();
-
-        [NoAutoStaticsCleanup]
-        public static event Action Saved;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Reset()
@@ -73,47 +67,57 @@ namespace Idukki.Core
             Saved = null;
         }
 
-        static SaveGame Load()
+        static SavedGame Load()
+        {
+            if (!File.Exists(FilePath))
+            {
+                GameLog.Note("save", "no saved game yet at " + FilePath + ": a new one");
+                return new SavedGame();
+            }
+
+            SaveRead read = Read(FilePath);
+            switch (read.Is)
+            {
+                case SaveIs.TooNew:
+                    _path = Path.ChangeExtension(FilePath, $".form{SaveForm.Version}.json");
+                    return Load();
+                case SaveIs.Older:
+                    KeepAside("older");
+                    break;
+                case SaveIs.Broken:
+                    KeepAside("unreadable");
+                    read = Read(Before);
+                    break;
+            }
+
+            return read.Game ?? new SavedGame();
+        }
+
+        static SaveRead Read(string path)
+        {
+            SaveRead read;
+            try
+            {
+                read = SaveForm.Read(File.Exists(path) ? File.ReadAllText(path) : "");
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                read = new SaveRead(SaveIs.Broken, null, e.Message);
+            }
+
+            GameLog.Always("save", $"{path}: {read.Is}, {read.Said}");
+            return read;
+        }
+
+        static void KeepAside(string why)
         {
             try
             {
-                Diagnostics.GameLog.Note(
-                    "save",
-                    File.Exists(FilePath) ? "reading the saved game " + FilePath : "no saved game yet at " + FilePath + ": a new one"
-                );
-                if (!File.Exists(FilePath))
-                {
-                    return new SaveGame();
-                }
-
-                var read = JsonUtility.FromJson<SaveGame>(File.ReadAllText(FilePath));
-                if (read != null && read.Version is > 0 and <= CurrentVersion)
-                {
-                    read.Money = Mathf.Max(0, read.Money);
-                    read.Health = Mathf.Clamp(read.Health, 1f, 100f);
-                    read.Houses ??= new List<string>();
-                    read.Clothes ??= new List<string>();
-                    read.Wearing ??= "";
-                    read.Hour = read.Hour is >= 0f and < 24f ? read.Hour : 7.4f;
-                    return read;
-                }
-                throw new InvalidDataException("not a save this version can read");
+                File.Copy(FilePath, Path.ChangeExtension(FilePath, "." + why + ".json"), true);
             }
-            catch (Exception e)
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
-                Debug.LogWarning(
-                    $"The saved game could not be read ({e.Message}); starting a new one. The old file is kept as save.unreadable.json."
-                );
-                try
-                {
-                    File.Copy(FilePath, Path.ChangeExtension(FilePath, ".unreadable.json"), true);
-                }
-                catch (IOException copying)
-                {
-                    Debug.LogWarning($"The old file could not be kept either: {copying.Message}");
-                }
-
-                return new SaveGame();
+                Debug.LogWarning("The saved game could not be kept aside: " + e.Message);
             }
         }
 
@@ -123,10 +127,12 @@ namespace Idukki.Core
             string temporary = FilePath + ".new";
             try
             {
+                string text = SaveForm.Write(Current);
                 Directory.CreateDirectory(Path.GetDirectoryName(FilePath));
-                File.WriteAllText(temporary, JsonUtility.ToJson(Current, true));
+                File.WriteAllText(temporary, text);
                 if (File.Exists(FilePath))
                 {
+                    File.Copy(FilePath, Before, true);
                     File.Replace(temporary, FilePath, null);
                 }
                 else
@@ -142,20 +148,6 @@ namespace Idukki.Core
                 Debug.LogWarning("The game could not be saved: " + e.Message);
                 return false;
             }
-        }
-
-        /// <summary>1,50,000: rupees as they are written in India.</summary>
-        public static string Rupees(int amount)
-        {
-            string digits = Mathf.Abs(amount).ToString(CultureInfo.InvariantCulture);
-            string tail = digits.Length > 3 ? digits[^3..] : digits;
-            string head = digits.Length > 3 ? digits[..^3] : "";
-            while (head.Length > 2)
-            {
-                tail = head[^2..] + "," + tail;
-                head = head[..^2];
-            }
-            return (amount < 0 ? "-" : "") + "\u20b9 " + (head.Length > 0 ? head + "," : "") + tail;
         }
     }
 }

@@ -58,7 +58,7 @@ playing: 78 play tests in 32 minutes against 122 code tests in 2 minutes. Much o
 ## How it is enforced (not left to good intentions)
 
 - The compiler: `noEngineReferences` on `Idukki.Rules`; warnings are errors there as everywhere.
-- `Tests/Editor/ArchitectureTests.cs`, run locally and on GitHub with every push:
+- `Tests/Rules/ArchitectureTests.cs`, run locally and on GitHub with every push:
   - the rules assembly has `noEngineReferences` and refers to no other assembly, and no file of it names the engine;
   - the rules are written one statement to a line, no line longer than 160 characters;
   - **no new component may hold rules**: a component that decides more than 25 things must be on the list

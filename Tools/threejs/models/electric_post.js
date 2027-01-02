@@ -54,10 +54,27 @@ export function post({ length, top, foot, thick }) {
   const edge = 0.012;
   const half = thick / 2;
   const outline = [
-    [-half + edge, -0.5], [half - edge, -0.5], [half, -0.5 + edge * 4], [half, -0.2], [half - 0.016, -0.14], [half - 0.016, 0.14], [half, 0.2], [half, 0.5 - edge * 4],
-    [half - edge, 0.5], [-half + edge, 0.5], [-half, 0.5 - edge * 4], [-half, 0.2], [-half + 0.016, 0.14], [-half + 0.016, -0.14], [-half, -0.2], [-half, -0.5 + edge * 4],
+    [-half + edge, -0.5],
+    [half - edge, -0.5],
+    [half, -0.5 + edge * 4],
+    [half, -0.2],
+    [half - 0.016, -0.14],
+    [half - 0.016, 0.14],
+    [half, 0.2],
+    [half, 0.5 - edge * 4],
+    [half - edge, 0.5],
+    [-half + edge, 0.5],
+    [-half, 0.5 - edge * 4],
+    [-half, 0.2],
+    [-half + 0.016, 0.14],
+    [-half + 0.016, -0.14],
+    [-half, -0.2],
+    [-half, -0.5 + edge * 4],
   ];
-  outline.forEach(([x, z], i) => (i ? shape.lineTo(x, z) : shape.moveTo(x, z)));
+  outline.forEach(([x, z], i) => {
+    if (i) shape.lineTo(x, z);
+    else shape.moveTo(x, z);
+  });
   const body = new THREE.ExtrudeGeometry(shape, { depth: high + 0.3, bevelEnabled: false, steps: 1 }).rotateX(-Math.PI / 2);
   const p = body.attributes.position;
   for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) * (p.getY(i) > 1 ? at(high) : low));
@@ -71,15 +88,46 @@ function reel(group, x, y) {
   put(group, box(0.05, 0.13, 0.04), look.iron, x - 0.035, y, 0);
   for (const dy of [-0.055, 0.055]) put(group, box(0.1, 0.006, 0.035, 0.002), look.iron, x + 0.03, y + dy, 0);
   put(group, rod(0.007, 0.14, 6), look.iron, x + 0.055, y, 0);
-  const profile = [[0.012, -0.045], [0.036, -0.045], [0.04, -0.03], [0.022, -0.008], [0.022, 0.008], [0.04, 0.03], [0.036, 0.045], [0.012, 0.045]];
-  put(group, new THREE.LatheGeometry(profile.map(([r, h]) => new THREE.Vector2(r, h)), 12), look.brown, x + 0.055, y, 0);
+  const profile = [
+    [0.012, -0.045],
+    [0.036, -0.045],
+    [0.04, -0.03],
+    [0.022, -0.008],
+    [0.022, 0.008],
+    [0.04, 0.03],
+    [0.036, 0.045],
+    [0.012, 0.045],
+  ];
+  put(
+    group,
+    new THREE.LatheGeometry(
+      profile.map(([r, h]) => new THREE.Vector2(r, h)),
+      12,
+    ),
+    look.brown,
+    x + 0.055,
+    y,
+    0,
+  );
   return [x + 0.055 + 0.026, y, 0];
 }
 
 /** An insulator that stands on its pin: three skirts, one under another. Where the wire lies on it. */
 export function pin(group, x, y, z = 0) {
   put(group, rod(0.01, 0.18, 6), look.iron, x, y + 0.06, z);
-  const skirts = [[0.0, 0.3], [0.03, 0.3], [0.042, 0.285], [0.036, 0.265], [0.06, 0.245], [0.085, 0.205], [0.05, 0.205], [0.068, 0.165], [0.042, 0.165], [0.05, 0.12], [0.02, 0.12]];
+  const skirts = [
+    [0.0, 0.3],
+    [0.03, 0.3],
+    [0.042, 0.285],
+    [0.036, 0.265],
+    [0.06, 0.245],
+    [0.085, 0.205],
+    [0.05, 0.205],
+    [0.068, 0.165],
+    [0.042, 0.165],
+    [0.05, 0.12],
+    [0.02, 0.12],
+  ];
   put(group, new THREE.LatheGeometry(skirts.map(([r, h]) => new THREE.Vector2(r, h)).reverse(), 14), look.brown, x, y, z);
   return [x, y + 0.305, z];
 }
@@ -106,15 +154,29 @@ function highWires(group, high, at, thick) {
   band(group, foot, at(foot), thick);
   const arm = new THREE.Vector2(0.53, 0.46);
   for (const side of [-1, 1]) {
-    for (const flange of [[0.065, 0.006], [0.006, 0.065]]) {
-      const beam = put(group, box(arm.length(), flange[0], flange[1], 0.002), look.iron, (side * arm.x) / 2, foot + arm.y / 2, at(foot) / 2 + 0.01);
+    for (const flange of [
+      [0.065, 0.006],
+      [0.006, 0.065],
+    ]) {
+      const beam = put(
+        group,
+        box(arm.length(), flange[0], flange[1], 0.002),
+        look.iron,
+        (side * arm.x) / 2,
+        foot + arm.y / 2,
+        at(foot) / 2 + 0.01,
+      );
       beam.rotation.z = side * Math.atan2(arm.y, arm.x);
     }
   }
   band(group, high - 0.1, at(high), thick);
   put(group, box(0.05, 0.3, 0.008, 0.002), look.iron, 0, high, at(high) / 2 + 0.012);
   const z = at(foot) / 2 + 0.01;
-  return { HighLeft: pin(group, arm.x, foot + arm.y, z), HighTop: pin(group, 0, high + 0.12, at(high) / 2 + 0.012), HighRight: pin(group, -arm.x, foot + arm.y, z) };
+  return {
+    HighLeft: pin(group, arm.x, foot + arm.y, z),
+    HighTop: pin(group, 0, high + 0.12, at(high) / 2 + 0.012),
+    HighRight: pin(group, -arm.x, foot + arm.y, z),
+  };
 }
 
 /** What every post wears: its number in white paint is a picture of the game's; here the earth wire and the step where creepers are kept off. */

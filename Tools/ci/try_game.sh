@@ -44,13 +44,13 @@ case $kind in
     xcodebuild -project Xcode/Unity-iPhone.xcodeproj -scheme Unity-iPhone -configuration Release -sdk iphoneos -derivedDataPath made \
       CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" > package.txt 2>&1 || { grep -E "error:|BUILD FAILED" package.txt | sort -u | head -n 30; fail "Xcode could not build it"; exit 1; }
     app=$(find made/Build/Products -maxdepth 2 -name "*.app" | head -n 1); [ -n "$app" ] || { fail "Xcode made no app"; exit 1; }
-    lipo -archs "$app/Frameworks/UnityFramework.framework/UnityFramework" | grep -q arm64 || fail "it is not for iPhones"
+    [[ $(lipo -archs "$app/Frameworks/UnityFramework.framework/UnityFramework") == *arm64* ]] || fail "it is not for iPhones"
     du -sm "$app"; /usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" -c "Print MinimumOSVersion" "$app/Info.plist"
     # Unsigned: an iPhone takes it only after somebody with an Apple account has signed it.
     mkdir -p Payload && cp -R "$app" Payload/ && zip -qry IdukkiOpenWorld-unsigned.ipa Payload ;;
   Android)
     apk=$(find "$folder" -maxdepth 2 -name "*.apk" | head -n 1); [ -n "$apk" ] || { fail "no .apk in the download"; exit 1; }
-    tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1); size=$(( $(stat -c %s "$apk") / 1048576 ))
+    tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 | sort -V | tail -n 1); size=$(( $(stat -c %s "$apk") / 1048576 ))
     { echo "size $size MB"; "$tools/aapt2" dump badging "$apk"; "$tools/apksigner" verify --verbose --print-certs "$apk"; unzip -l "$apk" | sort -k1 -n -r | head -n 25; } > package.txt 2>&1; cut -c1-220 package.txt | head -n 60
     "$tools/apksigner" verify "$apk" >/dev/null 2>&1 || fail "its signature does not hold: a phone would refuse it"
     # Signed by another key than the last one, it does not go over the version that is on the phone (P-0120). A copy of this repository has not our key.

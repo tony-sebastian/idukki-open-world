@@ -3,7 +3,7 @@
 # Run at the start of each working day, before any development (see CLAUDE.md / AGENTS.md).
 # Prints what changed; commit the updated pointers with:  git commit -am "chore(skills): update external skills"
 set -uo pipefail
-cd "$(git rev-parse --show-toplevel)"
+cd "$(git rev-parse --show-toplevel)" || exit 2
 EXT=.claude/skills/idukki-game/external
 git submodule sync --quiet -- "$EXT"
 for dir in "$EXT"/*/; do

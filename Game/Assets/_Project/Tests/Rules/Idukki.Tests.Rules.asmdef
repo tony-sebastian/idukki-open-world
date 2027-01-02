@@ -1,0 +1,1 @@
+{ "name": "Idukki.Tests.Rules", "rootNamespace": "Idukki.Tests", "references": ["Idukki.Rules"], "includePlatforms": ["Editor"], "overrideReferences": true, "precompiledReferences": ["nunit.framework.dll"], "defineConstraints": ["UNITY_INCLUDE_TESTS"], "autoReferenced": false, "noEngineReferences": true }

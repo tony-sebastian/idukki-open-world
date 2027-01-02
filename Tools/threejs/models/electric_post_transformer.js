@@ -21,7 +21,8 @@ function lead(group, points, material, radius = 0.012) {
 function bushing(group, x, y, z, high, radius) {
   const outline = [new THREE.Vector2(0.001, high), new THREE.Vector2(radius * 0.5, high)];
   const skirts = Math.round(high / 0.045);
-  for (let i = skirts; i > 0; i--) outline.push(new THREE.Vector2(radius, ((i - 0.35) * high) / skirts), new THREE.Vector2(radius * 0.55, ((i - 0.75) * high) / skirts));
+  for (let i = skirts; i > 0; i--)
+    outline.push(new THREE.Vector2(radius, ((i - 0.35) * high) / skirts), new THREE.Vector2(radius * 0.55, ((i - 0.75) * high) / skirts));
   put(group, new THREE.LatheGeometry(outline.reverse(), 12), look.brown, x, y, z);
   put(group, rod(0.01, 0.07, 6), look.iron, x, y + high + 0.03, z);
   return [x, y + high + 0.06, z];
@@ -36,7 +37,8 @@ function tank(group) {
     put(group, rod(0.01, 0.045, 6), look.iron, (i % 6) * 0.18 - 0.45, foot + high + 0.01, (i < 6 ? 1 : -1) * (deep / 2 + 0.02));
   }
   for (const side of [-1, 1]) {
-    for (let i = 0; i < 8; i++) put(group, box(0.014, high * 0.72, 0.22, 0.004), look.tank, (i - 3.5) * 0.11, middle, side * (deep / 2 + 0.13));
+    for (let i = 0; i < 8; i++)
+      put(group, box(0.014, high * 0.72, 0.22, 0.004), look.tank, (i - 3.5) * 0.11, middle, side * (deep / 2 + 0.13));
     for (const y of [-0.3, 0.3]) put(group, rod(0.028, 0.84, 10).rotateZ(Math.PI / 2), look.tank, 0, middle + y, side * (deep / 2 + 0.06));
     put(group, box(0.05, 0.1, 0.1), look.iron, side * (wide / 2 + 0.02), foot + high - 0.12, 0);
   }
@@ -70,8 +72,27 @@ function box100(group, leads) {
     const x = (i - 1.5) * 0.045;
     const down = -TANK.wide / 2 - 0.24 + x; // side by side down past the tank, then under it to the box
     const over = from[1] + 0.05 + (3 - i) * 0.03;
-    const way = [from, [from[0], over, -0.14], [from[0] - 0.05, over, -0.2 - i * 0.03], [down + 0.1, over - 0.04, -0.2 - i * 0.03], [down, over - 0.2, -0.2]];
-    lead(group, [...way, [down, 3.2, -0.18], [down, 2.55, -0.1], [down + 0.1, 2.25, 0], [x * 2 - 0.1, 2.1, 0.06], [x * 2, y + 0.62, 0.1], [x * 2, y + 0.4, 0.1]], look[[...PHASES, "black"][i]], 0.014);
+    const way = [
+      from,
+      [from[0], over, -0.14],
+      [from[0] - 0.05, over, -0.2 - i * 0.03],
+      [down + 0.1, over - 0.04, -0.2 - i * 0.03],
+      [down, over - 0.2, -0.2],
+    ];
+    lead(
+      group,
+      [
+        ...way,
+        [down, 3.2, -0.18],
+        [down, 2.55, -0.1],
+        [down + 0.1, 2.25, 0],
+        [x * 2 - 0.1, 2.1, 0.06],
+        [x * 2, y + 0.62, 0.1],
+        [x * 2, y + 0.4, 0.1],
+      ],
+      look[[...PHASES, "black"][i]],
+      0.014,
+    );
   });
 }
 

@@ -2,6 +2,7 @@ using Idukki.Controls;
 using Idukki.Core;
 using Idukki.People;
 using Idukki.Rules.Home;
+using Idukki.Rules.Saves;
 using Idukki.Rules.Work;
 using Idukki.UI;
 using Idukki.Vehicles;
@@ -293,11 +294,11 @@ namespace Idukki.Player
         {
             if (news == RideNews.WhereTo)
             {
-                Tell(RideWords.WhereTo(DestinationName, _dice.Next()), RideWords.To(DestinationName, SaveGame.Rupees(rupees)));
+                Tell(RideWords.WhereTo(DestinationName, _dice.Next()), RideWords.To(DestinationName, Rupees.Written(rupees)));
             }
             else if (news == RideNews.Earned)
             {
-                Tell(RideWords.Thanks(bumps), RideWords.Earned(SaveGame.Rupees(rupees)));
+                Tell(RideWords.Thanks(bumps), RideWords.Earned(Rupees.Written(rupees)));
             }
             else
             {

@@ -34,10 +34,10 @@ command -v xvfb-run >/dev/null || { echo "::error::xvfb-run is missing in the bu
 say "Activating Unity Personal"
 # The machines ask for a seat at about the same time: if none is free just now, it is asked for again for up to
 # two hours (with too few seats some machines simply work after the others).
-activate() { activation=$("$LICENSING" --activate-all --include-personal --username "$UNITY_EMAIL" --password "$UNITY_PASSWORD" 2>&1); code=$?; [ $code -eq 0 ] || echo "$activation" | grep -aqE "ASSIGN_SEAT|SameMachine|processed successfully"; }
+activate() { activation=$("$LICENSING" --activate-all --include-personal --username "$UNITY_EMAIL" --password "$UNITY_PASSWORD" 2>&1); code=$?; [ $code -eq 0 ] || grep -aqE "ASSIGN_SEAT|SameMachine|processed successfully" <<< "$activation"; }
 for try in $(seq 240); do activate && break; say "No seat yet (exit $code), asking again"; sleep 30; done
 echo "$activation" | grep -aE "Status:|rocessed|pdated|rror|enied|actor" || true
-if [ $code -ne 0 ] && ! echo "$activation" | grep -aqE "ASSIGN_SEAT|SameMachine|processed successfully"; then
+if [ "$code" -ne 0 ] && ! grep -aqE "ASSIGN_SEAT|SameMachine|processed successfully" <<< "$activation"; then
   echo "::error::Unity licence activation failed (exit $code). Check the email and Unity ID password, that two-factor sign-in is off, and that a Personal seat is free."; exit 1
 fi
 
@@ -97,7 +97,7 @@ run_tests() {
   total=$(grep -o 'testcasecount="[0-9]*"' "$4" 2>/dev/null | head -n 1 | grep -o '[0-9]*' || true); total=${total:-0}
   failed=$(grep -c '<test-case [^>]*result="Failed"' "$4" 2>/dev/null || true); failed=${failed:-0}
   say "$1: ${total:-0} run, $failed failed"
-  if [ $code -ne 0 ] || [ ! -s "$4" ] || [ "$failed" != "0" ] || [ "${total:-0}" = "0" ]; then
+  if [ "$code" -ne 0 ] || [ ! -s "$4" ] || [ "$failed" != "0" ] || [ "${total:-0}" = "0" ]; then
     { echo "== $1: ${total:-0} run, $failed failed (editor exit $code)"
       grep -o '<test-case [^>]*result="Failed"[^>]*>' "$4" 2>/dev/null | grep -o ' fullname="[^"]*"' | sed 's/ fullname=/FAILED /'
       grep -aE "error CS" "$3" 2>/dev/null | sort -u | cut -c1-300

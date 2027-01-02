@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
-using Idukki.Core;
 using Idukki.Player;
 using Idukki.Rules.Home;
+using Idukki.Rules.Saves;
 using UnityEngine.UIElements;
 
 namespace Idukki.UI
@@ -38,7 +38,7 @@ namespace Idukki.UI
             for (int i = 0; i < _rows.Count; i++)
             {
                 _rows[i].row.EnableInClassList("dress__row--on", i == clothes.On);
-                _rows[i].price.text = ClothesWords.Beside(i == mine, clothes.Owns(i), SaveGame.Rupees(clothes.All[i].Price));
+                _rows[i].price.text = ClothesWords.Beside(i == mine, clothes.Owns(i), Rupees.Written(clothes.All[i].Price));
             }
         }
 

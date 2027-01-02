@@ -4,9 +4,9 @@
 //   both sides     thin sheets get a real second side, because URP Lit draws one side only
 // Axes of a model while it is built: metres, +Y up, +Z front, +X its LEFT side, ground at y = 0.
 import * as THREE from "three";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { GLTFExporter } from "three/addons/exporters/GLTFExporter.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 const KEPT = ["position", "normal", "uv"];
@@ -193,7 +193,10 @@ export async function picture(glb, view) {
   sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.03;
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(600, 600).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x77787a }));
+  const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(600, 600).rotateX(-Math.PI / 2),
+    new THREE.MeshStandardMaterial({ color: 0x77787a }),
+  );
   ground.receiveShadow = true;
   const bytes = Uint8Array.from(atob(glb), (c) => c.charCodeAt(0));
   const model = (await new GLTFLoader().parseAsync(bytes.buffer, "")).scene;

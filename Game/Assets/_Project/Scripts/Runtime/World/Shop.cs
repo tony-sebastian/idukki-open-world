@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Idukki.Core;
 using Idukki.Player;
+using Idukki.Rules.Saves;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
@@ -108,13 +109,14 @@ namespace Idukki.World
         /// <summary>Pays, and he is the better for it. False if he has not the money.</summary>
         public bool Buy(PlayerHealth health)
         {
-            SaveGame game = SaveGame.Current;
+            SavedGame game = SaveGame.Current;
             if (game.Money < _price)
             {
                 return false;
             }
 
             game.Money -= _price;
+            SaveGame.Write();
             health.Set(health.Current + _heals);
             return true;
         }

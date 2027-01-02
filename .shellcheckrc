@@ -1,0 +1,4 @@
+# The shell scripts, checked by Tools/lint/lint.sh. Everything is on, but for:
+# SC2329: a function that is only ever handed on by its name ("step ... types") is called never used.
+# SC2001, SC2129: matters of taste.
+disable=SC2329,SC2001,SC2129

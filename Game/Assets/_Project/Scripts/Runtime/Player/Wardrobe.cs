@@ -1,5 +1,6 @@
 using System;
 using Idukki.Core;
+using Idukki.Rules.Saves;
 using UnityEngine;
 
 namespace Idukki.Player
@@ -78,7 +79,7 @@ namespace Idukki.Player
         /// <summary>Puts on clothes he owns, or buys them first. False if he has not the money.</summary>
         public bool Wear(int i)
         {
-            SaveGame game = SaveGame.Current;
+            SavedGame game = SaveGame.Current;
             if (!Owns(i))
             {
                 if (game.Money < _all[i].Price)

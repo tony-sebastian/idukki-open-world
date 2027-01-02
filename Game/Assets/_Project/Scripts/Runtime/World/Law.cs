@@ -6,6 +6,7 @@ using Idukki.Core;
 using Idukki.People;
 using Idukki.Player;
 using Idukki.Rules.People;
+using Idukki.Rules.Saves;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
@@ -166,7 +167,7 @@ namespace Idukki.World
             int fine = _pursuit.Fine(SaveGame.Current.Money);
             yield return player
                 .GetComponent<HomeLife>()
-                .Blackout(() => LetGo(player, fine), $"Released. Fine paid: {SaveGame.Rupees(fine)}");
+                .Blackout(() => LetGo(player, fine), $"Released. Fine paid: {Rupees.Written(fine)}");
             _taking = false;
         }
 
@@ -179,6 +180,7 @@ namespace Idukki.World
             }
 
             SaveGame.Current.Money -= fine;
+            SaveGame.Write();
             player.GetComponent<PlayerHealth>().Restore();
             Urumi.Instance.Draw(false);
             player.StandAt(PoliceStation.Before(player.transform.position), 0f);
