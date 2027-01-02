@@ -139,7 +139,7 @@ def ribbon(B, field, line, right, widths, light, twist=0.0):
         B.uv.append(((x + e, v0), (x + w - e, v0), (x + w - e, v1), (x + e, v1)))
 
 
-def lump(B, at, r, h, spot=("Teak", 0.5, 0.45)):
+def lump(B, at, r, h, spot=("PepperLeaves", 0.85, 0.6)):
     """A fruit: a small round thing coloured from one spot of the sheet."""
     x, y, w, hh = FIELD[spot[0]]
     u, v = x + w * spot[1], y + hh * spot[2]

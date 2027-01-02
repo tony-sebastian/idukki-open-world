@@ -182,7 +182,8 @@ namespace Idukki.Tests.Play
                 yield return Settled();
             }
             Assert.IsNotNull(stop, "a shelter in one of the nearest villages");
-            _player.GetComponent<PlayerWalker>().Teleport(stop.transform.position + stop.transform.forward * 9f + Vector3.up * 1.5f, 0f);
+            // Beside the shelter as one who waits. In the road before it the driver sees him, and waits for him to go (P-0147).
+            _player.GetComponent<PlayerWalker>().Teleport(stop.transform.position + stop.transform.right * 6f + Vector3.up * 1.5f, 0f);
             yield return Settled();
             // It comes along the road that passes the shelter, from seventy metres before it.
             var near = new System.Collections.Generic.List<int>();

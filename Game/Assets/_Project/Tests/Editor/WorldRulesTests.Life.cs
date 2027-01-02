@@ -344,10 +344,11 @@ namespace Idukki.Tests
                 if (k.prefab.name.StartsWith("PF_Tree_", StringComparison.Ordinal))
                 {
                     LOD[] far = k.prefab.GetComponent<LODGroup>().GetLODs();
-                    Assert.AreEqual(3, far.Length, k.prefab.name);
-                    var cards = far[2].renderers[0].GetComponent<MeshFilter>().sharedMesh;
+                    bool carriesPepper = far[0].renderers[0].name == "Close";
+                    Assert.AreEqual(carriesPepper ? 4 : 3, far.Length, k.prefab.name);
+                    var cards = far.Last().renderers[0].GetComponent<MeshFilter>().sharedMesh;
                     Assert.AreEqual(2, cards.triangles.Length / 3, k.prefab.name + ": one card");
-                    Material look = far[2].renderers[0].sharedMaterial;
+                    Material look = far.Last().renderers[0].sharedMaterial;
                     Assert.AreEqual("Idukki/FarTree", look.shader.name);
                     Assert.AreEqual(2048, look.GetTexture("_BaseMap").width, "256 views of it");
                     Assert.AreEqual(1024, look.GetTexture("_FacingMap").width);

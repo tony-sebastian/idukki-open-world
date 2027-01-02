@@ -6,6 +6,8 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 ## [Unreleased]
 
 ### Changed (2027-01-02, after the owner's ride of 12:25)
+- **The pepper vine of his own place** (N60, from his photographs): old jointed stems up the trunk, side branches, hanging leaves, spikes of green berries. Any tree can carry it (`pepper=` metres in `make_trees.py`);
+  the jackfruit, the silver oak and the murikku do. A tree with a vine has a fourth, finest shape within about 12 m, with every leaf by itself up to 3.4 m; farther off bunches on a few cards. No new material.
 - **Drivers see him** (N56): along their road and round its bend. Before somebody on foot they stop, hoot, and wait; they do not drive off while he stands at the door; then they back off at a walk and go past slowly when the
   other side is free. One in six loses patience after 20 to 40 seconds and shoves the **vehicle** in his way, at a walk; never a person, never a vehicle somebody stands beside, never a bus, and no bus does it.
 - **A vehicle that strikes him on foot** throws him along its way and hurts him by its speed (30 km/h about a quarter of his health, 50 about six tenths); at a walk it only pushes him.

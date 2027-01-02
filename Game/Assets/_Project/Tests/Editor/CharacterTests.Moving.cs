@@ -87,7 +87,10 @@ namespace Idukki.Tests
                 .FindAssets("t:Mesh", new[] { "Assets/_Project/Art" })
                 .Select(AssetDatabase.GUIDToAssetPath)
                 .Distinct()
-                // a movement brings a body that is not used; some have files of their own for it
+                // a movement brings a body that is not used; some have files of their own for it, as a tree with a vine has
+                .Where(path =>
+                    !path.EndsWith("_Close.fbx", StringComparison.Ordinal) || !System.IO.File.Exists(path.Replace("_Close", "_LOD0"))
+                )
                 .Where(path =>
                     !path.Contains("/Animations/") && !path.Contains("_LOD") && !System.IO.File.Exists(path.Replace(".fbx", "_Plain.fbx"))
                 )

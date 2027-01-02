@@ -19,6 +19,7 @@ from mathutils import Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # Blender does not look beside the script for our own
 from garden_plants import banana, bougainvillea, bush, cardamom, croton, tea
+from pepper import CLOSE, FAR, NEAR, vine
 from tree_parts import OUT, Builder, at, column, cone, dome, egg, flat_, lump, ribbon, spray
 
 
@@ -54,42 +55,35 @@ def limb(m, j, rnd, el, pts, segs, top, low, size, tall, R, shape, near, r0, B, 
         spray(B, R, droop, field, heart, near, rnd, squash, q, dd, size * big * rnd.uniform(0.85, 1.2))
 
 
-def climb(vine, near, B, r0, rnd, height, pts, segs, top):
-    # Pepper climbs the trunks here; its leaves lie on the bark like tiles.
-    if vine:
-        rows = int(vine / (0.9 if near else 1.8))
-        round_ = 5 if near else 3
-        for i in range(rows):
-            for k in range(round_):
-                h0 = vine * i / rows + rnd.uniform(-0.1, 0.1)
-                a = k * 2 * math.pi / round_ + i * 0.7
-                o = Vector((math.cos(a), math.sin(a), 0))
-                rr = r0 * (1 - 0.5 * h0 / height) + 0.10
-                span = vine / rows * 1.25
-                ribbon(
-                    B,
-                    "PepperVine",
-                    [
-                        at(pts, segs, top, h0) + o * rr,
-                        at(pts, segs, top, h0 + span * 0.55) + o * (rr + 0.10),
-                        at(pts, segs, top, h0 + span) + o * (rr + 0.02),
-                    ]
-                    if near
-                    else [at(pts, segs, top, h0) + o * rr, at(pts, segs, top, h0 + span) + o * rr],
-                    Vector((-o.y, o.x, 0)),
-                    [2 * rr * math.tan(math.pi / round_) * 1.35] * (3 if near else 2),
-                    lambda p, o=o: (o + Vector((0, 0, 0.25))).normalized(),
-                )
+def between(values, t):
+    """A value from a row of them, t of the way along it."""
+    along = max(0.0, min(0.999, t)) * (len(values) - 1)
+    k = int(along)
+    return values[k] + (values[k + 1] - values[k]) * (along - k)
+
+
+def fruits(B, rnd, count, height, r0, pts, segs, top):
+    """Fruit that hangs on the trunk itself."""
+    for _ in range(count):
+        h0 = rnd.uniform(1.2, height * 0.42)
+        a = rnd.uniform(0, 6.3)
+        lump(
+            B,
+            at(pts, segs, top, h0) + Vector((math.cos(a), math.sin(a), 0)) * (r0 * 0.86 + 0.05),
+            rnd.uniform(0.11, 0.16),
+            rnd.uniform(0.30, 0.45),
+        )
 
 
 def tree(
-    seed, lod, field, height, reach, clear, shape, limbs, el, sprays, size, r0, droop=0.25, vine=0.0, fruit=0, crook=0.05, up=0.35, fork=2
+    seed, lod, field, height, reach, clear, shape, limbs, el, sprays, size, r0, droop=0.25, pepper=0.0, fruit=0, crook=0.05, up=0.35, fork=2
 ):
     """clear: how much of the height is bare trunk. shape(t): how far the crown reaches at t of its own height. el: how steeply the limbs
-    rise, at the foot of the crown and at its top. sprays: cards on a limb."""
+    rise, at the foot of the crown and at its top. sprays: cards on a limb. pepper: how many metres a pepper vine climbs it, for any tree.
+    lod: 0, 1, or CLOSE, which is 0 with every leaf of the vine by itself."""
     rnd = random.Random(seed)
     B = Builder()
-    near = lod == 0
+    near = lod != 1
     sides = (9, 5) if near else (5, 3)
     segs = 9 if near else 4
     pts, d = [Vector((0, 0, -0.5))], Vector((0, 0, 1))
@@ -100,7 +94,8 @@ def tree(
         pts.append(pts[-1] + d * (top + 0.5) / segs)
 
     B.part(1)
-    B.tube(pts, [r0 * (1.45 if i == 0 else 1.06 if i == 1 else 1 - 0.80 * i / segs) for i in range(segs + 1)], sides[0], vtile=1.6)
+    thick = [r0 * (1.45 if i == 0 else 1.06 if i == 1 else 1 - 0.80 * i / segs) for i in range(segs + 1)]
+    B.tube(pts, thick, sides[0], vtile=1.6)
     low, tall = height * clear, height * (1 - clear)
     heart = Vector((pts[-1].x * 0.6, pts[-1].y * 0.6, low + tall * 0.42))
     squash = max(0.45, min(2.2, tall * 0.5 / R))
@@ -129,16 +124,11 @@ def tree(
             size * big * rnd.uniform(0.85, 1.1),
         )
     B.part(1)
-    climb(vine, near, B, r0, rnd, height, pts, segs, top)
-    for _ in range(fruit if near else 0):
-        h0 = rnd.uniform(1.2, height * 0.42)
-        a = rnd.uniform(0, 6.3)
-        lump(
-            B,
-            at(pts, segs, top, h0) + Vector((math.cos(a), math.sin(a), 0)) * (r0 * 0.86 + 0.05),
-            rnd.uniform(0.11, 0.16),
-            rnd.uniform(0.30, 0.45),
-        )
+    if pepper:
+        shape = CLOSE if lod == CLOSE else NEAR if near else FAR
+        vine(B, random.Random(seed), pepper, lambda h: at(pts, segs, top, h), lambda h: between(thick, (h + 0.5) / (top + 0.5)), shape)
+    if near and fruit:
+        fruits(B, rnd, fruit, height, r0, pts, segs, top)
     return B
 
 
@@ -253,29 +243,25 @@ def export(builder, name):
         use_mesh_modifiers=False,
         add_leaf_bones=False,
     )
-    print(f"TREE {name}: {len(ob.data.polygons) * 2} tris")
+    ob.data.calc_loop_triangles()
+    print(f"TREE {name}: {len(ob.data.loop_triangles)} tris")
     bpy.data.objects.remove(ob)
 
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
+for lod, called in ((CLOSE, CLOSE), (0, NEAR), (1, FAR)):  # the three that carry pepper here
+    jackfruit = tree(11, lod, "Jackfruit", 13.0, 0.40, 0.20, dome, 24, (22, 66), 8, 1.75, 0.27, 0.22, 3.6, 7)
+    export(jackfruit, f"SM_Tree_Jackfruit_A_{called}")
+    oak = tree(14, lod, "SilverOak", 19.0, 0.17, 0.28, cone, 26, (32, 60), 5, 1.9, 0.22, 0.15, 7.0, crook=0.02)
+    export(oak, f"SM_Tree_SilverOak_A_{called}")
+    murikku = tree(15, lod, "Murikku", 9.5, 0.36, 0.42, flat_, 16, (40, 66), 8, 1.6, 0.17, 0.16, 5.5, crook=0.10)
+    export(murikku, f"SM_Tree_Murikku_A_{called}")
 for lod in (0, 1):
     #                  field, height, reach, clear, crown, limbs, rise of the limbs, sprays on each, size of a spray, trunk
-    export(
-        tree(11, lod, "Jackfruit", 13.0, 0.40, 0.20, dome, 24, (22, 66), 8, 1.75, 0.27, 0.22, 0, 7),
-        f"SM_Tree_Jackfruit_A_{('LOD0', 'Far1')[lod]}",
-    )
     export(tree(12, lod, "Mango", 12.0, 0.52, 0.22, dome, 28, (6, 62), 9, 1.9, 0.30, 0.34), f"SM_Tree_Mango_A_{('LOD0', 'Far1')[lod]}")
     export(
         tree(13, lod, "Anjili", 25.0, 0.23, 0.52, dome, 24, (28, 68), 9, 2.2, 0.42, 0.18, crook=0.025),
         f"SM_Tree_Anjili_A_{('LOD0', 'Far1')[lod]}",
-    )
-    export(
-        tree(14, lod, "SilverOak", 19.0, 0.17, 0.28, cone, 26, (32, 60), 5, 1.9, 0.22, 0.15, 8.0, crook=0.02),
-        f"SM_Tree_SilverOak_A_{('LOD0', 'Far1')[lod]}",
-    )
-    export(
-        tree(15, lod, "Murikku", 9.5, 0.36, 0.42, flat_, 16, (40, 66), 8, 1.6, 0.17, 0.16, 4.5, crook=0.10),
-        f"SM_Tree_Murikku_A_{('LOD0', 'Far1')[lod]}",
     )
     export(tree(16, lod, "Karuna", 15.0, 0.34, 0.42, flat_, 22, (30, 58), 8, 1.9, 0.24, 0.20), f"SM_Tree_Karuna_A_{('LOD0', 'Far1')[lod]}")
     export(

@@ -139,6 +139,18 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 - **Tried again after it:** all world tests (level across, downhill, no holes, no steps); first cut wrongly in the middle of a row, which three of them caught.
 - **Guard:** `InPiecesTests`.
 
+### P-0148 Jackfruit and coconuts with slits one could see through (found on looking at the pepper vine, 2027-01-02)
+- **Cause:** a fruit takes its colour from one spot of the leaf sheet, a place in the field of the teak; since the sprays were drawn anew (P-0085) there is air between the leaves at just that spot.
+- **Fix:** the spot lies in the middle of a whole leaf, a yellow-green one. **Tried again after it:** jackfruit and coconut beside one another in the game.
+- **Guard:** `test_fruit_spot.py`: round the spot the sheet is opaque.
+
+### P-0147 Two play tests failed after P-0145 and N56, and the game was right (pipeline of 62d0245, 2027-01-02)
+- **Seen:** the bus never came to its shelter; after his leap he "still went at 2.0 m/s".
+- **Cause:** the test had put him in the middle of the road before the shelter, and since N56 a driver stops for somebody who stands there. And whoever stands on his feet is pressed to the ground at 2 m/s, which the test read as walking;
+  it had never come as far as that line before.
+- **Fix:** he waits beside the shelter; his speed is measured along the ground.
+- **Guard:** the two tests. And when a rule about people in the road changes, each test that stands him in a road is looked at (rule 17).
+
 ### P-0145 With the pedal up it stopped as if braked (found through a failed play test, 2027-01-02)
 - **Seen:** `OffAJeepThatGoesHeLeaps...` failed: the jeep stood before he could leap. From 45 km/h to nothing in 8 metres, no pedal touched. In the game the same after every hand brake, and after a landing with the brake on.
 - **Cause:** a wheel that does not turn is held by the engine of the physics with the smallest brake on it (60 Nm of drag); only none at all lets it go.

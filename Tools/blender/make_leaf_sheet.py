@@ -19,7 +19,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # Blender does not look beside the script for our own
 from leaf_spray import OUT, REST, SS, UNIT, N, rnd
-from leaves import bamboo, bloom, cannabis, cardamom, feathery, fishtail, frond, leafy, pinnate, rosettes, tea, three, vine
+from leaves import bamboo, bloom, cannabis, cardamom, feathery, fishtail, frond, leafy, pinnate, rosettes, tea, three
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
@@ -90,7 +90,7 @@ FIELDS = {  # name: (width, height in units of 512, drawing)
     "Coconut": (1, 2, frond((0.22, 0.37, 0.07), 74, 0.47, 0.020, 2.0, 24)),
     "Arecanut": (1, 2, frond((0.13, 0.29, 0.06), 34, 0.47, 0.050, 2.0, 18)),
     "Fishtail": (1, 2, fishtail),
-    "PepperVine": (1, 1, vine),
+    "PepperVine": (1, 1, None),  # from photographs, as PepperLeaves
     "Rubber": (1, 1, three((0.15, 0.30, 0.07), (0.22, 0.29), 0.42, "lance", 8, 0.36)),
     "Coffee": (1, 1, leafy((0.08, 0.22, 0.05), (0.24, 0.32), 0.42, "oval", 8, 0.40, (50, 80), 2)),
     "Tea": (1, 1, tea),
@@ -192,9 +192,22 @@ for name, (w, h, make) in sorted(FIELDS.items(), key=lambda q: -q[1][0] * q[1][1
         (r, c) for r in range(9 - h) for c in range(9 - w) if not taken[r : r + h, c : c + w].any() and (w < 2 or c % 2 == 0) and r % h == 0
     )
     taken[r : r + h, c : c + w] = True
-    sheet[r * UNIT : (r + h) * UNIT, c * UNIT : (c + w) * UNIT] = draw(name, w, h, make)
+    if make:
+        sheet[r * UNIT : (r + h) * UNIT, c * UNIT : (c + w) * UNIT] = draw(name, w, h, make)
     where[name] = [c / 8, r / 8, w / 8, h / 8]
     print("LEAVES", name, round(float((sheet[r * UNIT : (r + h) * UNIT, c * UNIT : (c + w) * UNIT, 3] > 0.4).mean()), 2), flush=True)
+
+
+def from_photographs():
+    """The pepper vine: its leaves, a bunch, a spike and its bark, cut from the owner's own photographs (pepper.py)."""
+    img = bpy.data.images.load(str(Path(__file__).parent / "data/pepper_parts.png"))
+    a = np.empty(img.size[0] * img.size[1] * 4, np.float32)
+    img.pixels.foreach_get(a)
+    a = a.reshape(img.size[1], img.size[0], 4)
+    where["PepperLeaves"] = [6 / 8, 7 / 8, 2 / 8, 1 / 8]  # the last free place
+    for name, part in (("PepperLeaves", a[:, : 2 * UNIT]), ("PepperVine", a[:, 2 * UNIT :])):
+        left, low = (int(q * N) for q in where[name][:2])
+        sheet[low : low + UNIT, left : left + part.shape[1]] = part
 
 
 def save(px, path):
@@ -206,6 +219,7 @@ def save(px, path):
     im.save()
 
 
+from_photographs()
 os.makedirs(OUT, exist_ok=True)
 save(draw("Cardamom", 1, 2, cardamom), os.path.join(OUT, "T_Cardamom_Shoot_Albedo.png"))
 save(sheet, os.path.join(OUT, "T_Leaves_Idukki_Albedo.png"))

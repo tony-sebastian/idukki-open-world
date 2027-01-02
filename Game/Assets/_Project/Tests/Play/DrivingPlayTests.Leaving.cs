@@ -91,7 +91,8 @@ namespace Idukki.Tests.Play
             yield return Seconds(2f);
             Assert.That(_health.Current, Is.InRange(40f, PlayerHealth.Max - 3f), "bruised, not dead");
             Assert.AreEqual(Doing.Walking, him.Now, "and on his feet");
-            Assert.Less(him.Velocity.magnitude, 1f);
+            // Along the ground: on his feet he is always pressed to it a little (2 m/s down), so as not to hop down a slope.
+            Assert.Less(new Vector2(him.Velocity.x, him.Velocity.z).magnitude, 1f);
             yield return JeepHome();
         }
 

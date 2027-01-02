@@ -55,7 +55,7 @@ namespace Idukki.Editor.Build
                 .GetFiles(dir, "PF_*.prefab")
                 .Where(p => !p.Contains("_Solid") && !p.Contains("Grass"))
                 .Select(AssetDatabase.LoadAssetAtPath<GameObject>)
-                .Where(t => t.GetComponent<LODGroup>().GetLODs().Length == 3 && (names == null || names.Any(t.name.Contains)))
+                .Where(t => t.GetComponent<LODGroup>().GetLODs().Length >= 3 && (names == null || names.Any(t.name.Contains)))
                 .ToArray();
             var eye = new GameObject("Eye").AddComponent<Camera>();
             eye.enabled = false;
@@ -93,8 +93,8 @@ namespace Idukki.Editor.Build
         {
             GameObject tree = trees[page * rows + row];
             LOD[] levels = tree.GetComponent<LODGroup>().GetLODs();
-            var near = levels[0].renderers[0];
-            var far = levels[2].renderers[0];
+            var near = levels[levels.Length - 3].renderers[0];
+            var far = levels[levels.Length - 1].renderers[0];
             Mesh card = far.GetComponent<MeshFilter>().sharedMesh;
             Material look = far.sharedMaterial;
             Mesh model = near.GetComponent<MeshFilter>().sharedMesh;

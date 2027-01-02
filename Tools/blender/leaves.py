@@ -269,36 +269,6 @@ def fishtail():
     return s
 
 
-def vine():  # pepper on a trunk: heart leaves lying over one another like tiles, green strings of berries
-    s = Spray()
-    spots = [(rnd.uniform(-0.40, 0.40), rnd.uniform(0.0, 0.93)) for _ in range(150)]
-    spots.sort(key=lambda p: -p[1])
-    for i, (x, y) in enumerate(spots):
-        s.leaf(
-            (x, y + 0.07),
-            rnd.uniform(-130, -50),
-            rnd.uniform(0.11, 0.15),
-            rnd.uniform(0.085, 0.11),
-            dim(hue((0.12, 0.29, 0.08), 0.16), 0.6 + 0.4 * rnd.random()),
-            0.01 + i * 0.002,
-            "heart",
-        )
-        if rnd.random() < 0.16:
-            [
-                s.leaf(
-                    (x + 0.02 + rnd.uniform(-0.004, 0.004), y + 0.02 - k * 0.009),
-                    0,
-                    0.011,
-                    0.011,
-                    hue((0.30, 0.42, 0.10)),
-                    0.5 + i * 0.001,
-                    "round",
-                )
-                for k in range(9)
-            ]
-    return s
-
-
 def cannabis():  # hands of narrow leaflets, and pale heads at the tips
     s = Spray()
     spots = [q for q in twigs(s, 8, 0.36, (30, 58), 0.86) if rnd.random() < 0.5]

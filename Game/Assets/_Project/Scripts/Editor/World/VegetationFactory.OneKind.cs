@@ -14,12 +14,17 @@ namespace Idukki.Editor.World
             readonly string _name;
             readonly Material _bark;
             readonly Material _leaves;
+
+            // Within so many metres of a tree its finest shape is shown, where it has one (every leaf of a pepper vine by itself).
+            const float CloseWithin = 12f;
+
             readonly float _lod1At;
             readonly float _billboardAt;
             readonly float _cullAt;
             readonly float _trunkRadius;
             readonly bool _billboard;
             readonly string _model;
+            Mesh _close;
             Mesh _m0;
             Mesh _m1;
             Bounds _b;
@@ -60,14 +65,10 @@ namespace Idukki.Editor.World
 
             void LoadMeshes()
             {
-                _m0 = MaterialLibrary
-                    .Load<GameObject>(Models + "SM_" + (_model ?? _name) + "_LOD0.fbx")
-                    .GetComponentInChildren<MeshFilter>()
-                    .sharedMesh;
-                _m1 = MaterialLibrary
-                    .Load<GameObject>(Models + "SM_" + (_model ?? _name) + "_Far1.fbx")
-                    .GetComponentInChildren<MeshFilter>()
-                    .sharedMesh;
+                string models = Models + "SM_" + (_model ?? _name);
+                _close = System.IO.File.Exists(models + "_Close.fbx") ? MeshOf(models + "_Close.fbx") : null;
+                _m0 = MeshOf(models + "_LOD0.fbx");
+                _m1 = MeshOf(models + "_Far1.fbx");
                 _b = _m0.bounds;
                 _mats = _m0.subMeshCount > 1 ? new[] { _bark, _leaves } : new[] { _leaves }; // card-only plants have no bark part
                 Debug.Log($"IDUKKI_VEG {_name} bounds centre {_b.center} size {_b.size} submeshes {_m0.subMeshCount}");
@@ -79,6 +80,11 @@ namespace Idukki.Editor.World
                     (_billboardMesh, _billboardMat) = FarTreeBaker.Bake(_gen, _name, _m0, _mats, _b);
                 }
             }
+
+            static Mesh MeshOf(string path) => MaterialLibrary.Load<GameObject>(path).GetComponentInChildren<MeshFilter>().sharedMesh;
+
+            // The part of the picture's height that the tree fills at that distance, with the 60 degrees LOD steps are reckoned with.
+            float CloseAt() => Mathf.Clamp(_b.size.y / (CloseWithin * 1.155f), _lod1At + 0.1f, 0.97f);
 
             Prototype Assembled()
             {
@@ -104,6 +110,10 @@ namespace Idukki.Editor.World
                     r.sharedMaterials = ms;
                     r.shadowCastingMode = shadows;
                     return r;
+                }
+                if (_close)
+                {
+                    lods.Add(new LOD(CloseAt(), new[] { Child("Close", _close, _mats, ShadowCastingMode.On) }));
                 }
                 lods.Add(new LOD(_lod1At, new[] { Child("LOD0", _m0, _mats, ShadowCastingMode.On) }));
                 lods.Add(new LOD(_billboard ? _billboardAt : _cullAt, new[] { Child("LOD1", _m1, _mats, ShadowCastingMode.On) }));
