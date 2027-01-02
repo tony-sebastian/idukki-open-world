@@ -1,7 +1,8 @@
 #!/bin/bash
 # Runs inside the unityci/editor image on GitHub (see .github/workflows/build.yml and game.yml), in the four builds and in the tests:
 #   PART=game    makes sure of the world and builds the game for PLATFORM (Windows, Linux, macOS, Android or iOS), which the workflow uploads at once
-#   PART=tests   takes that same world and runs the automated tests on it
+#   PART=tests   takes that same world and runs the automated tests on it: all of them, or with GROUP=code only the code, world and picture tests, with GROUP=2/3 the
+#                second of three parts of the play tests (play_groups.py), so that several machines share a round
 # "Makes sure of the world": WorldImporter.ImportIfChanged uses the world from the last build if nothing it depends on has changed, and builds it anew otherwise.
 # Signs in to Unity's licensing service for a Personal seat, reports progress once a minute and always gives the seat back.
 # Needs UNITY_EMAIL and UNITY_PASSWORD in the environment. IDUKKI_REBUILD=1 builds the world anew whatever the check says.
@@ -86,31 +87,34 @@ run_unity "1/2 the world" import.log -executeMethod Idukki.Editor.World.WorldImp
 grep -aE "IDUKKI_WORLD|IDUKKI_CLOCK|IDUKKI_IMPORT_OK|IDUKKI_WARN|IDUKKI_FAIL|error CS" import.log | cut -c1-900
 grep -qE "IDUKKI_IMPORT_OK|IDUKKI_WORLD_REUSED" import.log || { echo "::error::The world import failed; see the build logs artifact."; tail -n 40 import.log; exit 1; }
 
-# run_tests <label> <EditMode|PlayMode> <log> <results>: runs one kind of test to its end and says whether all of it passed.
+# run_tests <label> <EditMode|PlayMode> <log> <results> [editor arguments...]: runs one kind of test to its end and says whether all of it passed.
 # A failure never stops the round (the owner, 2026-12-30: "if one test case fails it should not stop; the entire test case
 # should be run first, then you know all the failures"): Unity runs every test of a kind whatever fails, and the second kind
 # is run whatever the first did. Every failed test of both is listed together at the end, and in test-failures.txt.
 run_tests() {
-  run_unity "2/2 $1" "$3" -runTests -testPlatform "$2" -testResults "/work/$4"
-  local code=$? total failed
+  local label=$1 platform=$2 log=$3 results=$4 code total failed; shift 4
+  run_unity "2/2 $label" "$log" -runTests -testPlatform "$platform" -testResults "/work/$results" "$@"; code=$?
   # grep -c prints the count itself and only signals "none found" through its exit code, so the count is taken as printed.
-  total=$(grep -o 'testcasecount="[0-9]*"' "$4" 2>/dev/null | head -n 1 | grep -o '[0-9]*' || true); total=${total:-0}
-  failed=$(grep -c '<test-case [^>]*result="Failed"' "$4" 2>/dev/null || true); failed=${failed:-0}
-  say "$1: ${total:-0} run, $failed failed"
-  if [ "$code" -ne 0 ] || [ ! -s "$4" ] || [ "$failed" != "0" ] || [ "${total:-0}" = "0" ]; then
-    { echo "== $1: ${total:-0} run, $failed failed (editor exit $code)"
-      grep -o '<test-case [^>]*result="Failed"[^>]*>' "$4" 2>/dev/null | grep -o ' fullname="[^"]*"' | sed 's/ fullname=/FAILED /'
-      grep -aE "error CS" "$3" 2>/dev/null | sort -u | cut -c1-300
-      [ -s "$4" ] || echo "NO RESULTS: the editor wrote no $4 (see $3)"; } >> test-failures.txt
+  total=$(grep -o 'testcasecount="[0-9]*"' "$results" 2>/dev/null | head -n 1 | grep -o '[0-9]*' || true); total=${total:-0}
+  failed=$(grep -c '<test-case [^>]*result="Failed"' "$results" 2>/dev/null || true); failed=${failed:-0}
+  say "$label: ${total:-0} run, $failed failed"
+  if [ "$code" -ne 0 ] || [ ! -s "$results" ] || [ "$failed" != "0" ] || [ "${total:-0}" = "0" ]; then
+    { echo "== $label: ${total:-0} run, $failed failed (editor exit $code)"
+      grep -o '<test-case [^>]*result="Failed"[^>]*>' "$results" 2>/dev/null | grep -o ' fullname="[^"]*"' | sed 's/ fullname=/FAILED /'
+      grep -aE "error CS" "$log" 2>/dev/null | sort -u | cut -c1-300
+      [ -s "$results" ] || echo "NO RESULTS: the editor wrote no $results (see $log)"; } >> test-failures.txt
     return 1
   fi
 }
 
 if [ "$PART" = tests ]; then
   say "2/2 Running the automated tests"
-  rm -f test-failures.txt; bad=0
-  run_tests "code, world and picture tests" EditMode tests.log test-results.xml || bad=1
-  run_tests "play tests" PlayMode tests-play.log test-results-play.xml || bad=1
+  rm -f test-failures.txt; bad=0; GROUP=${GROUP:-}
+  if [ -z "$GROUP" ] || [ "$GROUP" = code ]; then run_tests "code, world and picture tests" EditMode tests.log test-results.xml || bad=1; fi
+  if [ "$GROUP" != code ]; then
+    only=(); [ -n "$GROUP" ] && only=(-testFilter "$PLAY_TESTS")
+    run_tests "play tests ${GROUP:-all}" PlayMode tests-play.log test-results-play.xml "${only[@]}" || bad=1
+  fi
   if [ $bad -ne 0 ]; then
     say "Not everything passed. Every failure of both kinds of test:"
     sed 's/^FAILED /::error::Test failed: /; s/^NO RESULTS/::error::No results/' test-failures.txt

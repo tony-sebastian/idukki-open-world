@@ -70,11 +70,16 @@ jobs:
     with: { platform: iOS, image: ios, runner: macos-latest, rebuild_world: "${{ inputs.rebuild_world == true }}" }
     secrets: inherit
 
+  # Four machines share a round: one the code, world and picture tests, three the play tests, each with about the same work (Tools/ci/play_groups.py).
   tests:
-    name: tests
+    name: tests ${{ matrix.group }}
     needs: windows
+    strategy:
+      fail-fast: false               # every failure is wanted, not the first
+      matrix:
+        group: [code, 1/3, 2/3, 3/3]
     concurrency:
-      group: build-windows-tests     # one test round at a time; a round that runs is finished, and of those waiting the newest is kept
+      group: build-windows-tests-${{ matrix.group }}     # one test round at a time; a round that runs is finished, and of those waiting the newest is kept
       cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 240
@@ -127,11 +132,13 @@ jobs:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
           PART: tests
+          GROUP: ${{ matrix.group }}
           IDUKKI_REBUILD: ''      # the game job has already built it anew, if that was asked for
         run: |
+          export PLAY_TESTS=''; [ "$GROUP" = code ] || PLAY_TESTS=$(python3 -I Tools/ci/play_groups.py ${GROUP/\// })
           # Unity 6.7 keeps its asset database in shared memory; Docker's default of 64 MB for /dev/shm aborts it at start
           # ("Failed to initialise UDS client in the Editor: its shared memory could not be created or mapped").
-          docker run --rm --init --shm-size=4g -e UNITY_EMAIL -e UNITY_PASSWORD -e PART -e IDUKKI_REBUILD -v "$GITHUB_WORKSPACE:/work" -w /work "$UNITY_IMAGE" bash Tools/ci/build_game.sh
+          docker run --rm --init --shm-size=4g -e UNITY_EMAIL -e UNITY_PASSWORD -e PART -e GROUP -e PLAY_TESTS -e IDUKKI_REBUILD -v "$GITHUB_WORKSPACE:/work" -w /work "$UNITY_IMAGE" bash Tools/ci/build_game.sh
       - name: The tests ran on the world that is in the game
         if: always()
         run: |
@@ -139,7 +146,7 @@ jobs:
           [ "$tested" = "${{ needs.windows.outputs.fingerprint }}" ] && echo "Same world as in the game." || { echo "::error::The tests ran on a different world from the one in the game."; exit 1; }
       # Saved even when the run fails or is stopped, so the work done so far is not repeated next time.
       - uses: actions/cache/save@v6
-        if: always() && steps.library.outputs.cache-hit != 'true'
+        if: always() && matrix.group == '1/3' && steps.library.outputs.cache-hit != 'true'
         with:
           path: |
             Game/Library/ShaderCache
@@ -155,7 +162,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: logs-tests
+          name: logs-tests-${{ matrix.group == 'code' && 'code' || strategy.job-index }}
           path: |
             import.log
             tests.log

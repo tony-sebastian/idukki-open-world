@@ -84,7 +84,7 @@ Game Android and Game iOS start at the same time and none waits for another** (o
   An iPhone app can only be finished on a Mac: Unity makes a project for Apple's Xcode, and a Mac of GitHub's builds the app from it, for iPhones, without a signature. That proves
   the game builds; `started-iOS` holds the unsigned app.
 
-Beside them **tests**: starts when the Windows game is uploaded, is handed the very world that game was built with and runs every edit and play test on it. Results, logs and pictures: `logs-tests`.
+Beside them **tests**: starts when the Windows game is uploaded, is handed the very world that game was built with and runs every edit and play test on it. Four machines share a round: one the code, world and picture tests, three the play tests (`Tools/ci/play_groups.py`, by the times in `play-times.txt`; `--learn` takes new ones from the results). Results, logs and pictures: `logs-tests-code`, `-1`, `-2`, `-3`.
 
 What is not signed: macOS says of an unsigned game that it cannot be checked (right click, Open); Android installs it when "install unknown apps" is allowed. Both need accounts of the owner's before a shop takes them.
 An iPhone takes no unsigned app at all: it has to be signed with an Apple ID first (a free one signs for one's own phone for a week at a time, a paid developer account for others and for the shop).

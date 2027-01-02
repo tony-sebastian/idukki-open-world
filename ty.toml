@@ -1,7 +1,7 @@
 # Types of the Python tools, Blender's included (fake-bpy-module). Run by Tools/lint/lint.sh.
 [environment]
 python-version = "3.13"
-root = ["./Tools/blender", "./Tools/assets", "./Tools/geo", "./Tools/audio", "./Tools/dev", "./Tools/lint", "."]
+root = ["./Tools/blender", "./Tools/assets", "./Tools/geo", "./Tools/audio", "./Tools/dev", "./Tools/lint", "./Tools/ci", "."]
 
 [analysis]
 # Only inside Blender with MakeHuman's add-on, or in the sound models' own surroundings (Tools/audio/moss_sfx.py says how they are made).

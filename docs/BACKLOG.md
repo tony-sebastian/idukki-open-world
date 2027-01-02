@@ -193,7 +193,8 @@ is, locally; 3. N30, the new small map: "the map is the priority" (`docs/briefs/
   - [x] 2. (Done 2027-01-02: Biome and ShellCheck, `docs/standards/CHECKS.md`; five scripts could say "not found" of what was there.) Checks for the Three.js scripts and the shell scripts, like those for C# and Python.
   - [x] 3. (Done 2027-01-02.) The play tests cut to size: `known-too-long.txt` is empty; the same 100 tests, no assertion taken out or loosened.
   - [x] 4a. (Done 2027-01-02.) The tests of the rules run without Unity: 660 in 5 seconds.
-  - [ ] 4b. Faster play tests: a small stage without the world for those that do not need it (N27 a), the round split over machines (b).
+  - [x] 4b. (Done 2027-01-02.) Faster play tests: the round is shared by four machines (N27 b, `Tools/ci/play_groups.py`), and a machine says by name which file made it build the world anew (twice the world was built where it lay ready).
+  - [ ] 4c. The small stage without the world (N27 a): measured on the round of eceb254 it would save little: the 100 tests are 31 minutes, of which the world loads once; the long ones (sun and lamps, track, police, bus) need the world. Only if the shared round is still slow.
   - [ ] 5. The code that builds the world: what it decides into rules with quick tests, as decision 0009 did for the game.
   - [ ] 6. Parts that reach into one another (`.Instance`, 262 times; `Find...`, 32): handed what they need instead. No new ones: a test counts.
   - [ ] 7. Quick tests for the calculations of the Python tools.

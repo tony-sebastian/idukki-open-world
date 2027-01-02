@@ -24,12 +24,19 @@ namespace Idukki.Editor.World
     {
         public const string KeptIn = WorldBuild.Gen + "/world-signature.txt";
 
+        // Every file that counts with its own number, so that the log can say which one made a machine build the world anew.
+        const string FilesKeptIn = WorldBuild.Gen + "/world-files.txt";
+
+        static string[] _files = Array.Empty<string>();
+
         /// <summary>The signature of the world as it would be built now, and what went into it (for the log).</summary>
         public static string Compute(out string parts)
         {
-            string data = Hash(Files());
+            string[] files = Files().ToArray();
+            string data = Hash(files);
             string code = Hash(Code(out int methods, out int types));
             parts = $"files {data.Substring(0, 12)}, code {code.Substring(0, 12)} ({methods} methods, {types} types)";
+            _files = files;
             return $"{data}-{code}";
         }
 
@@ -47,7 +54,7 @@ namespace Idukki.Editor.World
                 why =
                     lines.Length > 0 && lines[0].Split('-')[0] == now.Split('-')[0]
                         ? "the code it is built with has changed"
-                        : "the map data, art, sounds or settings have changed";
+                        : "the map data, art, sounds or settings have changed: " + ChangedFiles();
                 return false;
             }
             foreach (string scene in lines.Skip(1))
@@ -63,8 +70,27 @@ namespace Idukki.Editor.World
             return true;
         }
 
-        public static void Write(string signature, IEnumerable<string> scenes) =>
+        /// <summary>The files of these two lists ("name number" in each line) that are not the same in both, the first few by name.</summary>
+        public static string Differing(IEnumerable<string> before, IEnumerable<string> now)
+        {
+            var was = new HashSet<string>(before);
+            var all = new HashSet<string>(now);
+            all.SymmetricExceptWith(was);
+            string[] names = all.Select(l => l.Substring(0, l.LastIndexOf(' ')))
+                .Distinct()
+                .OrderBy(n => n, StringComparer.Ordinal)
+                .ToArray();
+            return string.Join(", ", names.Take(12)) + (names.Length > 12 ? $" and {names.Length - 12} more" : "");
+        }
+
+        static string ChangedFiles() =>
+            File.Exists(FilesKeptIn) ? Differing(File.ReadAllLines(FilesKeptIn), _files) : "no list of the files was kept";
+
+        public static void Write(string signature, IEnumerable<string> scenes)
+        {
             File.WriteAllLines(KeptIn, new[] { signature }.Concat(scenes));
+            File.WriteAllLines(FilesKeptIn, _files);
+        }
 
         public static string[] Scenes() => File.ReadAllLines(KeptIn).Skip(1).ToArray();
 

@@ -226,7 +226,7 @@ That's very mandatory").** Push, schedule one check of the pipeline for about 30
 backlog item. When the check fires: read the newest finished round (`gh run list`, `gh run view <id> --log-failed`); a red test
 is fixed before anything else, with its entry in `docs/PROBLEMS.md`; then back to the backlog. No turn is spent watching a run.
 A failed test never stops the round (the owner, 2026-12-30, 18:37): GitHub runs the code tests and the play tests both to the
-end whatever fails and lists every failure together (`test-failures.txt` in the `logs-tests` artifact). Read the whole list and
+end whatever fails and lists every failure together (`test-failures.txt` in the `logs-tests-...` artifacts). Read the whole list and
 fix all of it in one change; never fix one, push, and wait to learn of the next (P-0030).
 
 ## It must run on a modest PC
@@ -331,7 +331,7 @@ comparing `Builds/Previews` before and after (they must match) and by a `-idukki
   across a move to another place; look it up again once the player is back and `Settled()` has returned. (2) Never take "the first" of `Person.All` or
   `VehicleController.All`: their order is the order squares were loaded in, which the test before decides; take the nearest to a known place. (3) `Prepare` waits for
   `WorldStreamer.Settled` before every test. (4) The local import has 10 squares and GitHub 120, so a test that passes here can still meet other squares there: when a
-  play test fails only on GitHub, read `test-results-play.xml` and the scene loads in `tests-play.log` from the `logs-tests` artifact before changing anything.
+  play test fails only on GitHub, read `test-results-play.xml` and the scene loads in `tests-play.log` from the `logs-tests-1` to `-3` artifacts before changing anything.
 - A vehicle the player drives is moved into the main scene (`PlayerSession.Take`) and its square must not bring it again: `WorldStreamer.Took` / `Arrived` know each
   vehicle by its place in the square's file. Anything else that can leave its square for good needs the same.
 - Play tests run on one fixed graphics level (set in `Prepare`). Auto measures the machine's real speed, so with it the level, and the number of vehicles on the road, would depend on the machine. Before a push run the whole play suite, not only the new test; a saved level on this machine can hide what a fresh one shows.

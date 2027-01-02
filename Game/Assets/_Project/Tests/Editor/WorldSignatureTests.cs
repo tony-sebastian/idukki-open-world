@@ -19,6 +19,15 @@ namespace Idukki.Tests
         }
 
         [Test]
+        public void TheLogNamesTheFilesThatChangedCameOrWent()
+        {
+            string[] before = { "/a.png 01", "/b c.fbx 02", "/gone.wav 03" };
+            string[] now = { "/a.png 01", "/b c.fbx 09", "/new.mat 04" };
+            Assert.AreEqual("/b c.fbx, /gone.wav, /new.mat", WorldSignature.Differing(before, now));
+            Assert.AreEqual("", WorldSignature.Differing(before, before));
+        }
+
+        [Test]
         public void ItCoversTheImporterAndTheGameClassesTheImporterFillsIn()
         {
             foreach (
