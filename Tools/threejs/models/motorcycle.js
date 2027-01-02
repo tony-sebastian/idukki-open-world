@@ -3,7 +3,8 @@
 import * as THREE from "three";
 import { bake } from "../lib/kit.js";
 import { engine, KICK, kick } from "./motorcycle/engine.js";
-import { frame, STAND, stand } from "./motorcycle/frame.js";
+import { STAND, stand } from "./motorcycle/fittings.js";
+import { frame } from "./motorcycle/frame.js";
 import { legs, steering } from "./motorcycle/front.js";
 import { FRONT, HEAD, put, RADIUS, RAKE, REAR, slotOf } from "./motorcycle/shared.js";
 import { wheel } from "./motorcycle/wheels.js";

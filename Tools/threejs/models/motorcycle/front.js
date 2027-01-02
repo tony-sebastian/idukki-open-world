@@ -1,6 +1,6 @@
 // What turns with the handlebar: fork, lamp in its housing, dial, bar with grips, levers and mirrors; and, sliding in it, the legs with the mudguard.
 import * as THREE from "three";
-import { blinkers } from "./frame.js";
+import { blinkers } from "./fittings.js";
 import {
   box,
   chrome,

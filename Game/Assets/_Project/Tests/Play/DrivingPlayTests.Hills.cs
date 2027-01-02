@@ -58,135 +58,144 @@ namespace Idukki.Tests.Play
             }
         }
 
+        /// <summary>A stretch of road that goes up: how steeply, and its points from the foot to the top.</summary>
+        readonly struct Climb
+        {
+            public const int Long = 12; // points of a road
+
+            public Climb(Vector3[] road, int from, int way, float grade)
+            {
+                Points = Enumerable.Range(0, Long + 1).Select(k => road[from + way * k]).ToArray();
+                Grade = grade;
+            }
+
+            public float Grade { get; }
+            public Vector3[] Points { get; }
+            public Vector3 Foot => Points[0];
+            public Vector3 Top => Points[Long];
+
+            public Vector3 Ahead(Vector3 at)
+            {
+                Vector3[] points = Points;
+                int here = Enumerable.Range(0, points.Length).OrderBy(k => (points[k] - at).sqrMagnitude).First();
+                return points[Mathf.Min(Long, here + 3)];
+            }
+        }
+
         [UnityTest, Timeout(900000)]
         public IEnumerator JeepAndAutoClimbTheSteepestRoadsOfTheMapFromAStandstillInFirst()
+        {
+            Assert.IsNotNull(_auto, "an auto");
+            List<Climb> climbs = TheSteepest(4);
+            Assert.Greater(
+                climbs[0].Grade,
+                0.15f,
+                "there is a steep road to try (the good roads of the small map are gentler; its steep way is the off-road track)"
+            );
+            Vector3 home = _vehicle.transform.position;
+            var failed = new List<string>();
+            yield return DrivesUp(_vehicle, climbs, failed);
+            _vehicle.Teleport(home + Vector3.up * 0.4f, _startRotation);
+            yield return Seconds(0.5f);
+            if (!_auto)
+            {
+                // The first drive may have taken the auto's own square out of the world for a while.
+                yield return Seconds(1f);
+                _auto = TheAutoAtTheStart();
+            }
+
+            yield return DrivesUp(_auto, climbs, failed);
+            _auto.Teleport(home + Vector3.up * 0.4f + Vector3.forward * 14f, _startRotation);
+            yield return Seconds(0.5f);
+            _player.GetInto(_vehicle);
+            Assert.IsEmpty(string.Join("; ", failed));
+        }
+
+        // Of the road by the start, apart from one another by 80 m.
+        static List<Climb> TheSteepest(int count)
         {
             Vector3[] p = Object
                 .FindObjectsByType<Idukki.World.RoadSamples>()
                 .OrderBy(r => r.Points.Length == 0 ? float.MaxValue : r.Points.Min(q => (q - _startPosition).sqrMagnitude))
                 .First()
                 .Points;
-            const int Run = 12;
-            var climbs = new List<(float grade, int at, int way)>();
-            for (int i = 0; i + Run < p.Length; i++)
+            var chosen = new List<Climb>();
+            foreach (Climb c in Climbs(p).OrderByDescending(c => c.Grade))
             {
-                bool one = true;
-                for (int k = 0; k < Run && one; k++)
-                {
-                    one = (p[i + k + 1] - p[i + k]).sqrMagnitude < 16f;
-                }
-
-                if (!one)
-                {
-                    continue;
-                }
-
-                Vector3 d = p[i + Run] - p[i];
-                float flat = new Vector2(d.x, d.z).magnitude;
-                if (flat < 20f)
-                {
-                    continue;
-                }
-
-                climbs.Add((Mathf.Abs(d.y) / flat, d.y > 0f ? i : i + Run, d.y > 0f ? 1 : -1)); // straight enough to need no steering
-            }
-            VehicleController auto = _auto;
-            Assert.IsNotNull(auto, "an auto");
-            var chosen = new List<(float grade, int at, int way)>();
-            foreach (var c in climbs.OrderByDescending(c => c.grade))
-            {
-                if (chosen.All(o => (p[o.at] - p[c.at]).sqrMagnitude > 6400f))
+                if (chosen.Count < count && chosen.All(o => (o.Foot - c.Foot).sqrMagnitude > 6400f))
                 {
                     chosen.Add(c);
                 }
-
-                if (chosen.Count == 4)
-                {
-                    break;
-                }
             }
-            Assert.Greater(
-                chosen[0].grade,
-                0.15f,
-                "there is a steep road to try (the good roads of the small map are gentler; its steep way is the off-road track)"
-            );
-            Vector3 home = _vehicle.transform.position;
-            string failed = "";
-            foreach (bool threeWheels in new[] { false, true })
+
+            return chosen;
+        }
+
+        // Every stretch that is of one piece and straight enough to need no steering.
+        static IEnumerable<Climb> Climbs(Vector3[] p)
+        {
+            for (int i = 0; i + Climb.Long < p.Length; i++)
             {
-                // The first drive may have taken the auto's own square out of the world for a while.
-                if (threeWheels && !auto)
+                int from = i;
+                Vector3 d = p[i + Climb.Long] - p[i];
+                float flat = new Vector2(d.x, d.z).magnitude;
+                if (flat >= 20f && Enumerable.Range(0, Climb.Long).All(k => (p[from + k + 1] - p[from + k]).sqrMagnitude < 16f))
                 {
-                    yield return Seconds(1f);
-                    auto = VehicleController.All.First(v => v && v.name.Contains("start"));
+                    yield return d.y > 0f ? new Climb(p, i, 1, d.y / flat) : new Climb(p, i + Climb.Long, -1, -d.y / flat);
                 }
-                VehicleController vehicle = threeWheels ? auto : _vehicle;
-                foreach (var c in chosen)
-                {
-                    Vector3 bottom = p[c.at];
-                    Vector3 next = p[c.at + c.way * 3];
-                    Vector3 up = (next - bottom).normalized;
-                    _player.GetInto(vehicle);
-                    vehicle.Teleport(bottom + Vector3.up * 0.6f, Quaternion.LookRotation(up));
-                    yield return Seconds(1.5f);
-                    int changes = 0;
-                    int gear = vehicle.Gear;
-                    Vector3 target = p[c.at + c.way * Run];
-                    float nearest = 99f;
-                    Hold(Key.W);
-                    for (int i = 0; i < 60 * 14 && nearest > 4f; i++)
-                    {
-                        // Drive like somebody: look a few metres up the road and turn towards it.
-                        int here = 0;
-                        float close = 1e9f;
-                        for (int k = 0; k <= Run; k++)
-                        {
-                            float d = (p[c.at + c.way * k] - vehicle.transform.position).sqrMagnitude;
-                            if (d < close)
-                            {
-                                close = d;
-                                here = k;
-                            }
-                        }
-                        Vector3 aim = p[c.at + c.way * Mathf.Min(Run, here + 3)] - vehicle.transform.position;
-                        aim.y = 0f;
-                        Vector3 nose = vehicle.transform.forward;
-                        nose.y = 0f;
-                        float off = Vector3.SignedAngle(nose, aim, Vector3.up) - vehicle.SteerAngle * 0.6f;
-                        if (off > 4f)
-                        {
-                            Hold(Key.W, Key.D);
-                        }
-                        else if (off < -4f)
-                        {
-                            Hold(Key.W, Key.A);
-                        }
-                        else
-                        {
-                            Hold(Key.W);
-                        }
-
-                        yield return Frame();
-                        nearest = Mathf.Min(nearest, Vector3.Distance(vehicle.transform.position, target));
-                        if (vehicle.Gear != gear)
-                        {
-                            gear = vehicle.Gear;
-                            changes++;
-                        }
-                    }
-                    Hold();
-                    if (nearest > 6f || changes > 2)
-                    {
-                        failed +=
-                            $"{vehicle.Spec.Name} on {c.grade * 100f:0}% at {bottom}: stopped {nearest:0.0} m short, {changes} gear changes, gear "
-                            + $"{vehicle.Gear}, {vehicle.EngineRpm:0} rpm, {vehicle.SpeedKmh:0} km/h; ";
-                    }
-                }
-                vehicle.Teleport(home + Vector3.up * 0.4f + (vehicle == auto ? Vector3.forward * 14f : Vector3.zero), _startRotation);
-                yield return Seconds(0.5f);
             }
-            _player.GetInto(_vehicle);
-            Assert.IsEmpty(failed);
+        }
+
+        IEnumerator DrivesUp(VehicleController vehicle, List<Climb> climbs, List<string> failed)
+        {
+            foreach (Climb c in climbs)
+            {
+                _player.GetInto(vehicle);
+                vehicle.Teleport(c.Foot + Vector3.up * 0.6f, Quaternion.LookRotation((c.Points[3] - c.Foot).normalized));
+                yield return Seconds(1.5f);
+                int changes = 0;
+                int gear = vehicle.Gear;
+                float nearest = 99f;
+                for (int i = 0; i < 60 * 14 && nearest > 4f; i++)
+                {
+                    SteerTowards(vehicle, c.Ahead(vehicle.transform.position));
+                    yield return Frame();
+                    nearest = Mathf.Min(nearest, Vector3.Distance(vehicle.transform.position, c.Top));
+                    changes += vehicle.Gear == gear ? 0 : 1;
+                    gear = vehicle.Gear;
+                }
+
+                Hold();
+                if (nearest > 6f || changes > 2)
+                {
+                    failed.Add(
+                        $"{vehicle.Spec.Name} on {c.Grade * 100f:0}% at {c.Foot}: stopped {nearest:0.0} m short, {changes} gear changes, gear "
+                            + $"{vehicle.Gear}, {vehicle.EngineRpm:0} rpm, {vehicle.SpeedKmh:0} km/h"
+                    );
+                }
+            }
+        }
+
+        // Full throttle, and drive like somebody: look a few metres up the road and turn towards it.
+        void SteerTowards(VehicleController vehicle, Vector3 to)
+        {
+            Vector3 aim = to - vehicle.transform.position;
+            aim.y = 0f;
+            Vector3 nose = vehicle.transform.forward;
+            nose.y = 0f;
+            float off = Vector3.SignedAngle(nose, aim, Vector3.up) - vehicle.SteerAngle * 0.6f;
+            if (off > 4f)
+            {
+                Hold(Key.W, Key.D);
+            }
+            else if (off < -4f)
+            {
+                Hold(Key.W, Key.A);
+            }
+            else
+            {
+                Hold(Key.W);
+            }
         }
     }
 }

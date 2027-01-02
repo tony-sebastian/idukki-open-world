@@ -14,6 +14,7 @@ namespace Idukki.Tests.Play
         public IEnumerator TheSwapBetweenLevelsOfDetailIsNotSeen()
         {
             yield return OnFoot();
+            Assert.IsTrue(QualitySettings.enableLODCrossFade, "fading is on in the quality settings");
             TreePrototype mango = Terrain
                 .activeTerrains.SelectMany(t => t.terrainData.treePrototypes)
                 .First(t => t.prefab.name == "PF_Tree_Mango_A");
@@ -26,63 +27,14 @@ namespace Idukki.Tests.Play
             eye.farClipPlane = 600f;
             try
             {
-                GameObject tree = Object.Instantiate(mango.prefab, high, Quaternion.identity);
-                LODGroup group = tree.GetComponent<LODGroup>();
-                Assert.AreEqual(LODFadeMode.CrossFade, group.fadeMode);
-                yield return null;
-                Vector3 middle = high + Vector3.up * 6f;
-                float Walk(string what, bool fade)
-                {
-                    if (group)
-                    {
-                        group.fadeMode = fade ? LODFadeMode.CrossFade : LODFadeMode.None;
-                    }
-
-                    return Bias(eye, middle, what);
-                }
-                Assert.IsTrue(QualitySettings.enableLODCrossFade, "fading is on in the quality settings");
-                float soft = Walk("one tree, faded", true);
-                group.fadeMode = LODFadeMode.None;
-                yield return null;
-                yield return null;
-                float hard = Walk("one tree, no fading", false);
-                Object.Destroy(tree);
-                yield return null;
-                var data = new TerrainData
-                {
-                    heightmapResolution = 33,
-                    size = new Vector3(60f, 10f, 60f),
-                    treePrototypes = new[] { mango },
-                };
-                data.SetTreeInstances(
-                    new[]
-                    {
-                        new TreeInstance
-                        {
-                            position = new Vector3(0.5f, 0f, 0.5f),
-                            prototypeIndex = 0,
-                            widthScale = 1f,
-                            heightScale = 1f,
-                            color = Color.white,
-                            lightmapColor = Color.white,
-                        },
-                    },
-                    false
-                );
-                GameObject ground = Terrain.CreateTerrainGameObject(data);
-                ground.transform.position = high - new Vector3(30f, 0f, 30f);
-                ground.GetComponent<Terrain>().drawHeightmap = false;
-                ground.GetComponent<Terrain>().treeDistance = 2000f;
-                yield return null;
-                yield return null;
-                float own = Bias(eye, middle, "a tree of the terrain");
+                var jump = new float[3]; // one tree faded, the same not faded, one of the terrain's own
+                yield return OneTreeByItself(mango.prefab, high, eye, jump);
+                yield return OneTreeOfATerrain(mango, high, eye, jump);
                 Debug.Log($"IDUKKI_SWAP outline near {_outlineNear}, far {_outlineFar}");
                 Assert.That(_outlineFar.width / (float)_outlineNear.width, Is.InRange(0.8f, 1.25f), "far off it is as wide");
                 Assert.That(_outlineFar.height / (float)_outlineNear.height, Is.InRange(0.9f, 1.1f), "and as high");
-                Object.Destroy(ground);
-                Object.Destroy(data);
-                Assert.Less(soft, hard * 0.5f, $"one tree: {soft:0.0000} faded, {hard:0.0000} not");
-                Assert.Less(own, hard * 0.6f, $"a tree of the terrain: {own:0.0000}, not faded {hard:0.0000}");
+                Assert.Less(jump[0], jump[1] * 0.5f, $"one tree: {jump[0]:0.0000} faded, {jump[1]:0.0000} not");
+                Assert.Less(jump[2], jump[1] * 0.6f, $"a tree of the terrain: {jump[2]:0.0000}, not faded {jump[1]:0.0000}");
             }
             finally
             {
@@ -92,6 +44,49 @@ namespace Idukki.Tests.Play
                     Object.Destroy(eye.gameObject);
                 }
             }
+        }
+
+        static IEnumerator OneTreeByItself(GameObject prefab, Vector3 at, Camera eye, float[] jump)
+        {
+            GameObject tree = Object.Instantiate(prefab, at, Quaternion.identity);
+            LODGroup group = tree.GetComponent<LODGroup>();
+            Assert.AreEqual(LODFadeMode.CrossFade, group.fadeMode);
+            yield return null;
+            jump[0] = Bias(eye, at + Vector3.up * 6f, "one tree, faded");
+            group.fadeMode = LODFadeMode.None;
+            yield return null;
+            yield return null;
+            jump[1] = Bias(eye, at + Vector3.up * 6f, "one tree, no fading");
+            Object.Destroy(tree);
+            yield return null;
+        }
+
+        static IEnumerator OneTreeOfATerrain(TreePrototype kind, Vector3 at, Camera eye, float[] jump)
+        {
+            var data = new TerrainData
+            {
+                heightmapResolution = 33,
+                size = new Vector3(60f, 10f, 60f),
+                treePrototypes = new[] { kind },
+            };
+            var tree = new TreeInstance
+            {
+                position = new Vector3(0.5f, 0f, 0.5f),
+                widthScale = 1f,
+                heightScale = 1f,
+                color = Color.white,
+                lightmapColor = Color.white,
+            };
+            data.SetTreeInstances(new[] { tree }, false);
+            GameObject ground = Terrain.CreateTerrainGameObject(data);
+            ground.transform.position = at - new Vector3(30f, 0f, 30f);
+            ground.GetComponent<Terrain>().drawHeightmap = false;
+            ground.GetComponent<Terrain>().treeDistance = 2000f;
+            yield return null;
+            yield return null;
+            jump[2] = Bias(eye, at + Vector3.up * 6f, "a tree of the terrain");
+            Object.Destroy(ground);
+            Object.Destroy(data);
         }
 
         /// <summary>People have plainer bodies for further off, and further off they think and move less often without standing still.</summary>

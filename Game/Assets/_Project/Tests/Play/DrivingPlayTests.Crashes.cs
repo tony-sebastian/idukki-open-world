@@ -24,68 +24,77 @@ namespace Idukki.Tests.Play
             traffic.On = true;
             yield return Seconds(8f);
             Assert.GreaterOrEqual(traffic.Vehicles.Count, 5, "vehicles on the road");
-            var gone = new Dictionary<TrafficDriver, float>();
-            var was = new Dictionary<TrafficDriver, Vector3>();
-            float worst = 0f;
-            int samples = 0;
-            int off = 0;
-            int over = 0;
-            int stuck = 0;
-            string log = "";
+            var seen = new TrafficSeen();
             for (int i = 0; i < 60 * FramesPerSecond; i++)
             {
                 yield return Frame();
-                if (i % 10 != 0)
+                if (i % 10 == 0)
                 {
-                    continue;
-                }
-
-                foreach (TrafficDriver t in traffic.Vehicles)
-                {
-                    if (!t)
+                    foreach (TrafficDriver t in traffic.Vehicles.Where(t => t))
                     {
-                        continue;
-                    }
-
-                    Vector3 at = t.transform.position;
-                    if (was.TryGetValue(t, out Vector3 before) && Vector3.Distance(at, before) < 8f)
-                    {
-                        gone[t] = gone.GetValueOrDefault(t) + Vector3.Distance(at, before);
-                    }
-
-                    was[t] = at;
-                    samples++;
-                    worst = Mathf.Max(worst, t.OffLine);
-                    if (t.OffLine > 1.4f)
-                    {
-                        off++;
-                        if (log.Length < 2500 && off % 6 == 1)
-                        {
-                            log += t.name + " " + t.State + "; ";
-                        }
-                    }
-                    if (t.transform.up.y < 0.6f)
-                    {
-                        over++;
-                    }
-
-                    if (t.StuckFor > 15f)
-                    {
-                        stuck++;
-                        if (log.Length < 1500 && i % 100 == 0)
-                        {
-                            log += $"{t.name} stuck at {at:0}; ";
-                        }
+                        seen.Look(t, i);
                     }
                 }
             }
+
             traffic.On = false;
-            string told = $"{samples} looks, worst {worst:0.0} m off its line, {off} off, {over} overturned, {stuck} stuck; {log}";
-            Debug.Log("TRAFFIC " + told + string.Join(" ", gone.Values.Select(g => g.ToString("0", CultureInfo.InvariantCulture))));
-            Assert.Greater(gone.Values.Average(), 200f, "they get about: metres in a minute, on average. " + told);
-            Assert.Less(over / (float)samples, 0.01f, told);
-            Assert.Less(off / (float)samples, 0.08f, told);
-            Assert.Less(stuck / (float)samples, 0.1f, told);
+            seen.Judge();
+        }
+
+        /// <summary>What was seen of the traffic in a minute.</summary>
+        sealed class TrafficSeen
+        {
+            readonly Dictionary<TrafficDriver, float> _gone = new Dictionary<TrafficDriver, float>();
+            readonly Dictionary<TrafficDriver, Vector3> _was = new Dictionary<TrafficDriver, Vector3>();
+            float _worst;
+            int _looks;
+            int _off;
+            int _over;
+            int _stuck;
+            string _log = "";
+
+            public void Look(TrafficDriver t, int frame)
+            {
+                Vector3 at = t.transform.position;
+                if (_was.TryGetValue(t, out Vector3 before) && Vector3.Distance(at, before) < 8f)
+                {
+                    _gone[t] = _gone.GetValueOrDefault(t) + Vector3.Distance(at, before);
+                }
+
+                _was[t] = at;
+                _looks++;
+                _over += t.transform.up.y < 0.6f ? 1 : 0;
+                _worst = Mathf.Max(_worst, t.OffLine);
+                if (t.OffLine > 1.4f)
+                {
+                    _off++;
+                    Note(_off % 6 == 1, 2500, t.name + " " + t.State);
+                }
+
+                if (t.StuckFor > 15f)
+                {
+                    _stuck++;
+                    Note(frame % 100 == 0, 1500, $"{t.name} stuck at {at:0}");
+                }
+            }
+
+            void Note(bool now, int room, string what)
+            {
+                if (now && _log.Length < room)
+                {
+                    _log += what + "; ";
+                }
+            }
+
+            public void Judge()
+            {
+                string told = $"{_looks} looks, worst {_worst:0.0} m off its line, {_off} off, {_over} overturned, {_stuck} stuck; {_log}";
+                Debug.Log("TRAFFIC " + told + string.Join(" ", _gone.Values.Select(g => g.ToString("0", CultureInfo.InvariantCulture))));
+                Assert.Greater(_gone.Values.Average(), 200f, "they get about: metres in a minute, on average. " + told);
+                Assert.Less(_over / (float)_looks, 0.01f, told);
+                Assert.Less(_off / (float)_looks, 0.08f, told);
+                Assert.Less(_stuck / (float)_looks, 0.1f, told);
+            }
         }
 
         // ---- Vehicles.
@@ -96,25 +105,41 @@ namespace Idukki.Tests.Play
             VehicleDamage damage = _vehicle.GetComponent<VehicleDamage>();
             Assert.IsNotNull(damage);
             damage.Repair();
-            Rigidbody body = _vehicle.GetComponent<Rigidbody>();
             Vector3 high = _startPosition + Vector3.up * 60f;
             GameObject floor = Platform(high, new Vector3(40f, 1f, 120f));
             GameObject wall = Platform(high + new Vector3(0f, 4f, 40f), new Vector3(30f, 4f, 2f));
-            // Settings: off means nothing happens to it.
-            Idukki.Core.GameSettings.VehicleDamage = false;
-            _vehicle.Teleport(high + new Vector3(0f, 0.6f, 35f), Quaternion.identity);
+            yield return WithDamageOffItShrugsItOff(damage, high);
+            yield return AKnockDentsIt(damage, high);
+            yield return BatteredUntilItBurns(damage, high);
+            Object.Destroy(wall);
+            yield return ItExplodesWithHimInIt(damage);
+            yield return HeWakesAtHome(damage);
+            Object.Destroy(floor);
+            _player.GetInto(_vehicle);
+        }
+
+        // From so far along the platform, against the wall at its end, so fast.
+        IEnumerator Against(Vector3 platform, float from, float speed, float watched)
+        {
+            _vehicle.Teleport(platform + new Vector3(0f, 0.6f, from), Quaternion.identity);
             yield return Seconds(1f);
-            body.linearVelocity = Vector3.forward * 14f;
-            yield return Seconds(2f);
+            _vehicle.GetComponent<Rigidbody>().linearVelocity = Vector3.forward * speed;
+            yield return Seconds(watched);
+        }
+
+        IEnumerator WithDamageOffItShrugsItOff(VehicleDamage damage, Vector3 high)
+        {
+            Idukki.Core.GameSettings.VehicleDamage = false;
+            yield return Against(high, 35f, 14f, 2f);
             Assert.AreEqual(VehicleDamage.Full, damage.Health, "with damage off it shrugs it off");
             Assert.AreEqual(0f, damage.DeepestSoFar);
             Idukki.Core.GameSettings.VehicleDamage = true;
             _health.Restore();
-            // A knock at 25 km/h: a dent, and it still drives.
-            _vehicle.Teleport(high + new Vector3(0f, 0.6f, 36f), Quaternion.identity);
-            yield return Seconds(1f);
-            body.linearVelocity = Vector3.forward * 7.5f;
-            yield return Seconds(2.5f);
+        }
+
+        IEnumerator AKnockDentsIt(VehicleDamage damage, Vector3 high)
+        {
+            yield return Against(high, 36f, 7.5f, 2.5f);
             Assert.That(damage.Health, Is.InRange(60f, 97f), "a knock at 25 km/h");
             Assert.That(damage.DeepestSoFar, Is.InRange(0.03f, 0.25f), "leaves a dent, in metres");
             Assert.IsFalse(damage.OnFire);
@@ -127,53 +152,46 @@ namespace Idukki.Tests.Play
             yield return Seconds(4f);
             Hold();
             Assert.Greater(_vehicle.SpeedKmh, 15f, "it still drives");
-            // Again and again at speed: smoke, fire, and the tank.
+        }
+
+        // Again and again, slow enough that he is not knocked out himself: smoke, fire.
+        IEnumerator BatteredUntilItBurns(VehicleDamage damage, Vector3 high)
+        {
             for (int i = 0; i < 9 && !damage.OnFire; i++)
             {
-                _vehicle.Teleport(high + new Vector3(0f, 0.6f, 35f), Quaternion.identity);
-                yield return Seconds(1f);
-                body.linearVelocity = Vector3.forward * 11f;
-                yield return Seconds(1.2f);
+                yield return Against(high, 35f, 11f, 1.2f);
                 if (!damage.OnFire)
                 {
                     _health.Restore();
                 }
-            } // slow enough that he is not knocked out himself
+            }
+
             Assert.IsTrue(damage.OnFire, "it burns");
             Assert.IsTrue(damage.GlassBroken);
             Assert.AreEqual(0f, damage.Power);
-            Object.Destroy(wall);
+        }
+
+        IEnumerator ItExplodesWithHimInIt(VehicleDamage damage)
+        {
             yield return Seconds(3f);
             Crashed(_vehicle, "burning");
             bool blew = false;
             void Blew(VehicleDamage d) => blew |= d == damage;
             VehicleDamage.Exploded += Blew;
-            for (int i = 0; i < 14 * FramesPerSecond && !blew; i++)
-            {
-                yield return Frame();
-            }
-
+            yield return Until(() => blew, 14f);
             VehicleDamage.Exploded -= Blew;
             Assert.IsTrue(blew, "and explodes within seconds");
             Assert.IsTrue(damage.Wrecked);
             Assert.IsTrue(_health.IsDown, "with him in it");
-            for (int i = 0; i < 14; i++)
-            {
-                yield return Frame();
-            }
-
+            yield return Seconds(0.28f);
             Crashed(_vehicle, "exploding");
-            for (int i = 0; i < 60; i++)
-            {
-                yield return Frame();
-            }
-
+            yield return Seconds(1.2f);
             Crashed(_vehicle, "wreck");
-            for (int i = 0; i < 10 * FramesPerSecond && _health.IsDown; i++)
-            {
-                yield return Frame();
-            }
+        }
 
+        IEnumerator HeWakesAtHome(VehicleDamage damage)
+        {
+            yield return Until(() => !_health.IsDown, 10f);
             yield return Seconds(0.5f);
             var home = Idukki.World.House.All.First(h => h.Price == 0);
             Assert.AreEqual(PlayerSession.Mode.OnFoot, _player.Current, "he wakes");
@@ -181,8 +199,6 @@ namespace Idukki.Tests.Play
             Assert.Less(Vector3.Distance(_vehicle.transform.position, home.Parking.position), 2f, "with his jeep in the yard");
             Assert.AreEqual(VehicleDamage.Full, damage.Health, "repaired");
             Assert.IsFalse(damage.Wrecked);
-            Object.Destroy(floor);
-            _player.GetInto(_vehicle);
         }
 
         // A look at anything: Builds/Previews/look_[what].png.

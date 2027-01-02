@@ -41,122 +41,148 @@ namespace Idukki.Tests.Play
         [UnitySetUp]
         public IEnumerator Prepare()
         {
-            if (!_loaded)
+            bool first = !_loaded;
+            if (first)
             {
-                _input = new InputTestFixture();
-                _input.Setup();
-                InputSystem.onAfterUpdate += CountInputUpdate;
-                // The harness switches on an experimental value cache and a self-check for it. The game ships with neither, so test it as shipped.
-                InputSystem.settings.SetInternalFeatureFlag("USE_READ_VALUE_CACHING", false);
-                InputSystem.settings.SetInternalFeatureFlag("PARANOID_READ_VALUE_CACHING_CHECKS", false);
-                // On a build machine the editor window never has the keyboard's attention; without these two the input would be
-                // handed to the editor instead of the game.
-                InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
-#if UNITY_EDITOR
-                InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings
-                    .EditorInputBehaviorInPlayMode
-                    .AllDeviceInputAlwaysGoesToGameView;
-#endif
-                Idukki.Core.SaveGame.FilePath = System.IO.Path.Combine(Application.temporaryCachePath, "test-save.json");
-                System.IO.File.Delete(Idukki.Core.SaveGame.FilePath); // never the player's own game
-                yield return SceneManager.LoadSceneAsync(0, LoadSceneMode.Single);
-                // one level, whatever the machine: Auto steps down on a slow one, and the lowest level has fewer vehicles on the road
-                Idukki.Rendering.QualityLevels.Instance.Choose((int)Idukki.Rendering.QualityLevels.Level.Medium);
+                yield return StartTheGame();
             }
+
             Time.captureFramerate = FramesPerSecond;
+            _keys = Keyboard.current ?? InputSystem.AddDevice<Keyboard>();
+            _health = Object.FindAnyObjectByType<PlayerHealth>();
+            _player = Object.FindAnyObjectByType<PlayerSession>();
+            _menu = Object.FindAnyObjectByType<PauseMenu>();
+            if (first)
+            {
+                yield return null;
+                yield return FromHisRoomToTheRoad();
+            }
+
+            AQuietWorld();
+            _vehicle = _jeep;
+            Assert.IsNotNull(_vehicle, "vehicle");
+            Assert.IsNotNull(_health, "player health");
+            Assert.IsNotNull(_menu, "pause menu");
+            Assert.IsNotNull(_player, "player");
+            Hold();
+            _menu.Show(PauseMenu.Page.Closed);
+            yield return first ? RememberTheStart() : BackToTheStart();
+        }
+
+        static IEnumerator StartTheGame()
+        {
+            OurOwnInput();
+            Idukki.Core.SaveGame.FilePath = System.IO.Path.Combine(Application.temporaryCachePath, "test-save.json");
+            System.IO.File.Delete(Idukki.Core.SaveGame.FilePath); // never the player's own game
+            yield return SceneManager.LoadSceneAsync(0, LoadSceneMode.Single);
+            // one level, whatever the machine: Auto steps down on a slow one, and the lowest level has fewer vehicles on the road
+            Idukki.Rendering.QualityLevels.Instance.Choose((int)Idukki.Rendering.QualityLevels.Level.Medium);
             // Without a graphics card the pictures lie in the main memory, twice; half their size leaves room on an 8 GB machine.
             if (SystemInfo.graphicsDeviceName.Contains("llvmpipe") && SystemInfo.systemMemorySize < 9000)
             {
                 QualitySettings.globalTextureMipmapLimit = 1;
             }
+        }
 
-            _keys = Keyboard.current ?? InputSystem.AddDevice<Keyboard>();
-            _health = Object.FindAnyObjectByType<PlayerHealth>();
-            _player = Object.FindAnyObjectByType<PlayerSession>();
-            if (!_loaded)
+        static void OurOwnInput()
+        {
+            _input = new InputTestFixture();
+            _input.Setup();
+            InputSystem.onAfterUpdate += CountInputUpdate;
+            // The harness switches on an experimental value cache and a self-check for it. The game ships with neither, so test it as shipped.
+            InputSystem.settings.SetInternalFeatureFlag("USE_READ_VALUE_CACHING", false);
+            InputSystem.settings.SetInternalFeatureFlag("PARANOID_READ_VALUE_CACHING_CHECKS", false);
+            // On a build machine the editor window never has the keyboard's attention; without these two the input would be
+            // handed to the editor instead of the game.
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+#if UNITY_EDITOR
+            InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings
+                .EditorInputBehaviorInPlayMode
+                .AllDeviceInputAlwaysGoesToGameView;
+#endif
+        }
+
+        IEnumerator FromHisRoomToTheRoad()
+        {
+            _jeep = Object.FindObjectsByType<VehicleController>().First(v => v.name.Contains("Jeep"));
+            Transform road = GameObject.Find("Road Start").transform;
+            var world = Idukki.World.WorldStreamer.Instance;
+            world.ReachOverride = 300f;
+            while (!world.Ready)
             {
                 yield return null;
-                _jeep = Object.FindObjectsByType<VehicleController>().First(v => v.name.Contains("Jeep"));
-                Transform road = GameObject.Find("Road Start").transform;
-                var world = Idukki.World.WorldStreamer.Instance;
-                world.ReachOverride = 300f;
-                while (!world.Ready)
-                {
-                    yield return null;
-                }
-
-                yield return HeComesOutOfHisHouse();
-                _player.GetInto(_jeep);
-                _jeep.Teleport(road.position, road.rotation);
             }
-            Idukki.World.Traffic.Instance.On = false; // only its own test has other people on the road
+
+            yield return HeComesOutOfHisHouse();
+            _player.GetInto(_jeep);
+            _jeep.Teleport(road.position, road.rotation);
+        }
+
+        // Nobody else on the road, a fine forenoon, and nothing drawn: only the tests that are about these have them.
+        static void AQuietWorld()
+        {
+            Idukki.World.Traffic.Instance.On = false;
             Idukki.World.Passersby.Instance.On = false;
             Idukki.World.Weather.Instance.Set(Idukki.World.Weather.Kind.Clear, true, true);
-            Idukki.World.Daylight.Instance.Hold(9.6f); // and the same fine forenoon for all
-            _vehicle = _jeep;
-            _menu = Object.FindAnyObjectByType<PauseMenu>();
-            Assert.IsNotNull(_vehicle, "vehicle");
-            Assert.IsNotNull(_health, "player health");
-            Assert.IsNotNull(_menu, "pause menu");
-            Assert.IsNotNull(_player, "player");
+            Idukki.World.Daylight.Instance.Hold(9.6f);
             Camera view = Camera.main;
             if (view)
             {
                 view.cullingMask = 0;
                 view.clearFlags = CameraClearFlags.SolidColor;
             }
+        }
 
-            Hold();
-            _menu.Show(PauseMenu.Page.Closed);
-            if (!_loaded)
+        IEnumerator RememberTheStart()
+        {
+            Idukki.World.Law law = Idukki.World.Law.Instance;
+            _policeAsBuilt = law && law.enabled;
+            if (law)
             {
-                Idukki.World.Law law = Idukki.World.Law.Instance;
-                _policeAsBuilt = law && law.enabled;
-                if (law)
-                {
-                    law.enabled = true;
-                }
-
-                _loaded = true;
-                yield return Seconds(2f);
-                _startPosition = _vehicle.transform.position;
-                _startRotation = _vehicle.transform.rotation;
-                foreach (VehicleController v in VehicleController.All)
-                {
-                    if (v != _jeep && v.name.Contains("start"))
-                    {
-                        _auto = v;
-                        _autoPosition = v.transform.position;
-                        _autoRotation = v.transform.rotation;
-                    }
-                }
+                law.enabled = true;
             }
-            else
-            {
-                // Every test starts the same way: in the jeep at the start, with the auto back where it was parked.
-                _vehicle.GetComponent<VehicleDamage>().Repair();
-                _player.GetInto(_vehicle);
-                _health.Restore();
-                if (_auto)
-                {
-                    _auto.Teleport(_autoPosition + Vector3.up * 0.05f, _autoRotation);
-                }
 
-                _vehicle.Teleport(_startPosition + Vector3.up * 0.15f, _startRotation);
-                // A test far away may have ended while this square was on its way out; people and the auto would vanish in the middle of the next one. So wait
-                // until the squares have come to rest.
-                yield return Settled();
-                _vehicle.Teleport(_startPosition + Vector3.up * 0.15f, _startRotation);
-                yield return Seconds(1.5f);
-                if (!_auto)
-                {
-                    _auto = VehicleController.All.FirstOrDefault(v => v && v != _jeep && v.name.Contains("start"));
-                    if (_auto)
-                    {
-                        _auto.Teleport(_autoPosition + Vector3.up * 0.05f, _autoRotation);
-                        yield return Seconds(0.5f);
-                    }
-                } // a test far away had its square unloaded: it is back, with another auto
+            _loaded = true;
+            yield return Seconds(2f);
+            _startPosition = _vehicle.transform.position;
+            _startRotation = _vehicle.transform.rotation;
+            _auto = TheAutoAtTheStart();
+            if (_auto)
+            {
+                _autoPosition = _auto.transform.position;
+                _autoRotation = _auto.transform.rotation;
+            }
+        }
+
+        static VehicleController TheAutoAtTheStart() =>
+            VehicleController.All.LastOrDefault(v => v && v != _jeep && v.name.Contains("start"));
+
+        // Every test starts the same way: in the jeep at the start, with the auto back where it was parked.
+        IEnumerator BackToTheStart()
+        {
+            _vehicle.GetComponent<VehicleDamage>().Repair();
+            _player.GetInto(_vehicle);
+            _health.Restore();
+            ParkTheAuto();
+            _vehicle.Teleport(_startPosition + Vector3.up * 0.15f, _startRotation);
+            // A test far away may have ended while this square was on its way out; people and the auto would vanish in the middle of the next one. So wait
+            // until the squares have come to rest.
+            yield return Settled();
+            _vehicle.Teleport(_startPosition + Vector3.up * 0.15f, _startRotation);
+            yield return Seconds(1.5f);
+            if (!_auto)
+            {
+                _auto = TheAutoAtTheStart(); // a test far away had its square unloaded: it is back, with another auto
+                ParkTheAuto();
+                yield return Seconds(0.5f);
+            }
+        }
+
+        static void ParkTheAuto()
+        {
+            if (_auto)
+            {
+                _auto.Teleport(_autoPosition + Vector3.up * 0.05f, _autoRotation);
             }
         }
 
@@ -235,6 +261,15 @@ namespace Idukki.Tests.Play
             }
         }
 
+        /// <summary>Waits for it, at most so many seconds.</summary>
+        static IEnumerator Until(System.Func<bool> so, float atMost)
+        {
+            for (int i = 0; i < Mathf.CeilToInt(atMost * FramesPerSecond) && !so(); i++)
+            {
+                yield return Frame();
+            }
+        }
+
         IEnumerator Tap(Key key)
         {
             Hold(key);
@@ -243,127 +278,6 @@ namespace Idukki.Tests.Play
             Hold();
             yield return Frame();
             yield return Frame();
-        }
-
-        static string _start = "not run";
-
-        // Only possible once, before anything else has happened: what a player sees when the game starts. Judged by the test below.
-        IEnumerator HeComesOutOfHisHouse()
-        {
-            for (int i = 0; i < 40; i++)
-            {
-                yield return Frame(); // he stands once the ground under him is there
-            }
-
-            var house = Idukki.World.House.All.First(h => h.Price == 0);
-            var walker = _player.GetComponent<PlayerWalker>();
-            _start = "";
-            float open = 0f;
-            HeStandsInHisRoom(house, walker);
-            yield return Tap(Key.E);
-            yield return Seconds(1f);
-            walker.WalkTo(house.Outside.position);
-            for (int i = 0; i < 6 * FramesPerSecond && walker.WalkingByHimself; i++)
-            {
-                yield return Frame();
-                open = Mathf.Max(open, house.DoorOpen);
-            }
-            Vector3 left = _player.transform.position - house.Outside.position;
-            if (new Vector2(left.x, left.z).magnitude > 0.5f || Mathf.Abs(left.y) > 0.3f)
-            {
-                _start += $"he ends up {left} from the veranda; ";
-            }
-
-            if (open < 0.95f)
-            {
-                _start += $"the door opened only {open:0.00}; ";
-            }
-
-            float jeep = Vector3.Distance(_jeep.transform.position, _player.transform.position);
-            if (jeep > 14f)
-            {
-                _start += $"his jeep is {jeep:0} m away; ";
-            }
-
-            if (_jeep.transform.up.y < 0.97f)
-            {
-                _start += "his jeep does not stand level; ";
-            }
-
-            yield return HeWalksOutThroughTheGateway(house, walker);
-        }
-
-        void HeStandsInHisRoom(Idukki.World.House house, PlayerWalker walker)
-        {
-            if (_player.Current != PlayerSession.Mode.OnFoot)
-            {
-                _start += "he does not start on foot; ";
-            }
-
-            if (Vector3.Distance(_player.transform.position, house.Inside.position) > 0.6f)
-            {
-                _start += "he does not start inside his door; ";
-            }
-
-            if (walker.WalkingByHimself || house.DoorOpen > 0f)
-            {
-                _start += "he is not left to open the door himself; ";
-            }
-
-            if (_player.GetComponent<HomeLife>().Offer != "Open the door")
-            {
-                _start += "the door is not offered to him; ";
-            }
-        }
-
-        // Down the steps and out through the gateway on foot.
-        IEnumerator HeWalksOutThroughTheGateway(Idukki.World.House house, PlayerWalker walker)
-        {
-            walker.WalkTo(house.transform.TransformPoint(new Vector3(-1.7f, 0f, 7.5f)));
-            while (walker.WalkingByHimself)
-            {
-                yield return Frame();
-            }
-
-            walker.WalkTo(house.transform.TransformPoint(new Vector3(0f, 0f, 10.5f)));
-            while (walker.WalkingByHimself)
-            {
-                yield return Frame();
-            }
-
-            Vector3 yard = house.transform.InverseTransformPoint(_player.transform.position);
-            if (yard.z < 9.5f || Mathf.Abs(yard.y) > 0.35f)
-            {
-                _start += $"he cannot walk down into the yard, he is at {yard}; ";
-            }
-        }
-
-        [UnityTest]
-        public IEnumerator TheGameStartsInHisRoomAndHeOpensTheDoorHimself()
-        {
-            yield return null;
-            Assert.IsEmpty(_start);
-        }
-
-        [UnityTest]
-        public IEnumerator HeDrivesOutOfTheYardOntoTheRoad()
-        {
-            var house = Idukki.World.House.All.First(h => h.Price == 0);
-            _vehicle.Teleport(house.Parking.position, house.Parking.rotation);
-            yield return Seconds(1f);
-            Hold(Key.W);
-            for (int i = 0; i < 6 * FramesPerSecond && house.transform.InverseTransformPoint(_vehicle.transform.position).z < 14.5f; i++)
-            {
-                yield return Frame();
-            }
-
-            Hold(Key.Space);
-            yield return Seconds(1.5f);
-            Hold();
-            Vector3 at = house.transform.InverseTransformPoint(_vehicle.transform.position);
-            Assert.Greater(at.z, 12.5f, "through the gateway");
-            Assert.Greater(_vehicle.transform.up.y, 0.9f, "upright");
-            Assert.AreEqual(PlayerHealth.Max, _health.Current, 0.5f, "without hitting anything");
         }
 
         static float Flat(Vector3 v) => new Vector2(v.x, v.z).magnitude;

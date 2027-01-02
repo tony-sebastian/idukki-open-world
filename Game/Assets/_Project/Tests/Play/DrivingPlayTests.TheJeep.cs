@@ -113,70 +113,80 @@ namespace Idukki.Tests.Play
         [UnityTest]
         public IEnumerator ThePlayerCanTakeAnAutoRickshaw()
         {
-            VehicleController auto = _auto;
-            Assert.IsNotNull(auto, "an auto near the start");
-            Assert.IsFalse(auto.Occupied);
-            VehicleCabin cabin = auto.GetComponent<VehicleCabin>();
-            yield return Seconds(1f);
-            Assert.Greater(auto.transform.up.y, 0.97f, "it stands level on its three wheels");
-            Assert.Less(auto.SpeedKmh, 1f, "and does not roll away");
-            yield return Tap(Key.F);
-            Assert.AreEqual(PlayerSession.Mode.OnFoot, _player.Current);
-            _player
-                .GetComponent<PlayerWalker>()
-                .Teleport(
-                    auto.transform.TransformPoint(new Vector3(cabin.DoorSide, -0.36f, cabin.SeatPoint.z)),
-                    auto.transform.eulerAngles.y
-                );
-            yield return Seconds(0.3f);
-            Assert.AreSame(auto, _player.Nearby, "standing beside the auto");
-            Assert.IsTrue(_player.CanGetIn);
-            yield return Tap(Key.F);
-            Assert.AreSame(auto, _player.Vehicle, "at the auto's handlebar");
-            Assert.IsTrue(auto.Occupied);
-            Assert.IsFalse(_vehicle.Occupied, "the jeep is left empty");
-            var body = Object.FindAnyObjectByType<PlayerBody>();
-            var animator = body.GetComponent<Animator>();
+            Assert.IsNotNull(_auto, "an auto near the start");
+            var animator = Object.FindAnyObjectByType<PlayerBody>().GetComponent<Animator>();
             animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            yield return HeGetsIntoTheAuto();
             // It is parked at the edge of the road, where a blind straight run ends in the verge. Give it the jeep's place, and the road to itself.
             _vehicle.gameObject.SetActive(false);
-            auto.Teleport(_startPosition + Vector3.up * 0.1f, _startRotation);
+            _auto.Teleport(_startPosition + Vector3.up * 0.1f, _startRotation);
             yield return Seconds(1f);
-            TheFistIsRound(animator, cabin.Steering); // standing: a test looks between two pictures, when a moving auto is ahead of the bones
+            TheFistIsRound(animator, _auto.GetComponent<VehicleCabin>().Steering); // standing: a moving auto is ahead of the bones between two pictures
+            yield return TheAutoPullsAway();
+            Vector3 hips = _auto.transform.InverseTransformPoint(animator.GetBoneTransform(HumanBodyBones.Hips).position);
+            Assert.Less(Mathf.Abs(hips.x), 0.12f, "the driver sits in the middle");
+            yield return FullLockDoesNotTipTheAuto();
+            _player.GetComponent<PlayerWalker>().Teleport(_startPosition + Vector3.up * 0.3f, 0f);
+        }
+
+        IEnumerator HeGetsIntoTheAuto()
+        {
+            Assert.IsFalse(_auto.Occupied);
+            yield return Seconds(1f);
+            Assert.Greater(_auto.transform.up.y, 0.97f, "it stands level on its three wheels");
+            Assert.Less(_auto.SpeedKmh, 1f, "and does not roll away");
+            yield return Tap(Key.F);
+            Assert.AreEqual(PlayerSession.Mode.OnFoot, _player.Current);
+            VehicleCabin cabin = _auto.GetComponent<VehicleCabin>();
+            Vector3 beside = _auto.transform.TransformPoint(new Vector3(cabin.DoorSide, -0.36f, cabin.SeatPoint.z));
+            _player.GetComponent<PlayerWalker>().Teleport(beside, _auto.transform.eulerAngles.y);
+            yield return Seconds(0.3f);
+            Assert.AreSame(_auto, _player.Nearby, "standing beside the auto");
+            Assert.IsTrue(_player.CanGetIn);
+            yield return Tap(Key.F);
+            Assert.AreSame(_auto, _player.Vehicle, "at the auto's handlebar");
+            Assert.IsTrue(_auto.Occupied);
+            Assert.IsFalse(_vehicle.Occupied, "the jeep is left empty");
+        }
+
+        IEnumerator TheAutoPullsAway()
+        {
             string log = "";
             Hold(Key.W);
             for (int i = 0; i < 14; i++)
             {
                 yield return Seconds(0.5f);
-                log += $"{auto.SpeedKmh:0}/{auto.Gear}/{auto.EngineRpm:0}/{auto.transform.position:0.0}/{auto.transform.eulerAngles.y:0} ";
+                log +=
+                    $"{_auto.SpeedKmh:0}/{_auto.Gear}/{_auto.EngineRpm:0}/{_auto.transform.position:0.0}/{_auto.transform.eulerAngles.y:0} ";
             }
+
             Assert.That(
-                auto.SpeedKmh,
+                _auto.SpeedKmh,
                 Is.InRange(18f, 70f),
-                $"it pulls away and stays within what an auto can do (gear {auto.Gear}, {auto.EngineRpm:0} rpm, nose "
-                    + $"{auto.transform.forward.y:+0.00;-0.00}, throttle {auto.Throttle01:0.0}; km/h, gear, rpm, place, heading every half "
+                $"it pulls away and stays within what an auto can do (gear {_auto.Gear}, {_auto.EngineRpm:0} rpm, nose "
+                    + $"{_auto.transform.forward.y:+0.00;-0.00}, throttle {_auto.Throttle01:0.0}; km/h, gear, rpm, place, heading every half "
                     + $"second: {log})"
             );
-            Assert.Greater(auto.transform.up.y, 0.9f, "upright");
-            Assert.Less(
-                Mathf.Abs(auto.transform.InverseTransformPoint(animator.GetBoneTransform(HumanBodyBones.Hips).position).x),
-                0.12f,
-                "the driver sits in the middle"
-            );
-            // Full lock at speed, on a wide level floor: beside the road he would meet the hillside before the auto could tip.
+            Assert.Greater(_auto.transform.up.y, 0.9f, "upright");
+        }
+
+        // At speed, on a wide level floor: beside the road he would meet the hillside before the auto could tip.
+        IEnumerator FullLockDoesNotTipTheAuto()
+        {
             GameObject floor = Platform(_startPosition + Vector3.up * 60f, new Vector3(260f, 1f, 260f));
-            auto.Teleport(_startPosition + new Vector3(0f, 60.6f, -100f), Quaternion.identity);
+            _auto.Teleport(_startPosition + new Vector3(0f, 60.6f, -100f), Quaternion.identity);
             yield return Seconds(1f);
             Hold(Key.W);
             yield return Seconds(9f);
-            float fast = auto.SpeedKmh;
+            float fast = _auto.SpeedKmh;
             float lean = 1f;
             Hold(Key.W, Key.D);
             for (int i = 0; i < 200; i++)
             {
                 yield return Frame();
-                lean = Mathf.Min(lean, auto.transform.up.y);
+                lean = Mathf.Min(lean, _auto.transform.up.y);
             }
+
             Hold();
             Assert.Greater(fast, 25f, "it was going at a good speed");
             Assert.Greater(lean, 0.95f, $"full lock at {fast:0} km/h does not tip it over");
@@ -186,7 +196,6 @@ namespace Idukki.Tests.Play
             yield return Tap(Key.F);
             Assert.AreEqual(PlayerSession.Mode.OnFoot, _player.Current, "and the driver can step out again");
             Object.Destroy(floor);
-            _player.GetComponent<PlayerWalker>().Teleport(_startPosition + Vector3.up * 0.3f, 0f);
         }
 
         [UnityTest]

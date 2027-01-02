@@ -1,5 +1,5 @@
-"""Methods and files that have grown too long, in C# and Python. Those that are known (known-too-long.txt) may only get shorter; no new one
-may join them.
+"""Methods and files that have grown too long, in C# and Python, and files of the Three.js
+models. Those that are known (known-too-long.txt) may only get shorter; no new one may join them.
 
 python3 -I Tools/lint/size.py             checks
 python3 -I Tools/lint/size.py --write     takes down what is shorter now or gone; it never lets a longer one in unless the list does not
@@ -80,7 +80,7 @@ def moved(known: dict[str, int], now: dict[str, int]) -> dict[str, int]:
 
 def main() -> int:
     python, csharp = tracked("*.py"), tracked("Game/Assets/_Project/*.cs")
-    now = files(csharp) | files(python) | csharp_methods() | python_functions(python)
+    now = files(csharp) | files(python) | files(tracked("Tools/threejs/*.js")) | csharp_methods() | python_functions(python)
     first = not KNOWN.exists()
     known: dict[str, int] = {}
     if not first:
