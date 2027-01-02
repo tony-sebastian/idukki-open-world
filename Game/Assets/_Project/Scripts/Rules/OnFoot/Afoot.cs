@@ -264,6 +264,11 @@ namespace Idukki.Rules.OnFoot
                 return SlidingQuickens;
             }
 
+            if (Now == Doing.Rolling && grounded)
+            {
+                return Landing.TumbleSlows;
+            }
+
             return grounded ? onTheGround : inTheAir;
         }
 

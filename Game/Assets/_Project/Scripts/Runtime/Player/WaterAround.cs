@@ -27,14 +27,8 @@ namespace Idukki.Player
             return bed ? ground.distance : Deepest;
         }
 
-        /// <summary>
-        /// Where a person's feet are when he floats at a place: so far under the surface that he swims at once. The place itself
-        /// where there is no water.
-        /// </summary>
-        public static Vector3 Afloat(Vector3 at)
-        {
-            return WaterMap.Find(at, out float surface) ? new Vector3(at.x, surface - Rules.Water.Wading.SwimDepth - 0.1f, at.z) : at;
-        }
+        /// <summary>How far a place is under the surface, in metres; less than nothing over it, and far less where there is no water.</summary>
+        public static float Under(Vector3 at) => WaterMap.Find(at, out float surface) ? surface - at.y : -1000f;
 
         /// <summary>The water where a person will be in a moment, going as he goes: about where a jump begun now comes down.</summary>
         public static float DepthAhead(Vector3 at, Vector3 velocity, float seconds = 0.7f)

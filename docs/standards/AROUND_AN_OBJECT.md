@@ -27,12 +27,12 @@ five of eight situations were wrong. He does not want to have to ask.
 | Situation | In life | In the game before | Now | Held by |
 |---|---|---|---|---|
 | Stands on the road | steps out | right | the same | `AlightingRulesTests`, `LivingPlayTests` |
-| Goes faster than a walk | can jump, and is hurt by it | locked in | key held 0.35 s: leaps, keeps its speed, tumbles, hurt by the speed | `AlightingRulesTests`, `LeapPlayTests` |
+| Goes faster than a walk | can jump, and is hurt by it | locked in | key held 0.35 s: leaps, keeps its speed, tumbles, hurt by the speed | `AlightingRulesTests`, `DrivingPlayTests.Leaving` |
 | Flies, over land or water | jumps clear | locked in; over water he stood in the river at once | leaps in the air with its speed, falls by himself | the same |
 | Floats or sinks | swims out | right | the same | `WaterPlayTests` |
 | Under water, on the bed | comes out down there | set at the surface | beside it, as deep as it lies; swims up himself | `AlightingRulesTests`, `WaterPlayTests` |
-| Sits in it under water | holds his breath, then drowns | breathed for ever | his breath goes | `LeapPlayTests` |
-| It goes on without him | rolls on and stops | its handbrake went on at once | rolls till it stands, then stays | `LeapPlayTests` |
+| Sits in it under water | holds his breath, then drowns | breathed for ever | his breath goes | `DrivingPlayTests.Leaving` |
+| It goes on without him | rolls on and stops | its handbrake went on at once | rolls till it stands, then stays | `DrivingPlayTests.Leaving` |
 | Motorcycle without its rider | runs on a little, falls | rode on upright and put down its own stand | falls when it gets slow | `BalanceTests` |
 | Thrown against a tree or wall | badly hurt | nothing | loses his speed there, hurt by it | `OnFootRulesTests` |
 | On its side or roof | climbs out | right | the same | `AlightingRulesTests` |

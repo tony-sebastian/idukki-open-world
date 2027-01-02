@@ -14,6 +14,13 @@ namespace Idukki.Rules.OnFoot
         /// <summary>How long a roll takes, in seconds.</summary>
         public const float RollFor = 0.95f;
 
+        /// <summary>Carried along the ground faster than this he cannot keep his feet: he tumbles. No run or leap of his own is so fast.</summary>
+        public const float TumblesAbove = 7.5f;
+
+        /// <summary>How quickly the ground takes his speed as he tumbles, in metres a second squared.</summary>
+        public const float TumbleSlows = 14f;
+
+        const float HurtByEachMetreASecond = 4.5f;
         const float RollsWhenMovingAt = 1.2f;
         const float HarmLeftByARoll = 0.45f;
         const float ShortestHeavy = 0.3f;
@@ -25,6 +32,11 @@ namespace Idukki.Rules.OnFoot
         {
             float weight = Maths.Clamp(0.5f + fallSpeed / 8f, 0f, 1f);
             float hurt = Health.DamageForFall(fallSpeed);
+            if (alongSpeed > TumblesAbove)
+            {
+                return new Landed(HowHeLands.Rolling, RollFor, hurt + HurtByStopping(alongSpeed), 1f);
+            }
+
             if (fallSpeed > RollAbove && alongSpeed > RollsWhenMovingAt)
             {
                 return new Landed(HowHeLands.Rolling, RollFor, hurt * HarmLeftByARoll, weight);
@@ -38,5 +50,10 @@ namespace Idukki.Rules.OnFoot
 
             return new Landed(HowHeLands.Lightly, 0f, hurt, weight);
         }
+
+        /// <summary>
+        /// What it costs him to lose so much speed along the ground, in points: on the road, or against a wall. Nothing at the speeds of his own legs.
+        /// </summary>
+        public static float HurtByStopping(float speed) => Maths.Clamp(speed - TumblesAbove, 0f, 100f) * HurtByEachMetreASecond;
     }
 }

@@ -229,14 +229,14 @@ namespace Idukki.Tests.Play
 
             Tank(6f, 0.0015f);
             _jeep.Teleport(_tankTop + new Vector3(0f, 0.8f, -45f), Quaternion.identity);
-            yield return Seconds(2.5f);
-            float floating = _tankTop.y - _jeep.transform.position.y;
-            Assert.Less(floating, 1.2f, "at first it floats");
+            yield return Seconds(1f);
+            Assert.Less(_tankTop.y - _jeep.transform.position.y, 1.5f, "the water takes its fall");
             Assert.Less(Vector3.Angle(_jeep.transform.up, Vector3.up), 40f, "more or less upright");
             float z = _jeep.transform.position.z;
-            yield return Seconds(3f);
-            Assert.Greater(_jeep.transform.position.z - z, 0.8f, "the current takes it");
-            yield return Seconds(40f);
+            yield return Seconds(9f); // the owner, 2027-01-02: it is to go down at once, not to float about
+            Assert.Greater(_jeep.transform.position.z - z, 0.3f, "the current takes it");
+            Assert.Greater(_tankTop.y - _jeep.transform.position.y, 4f, "down already");
+            yield return Seconds(6f);
             Assert.IsTrue(_jeep.Drowned, "water in the intake");
             Assert.IsFalse(_jeep.EngineRunning);
             Assert.Greater(wet.Flooded, 0.95f);

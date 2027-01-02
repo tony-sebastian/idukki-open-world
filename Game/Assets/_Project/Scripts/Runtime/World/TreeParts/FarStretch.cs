@@ -55,14 +55,16 @@ namespace Idukki.World
         }
 
         /// <summary>Draws what an eye sees of it.</summary>
+        /// <param name="view">A box round all it sees.</param>
         /// <param name="sides">Of its view.</param>
         /// <param name="he">Where he is: by that it is known what the land hides and how far the forest goes.</param>
         /// <param name="all">What the land hides as well.</param>
         /// <param name="parts">Room to work in.</param>
-        public void Draw(Plane[] sides, Vector3 he, float reach, bool all, List<int> parts, RenderParams how)
+        public void Draw(Bounds view, Plane[] sides, Vector3 he, float reach, bool all, List<int> parts, RenderParams how)
         {
             if (
                 _parts[ForestRuns.Whole].SqrDistance(he) > reach * reach
+                || !_parts[ForestRuns.Whole].Intersects(view)
                 || !GeometryUtility.TestPlanesAABB(sides, _parts[ForestRuns.Whole])
             )
             {
@@ -72,7 +74,7 @@ namespace Idukki.World
             int seen = 0;
             for (int cell = 0; cell < Cells; cell++)
             {
-                seen |= IsSeen(cell, sides, he, all) ? 1 << cell : 0;
+                seen |= IsSeen(cell, view, sides, he, all) ? 1 << cell : 0;
             }
 
             parts.Clear();
@@ -84,12 +86,13 @@ namespace Idukki.World
             }
         }
 
-        bool IsSeen(int cell, Plane[] sides, Vector3 he, bool all)
+        bool IsSeen(int cell, Bounds view, Plane[] sides, Vector3 he, bool all)
         {
             bool stands = (_there & (1 << cell)) != 0;
             bool hidden =
                 !all && (_hidden & (1 << cell)) != 0 && (he - _askedFrom[cell]).sqrMagnitude < FarTrees.StaysTrue * FarTrees.StaysTrue;
-            return stands && !hidden && GeometryUtility.TestPlanesAABB(sides, _parts[PartOf(cell)]);
+            Bounds room = _parts[PartOf(cell)];
+            return stands && !hidden && room.Intersects(view) && GeometryUtility.TestPlanesAABB(sides, room);
         }
     }
 }

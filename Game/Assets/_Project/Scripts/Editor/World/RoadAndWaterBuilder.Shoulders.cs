@@ -126,7 +126,7 @@ namespace Idukki.Editor.World
                 }
 
                 Mesh m = MeshOf(v, uv, t);
-                Spawn(_build, _root, "Shoulder " + road.Way.id, m, _earth, true);
+                Spawn(_build, _root, "Shoulder " + road.Way.id, m, _earth, true, (_out.Length - 1) * 2);
                 _made++;
             }
 

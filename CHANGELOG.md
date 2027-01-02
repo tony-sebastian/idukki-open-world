@@ -6,6 +6,9 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 ## [Unreleased]
 
 ### Changed (2027-01-02, after the owner's ride of 12:25)
+- **Roads, shoulders, paint and rivers are drawn in pieces of 130 m**, and no forest straight behind him (P-0141).
+- **Out of a vehicle at any moment** (P-0140): flying, going (the key held for a third of a second), sinking, on the bed of the river. He takes its speed with him, tumbles on the road and is hurt by the
+  speed; in the water he comes out as deep as it lies. Sitting under water his breath goes. What he leaps off rolls on; a motorcycle falls over.
 - **The water no longer flickers** while the view from above is open (P-0136).
 - **A vehicle in deep water goes down at once** (P-0139), a motorcycle quickest, a bus slowest.
 - **He swims with both legs alike and his head out of the water** (P-0137).

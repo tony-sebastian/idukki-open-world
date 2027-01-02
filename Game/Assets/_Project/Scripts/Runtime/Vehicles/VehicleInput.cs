@@ -11,16 +11,23 @@ namespace Idukki.Vehicles
     [DefaultExecutionOrder(-100)]
     public sealed class VehicleInput : MonoBehaviour
     {
+        const float StandsBelow = 0.6f; // metres a second
+
         GameControls _controls;
         float _throttle;
         float _steer;
         bool _handbrake;
         bool _horn;
+        bool _leftRolling;
+        Rigidbody _body;
 
         public float Throttle => enabled ? _throttle : 0f;
         public float Steer => enabled ? _steer : 0f;
-        public bool Handbrake => !enabled || _handbrake;
+        public bool Handbrake => enabled ? _handbrake : !(_leftRolling && _body.linearVelocity.sqrMagnitude > StandsBelow * StandsBelow);
         public bool HornHeld => enabled && _horn;
+
+        /// <summary>He leapt off while it went: nobody brakes it. Once it stands, it stays.</summary>
+        public void LeftRolling() => _leftRolling = true;
 
         /// <summary>True while somebody other than the player drives: the player's keys do nothing here, and <see cref="Drive"/> sets the pedals.</summary>
         public bool Autopilot { get; set; }
@@ -42,7 +49,13 @@ namespace Idukki.Vehicles
         public Vector2 StickLook => enabled && !Autopilot ? _controls.StickLook.ReadValue<Vector2>() : Vector2.zero;
         public bool ResetPressedThisFrame => enabled && !Autopilot && _controls.Recover.WasPressedThisFrame();
 
-        void Awake() => _controls = GameControls.Instance;
+        void Awake()
+        {
+            _controls = GameControls.Instance;
+            _body = GetComponent<Rigidbody>();
+        }
+
+        void OnEnable() => _leftRolling = false;
 
         void Update()
         {

@@ -102,6 +102,15 @@ namespace Idukki.Player
             }
         }
 
+        /// <summary>He leapt off it: it goes on without him.</summary>
+        public void GoesOnAlone()
+        {
+            if (_input)
+            {
+                _input.LeftRolling();
+            }
+        }
+
         // A vehicle that stood in a square of the world goes with him when he leaves it.
         void BringAlong(VehicleController vehicle)
         {

@@ -57,10 +57,25 @@ namespace Idukki.World
                 receiveShadows = true,
                 lightProbeUsage = LightProbeUsage.Off,
             };
+            Bounds view = RoomOf(eye.cullingMatrix);
             foreach (FarStretch stretch in _stretches)
             {
-                stretch.Draw(_sides, he, reach, all, _parts, how);
+                stretch.Draw(view, _sides, he, reach, all, _parts, how);
             }
+        }
+
+        // All that an eye sees lies in this box. A large cell behind him is outside no single side of his view, they all meet where he stands: by the
+        // sides alone it was drawn.
+        static Bounds RoomOf(Matrix4x4 sight)
+        {
+            Matrix4x4 back = sight.inverse;
+            var room = new Bounds(back.MultiplyPoint(new Vector3(-1f, -1f, -1f)), Vector3.zero);
+            for (int corner = 1; corner < 8; corner++)
+            {
+                room.Encapsulate(back.MultiplyPoint(new Vector3((corner & 1) * 2 - 1, (corner >> 1 & 1) * 2 - 1, (corner >> 2) * 2 - 1)));
+            }
+
+            return room;
         }
     }
 }

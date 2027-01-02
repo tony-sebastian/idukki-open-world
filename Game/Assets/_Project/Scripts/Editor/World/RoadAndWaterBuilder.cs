@@ -46,21 +46,44 @@ namespace Idukki.Editor.World
 
         static string NameOf(Run run, string kind) => string.IsNullOrEmpty(run.Way.name) ? kind + " " + run.Way.id : run.Way.name;
 
-        static GameObject Spawn(WorldBuild build, Transform parent, string name, Mesh mesh, Material material, bool collide)
+        static GameObject Spawn(WorldBuild build, Transform parent, string name, Mesh mesh, Material material, bool collide, int row = 2)
         {
             var go = new GameObject(name) { isStatic = true };
             go.transform.SetParent(parent, false);
-            build.Meshes.Add(mesh, name);
+            List<Mesh> pieces = InPieces.Of(mesh, row);
+            if (collide || pieces.Count == 1)
+            {
+                build.Meshes.Add(mesh, name);
+            }
+
+            if (collide)
+            {
+                go.AddComponent<MeshCollider>().sharedMesh = mesh; // whole: a wheel meets no joint
+            }
+
+            if (pieces.Count == 1)
+            {
+                Show(go, mesh, material);
+                return go;
+            }
+
+            foreach (Mesh piece in pieces)
+            {
+                var part = new GameObject(name) { isStatic = true };
+                part.transform.SetParent(go.transform, false);
+                build.Meshes.Add(piece, name);
+                Show(part, piece, material);
+            }
+
+            return go;
+        }
+
+        static void Show(GameObject go, Mesh mesh, Material material)
+        {
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var renderer = go.AddComponent<MeshRenderer>();
             renderer.sharedMaterial = material;
             renderer.shadowCastingMode = ShadowCastingMode.Off;
-            if (collide)
-            {
-                go.AddComponent<MeshCollider>().sharedMesh = mesh;
-            }
-
-            return go;
         }
 
         /// <summary>A junction is tarmac if any road at it is; where two earth tracks meet it is earth.</summary>
@@ -225,14 +248,20 @@ namespace Idukki.Editor.World
                 {
                     foreach (var (start, end) in build.Own(water, from, to))
                     {
-                        Spawn(
+                        Mesh surface = Rivers.Surface(build, water, start, end, from, to);
+                        GameObject river = Spawn(
                             build,
                             root,
                             NameOf(water, water.Way.cls),
-                            Rivers.Surface(build, water, start, end, from, to),
+                            surface,
                             material,
-                            false
-                        ).layer = Rivers.WaterLayer;
+                            false,
+                            (Rivers.Across - 1) * 2
+                        );
+                        foreach (Transform part in river.GetComponentsInChildren<Transform>())
+                        {
+                            part.gameObject.layer = Rivers.WaterLayer;
+                        }
                     }
                 }
 

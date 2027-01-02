@@ -134,6 +134,25 @@ namespace Idukki.Player
         /// <summary>He rolls, whatever he was at: thrown off something.</summary>
         public void Rolls() => _course.Rolls();
 
+        /// <summary>He has left a vehicle that went or flew, with so much speed: he is in the air.</summary>
+        public void Leaps(Vector3 speed, float dt)
+        {
+            _he.Velocity = speed;
+            _course.Jumps();
+            _body.Move(speed * dt); // off the ground that he last stood on
+            _course.InTheAir(speed.y, dt);
+        }
+
+        /// <summary>He is in the water already, not fallen into it.</summary>
+        public void Floats(Vector3 speed)
+        {
+            _course.Swims();
+            _he.Velocity = speed;
+        }
+
+        /// <summary>His air, while he sits in something and does not walk or swim himself.</summary>
+        public void Breathes(bool under, float dt) => Hurt(_lungs.Step(under, false, dt));
+
         /// <summary>Has him walk to a place by himself. Any movement key gives him back to the player.</summary>
         public void WalkTo(Vector3 place) => _byHimself.To(place.ToRule());
 

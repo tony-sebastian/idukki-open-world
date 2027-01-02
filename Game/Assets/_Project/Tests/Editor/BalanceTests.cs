@@ -33,6 +33,17 @@ namespace Idukki.Tests.Editor
         }
 
         [Test]
+        public void LeftAtSpeedItRunsOnAndFallsWhenItGetsSlowAndStandsAgainWhenItIsPickedUp()
+        {
+            var balance = new Balance();
+            Assert.Less(Math.Abs(Run(balance, false, 12f, 0f, 2f)), 15f, "fast it keeps itself up");
+            Assert.Greater(Math.Abs(Run(balance, false, 3f, 0f, 3f)), 24f, "slow it goes down");
+            Assert.IsFalse(balance.StandDown, "nobody put its stand down");
+            balance.Step(false, 0f, 0f, -80f, 0f, true, false, 0.02f);
+            Assert.AreEqual(Balance.OnItsStand, Run(balance, false, 0f, 0f, 3f), 0.5f, "pushed up again it stands");
+        }
+
+        [Test]
         public void OnceTheStandBearsItNobodyElseHoldsIt()
         {
             var balance = new Balance();

@@ -23,10 +23,16 @@ namespace Idukki.Rules.Vehicles
         const float LeansOnIt = 4f; // degrees short of its rest at which the stand has taken it over
         const float Fallen = 24f;
         const float Gravity = 9.81f;
+        const float Topples = -0.6f; // to the left, as it would lean on its stand
         const float Radians = MathF.PI / 180f;
         const float LeansASecond = 95f; // degrees
         const float Stiff = 70f;
         const float Damped = 15f;
+
+        // Nobody sits on it and it rolls: faster than this it keeps itself up, in metres a second; slower it goes down.
+        const float KeepsItselfUp = 5f;
+
+        bool _leftRolling;
 
         /// <summary>How far he means it to lean now, in degrees; to the right is more than nothing.</summary>
         public float Meant { get; private set; } = OnItsStand;
@@ -66,6 +72,13 @@ namespace Idukki.Rules.Vehicles
             StandDown = !ridden && MathF.Abs(speed) < FeetDownBelow;
             Meant = Maths.Towards(Meant, StandDown ? OnItsStand : bend, LeansASecond * dt);
             FeetDown = Maths.Towards(FeetDown, ridden && MathF.Abs(speed) < FeetDownBelow ? 1f : 0f, dt * 3f);
+            _leftRolling = !ridden && !Lies(lean) && (_leftRolling || MathF.Abs(speed) >= FeetDownBelow);
+            if (_leftRolling && MathF.Abs(speed) < KeepsItselfUp)
+            {
+                StandDown = false;
+                return Topples; // he leapt off it
+            }
+
             if (MathF.Abs(lean) > PastHolding || (!ridden && (Lies(lean) || (onItsStand && lean < OnItsStand + LeansOnIt))))
             {
                 return 0f;

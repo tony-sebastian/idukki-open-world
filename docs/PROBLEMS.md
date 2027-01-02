@@ -129,6 +129,23 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 - **Fix:** every level has two steps at least. **Still open:** his phone draws with Vulkan, where the points for an edge (4 on High, 2 on Medium) belong to a program as well; that cannot be tried here. His next recording tells.
 - **Guard:** `NoChangeOfLevelHasAllSurfacesBuiltAnew`.
 
+### P-0141 Roads, the river and blocks of trees were drawn behind him (the owner, 2027-01-02, 13:41, in the view from above; 47 % on High by the river in his video)
+- **Cause:** a road, its shoulder, its paint and a river were each one object from end to end of a square of 2 km. And a cell of far forest is 128 m wide: one behind him is outside no single side
+  of his view, for they all meet where he stands, so the usual question (six sides) lets it pass. On High these cards begin nearer to him than on Ultra, that is why he saw more there.
+- **Fix:** `InPieces`: strips are made whole and cut between two rows into pieces of at most 130 m, light and picture running on; what one drives on stays whole. The far forest is also asked whether its
+  cell touches the box round all he sees (`FarTrees.RoomOf`).
+- **Measured after it:** in the yard, 300 m, High: 17, 5 and 10 % outside his view in three directions. What is left lies beside his view, half in a cell that he sees.
+- **Gain, honestly:** up to 110,000 triangles a square no longer drawn whole; the cards behind him were a few thousand triangles.
+- **Tried again after it:** all world tests (level across, downhill, no holes, no steps); first cut wrongly in the middle of a row, which three of them caught.
+- **Guard:** `InPiecesTests`.
+
+### P-0140 He was locked in a vehicle that flew or went, and out of a sunken one he stood at the surface (the owner, 2027-01-02, 14:00; found by asking, not by playing)
+- **Seen:** five of eight situations of leaving a vehicle were wrong: the table in `docs/standards/AROUND_AN_OBJECT.md`.
+- **Cause:** each time only the situation that had been reported was mended (2026-12-30: afloat in the river). Nobody had written down all of them.
+- **Fix:** `Alighting` (steps, swims or leaps), `AskingOut` (held to leap from one that goes), `LeavingIt`; his air goes while he sits under water; a motorcycle without its rider falls
+  when it gets slow; thrown against something at speed he is hurt (`Landing.HurtByStopping`).
+- **Guard:** `AlightingRulesTests`, `OnFootRulesTests`, `BalanceTests`, play tests `DrivingPlayTests.Leaving`; and rule 18 of `CLAUDE.md`, the table before the change.
+
 ### P-0136 The water flickered without end (the owner's video of 2027-01-02, `3c71691`)
 - **Seen:** every fourth picture or so the river jumped between two looks, only while the view from above was open.
 - **Cause:** the view from above switched ground, mist and the fineness of models off for its own eye before **any** eye's turn. The mirror in the water is an eye too and is drawn earlier in

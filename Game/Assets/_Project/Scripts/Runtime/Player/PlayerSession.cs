@@ -39,6 +39,7 @@ namespace Idukki.Player
         DoorOut _door;
         PushingUpright _pushing;
         readonly GettingOn _on = new GettingOn();
+        LeavingIt _leaving;
         ComingOff _off;
         bool _suspended;
 
@@ -71,7 +72,8 @@ namespace Idukki.Player
         /// <summary>True while the player is pushing a vehicle over.</summary>
         public bool Righting => _pushing is { Goes: true };
 
-        public bool CanGetOut => Vehicle && Alighting.Can(Vehicle.SpeedKmh, WaterAround.Depth(_his.AtTheDoor));
+        /// <summary>He sits in one. He is never locked in: out of one that goes or flies he leaps.</summary>
+        public bool CanGetOut => Vehicle;
 
         // Before play, in the editor and its tests, the one he will start with.
         VehicleController His => _his == null ? _vehicle : _his.It;
@@ -108,16 +110,12 @@ namespace Idukki.Player
             return true;
         }
 
-        /// <summary>Steps out beside the driver's door if the vehicle is nearly stopped and there is room; false if not.</summary>
+        /// <summary>
+        /// Leaves the vehicle in the way there is now: steps out, swims out, or leaps off with its speed. False only where there is no room at all.
+        /// </summary>
         public bool GetOut()
         {
-            if (!CanGetOut || !_door.Find(_his, out Vector3 feet))
-            {
-                return false;
-            }
-
-            StandAt(feet, _his.Heading);
-            return true;
+            return CanGetOut && _leaving.Goes(_his);
         }
 
         /// <summary>
@@ -182,6 +180,7 @@ namespace Idukki.Player
             _controls = GameControls.Instance;
             _door = new DoorOut(_body);
             _pushing = new PushingUpright(_walker, Stand);
+            _leaving = new LeavingIt(_door, _walker, StandAt);
             _off = new ComingOff(_door, _walker, StandAt);
             _his = new PlayersVehicle(gameObject, _followCamera, _health.ForgetMotion);
             _his.Take(_vehicle);
@@ -207,24 +206,25 @@ namespace Idukki.Player
             if (Vehicle)
             {
                 transform.SetPositionAndRotation(_his.SeatInTheWorld, Quaternion.Euler(0f, _his.Heading, 0f));
+                _walker.Breathes(Alighting.HeadIsUnder(WaterAround.Under(transform.position)), Time.deltaTime);
             }
 
             _off.Step(_his, Vehicle, Time.deltaTime);
             FindNearby();
             GetInto(_on.Now(Nearby));
-            if (
-                !InCharge.MayGetInOrOut(_suspended, GameState.MenuOpen, _health.IsDown, Righting)
-                || !_controls.EnterExit.WasPressedThisFrame()
-            )
+            if (InCharge.MayGetInOrOut(_suspended, GameState.MenuOpen, _health.IsDown, Righting))
             {
-                return;
+                InOrOut(_controls.EnterExit.WasPressedThisFrame(), _controls.EnterExit.IsPressed());
             }
+        }
 
+        void InOrOut(bool pressed, bool holds)
+        {
             if (Current == Mode.Driving)
             {
-                GetOut();
+                _leaving.Asked(_his, pressed, holds, Time.deltaTime);
             }
-            else if (!PushUpright())
+            else if (pressed && !PushUpright())
             {
                 GetIn();
             }

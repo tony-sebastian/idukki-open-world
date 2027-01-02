@@ -122,6 +122,7 @@ namespace Idukki.Player
             float fell = -_he.Velocity.y;
             _he.Velocity = new Vector3(flat.x, up, flat.z);
             _he.Body.Move(_he.Velocity * dt);
+            Against(flat);
             if (_he.Body.isGrounded)
             {
                 Land(_he.Course.OnTheGround(fell, flat.magnitude), flat);
@@ -129,6 +130,18 @@ namespace Idukki.Player
             else
             {
                 _he.Course.InTheAir(_he.Velocity.y, dt);
+            }
+        }
+
+        // Thrown against a wall, a tree or a rock he loses his speed there, and it hurts (Landing.HurtByStopping); at the speed of his legs it does not.
+        void Against(Vector3 flat)
+        {
+            Vector3 kept = _he.Body.velocity;
+            float hurt = Landing.HurtByStopping(flat.magnitude - new Vector2(kept.x, kept.z).magnitude);
+            if (hurt > 0f && (_he.Body.collisionFlags & CollisionFlags.Sides) != 0)
+            {
+                Hurt = hurt;
+                _he.Velocity = new Vector3(kept.x, _he.Velocity.y, kept.z);
             }
         }
 
@@ -142,7 +155,7 @@ namespace Idukki.Player
 
             _feet.Landed();
             Footfall = landed.Value.Weight;
-            Hurt = landed.Value.Hurt;
+            Hurt += landed.Value.Hurt;
             if (_he.Course.Now == Doing.Rolling)
             {
                 _own = flat.normalized;

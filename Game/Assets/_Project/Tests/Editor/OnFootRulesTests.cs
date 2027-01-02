@@ -74,6 +74,19 @@ namespace Idukki.Tests
         }
 
         [Test]
+        public void OffAVehicleAtSpeedHeTumblesAndItHurtsByTheSpeed()
+        {
+            Landed slow = Landing.After(3f, 6f);
+            Assert.AreEqual(HowHeLands.Lightly, slow.How, "a run and a leap of his own are no fall");
+            Landed town = Landing.After(3f, 40f / 3.6f);
+            Assert.AreEqual(HowHeLands.Rolling, town.How);
+            Assert.That(town.Hurt, Is.InRange(8f, 30f), "at forty he is bruised");
+            Assert.That(Landing.After(3f, 70f / 3.6f).Hurt, Is.InRange(40f, 75f), "at seventy badly hurt");
+            Assert.Greater(Landing.After(3f, 110f / 3.6f).Hurt, 95f, "at a hundred and ten he does not get up");
+            Assert.Zero(Landing.HurtByStopping(4f), "running into a wall");
+        }
+
+        [Test]
         public void WhatHeCanClimbAndHowLongItTakes()
         {
             Assert.IsFalse(ClimbOver.CanBeClimbed(0.3f), "that is a step");

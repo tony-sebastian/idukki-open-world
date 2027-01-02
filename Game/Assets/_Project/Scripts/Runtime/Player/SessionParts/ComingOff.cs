@@ -24,7 +24,7 @@ namespace Idukki.Player
         public void Step(PlayersVehicle his, VehicleController drives, float dt)
         {
             bool rides = drives && drives.TryGetComponent(out TwoWheels _);
-            if (_rule.Step(rides, rides ? drives.transform.up.y : 1f, dt) && _door.Find(his, out Vector3 feet))
+            if (_rule.Step(rides, rides ? drives.transform.up.y : 1f, dt) && _door.Beside(his, out Vector3 feet) != WayOut.None)
             {
                 _stand(feet, his.Heading);
                 _walker.Rolls();

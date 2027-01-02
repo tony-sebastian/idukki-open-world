@@ -150,6 +150,8 @@ namespace Idukki.Vehicles
 
         public bool AllWheelsGrounded => _ground.All;
 
+        public bool AnyWheelGrounded => _ground.Any;
+
         public void Wheels(float wheelbase) => _wheelbase = wheelbase;
 
         public void Refuel() => _tank.Fill();
