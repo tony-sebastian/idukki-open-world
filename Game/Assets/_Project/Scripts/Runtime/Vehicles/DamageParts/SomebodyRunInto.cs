@@ -33,6 +33,16 @@ namespace Idukki.Vehicles
             }
         }
 
+        /// <summary>The player himself, on foot.</summary>
+        public static void By(Rigidbody body, Vector3 going, PlayerWalker he, Collision hit)
+        {
+            // He may be moving himself: what has just leapt off it goes beside it as fast as it does.
+            if (he.IsRunInto(going, StraightAt(going - he.Velocity, hit)))
+            {
+                body.linearVelocity = going * SpeedLeft;
+            }
+        }
+
         // How much of its speed goes straight at what it met: along the side of the vehicle that is next to nothing.
         static float StraightAt(Vector3 going, Collision hit)
         {

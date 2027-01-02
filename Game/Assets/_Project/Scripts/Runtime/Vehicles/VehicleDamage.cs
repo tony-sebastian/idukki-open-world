@@ -187,6 +187,10 @@ namespace Idukki.Vehicles
             {
                 SomebodyRunInto.By(_vehicle, _body, _going, person, hit);
             }
+            else if (hit.collider.TryGetComponent(out Player.PlayerWalker he))
+            {
+                SomebodyRunInto.By(_body, _going, he, hit);
+            }
             else
             {
                 Struck(hit);

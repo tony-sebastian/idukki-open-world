@@ -262,7 +262,7 @@ namespace Idukki.Vehicles
             _drive.Crank(Occupied && !Drowned, dt);
             _hands.Step(_input.Steer, kmh, dt);
             _ground.Turn(_hands.Angle);
-            _ground.Give(_drive.Step(OnTheRoad(velocity), dt));
+            _ground.Give(_drive.Step(OnTheRoad(velocity), dt), _drive.Braking, kmh / 3.6f);
             _tank.Step(EngineRunning, _drive.Load, kmh, dt);
             _ground.Feel(dt);
             _shaking.Step(Vector3.Dot(velocity, transform.up), dt);

@@ -28,6 +28,15 @@ namespace Idukki.Tests
         }
 
         [Test]
+        public void A_wheel_that_was_locked_rolls_again_when_the_brake_is_let_go()
+        {
+            Assert.That(LockedWheel.Brake(60f, false, 0f, 10f), Is.Zero);
+            Assert.That(LockedWheel.Brake(60f, false, 200f, 10f), Is.EqualTo(60f), "it turns: the engine holds it back");
+            Assert.That(LockedWheel.Brake(900f, true, 0f, 10f), Is.EqualTo(900f), "the brake may lock it");
+            Assert.That(LockedWheel.Brake(60f, false, 0f, 0f), Is.EqualTo(60f), "standing it stands");
+        }
+
+        [Test]
         public void GentlyHeChangesUpEarlyAndWithHisFootDownLate([ValueSource(nameof(Models))] string model)
         {
             VehicleSpec spec = VehicleSpec.ByModel(model);

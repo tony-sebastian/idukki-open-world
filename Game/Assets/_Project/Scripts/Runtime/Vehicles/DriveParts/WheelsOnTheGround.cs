@@ -73,12 +73,13 @@ namespace Idukki.Vehicles
             }
         }
 
-        public void Give(AtTheWheels torque)
+        /// <param name="braked">A foot or a hand is on the brake.</param>
+        public void Give(AtTheWheels torque, bool braked, float speed)
         {
             foreach (WheelCollider w in _wheels)
             {
                 w.motorTorque = 0f;
-                w.brakeTorque = torque.Brake;
+                w.brakeTorque = LockedWheel.Brake(torque.Brake, braked, w.rpm, speed);
             }
 
             foreach (int i in _driven)

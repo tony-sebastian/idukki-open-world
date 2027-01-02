@@ -6,6 +6,11 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 ## [Unreleased]
 
 ### Changed (2027-01-02, after the owner's ride of 12:25)
+- **Drivers see him** (N56): along their road and round its bend. Before somebody on foot they stop, hoot, and wait; they do not drive off while he stands at the door; then they back off at a walk and go past slowly when the
+  other side is free. One in six loses patience after 20 to 40 seconds and shoves the **vehicle** in his way, at a walk; never a person, never a vehicle somebody stands beside, never a bus, and no bus does it.
+- **A vehicle that strikes him on foot** throws him along its way and hurts him by its speed (30 km/h about a quarter of his health, 50 about six tenths); at a walk it only pushes him.
+- **With the pedal up it rolls on** (P-0145): after the hand brake a wheel stayed locked and the vehicle slid to a stop.
+- A step on a long tar road sounds like tar again (P-0146).
 - **The start** (N51 a): the game's name stands alone on the screen and nothing is heard. Behind it the world comes, the eye goes once round his yard so that everything has been drawn before it is seen, and
   Auto finds the level of graphics, quickly and with what stands outside, not in his room. Then picture and sound come together. Never longer than 40 seconds after the world is there (`StartUp`).
 - **The name** (N51 b): a working title, "Monsoon Road", in one place (`GameName`). Nothing the player reads says Idukki. Saved games of a computer come along; its settings begin anew.

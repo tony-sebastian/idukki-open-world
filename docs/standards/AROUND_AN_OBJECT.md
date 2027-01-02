@@ -59,3 +59,21 @@ five of eight situations were wrong. He does not want to have to ask.
 | Over a kerb or a stone | wheels climb it | right | nothing lower than before | off-road track play test |
 | A person between them | the children's rule and `SomebodyRunInto` | right | the same | `FightPlayTests` |
 | In water, sinking | as on land, slower | right | the same | `VehicleInWater` tests |
+
+### A driver of the traffic, and what is in his way (2027-01-02)
+
+Looked at first: open traffic projects of 2025 and 2026 (hoot, wait, go round when the other lane is free, back off when close; a temper that is the driver's own). Ideas only, no code.
+
+| Situation | In life | In the game before | Now | Held by |
+|---|---|---|---|---|
+| He steps into the road far ahead | stops in time | saw him, along one straight line only | sees along the road and round its bend, stops 2.5 m before him | `ADriverStopsForHim...` |
+| He stays there | hoots, waits, goes round slowly | went round after 3 s at full speed | waits 9 s, backs off at a walk, past him at 20 km/h | the same; `DriversSeeHimTests` |
+| He walks to the door | stays | drove off under his hand | stays up to 12 s | the same |
+| His vehicle stands in the lane | goes round | went round, whoever came the other way | only when that side is free | `RoundAJeepThatStandsInHisLane...` |
+| The road is shut | waits, hoots; some shove | waited | one in six shoves the vehicle, at a walk | `DriversSeeHimTests` |
+| Somebody stands close behind him | does not back | backed into it | does not | the same |
+| A child or anybody on foot ahead | stops, never shoves | stopped | the same, never shoves | the same |
+| He is struck | thrown, hurt by its speed | nothing at all | thrown and hurt; at a walk pushed | `StruckOnFoot...` |
+| He leaps off his own moving vehicle | it does not strike him | | what counts is how fast they meet | the same rule |
+| The police after him | does not wait for him | right | the same | `FightPlayTests` |
+| A bus | as the others, never shoves | right | the same | `Temper` is not given to it |

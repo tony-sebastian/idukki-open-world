@@ -39,6 +39,7 @@ namespace Idukki.Vehicles
         Rigidbody _body;
         RoadAhead _road;
         EyesAhead _eyes;
+        HeComesToIt _heComes;
         Patience _patience = new Patience();
         Vector3 _spot;
         float _look;
@@ -58,6 +59,9 @@ namespace Idukki.Vehicles
 
         /// <summary>How far he is off the line he means to keep, in metres. For tests.</summary>
         public float OffLine => _road.Off(transform.position);
+
+        /// <summary>The spot on his lane so many metres on. For tests.</summary>
+        public Vector3 LaneAhead(float metres) => _road.Spot(transform.position, metres);
 
         public bool Lost => _road.Count < 4;
 
@@ -94,7 +98,7 @@ namespace Idukki.Vehicles
         /// <summary>Sets off from a point of the road towards the next one.</summary>
         public void SetOff(int at, int towards, int seed)
         {
-            _patience = new Patience();
+            _patience = new Patience(Temper.Of(seed, _bus));
             _road.Over = _road.Edge = 0f;
             _road.Begin(at, towards, seed);
             _eyes.Forget();
@@ -131,6 +135,7 @@ namespace Idukki.Vehicles
             _body = GetComponent<Rigidbody>();
             _road = new RoadAhead(_halfWidth);
             _eyes = new EyesAhead(_body, _halfLength, _halfWidth);
+            _heComes = new HeComesToIt(transform, _halfLength, _halfWidth);
         }
 
         void FixedUpdate()
@@ -152,7 +157,7 @@ namespace Idukki.Vehicles
             Vector3 to = Aim(speed);
             float steer = AtTheWheel.Steer(_turned, to.magnitude, _vehicle.Wheelbase, _vehicle.LockNow);
             float wanted = Wanted(dt);
-            if (AtStop)
+            if (AtStop || (Hunting == null && _heComes.Waits(speed, dt)))
             {
                 _patience.Waits();
                 _input.Drive(0f, steer, true, false);
@@ -163,20 +168,30 @@ namespace Idukki.Vehicles
             if (_look <= 0f)
             {
                 _look = SeesEvery;
-                _eyes.Look(_spot, speed);
+                Looks(speed);
             }
 
-            wanted = Mathf.Min(wanted, AtTheWheel.ToStandWithin(_eyes.Clear - AtTheWheel.Gap));
+            wanted = Mathf.Min(wanted, _patience.AtMost, AtTheWheel.ToStandWithin(_eyes.Clear - AtTheWheel.Gap));
             _patience.Step(dt, _eyes.Clear, _eyes.Meets, speed, _turned, to.magnitude);
             _road.Over = _patience.Over;
             _road.Edge = _patience.Edge;
-            if (_patience.Backs)
+            _input.Drive(
+                _patience.Pedal(wanted, speed),
+                _patience.Backs ? -steer : steer,
+                _patience.Stands(wanted, speed),
+                _patience.Hoots
+            );
+        }
+
+        void Looks(float speed)
+        {
+            _eyes.Look(_spot, _road.Spot(transform.position, AtTheWheel.Looks(speed, _halfLength)), speed);
+            _patience.Somebody = _eyes.Somebody;
+            _patience.Shovable = _eyes.Shovable;
+            if (speed < 1f)
             {
-                _input.Drive(-0.6f, -steer, false, false);
-            }
-            else
-            {
-                _input.Drive(AtTheWheel.Pedal(wanted, speed), steer, AtTheWheel.Stands(wanted, speed), _patience.Hoots);
+                _patience.RoomBehind = _eyes.RoomBehind();
+                _patience.OtherSideFree = _eyes.OtherSideFree();
             }
         }
 

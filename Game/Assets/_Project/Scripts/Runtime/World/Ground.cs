@@ -63,7 +63,7 @@ namespace Idukki.World
                 return "Concrete";
             }
 
-            var look = on.GetComponent<Renderer>();
+            var look = on.GetComponentInChildren<Renderer>(); // a long road is seen in pieces, which hang on it
             return look && look.sharedMaterial && look.sharedMaterial.name.Contains("Asphalt") ? "Tarmac" : "Gravel";
         }
 

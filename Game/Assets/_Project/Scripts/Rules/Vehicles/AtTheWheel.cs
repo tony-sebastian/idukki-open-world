@@ -14,6 +14,7 @@ namespace Idukki.Rules.Vehicles
         /// <summary>How much room he leaves to what stands ahead.</summary>
         public const float Gap = 2.6f;
 
+        const float BacksAt = 1.6f;
         const float SidewaysG = 0.17f;
         const float ToTheEdge = 0.25f;
 
@@ -63,6 +64,17 @@ namespace Idukki.Rules.Vehicles
         {
             float gas = Maths.Clamp((wanted - speed) * 0.45f, -1f, 1f);
             return Stands(wanted, speed) || (speed < 1.4f && gas < 0f) ? 0f : gas;
+        }
+
+        /// <summary>The pedals while he backs off: at a walk, whatever the engine could do.</summary>
+        public static float BackingOff(float speed)
+        {
+            if (speed > -BacksAt)
+            {
+                return -0.35f;
+            }
+
+            return speed < -BacksAt * 1.4f ? 0.3f : 0f;
         }
 
         /// <summary>How far ahead he looks for what stands in his way.</summary>

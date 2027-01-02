@@ -19,6 +19,8 @@ namespace Idukki.Player
         float _eyes = 1.62f;
 
         /// <summary>How high his eyes are as he stands: the camera's place in his own view.</summary>
+        float _struckUntil;
+
         public float EyeHeight => _eyes;
 
         public void SeeFrom(float eyes) => _eyes = eyes;
@@ -141,6 +143,22 @@ namespace Idukki.Player
             _course.Jumps();
             _body.Move(speed * dt); // off the ground that he last stood on
             _course.InTheAir(speed.y, dt);
+        }
+
+        /// <summary>A vehicle has run into him, with so much of its speed straight at him.</summary>
+        /// <returns>It threw him.</returns>
+        public bool IsRunInto(Vector3 itsSpeed, float straight)
+        {
+            if (!Knocked.IsThrown(straight) || Time.time < _struckUntil)
+            {
+                return false;
+            }
+
+            _struckUntil = Time.time + Knocked.OnceIn;
+            Leaps(Knocked.Flies(itsSpeed.ToRule()).ToEngine(), Time.deltaTime);
+            Rolls();
+            Hurt(Knocked.Hurt(straight));
+            return true;
         }
 
         /// <summary>He is in the water already, not fallen into it.</summary>

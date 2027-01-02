@@ -169,6 +169,8 @@ namespace Idukki.Tests.Play
                 InputSystem.QueueStateEvent(Mouse.current, new MouseState());
             }
 
+            Object.Destroy(_tank); // one that failed half way leaves its river behind for the next
+            Object.Destroy(_tankFloor);
             Time.timeScale = 1f;
             if (_jeep)
             {

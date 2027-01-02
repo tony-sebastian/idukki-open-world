@@ -139,6 +139,17 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 - **Tried again after it:** all world tests (level across, downhill, no holes, no steps); first cut wrongly in the middle of a row, which three of them caught.
 - **Guard:** `InPiecesTests`.
 
+### P-0145 With the pedal up it stopped as if braked (found through a failed play test, 2027-01-02)
+- **Seen:** `OffAJeepThatGoesHeLeaps...` failed: the jeep stood before he could leap. From 45 km/h to nothing in 8 metres, no pedal touched. In the game the same after every hand brake, and after a landing with the brake on.
+- **Cause:** a wheel that does not turn is held by the engine of the physics with the smallest brake on it (60 Nm of drag); only none at all lets it go.
+- **Fix:** `LockedWheel`: while no foot or hand is on the brake, a wheel that stands while the vehicle goes gets no drag until it turns.
+- **Tried again after it:** rolling out from 45 km/h (33 after two seconds), standing on a slope and the hand brake (code tests), all five vehicles use the same code.
+- **Guard:** `A_wheel_that_was_locked_rolls_again...`, the play test above. And: a play test that fails no longer leaves its river behind for the next (`LetGo`); one fault had looked like two.
+
+### P-0146 Steps on a long tar road sounded like gravel (found by a play test, 2027-01-02)
+- **Cause:** P-0141 cut long roads into pieces to be seen; what is walked on stayed whole and has no picture of its own any more, and `Ground` asked just there what it is made of. Not looked for before that change: rule 17.
+- **Fix:** it asks the pieces that hang on it. **Guard:** `EveryStepSoundsLikeTheGroundItIsOn`.
+
 ### P-0144 A blow before the motorcycle had touched the jeep, and metal that stuck to metal (the owner, 2027-01-02, 13:27)
 - **Cause:** every vehicle was felt as two boxes, with square corners in the air where the body is round; the motorcycle's ended 0.45 m before its front wheel did, which went into the other first; and the grip was that of
   rubber on wood (0.6).
