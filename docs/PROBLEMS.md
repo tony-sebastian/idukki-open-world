@@ -121,6 +121,13 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 - **Fix:** they ask `cullingMatrix`; the view from above sets it before any eye's turn (`beginContextRendering`); for an eye without depth the size in the picture is reckoned as on a map.
 - **Guard:** rule in `docs/standards/CODING.md`: what we draw ourselves asks `eye.cullingMatrix`, never the eye's own place and angle.
 
+### P-0132 The picture stood still for 2.1 seconds when Auto went from High to Medium (the owner's recording, 2027-01-02)
+- **Cause:** High had two steps of shadows, Medium one. With one step URP uses other programs for every surface (`_MAIN_LIGHT_SHADOWS` in place of `_MAIN_LIGHT_SHADOWS_CASCADE`), and all were built in the first picture. Found by changing one part of the
+  level at a time here: shadow steps 16 s (this workspace), and nothing else above an ordinary picture: reach, size of the shadow picture, points for an edge, sharpness, glow, trees, detail.
+- **Not the way:** building the programs beforehand (`GraphicsStateCollection`): tried, all 63 built, and the change stood still as long. Not understood, so not taken.
+- **Fix:** every level has two steps at least. **Still open:** his phone draws with Vulkan, where the points for an edge (4 on High, 2 on Medium) belong to a program as well; that cannot be tried here. His next recording tells.
+- **Guard:** `NoChangeOfLevelHasAllSurfacesBuiltAnew`.
+
 ### P-0127 "When I get out of a vehicle or the bike falls down I'm stuck to the bike animation for some time" (2027-01-02)
 - **Seen:** the owner, with a recording of his phone: off the burning motorcycle he goes bent forward, knees bent, arms out, for eight seconds; a jump or another vehicle ends it.
 - **Cause:** not the seat's pose: measured in ten ways of getting off, he was back in his everyday movement within 0.3 s. It was the **limp**: below 30 of 100 health he limped, and after a crash he always is. That captured walk ("injured") is bent like

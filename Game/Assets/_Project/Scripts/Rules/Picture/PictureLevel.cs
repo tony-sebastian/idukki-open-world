@@ -27,7 +27,7 @@ namespace Idukki.Rules.Picture
             new PictureLevel
             {
                 Shadows = 20f,
-                Cascades = 1,
+                Cascades = 2,
                 ShadowPoints = 1024,
                 Grass = 0f,
                 GrassShare = 0f,
@@ -152,7 +152,7 @@ namespace Idukki.Rules.Picture
                 new PictureLevel
                 {
                     Shadows = 18f,
-                    Cascades = 1,
+                    Cascades = 2,
                     Grass = 0f,
                     GrassShare = 0f,
                     Trees = 600f,
@@ -166,7 +166,7 @@ namespace Idukki.Rules.Picture
                 new PictureLevel
                 {
                     Shadows = 28f,
-                    Cascades = 1,
+                    Cascades = 2,
                     Grass = 24f,
                     GrassShare = 0.3f,
                     Trees = 900f,
@@ -180,7 +180,7 @@ namespace Idukki.Rules.Picture
                 new PictureLevel
                 {
                     Shadows = 42f,
-                    Cascades = 1,
+                    Cascades = 2,
                     Grass = 34f,
                     GrassShare = 0.4f,
                     Trees = 1500f,

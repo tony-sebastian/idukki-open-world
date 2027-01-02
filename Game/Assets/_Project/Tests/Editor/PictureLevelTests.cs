@@ -223,5 +223,18 @@ namespace Idukki.Tests
                 auto.Drawn(frame, true);
             }
         }
+
+        /// <summary>From one step of shadows to more, every surface needs another program: the owner's phone stood still for two seconds (P-0132).</summary>
+        [Test]
+        public void NoChangeOfLevelHasAllSurfacesBuiltAnew()
+        {
+            foreach (bool phone in new[] { true, false })
+            {
+                for (int level = 0; PictureLevel.Exists(level, phone); level++)
+                {
+                    Assert.Greater(PictureLevel.Of(level, phone).Cascades, 1, $"level {level}, phone {phone}");
+                }
+            }
+        }
     }
 }
