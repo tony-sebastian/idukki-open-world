@@ -84,14 +84,14 @@ namespace Idukki.Rules.Dress
         /// </summary>
         public readonly UnderCloth Skin;
 
-        /// <summary>His boxer is not drawn. It is only where one can look in under a folded mundu (from below, and while he swims, climbs or rolls), while his
-        /// hands move the mundu, and without one.</summary>
+        /// <summary>His boxer is not drawn. It is only where one can look in under a mundu folded or moving (from below, and while he swims, climbs or rolls),
+        /// and without one.</summary>
         public readonly bool BoxerLeftOut;
 
         /// <summary>
         /// The lifted edge comes to lie over the shirt's tail when so much of the folding is done. What hangs from his waist stays under the shirt.
         /// </summary>
-        const float TailGoesUnder = 0.50f;
+        const float TailGoesUnder = 0.36f;
 
         /// <summary>The tail comes out again when so much of the letting down is done.</summary>
         const float TailComesOut = 0.45f;
@@ -141,14 +141,15 @@ namespace Idukki.Rules.Dress
         {
             MunduMoving = mundu && !sitting && movement != null && movement.Going;
             CoveredSkinLeftOut = !MunduMoving && !sitting && !(mundu && folded && lookedUnder);
-            BoxerLeftOut = mundu && (sitting || CoveredSkinLeftOut);
+            BoxerLeftOut = mundu && (sitting || CoveredSkinLeftOut || (MunduMoving && !lookedUnder));
             if (MunduMoving)
             {
                 bool under = movement.Up ? movement.Part >= TailGoesUnder : movement.Part < TailComesOut;
                 MunduUp = MunduUpOverShirt = MunduUpSitting = MunduAstride = MunduDown = MunduDownBare = ShirtOutSitting = false;
                 ShirtOut = shirt && !under;
                 ShirtTucked = shirt && under;
-                Skin = UnderCloth.Nothing;
+                // His legs are seen as he lifts it; his hips are not, and came through the moving cloth; nor his chest, and it came through the shirt (P-0134).
+                Skin = lookedUnder ? Beneath(false, false, shirt) : Seated(shirt);
                 Under = Beneath(under, !under, shirt); // pressed in as for the mundu it is becoming: his boxer must not show through the moving cloth
                 return;
             }

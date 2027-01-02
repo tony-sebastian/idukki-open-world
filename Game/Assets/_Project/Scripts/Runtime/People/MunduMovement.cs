@@ -108,7 +108,7 @@ namespace Idukki.People
             Pose(movement.Up, _wearing.HasShirt, movement.Part);
             if (going)
             {
-                Drape(movement.Up, _wearing.HasShirt, movement.Part);
+                Drape(movement.Up, _wearing.HasShirt, movement.Part, _wearing.Shown.ShirtOut);
             }
         }
 
@@ -171,9 +171,9 @@ namespace Idukki.People
             }
         }
 
-        void Drape(bool up, bool shirt, float part)
+        void Drape(bool up, bool shirt, float part, bool covered = false)
         {
-            _read.Cloth(up, shirt, part, _girth, _corners);
+            _read.Cloth(up, shirt, part, _girth, _corners, covered);
             _mesh.SetVertexBufferData(
                 _corners,
                 0,

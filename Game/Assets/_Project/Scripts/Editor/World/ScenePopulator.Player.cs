@@ -24,6 +24,7 @@ namespace Idukki.Editor.World
             person.name = "Player Body";
             Vector3 seat = jeep.transform.TransformPoint(jeep.GetComponent<VehicleCabin>().BodySeat);
             person.transform.SetPositionAndRotation(seat, jeep.transform.rotation);
+            ClothFactory.Dress(person); // while he stands: measured on a seat his whole shirt was held fast (P-0134)
             CharacterFactory.Pose(person, "Drive");
             var body = person.AddComponent<PlayerBody>();
             body.Configure(
@@ -41,7 +42,6 @@ namespace Idukki.Editor.World
                 mundu.BelongTo(session.GetComponent<PlayerWalker>());
             }
 
-            ClothFactory.Dress(person);
             session
                 .gameObject.AddComponent<Wardrobe>()
                 .Configure(

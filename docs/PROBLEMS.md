@@ -135,6 +135,20 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 - **Fix:** vehicles are pushed apart at 4 m/s at the most; the test gives each its place and puts both back.
 - **Guard:** the two tests. **Passed once is not proven where physics is in it; a test puts back what it moved.**
 
+### P-0134 "Shirt has major issues, in the beginning it's not shown at all. Then it's shown in a very bad way" (2027-01-02, two recordings of his phone, `6d50cde`)
+- **Seen:** from the first second head, arms and mundu with nothing between them, for minutes, until he let the mundu down (another shirt is drawn then). Then the shirt lay wrong: skin at shoulders, back and chest. The owner: "why did you change
+  the shirt like that? [...] Now it does not even look like a proper shirt like before."
+- **Cause:** two changes of `193ab38`, both made for the motorcycle and neither meant for the shirt. (1) The player's `Animator` works unseen too (`AlwaysAnimate`, for his hands, P-0125). While the world is built, a pose now really reached his bones,
+  where it had been ignored before; and he was put on the seat of the jeep **before** his clothes were measured. Sitting, his neck was at 0.99 m: the whole shirt counted as "above the neck, held fast". Free points of the shirt 807 before, **0** after;
+  tucked 506 and 0; mundu 2,203 and 887. Cloth of which nothing is free lags behind him by a picture: collar behind, chest through it. (2) Cloth was switched off while nobody saw it. The missing shirt is put down to that, but only his phone can prove it:
+  here (OpenGL) it always came back. That his skin is left out under the shirt made a hole of it.
+- **The number was in the log of every import** (`IDUKKI_CLOTH Clothes: 2312 points, 0 free`), and nothing looked at it.
+- **Fix:** he is dressed while he stands, then seated. Cloth is never switched off; it goes on unseen. If a garment that he wears is not on the picture although he is, his skin is drawn whole (`NeverHalf`) and the diary says so.
+- **Found on the way, every picture of the folding looked at:** boxer through the moving mundu, the shirt's tail through the lifted edge, the mundu through the shirt for a moment. While his hands move it, hips and boxer are not drawn unless looked at
+  from below (`Shown`), the edge lies over the tail from 0.36 of the way, and under the shirt the mundu lies a centimetre closer (`UnderTheShirt`).
+- **Guard:** the import **stops** when he does not stand or when nothing of a garment hangs free (`ClothFactory.Dressing`). `NeverHalfTests`, `WearingRulesTests`. **Before a change for one thing: what else reads the same setting? After it: clothes are looked at
+  from the front too, walking.** What is switched by whether it is seen behaves differently on each graphics interface: it is not built again.
+
 ### P-0127 "When I get out of a vehicle or the bike falls down I'm stuck to the bike animation for some time" (2027-01-02)
 - **Seen:** the owner, with a recording of his phone: off the burning motorcycle he goes bent forward, knees bent, arms out, for eight seconds; a jump or another vehicle ends it.
 - **Cause:** not the seat's pose: measured in ten ways of getting off, he was back in his everyday movement within 0.3 s. It was the **limp**: below 30 of 100 health he limped, and after a crash he always is. That captured walk ("injured") is bent like

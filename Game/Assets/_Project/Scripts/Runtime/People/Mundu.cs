@@ -1,5 +1,6 @@
 using System;
 using Idukki.Controls;
+using Idukki.Diagnostics;
 using Idukki.Player;
 using Idukki.Rules.Dress;
 using Idukki.Rules.OnFoot;
@@ -57,6 +58,8 @@ namespace Idukki.People
 
         Wearing _wearing;
         PlayerBody _wearer;
+        readonly NeverHalf _whole = new NeverHalf();
+        bool _skinWhole;
         Shown _drawn;
 
         public bool Folded => Dressed.Folded;
@@ -141,7 +144,7 @@ namespace Idukki.People
             Draw(_clothes.ShirtTucked, shown.ShirtTucked);
             if (_skin.Length > 0)
             {
-                _body[0].sharedMesh = _skin[(int)shown.Skin];
+                _body[0].sharedMesh = _skin[(int)(_skinWhole ? UnderCloth.Nothing : shown.Skin)];
             }
 
             Draw(_boxer, !shown.BoxerLeftOut);
@@ -182,9 +185,31 @@ namespace Idukki.People
             }
         }
 
+        // A garment he wears that does not come onto the picture.
+        void WatchThatHeIsWhole()
+        {
+            bool whole = _whole.Step(
+                _body.Length > 0 && _body[0].isVisible,
+                Seen(_clothes.Shirt) && Seen(_clothes.ShirtTucked) && Seen(_clothes.ShirtSitting),
+                Time.deltaTime
+            );
+            if (whole != _skinWhole)
+            {
+                _skinWhole = whole;
+                GameLog.Note(
+                    "dress",
+                    whole ? "his shirt does not come onto the picture: his skin is drawn whole" : "his shirt is there again"
+                );
+                Show();
+            }
+        }
+
+        static bool Seen(SkinnedMeshRenderer garment) => !garment || !garment.gameObject.activeInHierarchy || garment.isVisible;
+
         void Update()
         {
             SeenFromWhereTheEyeIs();
+            WatchThatHeIsWhole();
             if (!_walker)
             {
                 Pass(0f);

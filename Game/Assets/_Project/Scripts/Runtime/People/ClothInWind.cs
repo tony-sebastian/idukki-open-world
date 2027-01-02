@@ -15,7 +15,6 @@ namespace Idukki.People
 
         [SerializeField]
         Cloth[] _cloth = System.Array.Empty<Cloth>();
-        Renderer[] _drawn;
         Vector3 _was;
         bool _started;
 
@@ -23,7 +22,18 @@ namespace Idukki.People
 
         public void Configure(Cloth[] cloth) => _cloth = cloth;
 
-        void Awake() => _drawn = System.Array.ConvertAll(_cloth, c => c ? c.GetComponent<Renderer>() : null);
+        // Cloth is worked out only while its garment is seen: unseen it stood still, and his shirt hung behind him in the first pictures (P-0125). Asked
+        // for so, it goes on. It is never switched off and on again: on the owner's phone the garment did not come back onto the picture at all (P-0134).
+        void Awake()
+        {
+            foreach (Cloth cloth in _cloth)
+            {
+                if (cloth && cloth.TryGetComponent(out SkinnedMeshRenderer garment))
+                {
+                    garment.updateWhenOffscreen = true;
+                }
+            }
+        }
 
         void LateUpdate()
         {
@@ -39,14 +49,6 @@ namespace Idukki.People
             {
                 Cloth cloth = _cloth[i];
                 if (!cloth || !cloth.gameObject.activeInHierarchy)
-                {
-                    continue;
-                }
-
-                // Unseen it is no cloth but goes with his bones, and costs nothing. Seen again it begins from how he sits or stands now: left switched on
-                // it stood still meanwhile, and his shirt hung behind him in the first pictures (P-0125).
-                cloth.enabled = _drawn[i].isVisible || (_drawn[i] is SkinnedMeshRenderer { updateWhenOffscreen: true }); // the second: it was asked for
-                if (!cloth.enabled)
                 {
                     continue;
                 }

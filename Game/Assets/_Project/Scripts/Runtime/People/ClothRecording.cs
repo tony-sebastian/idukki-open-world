@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.IO.Compression;
 using System.Text;
+using Idukki.Rules.Dress;
 using Unity.Collections;
 using UnityEngine;
 
@@ -149,8 +150,8 @@ namespace Idukki.People
         }
 
         /// <summary>The cloth at one moment: its outer side, and after that all points again as its inner side, so that light falls on both. <paramref
-        /// name="girth"/>: how much broader than the recorded man this one is.</summary>
-        public void Cloth(bool up, bool shirt, float part, float girth, NativeArray<Corner> into)
+        /// name="girth"/>: how much broader than the recorded man this one is. <paramref name="covered"/>: his shirt hangs over it.</summary>
+        public void Cloth(bool up, bool shirt, float part, float girth, NativeArray<Corner> into, bool covered = false)
         {
             Movement movement = Which(up, shirt);
             int picture = Picture(movement, part, out float share);
@@ -164,6 +165,14 @@ namespace Idukki.People
                 float x = (p[now] * before + p[next] * after) * girth;
                 float y = p[now + 1] * before + p[next + 1] * after;
                 float z = (p[now + 2] * before + p[next + 2] * after) * girth;
+                if (covered)
+                {
+                    float from = Mathf.Sqrt(x * x + z * z);
+                    float closer = 1f - UnderTheShirt.In(y, from / girth) / Mathf.Max(from, 0.01f);
+                    x *= closer;
+                    z *= closer;
+                }
+
                 _place[i] = new Vector3(x, y, z);
             }
 

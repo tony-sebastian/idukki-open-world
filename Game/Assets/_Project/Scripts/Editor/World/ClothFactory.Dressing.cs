@@ -26,8 +26,23 @@ namespace Idukki.Editor.World
                 HangCloth();
             }
 
+            // Everything below is measured on him, so he has to stand as his clothes were made. He was once measured on the seat of the jeep: "above the neck"
+            // was then the whole shirt, none of it was free, and Unity drew it behind him (P-0134).
+            void MustStand()
+            {
+                float hips = Y("Hips");
+                float legs = Y("LeftUpLeg") - Y("LeftFoot");
+                if (hips < 0.5f * Y("Neck") || legs < 0.6f * hips)
+                {
+                    throw new InvalidOperationException(
+                        $"{_person.name} does not stand (hips at {hips:0.00} m): his clothes cannot be measured."
+                    );
+                }
+            }
+
             void Measure()
             {
+                MustStand();
                 float hips = Y("Hips");
                 float waist = hips + 0.11f;
                 float knee = Y("LeftLeg");
@@ -116,6 +131,13 @@ namespace Idukki.Editor.World
                     limits[i].collisionSphereDistance = inward;
                     most = Mathf.Max(most, d);
                 }
+                if (most < 0.005f)
+                {
+                    throw new InvalidOperationException(
+                        $"{part.name}: nothing of it hangs free. Held fast all over it is no cloth (P-0134)."
+                    );
+                }
+
                 LikeCotton(part, cloth, limits);
                 made.Add(cloth);
                 if (part.name.StartsWith("Mundu", StringComparison.Ordinal))

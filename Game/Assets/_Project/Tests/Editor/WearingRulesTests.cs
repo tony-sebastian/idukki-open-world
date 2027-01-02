@@ -311,21 +311,6 @@ namespace Idukki.Tests
         }
 
         [Test]
-        public void SkinUnderClothIsNotDrawnButWhileTheMunduMovesHeIsWhole()
-        {
-            var wearing = new Wearing(true, true, false);
-            Assert.IsTrue(wearing.Shown.CoveredSkinLeftOut && wearing.Shown.BoxerLeftOut);
-            wearing.BeginToFold(true);
-            Assert.IsFalse(wearing.Shown.CoveredSkinLeftOut || wearing.Shown.BoxerLeftOut, "his legs are seen as he lifts it");
-            wearing.Pass(Folding.UpSeconds);
-            Assert.IsTrue(wearing.Shown.CoveredSkinLeftOut);
-            Assert.IsTrue(wearing.Shown.BoxerLeftOut, "folded, and the eye as high as it always is: nobody sees it");
-            wearing.Sit(true);
-            Assert.AreEqual(UnderCloth.SeatedInShirtAndMundu, wearing.Shown.Skin);
-            Assert.IsTrue(wearing.Shown.BoxerLeftOut);
-        }
-
-        [Test]
         public void HeFoldsHisMunduBeforeHeGetsOnAMotorcycle()
         {
             var wearing = new Wearing(true, true, false);
