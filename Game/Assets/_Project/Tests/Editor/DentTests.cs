@@ -45,9 +45,9 @@ namespace Idukki.Tests
         {
             var state = new Condition();
             Assert.IsFalse(new SmokeAndFlames(state).Smokes, "as new");
-            state.Lose(50f, 0.5f);
+            state.Lose(83f, 0.5f);
             var wisp = new SmokeAndFlames(state);
-            state.Lose(45f, 0.5f);
+            state.Lose(14f, 0.5f);
             var thick = new SmokeAndFlames(state);
             Assert.Greater(thick.Smoke, wisp.Smoke);
             Assert.Less(thick.Grey, wisp.Grey);

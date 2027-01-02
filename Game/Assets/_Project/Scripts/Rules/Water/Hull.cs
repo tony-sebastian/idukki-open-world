@@ -19,6 +19,10 @@ namespace Idukki.Rules.Water
         const float RunsOutIn = 5f;
         const float CornerAt = 0.34f;
 
+        /// <summary>So much of the tub may be under as it drives through a ford. Deeper, the water comes in over floor and sills in one rush: these are open
+        /// vehicles, and one that drifted on a river for a minute was nothing like it (the owner, 2027-01-02).</summary>
+        const float WadesTo = 0.18f;
+
         readonly Vector3 _size;
         readonly Vector3 _middle;
         readonly float _fillsIn;
@@ -84,7 +88,7 @@ namespace Idukki.Rules.Water
 
             if (submerged > 0f)
             {
-                Flooded = MathF.Min(1f, Flooded + dt / _fillsIn * Maths.Clamp((submerged - 0.15f) * 1.4f, 0f, 1f));
+                Flooded = MathF.Min(1f, Flooded + dt / _fillsIn * Maths.Clamp((submerged - WadesTo) * 6f, 0f, 1f));
             }
         }
     }

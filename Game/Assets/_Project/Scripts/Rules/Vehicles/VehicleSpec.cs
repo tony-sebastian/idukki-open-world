@@ -49,6 +49,9 @@ namespace Idukki.Rules.Vehicles
         public float[] GearRatios { get; set; }
         public float ReverseRatio { get; set; }
         public float FinalDrive { get; set; }
+
+        /// <summary>The game's vehicles pull so much harder than the real ones: true to the papers they felt slow (the owner, 2027-01-02).</summary>
+        public float Livelier { get; set; } = 1f;
         public float DrivelineEfficiency { get; set; }
 
         /// <summary>How much shorter first gear can be made when even it cannot get up the hill (see <see cref="Crawl"/>).</summary>
@@ -92,6 +95,11 @@ namespace Idukki.Rules.Vehicles
             }
 
             rpm = MathF.Max(rpm, TorqueCurve[0].Rpm);
+            return Livelier * Real(rpm);
+        }
+
+        float Real(float rpm)
+        {
             for (int i = 1; i < TorqueCurve.Length; i++)
             {
                 TorquePoint below = TorqueCurve[i - 1];

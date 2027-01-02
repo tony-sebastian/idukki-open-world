@@ -100,7 +100,8 @@ namespace Idukki.Vehicles
                 BreakGlass();
             }
 
-            Lose(Condition.Harm(change, transform.InverseTransformPoint(at).z * _engineAt > 0.3f));
+            bool atTheEngine = transform.InverseTransformPoint(at).z * _engineAt > 0.3f;
+            Then(_state.Struck(change, atTheEngine, UnityEngine.Random.value));
         }
 
         /// <summary>The tank goes up: whatever is near is thrown and hurt, and the vehicle is a wreck.</summary>
@@ -221,14 +222,8 @@ namespace Idukki.Vehicles
             );
         }
 
-        void Lose(float points)
+        void Then(bool caughtFire)
         {
-            if (Wrecked || points <= 0f)
-            {
-                return;
-            }
-
-            bool caughtFire = _state.Lose(points, UnityEngine.Random.value);
             _vehicle.PowerLeft = Power;
             Show();
             if (!caughtFire)

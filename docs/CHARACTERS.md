@@ -282,7 +282,7 @@ Some movements come from Adobe's Mixamo: allowed in the game, not to be handed o
 
 | Movement | Mixamo's name | How it is used | Since |
 |---|---|---|---|
-| `Swim` (along the surface) | Swimming To Edge | its one breast stroke, the first 1.4 s; lowered 0.33 m to our water line. The rest of the clip, a man arriving at the edge, is not used yet (backlog N25) | 2026-12-30 |
+| `Swim` (along the surface) | Swimming ("Swimming Underwater") | its first stroke, frames 1 to 63; lifted 0.28 m to our water line. "Swimming To Edge" was used before: it lifts one foot out of the water (P-0137) | 2027-01-02 |
 | `SwimUnder` (head under) | Swimming ("Swimming Underwater") | whole; lifted 0.22 m | 2026-12-30 |
 | `Tread` (staying where he is) | Treading Water | whole; lifted 0.08 m | 2026-12-30 |
 | `SwimOut` (his feet find the ground) | Swimming To Edge | its second half, frames 42 to 96: from the stroke he brings his feet under him and rises; lowered 0.33 m like `Swim` | 2026-12-30 |

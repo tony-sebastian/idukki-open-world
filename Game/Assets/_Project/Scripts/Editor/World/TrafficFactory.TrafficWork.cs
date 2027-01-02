@@ -47,16 +47,16 @@ namespace Idukki.Editor.World
                 foreach (
                     (string name, GameObject vehicle, string who, float kmh, Color? paint) in new[]
                     {
-                        ("Auto_1", auto, "D", 31f, (Color?)null),
-                        ("Jeep_Green", jeep, "B", 38f, new Color(0.10f, 0.25f, 0.16f)),
-                        ("Auto_2", auto, "A", 28f, null),
-                        ("Bus_Minnal", minnal, "Man_Mundu", 34f, null),
-                        ("Jeep_Maroon", jeep, "C", 34f, new Color(0.36f, 0.05f, 0.06f)),
-                        ("Auto_3", auto, "E", 33f, null),
-                        ("Jeep_White", jeep, "D", 41f, new Color(0.86f, 0.86f, 0.83f)),
-                        ("Bus_SuperFast", fast, "B", 32f, null),
-                        ("Jeep_Blue", jeep, "A", 36f, new Color(0.10f, 0.24f, 0.44f)),
-                        ("Police", jeep, "Man_Police", 40f, new Color(0.80f, 0.80f, 0.78f)),
+                        ("Auto_1", auto, "D", 36f, (Color?)null),
+                        ("Jeep_Green", jeep, "B", 50f, new Color(0.10f, 0.25f, 0.16f)),
+                        ("Auto_2", auto, "A", 33f, null),
+                        ("Bus_Minnal", minnal, "Man_Mundu", 70f, null),
+                        ("Jeep_Maroon", jeep, "C", 45f, new Color(0.36f, 0.05f, 0.06f)),
+                        ("Auto_3", auto, "E", 38f, null),
+                        ("Jeep_White", jeep, "D", 53f, new Color(0.86f, 0.86f, 0.83f)),
+                        ("Bus_SuperFast", fast, "B", 60f, null),
+                        ("Jeep_Blue", jeep, "A", 48f, new Color(0.10f, 0.24f, 0.44f)),
+                        ("Police", jeep, "Man_Police", 52f, new Color(0.80f, 0.80f, 0.78f)),
                     }
                 )
                 {
@@ -207,7 +207,13 @@ namespace Idukki.Editor.World
 
             void SendThemOut()
             {
-                new GameObject("Traffic").AddComponent<Traffic>().Configure(_made.ToArray());
+                new GameObject("Traffic")
+                    .AddComponent<Traffic>()
+                    .Configure(
+                        _made.Where(m => !m.name.Contains("_Bus_")).ToArray(),
+                        _made.First(m => m.name.EndsWith("Bus_Minnal", StringComparison.Ordinal)),
+                        _made.First(m => m.name.EndsWith("Bus_SuperFast", StringComparison.Ordinal))
+                    );
                 GameObject[] walkers = Walkers.Select(P).Where(g => g).ToArray();
                 if (walkers.Length < 8)
                 {

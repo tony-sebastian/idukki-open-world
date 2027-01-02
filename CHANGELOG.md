@@ -5,6 +5,16 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 
 ## [Unreleased]
 
+### Changed (2027-01-02, after the owner's ride of 12:25)
+- **The water no longer flickers** while the view from above is open (P-0136).
+- **A vehicle in deep water goes down at once** (P-0139), a motorcycle quickest, a bus slowest.
+- **He swims with both legs alike and his head out of the water** (P-0137).
+- **Vehicles bear about twice as much.** Smoke comes near the end; then the first, second or third blow sets it on fire, by its force and by chance, the third in any case.
+- **Fewer people on the roads:** four in a village, one outside.
+- **The Super Fast by day, the Minnal by night** (P-0138), one at a time.
+- **Everything is a little quicker:** the Minnal pulls hardest (about 70 km/h in traffic), the Super Fast 60, jeeps 45 to 53, autos 33 to 38. Each vehicle's papers say how much livelier it is than
+  the real one (`VehicleSpec.Livelier`); gears and top speeds stay the real ones but for the Minnal's final drive.
+
 ### Changed (2026-12-31, after the owner's first game on his phone)
 - **A fifth build: iPhone** (the owner, 01:21: "iPhone, okay"). Unity makes the Xcode project, a Mac on GitHub builds the app from it, unsigned: that proves it compiles. To play it on an iPhone
   it has to be signed with an Apple ID first (`docs/BUILD.md`).

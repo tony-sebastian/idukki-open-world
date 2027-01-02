@@ -158,25 +158,36 @@ namespace Idukki.Rules.Vehicles
             };
         }
 
-        /// <summary>The figures for a vehicle by the short name its prefab carries.</summary>
+        /// <summary>
+        /// The Minnal: the same chassis with the stronger engine of a long-distance coach and a longer axle, because it is the fastest bus on these roads and
+        /// faster than any jeep (the owner, 2027-01-02). Its real figures were not found: engine and axle are chosen, for 110 km/h.
+        /// </summary>
+        public static VehicleSpec Minnal()
+        {
+            VehicleSpec coach = Bus();
+            coach.Name = "State bus, Minnal";
+            coach.FinalDrive = 4.60f;
+            coach.Livelier = 1.75f;
+            return coach;
+        }
+
+        /// <summary>The figures for a vehicle by the short name its prefab carries, as the game drives it.</summary>
         public static VehicleSpec ByModel(string model)
         {
-            if (model == "BajajRE")
+            VehicleSpec spec = model switch
             {
-                return BajajRE();
+                "BajajRE" => BajajRE(),
+                "Bullet350" => Bullet350(),
+                "Bus" => Bus(),
+                "Minnal" => Minnal(),
+                _ => MahindraMajor(),
+            };
+            if (model != "Minnal")
+            {
+                spec.Livelier = model == "Bus" ? 1.3f : 1.35f;
             }
 
-            if (model == "Bullet350")
-            {
-                return Bullet350();
-            }
-
-            if (model == "Bus")
-            {
-                return Bus();
-            }
-
-            return MahindraMajor();
+            return spec;
         }
     }
 }

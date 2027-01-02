@@ -167,6 +167,8 @@ machine upright between his legs, and only now the stand is free.
 
 - Licensed movements (Mixamo). What had to be known: `docs/CHARACTERS.md`, "Licensed movements", and P-0001 to P-0003, P-0008 in `docs/PROBLEMS.md`:
   the clip must not turn or lift a body that a rule already turns or lifts.
+- **The breast stroke at the surface:** both legs do the same at every moment, the feet stay under the water line, the head is out of it. Looked at from the side **and** from behind (P-0137).
+- **Check after every change:** `SwimmingBothHisLegsDoTheSameAndHisHeadIsOut`, and `CharacterPreview.Clips` with `IDUKKI_CLIPS=Swim,SwimUnder` (the line in the picture is the water).
 
 ### Walking and standing
 

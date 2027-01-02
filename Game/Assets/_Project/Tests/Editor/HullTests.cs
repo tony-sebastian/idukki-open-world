@@ -47,6 +47,24 @@ namespace Idukki.Tests
         }
 
         [Test]
+        public void In_deep_water_it_goes_down_within_three_seconds_and_in_a_ford_it_stays_dry()
+        {
+            var open = new Hull(Size, new Vector3(0f, -0.05f, 0f), 2.2f);
+            for (float t = 0f; t < 30f; t += Dt)
+            {
+                open.Fill(0.17f, Dt);
+            }
+
+            Assert.AreEqual(0f, open.Flooded, "a ford");
+            for (float t = 0f; t < 3f; t += Dt)
+            {
+                open.Fill(0.45f, Dt);
+            }
+
+            Assert.Less(open.Lift(1f, Gravity) * Hull.Parts, 1385f * Gravity, "it sinks");
+        }
+
+        [Test]
         public void Out_of_the_water_it_runs_dry()
         {
             Hull hull = Jeep();

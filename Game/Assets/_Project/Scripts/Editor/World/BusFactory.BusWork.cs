@@ -182,7 +182,7 @@ namespace Idukki.Editor.World
                 _controller.Configure(
                     wheels,
                     seen,
-                    "Bus",
+                    _kind == Minnal ? "Minnal" : "Bus",
                     Steered,
                     BackWheels,
                     12500f,
@@ -224,7 +224,7 @@ namespace Idukki.Editor.World
                 }
 
                 _car.AddComponent<VehicleInWater>()
-                    .Configure(new Vector3(2.5f, 2.3f, 10.6f), new Vector3(0f, 0.6f, -0.56f), new Vector3(0f, 0.3f, 3.9f), 16f);
+                    .Configure(new Vector3(2.5f, 2.3f, 10.6f), new Vector3(0f, 0.6f, -0.56f), new Vector3(0f, 0.3f, 3.9f), 5f);
                 var cabin = _car.AddComponent<VehicleCabin>();
                 cabin.Configure(
                     new Vector3(DriverX, 1.80f - Ride, 3.43f),

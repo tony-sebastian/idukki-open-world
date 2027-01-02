@@ -3,9 +3,9 @@ using System;
 namespace Idukki.Rules.Vehicles
 {
     /// <summary>
-    /// The state a vehicle is in: 100 as new. Blows cost health by the speed they take from it, more at the engine. Below 55 it smokes
-    /// and pulls less, below 25 it barely pulls, at 0 it catches fire and some seconds later explodes; the wreck burns for a while and
-    /// is cleared away later.
+    /// The state a vehicle is in: 100 as new. Blows cost health by the speed they take from it, more at the engine. Below 20 it smokes and pulls less,
+    /// below 8 it barely pulls. One that smokes goes at the first, second or third further blow, by their force and by chance: it catches fire and some
+    /// seconds later explodes; the wreck burns for a while and is cleared away later.
     /// </summary>
     public sealed class Condition
     {
@@ -13,10 +13,10 @@ namespace Idukki.Rules.Vehicles
         public const float Full = 100f;
 
         /// <summary>Below this it smokes and has lost some of its pull.</summary>
-        public const float Smokes = 55f;
+        public const float Smokes = 20f;
 
         /// <summary>Below this the engine is failing.</summary>
-        public const float Fails = 25f;
+        public const float Fails = 8f;
 
         /// <summary>A change of speed a vehicle takes without harm, in metres a second: a kerb, a nudge.</summary>
         public const float FreeSpeed = 2.2f;
@@ -36,8 +36,11 @@ namespace Idukki.Rules.Vehicles
         /// <summary>The change of speed the blast gives to what stands right beside it.</summary>
         public const float BlastBlow = 9f;
 
-        const float ShortestFire = 7f;
-        const float LongestFire = 11f;
+        const float ShortestFire = 4f;
+        const float LongestFire = 7f;
+        const int LastBlow = 3; // of those after it began to smoke
+        const float LightBlow = 3f; // metres a second: it may still hold
+        const float HeavyBlow = 12f; // it cannot
         const float WorseAtTheEngine = 1.25f;
         const float LessElsewhere = 0.8f;
         const float PullWhenFailing = 0.45f;
@@ -46,6 +49,7 @@ namespace Idukki.Rules.Vehicles
         const float HarmAtTheBlast = 95f;
 
         float _burning;
+        int _blowsSinceSmoke;
 
         /// <summary>100 as new; at 0 it burns.</summary>
         public float Health { get; private set; } = Full;
@@ -103,7 +107,7 @@ namespace Idukki.Rules.Vehicles
                 return 0f;
             }
 
-            return MathF.Pow(changeOfSpeed - FreeSpeed, 1.45f) * 1.55f;
+            return MathF.Pow(changeOfSpeed - FreeSpeed, 1.45f) * 0.85f;
         }
 
         /// <summary>Health a blow costs: more at the engine, less anywhere else.</summary>
@@ -130,7 +134,7 @@ namespace Idukki.Rules.Vehicles
         }
 
         /// <summary>
-        /// Takes health away. At nothing it catches fire and will burn for seven to eleven seconds before it explodes: the chance
+        /// Takes health away. At nothing it catches fire and will burn for four to seven seconds before it explodes: the chance
         /// (0 to 1) says how long. True if it caught fire just now.
         /// </summary>
         public bool Lose(float points, float chance)
@@ -148,6 +152,36 @@ namespace Idukki.Rules.Vehicles
 
             _burning = Maths.Lerp(ShortestFire, LongestFire, chance);
             return true;
+        }
+
+        /// <summary>
+        /// A blow. While it does not smoke it never goes up, however hard it was: first comes the smoke (the owner, 2027-01-02). Smoking, the first, second or
+        /// third blow sets it on fire: a hard one surely, a light one perhaps, the third always. True if it caught fire just now.
+        /// </summary>
+        /// <param name="chance">0 to 1.</param>
+        public bool Struck(float changeOfSpeed, bool atTheEngine, float chance)
+        {
+            float harm = Harm(changeOfSpeed, atTheEngine);
+            if (Wrecked || OnFire || harm <= 0f)
+            {
+                return false;
+            }
+
+            if (Health >= Smokes)
+            {
+                Health = MathF.Max(Fails + 1f, Health - harm);
+                return false;
+            }
+
+            _blowsSinceSmoke++;
+            bool goes = _blowsSinceSmoke >= LastBlow || chance < Maths.InverseLerp(LightBlow, HeavyBlow, changeOfSpeed);
+            if (goes)
+            {
+                return Lose(Health, chance);
+            }
+
+            Health = MathF.Max(1f, Health - harm);
+            return false;
         }
 
         /// <summary>One step of time for a vehicle that burns or is wrecked.</summary>
@@ -188,6 +222,7 @@ namespace Idukki.Rules.Vehicles
         public void Repair()
         {
             Health = Full;
+            _blowsSinceSmoke = 0;
             Wrecked = false;
             _burning = 0f;
             WreckedFor = 0f;

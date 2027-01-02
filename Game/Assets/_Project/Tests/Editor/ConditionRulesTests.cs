@@ -12,8 +12,8 @@ namespace Idukki.Tests
         public void AKerbCostsNothingAndAHardBlowALot()
         {
             Assert.AreEqual(0f, Condition.Cost(2f), "a nudge");
-            Assert.That(Condition.Cost(5f), Is.InRange(5f, 9f), "a knock");
-            Assert.That(Condition.Cost(14f), Is.InRange(45f, 65f), "50 km/h into a wall");
+            Assert.That(Condition.Cost(5f), Is.InRange(2f, 6f), "a knock");
+            Assert.That(Condition.Cost(14f), Is.InRange(24f, 36f), "50 km/h into a wall: he can go on");
             Assert.Greater(Condition.Harm(10f, true), Condition.Harm(10f, false), "worse at the engine");
         }
 
@@ -22,27 +22,56 @@ namespace Idukki.Tests
         {
             var jeep = new Condition();
             Assert.AreEqual(1f, jeep.Power);
-            jeep.Lose(50f, 0.5f);
+            jeep.Lose(85f, 0.5f);
             Assert.AreEqual(0.8f, jeep.Power, "smoking");
-            jeep.Lose(30f, 0.5f);
+            jeep.Lose(10f, 0.5f);
             Assert.AreEqual(0.45f, jeep.Power, "failing");
             jeep.Lose(30f, 0.5f);
             Assert.AreEqual(0f, jeep.Power, "on fire");
         }
 
         [Test]
-        public void AtNothingItCatchesFireOnceAndExplodesSevenToElevenSecondsLater()
+        public void AtNothingItCatchesFireOnceAndExplodesFourToSevenSecondsLater()
         {
             var jeep = new Condition();
             Assert.IsFalse(jeep.Lose(60f, 0f));
             Assert.IsTrue(jeep.Lose(60f, 0f), "it catches fire");
             Assert.IsTrue(jeep.OnFire);
             Assert.IsFalse(jeep.Lose(60f, 0f), "it cannot catch fire twice");
-            Assert.AreEqual(7f, SecondsToExplode(jeep), 0.05f, "the shortest fire");
+            Assert.AreEqual(4f, SecondsToExplode(jeep), 0.05f, "the shortest fire");
 
             var auto = new Condition();
             auto.Lose(200f, 1f);
-            Assert.AreEqual(11f, SecondsToExplode(auto), 0.05f, "the longest");
+            Assert.AreEqual(7f, SecondsToExplode(auto), 0.05f, "the longest");
+        }
+
+        [Test]
+        public void HoweverHardItSmokesFirstAndOnlyThenItCanGoUp()
+        {
+            var jeep = new Condition();
+            Assert.IsFalse(jeep.Struck(40f, true, 0f), "the hardest blow of all");
+            Assert.Less(jeep.Health, Condition.Smokes);
+            Assert.IsTrue(jeep.Struck(14f, true, 0.99f), "smoking, a hard one is the end");
+
+            var lucky = new Condition();
+            lucky.Struck(40f, true, 0f);
+            Assert.IsFalse(lucky.Struck(3.5f, false, 0.9f), "a light one, and luck");
+            Assert.IsFalse(lucky.Struck(3.5f, false, 0.9f), "and again");
+            Assert.IsTrue(lucky.Struck(3.5f, false, 0.9f), "the third is always the end");
+        }
+
+        [Test]
+        public void ItTakesManyKnocksBeforeItSmokes()
+        {
+            var jeep = new Condition();
+            int knocks = 0;
+            while (jeep.Health >= Condition.Smokes)
+            {
+                jeep.Struck(8f, true, 0f); // some 30 km/h into something, nose first
+                knocks++;
+            }
+
+            Assert.That(knocks, Is.InRange(5, 10));
         }
 
         [Test]

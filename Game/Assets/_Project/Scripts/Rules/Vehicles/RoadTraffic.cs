@@ -30,6 +30,18 @@ namespace Idukki.Rules.Vehicles
         const float OnItsSide = 0.4f;
         const float ShareLateInTheEvening = 0.35f;
 
+        const float MinnalFrom = 18.5f;
+        const float MinnalUntil = 6f;
+
+        /// <summary>The fourth on the road is a bus, and at night the first.</summary>
+        public static bool BusIsNext(bool oneIsOut, int others, float hour) => !oneIsOut && (others >= 3 || MinnalRuns(hour));
+
+        /// <summary>The Minnal is a night service: it sets out towards seven in the evening and arrives about six. By day the Super Fast runs.</summary>
+        public static bool MinnalRuns(float hour) => hour >= MinnalFrom || hour < MinnalUntil;
+
+        /// <summary>Whether a bus whose hours are over can be taken off the road: nobody sees it, and it is not near.</summary>
+        public static bool BusMayGo(float metresAway, bool seen) => !seen && metresAway > OutOfSightAnyway;
+
         /// <summary>How many drive about. <paramref name="late"/> is 0 by day and 1 when people have gone to bed.</summary>
         public static int Wanted(int most, int fewest, bool lowestGraphics, float late)
         {

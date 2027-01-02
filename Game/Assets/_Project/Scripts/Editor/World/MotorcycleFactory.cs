@@ -189,7 +189,7 @@ namespace Idukki.Editor.World
             void MakeRider()
             {
                 _it.AddComponent<VehicleInWater>()
-                    .Configure(new Vector3(0.7f, 0.7f, 2f), new Vector3(0f, 0.1f, 0f), new Vector3(0f, 0.15f, 0f), 4f);
+                    .Configure(new Vector3(0.7f, 0.7f, 2f), new Vector3(0f, 0.1f, 0f), new Vector3(0f, 0.15f, 0f), 0.8f);
                 var cabin = _it.AddComponent<VehicleCabin>();
                 cabin.Configure(
                     new Vector3(0f, Cushion + 0.32f - Ride, -0.33f),

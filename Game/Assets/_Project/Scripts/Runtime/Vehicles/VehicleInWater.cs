@@ -27,7 +27,7 @@ namespace Idukki.Vehicles
         Vector3 _intake = new Vector3(0f, 0.45f, 1.3f); // where the engine breathes
 
         [SerializeField]
-        float _fillsIn = 14f; // seconds to fill, wholly under
+        float _fillsIn = 2.2f; // seconds to fill, once it is in deep
 
         readonly DrownedEngine _engine = new DrownedEngine();
         readonly IntoTheWater _entry = new IntoTheWater();

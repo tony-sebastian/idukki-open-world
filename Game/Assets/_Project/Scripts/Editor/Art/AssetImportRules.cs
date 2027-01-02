@@ -352,14 +352,15 @@ namespace Idukki.Editor.Art
                 clip.heightOffset =
                     name == "SwimUnder" ? -0.22f
                     : name == "Tread" ? -0.08f
-                    : name == "Swim" ? 0.33f
+                    : name == "Swim" ? -0.28f
                     : 0f;
             }
-            // Mixamo's "Swimming To Edge" is one breast stroke and then a man arriving at a pool's edge: the stroke alone is kept, 1.4 s of it.
+            // The breast stroke of the man under water, at the surface: both his legs do the same. "Swimming To Edge" was taken first, and in its one stroke he
+            // already lifts his left foot 40 cm over his hips to climb out (P-0137). One stroke is 62 pictures.
             if (assetPath.Contains("/Licensed/") && name == "Swim")
             {
-                clip.firstFrame = 0f;
-                clip.lastFrame = 42f;
+                clip.firstFrame = 1f;
+                clip.lastFrame = 63f;
             }
             // The rest of that clip: he comes upright at the edge. And of "Run To Dive" the leap alone: the run before it is the game's own.
             if (assetPath.Contains("/Licensed/") && name == "SwimOut")

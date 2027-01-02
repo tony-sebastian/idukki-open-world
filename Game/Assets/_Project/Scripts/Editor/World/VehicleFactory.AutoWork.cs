@@ -193,7 +193,7 @@ namespace Idukki.Editor.World
                 AddMirror(_t, new Vector3(-0.56f, 0.74f, 0.74f), new Vector3(0f, 0.83f, 0.12f), 0.12f, 0.085f, _mats["Dark"]);
                 // The driver sits well forward on the bench, close to the bars, as auto drivers do: arms bent, not stretched.
                 _car.AddComponent<VehicleInWater>()
-                    .Configure(new Vector3(1.2f, 0.6f, 2.3f), new Vector3(0f, -0.1f, -0.1f), new Vector3(0f, -0.05f, -0.95f), 7f);
+                    .Configure(new Vector3(1.2f, 0.6f, 2.3f), new Vector3(0f, -0.1f, -0.1f), new Vector3(0f, -0.05f, -0.95f), 1.5f);
                 _car.AddComponent<VehicleCabin>()
                     .Configure(
                         new Vector3(0f, 0.30f, 0.08f),

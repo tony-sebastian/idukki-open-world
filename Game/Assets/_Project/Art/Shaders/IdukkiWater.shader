@@ -94,6 +94,7 @@ Shader "Idukki/Water"
                 half3 sheen = GlossyEnvironmentReflection(way, lerp(0.16, 0.34, saturate(distance / 60)), 1); // Near him the water mirrors what really stands there: hills, trees, bridges, himself. The ripples pull the picture about, more up and down than sideways.
                 float2 seen = float2(uv.x + slope.x * 0.10, 1 - uv.y - slope.y * 0.16); half true_ = _WaterMirrorHow.x * (1 - smoothstep(0.5, 1.6, abs(i.world.y - _WaterMirrorHow.y))); if (true_ > 0.001) sheen = lerp(sheen, SAMPLE_TEXTURE2D_LOD(_WaterMirror, sampler_WaterMirror, seen, 0).rgb, true_);
                 if (_WaterTooFar < 0.5 && true_ < 0.99 && mirrored > 0.05) { half4 met = MirroredFromThePicture(i.world, way, i.clip.xy); sheen = lerp(sheen, met.rgb, met.a * (1 - true_)); }          // brooks, small ponds, and rivers on the lower levels
+                sheen = min(sheen, 6);          // nothing mirrored is so bright that its glow covers the river (P-0136)
                 half3 c = lerp(through, sheen, mirrored * 0.92);
                 half3 h = SafeNormalize(sun.direction + view); c += sun.color * shade * pow(saturate(dot(n, h)), 420) * 5 * saturate(sun.direction.y * 4);
 

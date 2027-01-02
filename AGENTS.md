@@ -47,3 +47,6 @@ This file is for any AI coding agent (Claude Code, Codex, Cursor, Copilot and ot
     only where the licence allows a sold game. Everything is built the optimised way: its cost is measured on every level, before and after.
 16. **New models are built in Three.js first (owner's rule, 2027-01-01).** Before any new vehicle, prop, sign, machine or building: read `.claude/skills/threejs-models/SKILL.md`.
     People, animals, clothes and plants stay in Blender. A good model that exists is not made again only to change the tool.
+17. **A mend breaks nothing (owner's rule, 2027-01-02: "if you're adding something to fix something, make sure that something else is not broken").** Before a change: write down what else uses or stands
+    beside what is changed (the other movements of the same kind, the other vehicles, the other levels, the view from above). After it: each of these is tried again by its test, or measured and looked at where it
+    has none, and a missing test is written. What broke is mended at its cause in the same change, never left for later and never hidden. The entry in `docs/PROBLEMS.md` says what was tried again.

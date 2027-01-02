@@ -18,6 +18,12 @@ namespace Idukki.World
         GameObject[] _prefabs = System.Array.Empty<GameObject>();
 
         [SerializeField]
+        GameObject _minnal;
+
+        [SerializeField]
+        GameObject _superFast;
+
+        [SerializeField]
         int _most = 7;
 
         [SerializeField]
@@ -25,6 +31,7 @@ namespace Idukki.World
 
         readonly List<TrafficDriver> _out = new List<TrafficDriver>();
         readonly PlaceOnTheRoad _places = new PlaceOnTheRoad(20261228);
+        StateBus _bus;
         float _wait = 0.5f;
         bool _on = true;
 
@@ -60,7 +67,15 @@ namespace Idukki.World
         static bool WorldIsThere =>
             RoadGraph.Instance && PlayerSession.Instance && (!WorldStreamer.Instance || WorldStreamer.Instance.Ready);
 
-        public void Configure(GameObject[] prefabs) => _prefabs = prefabs;
+        StateBus Bus => _bus ??= new StateBus(_minnal, _superFast);
+
+        /// <param name="prefabs">All but the buses.</param><param name="minnal">By night.</param><param name="superFast">By day.</param>
+        public void Configure(GameObject[] prefabs, GameObject minnal, GameObject superFast)
+        {
+            _prefabs = prefabs;
+            _minnal = minnal;
+            _superFast = superFast;
+        }
 
         void Awake() => Instance = this;
 
@@ -88,6 +103,12 @@ namespace Idukki.World
             _wait = RoadTraffic.LooksEvery;
             Vector3 player = PlayerSession.Instance.transform.position;
             _out.RemoveAll(t => !t || !t.enabled); // taken by the player, or gone
+            if (Bus.GoesHome(player) is { } over)
+            {
+                _out.Remove(over);
+                Destroy(over.gameObject);
+            }
+
             if (OneIsSentAgain(player))
             {
                 return;
@@ -125,11 +146,12 @@ namespace Idukki.World
 
         void OneMore(Vector3 player)
         {
-            GameObject kind = _prefabs[_out.Count % _prefabs.Length];
+            GameObject kind = Bus.Or(_prefabs, _out.Count);
             var made = Instantiate(kind, new Vector3(0f, -500f, 0f), Quaternion.identity, transform).GetComponent<TrafficDriver>();
             if (_places.Send(made, player))
             {
                 _out.Add(made);
+                Bus.Note(kind, made);
             }
             else
             {

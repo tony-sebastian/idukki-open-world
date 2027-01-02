@@ -7,6 +7,26 @@ namespace Idukki.Tests
     public sealed class RoadTrafficTests
     {
         [Test]
+        public void ByDayTheSuperFastRunsAndByNightTheMinnal()
+        {
+            foreach (float hour in new[] { 6.5f, 9f, 12f, 18f })
+            {
+                Assert.IsFalse(RoadTraffic.MinnalRuns(hour), $"{hour}");
+            }
+
+            foreach (float hour in new[] { 19f, 23f, 0f, 5f })
+            {
+                Assert.IsTrue(RoadTraffic.MinnalRuns(hour), $"{hour}");
+            }
+
+            Assert.IsTrue(RoadTraffic.BusIsNext(false, 3, 12f), "by day the fourth on the road");
+            Assert.IsFalse(RoadTraffic.BusIsNext(false, 0, 12f));
+            Assert.IsTrue(RoadTraffic.BusIsNext(false, 0, 23f), "at night, when hardly anything drives, the first");
+            Assert.IsFalse(RoadTraffic.BusIsNext(true, 6, 12f), "one is enough");
+            Assert.IsFalse(RoadTraffic.BusMayGo(200f, true), "never before his eyes");
+        }
+
+        [Test]
         public void FewerDriveLateAndOnTheLowestGraphicsButNeverNone()
         {
             Assert.AreEqual(7, RoadTraffic.Wanted(7, 3, false, 0f), "by day");

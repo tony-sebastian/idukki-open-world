@@ -129,6 +129,31 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 - **Fix:** every level has two steps at least. **Still open:** his phone draws with Vulkan, where the points for an edge (4 on High, 2 on Medium) belong to a program as well; that cannot be tried here. His next recording tells.
 - **Guard:** `NoChangeOfLevelHasAllSurfacesBuiltAnew`.
 
+### P-0136 The water flickered without end (the owner's video of 2027-01-02, `3c71691`)
+- **Seen:** every fourth picture or so the river jumped between two looks, only while the view from above was open.
+- **Cause:** the view from above switched ground, mist and the fineness of models off for its own eye before **any** eye's turn. The mirror in the water is an eye too and is drawn earlier in
+  the same picture: every time the view from above was renewed, the mirror had no banks in it.
+- **Fix:** they are changed in its own turn only (`TopEye.ItsTurn`, `beginCameraRendering`) and put back after it. The sun's glitter on the water is held to six times white.
+- **Guard:** rule: **what an eye changes for itself it changes in its own turn.** Before the turn of all only what belongs to the eye itself (`cullingMatrix`) may be set.
+- **Said wrongly at first:** the view from above was suspected, then cleared, then proven by going through the video picture by picture.
+
+### P-0137 Swimming, one leg stood up out of the water and his head was under it (the owner, 2027-01-02)
+- **Cause:** the stroke was cut from "Swimming To Edge". In its one stroke the man already lifts his left foot 40 cm over his hips to climb out. It had been looked at from one side only.
+  The stroke that took its place lay 23 cm too deep; that was found in the picture, before it was sent.
+- **Fix:** the stroke of "Swimming Underwater", in which both legs do the same, lifted to the water line.
+- **Guard:** `SwimmingBothHisLegsDoTheSameAndHisHeadIsOut` measures both feet and his head through the whole stroke.
+- **Tried again after it:** under water, treading, rising to his feet and the dive, measured beside the stroke; going down, up and where he looks by `WaterRulesTests`; the river from the bank by the play test.
+
+### P-0138 The red bus was never seen by day (the owner, 2027-01-02: "never saw it")
+- **Cause:** vehicles went out in the order of a list; the Super Fast was the eighth in it and at most seven are out at a time. The Minnal was the fourth and so always there, by day as well.
+- **Fix:** the bus is no place in a list but a rule (`RoadTraffic.BusIsNext`, `MinnalRuns`): one state bus at a time, the Minnal from 18:30 to 6:00, the Super Fast by day.
+- **Guard:** `RoadTrafficTests`. **Something that should be met is tested for being met, not for being in the list.**
+
+### P-0139 A vehicle floated in deep water for a while (the owner, 2027-01-02: "should be immediate")
+- **Cause:** water came in by time alone, slowly, and only from a depth a jeep seldom reached while it floated.
+- **Fix:** water comes in by how deep it lies, from the sills up (`Hull.WadesTo`): a motorcycle is full in 0.8 s, an auto in 1.5, a jeep in 2.2, a bus in 5.
+- **Guard:** `HullTests`.
+
 ### P-0133 Two vehicles in one place were thrown apart like shots (2027-01-02, play tests of `b04ec23`)
 - **Seen:** `HoweverHeLeavesAVehicleHeMovesAsAlways`, "hurt": hurt by 56, knocked out, a tenth of a second after he got off; `TheMapShowsThePlaces...`: the jeep 60 m from where the map had set it.
 - **Cause:** the new test set the motorcycle down in the jeep, and left it where the jeep begins. The engine pushes bodies that lie in one another apart at any speed. It had passed once by luck, and he was told so.

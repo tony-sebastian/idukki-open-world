@@ -72,6 +72,21 @@ namespace Idukki.Tests
         }
 
         [Test]
+        public void InTheGameEverythingIsALittleQuickerAndTheMinnalFasterThanAnyJeep()
+        {
+            (float top, float sixty) = VehicleSpec.ByModel("MahindraMajor").FullThrottleRun();
+            (float real, float slowly) = Jeep.FullThrottleRun();
+            (float minnal, float _) = VehicleSpec.ByModel("Minnal").FullThrottleRun();
+            (float superFast, float _) = VehicleSpec.ByModel("Bus").FullThrottleRun();
+            TestContext.WriteLine(
+                $"jeep {top:0} ({real:0}) km/h, to 60 in {sixty:0.0} ({slowly:0.0}) s; Minnal {minnal:0}, Super Fast {superFast:0}"
+            );
+            Assert.Greater(top, real + 5f);
+            Assert.Less(sixty, slowly * 0.8f);
+            Assert.Greater(minnal, superFast + 15f);
+        }
+
+        [Test]
         public void ItIsNotQuickOffTheLine() // no published time; 63 hp moving 1.4 tonnes cannot be brisk
         {
             float t = Jeep.FullThrottleRun().zeroToSixtySeconds;
@@ -148,6 +163,7 @@ namespace Idukki.Tests
         )
         {
             VehicleSpec spec = VehicleSpec.ByModel(model);
+            spec.Livelier = 1f; // with the real engine: the game's stronger one holds such a hill without this gear
             float weight = spec.MassKg * 9.81f;
             Assert.AreEqual(1f, spec.Crawl(0f, 0f), 0.001f, "level");
             Assert.AreEqual(1f, spec.Crawl(spec.CrawlKmh / 3.6f, weight * 0.35f), 0.001f, "at speed");

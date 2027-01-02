@@ -60,6 +60,7 @@ namespace Idukki.DevTools
             settings.antialiasing = AntialiasingMode.None;
             settings.SetRenderer(1); // the light one, without ambient occlusion
             RenderPipelineManager.beginContextRendering += Before;
+            RenderPipelineManager.beginCameraRendering += ItsTurn;
             RenderPipelineManager.endCameraRendering += After;
         }
 
@@ -112,6 +113,7 @@ namespace Idukki.DevTools
         public void Destroy()
         {
             RenderPipelineManager.beginContextRendering -= Before;
+            RenderPipelineManager.beginCameraRendering -= ItsTurn;
             RenderPipelineManager.endCameraRendering -= After;
             _eye.targetTexture = null;
             Object.Destroy(_go);
@@ -135,10 +137,6 @@ namespace Idukki.DevTools
                 return;
             }
 
-            _detail = QualitySettings.lodBias;
-            _fog = RenderSettings.fog;
-            QualitySettings.lodBias = _detail * Mathf.Max(1f, _eye.orthographicSize * 2f / FineAcross);
-            RenderSettings.fog = false;
             if (_everything)
             {
                 _eye.ResetCullingMatrix();
@@ -146,8 +144,23 @@ namespace Idukki.DevTools
             else
             {
                 _eye.cullingMatrix = _his.projectionMatrix * _his.worldToCameraMatrix;
-                LetGroundBeDrawn(false); // another eye's view does not decide about the ground: all of it would be there
             }
+        }
+
+        // What is changed for everybody is changed only while this eye draws: the mirror on the water is drawn before it with the same picture, and had no
+        // ground in it (P-0136).
+        void ItsTurn(ScriptableRenderContext context, Camera camera)
+        {
+            if (camera != _eye || !_his)
+            {
+                return;
+            }
+
+            _detail = QualitySettings.lodBias;
+            _fog = RenderSettings.fog;
+            QualitySettings.lodBias = _detail * Mathf.Max(1f, _eye.orthographicSize * 2f / FineAcross);
+            RenderSettings.fog = false;
+            LetGroundBeDrawn(_everything); // another eye's view does not decide about the ground: all of it would be there
         }
 
         void After(ScriptableRenderContext context, Camera camera)
