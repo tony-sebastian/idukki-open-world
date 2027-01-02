@@ -110,7 +110,8 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 
 ### P-0129 `HisClothesMoveInTheWindAndStayOnHim` failed on GitHub (2027-01-02, `193ab38`)
 - **Cause:** since P-0125 clothes are no cloth while nobody sees them, and the camera of the play tests sees nothing (P-0069). The test found no cloth to look at; the clothes themselves were well.
-- **Fix, guard:** in this test the camera sees him, and only him. What is switched off while unseen needs an eye in its test.
+- **Not enough:** a camera that sees him. The play tests have no graphics at all, nothing is ever "visible" there (`b04ec23` failed the same way).
+- **Fix, guard:** cloth also stays on where it is asked for although unseen (`updateWhenOffscreen`), which is what the test does.
 
 ### P-0130 `PeopleWalkTurnToThePlayerAndAnswerWhenSpokenTo`: "takes no notice of somebody nine metres off" failed once (2027-01-02, `ab99e30`)
 - **Cause:** the player was put nine metres beside the walker, who then walked for seven seconds; where his road bends he came up to the player and rightly noticed him. Which walker is the nearest hangs on the hour.
@@ -127,6 +128,12 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 - **Not the way:** building the programs beforehand (`GraphicsStateCollection`): tried, all 63 built, and the change stood still as long. Not understood, so not taken.
 - **Fix:** every level has two steps at least. **Still open:** his phone draws with Vulkan, where the points for an edge (4 on High, 2 on Medium) belong to a program as well; that cannot be tried here. His next recording tells.
 - **Guard:** `NoChangeOfLevelHasAllSurfacesBuiltAnew`.
+
+### P-0133 Two vehicles in one place were thrown apart like shots (2027-01-02, play tests of `b04ec23`)
+- **Seen:** `HoweverHeLeavesAVehicleHeMovesAsAlways`, "hurt": hurt by 56, knocked out, a tenth of a second after he got off; `TheMapShowsThePlaces...`: the jeep 60 m from where the map had set it.
+- **Cause:** the new test set the motorcycle down in the jeep, and left it where the jeep begins. The engine pushes bodies that lie in one another apart at any speed. It had passed once by luck, and he was told so.
+- **Fix:** vehicles are pushed apart at 4 m/s at the most; the test gives each its place and puts both back.
+- **Guard:** the two tests. **Passed once is not proven where physics is in it; a test puts back what it moved.**
 
 ### P-0127 "When I get out of a vehicle or the bike falls down I'm stuck to the bike animation for some time" (2027-01-02)
 - **Seen:** the owner, with a recording of his phone: off the burning motorcycle he goes bent forward, knees bent, arms out, for eight seconds; a jump or another vehicle ends it.

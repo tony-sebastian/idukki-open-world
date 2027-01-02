@@ -45,7 +45,7 @@ namespace Idukki.People
 
                 // Unseen it is no cloth but goes with his bones, and costs nothing. Seen again it begins from how he sits or stands now: left switched on
                 // it stood still meanwhile, and his shirt hung behind him in the first pictures (P-0125).
-                cloth.enabled = _drawn[i].isVisible;
+                cloth.enabled = _drawn[i].isVisible || (_drawn[i] is SkinnedMeshRenderer { updateWhenOffscreen: true }); // the second: it was asked for
                 if (!cloth.enabled)
                 {
                     continue;

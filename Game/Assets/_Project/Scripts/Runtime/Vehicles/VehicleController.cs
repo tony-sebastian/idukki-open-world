@@ -213,6 +213,8 @@ namespace Idukki.Vehicles
 
         void OnDisable() => Vehicles.Remove(this);
 
+        const float PushedApart = 4f; // metres a second: two set down in one place slide apart; the engine's own ten and more threw one 60 metres (P-0133)
+
         void Awake()
         {
             _drive = new Drivetrain(VehicleSpec.ByModel(_model), _driven.Length, _brakeTorque);
@@ -236,6 +238,7 @@ namespace Idukki.Vehicles
             _body = GetComponent<Rigidbody>();
             _body.centerOfMass = _centerOfMass;
             _body.mass = Spec.MassKg;
+            _body.maxDepenetrationVelocity = PushedApart;
         }
 
         void FixedUpdate()

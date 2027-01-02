@@ -32,6 +32,8 @@ namespace Idukki.Tests.Play
             yield return Seconds(1f);
             Assert.That(two.Lean, Is.InRange(-13f, -5f), "on its stand, over to the left");
             VehicleController it = two.GetComponent<VehicleController>();
+            Vector3 home = it.transform.position;
+            Quaternion stood = it.transform.rotation;
             Assert.Less(it.SpeedKmh, 0.5f, "and it does not creep");
             yield return Tap(Key.F);
             _vehicle.gameObject.SetActive(false);
@@ -70,6 +72,7 @@ namespace Idukki.Tests.Play
             yield return Seconds(1.5f);
             Assert.AreEqual(PlayerSession.Mode.OnFoot, _player.Current, "and gets off");
             Assert.Less(two.Lean, -5f, "it is on its stand again");
+            it.Teleport(home + Vector3.up * 0.1f, stood);
             Object.Destroy(floor);
             _player.GetComponent<PlayerWalker>().Teleport(_startPosition + Vector3.up * 0.3f, 0f);
         }
@@ -80,13 +83,16 @@ namespace Idukki.Tests.Play
         {
             VehicleController machine = Object.FindAnyObjectByType<TwoWheels>().GetComponent<VehicleController>();
             Animator his = Object.FindAnyObjectByType<PlayerBody>().GetComponent<Animator>();
+            Vector3 home = machine.transform.position;
+            Quaternion stood = machine.transform.rotation;
             GameObject floor = Platform(_startPosition + Vector3.up * 60f, new Vector3(200f, 1f, 200f));
             foreach (string how in new[] { "the jeep", "the motorcycle", "hurt", "burning", "lying" })
             {
                 _health.Restore();
                 VehicleController it = how == "the jeep" ? _vehicle : machine;
                 it.GetComponent<VehicleDamage>().Repair();
-                it.Teleport(_startPosition + Vector3.up * 61f, Quaternion.identity);
+                // Each in a place of its own: set down in the jeep, the machine was thrown against him (P-0133).
+                it.Teleport(_startPosition + new Vector3(it == machine ? 0f : 40f, 61f, 0f), Quaternion.identity);
                 _player.GetInto(it);
                 yield return Seconds(3f);
                 _health.Set(how == "hurt" ? 8f : 100f);
@@ -111,6 +117,8 @@ namespace Idukki.Tests.Play
                 yield return WalksAsAlways(his, how);
             }
 
+            machine.Teleport(home + Vector3.up * 0.1f, stood); // not left where the jeep begins the next test
+            _vehicle.Teleport(_startPosition, _startRotation);
             Object.Destroy(floor);
             _health.Restore();
             _player.GetComponent<PlayerWalker>().Teleport(_startPosition + Vector3.up * 0.3f, 0f);

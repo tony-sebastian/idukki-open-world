@@ -30,10 +30,6 @@ namespace Idukki.Tests.Play
             // folded up it is no cloth (P-0071), and another test may have left it so
             Object.FindAnyObjectByType<PlayerBody>().GetComponent<Mundu>().Wear(false);
             Weather.Instance.Set(Weather.Kind.Downpour, true, true);
-            // Unseen he wears no cloth at all (P-0125), and the camera of these tests sees nothing: this once it sees him, and only him.
-            Camera eye = Camera.main;
-            int mask = eye.cullingMask;
-            eye.cullingMask = 1 << wind.Cloth.First(c => c).gameObject.layer;
             yield return Seconds(2f);
             Cloth[] worn = wind.Cloth.Where(c => c && c.enabled && c.gameObject.activeInHierarchy).ToArray();
             Assert.GreaterOrEqual(worn.Length, 2, "his shirt and his mundu");
@@ -42,7 +38,6 @@ namespace Idukki.Tests.Play
                 yield return MovesAndStaysOn(cloth);
             }
 
-            eye.cullingMask = mask;
             Weather.Instance.Set(Weather.Kind.Clear, true);
         }
 
