@@ -19,8 +19,12 @@ def plain(t):
 
 
 # Who makes the game (the owner, 2027-01-01).
-TEAM = ["Game Developer: Tony Sebastian", "3D Modeler and Animator: Caleb Thomas", "Made in the hills of Idukki, Kerala."]
-out = ["# Idukki", *TEAM, "", "# Map and land"]
+TEAM = [
+    "Game Developer: Tony Sebastian",
+    "3D Modeler and Animator: Caleb Thomas",
+    "The land is invented; it looks like the hills of Kerala.",
+]
+out = ["# {game}", *TEAM, "", "# Map and land"]
 head = doc[: doc.index("|")]
 items = re.split(r"\n- ", head)[1:]
 out += [p for p in (plain(i.split("\n\n")[0]) for i in items) if "/skills" not in p]

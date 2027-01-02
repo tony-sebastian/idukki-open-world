@@ -139,6 +139,18 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 - **Tried again after it:** all world tests (level across, downhill, no holes, no steps); first cut wrongly in the middle of a row, which three of them caught.
 - **Guard:** `InPiecesTests`.
 
+### P-0142 The house door pushed him aside (the owner, 2027-01-02, 13:27)
+- **Cause:** the leaf is a solid thing that is turned by hand, without regard for what stands there; whoever stands in its way is pressed out of it by the engine.
+- **Fix:** `LeafBeforeHim`: while the door turns, and after it as long as he stands in the leaf, the two do not touch.
+- **Tried again after it:** the door is solid for him again once he has stepped out of it; buying and opening another house (play test).
+- **Guard:** play test `HisDoorOpensThoughHeStandsBehindItAndHeStaysWhereHeIs`.
+
+### P-0143 The gearbox changed by one number of revs, whatever he did (the owner, 2027-01-02, 13:28: "must be improved like actual games"; found on reading it)
+- **Seen in it:** changed up at the same revs however gently he drove; the pull stopped and came back at once; no lower gear with the foot down; and it changed **up** when he let it roll downhill, so that the engine
+  no longer held him back.
+- **Fix:** `Gearbox`, a rule of its own; looked at first: how BeamNG, an add-on for GTA V's gears and open projects do it (ideas only, no code): load and pedal decide, a change has its time, several gears are skipped when braking.
+- **Guard:** `GearboxTests`, for all five vehicles: also that it never goes to and fro between two gears, on the level and on two slopes. Top speed and climbing as before (`VehicleSpecTests`).
+
 ### P-0140 He was locked in a vehicle that flew or went, and out of a sunken one he stood at the surface (the owner, 2027-01-02, 14:00; found by asking, not by playing)
 - **Seen:** five of eight situations of leaving a vehicle were wrong: the table in `docs/standards/AROUND_AN_OBJECT.md`.
 - **Cause:** each time only the situation that had been reported was mended (2026-12-30: afloat in the river). Nobody had written down all of them.

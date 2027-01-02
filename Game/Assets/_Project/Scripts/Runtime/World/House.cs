@@ -41,6 +41,7 @@ namespace Idukki.World
         float _angle;
         bool _open;
         Quaternion _shut;
+        LeafBeforeHim _leaf;
 
         public string Name => _name;
         public int Price => _price;
@@ -88,7 +89,11 @@ namespace Idukki.World
             return true;
         }
 
-        void Awake() => _shut = _door.localRotation;
+        void Awake()
+        {
+            _shut = _door.localRotation;
+            _leaf = new LeafBeforeHim(_door);
+        }
 
         void OnEnable() => All.Add(this);
 
@@ -98,7 +103,9 @@ namespace Idukki.World
         {
             bool open = _open;
             float angle = Mathf.MoveTowards(_angle, open ? OpenAngle : 0f, DegreesPerSecond * Time.deltaTime);
-            if (Mathf.Approximately(angle, _angle))
+            bool turns = !Mathf.Approximately(angle, _angle);
+            _leaf.Step(turns);
+            if (!turns)
             {
                 return;
             }

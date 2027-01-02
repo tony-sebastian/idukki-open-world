@@ -1,0 +1,10 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="../Tokens.uss" />
+    <ui:Style src="Start.uss" />
+    <ui:VisualElement name="sheet" class="start">
+        <ui:Label name="game" text="" class="start__game" picking-mode="Ignore" />
+        <ui:VisualElement class="start__line" picking-mode="Ignore">
+            <ui:VisualElement name="gone" class="start__gone" picking-mode="Ignore" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

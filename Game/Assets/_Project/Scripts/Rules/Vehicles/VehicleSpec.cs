@@ -9,7 +9,7 @@ namespace Idukki.Rules.Vehicles
     public sealed partial class VehicleSpec
     {
         /// <summary>How long the power is off during a gear change.</summary>
-        public const float ShiftSeconds = 0.45f;
+        public float ShiftSeconds { get; set; } = 0.45f;
 
         /// <summary>
         /// Help on steep climbs, for every vehicle (the owner's wish; the real ones crawl): this much more pull at the wheels.
@@ -185,14 +185,15 @@ namespace Idukki.Rules.Vehicles
         /// will be labouring once the speed lost during the change is gone, so on a climb the vehicle stays in first at full song
         /// instead of swapping between first and second.
         /// </summary>
-        public int NextGear(float metresPerSecond, int gear, float hill = 0f, bool helped = true)
+        /// <param name="early">The share of the usual revs at which he changes up: less than 1 when he drives gently.</param>
+        public int NextGear(float metresPerSecond, int gear, float hill = 0f, bool helped = true, float early = 1f)
         {
             // Geared a little longer on a steep climb: the same gear as without the help, only faster.
             float road = metresPerSecond;
             metresPerSecond /= Maths.Lerp(1f, ClimbSpeed, Steep(hill));
             float rpm = RpmAt(metresPerSecond, gear);
             float load = Resistance(metresPerSecond) + MathF.Max(0f, hill);
-            if (rpm > ShiftUpRpm && gear < GearRatios.Length - 1)
+            if (rpm > ShiftUpRpm * early && gear < GearRatios.Length - 1)
             {
                 bool climbing = hill > 0.03f * MassKg * Gravity;
                 float after = MathF.Max(0f, metresPerSecond - load / MassKg * ShiftSeconds);

@@ -229,6 +229,10 @@ namespace Idukki.Core
         [NoAutoStaticsCleanup]
         public static bool MenuOpen { get; set; }
 
+        /// <summary>The game's name still stands over the picture (UI/StartCurtain).</summary>
+        [NoAutoStaticsCleanup]
+        public static bool Starting { get; set; }
+
         /// <summary>The pointer is asked for by something that floats over the game (the view from above), and the game goes on.</summary>
         [NoAutoStaticsCleanup]
         public static bool PointerFree { get; set; }
@@ -240,6 +244,6 @@ namespace Idukki.Core
         public static bool Stands => MenuOpen || Time.timeScale <= 0f;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void Reset() => MenuOpen = PointerFree = false;
+        static void Reset() => MenuOpen = PointerFree = Starting = false;
     }
 }

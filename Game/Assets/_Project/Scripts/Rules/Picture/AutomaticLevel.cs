@@ -20,6 +20,7 @@ namespace Idukki.Rules.Picture
         const float Uneasy = 34f;
         const float Below = AtLeast * 0.96f;
         const float LooksFor = 3f;
+        const float LooksQuicklyFor = 0.8f;
         const int SlowLooksToGoDown = 2;
         const int GoodLooksToGoUp = 2;
 
@@ -45,6 +46,12 @@ namespace Idukki.Rules.Picture
             _plenty = MathF.Min(80f, most * 0.92f);
         }
 
+        /// <summary>Behind the game's name at the start nobody sees a change: it looks for shorter times.</summary>
+        public bool Hurries { get; set; }
+
+        /// <summary>At its last look the pace was good enough here, or there is nothing less to go to.</summary>
+        public bool Content { get; private set; }
+
         public int Level => _rung / s_sharp.Length;
 
         /// <summary>The share of the level's own points that is drawn, 1 for all.</summary>
@@ -63,7 +70,7 @@ namespace Idukki.Rules.Picture
 
             _seconds += seconds;
             _frames++;
-            if (_seconds < LooksFor)
+            if (_seconds < (Hurries ? LooksQuicklyFor : LooksFor))
             {
                 return false;
             }
@@ -132,6 +139,7 @@ namespace Idukki.Rules.Picture
 
         bool Judge(float pace)
         {
+            Content = pace >= Uneasy || _rung == 0;
             _slow = pace < Uneasy ? _slow + 1 : 0;
             _bad = pace < Below ? _bad + 1 : 0;
             _good = pace >= _plenty ? _good + 1 : 0;

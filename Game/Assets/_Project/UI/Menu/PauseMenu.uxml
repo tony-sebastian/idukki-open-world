@@ -16,7 +16,7 @@
 
             <!-- Pause -->
             <ui:VisualElement name="page-pause" class="pause">
-                <ui:Label text="IDUKKI" class="pause__game" />
+                <ui:Label name="game" text="" class="pause__game" />
                 <ui:Label text="Paused" class="pause__title" />
                 <ui:Label name="pause-place" text="Kunnimanikkavu" class="pause__place" />
                 <ui:VisualElement class="pause__buttons">

@@ -267,6 +267,7 @@ namespace Idukki.Editor.World
             UiAssets
                 .AddScreen<PauseMenu>("Menu", "Assets/_Project/UI/Menu/PauseMenu.uxml", 10)
                 .Configure(MaterialLibrary.Load<TextAsset>("Assets/_Project/UI/Menu/Credits.txt"));
+            UiAssets.AddScreen<StartCurtain>("Start", "Assets/_Project/UI/Start/Start.uxml", 100); // over everything else
         }
 
         static void CreateSoundAndBirds()

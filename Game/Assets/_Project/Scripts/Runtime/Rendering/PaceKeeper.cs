@@ -1,3 +1,4 @@
+using Idukki.Core;
 using Idukki.Diagnostics;
 using Idukki.Rules.Picture;
 using UnityEngine;
@@ -12,6 +13,8 @@ namespace Idukki.Rendering
     {
         readonly ChipTime _chip = new ChipTime();
         SteadyPicture _steady = new SteadyPicture();
+        bool _hurries;
+        bool _waits;
 
         /// <summary>Off while a measurement asks what a level really costs.</summary>
         public bool Works { get; set; } = true;
@@ -22,6 +25,15 @@ namespace Idukki.Rendering
         /// <summary>The level finds itself, or null.</summary>
         public AutomaticLevel Auto { get; private set; }
 
+        /// <summary>Behind the game's name: it waits until everything has been drawn once, and then looks for shorter times.</summary>
+        public void AtTheStart(bool measures)
+        {
+            _hurries = measures;
+            _waits = !measures;
+        }
+
+        public void StartIsOver() => _hurries = _waits = false;
+
         /// <summary>Another level: all lines again.</summary>
         public void StartAnew(AutomaticLevel auto)
         {
@@ -29,8 +41,23 @@ namespace Idukki.Rendering
             _steady = new SteadyPicture();
         }
 
+        /// <summary>No level has to be found, or Auto has found one that runs well.</summary>
+        public bool Found => Auto == null || Auto.Content;
+
+        /// <summary>What is drawn now is what he plays with.</summary>
+        public bool MayLook => !GameState.MenuOpen && !_waits;
+
         /// <summary>A picture has been drawn. True when Auto has found another step with it.</summary>
-        public bool Steps(bool counts) => Auto != null && Auto.Drawn(Time.unscaledDeltaTime, counts);
+        public bool Steps(bool counts)
+        {
+            if (Auto == null)
+            {
+                return false;
+            }
+
+            Auto.Hurries = _hurries; // nobody sees it change
+            return Auto.Drawn(Time.unscaledDeltaTime, counts);
+        }
 
         /// <summary>A picture has been drawn. True when the sharpness has changed with it.</summary>
         public bool Drawn(bool counts)

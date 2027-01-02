@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using Idukki.Core;
 using Idukki.Diagnostics;
 using Idukki.Rules.Picture;
 using Idukki.World;
@@ -63,6 +62,15 @@ namespace Idukki.Rendering
         /// <summary>True when the game picks the level itself from the measured frame rate.</summary>
         public bool Automatic => _auto != null;
 
+        /// <summary>He chose the level himself, or Auto has found one that runs well.</summary>
+        public bool Found => _pace.Found;
+
+        /// <summary>At the start, behind the game's name: whether to measure now (<see cref="Rules.Display.StartUp"/>).</summary>
+        public void AtTheStart(bool measures) => _pace.AtTheStart(measures);
+
+        /// <summary>The picture is shown: from now on it judges calmly.</summary>
+        public void StartIsOver() => _pace.StartIsOver();
+
         /// <summary>Whether it may draw fewer points to keep the pace. Off while a measurement asks what a level really costs.</summary>
         public bool Steadies
         {
@@ -119,7 +127,7 @@ namespace Idukki.Rendering
             ToTerrains();
             MovingBlur.Each(Now, Time.unscaledDeltaTime);
             _settle -= Time.unscaledDeltaTime;
-            bool counts = _settle <= 0f && WorldStreamer.Instance && WorldStreamer.Instance.Settled && !GameState.MenuOpen;
+            bool counts = _settle <= 0f && WorldStreamer.Instance && WorldStreamer.Instance.Settled && _pace.MayLook;
             if (_pace.Steps(counts))
             {
                 Apply((Level)_auto.Level);

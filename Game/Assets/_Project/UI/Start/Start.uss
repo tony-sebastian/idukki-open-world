@@ -1,0 +1,5 @@
+/* The start: the game's name alone, and a line that fills (UI/StartCurtain). */
+.start { position: absolute; left: 0; top: 0; right: 0; bottom: 0; align-items: center; justify-content: center; background-color: rgb(9, 15, 12); }
+.start__game { font-size: 112px; color: var(--text); letter-spacing: 14px; -unity-font-style: bold; -unity-text-align: middle-center; white-space: nowrap; }
+.start__line { width: 420px; height: 3px; margin-top: 44px; background-color: rgba(255, 255, 255, 0.10); }
+.start__gone { width: 0; height: 3px; background-color: var(--accent); }

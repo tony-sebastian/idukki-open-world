@@ -1,7 +1,7 @@
-# Idukki
+# {game}
 Game Developer: Tony Sebastian
 3D Modeler and Animator: Caleb Thomas
-Made in the hills of Idukki, Kerala.
+The land is invented; it looks like the hills of Kerala.
 
 # Map and land
 Elevation: produced using Copernicus WorldDEM-30 (c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.

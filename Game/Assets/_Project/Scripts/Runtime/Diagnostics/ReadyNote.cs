@@ -19,7 +19,7 @@ namespace Idukki.Diagnostics
 
         IEnumerator Start()
         {
-            yield return new WaitUntil(() => WorldStreamer.Instance && WorldStreamer.Instance.Settled);
+            yield return new WaitUntil(() => WorldStreamer.Instance && WorldStreamer.Instance.Settled && !Core.GameState.Starting);
             yield return new WaitForSecondsRealtime(Lasts);
             Debug.Log(
                 "IDUKKI_READY the world is there after " + Time.realtimeSinceStartup.ToString("0", CultureInfo.InvariantCulture) + " s"

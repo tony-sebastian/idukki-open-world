@@ -32,12 +32,25 @@ namespace Idukki.Core
         /// <summary>Where the file is. Tests point this somewhere else.</summary>
         public static string FilePath
         {
-            get => _path ??= Path.Combine(Application.persistentDataPath, "save.json");
+            get => _path ??= His();
             set
             {
                 _path = value;
                 _current = null;
             }
+        }
+
+        // A computer keeps saved games under the game's name. What he saved under the name before comes with him.
+        static string His()
+        {
+            string own = Path.Combine(Application.persistentDataPath, "save.json");
+            string before = Path.Combine(Application.persistentDataPath, "..", Rules.GameName.Before, "save.json");
+            if (!File.Exists(own) && File.Exists(before))
+            {
+                File.Copy(before, own);
+            }
+
+            return own;
         }
 
         [NoAutoStaticsCleanup]

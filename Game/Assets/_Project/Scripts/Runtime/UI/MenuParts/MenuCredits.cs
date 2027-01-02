@@ -11,7 +11,11 @@ namespace Idukki.UI
         public static void Fill(ScrollView list, string credits)
         {
             list.Clear();
-            foreach (string line in credits.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+            foreach (
+                string line in credits
+                    .Replace("{game}", Rules.GameName.Title, StringComparison.Ordinal)
+                    .Split('\n', StringSplitOptions.RemoveEmptyEntries)
+            )
             {
                 var label = new Label(line.Trim().TrimStart('#', ' '));
                 label.AddToClassList(line.StartsWith(Heading, StringComparison.Ordinal) ? "keys__group" : "credit");

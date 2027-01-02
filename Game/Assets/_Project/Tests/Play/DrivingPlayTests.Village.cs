@@ -323,5 +323,41 @@ namespace Idukki.Tests.Play
             _player.GetComponent<PlayerWalker>().Teleport(beside + Vector3.up * 0.3f, 0f);
             yield return Seconds(seconds);
         }
+
+        [UnityTest, Timeout(600000)]
+        public IEnumerator HisDoorOpensThoughHeStandsBehindItAndHeStaysWhereHeIs()
+        {
+            // The owner, 2027-01-02, 13:27: it pushed him aside.
+            yield return OnFoot();
+            var walker = _player.GetComponent<PlayerWalker>();
+            var home = Idukki.World.House.All.First(h => h.Price == 0);
+            walker.Teleport(home.Bed.position, 90f);
+            yield return Seconds(0.5f);
+            if (!home.DoorIsOpen)
+            {
+                home.TurnDoor();
+                yield return Seconds(1.2f);
+            }
+
+            Collider leaf = home.GetComponentsInChildren<Collider>().OrderBy(c => Vector3.Distance(c.bounds.center, home.Leaf)).First();
+            Physics.SyncTransforms();
+            Vector3 behind = leaf.bounds.center;
+            behind.y = home.Inside.position.y + 0.05f;
+            home.TurnDoor();
+            yield return Seconds(1.2f);
+            walker.Teleport(behind, 0f);
+            yield return Seconds(0.5f);
+            Vector3 stood = walker.transform.position;
+            foreach (float open in new[] { 1f, 0f, 1f })
+            {
+                home.TurnDoor();
+                yield return Seconds(1.2f);
+                Assert.AreEqual(open, home.DoorOpen, 0.05f, "it turns all the way");
+                Assert.Less(Vector3.Distance(walker.transform.position, stood), 0.05f, "and he has not been moved");
+            }
+
+            walker.Teleport(_startPosition + Vector3.up * 0.3f, 0f);
+            yield return Seconds(0.5f);
+        }
     }
 }

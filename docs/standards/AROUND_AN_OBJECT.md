@@ -36,3 +36,13 @@ five of eight situations were wrong. He does not want to have to ask.
 | Motorcycle without its rider | runs on a little, falls | rode on upright and put down its own stand | falls when it gets slow | `BalanceTests` |
 | Thrown against a tree or wall | badly hurt | nothing | loses his speed there, hurt by it | `OnFootRulesTests` |
 | On its side or roof | climbs out | right | the same | `AlightingRulesTests` |
+
+### His house door (2027-01-02)
+
+| Situation | In life | In the game before | Now | Held by |
+|---|---|---|---|---|
+| Nobody near | opens, shuts | right | the same | play test of buying a house |
+| He stands behind it, or before it as it shuts | stops against him, or he steps aside | pressed him away | turns all the way, he stays | `HisDoorOpensThoughHeStandsBehindIt...` |
+| He walks out of the leaf | solid again | | solid again | `LeafBeforeHim` |
+| He turns it back half way | follows his hand | right | the same | `House.Update` |
+| Somebody else stands there | as he | nobody lives in his house yet | open: when people come in | `docs/BACKLOG.md` N53 |

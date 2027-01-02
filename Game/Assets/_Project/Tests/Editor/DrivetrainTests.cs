@@ -76,7 +76,7 @@ namespace Idukki.Tests
         {
             Drivetrain drive = Jeep();
             Settle(drive, Road(1f, 2f));
-            AtTheWheels now = drive.Step(Road(1f, 9f), Dt);
+            AtTheWheels now = Settle(drive, Road(1f, 9f), drive.Spec.ShiftSeconds * 0.4f);
             Assert.AreEqual(1, drive.Changing, "up");
             Assert.AreEqual(0f, now.Drive);
             Assert.AreEqual(0f, now.Brake, "the clutch is down: nor does the engine hold back");

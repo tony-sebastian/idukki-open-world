@@ -89,6 +89,7 @@ namespace Idukki.UI
             _overlay = Root.Q("overlay");
             _corner = Root.Q("corner");
             _fps = Root.Q<Label>("fps");
+            Root.Q<Label>("game").text = Rules.GameName.Title.ToUpperInvariant();
             Root.Q<Label>("version").text = "Development build " + Application.version;
             var form = new MenuForm(Root, Click);
             Ways(form);

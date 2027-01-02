@@ -34,6 +34,8 @@ things stand and what to do next.
 | `docs/PROBLEMS.md` | every fault met: what was seen, root cause, fix, guard. Read "Know before you start" first; search it when something breaks; add to it with every fix |
 
 ## Rules that are never broken
+
+- **The game's name** is `Idukki.Rules.GameName.Title` and nowhere else. Nothing the player can read says Idukki (owner, 2027-01-02); code names, log marks and this repository keep it.
 1. Open data only. No Google Maps, Google Earth or Street View data, tiles, elevation or traced geometry.
 2. No licences, passwords, tokens or `UnityEntitlementLicense.xml` in the repository or in chat logs.
 3. No third-party asset without a row in `docs/ATTRIBUTION.md`.

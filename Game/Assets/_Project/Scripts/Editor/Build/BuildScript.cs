@@ -9,7 +9,7 @@ namespace Idukki.Editor.Build
     /// <summary>One entry point per platform, used by people (menu) and by CI (-executeMethod). Output: &lt;repo&gt;/Builds/&lt;Platform&gt;/.</summary>
     public static class BuildScript
     {
-        const string ProductName = "Idukki Open World";
+        const string ProductName = Rules.GameName.Title;
 
         [MenuItem("Idukki/Build/Windows 64-bit")]
         public static void BuildWindows() => Build(BuildTarget.StandaloneWindows64, "Windows", "IdukkiOpenWorld.exe");

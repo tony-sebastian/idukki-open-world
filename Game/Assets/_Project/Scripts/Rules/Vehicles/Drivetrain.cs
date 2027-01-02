@@ -57,18 +57,20 @@ namespace Idukki.Rules.Vehicles
         const float StillRolls = 1f;
         const float FootBrake = 0.7f;
         const float DragsWithoutAPedal = 60f;
+        const float FollowsTheWheels = 12f;
+        const float FallsIntoTheGear = 2.6f; // while it is changed the revs fall, or are brought up, to those of the next gear
 
         readonly LowRangeLever _lever = new LowRangeLever();
+        readonly Gearbox _box;
         readonly int _drivenWheels;
         readonly float _brakeTorque;
         float _started;
-        float _shift;
         float _hill;
-        int _way;
 
         public Drivetrain(VehicleSpec spec, int drivenWheels, float brakeTorque)
         {
             Spec = spec;
+            _box = new Gearbox(spec);
             Rpm = spec.IdleRpm;
             _drivenWheels = drivenWheels;
             _brakeTorque = brakeTorque;
@@ -79,10 +81,10 @@ namespace Idukki.Rules.Vehicles
         public float Rpm { get; private set; }
 
         /// <summary>1 is first gear; -1 is reverse.</summary>
-        public int Gear { get; private set; } = 1;
+        public int Gear => _box.Gear;
 
         /// <summary>A gear is being changed this moment, up (1) or down (-1); 0 otherwise.</summary>
-        public int Changing => _shift > 0f ? _way : 0;
+        public int Changing => _box.Changing;
 
         /// <summary>How far the pedal reaches the engine, 0 to 1: nothing while a gear is changed or the brake is wanted.</summary>
         public float Pedal { get; private set; }
@@ -112,7 +114,7 @@ namespace Idukki.Rules.Vehicles
         public AtTheWheels Step(OnTheRoad now, float dt)
         {
             bool againstMotion = AgainstMotion(now.Throttle, now.Forward);
-            PickAGear(now, dt);
+            PickAGear(now, againstMotion, dt);
             float way = Backwards ? -1f : 1f;
             float pull = now.Uphill * way * Spec.MassKg * Gravity;
             float hill = Backwards ? pull : _hill;
@@ -126,9 +128,8 @@ namespace Idukki.Rules.Vehicles
                 ratio *= Spec.CrawlWith(geared, pull, lever);
             }
 
-            _shift -= dt;
-            bool cut = againstMotion || _shift > 0f || !now.EngineRuns;
-            Pedal = cut ? 0f : MathF.Abs(now.Throttle);
+            bool cut = againstMotion || !now.EngineRuns;
+            Pedal = cut ? 0f : MathF.Abs(now.Throttle) * _box.Holds;
             Load = Pedal * Maths.InverseLerp(0f, Spec.GovernedRpm, Rpm);
             Rev(MathF.Abs(geared) * ratio, dt);
             Braking = now.Handbrake || againstMotion;
@@ -141,17 +142,13 @@ namespace Idukki.Rules.Vehicles
         }
 
         // Reverse, or the forward gear a driver would pick for this speed.
-        void PickAGear(OnTheRoad now, float dt)
+        void PickAGear(OnTheRoad now, bool brakes, float dt)
         {
-            if (now.Throttle < -PedalDown && now.Forward < StillRolls)
+            bool back = now.Throttle < -PedalDown && now.Forward < StillRolls;
+            _box.Takes(back);
+            if (back)
             {
-                Gear = -1;
                 return;
-            }
-
-            if (Backwards)
-            {
-                Gear = 1;
             }
 
             float slope = now.Uphill * Spec.MassKg * Gravity;
@@ -160,15 +157,7 @@ namespace Idukki.Rules.Vehicles
                 _hill = Maths.Lerp(_hill, slope, 1f - MathF.Exp(-3f * dt)); // the slope he feels, not every bump
             }
 
-            int next = Spec.NextGear(MathF.Max(0f, now.Forward), Gear - 1, _hill) + 1;
-            if (next == Gear)
-            {
-                return;
-            }
-
-            _way = next > Gear ? 1 : -1;
-            Gear = next;
-            _shift = VehicleSpec.ShiftSeconds;
+            _box.Step(now.Forward, MathF.Max(0f, now.Throttle), brakes || now.Handbrake, _hill, dt);
         }
 
         // In first and reverse the clutch slips on the way off the line, so the revs rise with the pedal before the wheels catch up.
@@ -176,7 +165,8 @@ namespace Idukki.Rules.Vehicles
         {
             float least = Lowest ? Maths.Lerp(Spec.IdleRpm, Spec.LaunchRpm, Pedal) : Spec.IdleRpm;
             float locked = gearedSpeed / Spec.TyreRadius * 60f / (2f * MathF.PI);
-            Rpm = Maths.Lerp(Rpm, MathF.Max(least, locked), 1f - MathF.Exp(-12f * dt));
+            float follows = Changing == 0 ? FollowsTheWheels : FallsIntoTheGear / Spec.ShiftSeconds;
+            Rpm = Maths.Lerp(Rpm, MathF.Max(least, locked), 1f - MathF.Exp(-follows * dt));
         }
 
         // Full-throttle torque from the curve, scaled by the pedal, through the gears to the driven wheels; up a steep road never less than climbs it.
@@ -207,7 +197,7 @@ namespace Idukki.Rules.Vehicles
             }
 
             float rolls = MathF.Abs(now.Throttle) < PedalDown ? DragsWithoutAPedal : 0f;
-            if (Pedal > PedalUp || _shift > 0f)
+            if (Pedal > PedalUp || Changing != 0)
             {
                 return rolls;
             }

@@ -73,6 +73,7 @@ namespace Idukki.Rules.Vehicles
                 TyreRadius = 0.205f,
                 DragArea = 1.05f,
                 RollingResistance = 0.020f,
+                ShiftSeconds = 0.35f,
                 ShiftUpRpm = 4300f,
                 ShiftDownRpm = 2000f,
                 EngineBrakingNm = 6f,
@@ -112,6 +113,7 @@ namespace Idukki.Rules.Vehicles
                 TyreRadius = 0.51f,
                 DragArea = 5.2f,
                 RollingResistance = 0.011f,
+                ShiftSeconds = 0.75f,
                 ShiftUpRpm = 2200f,
                 ShiftDownRpm = 1050f,
                 EngineBrakingNm = 190f,
@@ -150,6 +152,7 @@ namespace Idukki.Rules.Vehicles
                 TyreRadius = 0.325f,
                 DragArea = 0.62f,
                 RollingResistance = 0.018f,
+                ShiftSeconds = 0.30f,
                 ShiftUpRpm = 4300f,
                 ShiftDownRpm = 1800f,
                 EngineBrakingNm = 9f,
@@ -168,6 +171,7 @@ namespace Idukki.Rules.Vehicles
             coach.Name = "State bus, Minnal";
             coach.FinalDrive = 4.60f;
             coach.Livelier = 1.75f;
+            coach.ShiftSeconds = 0.60f;
             return coach;
         }
 
