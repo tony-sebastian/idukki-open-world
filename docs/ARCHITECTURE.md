@@ -32,7 +32,7 @@ World data is engine-neutral on purpose: another engine can read the same height
   - `Diagnostics/` the game's own log: `GameLog` (the file beside the game), `Diary` (keeps it through a run, F8), `StartReport`, `Pulse`, `UiReport` (what is on the screen); see `docs/BUILD.md`, "The game's log"
 - `Assets/_Project/Scripts/Planning` (assembly `Idukki.Planning`, editor only; decision 0012): **what the world is to be**, before anything is built. `World/` (`WorldRegion` the data, `WorldPlan` all of it planned together,
   `WorldWindow` one square with its margin, `Sheet` a surface), `Roads/` (course, height, crossings, junctions, surfaces, paint), `Ground/` (`HeightField`, `GroundShaper`, lakes, dam), `Water/` (levels, widths, pools), `Sites/` (plots, houses,
-  landmarks, the hidden plantation), `Signs/`. Vectors of the engine, but no object of it: a test refuses `GameObject`, `Mesh` and the like.
+  landmarks, shops, the hidden plantation), `Plants/`, `Signs/`. Vectors of the engine, but no object of it: a test refuses `GameObject`, `Mesh` and the like.
 - `Assets/_Project/Scripts/Editor` (assembly `Idukki.Editor`): tools that never ship
   - `World/` in folders by what is built: `Ground`, `Water`, `Roads`, `Plants`, `Buildings`, `Vehicles`, `People`, and `Looking` (films and listings to judge it by); the importer itself lies above them.
   - `World/WorldImporter` builds the world from `WorldData` (`docs/WORLD_DATA.md`). It is only the order of the steps: the plan (above), then for each square the steps that share one `WorldBuild`: `RoadPlanner` (course and height of roads and water), `GroundShaper` (relief, channels, road beds,

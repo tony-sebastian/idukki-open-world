@@ -161,7 +161,8 @@ namespace Idukki.Tests.Play
             // A fresh man, because the first ran for his life as soon as he saw somebody cut.
             Object.Destroy(behind.gameObject);
             Object.Destroy(second.gameObject);
-            yield return Frame(); // cut once more he would frighten the one behind, who then ran out of reach on one run in some
+            Object.Destroy(round.Man.gameObject);
+            yield return Frame(); // cut once more, either would frighten the one behind, who then ran out of reach on one run in some
             behind = round.Stand("Fresh", new Vector3(0f, 0f, -1.6f), false);
             yield return Frame();
             Physics.SyncTransforms();

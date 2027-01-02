@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -14,6 +15,47 @@ namespace Idukki.Planning
 
         /// <summary>Its middle, in metres of the world.</summary>
         public static Vector2? Find(WorldPlan plan) => new Search(plan).Run();
+
+        /// <summary>Rows of plants, with gaps, and room for the camp at one side.</summary>
+        public static void Plant(WorldWindow build, Vector2 middle, Action<string, Vector2> add, Func<float> chance)
+        {
+            Vector2 camp = CampAt(build, middle);
+            for (float z = -16f; z <= 16f; z += 1.9f)
+            {
+                for (float x = -20f; x <= 20f; x += 1.35f)
+                {
+                    var o = new Vector2(x + (chance() - 0.5f) * 0.5f, z + (chance() - 0.5f) * 0.35f);
+                    if (new Vector2(o.x / 20f, o.y / 16f).magnitude > 0.96f || (middle + o - camp).magnitude < 5f || chance() < 0.07f)
+                    {
+                        continue;
+                    }
+
+                    add("Plant_Cannabis_A", middle + o);
+                }
+            }
+        }
+
+        /// <summary>The levellest spot along the edge.</summary>
+        public static Vector2 CampAt(WorldWindow build, Vector2 middle)
+        {
+            Vector2 best = middle;
+            float least = float.MaxValue;
+            for (int k = 0; k < 24; k++)
+            {
+                float a = k * Mathf.PI / 12f;
+                Vector2 p = middle + new Vector2(Mathf.Cos(a) * 15f, Mathf.Sin(a) * 12f);
+                float s =
+                    build.Ground.SlopeDegrees(p)
+                    + build.Ground.SlopeDegrees(p + Vector2.right * 1.5f)
+                    + build.Ground.SlopeDegrees(p + Vector2.up * 1.5f);
+                if (s < least)
+                {
+                    least = s;
+                    best = p;
+                }
+            }
+            return best;
+        }
 
         sealed class Search
         {

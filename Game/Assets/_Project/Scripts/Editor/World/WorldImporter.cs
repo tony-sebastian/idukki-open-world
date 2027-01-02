@@ -131,7 +131,7 @@ namespace Idukki.Editor.World
             Waterfall.Shape(build);
             HillPlaces.Shape(build);
             StepClock.Lap("ground: Waterfall and hill places");
-            OffRoadTrail trail = OffRoadTrail.Lay(build);
+            Track trail = Track.Lay(build);
             WorldFingerprint.Log(build);
             StepClock.Lap("trail");
 
@@ -188,11 +188,15 @@ namespace Idukki.Editor.World
             StepClock.Lap("placing");
         }
 
-        static void BuildRoadsAndStones(WorldBuild build, OffRoadTrail trail)
+        static void BuildRoadsAndStones(WorldBuild build, Track trail)
         {
             RoadAndWaterBuilder.Create(build);
             StepClock.Lap("roads and water");
-            trail?.Create(build);
+            if (trail != null)
+            {
+                new OffRoadTrail(trail).Create(build);
+            }
+
             Waterfall.Create(build);
             HillPlaces.Create(build);
             {

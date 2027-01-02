@@ -239,7 +239,7 @@ namespace Idukki.Planning
         // A shop's steps and awning stay off the tar, at a bend too: its front corners are looked at, not only its middle.
         bool OffTheRoad(Vector2 p, float yaw, float w, float depth)
         {
-            var turn = Quaternion.Euler(0f, yaw, 0f);
+            var turn = Yaw.Of(yaw);
             foreach (float x in new[] { -0.5f, 0f, 0.5f })
             {
                 Vector3 o = turn * new Vector3(x * (w + 0.4f), 0f, depth * 0.5f + 1.95f);

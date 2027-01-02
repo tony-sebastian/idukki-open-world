@@ -1,16 +1,16 @@
 using UnityEngine;
 
-namespace Idukki.Editor.World
+namespace Idukki.Planning
 {
-    public sealed partial class OffRoadTrail
+    public sealed partial class Track
     {
         sealed class Division
         {
-            readonly OffRoadTrail _offRoadTrail;
+            readonly Track _track;
 
-            public Division(OffRoadTrail offRoadTrail)
+            public Division(Track track)
             {
-                _offRoadTrail = offRoadTrail;
+                _track = track;
             }
 
             public void Run()
@@ -20,9 +20,9 @@ namespace Idukki.Editor.World
 
             void Walk()
             {
-                var rnd = new System.Random(_offRoadTrail._seed);
+                var rnd = new System.Random(Seed);
                 float at = 12f;
-                _offRoadTrail.Stretches.Add(
+                _track.Stretches.Add(
                     new Stretch
                     {
                         What = Kind.Earth,
@@ -35,44 +35,44 @@ namespace Idukki.Editor.World
                 Kind[] steep = { Kind.Ledges, Kind.Loose, Kind.Ruts, Kind.Rocks };
                 Kind[] gentle = { Kind.Mud, Kind.Holes, Kind.Roots, Kind.Ruts };
                 Kind[] middling = { Kind.Ruts, Kind.Rocks, Kind.Roots, Kind.Across, Kind.Holes };
-                while (at < _offRoadTrail.Length - 14f)
+                while (at < _track.Length - 14f)
                 {
                     NextStretch(ref at, rnd, ref before, ref turn, steep, gentle, middling);
                 }
-                _offRoadTrail.Stretches.Add(
+                _track.Stretches.Add(
                     new Stretch
                     {
                         What = Kind.Earth,
                         From = at,
-                        To = _offRoadTrail.Length,
+                        To = _track.Length,
                     }
                 );
             }
 
             void NextStretch(ref float at, System.Random rnd, ref Kind before, ref int turn, Kind[] steep, Kind[] gentle, Kind[] middling)
             {
-                float to = Mathf.Min(_offRoadTrail.Length - 12f, at + 30f + 34f * (float)rnd.NextDouble());
-                int a = _offRoadTrail.Index(at);
-                int b = _offRoadTrail.Index(to);
+                float to = Mathf.Min(_track.Length - 12f, at + 30f + 34f * (float)rnd.NextDouble());
+                int a = _track.Index(at);
+                int b = _track.Index(to);
                 int wet = -1;
                 for (int i = a; i < b && wet < 0; i++)
                 {
-                    if (_offRoadTrail._ford.Contains(i))
+                    if (_track._ford.Contains(i))
                     {
                         wet = i;
                     }
                 }
 
-                if (wet >= 0 && _offRoadTrail.S[wet] - 6f > at + 8f)
+                if (wet >= 0 && _track.S[wet] - 6f > at + 8f)
                 {
-                    to = _offRoadTrail.S[wet] - 6f;
-                    b = _offRoadTrail.Index(to);
+                    to = _track.S[wet] - 6f;
+                    b = _track.Index(to);
                     wet = -1;
                 }
                 if (wet >= 0)
                 {
                     to = EndOfTheFord(wet);
-                    _offRoadTrail.Stretches.Add(
+                    _track.Stretches.Add(
                         new Stretch
                         {
                             What = Kind.Ford,
@@ -86,7 +86,7 @@ namespace Idukki.Editor.World
                 }
                 Kind what = ChooseKind(at, before, ref turn, steep, gentle, middling, to, a, b);
 
-                _offRoadTrail.Stretches.Add(
+                _track.Stretches.Add(
                     new Stretch
                     {
                         What = what,
@@ -105,14 +105,13 @@ namespace Idukki.Editor.World
                 float to;
                 int e = wet;
                 while (
-                    e + 1 < _offRoadTrail.P.Count
-                    && (_offRoadTrail._ford.Contains(e + 1) || _offRoadTrail._ford.Contains(Mathf.Min(_offRoadTrail.P.Count - 1, e + 12)))
+                    e + 1 < _track.P.Count && (_track._ford.Contains(e + 1) || _track._ford.Contains(Mathf.Min(_track.P.Count - 1, e + 12)))
                 )
                 {
                     e++;
                 }
 
-                to = Mathf.Min(_offRoadTrail.Length - 12f, _offRoadTrail.S[e] + 6f);
+                to = Mathf.Min(_track.Length - 12f, _track.S[e] + 6f);
                 return to;
             }
 
@@ -122,14 +121,14 @@ namespace Idukki.Editor.World
                 {
                     for (float s = at + 6f; s < to - 5f; s += 6f + 5f * (float)rnd.NextDouble())
                     {
-                        _offRoadTrail._pools.Add((s, ((float)rnd.NextDouble() - 0.5f) * 1.6f, 1.2f + 0.9f * (float)rnd.NextDouble()));
+                        _track.Pools.Add((s, ((float)rnd.NextDouble() - 0.5f) * 1.6f, 1.2f + 0.9f * (float)rnd.NextDouble()));
                     }
                 }
             }
 
             Kind ChooseKind(float at, Kind before, ref int turn, Kind[] steep, Kind[] gentle, Kind[] middling, float to, int a, int b)
             {
-                float grade = Mathf.Abs(_offRoadTrail.H[b] - _offRoadTrail.H[a]) / Mathf.Max(1f, to - at);
+                float grade = Mathf.Abs(_track.H[b] - _track.H[a]) / Mathf.Max(1f, to - at);
                 Kind[] from =
                     grade > 0.20f ? steep
                     : grade < 0.09f ? gentle

@@ -87,7 +87,6 @@ namespace Idukki.Editor.World
             void PlanTheWorld()
             {
                 Told.To = Debug.Log;
-                OffRoadTrail.Forget();
                 _plan = new WorldPlan(WorldRegion.Load(_region), RoadSigns.Lettering());
                 _world = _plan.Region;
                 Debug.Log(

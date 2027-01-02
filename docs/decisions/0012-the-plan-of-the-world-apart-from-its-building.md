@@ -9,7 +9,7 @@ terrain, scenes, files) lay in the same classes. To try any of it, the editor ha
 
 ## Decision
 
-1. **An assembly of its own, `Idukki.Planning`** (`Scripts/Planning`): 8,700 lines. It knows `Idukki.Rules` and the engine's vectors, and builds nothing: no `GameObject`, `Mesh`, `Material`, `TerrainData` or `AssetDatabase`.
+1. **An assembly of its own, `Idukki.Planning`** (`Scripts/Planning`): about 10,000 lines. It knows `Idukki.Rules` and the engine's vectors, and builds nothing: no `GameObject`, `Mesh`, `Material`, `TerrainData` or `AssetDatabase`.
    `ArchitectureTests.ThePlanOfTheWorldBuildsNothing` refuses them by name.
 2. **Why not in `Idukki.Rules`,** which cannot see the engine at all? The plan is `Vector2` and `Vector3` from end to end, and the builder that reads it is too. Another kind of vector would mean turning some hundred thousand points round
    on the way for nothing: this code never ships in the game, and another engine would want its world built by its own tools from the same plan.
@@ -24,4 +24,11 @@ The world has to come out the same. Before and after: `world-fingerprint.txt` (g
 
 ## What is left in the builder on purpose
 
-Which tree stands where (`VegetationPlanter`), the course of the off-road track, which shop is which and the electric lines still decide beside what they build. They are moved when they are next changed, by the same pattern.
+The electric lines, drains and posts by the road feel for what has been built (rays against walls and eaves), so they can only be decided while it is being built.
+
+**The same night:** which plant stands where (`Plants/`), which shop is which (`Sites/ShopTrades`) and the course and surface of the off-road track (`Roads/Track`) followed.
+
+## A world that exists nowhere
+
+`Tests/Planning/SmallWorld.cs` plans two squares of invented hillside from beginning to end in a second: a road, a side road, a stream with its bridge, a village, a garden. `SmallWorldTests` asks of it what must be true of every world: the same
+map gives the same world, the squares meet, no ground shows through a road, water runs downhill and under the bridge, nothing grows on a road, in the water or in a house, a village has its tea shop. A new rule about the world gets its line there.

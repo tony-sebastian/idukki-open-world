@@ -1,340 +1,359 @@
 using System.Collections.Generic;
+using Idukki.Editor.Art;
 using Idukki.Planning;
+using OpenWorld.World;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace Idukki.Editor.World
 {
     /// <summary>
-    /// The off-road track of the game: the only way up to the grass hill over the waterfall. It leaves a road and climbs to the hut of the winds. The ground is
-    /// a mesh of its own, a point every quarter of a metre, because the terrain's two metres
-    /// cannot hold a rut: washed wheel ruts, mud with standing water, broken rock, ledges, roots, holes that lift a wheel, slopes across, loose climbs. Each
-    /// stretch has its own grip.
+    /// Builds the off-road track as <see cref="Track"/> has it. The ground is a mesh of its own, a point every quarter of a metre, because the terrain's two
+    /// metres cannot hold a rut.
     /// </summary>
-    public sealed partial class OffRoadTrail
+    public sealed class OffRoadTrail
     {
-        public enum Kind
-        {
-            Earth,
-            Ruts,
-            Mud,
-            Rocks,
-            Ledges,
-            Roots,
-            Holes,
-            Across,
-            Loose,
-            Ford,
-        }
-
-        public sealed class Stretch
-        {
-            public Kind What { get; set; }
-            public float From { get; set; }
-            public float To { get; set; }
-        }
-
-        const float Along = 0.25f;
-        const float Half = 2.0f;
-        const float Edge = 3.7f;
-        const float Under = 0.62f;
-        const float Steepest = 0.46f;
         const float Chunk = 40f;
-        public List<Vector2> P { get; } = new List<Vector2>();
-        public List<float> H { get; } = new List<float>();
-        public List<float> S { get; } = new List<float>();
-        public List<Stretch> Stretches { get; } = new List<Stretch>();
-        public float Length => S.Count > 0 ? S[S.Count - 1] : 0f;
-        readonly List<(float s, float u, float r)> _pools = new List<(float, float, float)>();
-        readonly int _seed = 20261228;
+        readonly Track _track;
 
-        /// <summary>The track that was laid, for the map: its line in metres from the world's corner.</summary>
-        public static Vector2[] Laid { get; private set; } = System.Array.Empty<Vector2>();
+        public OffRoadTrail(Track track) => _track = track;
 
-        public static void Forget() => Laid = System.Array.Empty<Vector2>();
-
-        /// <summary>Lays the way and shapes the ground for it, in the square it lies in; null anywhere else.</summary>
-        public static OffRoadTrail Lay(WorldBuild build)
+        public void Create(WorldBuild build)
         {
-            Vector2[] line = WorldRegion.Points(build.Plan.Region.track);
-            if (line.Length < 4 || !build.Owns(build.Local(line[line.Length / 2])))
+            Transform root = new GameObject("Off-road Track").transform;
+            var skin = new Material(Shader.Find("Idukki/Trail"));
+            Set("_Earth", "Laterite", skin);
+            Set("_Mud", "MudSeedlings", skin);
+            Set("_Rock", "RockFace", skin);
+            Set("_Gravel", "DirtRoad", skin);
+            Set("_Grass", "LeafLitter", skin);
+            skin = MaterialLibrary.Save(skin, "M_Trail");
+            Material water = Rivers.Material("M_Water_Puddle", 2.5f, 0.12f, true);
+            int per = Mathf.RoundToInt(Chunk / Track.Along);
+            int number = 0;
+            int to;
+            for (int from = 0; from < _track.P.Count - 1; from = to)
             {
-                return null;
-            }
-
-            var t = new OffRoadTrail();
-            t.Follow(build, line);
-            t.Heights(build);
-            t.Divide();
-            t.Shape(build);
-            Laid = t.P.ConvertAll(p => p + build.Shift).ToArray();
-            float low = float.MaxValue;
-            float high = float.MinValue;
-            float steep = 0f;
-            for (int i = 0; i < t.P.Count; i++)
-            {
-                low = Mathf.Min(low, t.H[i]);
-                high = Mathf.Max(high, t.H[i]);
-                if (i >= 20)
+                to = Mathf.Min(_track.P.Count - 1, from + per);
+                if (_track.P.Count - 1 - to < per / 3)
                 {
-                    steep = Mathf.Max(steep, Mathf.Abs(t.H[i] - t.H[i - 20]) / 10f);
+                    to = _track.P.Count - 1;
                 }
-            }
-            string what = "";
-            foreach (Stretch s in t.Stretches)
-            {
-                what += $" {s.What}:{s.To - s.From:0}";
-            }
 
-            Vector3 at = build.Plan.ToScene(t.P[0] + build.Shift);
-            Debug.Log($"IDUKKI_TRAIL {t.Length:0} m from ({at.x:0}, {at.z:0}), climbs {high - low:0} m, steepest {steep * 100f:0}%;{what}");
-            return t;
+                number = LayTrack(build, root, skin, number, to, from);
+            }
+            // Water stands in the holes of the mud.
+            foreach (var (s, u, r) in _track.Pools)
+            {
+                FillPuddle(s, u, r, build, root, water);
+            }
+            ScatterStones(build);
+            Board(build, root);
+            NameThePlace(root);
         }
 
-        // The way itself comes with the world's data: up the hill from the road to its end, where nothing else leads. Smoothed until no bend is tighter than
-        // seven metres.
-        void Follow(WorldBuild build, Vector2[] way)
+        int LayTrack(WorldBuild build, Transform root, Material skin, int number, int to, int from)
         {
-            var line = new List<Vector2>();
-            foreach (Vector2 p in way)
+            Vector2 mid = _track.P[(from + to) / 2];
+            var origin = new Vector3(mid.x, _track.H[(from + to) / 2], mid.y);
+            var go = new GameObject($"Track {++number}") { isStatic = true };
+            go.transform.SetParent(root, false);
+            go.transform.position = origin;
+            var lods = new List<LOD>();
+            foreach ((int step, int across, float until) in new[] { (1, 30, 0.10f), (4, 10, 0.012f) })
             {
-                line.Add(build.Local(p));
-            }
-
-            line = Even(line, 2f);
-            for (int pass = 0; pass < 60; pass++)
-            {
-                var next = new List<Vector2>(line);
-                for (int i = 1; i + 1 < line.Count; i++)
+                Mesh mesh = Piece(build, from, to, step, across, origin);
+                build.Meshes.Add(mesh, "Track");
+                var part = new GameObject("LOD" + lods.Count) { isStatic = true };
+                part.transform.SetParent(go.transform, false);
+                part.AddComponent<MeshFilter>().sharedMesh = mesh;
+                var draw = part.AddComponent<MeshRenderer>();
+                draw.sharedMaterial = skin;
+                draw.shadowCastingMode = ShadowCastingMode.Off;
+                lods.Add(new LOD(until, new Renderer[] { draw }));
+                if (lods.Count == 1)
                 {
-                    next[i] = (line[i - 1] + 2f * line[i] + line[i + 1]) * 0.25f;
+                    go.AddComponent<MeshCollider>().sharedMesh = mesh;
+                }
+            }
+            var group = go.AddComponent<LODGroup>();
+            group.SetLODs(lods.ToArray());
+            group.RecalculateBounds();
+            var line = new List<Vector3>();
+            var grip = new List<float>();
+            var soft = new List<float>();
+            var wet = new List<float>();
+            for (int i = from; i <= to; i += 2)
+            {
+                (float g, float q, float m) = _track.Holds(_track.S[i]);
+                line.Add(new Vector3(_track.P[i].x, _track.H[i], _track.P[i].y) - origin);
+                grip.Add(g);
+                soft.Add(q);
+                wet.Add(m);
+            }
+            go.AddComponent<TrailSurface>().Configure(line.ToArray(), grip.ToArray(), soft.ToArray(), wet.ToArray());
+            return number;
+        }
+
+        void NameThePlace(Transform root)
+        {
+            var place = new GameObject("Off-road Track Start");
+            place.transform.SetParent(root, false);
+            place.transform.position = new Vector3(_track.P[0].x, _track.H[0], _track.P[0].y);
+            var name = place.AddComponent<WorldPlace>();
+            name.DisplayName = "Off-road Track";
+            name.Kind = "attraction";
+        }
+
+        void ScatterStones(WorldBuild build)
+        {
+            var stones = new List<Boulders.Boulder>();
+            var rnd = new System.Random(Track.Seed);
+            for (float s = 14f; s < _track.Length - 14f; s += 1.6f)
+            {
+                int i = _track.Index(s);
+                Track.Stretch t = _track.Stretches.Find(q => s >= q.From && s < q.To);
+                bool rocky = t != null && t.What is Track.Kind.Rocks or Track.Kind.Ledges or Track.Kind.Loose or Track.Kind.Ford;
+                for (int k = 0; k < (rocky ? 4 : 2); k++)
+                {
+                    stones.Add(
+                        Boulders.On(
+                            build,
+                            _track.P[i] + _track.Side(i) * ((float)rnd.NextDouble() * 2f - 1f) * (Track.Half + 1.4f),
+                            0.07f + 0.13f * (float)rnd.NextDouble(),
+                            rnd
+                        )
+                    );
                 }
 
-                line = next;
-            }
-            P.AddRange(Even(line, Along));
-            float s = 0f;
-            for (int i = 0; i < P.Count; i++)
-            {
-                if (i > 0)
+                if (rnd.NextDouble() > (rocky ? 0.75 : 0.22))
                 {
-                    s += Vector2.Distance(P[i], P[i - 1]);
+                    continue;
                 }
 
-                S.Add(s);
+                float size = 0.25f + 1.3f * Mathf.Pow((float)rnd.NextDouble(), 2.4f);
+                float off = (Track.Half + 0.25f + size * 0.5f + 1.6f * (float)rnd.NextDouble()) * (rnd.NextDouble() < 0.5 ? -1f : 1f);
+                stones.Add(Boulders.On(build, _track.P[i] + _track.Side(i) * off, size, rnd));
+            }
+            Boulders.Create(build, stones, "Track Boulders");
+        }
+
+        void FillPuddle(float s, float u, float r, WorldBuild build, Transform root, Material water)
+        {
+            int i = _track.Index(s);
+            Vector2 side = _track.Side(i);
+            Vector2 c = _track.P[i] + side * u;
+            float slope = Mathf.Abs(_track.H[_track.Index(s + 2f)] - _track.H[_track.Index(s - 2f)]) / 4f;
+            if (slope > 0.07f)
+            {
+                return;
+            }
+
+            float level = _track.H[i] - 0.17f;
+            var v = new List<Vector3> { new Vector3(c.x, level, c.y) };
+            var t = new List<int>();
+            const int Seg = 18;
+            for (int k = 0; k < Seg; k++)
+            {
+                float a = k * 2f * Mathf.PI / Seg;
+                v.Add(new Vector3(c.x + Mathf.Cos(a) * r * 1.25f, level, c.y + Mathf.Sin(a) * r * 1.25f));
+                t.AddRange(new[] { 0, 1 + (k + 1) % Seg, 1 + k });
+            }
+            var m = new Mesh();
+            m.SetVertices(v);
+            m.SetTriangles(t, 0);
+            m.RecalculateNormals();
+            m.RecalculateBounds();
+            build.Meshes.Add(m, "Puddle");
+            var go = new GameObject("Puddle") { isStatic = true };
+            go.transform.SetParent(root, false);
+            go.AddComponent<MeshFilter>().sharedMesh = m;
+            var draw = go.AddComponent<MeshRenderer>();
+            draw.sharedMaterial = water;
+            draw.shadowCastingMode = ShadowCastingMode.Off;
+        }
+
+        static void Set(string slot, string set, Material skin)
+        {
+            string b = MaterialLibrary.PolyHaven + set + "/T_" + set;
+            skin.SetTexture(slot, MaterialLibrary.Load<Texture2D>(b + "_Albedo.jpg"));
+            skin.SetTexture(slot + "N", MaterialLibrary.Load<Texture2D>(b + "_Normal.jpg"));
+        }
+
+        Mesh Piece(WorldBuild build, int from, int to, int step, int across, Vector3 origin)
+        {
+            var rows = new List<int>();
+            for (int i = from; i < to; i += step)
+            {
+                rows.Add(i);
+            }
+
+            rows.Add(to);
+            int w = across + 1;
+            var v = new Vector3[rows.Count * w];
+            var uv = new Vector2[v.Length];
+            var c = new Color[v.Length];
+            var green = new Vector2[v.Length];
+            var t = new List<int>();
+            for (int r = 0; r < rows.Count; r++)
+            {
+                LayRow(rows, r, w, across, build, v, origin, uv, green, c, t);
+            }
+            var m = new Mesh
+            {
+                indexFormat = v.Length > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16,
+                vertices = v,
+                uv = uv,
+                uv2 = green,
+                colors = c,
+            };
+            m.SetTriangles(t, 0);
+            m.RecalculateNormals();
+            if (m.normals[m.normals.Length / 2].y < 0f)
+            {
+                t.Reverse();
+                m.SetTriangles(t, 0);
+                m.RecalculateNormals();
+            }
+            m.RecalculateBounds();
+            return m;
+        }
+
+        void LayRow(
+            List<int> rows,
+            int r,
+            int w,
+            int across,
+            WorldBuild build,
+            Vector3[] v,
+            Vector3 origin,
+            Vector2[] uv,
+            Vector2[] green,
+            Color[] c,
+            List<int> t
+        )
+        {
+            int i = rows[r];
+            Vector2 side = _track.Side(i);
+            for (int k = 0; k < w; k++)
+            {
+                float q = k * 2f / across - 1f;
+                float u = q * Track.Edge;
+                Vector2 p = _track.P[i] + side * u;
+                Track.Bit b = _track.Look(_track.S[i], u);
+                float out_ = Mathf.SmoothStep(0f, 1f, (Mathf.Abs(u) - Track.Ragged(_track.S[i], u)) / (Track.Edge - Track.Half));
+                float end = Mathf.Clamp01((Mathf.Min(_track.S[i], _track.Length - _track.S[i]) - 3f) / 5f);
+                float ground = build.Ground.Sample(p) - 0.07f;
+                if (end < 1f)
+                {
+                    ground = Mathf.Lerp(_track.H[i] - 0.10f, ground, end);
+                }
+
+                float h = Mathf.Lerp(_track.H[i] + b.H, ground, out_);
+                if (_track.S[i] < 3f || _track.Length - _track.S[i] < 3f)
+                {
+                    h = _track.H[i] - 0.05f;
+                }
+
+                if (Mathf.Min(_track.S[i], _track.Length - _track.S[i]) < 14f)
+                {
+                    h = Mathf.Min(h, UnderTheTar(build, p));
+                }
+
+                int o = r * w + k;
+                v[o] = new Vector3(p.x, h, p.y) - origin;
+                uv[o] = p;
+                {
+                    Track.Stretch here = _track.Stretches.Find(z => _track.S[i] >= z.From && _track.S[i] < z.To);
+                    green[o] = new Vector2(Track.Green(here?.What ?? Track.Kind.Earth, _track.S[i], u) * end, 0f);
+                }
+                c[o] = new Color(b.Mud * (1f - out_), b.Rock * (1f - out_ * 0.6f), Mathf.Lerp(b.Gravel, 0.15f, out_), b.Wet * (1f - out_));
+                if (r + 1 < rows.Count && k + 1 < w)
+                {
+                    t.AddRange(new[] { o, o + 1, o + w, o + 1, o + w + 1, o + w });
+                }
             }
         }
 
-        static List<Vector2> Even(List<Vector2> line, float step)
+        // Where the track leaves a road the tar lies on top of it: under the tar it dives away, and beside it the earth comes up to the edge and no higher.
+        static float UnderTheTar(WorldBuild build, Vector2 p)
         {
-            var o = new List<Vector2> { line[0] };
-            float left = step;
-            for (int i = 1; i < line.Count; i++)
+            float most = float.MaxValue;
+            foreach (Run r in build.Roads)
             {
-                Vector2 a = line[i - 1];
-                Vector2 b = line[i];
-                float l = Vector2.Distance(a, b);
-                float at = 0f;
-                while (l - at >= left)
+                for (int i = 0; i + 1 < r.Count; i++)
                 {
-                    at += left;
-                    o.Add(Vector2.Lerp(a, b, at / l));
-                    left = step;
-                }
-                left -= l - at;
-            }
-            o.Add(line[^1]);
-            return o;
-        }
-
-        void Heights(WorldBuild build)
-        {
-            int n = P.Count;
-            foreach (Vector2 p in P)
-            {
-                H.Add(build.Ground.Sample(p));
-            }
-            Soft(16, n);
-            Soft(12, n);
-            for (int pass = 0; pass < 3; pass++)
-            {
-                for (int i = 1; i < n; i++)
-                {
-                    H[i] = Mathf.Clamp(H[i], H[i - 1] - Steepest * Along, H[i - 1] + Steepest * Along);
-                }
-
-                for (int i = n - 2; i >= 0; i--)
-                {
-                    H[i] = Mathf.Clamp(H[i], H[i + 1] - Steepest * Along, H[i + 1] + Steepest * Along);
-                }
-            }
-            // Through a stream it goes over the bed: a wheel deep.
-            OverTheStreams(build, n);
-            GentleOutOfTheFords(n);
-            // It leaves the road level with the tar. Its other end lies on the hill, as the ground lies there.
-            foreach (bool end in new[] { false })
-            {
-                int c = end ? n - 1 : 0;
-                float road = Tar(build, P[c]);
-                for (int k = 0; k < Mathf.Min(n, 72); k++)
-                {
-                    int i = end ? n - 1 - k : k;
-                    H[i] = Mathf.Lerp(road + 0.02f, H[i], Mathf.SmoothStep(0f, 1f, (k * Along - 3f) / 14f));
-                }
-            }
-        }
-
-        void GentleOutOfTheFords(int n)
-        {
-            if (_ford.Count > 0)
-            {
-                for (int i = 1; i < n; i++)
-                {
-                    if (!_ford.Contains(i))
-                    {
-                        H[i] = Mathf.Clamp(H[i], H[i - 1] - Steepest * Along, H[i - 1] + Steepest * Along);
-                    }
-                }
-
-                for (int i = n - 2; i >= 0; i--)
-                {
-                    if (!_ford.Contains(i))
-                    {
-                        H[i] = Mathf.Clamp(H[i], H[i + 1] - Steepest * Along, H[i + 1] + Steepest * Along);
-                    }
-                }
-            }
-        }
-
-        void OverTheStreams(WorldBuild build, int n)
-        {
-            foreach (Run w in build.Waters)
-            {
-                for (int k = 0; k < w.Count; k++)
-                {
-                    float half = WorldBuild.BedHalf(w, k);
-                    if (half <= 0f || half > 6f)
+                    if ((r.P[i] - p).sqrMagnitude > 64f)
                     {
                         continue;
                     }
 
-                    for (int i = 0; i < n; i++)
+                    Vector2 ab = r.P[i + 1] - r.P[i];
+                    float t = Mathf.Clamp01(Vector2.Dot(p - r.P[i], ab) / Mathf.Max(1e-4f, ab.sqrMagnitude));
+                    float off = (r.P[i] + ab * t - p).magnitude - r.Way.width * 0.5f;
+                    float top = Mathf.Lerp(r.H[i], r.H[i + 1], t);
+                    if (off < 1.5f)
                     {
-                        if ((P[i] - w.P[k]).sqrMagnitude < (half + 0.5f) * (half + 0.5f))
-                        {
-                            H[i] = Mathf.Min(H[i], w.H[k] - 0.30f);
-                            H[i] = Mathf.Max(H[i], w.H[k] - 0.42f);
-                            _ford.Add(i);
-                        }
+                        most = Mathf.Min(most, off < 0.1f ? top - 0.12f : top - 0.03f + (off - 0.1f) * 0.2f);
                     }
                 }
             }
+
+            return most;
         }
 
-        void Soft(int reach, int n)
+        // The board where it begins, facing the road, on two posts.
+        void Board(WorldBuild build, Transform root)
         {
-            var q = new float[n];
-            double sum = 0;
-            var pre = new double[n + 1];
-            for (int i = 0; i < n; i++)
+            int i = _track.Index(9f);
+            Vector2 side = _track.Side(i);
+            Vector2 at = _track.P[i] + side * (Track.Edge + 0.9f);
+            Vector2 way = new Vector2(side.y, -side.x);
+            var foot = new Vector3(at.x, build.Ground.Sample(at), at.y);
+            var face = -new Vector3(way.x, 0f, way.y);
+            if (Vector2.Dot(_track.P[0] - _track.P[i], new Vector2(face.x, face.z)) < 0f)
             {
-                pre[i + 1] = sum += H[i];
+                face = -face;
             }
 
-            for (int i = 0; i < n; i++)
+            var go = new GameObject("Off-road Track Board") { isStatic = true };
+            go.transform.SetParent(root, false);
+            go.transform.SetPositionAndRotation(foot, Quaternion.LookRotation(-face));
+            var wood = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            wood.SetTexture("_BaseMap", MaterialLibrary.Load<Texture2D>("Assets/_Project/Art/Signs/T_Trail_Sign.png"));
+            wood.SetFloat("_Smoothness", 0.2f);
+            wood = MaterialLibrary.Save(wood, "M_Trail_Sign");
+            var m = new Mesh
             {
-                int r = Mathf.Min(reach, Mathf.Min(i, n - 1 - i));
-                q[i] = (float)((pre[i + r + 1] - pre[i - r]) / (2 * r + 1));
-            }
-            for (int i = 0; i < n; i++)
-            {
-                H[i] = q[i];
-            }
-        }
-
-        readonly HashSet<int> _ford = new HashSet<int>();
-
-        static float Tar(WorldBuild build, Vector2 p)
-        {
-            float best = float.MaxValue;
-            float h = build.Ground.Sample(p);
-            foreach (Run r in build.Roads)
-            {
-                for (int i = 0; i < r.Count; i++)
+                vertices = new[]
                 {
-                    float d = (r.P[i] - p).sqrMagnitude;
-                    if (d < best)
-                    {
-                        best = d;
-                        h = r.H[i];
-                    }
-                }
-            }
-
-            return h;
-        }
-
-        // Stretches of thirty to seventy metres, by what the slope asks for; no two alike in a row.
-        void Divide() => new Division(this).Run();
-
-        int Index(float s) => Mathf.Clamp(Mathf.RoundToInt(s / Along), 0, P.Count - 1);
-
-        bool Climbs(float s) => H[Index(s + 6f)] >= H[Index(s - 6f)];
-
-        // The terrain goes down under the track, and rises again to what it was a few steps to either side.
-        void Shape(WorldBuild build)
-        {
-            for (int i = 0; i < P.Count; i += 16)
+                    new Vector3(-0.8f, 1.1f, 0f),
+                    new Vector3(-0.8f, 2.1f, 0f),
+                    new Vector3(0.8f, 2.1f, 0f),
+                    new Vector3(0.8f, 1.1f, 0f),
+                },
+                uv = new[] { new Vector2(0, 0), new Vector2(0, 1), new Vector2(1, 1), new Vector2(1, 0) },
+                triangles = new[] { 0, 1, 2, 0, 2, 3 },
+            };
+            m.RecalculateNormals();
+            m.RecalculateTangents();
+            build.Meshes.Add(m, "Board");
+            go.AddComponent<MeshFilter>().sharedMesh = m;
+            go.AddComponent<MeshRenderer>().sharedMaterial = wood;
+            Material bark = MaterialLibrary.Plain("M_Trail_Post", new Color(0.23f, 0.15f, 0.09f), 0.15f);
+            void Post(Vector3 p, Vector3 s)
             {
-                build.SignNear.Stamp(P[i], 14f);
-                build.HouseNear.Stamp(P[i], 12f, -4f);
-            } // no trees on it, and none so near that it cannot be seen
-            for (int i = 0; i < Index(16f); i += 4)
-            {
-                build.SignNear.Stamp(P[i], 20f, 7f); // the board can be read from the road
+                var g = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                g.isStatic = true;
+                g.name = "Post";
+                g.transform.SetParent(go.transform, false);
+                g.transform.localPosition = p;
+                g.transform.localScale = s;
+                g.GetComponent<MeshRenderer>().sharedMaterial = bark;
             }
-
-            build.Ground.BeginCarve();
-            for (int i = 0; i < P.Count; i += 4)
-            {
-                if (S[i] > 5f && S[i] < Length - 5f)
-                {
-                    build.Ground.Stamp(P[i], H[i] - Under, Half + 0.5f, 3.4f);
-                }
-            }
-
-            build.Ground.EndCarve(false);
-            // Where it runs beside the road it leaves, the earth stays under the tar.
-            build.Ground.BeginCarve();
-            for (int r = 0; r < build.Roads.Count; r++)
-            {
-                Run road = build.Roads[r];
-                float half = road.Way.width * 0.5f;
-                float reach = half + Half + 6f;
-                for (int i = 0; i < road.Count; i++)
-                {
-                    bool near = false;
-                    foreach (bool end in new[] { false })
-                    {
-                        for (int k = 0; k < Mathf.Min(P.Count, 240) && !near; k += 4)
-                        {
-                            near = (P[end ? P.Count - 1 - k : k] - road.P[i]).sqrMagnitude < reach * reach;
-                        }
-                    }
-
-                    if (near && build.OnOwnGround(r, i))
-                    {
-                        build.Ground.Stamp(road.P[i], road.H[i] - GroundShaper.RoadBed, half + 1.2f, 1.5f, r + 1);
-                    }
-                }
-            }
-            build.Ground.EndCarve(true);
-        }
-
-        Vector2 Side(int i)
-        {
-            Vector2 d = P[Mathf.Min(P.Count - 1, i + 6)] - P[Mathf.Max(0, i - 6)];
-            d.Normalize();
-            return new Vector2(-d.y, d.x);
+            Post(new Vector3(-0.7f, 0.9f, 0.07f), new Vector3(0.11f, 2.6f, 0.11f));
+            Post(new Vector3(0.7f, 0.9f, 0.07f), new Vector3(0.11f, 2.6f, 0.11f));
+            Post(new Vector3(0f, 1.6f, 0.025f), new Vector3(1.62f, 1.02f, 0.03f));
         }
     }
 }

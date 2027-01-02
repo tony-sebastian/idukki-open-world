@@ -48,8 +48,8 @@ namespace Idukki.Editor.World
                 _slabs = 0f;
                 _shops = _build.Sites.Where(s => s.Shop).Select(s => s.P).ToList();
                 _trail =
-                    OffRoadTrail.Laid.Length > 1
-                        ? new[] { OffRoadTrail.Laid[0] - _build.Shift, OffRoadTrail.Laid[^1] - _build.Shift }
+                    _build.Plan.Track.Length > 1
+                        ? new[] { _build.Plan.Track[0] - _build.Shift, _build.Plan.Track[^1] - _build.Shift }
                         : System.Array.Empty<Vector2>();
             }
 

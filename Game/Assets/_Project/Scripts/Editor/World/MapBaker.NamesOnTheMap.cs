@@ -52,9 +52,9 @@ namespace Idukki.Editor.World
                     }
                 }
 
-                if (OffRoadTrail.Laid.Length > 1)
+                if (_plan.Track.Length > 1)
                 {
-                    Important("Off-road track", OffRoadTrail.Laid[0], 0.05f);
+                    Important("Off-road track", _plan.Track[0], 0.05f);
                 }
 
                 foreach (Place p in _plan.Region.places)

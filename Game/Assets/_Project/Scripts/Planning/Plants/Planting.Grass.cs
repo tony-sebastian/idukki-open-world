@@ -1,62 +1,49 @@
-using Idukki.Planning;
-using UnityEditor;
 using UnityEngine;
 
-namespace Idukki.Editor.World
+namespace Idukki.Planning
 {
-    public static partial class VegetationPlanter
+    public static partial class Planting
     {
         sealed class GrassPlanting
         {
             // grass grows in patches; a lone tuft on bare ground looks planted
             const float Sheer = 68f; // degrees: on steeper ground nothing holds
             const float Thinnest = 0.20f;
-            const int Cells = 1024;
-            readonly WorldBuild _build;
+            readonly WorldWindow _build;
+            readonly int _cells;
 
-            public GrassPlanting(WorldBuild build)
+            public GrassPlanting(WorldWindow build, int cells)
             {
                 _build = build;
+                _cells = cells;
             }
 
-            public void Run()
-            {
-                Plant();
-            }
-
-            void Plant()
+            public int[][,] Run()
             {
                 const int Seed = 977;
-                TerrainData terrain = _build.Terrain;
-                DescribeGrass(terrain, Cells);
                 HeightField ground = _build.Ground;
                 var random = new System.Random(Seed);
-                var grown = new int[GrassKinds.Length][,];
+                var grown = new int[Grasses.Length][,];
                 for (int k = 0; k < grown.Length; k++)
                 {
-                    grown[k] = new int[Cells, Cells];
+                    grown[k] = new int[_cells, _cells];
                 }
 
-                for (int z = 0; z < Cells; z++)
+                for (int z = 0; z < _cells; z++)
                 {
-                    for (int x = 0; x < Cells; x++)
+                    for (int x = 0; x < _cells; x++)
                     {
                         GrowAt(x, z, ground, random, grown);
                     }
                 }
 
-                for (int k = 0; k < grown.Length; k++)
-                {
-                    terrain.SetDetailLayer(0, 0, k, grown[k]);
-                }
-
-                EditorUtility.SetDirty(terrain);
+                return grown;
             }
 
             void GrowAt(int x, int z, HeightField ground, System.Random random, int[][,] grown)
             {
-                float wx = _build.Core.x + (x + 0.5f) * _build.Core.width / Cells;
-                float wz = _build.Core.y + (z + 0.5f) * _build.Core.height / Cells;
+                float wx = _build.Core.x + (x + 0.5f) * _build.Core.width / _cells;
+                float wz = _build.Core.y + (z + 0.5f) * _build.Core.height / _cells;
                 float nx = wx + _build.Shift.x + 700f;
                 float nz = wz + _build.Shift.y + 700f;
                 int hx = Mathf.Min(ground.Res - 1, (int)(wx / ground.Cx + 0.5f));
@@ -78,8 +65,8 @@ namespace Idukki.Editor.World
                 }
 
                 float verge = VergeAt(hx, hz);
-                float open = WorldBuild.Openness(_build.CoverAt(new Vector2(wx, wz)));
-                float patches = Mathf.SmoothStep(0.48f, 0.68f, TerrainBuilder.Noise(nx, nz, 31f, 5f)) * 0.8f;
+                float open = WorldWindow.Openness(_build.CoverAt(new Vector2(wx, wz)));
+                float patches = Mathf.SmoothStep(0.48f, 0.68f, Noise.Mixed(nx, nz, 31f, 5f)) * 0.8f;
                 float thickness = ThicknessAt(nx, nz, verge, open, patches) * Mathf.InverseLerp(Sheer, 46f, slope);
                 float chance = (float)random.NextDouble();
                 float other = (float)random.NextDouble();
@@ -98,8 +85,7 @@ namespace Idukki.Editor.World
 
                 float bank = Mathf.InverseLerp(20f, 6f, _build.WaterNear.Distance(new Vector2(wx, wz)));
                 float tall =
-                    Mathf.SmoothStep(0.50f, 0.64f, TerrainBuilder.Noise(nx, nz, 23f, 29f))
-                    * Mathf.Max(open, Mathf.Max(verge * 0.75f, bank * 0.9f));
+                    Mathf.SmoothStep(0.50f, 0.64f, Noise.Mixed(nx, nz, 23f, 29f)) * Mathf.Max(open, Mathf.Max(verge * 0.75f, bank * 0.9f));
                 TallAndShort(x, z, grown, nx, nz, thickness, chance, bank, tall);
             }
 
@@ -120,7 +106,7 @@ namespace Idukki.Editor.World
                     Grow(2, Mathf.Max(thickness, bank * 0.8f) * tall * 7f, grown, z, x, chance);
                 }
 
-                if (TerrainBuilder.Noise(nx, nz, 12f, 47f) > 0.52f)
+                if (Noise.Mixed(nx, nz, 12f, 47f) > 0.52f)
                 {
                     Grow(1, thickness * 8.5f * (1f - 0.7f * tall), grown, z, x, chance);
                 }
@@ -139,7 +125,7 @@ namespace Idukki.Editor.World
             static float ThicknessAt(float nx, float nz, float verge, float open, float patches)
             {
                 return Mathf.Clamp01(Mathf.Max(open * 0.85f, verge * 0.9f) + patches)
-                    * Mathf.Lerp(0.55f, 1f, TerrainBuilder.Noise(nx, nz, 3.1f, 88f));
+                    * Mathf.Lerp(0.55f, 1f, Noise.Mixed(nx, nz, 3.1f, 88f));
             }
 
             float FernsAt(float wx, float wz, float nx, float nz, float slope, float open)
@@ -148,7 +134,7 @@ namespace Idukki.Editor.World
                     Mathf.InverseLerp(26f, 5f, _build.WaterNear.Distance(new Vector2(wx, wz))),
                     Mathf.InverseLerp(20f, 52f, slope) * 1.4f // in the rain hills a cut bank is green within a year, ferns first
                 );
-                float fern = (1f - open) * Mathf.SmoothStep(0.50f, 0.72f, TerrainBuilder.Noise(nx, nz, 17f, 61f)) * 0.5f + damp * 0.35f;
+                float fern = (1f - open) * Mathf.SmoothStep(0.50f, 0.72f, Noise.Mixed(nx, nz, 17f, 61f)) * 0.5f + damp * 0.35f;
                 return fern;
             }
 

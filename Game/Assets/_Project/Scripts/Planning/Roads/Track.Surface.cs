@@ -1,13 +1,13 @@
 using UnityEngine;
 
-namespace Idukki.Editor.World
+namespace Idukki.Planning
 {
-    public sealed partial class OffRoadTrail
+    public sealed partial class Track
     {
         // ---- The ground.
 
-        // What the surface does at a place: how far above or below the track's own line, and what it is made of.
-        struct Bit
+        /// <summary>What the surface does at a place: how far above or below the track's own line, and what it is made of.</summary>
+        public struct Bit
         {
             public float H;
             public float Mud;
@@ -16,7 +16,7 @@ namespace Idukki.Editor.World
             public float Wet;
         }
 
-        static float N(float x, float y) => Mathf.PerlinNoise(x + 131.7f, y + 57.3f);
+        static float N(float x, float y) => Noise.At(x + 131.7f, y + 57.3f);
 
         static float Bell(float x) => Mathf.Exp(-x * x);
 
@@ -98,13 +98,13 @@ namespace Idukki.Editor.World
             return b;
         }
 
-        Bit Roots(float s, float u, float ruts, Bit b)
+        static Bit Roots(float s, float u, float ruts, Bit b)
         {
             float h = 0f;
             int c = Mathf.FloorToInt(s / 1.15f);
             for (int i = -2; i <= 2; i++)
             {
-                var r = new System.Random(unchecked((c + i) * 6151 ^ _seed));
+                var r = new System.Random(unchecked((c + i) * 6151 ^ Seed));
                 float at = (c + i + (float)r.NextDouble()) * 1.15f;
                 float tilt = ((float)r.NextDouble() - 0.5f) * 1.3f;
                 float tall = 0.05f + 0.10f * (float)r.NextDouble();
@@ -130,7 +130,7 @@ namespace Idukki.Editor.World
             return b;
         }
 
-        Bit Rocks(Kind what, float s, float u, Bit b)
+        static Bit Rocks(Kind what, float s, float u, Bit b)
         {
             float cell = what == Kind.Ford ? 0.62f : 0.95f;
             float high = 0f;
@@ -140,7 +140,7 @@ namespace Idukki.Editor.World
             {
                 for (int j = -1; j <= 1; j++)
                 {
-                    var r = new System.Random(unchecked((cs + i) * 7919 ^ (cu + j) * 104729 ^ _seed));
+                    var r = new System.Random(unchecked((cs + i) * 7919 ^ (cu + j) * 104729 ^ Seed));
                     float ox = (cs + i + 0.2f + 0.6f * (float)r.NextDouble()) * cell;
                     float oy = (cu + j + 0.2f + 0.6f * (float)r.NextDouble()) * cell;
                     float size = cell * (0.28f + 0.30f * (float)r.NextDouble());
@@ -172,7 +172,7 @@ namespace Idukki.Editor.World
                 -(0.16f + 0.14f * N(s * 0.17f, 4f)) * r
                 + 0.09f * Bell((Mathf.Abs(a) - 0.52f) / 0.18f)
                 + (N(s * 0.8f, u * 1.4f + 9f) - 0.5f) * 0.09f;
-            foreach (var (ps, pu, pr) in _pools)
+            foreach (var (ps, pu, pr) in Pools)
             {
                 float along = (s - ps) / (pr * 1.6f);
                 float over = (u - pu) / pr;
@@ -199,12 +199,12 @@ namespace Idukki.Editor.World
             return b;
         }
 
-        // The edge of what wheels have worn: never a ruled line.
-        static float Ragged(float s, float u) =>
+        /// <summary>The edge of what wheels have worn: never a ruled line.</summary>
+        public static float Ragged(float s, float u) =>
             Half - 0.75f + 1.25f * N(s * 0.19f, u > 0f ? 21f : 33f) + 0.35f * (N(s * 1.1f, u > 0f ? 5f : 13f) - 0.5f);
 
-        // Where grass and fallen leaves have the ground: the sides, and here and there the strip between the wheels.
-        static float Green(Kind what, float s, float u)
+        /// <summary>Where grass and fallen leaves have the ground: the sides, and here and there the strip between the wheels.</summary>
+        public static float Green(Kind what, float s, float u)
         {
             float edge = Mathf.InverseLerp(-0.45f, 0.55f, Mathf.Abs(u) - Ragged(s, u) + (N(s * 1.7f, u * 1.7f) - 0.5f) * 1.1f);
             float middle = what is Kind.Mud or Kind.Ford or Kind.Ledges
@@ -215,7 +215,8 @@ namespace Idukki.Editor.World
             return Mathf.Clamp01(Mathf.Max(edge, middle));
         }
 
-        Bit Look(float s, float u)
+        /// <summary>The surface so far along and so far aside.</summary>
+        public Bit Look(float s, float u)
         {
             const float Blend = 7f;
             var o = new Bit();
@@ -254,8 +255,8 @@ namespace Idukki.Editor.World
             return o;
         }
 
-        // Grip as a share of dry tarmac, how the ground holds a wheel back, and how wet it is.
-        (float grip, float soft, float wet) Holds(float s)
+        /// <summary>Grip as a share of dry tarmac, how the ground holds a wheel back, and how wet it is.</summary>
+        public (float grip, float soft, float wet) Holds(float s)
         {
             float g = 0f;
             float q = 0f;

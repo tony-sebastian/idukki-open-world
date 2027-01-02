@@ -101,10 +101,16 @@ namespace Idukki.Planning
             string dir = Path.Combine(WorldData.RepoRoot, "WorldData", region);
             var w = JsonUtility.FromJson<WorldRegion>(File.ReadAllText(Path.Combine(dir, "world.json")));
             w._dir = dir;
-            w.Heights = w.Read("heights_r16.raw", w.nx * w.nz);
-            w._cover = File.ReadAllBytes(Path.Combine(dir, "landcover_u8.raw"));
-            w.Lakes = new Lakes(w, w._cover);
+            w.Lay(w.Read("heights_r16.raw", w.nx * w.nz), File.ReadAllBytes(Path.Combine(dir, "landcover_u8.raw")));
             return w;
+        }
+
+        /// <summary>Gives the world its ground: a height for each point of its grid, and what covers the land, row by row from the south-west.</summary>
+        public void Lay(float[] heights, byte[] cover)
+        {
+            Heights = heights;
+            _cover = cover;
+            Lakes = new Lakes(this, cover);
         }
 
         /// <summary>Names a traveller would use: towns down to junctions and places worth seeing, but no businesses (their names are theirs) and none of the

@@ -13,5 +13,10 @@ namespace Idukki.Planning
 
         /// <summary>0 to 1, seldom far from the half.</summary>
         public static float At(float x, float y) => Of(x, y);
+
+        /// <summary>Two scales of it mixed, 0 to 1.</summary>
+        public static float Mixed(float wx, float wz, float scale, float seed) =>
+            At(wx / scale + seed, wz / scale + seed * 1.7f) * 0.6f
+            + At(wx / (scale * 0.37f) + seed * 2.3f, wz / (scale * 0.37f) + seed) * 0.4f;
     }
 }

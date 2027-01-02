@@ -31,21 +31,23 @@ namespace Idukki.Editor.World
             Rect core = build.Core;
             int size = 1024;
             HeightField hf = build.Ground;
-            return Draw(
-                $"{WorldBuild.Gen}/Tiles/T_Map_{build.SceneName}.png",
-                size,
-                size,
-                core,
-                p => build.CoverAt(p),
-                hf.Sample,
-                4f,
-                build.Roads,
-                build.Waters,
-                build.Sites,
-                waterHalfWidth,
-                2.6f,
-                build.Shift
-            );
+            return new Drawing
+            {
+                PictureFile = $"{WorldBuild.Gen}/Tiles/T_Map_{build.SceneName}.png",
+                Across = size,
+                Down = size,
+                Area = core,
+                Cover = p => build.CoverAt(p),
+                Height = hf.Sample,
+                SlopeOver = 4f,
+                Roads = build.Roads,
+                Waters = build.Waters,
+                Sites = build.Sites,
+                WaterHalfWidth = waterHalfWidth,
+                Thinnest = 2.6f,
+                Shift = build.Shift,
+                Track = build.Plan.Track,
+            }.Run();
         }
 
         /// <summary>The whole world on one sheet, about seven metres to the pixel, for the large map (powers of two, or it could not be compressed with its
@@ -53,38 +55,24 @@ namespace Idukki.Editor.World
         public static Texture2D BakeWorld(WorldPlan plan, Func<Run, float> waterHalfWidth)
         {
             WorldRegion r = plan.Region;
-            return Draw(
-                WorldBuild.Gen + "/Map/T_Map.png",
-                4096,
-                4096,
-                new Rect(0f, 0f, r.SizeX, r.SizeZ),
-                p => r.Cover(p.x, p.y),
-                p => r.Smooth(p.x, p.y),
-                14f,
-                plan.Roads,
-                plan.Waters,
-                new List<Site>(),
-                waterHalfWidth,
-                5f,
-                Vector2.zero
-            );
+            return new Drawing
+            {
+                PictureFile = WorldBuild.Gen + "/Map/T_Map.png",
+                Across = 4096,
+                Down = 4096,
+                Area = new Rect(0f, 0f, r.SizeX, r.SizeZ),
+                Cover = p => r.Cover(p.x, p.y),
+                Height = p => r.Smooth(p.x, p.y),
+                SlopeOver = 14f,
+                Roads = plan.Roads,
+                Waters = plan.Waters,
+                Sites = new List<Site>(),
+                WaterHalfWidth = waterHalfWidth,
+                Thinnest = 5f,
+                Shift = Vector2.zero,
+                Track = plan.Track,
+            }.Run();
         }
-
-        static Texture2D Draw(
-            string path,
-            int w,
-            int h,
-            Rect area,
-            Func<Vector2, byte> cover,
-            Func<Vector2, float> height,
-            float slopeOver,
-            List<Run> roads,
-            List<Run> waters,
-            List<Site> sites,
-            Func<Run, float> waterHalfWidth,
-            float thinnest,
-            Vector2 shift
-        ) => new Drawing(path, w, h, area, cover, height, slopeOver, roads, waters, sites, waterHalfWidth, thinnest, shift).Run();
 
         /// <summary>
         /// The names for the large map: places first, then the longest road and river of each name, written at its middle. Weight is the zoom (pixels to

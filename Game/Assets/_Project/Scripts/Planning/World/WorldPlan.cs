@@ -31,6 +31,9 @@ namespace Idukki.Planning
         /// <summary>The names a sign can carry: there is lettering for them.</summary>
         public HashSet<string> Lettered { get; }
 
+        /// <summary>The off-road track once it is laid: its line in metres from the world's corner.</summary>
+        public Vector2[] Track { get; set; } = System.Array.Empty<Vector2>();
+
         List<Sign> _signs;
 
         /// <summary>Direction signs before junctions.</summary>

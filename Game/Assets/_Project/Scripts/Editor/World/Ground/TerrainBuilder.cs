@@ -162,13 +162,6 @@ namespace Idukki.Editor.World
             }
         }
 
-        /// <summary>Two scales of noise mixed, 0 to 1.</summary>
-        public static float Noise(float wx, float wz, float scale, float seed) =>
-            (
-                Mathf.PerlinNoise(wx / scale + seed, wz / scale + seed * 1.7f) * 0.6f
-                + Mathf.PerlinNoise(wx / (scale * 0.37f) + seed * 2.3f, wz / (scale * 0.37f) + seed) * 0.4f
-            );
-
         /// <summary>0 up to <paramref name="from"/>, 1 from <paramref name="to"/>, eased between.</summary>
         static float Rise(float from, float to, float value) => Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(from, to, value));
 
@@ -211,12 +204,14 @@ namespace Idukki.Editor.World
 
                 float grass = Mathf.Clamp01(
                     Mathf.Max(open * 0.85f, SunlitVerge(build.Road, z, x) * 0.8f)
-                        + Mathf.SmoothStep(0.56f, 0.74f, Noise(wx, wz, 31f, 5f)) * 0.75f
-                        + (Noise(wx, wz, 5.5f, 23f) - 0.5f) * 0.5f
+                        + Mathf.SmoothStep(0.56f, 0.74f, Noise.Mixed(wx, wz, 31f, 5f)) * 0.75f
+                        + (Noise.Mixed(wx, wz, 5.5f, 23f) - 0.5f) * 0.5f
                 );
                 float seedlings =
-                    Mathf.Clamp01(Mathf.SmoothStep(0.40f, 0.62f, Noise(wx, wz, 14f, 37f)) * 0.9f + (Noise(wx, wz, 4.2f, 71f) - 0.5f) * 0.6f)
-                    * (1f - grass);
+                    Mathf.Clamp01(
+                        Mathf.SmoothStep(0.40f, 0.62f, Noise.Mixed(wx, wz, 14f, 37f)) * 0.9f
+                            + (Noise.Mixed(wx, wz, 4.2f, 71f) - 0.5f) * 0.6f
+                    ) * (1f - grass);
                 grass *= 1f - bank;
                 seedlings = Mathf.Clamp01(seedlings * (1f - bank) + bank * 0.92f);
 
@@ -228,9 +223,9 @@ namespace Idukki.Editor.World
                         earth,
                         Fade(
                             build.Water.Flat[z, x] + 1.2f,
-                            build.Water.Flat[z, x] + 2.8f + Noise(wx, wz, 5f, 17f),
+                            build.Water.Flat[z, x] + 2.8f + Noise.Mixed(wx, wz, 5f, 17f),
                             build.Water.Distance[z, x]
-                        ) * (0.72f + 0.28f * Noise(wx, wz, 3.5f, 83f))
+                        ) * (0.72f + 0.28f * Noise.Mixed(wx, wz, 3.5f, 83f))
                     ); // sand and gravel under water
                 }
 
@@ -272,8 +267,8 @@ namespace Idukki.Editor.World
                 rock =
                     near
                     * Mathf.Max(
-                        Rise(24f, 36f, ground.SlopeDegrees(x, z) + (Noise(wx, wz, 17f, 13f) - 0.5f) * 26f),
-                        floor * 0.95f * Rise(0.30f, 0.46f, Noise(wx, wz, 23f, 29f))
+                        Rise(24f, 36f, ground.SlopeDegrees(x, z) + (Noise.Mixed(wx, wz, 17f, 13f) - 0.5f) * 26f),
+                        floor * 0.95f * Rise(0.30f, 0.46f, Noise.Mixed(wx, wz, 23f, 29f))
                     );
                 grass = Mathf.Clamp01(grass + seedlings * 0.55f);
                 seedlings = rock;
@@ -326,9 +321,13 @@ namespace Idukki.Editor.World
                 earth = Mathf.Max(earth, 0.8f * Fade(pad.Flat[z, x], pad.Flat[z, x] + 2.5f, pad.Distance[z, x]));
             }
 
-            float steepness = build.Ground.SlopeDegrees(x, z) + (Noise(wx, wz, 9f, 61f) - 0.5f) * 10f;
+            float steepness = build.Ground.SlopeDegrees(x, z) + (Noise.Mixed(wx, wz, 9f, 61f) - 0.5f) * 10f;
             // A steep bank is not bare all over: moss and seedlings hold wherever the rain does not run.
-            float runs = Mathf.Lerp(0.35f, 1f, Rise(0.38f, 0.62f, Noise(wx, wz, 5f, 71f) * 0.6f + Noise(wx, wz, 1.7f, 23f) * 0.4f));
+            float runs = Mathf.Lerp(
+                0.35f,
+                1f,
+                Rise(0.38f, 0.62f, Noise.Mixed(wx, wz, 5f, 71f) * 0.6f + Noise.Mixed(wx, wz, 1.7f, 23f) * 0.4f)
+            );
             return Mathf.Max(earth, 0.85f * Rise(43f, 56f, steepness) * runs);
         }
 
@@ -339,7 +338,7 @@ namespace Idukki.Editor.World
         /// <summary>Stream beds and banks are wet earth, not lawn.</summary>
         static float WetBank(Zones water, int z, int x, float wx, float wz) =>
             water.Reaches(z, x)
-                ? Fade(water.Flat[z, x] + 2.4f, water.Flat[z, x] + 4.2f + 3.5f * Noise(wx, wz, 6f, 47f), water.Distance[z, x])
+                ? Fade(water.Flat[z, x] + 2.4f, water.Flat[z, x] + 4.2f + 3.5f * Noise.Mixed(wx, wz, 6f, 47f), water.Distance[z, x])
                 : 0f;
     }
 }

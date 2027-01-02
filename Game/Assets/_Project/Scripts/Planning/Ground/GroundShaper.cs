@@ -237,7 +237,7 @@ namespace Idukki.Planning
                 ground.Stamp(site.P, site.PadHeight, site.Shop ? 5.5f : 8f, 6f);
                 if (site.Shop)
                 {
-                    Vector3 along = Quaternion.Euler(0f, site.Yaw, 0f) * Vector3.right * Mathf.Max(0f, site.Width * 0.5f - 1.5f);
+                    Vector3 along = Yaw.Of(site.Yaw) * Vector3.right * Mathf.Max(0f, site.Width * 0.5f - 1.5f);
                     foreach (float side in new[] { -1f, 1f })
                     {
                         ground.Stamp(site.P + new Vector2(along.x, along.z) * side, site.PadHeight, 5f, 6f);
@@ -290,7 +290,7 @@ namespace Idukki.Planning
                     return false;
                 }
                 // A shop is walked up to: its steps and floor must be clear of earth.
-                Quaternion turn = Quaternion.Euler(0f, site.Yaw, 0f);
+                Quaternion turn = Yaw.Of(site.Yaw);
                 foreach (float x in new[] { -0.5f, -0.25f, 0f, 0.25f, 0.5f })
                 {
                     foreach (float z in new[] { -0.5f, 0.1f, 0.5f, 0.5f + 1.7f / site.Depth })

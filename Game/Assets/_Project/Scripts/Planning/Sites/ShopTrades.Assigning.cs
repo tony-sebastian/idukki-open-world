@@ -1,20 +1,18 @@
 using System.Collections.Generic;
 using System.Linq;
-using Idukki.Planning;
-using UnityEditor;
 using UnityEngine;
 
-namespace Idukki.Editor.World
+namespace Idukki.Planning
 {
-    public static partial class Bazaar
+    public static partial class ShopTrades
     {
         sealed class Assigning
         {
-            readonly WorldBuild _build;
+            readonly WorldWindow _build;
             List<int> _shops;
             List<(Vector2 at, int trade)> _known;
 
-            public Assigning(WorldBuild build)
+            public Assigning(WorldWindow build)
             {
                 _build = build;
             }

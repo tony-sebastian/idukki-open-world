@@ -16,8 +16,9 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 - **A test round is shared by four machines** (N65, 4b): one the code tests, three the play tests, each with the same work. The log names the files for which a world is built anew.
 - **The parts of the game stand on one another** (N65, 6): none uses what lies above it any more (88 places did). Traffic, police, passers-by and festivals are `Life`; what the lower parts may know of the player, the picture and the weather is in
   `Him`, `Drawn`, `Outside`. A test holds the order. Nothing in the game is meant to be different.
-- **The plan of the world stands apart from its building** (N65, 5; decision 0012): 8,700 lines that decide where roads, water, ground, houses and signs go are an assembly of their own, `Idukki.Planning`, which builds nothing and is tested in
-  seconds without starting Unity. The world comes out the same.
+- **The plan of the world stands apart from its building** (N65, 5; decision 0012): about 10,000 lines that decide where roads, water, ground, houses, plants, shops and signs go are an assembly of their own, `Idukki.Planning`, which builds nothing and is tested in
+  seconds without starting Unity. A small world that exists nowhere is planned in a test from beginning to end.
+  The world itself comes out the same.
 - **The core for the next game is a package of its own** (N65, 8; decision 0013): driving, walking, swimming, weather, people, cameras, levels of graphics, touch, two thirds of the code, in `Packages/com.tonysebastian.openworld`, which cannot
   name this game. Settings and saved games are kept as they were.
 - Quick tests for what the map importer, the sound cutter and the version check work out (N65, 7).

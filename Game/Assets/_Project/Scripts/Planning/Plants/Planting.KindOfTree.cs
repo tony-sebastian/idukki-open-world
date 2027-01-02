@@ -1,21 +1,30 @@
-using Idukki.Planning;
 using UnityEngine;
 
-namespace Idukki.Editor.World
+namespace Idukki.Planning
 {
-    public static partial class VegetationPlanter
+    public static partial class Planting
     {
+        /// <summary>
+        /// Which tree stands at a point: only kinds that grow in Idukki, and each where it does. Round the houses coconut (not in the cold), arecanut,
+        /// jackfruit, mango, banana, cocoa and murikku with pepper;
+        /// along roads the trees planted for their flowers; on the cardamom hills karuna, red cedar, jackfruit, silver oak with pepper, anjili and fishtail
+        /// palm; bamboo by the water; eucalyptus in blocks high up;
+        /// rubber and teak in blocks low down.
+        /// </summary>
+        static string Kind(WorldWindow build, PlantList planter, Vector2 p, float house, byte cover, float height) =>
+            new KindOfTree(build, planter, p, house, cover, height).Run();
+
         sealed class KindOfTree
         {
-            readonly WorldBuild _build;
-            readonly TreeList _planter;
+            readonly WorldWindow _build;
+            readonly PlantList _planter;
             readonly Vector2 _p;
             readonly float _house;
             readonly byte _cover;
             readonly float _height;
             float _pick;
 
-            public KindOfTree(WorldBuild build, TreeList planter, Vector2 p, float house, byte cover, float height)
+            public KindOfTree(WorldWindow build, PlantList planter, Vector2 p, float house, byte cover, float height)
             {
                 _build = build;
                 _planter = planter;
@@ -37,7 +46,7 @@ namespace Idukki.Editor.World
                 float road = _build.RoadNear.Distance(_p);
                 float x = _p.x + _build.Shift.x + 700f;
                 float z = _p.y + _build.Shift.y + 700f;
-                float block = TerrainBuilder.Noise(x, z, 210f, 17f);
+                float block = Noise.Mixed(x, z, 210f, 17f);
                 bool high = _height > 850f;
                 if ((_house < 45f || road < 20f) && special > 0.90f)
                 {

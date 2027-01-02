@@ -96,7 +96,7 @@ namespace Idukki.Planning
         /// <summary>Levels the whole plot, not just the ground under the house.</summary>
         public static void StampPlot(HeightField ground, ProximityGrid houses, Site site, float near)
         {
-            Quaternion turn = Quaternion.Euler(0f, site.Yaw, 0f);
+            Quaternion turn = Yaw.Of(site.Yaw);
             for (float x = -HalfWidth + 1f; x <= HalfWidth - 1f + 0.01f; x += 3.5f)
             {
                 for (float z = -Back + 1f; z <= Gate + 0.01f; z += 3f)

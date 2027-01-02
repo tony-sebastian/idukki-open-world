@@ -202,7 +202,7 @@ container this project's Unity runs in needs the same.
 ## Tests (a failed test turns the run red; it no longer holds the game back)
 Four kinds, all run by GitHub after the game has been built and uploaded, on the same world (owner, 2026-12-29: the game is to be had as soon as it is built; a failed test is fixed in the next push, before anything else).
 - Rule tests (`Tests/Rules`): what the game decides, without Unity, 660 in 5 seconds: `dotnet test Tools/quick`; part of `Tools/lint/lint.sh`. Write them first, run them after every change.
-- Plan tests (`Tests/Planning`): what the world builder decides (`Scripts/Planning`, decision 0012), in seconds where Unity is installed: `dotnet test Tools/quick/planning`; part of `Tools/lint/lint.sh` too. New decisions about the world go there, not into `Scripts/Editor`.
+- Plan tests (`Tests/Planning`): what the world builder decides (`Scripts/Planning`, decision 0012), in seconds where Unity is installed: `dotnet test Tools/quick/planning`; part of `Tools/lint/lint.sh` too. New decisions about the world go there, not into `Scripts/Editor`; what must hold for every world gets its line in `SmallWorldTests`.
 - Code tests (`Tests/Editor`): arithmetic with no scene: terrain carving, the jeep's figures, key bindings, the generated
   sound, bird calls (length, level, pitch where the recipe says), map projection, damage, picture statistics, and the character (animated skin stays on its skeleton and in its
   culling box).

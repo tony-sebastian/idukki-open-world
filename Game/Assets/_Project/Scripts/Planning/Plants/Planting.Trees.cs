@@ -1,41 +1,39 @@
 using System;
 using System.Collections.Generic;
-using Idukki.Planning;
 using UnityEngine;
 
-namespace Idukki.Editor.World
+namespace Idukki.Planning
 {
-    public static partial class VegetationPlanter
+    public static partial class Planting
     {
         sealed class TreePlanting
         {
             const float TreeCell = 7.5f;
             const float ShrubCell = 3.6f;
-            readonly WorldBuild _build;
-            readonly List<VegetationFactory.Prototype> _vegetation;
+            readonly WorldWindow _build;
             HeightField _ground;
-            TreeList _planter;
+            PlantList _planter;
             Field[] _fields;
             List<(Site site, bool pepper)> _gardens;
 
-            public TreePlanting(WorldBuild build, List<VegetationFactory.Prototype> vegetation)
+            public TreePlanting(WorldWindow build)
             {
                 _build = build;
-                _vegetation = vegetation;
             }
 
-            public int Run()
+            public IReadOnlyList<Plant> Run()
             {
                 PlantTheTrees();
                 PlantTheShrubs();
                 PlantHoldings();
-                return PlantFrontGardens();
+                PlantFrontGardens();
+                return _planter.All;
             }
 
             void PlantTheTrees()
             {
                 _ground = _build.Ground;
-                _planter = new TreeList(_build, _vegetation);
+                _planter = new PlantList(_build);
                 _fields = _build.Plan.Region.fields ?? System.Array.Empty<Field>();
 
                 // Behind two houses of three a holding of his own: pepper on its trees, or cardamom.
@@ -127,7 +125,7 @@ namespace Idukki.Editor.World
                         }
                         // Under the trees coffee in some holdings, cardamom in the others.
                         _planter.Add(
-                            TerrainBuilder.Noise(p.x + _build.Shift.x + 700f, p.y + _build.Shift.y + 700f, 90f, 41f) > 0.60f
+                            Noise.Mixed(p.x + _build.Shift.x + 700f, p.y + _build.Shift.y + 700f, 90f, 41f) > 0.60f
                                 ? "Shrub_Coffee_A"
                                 : "Shrub_Cardamom_A",
                             p,
@@ -153,11 +151,11 @@ namespace Idukki.Editor.World
                 TeaGardens(_build, _planter);
                 if (_build.Hidden is { } spot)
                 {
-                    HiddenPlantation.Plant(_build, spot, (kind, p) => _planter.Add(kind, p, 0.75f, 1.2f), _planter.Chance);
+                    PlantationPlace.Plant(_build, spot, (kind, p) => _planter.Add(kind, p, 0.75f, 1.2f), _planter.Chance);
                 }
             }
 
-            int PlantFrontGardens()
+            void PlantFrontGardens()
             {
                 // Gardens: crotons by the wall, a bougainvillea at one corner, bananas behind the kitchen.
                 foreach (Site site in _build.Sites)
@@ -167,7 +165,7 @@ namespace Idukki.Editor.World
                         continue;
                     }
 
-                    var turn = Quaternion.Euler(0f, site.Yaw, 0f);
+                    var turn = Yaw.Of(site.Yaw);
                     float w = site.Width * 0.5f;
                     float d = site.Depth * 0.5f;
                     if (site.Home.HasValue)
@@ -206,7 +204,6 @@ namespace Idukki.Editor.World
                         }
                     }
                 }
-                return _planter.Finish();
             }
 
             bool InField(Vector2 p)
@@ -231,7 +228,7 @@ namespace Idukki.Editor.World
                         continue;
                     }
 
-                    Vector3 q = Quaternion.Euler(0f, -s.Yaw, 0f) * new Vector3(p.x - s.P.x, 0f, p.y - s.P.y);
+                    Vector3 q = Yaw.Of(-s.Yaw) * new Vector3(p.x - s.P.x, 0f, p.y - s.P.y);
                     if (
                         Mathf.Abs(q.x) < GardenHalf + beyond
                         && q.z < -s.Depth * 0.5f - 4f + beyond

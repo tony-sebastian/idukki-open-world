@@ -31,7 +31,7 @@ namespace Idukki.Editor.World
         /// <summary>What stands in one square of the world: its buildings, auto stands and people.</summary>
         public static void FillTile(WorldBuild build, GameObject human, float walkClipSpeed)
         {
-            Bazaar.Assign(build);
+            ShopTrades.Assign(build);
             Transform buildings = new GameObject("Buildings").transform;
             BuildingFactory.NextTile(build.SceneName);
             foreach (Site site in build.Sites)
