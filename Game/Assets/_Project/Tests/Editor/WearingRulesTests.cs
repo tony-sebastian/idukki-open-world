@@ -326,6 +326,36 @@ namespace Idukki.Tests
         }
 
         [Test]
+        public void HeFoldsHisMunduBeforeHeGetsOnAMotorcycle()
+        {
+            var wearing = new Wearing(true, true, false);
+            var first = new FoldsFirst();
+            Assert.IsTrue(first.MayGetOn(false, wearing.ReadyToRide), "into the jeep as he is");
+            Assert.IsFalse(first.MayGetOn(true, wearing.ReadyToRide));
+            wearing.FoldToRide();
+            Assert.IsTrue(wearing.HoldsHim);
+            wearing.Pass(Folding.QuicklySeconds * 0.5f);
+            Assert.IsFalse(first.Step(true, wearing.ReadyToRide), "his hands are still at it");
+            wearing.Pass(Folding.QuicklySeconds * 0.6f);
+            Assert.IsTrue(first.Step(true, wearing.ReadyToRide), "now he gets on");
+            Assert.IsFalse(first.Step(true, wearing.ReadyToRide), "once");
+            wearing.Sit(true, true);
+            wearing.Sit(false);
+            Assert.IsTrue(wearing.Folded, "and getting off he wears it as he folded it");
+        }
+
+        [Test]
+        public void HeDoesNotGetOnWhenTheMachineIsGoneOrHeNeedNotFold()
+        {
+            var first = new FoldsFirst();
+            Assert.IsTrue(first.MayGetOn(true, new Wearing(false, true, false).ReadyToRide), "without a mundu");
+            Assert.IsTrue(first.MayGetOn(true, new Wearing(true, true, true).ReadyToRide), "folded already");
+            Assert.IsFalse(first.MayGetOn(true, false));
+            Assert.IsFalse(first.Step(false, false));
+            Assert.IsFalse(first.Step(true, true), "he had gone away");
+        }
+
+        [Test]
         public void LookedAtFromBelowHisLegsAndHisBoxerAreThere()
         {
             var wearing = new Wearing(true, true, true);

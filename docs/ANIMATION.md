@@ -148,6 +148,21 @@ One entry for every movement that was hard. Newest first.
   as a tug does, and the rubbing between the layers is almost taken away. Without that, the cloth stood on its own fold at the waist for two seconds.
 - **What failed:** opening the arms wide as in the folding: right, but not how it is done day to day.
 
+### Getting on a motorcycle, the kick-start, the side stand: what the films show (2027-01-02, not built yet)
+Seen picture by picture, only looked at, not kept: youtube.com/watch?v=HmDPx-YycDM (from 0:33: getting on, in a white dhoti worn like a lungi) and v=G1ncc35i1Po (from 1:02 and 1:20: a Malayali starts his Bullet of 1998).
+
+**Getting on, about 3 s.** He comes from the **left**, the machine leaning to him on its stand. Left hand to the near grip, right hand to the cloth or the seat's back edge. Weight on the left leg, which stays straight on the ground.
+Trunk bows forward over the tank; the **right** knee comes up bent and passes low over the seat, foot last (no high swing: the cloth does not let it). He lands on the right foot, sits, then the right hand goes to its grip; he rocks the
+machine upright between his legs, and only now the stand is free.
+
+**The stand (the owner's words, 2027-01-01, 23:43; not in the films).** Up: the ball of the left foot, behind the big toe, flicks it and a spring takes it the rest. Down: pushed with the back of the heel, before he gets off.
+
+**Kick-start of the old single, about 3 s and a second try now and then.** Both hands on the grips, he stands half out of the seat, weight on the left foot.
+1. Right foot, the **arch** and not the toes, on the pedal at the top (0.3 s). Slowly down until the engine holds against it; left hand on the small decompression lever, a little further, lever free. The needle of the ammeter stands in the middle.
+2. Foot up again with the pedal (0.4 s), knee well bent, hips rise and the trunk comes forward over the tank.
+3. **The kick, 0.25 to 0.3 s:** the whole weight drops onto it, the knee goes straight, the pedal all the way down, the foot nearly to the ground beside the machine; hips sink with it, head nods.
+4. The foot stays down for a moment and goes back up **with** the pedal (never off it: it strikes back), then onto the rest. The pedal folds in. The engine catches at the lowest point, and the right hand gives a little throttle.
+
 ### Swimming, treading water, diving, climbing out
 
 - Licensed movements (Mixamo). What had to be known: `docs/CHARACTERS.md`, "Licensed movements", and P-0001 to P-0003, P-0008 in `docs/PROBLEMS.md`:

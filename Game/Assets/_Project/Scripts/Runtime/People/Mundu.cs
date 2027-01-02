@@ -62,6 +62,7 @@ namespace Idukki.People
         public bool Folded => Dressed.Folded;
         public bool HasMundu => Dressed.HasMundu;
         public bool HasShirt => Dressed.HasShirt;
+        public bool ReadyToRide => Dressed.ReadyToRide;
 
         void Awake()
         {
@@ -204,6 +205,13 @@ namespace Idukki.People
             bool onHisFeet = walker.Now is Doing.Walking or Doing.Landing or Doing.Pushing;
             bool handsAndFeet = !onHisFeet && walker.Now is not (Doing.Jumping or Doing.Falling);
             return new OnFootNow(onHisFeet, handsAndFeet, walker.Steered, walker.Running);
+        }
+
+        /// <summary>He folds it up to get on a motorcycle.</summary>
+        public void FoldToRide()
+        {
+            Dressed.FoldToRide();
+            Show();
         }
 
         /// <summary>He folds it up or lets it down with his hands, where he stands.</summary>

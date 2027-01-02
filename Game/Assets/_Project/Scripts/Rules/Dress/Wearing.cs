@@ -87,6 +87,21 @@ namespace Idukki.Rules.Dress
             Movement.Begin(up);
         }
 
+        /// <summary>He can sit down with a leg on either side: no mundu, or one that is folded up and out of his hands.</summary>
+        public bool ReadyToRide => !HasMundu || (_folded && !HoldsHim);
+
+        /// <summary>He folds it up to get on a motorcycle, and is quick about it.</summary>
+        public void FoldToRide()
+        {
+            if (ReadyToRide || (HoldsHim && Movement.Up))
+            {
+                return;
+            }
+
+            BeginToFold(true);
+            Movement.Hurry();
+        }
+
         /// <summary>Time passes for what his hands are doing.</summary>
         /// <param name="dt">Seconds since the last moment.</param><param name="handsFree">He has nothing else to do with them.</param>
         public void Pass(float dt, bool handsFree = true)

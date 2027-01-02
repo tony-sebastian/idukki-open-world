@@ -38,6 +38,7 @@ namespace Idukki.Player
         WakingUp _waking;
         DoorOut _door;
         PushingUpright _pushing;
+        readonly GettingOn _on = new GettingOn();
         bool _suspended;
 
         public enum Mode
@@ -135,7 +136,7 @@ namespace Idukki.Player
                 target = _his.It;
             }
 
-            return PlayersVehicle.Usable(target) && GetInto(target);
+            return PlayersVehicle.Usable(target) && GetInto(_on.Asks(target));
         }
 
         /// <summary>Puts the player at the controls of a particular vehicle from wherever they are (a mission, a recovery, a test).</summary>
@@ -207,6 +208,7 @@ namespace Idukki.Player
             }
 
             FindNearby();
+            GetInto(_on.Now(Nearby));
             if (
                 !InCharge.MayGetInOrOut(_suspended, GameState.MenuOpen, _health.IsDown, Righting)
                 || !_controls.EnterExit.WasPressedThisFrame()

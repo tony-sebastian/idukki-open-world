@@ -90,6 +90,8 @@ or a bicycle with its bar between the knees: it does not.
 | The shirt's tail under him on the seat | the hem ended above the cushion | behind him the hem sinks 3.5 cm into the cushion, as under a man's weight |
 | Stands up in a roll at his hips | the cloth he sits on had nowhere to go | what hangs behind is taken 42 % shorter as he comes down |
 
+**A long mundu needs no shape:** one folds it up before getting on (the owner, 2027-01-02; `FoldsFirst`). Worked out long it lay over the whole tank, in the way of the bar.
+
 **What lies under it is not drawn** (P-0124). No spot is ever mended by pressing skin in or letting cloth out on a seat: what nobody can see there is left out by the rule (`Shown.Skin`, `Shown.BoxerLeftOut`), and it is
 there again as soon as the eye is low or he swims or climbs.
 
@@ -110,7 +112,6 @@ the credits for every part. Cost measured on every level. Kept clean if it is hi
 
 ## Still open for all of them
 - Getting on and off, the heel on the stand, the ball of the foot that flicks it up, the kick-start: real film first (rule 12).
-- A long mundu astride: it shows the folded shape ridden up. The long one gets its own.
 - He comes off in a hard crash.
 - **A bicycle besides:** cranks that turn with the wheel, feet that go round with the pedals (the rests move: `ConfigureFeet` each picture from the crank's angle), no engine (its power is his: about 100 W for long, 300 W uphill),
   standing up on the pedals, a bell. A mundu on a gents' bicycle is folded up or tucked; look at film.
