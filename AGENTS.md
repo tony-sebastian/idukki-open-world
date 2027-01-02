@@ -50,3 +50,7 @@ This file is for any AI coding agent (Claude Code, Codex, Cursor, Copilot and ot
 17. **A mend breaks nothing (owner's rule, 2027-01-02: "if you're adding something to fix something, make sure that something else is not broken").** Before a change: write down what else uses or stands
     beside what is changed (the other movements of the same kind, the other vehicles, the other levels, the view from above). After it: each of these is tried again by its test, or measured and looked at where it
     has none, and a missing test is written. What broke is mended at its cause in the same change, never left for later and never hidden. The entry in `docs/PROBLEMS.md` says what was tried again.
+18. **Everything round an object (owner's mandatory rule, 2027-01-02: "around the object in multiple [ways], that way of thinking I want you to have ... every time I don't want to come").** Before an object
+    or what it does is made or changed, write the table of its situations in [docs/standards/AROUND_AN_OBJECT.md](docs/standards/AROUND_AN_OBJECT.md) for it, and go through every line: him inside, beside, on
+    top, under and without it; still, moving, in the air, on its side, on its roof, burning, wrecked; on land, floating, sinking, under water, on the bed; going in and coming out of each; every kind of it;
+    phone and keyboard; people, children, traffic and police near. Each line: what happens in life, what happens in the game, and the test. What is wrong is mended without being asked, and the owner is told.
