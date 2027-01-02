@@ -13,7 +13,7 @@ namespace Idukki.Editor.World
     /// <summary>
     /// Puts the trees of a square together into stretches of far forest: one shape for half a kilometre, a card of four points for each tree, one
     /// material for all kinds
-    /// (shader Idukki/FarForest). The pictures are FarTreeBaker's, at half their size, in two texture arrays.
+    /// (shader OpenWorld/FarForest). The pictures are FarTreeBaker's, at half their size, in two texture arrays.
     /// </summary>
     public static class FarForestBaker
     {
@@ -58,7 +58,7 @@ namespace Idukki.Editor.World
                 FacingSide,
                 false
             );
-            var look = new Material(MaterialLibrary.Load<Shader>("Assets/_Project/Art/Shaders/IdukkiFarForest.shader"));
+            var look = new Material(MaterialLibrary.Load<Shader>("Packages/com.tonysebastian.openworld/Shaders/FarForest.shader"));
             look.SetTexture("_Colours", colours);
             look.SetTexture("_Facings", facings);
             s_look = MaterialLibrary.Save(look, "M_Far_Forest");

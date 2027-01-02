@@ -21,6 +21,8 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
   The world itself comes out the same.
 - **The core for the next game is a package of its own** (N65, 8; decision 0013): driving, walking, swimming, weather, people, cameras, levels of graphics, touch, two thirds of the code, in `Packages/com.tonysebastian.openworld`, which cannot
   name this game. Settings and saved games are kept as they were.
+- **Who is hooted at makes room** (P-0152): somebody who stood in the road before a waiting vehicle stayed there for minutes.
+- A build on GitHub no longer builds the world again for another platform (P-0153).
 - Quick tests for what the map importer, the sound cutter and the version check work out (N65, 7).
 - Shell scripts and Three.js models are checked before every push too (N65, 2). Found on the way: with `pipefail`, `... | grep -q` could fail on what it had found (licence, iPhone build); mended.
 - **Every push is searched for secrets** (N65, 0), by the hook and by a job of its own on GitHub; scripts that fetch with the owner's logins are out of the repository.

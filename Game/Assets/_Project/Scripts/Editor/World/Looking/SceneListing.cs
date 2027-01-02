@@ -21,7 +21,7 @@ namespace Idukki.Editor.World
 
         static readonly Dictionary<Object, ulong> Sums = new Dictionary<Object, ulong>(); // meshes and materials are shared by many objects
 
-        [MenuItem("Idukki/World/List Scene")]
+        [MenuItem("OpenWorld/World/List Scene")]
         public static void Write()
         {
             WorldScenes.OpenStart();

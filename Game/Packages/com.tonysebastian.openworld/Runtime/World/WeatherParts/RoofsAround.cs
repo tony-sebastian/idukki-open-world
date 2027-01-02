@@ -7,15 +7,15 @@ using UnityEngine;
 namespace OpenWorld.World
 {
     /// <summary>
-    /// Looks straight down round the player and hands the shaders the height of what lies overhead (Art/Shaders/IdukkiWet.hlsl). The looking is done beside
+    /// Looks straight down round the player and hands the shaders the height of what lies overhead (Shaders/Wet.hlsl). The looking is done beside
     /// the game, the reading a few rows a picture, so that no picture takes longer for it.
     /// </summary>
     sealed class RoofsAround : IDisposable
     {
         const int All = RoofMap.Side * RoofMap.Side;
 
-        static readonly int MapId = Shader.PropertyToID("_IdukkiRoofs");
-        static readonly int AtId = Shader.PropertyToID("_IdukkiRoofsAt");
+        static readonly int MapId = Shader.PropertyToID("_WorldRoofs");
+        static readonly int AtId = Shader.PropertyToID("_WorldRoofsAt");
 
         static readonly RaycastHit[] s_over = new RaycastHit[8];
 

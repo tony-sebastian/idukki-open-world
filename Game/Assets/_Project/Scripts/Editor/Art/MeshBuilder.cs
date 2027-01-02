@@ -111,7 +111,7 @@ namespace Idukki.Editor.Art
             m.SetUVs(1, own);
         }
 
-        // Where dirt gathers (shader Idukki/Weathered), in the third texture coordinate: metres over the ground, and metres under the top of its own piece,
+        // Where dirt gathers (shader OpenWorld/Weathered), in the third texture coordinate: metres over the ground, and metres under the top of its own piece,
         // from which the rain runs down. Every piece is four points or three, one after another.
         void Heights(Mesh m)
         {

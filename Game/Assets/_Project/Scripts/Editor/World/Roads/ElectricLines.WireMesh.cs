@@ -9,7 +9,7 @@ namespace Idukki.Editor.World
 {
     public static partial class ElectricLines
     {
-        /// <summary>All wires of a square, in one mesh for each 128 metres (shader Idukki/Wire).</summary>
+        /// <summary>All wires of a square, in one mesh for each 128 metres (shader OpenWorld/Wire).</summary>
         sealed class WireMesh
         {
             /// <summary>Half the thickness of a bare wire of aluminium, in metres.</summary>
@@ -68,7 +68,7 @@ namespace Idukki.Editor.World
             /// <summary>Puts them into the square.</summary>
             public void Put(WorldBuild build, Transform root)
             {
-                var look = new Material(MaterialLibrary.Load<Shader>("Assets/_Project/Art/Shaders/IdukkiWire.shader"));
+                var look = new Material(MaterialLibrary.Load<Shader>("Packages/com.tonysebastian.openworld/Shaders/Wire.shader"));
                 look = MaterialLibrary.Save(look, "M_Wire");
                 foreach (Cell cell in _cells.Values)
                 {

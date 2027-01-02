@@ -11,7 +11,7 @@ namespace Idukki.DevTools
     /// <summary>The parts of a picture that <see cref="CostProbe"/> leaves out one by one: shadows, grass, trees, every kind of thing in view.</summary>
     static class CostParts
     {
-        static readonly int HardLeaves = Shader.PropertyToID("_IdukkiHardLeaves");
+        static readonly int HardLeaves = Shader.PropertyToID("_WorldHardLeaves");
 
         /// <summary>Everything that can be left out of this view: what is always there, and every kind of thing in sight.</summary>
         public static IEnumerable<(string What, Action<bool> There)> All() => Always().Concat(InSight());

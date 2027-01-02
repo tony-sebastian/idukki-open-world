@@ -45,6 +45,15 @@ namespace OpenWorld.Vehicles
         /// <summary>What is there is somebody on foot.</summary>
         public bool Somebody => _before && OnFoot(_before);
 
+        /// <summary>While he hoots, whoever stands there makes room.</summary>
+        public void AskForRoom(bool hoots)
+        {
+            if (hoots && _before && _before.GetComponentInParent<ISomebody>() is { } somebody)
+            {
+                somebody.MakeRoom(_it.position, _it.forward);
+            }
+        }
+
         /// <summary>What is there is a vehicle, and nobody on foot is near it.</summary>
         public bool Shovable =>
             _before

@@ -5,7 +5,7 @@ using UnityEngine.Rendering;
 namespace OpenWorld.Rendering
 {
     /// <summary>
-    /// The world as seen from under water. While the camera is at or below a surface, a sheet over the lens (Idukki/Underwater) dims and colours everything by
+    /// The world as seen from under water. While the camera is at or below a surface, a sheet over the lens (OpenWorld/Underwater) dims and colours all by
     /// how much water lies before it and lets the sun's shafts in; the surface overhead is drawn from below by its own shader; and sounds go dull.
     /// Also hands the water's patterns to all shaders, in the editor as well.
     /// </summary>

@@ -33,7 +33,6 @@ namespace Idukki.Tests
                 "Effects",
                 "Environment",
                 "Props",
-                "Shaders",
                 "Signs",
                 "ThirdParty",
                 "Vegetation",

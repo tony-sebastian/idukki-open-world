@@ -131,7 +131,7 @@ namespace Idukki.Editor.World
                 var draw = go.AddComponent<MeshRenderer>();
                 draw.shadowCastingMode = ShadowCastingMode.Off;
                 draw.sharedMaterial = MaterialLibrary.Save(
-                    new Material(MaterialLibrary.Load<Shader>("Assets/_Project/Art/Shaders/IdukkiFarTown.shader")),
+                    new Material(MaterialLibrary.Load<Shader>("Packages/com.tonysebastian.openworld/Shaders/FarTown.shader")),
                     "M_Far_Town"
                 );
             }

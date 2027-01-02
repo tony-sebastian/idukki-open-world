@@ -6,6 +6,7 @@ What any open-world game can use, made for one game and kept apart from it: noth
 |---|---|---|
 | `Rules` | `OpenWorld.Rules` | What is decided, in plain C# that cannot see the engine: driving and gears, walking, jumping, falling, swimming, water, weather and hour, levels of graphics, touch controls, how people take a blow, the log's lines |
 | `Runtime` | `OpenWorld.Runtime` | The components that carry it out. In layers, each using only those before it: `Core`, `Controls`, `World`, `Rendering`, `Audio`, `Vehicles`, `People`, `Cameras`, `Player` |
+| `Shaders` | | What it is drawn with: water, rain and wet ground, wind in leaves and grass, trees from near to far, roads, sky, skin, paint of vehicles, windows, lamps. Names `OpenWorld/...`, what all of them share `_World...` |
 | `Tests/Rules` | `OpenWorld.Tests.Rules` | The tests of the rules. In Unity (`testables` in the project's manifest), or without it in seconds |
 
 ## A new game on it
@@ -17,6 +18,6 @@ What any open-world game can use, made for one game and kept apart from it: noth
 
 ## What it still takes from the game
 
-- The shaders (`Assets/_Project/Art/Shaders`; they and the properties set for them still begin with `Idukki`), pictures, sounds and models.
+- Pictures, sounds and models, and what makes materials of them (`Scripts/Editor/Art`).
 - The vehicles of this game stand in `VehicleSpec.Models`, because tests, builder and game all ask for them by name.
 - The player as a whole (`PlayerSession`) is the game's: he goes home, dresses and works. His walking, swimming, climbing, getting in and out are here.

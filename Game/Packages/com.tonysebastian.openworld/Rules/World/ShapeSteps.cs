@@ -2,7 +2,7 @@ namespace OpenWorld.Rules.World
 {
     /// <summary>
     /// The shapes of one kind of tree, from the finest to the card, and from where to where the tree goes over from each to the next. The shader works out the
-    /// share of each from the very same numbers (Art/Shaders/IdukkiSwap.hlsl, ShapeShare); change both together.
+    /// share of each from the very same numbers (Shaders/Swap.hlsl, ShapeShare); change both together.
     /// </summary>
     public sealed class ShapeSteps
     {

@@ -18,7 +18,7 @@ namespace Idukki.Editor.Build
         const string TerrainAddPass = "Hidden/Universal Render Pipeline/Terrain/Lit (Add Pass)";
 
         // Of our things only roads mirror what is on the screen (Rendering/WetMirror). Every other shader would be built twice for it.
-        const string Road = "Idukki/Road";
+        const string Road = "OpenWorld/Road";
         const string Mirrors = "_SCREEN_SPACE_REFLECTION";
 
         public int callbackOrder => 0;

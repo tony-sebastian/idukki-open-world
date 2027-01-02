@@ -21,7 +21,7 @@ namespace Idukki.Editor.World
         public void Create(WorldBuild build)
         {
             Transform root = new GameObject("Off-road Track").transform;
-            var skin = new Material(Shader.Find("Idukki/Trail"));
+            var skin = new Material(Shader.Find("OpenWorld/Trail"));
             Set("_Earth", "Laterite", skin);
             Set("_Mud", "MudSeedlings", skin);
             Set("_Rock", "RockFace", skin);

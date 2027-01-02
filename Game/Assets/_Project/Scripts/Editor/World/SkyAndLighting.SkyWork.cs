@@ -32,7 +32,7 @@ namespace Idukki.Editor.World
             {
                 _info = JsonUtility.FromJson<SkyInfo>(File.ReadAllText(SkyJson));
                 AssetDatabase.CreateFolder(_gen, "Sky");
-                var sky = new Material(Shader.Find("Idukki/Sky"));
+                var sky = new Material(Shader.Find("OpenWorld/Sky"));
                 sky.SetTexture("_MainTex", MaterialLibrary.Load<Texture2D>(SkyHdr));
                 sky.SetFloat("_Exposure", SkyExposure);
                 var at = new Vector3(_info.sunDirection[0], _info.sunDirection[1], _info.sunDirection[2]).normalized;

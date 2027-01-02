@@ -86,6 +86,8 @@ say "1/2 The world: used again if nothing it depends on has changed, built anew 
 run_unity "1/2 the world" import.log -executeMethod Idukki.Editor.World.WorldImporter.ImportIfChanged
 grep -aE "IDUKKI_WORLD|IDUKKI_CLOCK|IDUKKI_IMPORT_OK|IDUKKI_WARN|IDUKKI_FAIL|error CS" import.log | cut -c1-900
 grep -qE "IDUKKI_IMPORT_OK|IDUKKI_WORLD_REUSED" import.log || { echo "::error::The world import failed; see the build logs artifact."; tail -n 40 import.log; exit 1; }
+# What Unity wrote into files of ours on this machine: each such line is a reason why machines do not know one another's world (P-0153).
+echo "Settings that Unity wrote anew here, and how often:"; git diff -U0 -- Game ':!Game/Assets/_Project/Generated' 2>/dev/null | grep -aE '^[+-] ' | sort | uniq -c | sort -rn | head -n 15 || true
 
 # run_tests <label> <EditMode|PlayMode> <log> <results> [editor arguments...]: runs one kind of test to its end and says whether all of it passed.
 # A failure never stops the round (the owner, 2026-12-30: "if one test case fails it should not stop; the entire test case

@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Idukki.Editor.Art
 {
-    /// <summary>What years of rain have done to a surface, each from 0 to 1 (shader Idukki/Weathered).</summary>
+    /// <summary>What years of rain have done to a surface, each from 0 to 1 (shader OpenWorld/Weathered).</summary>
     public readonly struct Wear
     {
         /// <summary>Red earth from the ground, green and black where it stays wet, streaks under ledges, paint gone pale in patches.</summary>

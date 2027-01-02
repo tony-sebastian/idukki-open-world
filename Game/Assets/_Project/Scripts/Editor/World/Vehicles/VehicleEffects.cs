@@ -119,7 +119,7 @@ namespace Idukki.Editor.World
                 return false;
             }
 
-            if (m.shader.name == "Idukki/Coachwork")
+            if (m.shader.name == "OpenWorld/Coachwork")
             {
                 return true;
             }
@@ -128,7 +128,7 @@ namespace Idukki.Editor.World
             float shine = m.GetFloat("_Smoothness");
             float metal = m.GetFloat("_Metallic");
             Texture picture = m.GetTexture("_BaseMap");
-            m.shader = Shader.Find("Idukki/Coachwork");
+            m.shader = Shader.Find("OpenWorld/Coachwork");
             m.SetColor("_BaseColor", paint);
             m.SetFloat("_Smoothness", shine);
             m.SetFloat("_Metallic", metal);

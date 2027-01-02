@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Idukki.Editor.Art
 {
-    /// <summary>What the rain does to a road (shader Idukki/Road).</summary>
+    /// <summary>What the rain does to a road (shader OpenWorld/Road).</summary>
     public sealed class WetRoad
     {
         /// <summary>Tar: black when wet, clear water in the hollows.</summary>

@@ -21,7 +21,7 @@ namespace Idukki.Editor.World
 
             Mesh fish = Fish();
             AssetDatabase.CreateAsset(fish, folder + "/SM_Fish.asset");
-            var skin = new Material(Shader.Find("Idukki/Fish")) { enableInstancing = true };
+            var skin = new Material(Shader.Find("OpenWorld/Fish")) { enableInstancing = true };
             skin.SetTexture("_BaseMap", MaterialLibrary.Load<Texture2D>(Dir + "Fish/T_Fish_Albedo.png"));
             skin = MaterialLibrary.Save(skin, "M_Fish");
             var life = new GameObject("Water Life");

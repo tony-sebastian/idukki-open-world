@@ -23,10 +23,10 @@ namespace Idukki.Editor.World
         public const string Region = "kunnimanikkavu";
         public const string MainScene = "Assets/_Project/Scenes/Idukki.unity";
 
-        [MenuItem("Idukki/World/Import the Whole World")]
+        [MenuItem("OpenWorld/World/Import the Whole World")]
         public static void ImportWorld() => Run(null);
 
-        [MenuItem("Idukki/World/Import round the Start Only")]
+        [MenuItem("OpenWorld/World/Import round the Start Only")]
         public static void ImportNear() => Run(1);
 
         static void Run(int? squaresRoundStart)

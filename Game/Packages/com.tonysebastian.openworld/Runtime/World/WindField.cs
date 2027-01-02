@@ -4,7 +4,7 @@ namespace OpenWorld.World
 {
     /// <summary>
     /// The wind at a place, for things that are not drawn by a shader: the same three patterns, to the number, as
-    /// Art/Shaders/IdukkiWind.hlsl, so the gust that bends the grass round a man is the gust that takes his shirt.
+    /// Shaders/Wind.hlsl, so the gust that bends the grass round a man is the gust that takes his shirt.
     /// </summary>
     public static class WindField
     {

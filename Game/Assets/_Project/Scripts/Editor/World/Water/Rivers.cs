@@ -150,7 +150,7 @@ namespace Idukki.Editor.World
 
         public static Material Material(string name, float metresPerTile, float strength, bool still)
         {
-            var m = new Material(Shader.Find("Idukki/Water"));
+            var m = new Material(Shader.Find("OpenWorld/Water"));
             m.SetTexture("_Ripples", MaterialLibrary.Load<Texture2D>("Assets/_Project/Art/Environment/T_Water_Ripples_Normal.png"));
             m.SetFloat("_RippleScale", metresPerTile);
             m.SetFloat("_RippleStrength", strength);

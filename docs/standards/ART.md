@@ -49,7 +49,7 @@ What was worked out once, for trees, people or vehicles, holds for whatever come
 3. **Gone when its owner is gone:** what somebody holds or wears is not drawn when he is not, and falls or goes with him.
 4. **Shadow only near** (`Attention.CastsAShadow`, or the level's shadow distance).
 5. **Drawn together:** one material for all of a kind, instancing on, one shared mesh; no mesh or material made for each copy.
-6. **Wind, if wind would move it** (`IdukkiWind.hlsl`, or a few degrees of sway in code), and **rain**: wet, and dry under a roof (`IdukkiWet.hlsl`, `RoofsAround.IsOver`).
+6. **Wind, if wind would move it** (`Wind.hlsl`, or a few degrees of sway in code), and **rain**: wet, and dry under a roof (`Wet.hlsl`, `RoofsAround.IsOver`).
 7. **Not all alike and not all at once:** colours, sizes and moments differ by the number of whoever has it (P-0061's trees, `WayOfWalking`, `UmbrellaHabit`).
 8. **The phone:** measured on High there ("Measure this device"); what it costs is in the brief.
 9. **In its own folder** under `Art/<Kind>/<Name>/` with its pictures, its movements in `Animations` inside it, the prefixes above, and its licence recorded.

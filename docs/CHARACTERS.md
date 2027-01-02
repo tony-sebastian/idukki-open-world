@@ -178,7 +178,7 @@ shoulders and the waist, where cloth is held; up to 1 cm at a sleeve's end, 1.6 
 at the tail of the shirt worn out, 5.5 cm at the fold of the mundu folded up, 7.5 cm at the hem of the mundu let down. No point
 may sink more than 1.2 cm into the body under it, which is what keeps the cloth off his legs without colliders on them.
 `People/ClothInWind` pushes the cloth with the wind where he stands: `World/WindField` is the same three patterns, to the
-number, as the shader that bends the grass (`IdukkiWind.hlsl`), so the gust in the grass round him is the gust in his shirt;
+number, as the shader that bends the grass (`Wind.hlsl`), so the gust in the grass round him is the gust in his shirt;
 none under a roof or in a vehicle; and it lets go of the cloth's speed when he is put somewhere else. Only the player has it:
 cloth costs processor time for every wearer. Checked by `HisClothesMoveInTheWindAndStayOnHim` (free points move more than
 held ones, nothing flies off) and by `MovementFilmTests` with `IDUKKI_WEATHER=Downpour`. Measured on the standing man, as

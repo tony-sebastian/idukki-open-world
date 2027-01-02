@@ -86,7 +86,7 @@ namespace Idukki.Editor.World
         };
         static Material _things;
 
-        // What is built at a junction has stood in the rain, as the houses have; each kind by its own height (shader Idukki/Stands).
+        // What is built at a junction has stood in the rain, as the houses have; each kind by its own height (shader OpenWorld/Stands).
         static readonly string[] s_built = { "Shed", "TreeSeat", "Well" };
         static Material _glass;
 
@@ -234,7 +234,7 @@ namespace Idukki.Editor.World
         static Material Built(string name, float high)
         {
             const string Plaster = MaterialLibrary.PolyHaven + "PaintedPlaster/T_PaintedPlaster";
-            var m = new Material(MaterialLibrary.Load<Shader>("Assets/_Project/Art/Shaders/IdukkiStands.shader"))
+            var m = new Material(MaterialLibrary.Load<Shader>("Packages/com.tonysebastian.openworld/Shaders/Stands.shader"))
             {
                 enableInstancing = true,
             };

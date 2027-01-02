@@ -45,7 +45,7 @@ ultra low ... At least High should work." On High "it started getting too much s
 | Far shadows are not drawn anew in every picture | Genshin Impact: near four every time, one of four far ones in turn | not in URP; on phones the shadows end at 65 m |
 | A simpler shape casts the shadow; the last tree shapes cast none | Unity's own samples, mobile games | far pictures of trees cast none; houses since today (`BuildingFactory.Shadow`) |
 | Fewer points when it gets slow, 70 to 80% | most games on phones | since today, Auto eases to 85 and 72% before it draws less |
-| Leaves: a simple light, no relief, a bent normal | Horizon, Unreal practice | yes (`Idukki/Foliage`) |
+| Leaves: a simple light, no relief, a bent normal | Horizon, Unreal practice | yes (`OpenWorld/Foliage`) |
 | Leaves smoothed by the samples of the chip (alpha to coverage) | games with MSAA | phones: next, for calm edges |
 | People further off move and think less often | Unreal's Significance Manager | yes (`Rules/People/Attention.Every`) |
 | Small things inside a vehicle are left out from outside | all | since 2026-12-31: gauges beyond about six metres (`GaugeFactory`), 140 draws less at the bus stop |

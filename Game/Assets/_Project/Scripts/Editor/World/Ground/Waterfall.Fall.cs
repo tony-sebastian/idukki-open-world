@@ -155,13 +155,13 @@ namespace Idukki.Editor.World
 
                 damp.SetTriangles(over, 0);
                 damp.RecalculateBounds();
-                Part("Wet Rock", damp, MaterialLibrary.Save(new Material(Shader.Find("Idukki/WetRock")), "M_Wet_Rock"), false);
+                Part("Wet Rock", damp, MaterialLibrary.Save(new Material(Shader.Find("OpenWorld/WetRock")), "M_Wet_Rock"), false);
             }
 
             void FallingWater()
             {
                 // The water in the air: as far out as it was thrown, as low as it has fallen. Three sheets, each torn in its own way.
-                var falls = new Material(Shader.Find("Idukki/Waterfall"));
+                var falls = new Material(Shader.Find("OpenWorld/Waterfall"));
                 falls.SetTexture("_Patterns", MaterialLibrary.Load<Texture2D>("Assets/_Project/Art/Environment/T_Water_Patterns.png"));
                 falls = MaterialLibrary.Save(falls, "M_Waterfall");
                 _down = Mathf.Sqrt(2f * _f.Tall / Gravity);

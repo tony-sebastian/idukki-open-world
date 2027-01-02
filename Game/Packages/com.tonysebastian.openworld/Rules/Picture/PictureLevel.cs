@@ -290,7 +290,7 @@ namespace OpenWorld.Rules.Picture
         public float MirrorSees { get; private set; } = 1800f;
 
         /// <summary>
-        /// By how many steps a ray from a brook looks for what stands round it in the picture that is there already (Art/Shaders/IdukkiMirror.hlsl); 0: the
+        /// By how many steps a ray from a brook looks for what stands round it in the picture that is there already (Shaders/Mirror.hlsl); 0: the
         /// sky alone is mirrored.
         /// </summary>
         public int MirrorSteps { get; private set; } = 12;

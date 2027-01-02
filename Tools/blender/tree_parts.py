@@ -30,7 +30,7 @@ class Builder:
 
     def part(self, number, joint=(0, 0, 0)):
         """What is made from here on belongs to this part: 1 the trunk, 2 and up its limbs, each turning at its joint
-        (IdukkiTreeShape.hlsl)."""
+        (TreeShape.hlsl)."""
         self.parts.append((len(self.v), number, tuple(joint)))
 
     def tube(self, pts, radii, sides, vtile=2.0):

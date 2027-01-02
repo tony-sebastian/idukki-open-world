@@ -18,4 +18,4 @@ Would a game in another country want it as it is? Then into the package, with it
 
 ## Not done, on purpose
 
-Shaders and the world builder stay in the game for now: the shaders because every material names them, the builder because the next game's world is not known. The screens (map, pause, touch) are this game's look; their rules are in the package already.
+The world builder stays in the game: the next game's world is not known. (The shaders followed the same night, as `OpenWorld/...`; materials know them by their number, so none noticed.) The screens (map, pause, touch) are this game's look; their rules are in the package already.

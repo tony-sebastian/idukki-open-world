@@ -162,7 +162,7 @@ namespace Idukki.Tests.Play
                 // Standing still while the hour goes on as in the game: anything that changes there and back is the sun's shadow.
                 Time.timeScale = 1f;
                 picture.Without("nothing");
-                Shader.SetGlobalFloat("_IdukkiWind", 0.0001f);
+                Shader.SetGlobalFloat("_WorldWind", 0.0001f);
                 yield return Look(eye, places, $"level {level} standing, time goes on  ", null, true);
             }
 

@@ -8,12 +8,12 @@ namespace OpenWorld.Rendering
 {
     /// <summary>
     /// Rings on the water from everything that stirs it: steps, swimmers, the crocodile, wheels. The graphics card works them out in a small picture of heights
-    /// round him (<see cref="RingField"/> has the numbers), which drifts with the current; Idukki/Water bends its light by it. Asleep while nothing stirs.
+    /// round him (<see cref="RingField"/> has the numbers), which drifts with the current; OpenWorld/Water bends its light by it. Asleep while nothing stirs.
     /// </summary>
     public sealed partial class WaterRings : MonoBehaviour
     {
-        static readonly int Picture = Shader.PropertyToID("_IdukkiRings");
-        static readonly int At = Shader.PropertyToID("_IdukkiRingsAt");
+        static readonly int Picture = Shader.PropertyToID("_WorldRings");
+        static readonly int At = Shader.PropertyToID("_WorldRingsAt");
         static readonly int Numbers = Shader.PropertyToID("_RingNumbers");
         static readonly int Shift = Shader.PropertyToID("_RingShift");
         static readonly int Stirs = Shader.PropertyToID("_RingStirs");

@@ -14,13 +14,13 @@ namespace Idukki.Editor.World
             camera
                 .AddComponent<OpenWorld.Rendering.UnderwaterView>()
                 .Configure(
-                    MaterialLibrary.Save(new Material(Shader.Find("Idukki/Underwater")), "M_Underwater"),
+                    MaterialLibrary.Save(new Material(Shader.Find("OpenWorld/Underwater")), "M_Underwater"),
                     MaterialLibrary.Load<Texture2D>("Assets/_Project/Art/Environment/T_Water_Patterns.png")
                 );
             camera.AddComponent<OpenWorld.Rendering.WaterMirror>();
             var root = new GameObject("Water Effects");
             root.AddComponent<OpenWorld.Rendering.WaterRings>()
-                .Configure(MaterialLibrary.Load<Shader>("Assets/_Project/Art/Shaders/IdukkiRings.shader"));
+                .Configure(MaterialLibrary.Load<Shader>("Packages/com.tonysebastian.openworld/Shaders/Rings.shader"));
             Material drop = Rivers.Sprite("M_FX_Spray", "T_FX_Spray");
             Material foam = Rivers.Sprite("M_FX_Foam", "T_FX_Foam");
             Material bubble = Rivers.Sprite("M_FX_Bubble", "T_FX_Bubble");

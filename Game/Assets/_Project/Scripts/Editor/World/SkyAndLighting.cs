@@ -126,7 +126,7 @@ namespace Idukki.Editor.World
         // Sunbeams in haze (Rendering/AirLight says when they are drawn).
         static void LightTheAir()
         {
-            var shader = AssetDatabase.LoadAssetAtPath<Shader>("Assets/_Project/Art/Shaders/IdukkiAirLight.shader");
+            var shader = AssetDatabase.LoadAssetAtPath<Shader>("Packages/com.tonysebastian.openworld/Shaders/AirLight.shader");
             Extend<AirLight>("AirLight", air => air.Configure(shader));
         }
 

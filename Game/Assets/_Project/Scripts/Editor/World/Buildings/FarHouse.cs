@@ -5,7 +5,7 @@ namespace Idukki.Editor.World
 {
     /// <summary>
     /// Makes the further shape of a house one stuff, and so one draw: what its materials look like from there becomes the colour of its points. Only the tiles
-    /// of a roof keep their picture (shader Idukki/Far House).
+    /// of a roof keep their picture (shader OpenWorld/Far House).
     /// </summary>
     public static class FarHouse
     {
@@ -24,7 +24,7 @@ namespace Idukki.Editor.World
         {
             _tiles = tiles;
             _glass = glass;
-            var made = new Material(MaterialLibrary.Load<Shader>("Assets/_Project/Art/Shaders/IdukkiFarHouse.shader"))
+            var made = new Material(MaterialLibrary.Load<Shader>("Packages/com.tonysebastian.openworld/Shaders/FarHouse.shader"))
             {
                 name = "M_House_Far",
             };

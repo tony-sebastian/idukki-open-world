@@ -9,6 +9,7 @@ namespace OpenWorld.People
     {
         const float SameLevel = 3f;
         const float EachStepAtMost = 0.6f;
+        const float BeforeItsMiddle = 0.3f;
 
         readonly Transform _he;
         readonly PersonBody _body;
@@ -61,6 +62,21 @@ namespace OpenWorld.People
             {
                 _body.LetsThrough(close);
             }
+        }
+
+        /// <summary>He is hooted at: a few steps to the side he is on, or from before its middle to the edge that vehicles keep to, the left.</summary>
+        public void MakeRoom(Vector3 from, Vector3 way)
+        {
+            if (Jumping)
+            {
+                return;
+            }
+
+            way.y = 0f;
+            way.Normalize();
+            Vector3 right = Vector3.Cross(Vector3.up, way);
+            float aside = Vector3.Dot(_he.position - from, right);
+            Jump(aside > BeforeItsMiddle ? right : -right);
         }
 
         public void Jump(Vector3 way)

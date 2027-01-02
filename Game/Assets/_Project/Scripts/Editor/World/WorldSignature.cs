@@ -6,6 +6,7 @@ using System.Reflection;
 using System.Reflection.Emit;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.RegularExpressions;
 using UnityEditor;
 using UnityEngine;
 
@@ -95,6 +96,8 @@ namespace Idukki.Editor.World
         public static string[] Scenes() => File.ReadAllLines(KeptIn).Skip(1).ToArray();
 
         // ---- Files.
+        static readonly Regex Platforms = new Regex(@"^  platformSettings:.*\n(?:  - .*\n|    .*\n)*", RegexOptions.Multiline);
+
         static IEnumerable<string> Files()
         {
             string game = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
@@ -118,7 +121,8 @@ namespace Idukki.Editor.World
             {
                 all.Add(Path.Combine(game, f));
             }
-            // The parts of the core too are known to the assets by their .meta files.
+            // How the core draws, and its parts, which are known to the assets by their .meta files.
+            Add(Path.Combine(game, "Packages/com.tonysebastian.openworld/Shaders"));
             Add(Path.Combine(game, "Packages/com.tonysebastian.openworld/Runtime"), f => f.EndsWith(".cs.meta", StringComparison.Ordinal));
             // All assets of ours. Of the menus and the scripts only what other assets know them by (their .meta files): their contents are read by the game
             // itself.
@@ -140,9 +144,20 @@ namespace Idukki.Editor.World
             using SHA256 sha = SHA256.Create();
             foreach (string f in all.Select(f => f.Replace('\\', '/')).OrderBy(f => f, StringComparer.Ordinal))
             {
-                yield return f.Substring(root.Length) + " " + BitConverter.ToString(sha.ComputeHash(File.ReadAllBytes(f)));
+                yield return f.Substring(root.Length) + " " + BitConverter.ToString(sha.ComputeHash(Contents(f)));
             }
         }
+
+        static byte[] Contents(string file) =>
+            file.EndsWith(".meta", StringComparison.Ordinal)
+                ? Encoding.UTF8.GetBytes(WithoutPlatforms(File.ReadAllText(file)))
+                : File.ReadAllBytes(file);
+
+        /// <summary>
+        /// The settings of an asset without what each platform does with a picture. Unity writes that part anew for whatever it builds for, and so every
+        /// machine had other files and built the world again (P-0153). The world does not hang on it.
+        /// </summary>
+        public static string WithoutPlatforms(string meta) => Platforms.Replace(meta, "");
 
         // ---- Code.
         const BindingFlags Any =

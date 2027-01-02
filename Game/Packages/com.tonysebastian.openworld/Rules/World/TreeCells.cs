@@ -3,7 +3,7 @@ namespace OpenWorld.Rules.World
     /// <summary>
     /// The trees of a square lie in cells. Those of the cells near him are handed to the engine, to be drawn one by one; all trees have a card in the far
     /// forest. Which of the two is seen, each tree decides by how far it stands from him (<see cref="CardShare"/>): the shaders of the trees and of the
-    /// forest ask the very same (Art/Shaders/IdukkiSwap.hlsl); change both together.
+    /// forest ask the very same (Shaders/Swap.hlsl); change both together.
     /// </summary>
     public static class TreeCells
     {

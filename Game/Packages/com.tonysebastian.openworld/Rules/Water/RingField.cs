@@ -4,7 +4,7 @@ namespace OpenWorld.Rules.Water
 {
     /// <summary>
     /// The rings that run over the water from whatever stirs it: a net of heights round him, each square pulled towards the middle of its four neighbours. The
-    /// sum is the wave equation as every textbook has it; the graphics card does it (Art/Shaders/IdukkiRings.shader) with the numbers from here.
+    /// sum is the wave equation as every textbook has it; the graphics card does it (Shaders/Rings.shader) with the numbers from here.
     /// </summary>
     public static class RingField
     {

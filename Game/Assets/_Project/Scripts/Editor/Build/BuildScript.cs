@@ -11,7 +11,7 @@ namespace Idukki.Editor.Build
     {
         const string ProductName = Rules.GameName.Title;
 
-        [MenuItem("Idukki/Build/Windows 64-bit")]
+        [MenuItem("OpenWorld/Build/Windows 64-bit")]
         public static void BuildWindows() => Build(BuildTarget.StandaloneWindows64, "Windows", "IdukkiOpenWorld.exe");
 
         /// <summary>CI entry point: rebuild the world from WorldData, then build Windows.</summary>
@@ -21,13 +21,13 @@ namespace Idukki.Editor.Build
             BuildWindows();
         }
 
-        [MenuItem("Idukki/Build/Linux 64-bit")]
+        [MenuItem("OpenWorld/Build/Linux 64-bit")]
         public static void BuildLinux() => Build(BuildTarget.StandaloneLinux64, "Linux", "IdukkiOpenWorld.x86_64");
 
-        [MenuItem("Idukki/Build/macOS")]
+        [MenuItem("OpenWorld/Build/macOS")]
         public static void BuildMac() => Build(BuildTarget.StandaloneOSX, "macOS", "IdukkiOpenWorld.app");
 
-        [MenuItem("Idukki/Build/Android")]
+        [MenuItem("OpenWorld/Build/Android")]
         public static void BuildAndroid()
         {
             AndroidSettings.Apply();
@@ -35,7 +35,7 @@ namespace Idukki.Editor.Build
         }
 
         /// <summary>For an iPhone Unity makes a project for Apple's Xcode; a Mac builds the app from it (Tools/ci/try_game.sh).</summary>
-        [MenuItem("Idukki/Build/iPhone")]
+        [MenuItem("OpenWorld/Build/iPhone")]
         public static void BuildIos()
         {
             IosSettings.Apply();

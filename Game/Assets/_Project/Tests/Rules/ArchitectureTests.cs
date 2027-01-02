@@ -55,10 +55,8 @@ namespace Idukki.Tests
         [Test]
         public void EveryAssemblyOfOursTakesAWarningForAnError()
         {
-            string[] assemblies = FilesIn(new[] { Path.Combine(Project, "Scripts"), Core }, "*.asmdef")
-                .Where(f => !f.Contains("Tests"))
-                .ToArray();
-            Assert.Greater(assemblies.Length, 4, "the rules, the game, the plan, the builder and the core");
+            string[] assemblies = FilesIn(new[] { Project, Core }, "*.asmdef");
+            Assert.Greater(assemblies.Length, 8, "the rules, the game, the plan, the builder, the core and their tests");
             foreach (string assembly in assemblies)
             {
                 string settings = Path.Combine(Path.GetDirectoryName(assembly), "csc.rsp");

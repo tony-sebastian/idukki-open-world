@@ -202,6 +202,14 @@ namespace OpenWorld.People
         /// <summary>A vehicle has run into him. A child is never touched: it is out of the way.</summary>
         public void RunInto(Vector3 going, float straight, BodyPart highest) => _harm.RunInto(going, straight, highest);
 
+        void ISomebody.MakeRoom(Vector3 from, Vector3 way)
+        {
+            if (!Dead && !Down && !Seated)
+            {
+                _lookOut.MakeRoom(from, way);
+            }
+        }
+
         /// <summary>He has seen something terrible and runs from it.</summary>
         public void Frighten(Vector3 from) => _harm.Frighten(from);
 

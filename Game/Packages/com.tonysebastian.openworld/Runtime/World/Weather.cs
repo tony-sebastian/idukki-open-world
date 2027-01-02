@@ -16,10 +16,10 @@ namespace OpenWorld.World
     public sealed partial class Weather : MonoBehaviour
     {
         static readonly int SkyWeather = Shader.PropertyToID("_SkyWeather");
-        static readonly int WetId = Shader.PropertyToID("_IdukkiWet");
-        static readonly int PoolsId = Shader.PropertyToID("_IdukkiPools");
-        static readonly int RainId = Shader.PropertyToID("_IdukkiRain");
-        static readonly int WindId = Shader.PropertyToID("_IdukkiWind");
+        static readonly int WetId = Shader.PropertyToID("_WorldWet");
+        static readonly int PoolsId = Shader.PropertyToID("_WorldPools");
+        static readonly int RainId = Shader.PropertyToID("_WorldRain");
+        static readonly int WindId = Shader.PropertyToID("_WorldWind");
 
         [SerializeField]
         Material _rain;
@@ -74,7 +74,7 @@ namespace OpenWorld.World
         /// <summary>How wet the ground is: it takes a minute to get wet and longer to dry.</summary>
         public float Wet => _course.Wet;
 
-        /// <summary>How hard it blows: 1 on a breezy day, still in thick mist, twice as much in a downpour (Art/Shaders/IdukkiWind.hlsl).</summary>
+        /// <summary>How hard it blows: 1 on a breezy day, still in thick mist, twice as much in a downpour (Shaders/Wind.hlsl).</summary>
         public float Wind => _course.Wind;
 
         /// <summary>Whether the listener is under a roof or in a vehicle.</summary>
@@ -207,7 +207,7 @@ namespace OpenWorld.World
             float flash = _storm.Flicker(Time.time);
             Shader.SetGlobalVector(SkyWeather, new Vector4(air.Cloud, air.Dark, flash, _drift));
             Shader.SetGlobalFloat(WindId, Wind);
-            Shader.SetGlobalFloat(WetId, Wet); // the roads darken and gather water by themselves (Art/Shaders/IdukkiWet.hlsl)
+            Shader.SetGlobalFloat(WetId, Wet); // the roads darken and gather water by themselves (Shaders/Wet.hlsl)
             Shader.SetGlobalFloat(PoolsId, _course.Pools);
             Shader.SetGlobalFloat(RainId, air.Rain);
             Drawn.RoadsMirror = Mirroring.OnTheRoads(Mathf.Max(Wet, _course.Pools));

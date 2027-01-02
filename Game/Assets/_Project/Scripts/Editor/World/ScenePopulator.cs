@@ -287,7 +287,7 @@ namespace Idukki.Editor.World
             new GameObject("Weather")
                 .AddComponent<Weather>()
                 .Configure(
-                    MaterialLibrary.Save(new Material(Shader.Find("Idukki/Rain")) { name = "M_FX_Rain" }, "M_FX_Rain"),
+                    MaterialLibrary.Save(new Material(Shader.Find("OpenWorld/Rain")) { name = "M_FX_Rain" }, "M_FX_Rain"),
                     AudioAssets.Group("Ambience"),
                     Rain("Light"),
                     Rain("Heavy"),

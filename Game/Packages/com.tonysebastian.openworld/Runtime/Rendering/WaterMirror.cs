@@ -7,7 +7,7 @@ using UnityEngine.Rendering.Universal;
 namespace OpenWorld.Rendering
 {
     /// <summary>
-    /// The mirror on the water: near a river or the pool the world is drawn a second time as it is seen from below the surface, upside down, and Idukki/Water
+    /// The mirror on the water: near river or pool the world is drawn a second time as it is seen from below the surface, upside down, and OpenWorld/Water
     /// shows that picture where it mirrored only the sky before. Whether, how sharp and how strong is a rule (<see cref="Mirroring"/>).
     /// </summary>
     [RequireComponent(typeof(Camera)), DefaultExecutionOrder(510)]

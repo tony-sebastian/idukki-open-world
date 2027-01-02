@@ -133,7 +133,7 @@ Pictures: the play test `ACrashDentsAndABadOneBurnsExplodesAndHeWakesAtHome` wri
 ## Dirt
 
 `VehicleDirt` keeps one number from 0 (washed) to 1 (covered). It grows with speed on bare ground (covered in about two and a half minutes of dry earth, 22 seconds of deep mud), a little on wet tar, and falls in rain and in water
-deeper than the axles. The shader `Idukki/Coachwork` shows it on paint, canopy and wheels: thickest low down, in patches and splashes, dull where the paint shines. Other people's vehicles start with 5 to 60%.
+deeper than the axles. The shader `OpenWorld/Coachwork` shows it on paint, canopy and wheels: thickest low down, in patches and splashes, dull where the paint shines. Other people's vehicles start with 5 to 60%.
 
 ## Overturned
 

@@ -158,7 +158,7 @@ namespace Idukki.Tests.Play
                         yield return Frame();
                     }
 
-                    Shader.SetGlobalFloat("_IdukkiWind", wind);
+                    Shader.SetGlobalFloat("_WorldWind", wind);
                     eye.Render();
                     RenderTexture.active = target;
                     shot.ReadPixels(new Rect(0, 0, 854, 480), 0, 0);

@@ -8,7 +8,7 @@ using UnityEngine.Rendering.Universal;
 namespace OpenWorld.Rendering
 {
     /// <summary>
-    /// Light in the air: sunbeams between the trees on a hazy morning or after rain (shader Idukki/AirLight, made at a quarter of the size). How strong is a
+    /// Light in the air: sunbeams between the trees on a hazy morning or after rain (shader OpenWorld/AirLight, made at a quarter of the size). How strong is a
     /// rule (<see cref="SunInTheAir"/>); with none, or on a level without it, nothing is drawn for it.
     /// </summary>
     public sealed partial class AirLight : ScriptableRendererFeature

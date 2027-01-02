@@ -173,6 +173,7 @@ namespace OpenWorld.Vehicles
 
             wanted = Mathf.Min(wanted, _patience.AtMost, AtTheWheel.ToStandWithin(_eyes.Clear - AtTheWheel.Gap));
             _patience.Step(dt, _eyes.Clear, _eyes.Meets, speed, _turned, to.magnitude);
+            _eyes.AskForRoom(_patience.Hoots);
             _road.Over = _patience.Over;
             _road.Edge = _patience.Edge;
             _input.Drive(

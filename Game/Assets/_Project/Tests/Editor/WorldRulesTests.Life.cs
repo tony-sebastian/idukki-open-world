@@ -350,11 +350,11 @@ namespace Idukki.Tests
                     var cards = far.Last().renderers[0].GetComponent<MeshFilter>().sharedMesh;
                     Assert.AreEqual(2, cards.triangles.Length / 3, k.prefab.name + ": one card");
                     Material look = far.Last().renderers[0].sharedMaterial;
-                    Assert.AreEqual("Idukki/FarTree", look.shader.name);
+                    Assert.AreEqual("OpenWorld/FarTree", look.shader.name);
                     Assert.AreEqual(2048, look.GetTexture("_BaseMap").width, "256 views of it");
                     Assert.AreEqual(1024, look.GetTexture("_FacingMap").width);
                     Assert.Greater(cards.bounds.size.y, 3f, k.prefab.name + " is not culled while it is in sight");
-                    Assert.AreEqual("Idukki/Foliage", far[0].renderers[0].sharedMaterials.Last().shader.name);
+                    Assert.AreEqual("OpenWorld/Foliage", far[0].renderers[0].sharedMaterials.Last().shader.name);
                 }
             }
         }

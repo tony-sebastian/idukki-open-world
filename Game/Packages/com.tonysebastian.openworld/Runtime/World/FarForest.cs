@@ -9,15 +9,15 @@ namespace OpenWorld.World
     /// <summary>
     /// The trees of a square of the world. Those in cells near him are drawn one by one (<see cref="NearTrees"/>), all others as cards in stretches
     /// of forest, one shape each
-    /// (shader Idukki/FarForest, made by the importer's FarForestBaker). Which cell is near is looked at when he has gone some metres, for all
+    /// (shader OpenWorld/FarForest, made by the importer's FarForestBaker). Which cell is near is looked at when he has gone some metres, for all
     /// squares and the shader at once.
     /// </summary>
     public sealed partial class FarForest : MonoBehaviour
     {
-        static readonly int BallId = Shader.PropertyToID("_IdukkiForestBall");
-        static readonly int ReachId = Shader.PropertyToID("_IdukkiForestReach");
-        static readonly int RangeId = Shader.PropertyToID("_IdukkiForestRange");
-        static readonly int EyeId = Shader.PropertyToID("_IdukkiTreesEye");
+        static readonly int BallId = Shader.PropertyToID("_WorldForestBall");
+        static readonly int ReachId = Shader.PropertyToID("_WorldForestReach");
+        static readonly int RangeId = Shader.PropertyToID("_WorldForestRange");
+        static readonly int EyeId = Shader.PropertyToID("_WorldTreesEye");
 
         [AutoStaticsCleanup]
         static readonly List<FarForest> s_all = new List<FarForest>();

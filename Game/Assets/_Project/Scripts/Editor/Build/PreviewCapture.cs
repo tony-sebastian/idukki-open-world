@@ -38,7 +38,7 @@ namespace Idukki.Editor.Build
         }
 
         /// <summary>Opens the build scene, lets the editor run a few frames so lighting settings take effect, then captures.</summary>
-        [MenuItem("Idukki/Build/Capture Previews")]
+        [MenuItem("OpenWorld/Build/Capture Previews")]
         public static void Capture()
         {
             Idukki.Editor.World.WorldScenes.OpenStart();
@@ -208,7 +208,7 @@ namespace Idukki.Editor.Build
 
         /// <summary>Towns, villages and lakes all over the world, each from the road and from the air: Builds/Previews/place_*.png. For a look after a change
         /// to the importer.</summary>
-        [MenuItem("Idukki/Build/Capture Places")]
+        [MenuItem("OpenWorld/Build/Capture Places")]
         public static void CapturePlaces()
         {
             Idukki.Editor.World.WorldScenes.OpenStart();
@@ -219,7 +219,7 @@ namespace Idukki.Editor.Build
         /// Saves the current standard views as the approved pictures that the picture test compares against. Run it after a change
         /// that is meant to alter how the world looks, look at the pictures, and commit them with the change.
         /// </summary>
-        [MenuItem("Idukki/Build/Approve Pictures (after an intended visual change)")]
+        [MenuItem("OpenWorld/Build/Approve Pictures (after an intended visual change)")]
         public static void ApprovePictures()
         {
             Idukki.Editor.World.WorldScenes.OpenStart();
@@ -232,7 +232,7 @@ namespace Idukki.Editor.Build
         /// A set of twenty screenshots for review: the six standard views plus eye-level views along the roads around the start,
         /// spread out by distance. Written to Builds/Previews/tour_NN.png. Same camera, light and quality as the game on High.
         /// </summary>
-        [MenuItem("Idukki/Build/Capture Tour (20 screenshots)")]
+        [MenuItem("OpenWorld/Build/Capture Tour (20 screenshots)")]
         public static void CaptureTour()
         {
             Idukki.Editor.World.WorldScenes.OpenStart();
@@ -243,7 +243,7 @@ namespace Idukki.Editor.Build
         /// Pictures of road junctions for review: the twelve largest built as one surface and every round patch, each seen from a
         /// standing height a few metres back along its longest side. Written to Builds/Previews/junction_NN.png.
         /// </summary>
-        [MenuItem("Idukki/Build/Capture Junctions")]
+        [MenuItem("OpenWorld/Build/Capture Junctions")]
         public static void CaptureJunctions()
         {
             Idukki.Editor.World.WorldScenes.OpenStart();

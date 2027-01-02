@@ -57,7 +57,7 @@ namespace Idukki.Editor.World
             _tiles = MaterialLibrary.Pbr("M_Roof_ClayTiles", "ClayRoofTiles", 1.6f, Surfaces.ClayTiles);
             _wood = MaterialLibrary.Pbr("M_Wood_Door", "WoodDoor", 1.1f, Surfaces.Wood);
             _glass = MaterialLibrary.Save(
-                new Material(MaterialLibrary.Load<Shader>("Assets/_Project/Art/Shaders/IdukkiWindow.shader"))
+                new Material(MaterialLibrary.Load<Shader>("Packages/com.tonysebastian.openworld/Shaders/Window.shader"))
                 {
                     name = "M_Window_Dark",
                     enableInstancing = true,

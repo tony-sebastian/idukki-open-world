@@ -66,7 +66,7 @@ namespace Idukki.Editor.Build
             var target = new RenderTexture(tile, tile, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
             eye.targetTexture = target;
             Light sun = RenderSettings.sun ? RenderSettings.sun : Object.FindAnyObjectByType<Light>();
-            Shader.SetGlobalFloat("_IdukkiFarViews", 3f);
+            Shader.SetGlobalFloat("_WorldFarViews", 3f);
             bool fog = RenderSettings.fog;
             RenderSettings.fog = false;
             for (int page = 0; page * rows < trees.Length; page++)

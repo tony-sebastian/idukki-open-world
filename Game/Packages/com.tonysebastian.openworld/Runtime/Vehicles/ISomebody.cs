@@ -13,5 +13,10 @@ namespace OpenWorld.Vehicles
         /// <param name="straight">How much of it goes straight at him, in metres a second.</param>
         /// <param name="highest">How far up him it reaches.</param>
         void RunInto(Vector3 going, float straight, BodyPart highest);
+
+        /// <summary>Somebody who cannot get past him hoots: he makes room, if he can.</summary>
+        /// <param name="from">Where the vehicle stands.</param>
+        /// <param name="way">The way it wants to go.</param>
+        void MakeRoom(Vector3 from, Vector3 way);
     }
 }

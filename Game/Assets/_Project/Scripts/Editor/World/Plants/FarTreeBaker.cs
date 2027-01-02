@@ -9,7 +9,7 @@ namespace Idukki.Editor.World
 {
     /// <summary>
     /// The far tree: 256 pictures of the real one (16 x 16, from all round and above) in two textures, colour with cover and facing with depth, and the one
-    /// card that shows them (Art/Shaders/IdukkiFarTree.shader).
+    /// card that shows them (Shaders/FarTree.shader).
     /// Nothing of the light is in the pictures, so a far hill is lit by the same sun as the trees one stands under. From the owner's video of 2026-12-29
     /// (owner-videos.md, number 7).
     /// </summary>
@@ -42,7 +42,7 @@ namespace Idukki.Editor.World
             var facing = new RenderTexture(large, large, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear);
             colour.Create();
             facing.Create();
-            var shader = Shader.Find("Hidden/Idukki/FarTreeBake");
+            var shader = Shader.Find("Hidden/OpenWorld/FarTreeBake");
             var mats = new Material[parts.Length];
             for (int i = 0; i < parts.Length; i++)
             {
@@ -127,7 +127,7 @@ namespace Idukki.Editor.World
 
         static Material PaintOf(Vector3 middle, float wide, float high, float radius, Texture2D baseMap, Texture2D facingMap)
         {
-            var paint = new Material(MaterialLibrary.Load<Shader>("Assets/_Project/Art/Shaders/IdukkiFarTree.shader"))
+            var paint = new Material(MaterialLibrary.Load<Shader>("Packages/com.tonysebastian.openworld/Shaders/FarTree.shader"))
             {
                 enableInstancing = true,
             };

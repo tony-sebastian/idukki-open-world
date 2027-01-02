@@ -11,7 +11,7 @@ namespace Idukki.Editor.World
     /// <summary>Opens the world in the editor as the player finds it: the main scene and the squares round a place (pictures, tests, menu).</summary>
     public static class WorldScenes
     {
-        [MenuItem("Idukki/World/Open round the Start")]
+        [MenuItem("OpenWorld/World/Open round the Start")]
         public static void OpenStart() => Open(null, 300f);
 
         /// <summary>The main scene, with every square within so many metres of a place in the scene (null: where the game's road start is).</summary>

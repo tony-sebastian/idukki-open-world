@@ -51,7 +51,7 @@ namespace Idukki.Editor.World
             var paint = AssetDatabase.LoadAssetAtPath<Material>(WorldBuild.Gen + "/Materials/M_Grass_Idukki.mat");
             if (!paint)
             {
-                paint = new Material(MaterialLibrary.Load<Shader>("Assets/_Project/Art/Shaders/IdukkiGrass.shader"))
+                paint = new Material(MaterialLibrary.Load<Shader>("Packages/com.tonysebastian.openworld/Shaders/Grass.shader"))
                 {
                     enableInstancing = true,
                 };

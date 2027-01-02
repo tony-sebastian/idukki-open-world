@@ -53,7 +53,7 @@ nearest town. The police are shown fairly: they do their work and nobody is mock
 
 ## The time of day
 
-`World/Daylight` (hour, sun, moon, colours), `Weather` (puts cloud on top and writes the light), `NightLights`, `StreetLamp`, `Vehicles/Headlamps`, shaders `Idukki/Sky`, `Idukki/Window`, `Idukki/Far Town`, `IdukkiLamps.hlsl`.
+`World/Daylight` (hour, sun, moon, colours), `Weather` (puts cloud on top and writes the light), `NightLights`, `StreetLamp`, `Vehicles/Headlamps`, shaders `OpenWorld/Sky`, `OpenWorld/Window`, `Idukki/Far Town`, `Lamps.hlsl`.
 
 - The sun stands where it stands over 9.85 degrees north in February. Day (6.00 to 18.30) passes in 40 minutes, night in 20. A new game begins at 7.24; the hour is saved; sleeping sets 6.36.
 - Everything comes from the sun's height through the tables in `Daylight`: colours of sun, sky, horizon, ground and haze. The last row of each is the scene's own light, made from the sky photograph. So while the sun is above 35 degrees the
@@ -68,7 +68,7 @@ nearest town. The police are shown fairly: they do their work and nobody is mock
 
 ## Weather
 
-`World/Weather` owns everything the weather changes: sun, sky light, haze, `_SkyWeather` in the sky shader, falling rain (`Idukki/Rain`, one mesh round the camera), the gloss and colour of the tar, `Weather.Hold`
+`World/Weather` owns everything the weather changes: sun, sky light, haze, `_SkyWeather` in the sky shader, falling rain (`OpenWorld/Rain`, one mesh round the camera), the gloss and colour of the tar, `Weather.Hold`
 (the grip wheels keep) and the sounds. It only takes away from the scene's own light, so a scene without it looks as on a clear day. `DamGate` opens in rain, `Umbrella` opens, birds are silent.
 For checking: the buttons on the teleport panel.
 
@@ -102,7 +102,7 @@ ground down to the water. Each point of the surface mesh carries depth (red), wh
 **Knowing it** (`World/WaterMap`, `World/Water`): `WaterMap.Find(place, out Water)` gives the surface height, the current (Manning's rule for a stony bed, slower towards the banks) and the half width.
 Level water stands still. Anything that can get wet asks there.
 
-**Seeing it**: `Art/Shaders/IdukkiWater.shader` draws the surface from above and from below; `Rendering/UnderwaterView` on the camera puts `IdukkiUnderwater.shader` over the lens and dulls the sound.
+**Seeing it**: `Shaders/Water.shader` draws the surface from above and from below; `Rendering/UnderwaterView` on the camera puts `Underwater.shader` over the lens and dulls the sound.
 Both read `T_Water_Patterns.png` (`Tools/assets/make_water_patterns.py`).
 
 **Being in it**: `PlayerWalker.Swim` (drag by the square of the speed against the water, lift of the lungs until about ten metres down, 50 s of breath), `Vehicles/VehicleInWater` (lift at eight points of
@@ -115,7 +115,7 @@ the hull, drag, flooding, a drowned engine), `World/WaterEffects` (spray, foam, 
 
 ## Animals of the water
 
-`Animals/FishSchools` keeps up to five schools near the camera where the water is over 1.1 m deep, drawn in one call (`Idukki/Fish`; skin from `Tools/assets/make_fish_skin.py`).
+`Animals/FishSchools` keeps up to five schools near the camera where the water is over 1.1 m deep, drawn in one call (`OpenWorld/Fish`; skin from `Tools/assets/make_fish_skin.py`).
 `Animals/WaterLife` puts crocodiles in reservoirs only, at places fixed by the map; `Animals/Crocodile` moves the model (`Tools/blender/make_crocodile.py`) bone by bone. Invented for the game:
 the author knows of no wild crocodiles in these reservoirs.
 

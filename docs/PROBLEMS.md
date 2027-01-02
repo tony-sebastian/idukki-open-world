@@ -107,10 +107,17 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 - **Cause:** Unity's own compiler settings of an assembly stand in the `csc.rsp` beside it. The new one had none of the two exceptions that the rules had; our check compiles the rules without Unity's analysers and could not see it.
 - **Fix:** the same settings. **Guard:** `ArchitectureTests.EveryAssemblyOfOursTakesAWarningForAnError` looks at the settings of every assembly.
 
-### P-0152 Two play tests that fail once in a while (round of `4f15d32`, 2027-01-02; both passed in the next, `8b312ef`) (**open**, N69)
+### P-0153 Every machine built the world again though it lay ready (2027-01-02, from the lists that part 4b of the refactor writes)
+- **Seen:** the log named the files: `.meta` of pictures, other ones on Linux, Windows, Mac and iPhone. Each build gave five minutes to it.
+- **Cause:** the world is known by a sum over its files. When Unity imports a picture for a platform it writes that platform's line into the picture's settings, so the sum was different on every machine.
+- **Fix:** what a platform does with a picture is left out of the sum (`WorldSignature.WithoutPlatforms`). **Guard:** `WhatAPlatformDoesWithAPictureIsNoOtherWorld`; the build prints which settings Unity wrote anew, so that the next cause has a name.
+
+### P-0152 Two play tests that fail once in a while (round of `4f15d32`, 2027-01-02; both passed in the next, `8b312ef`) 
 - **Seen:** the third stroke of the urumi did not reach the man behind him; the police jeep stood behind a walker at the stand when its minute was over.
-- **Cause:** not looked into yet: the test sets a fresh man behind him who may be frightened and step away; the walker does not clear the road for the jeep.
-- **Next:** N69. Not loosened.
+- **Cause, the urumi:** the blade goes all the way round, and the man wounded by the first stroke was sometimes still within its reach. Cut once more, he frightened the one behind, who ran before the steel came to him.
+- **Cause, the jeep: a fault of the game.** People jump aside for a vehicle that *comes*. For one that *stands* before them and wants to go on they did nothing: it hooted, backed off after nine seconds, came again and stood before the same man, for minutes.
+- **Fix:** the test takes the wounded man away first. Whoever is hooted at by a driver who cannot get on makes room, a few steps to the side he is on (`ISomebody.MakeRoom`); not who sits or lies there.
+- **Guard:** play test `WhoIsHootedAtMakesRoomToTheSideHeIsOn`; neither test was loosened. Tried again with it: people who jump aside, who are run into, who sit in a vehicle.
 
 ### P-0128 Trees drawn by ourselves stood in the light where they had been in shadow (2027-01-02, seen before it was pushed)
 - **Seen:** old and new drawing side by side in one run: a silver oak 70 m off was dark before and light now.

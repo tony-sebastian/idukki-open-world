@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace Idukki.Tests
 {
-    /// <summary>Every tree carries in its points which limb they belong to and where that limb joins the trunk (Art/Shaders/IdukkiTreeShape.hlsl).</summary>
+    /// <summary>Every tree carries in its points which limb they belong to and where that limb joins the trunk (Shaders/TreeShape.hlsl).</summary>
     public sealed class TreeShapeTests
     {
         const string Models = "Assets/_Project/Art/Vegetation/Models";

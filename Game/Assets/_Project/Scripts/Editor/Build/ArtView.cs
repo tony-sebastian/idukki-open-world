@@ -22,7 +22,7 @@ namespace Idukki.Editor.Build
         const float RowEvery = 1.9f;
         static int _wait;
 
-        [MenuItem("Idukki/Build/Capture Art View (test pictures)")]
+        [MenuItem("OpenWorld/Build/Capture Art View (test pictures)")]
         public static void Capture()
         {
             Idukki.Editor.World.WorldScenes.OpenStart();

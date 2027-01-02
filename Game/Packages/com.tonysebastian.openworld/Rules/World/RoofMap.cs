@@ -39,7 +39,7 @@ namespace OpenWorld.Rules.World
         public static bool KeepsRainOff(bool treeOrPerson, float speed) => !treeOrPerson && speed < 0.5f;
 
         /// <summary>
-        /// How dry the ground is under something so many metres overhead: 0 to 1. The same numbers stand in OpenToTheSky (Art/Shaders/IdukkiWet.hlsl).
+        /// How dry the ground is under something so many metres overhead: 0 to 1. The same numbers stand in OpenToTheSky (Shaders/Wet.hlsl).
         /// </summary>
         public static float Dry(float overhead)
         {

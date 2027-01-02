@@ -5,7 +5,7 @@ namespace OpenWorld.Vehicles
 {
     /// <summary>
     /// The red earth of the hills on a vehicle: it gathers from bare ground, fast from mud, slowly from a wet road; rain and deep water wash it off again. The
-    /// paint shader (Idukki/Coachwork) shows it, each vehicle its own.
+    /// paint shader (OpenWorld/Coachwork) shows it, each vehicle its own.
     /// </summary>
     [RequireComponent(typeof(VehicleController))]
     public sealed class VehicleDirt : MonoBehaviour

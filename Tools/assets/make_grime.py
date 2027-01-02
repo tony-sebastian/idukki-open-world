@@ -1,4 +1,4 @@
-"""The one picture of dirt for all walls and roofs (shader Idukki/Weathered).
+"""The one picture of dirt for all walls and roofs (shader OpenWorld/Weathered).
 
 Clouds (red), streaks of rain that ran down (green), fine specks (blue).
 

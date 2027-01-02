@@ -28,6 +28,18 @@ namespace Idukki.Tests
         }
 
         [Test]
+        public void WhatAPlatformDoesWithAPictureIsNoOtherWorld()
+        {
+            const string Before = "guid: 12\nTextureImporter:\n  aniso: 8\n";
+            const string After = "  spriteSheet:\n    sprites: []\n";
+            const string One = "  platformSettings:\n  - serializedVersion: 4\n    buildTarget: Standalone\n";
+            const string Two = One + "  - serializedVersion: 4\n    buildTarget: iOS\n    maxTextureSize: 1024\n";
+            Assert.AreEqual(Before + After, WorldSignature.WithoutPlatforms(Before + One + After));
+            Assert.AreEqual(Before + After, WorldSignature.WithoutPlatforms(Before + Two + After));
+            Assert.AreEqual(Before + After, WorldSignature.WithoutPlatforms(Before + "  platformSettings: []\n" + After));
+        }
+
+        [Test]
         public void ItCoversTheImporterAndTheGameClassesTheImporterFillsIn()
         {
             foreach (

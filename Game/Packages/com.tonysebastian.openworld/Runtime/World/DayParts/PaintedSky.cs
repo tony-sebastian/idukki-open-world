@@ -15,7 +15,7 @@ namespace OpenWorld.World
         static readonly int LowId = Shader.PropertyToID("_SkyLow");
         static readonly int GlowId = Shader.PropertyToID("_SkyGlow");
         static readonly int LightId = Shader.PropertyToID("_SkyLight");
-        static readonly int NightId = Shader.PropertyToID("_IdukkiNight");
+        static readonly int NightId = Shader.PropertyToID("_WorldNight");
 
         /// <param name="height">The sun's, in degrees.</param>
         /// <param name="gone">Hours of the game so far: the stars turn by them.</param>

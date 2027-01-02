@@ -279,7 +279,7 @@ comparing `Builds/Previews` before and after (they must match) and by a `-idukki
   Cloth that lies on cloth or on skin takes the skin's own weights there (`as_his_skin`), and his body under it is whole,
   pressed in by the shape that belongs to those clothes (`Worn_...`).
 - **Clothes move** (owner, 2026-12-29: "not rigid"). The player's are Unity Cloth, limits per point from `Editor/World/ClothFactory`, wind
-  from `World/WindField` (kept equal to `IdukkiWind.hlsl`: change both or neither). A new garment gets its limits there, and
+  from `World/WindField` (kept equal to `Wind.hlsl`: change both or neither). A new garment gets its limits there, and
   `HisClothesMoveInTheWindAndStayOnHim` must still pass.
 - **Nothing of a person goes to the owner before it has been scored by us against the Rocketbox man** (decision 0007), and he is told
   each step before it is taken. Pictures made on the way are ours, not a review.
@@ -297,7 +297,7 @@ comparing `Builds/Previews` before and after (they must match) and by a `-idukki
 - Up close the player sees grass, not ground texture. A clump (`Tools/blender/make_grass.py`) has at least four planes, off centre, of different sizes and pictures, leaning so that it also fills from
   above; the foot of every picture is ragged and fades out (`make_grass_sheet.py`). It grows in patches (never lone tufts), thick on verges and open land, none on roads, yards, banks or steep ground.
 - Trees: only kinds that grow in Idukki, each where it grows (`VegetationPlanter.Kind`). A card carries a whole spray or frond, never one leaf (`make_leaf_sheet.py`); normals point away from the crown centre;
-  `Idukki/Foliage` gives light through the leaves and wind. Fewer, fuller trees look like forest; many thin ones look like an old game.
+  `OpenWorld/Foliage` gives light through the leaves and wind. Fewer, fuller trees look like forest; many thin ones look like an old game.
 - Far pictures of trees are baked from the model: two from the side, one from above (it is seen from hills and from the air). The first render of a session comes out black: `VegetationFactory` renders once to warm up.
 - Levels of detail: every LODGroup fades (cross-fade width 0.3), the outline is the same size at every level, and what is far away also thinks less (`Person`). A new thing that is drawn beyond 30 m needs its levels.
   The play test `TheSwapBetweenLevelsOfDetailIsNotSeen` measures the step. Mesh LOD (importer) is for characters; do not use it together with a LODGroup.

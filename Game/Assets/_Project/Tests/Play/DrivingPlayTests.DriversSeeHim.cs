@@ -2,6 +2,7 @@ using System.Collections;
 using System.Linq;
 using Idukki.Life;
 using NUnit.Framework;
+using OpenWorld.People;
 using OpenWorld.Player;
 using OpenWorld.Vehicles;
 using OpenWorld.World;
@@ -93,6 +94,29 @@ namespace Idukki.Tests.Play
             Object.Destroy(driver.gameObject);
             _jeep.Teleport(_startPosition, _startRotation);
             yield return Seconds(1f);
+        }
+
+        // A walker stood before a jeep of the police for minutes: it hooted, backed off, came again, and he looked on (P-0152).
+        [UnityTest, Timeout(600000)]
+        public IEnumerator WhoIsHootedAtMakesRoomToTheSideHeIsOn()
+        {
+            Vector3 high = _startPosition + Vector3.up * 70f;
+            GameObject floor = Platform(high, new Vector3(30f, 1f, 30f));
+            Person model = Person.All.First(p => !p.IsChild && p.Is == Person.Role.AutoDriver);
+            foreach (float side in new[] { -0.6f, 0.7f })
+            {
+                Person man = Object.Instantiate(model, high + new Vector3(side, 0.1f, 4f), Quaternion.Euler(0f, 180f, 0f));
+                man.Configure(Person.Role.Bystander, 0, false, Vector3.zero, 1.5f);
+                yield return Seconds(0.5f);
+                ((ISomebody)man).MakeRoom(high, Vector3.forward);
+                yield return Seconds(1.2f);
+                float aside = man.transform.position.x - high.x;
+                Assert.Greater(aside * Mathf.Sign(side), 1.9f, $"he stood {side} m from its middle: he is clear of it now");
+                Object.Destroy(man.gameObject);
+            }
+
+            Object.Destroy(floor);
+            yield return Frame();
         }
 
         [UnityTest, Timeout(600000)]

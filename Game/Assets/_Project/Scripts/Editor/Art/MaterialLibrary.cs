@@ -97,12 +97,12 @@ namespace Idukki.Editor.Art
         /// <summary>The one picture of dirt: clouds, streaks, specks (Tools/assets/make_grime.py).</summary>
         public static Texture2D Grime => Load<Texture2D>(Own + "Grime/T_Grime_Mask.png");
 
-        /// <summary>The same surface after years in the rain (shader Idukki/Weathered); only for shapes of <see cref="MeshBuilder"/>, which say how
+        /// <summary>The same surface after years in the rain (shader OpenWorld/Weathered); only for shapes of <see cref="MeshBuilder"/>, which say how
         /// high each point lies.</summary>
         public static Material Weathered(string name, string set, float metresPerTile, Color seen, Wear wear, float normalScale = 1f)
         {
             string b = PolyHaven + set + "/T_" + set;
-            var m = new Material(Load<Shader>("Assets/_Project/Art/Shaders/IdukkiWeathered.shader")) { enableInstancing = true };
+            var m = new Material(Load<Shader>("Packages/com.tonysebastian.openworld/Shaders/Weathered.shader")) { enableInstancing = true };
             m.SetTexture("_BaseMap", Load<Texture2D>(b + "_Albedo.jpg"));
             m.SetTextureScale("_BaseMap", Vector2.one / metresPerTile);
             m.SetColor("_BaseColor", PictureColour.TintFor(m.GetTexture("_BaseMap"), seen));
@@ -121,7 +121,7 @@ namespace Idukki.Editor.Art
 
         /// <summary>
         /// The same for a shape from Blender, which says nothing of heights: all is laid on by where a point lies on it, its feet at nought
-        /// (shader Idukki/Stands).
+        /// (shader OpenWorld/Stands).
         /// </summary>
         /// <param name="paint">True: a painted wall, its colour even, the photograph only its plaster. False: the photograph itself.</param>
         /// <param name="top">From how high the rain runs down it, in metres; nothing runs down under a roof.</param>
@@ -129,7 +129,7 @@ namespace Idukki.Editor.Art
         {
             string b = PolyHaven + set + "/T_" + set;
             var photo = Load<Texture2D>(b + "_Albedo.jpg");
-            var m = new Material(Load<Shader>("Assets/_Project/Art/Shaders/IdukkiStands.shader")) { enableInstancing = true };
+            var m = new Material(Load<Shader>("Packages/com.tonysebastian.openworld/Shaders/Stands.shader")) { enableInstancing = true };
             m.SetTexture(paint ? "_Plaster" : "_BaseMap", photo);
             m.SetColor("_BaseColor", paint ? seen : PictureColour.TintFor(photo, seen));
             m.SetTexture("_MetallicGlossMap", Load<Texture2D>(b + "_Mask.png"));
@@ -141,11 +141,11 @@ namespace Idukki.Editor.Art
             return Save(m, name);
         }
 
-        /// <summary>A road, which gets wet and gathers puddles in the rain (shader Idukki/Road).</summary>
+        /// <summary>A road, which gets wet and gathers puddles in the rain (shader OpenWorld/Road).</summary>
         public static Material Road(string name, string set, float metresPerTile, Color seen, WetRoad wet, string from = PolyHaven)
         {
             string b = from + set + "/T_" + set;
-            var m = new Material(Load<Shader>("Assets/_Project/Art/Shaders/IdukkiRoad.shader")) { enableInstancing = true };
+            var m = new Material(Load<Shader>("Packages/com.tonysebastian.openworld/Shaders/Road.shader")) { enableInstancing = true };
             m.SetTexture("_BaseMap", Load<Texture2D>(b + "_Albedo.jpg"));
             m.SetTextureScale("_BaseMap", Vector2.one / metresPerTile);
             m.SetColor("_BaseColor", PictureColour.TintFor(m.GetTexture("_BaseMap"), seen));
@@ -233,10 +233,10 @@ namespace Idukki.Editor.Art
             return Save(m, name);
         }
 
-        /// <summary>Skin (Idukki/Skin): light goes in and comes out again, red the furthest.</summary>
+        /// <summary>Skin (OpenWorld/Skin): light goes in and comes out again, red the furthest.</summary>
         public static Material Skin(string name, Texture2D albedo, Texture2D normal, float smoothness)
         {
-            var m = new Material(Load<Shader>("Assets/_Project/Art/Shaders/IdukkiSkin.shader"));
+            var m = new Material(Load<Shader>("Packages/com.tonysebastian.openworld/Shaders/Skin.shader"));
             m.SetTexture("_BaseMap", albedo);
             m.SetFloat("_Smoothness", smoothness);
             if (normal)
@@ -247,11 +247,11 @@ namespace Idukki.Editor.Art
             return Save(m, name);
         }
 
-        /// <summary>Leaves on cards (Idukki/Foliage): alpha-tested, two-sided, light comes through, moved by the wind. Far pictures of trees stand
+        /// <summary>Leaves on cards (OpenWorld/Foliage): alpha-tested, two-sided, light comes through, moved by the wind. Far pictures of trees stand
         /// still.</summary>
         public static Material Foliage(string name, Texture2D albedo, Color tint, float wind = 1f)
         {
-            var m = new Material(Load<Shader>("Assets/_Project/Art/Shaders/IdukkiFoliage.shader")) { enableInstancing = true };
+            var m = new Material(Load<Shader>("Packages/com.tonysebastian.openworld/Shaders/Foliage.shader")) { enableInstancing = true };
             m.SetTexture("_BaseMap", albedo);
             m.SetColor("_BaseColor", tint);
             m.SetFloat("_Cutoff", 0.35f);
@@ -260,10 +260,10 @@ namespace Idukki.Editor.Art
             return Save(m, name);
         }
 
-        /// <summary>A trunk or a stem (Idukki/Bark): many go in one draw, which URP's own lit shader does not do for trees.</summary>
+        /// <summary>A trunk or a stem (OpenWorld/Bark): many go in one draw, which URP's own lit shader does not do for trees.</summary>
         public static Material Bark(string name, string set, Color tint)
         {
-            var m = new Material(Load<Shader>("Assets/_Project/Art/Shaders/IdukkiBark.shader"));
+            var m = new Material(Load<Shader>("Packages/com.tonysebastian.openworld/Shaders/Bark.shader"));
             m.SetColor("_BaseColor", tint);
             if (set == null)
             {
