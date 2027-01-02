@@ -337,6 +337,28 @@ namespace Idukki.Rules.Picture
             return all[Math.Clamp(level, 0, all.Length - 1)];
         }
 
+        /// <summary>
+        /// On the way from one level to another: how far and how finely things are drawn goes over little by little; what is there or not, or is made in
+        /// another way, stays as it was until the end.
+        /// </summary>
+        public static PictureLevel Between(PictureLevel from, PictureLevel to, float t)
+        {
+            if (t >= 1f)
+            {
+                return to;
+            }
+
+            var now = (PictureLevel)from.MemberwiseClone();
+            now.Shadows = Maths.Lerp(from.Shadows, to.Shadows, t);
+            now.Grass = Maths.Lerp(from.Grass, to.Grass, t);
+            now.Trees = Maths.Lerp(from.Trees, to.Trees, t);
+            now.TreesOneByOne = Maths.Lerp(from.TreesOneByOne, to.TreesOneByOne, t);
+            now.Detail = Maths.Lerp(from.Detail, to.Detail, t);
+            now.ShapeError = Maths.Lerp(from.ShapeError, to.ShapeError, t);
+            now.GroundError = Maths.Lerp(from.GroundError, to.GroundError, t);
+            return now;
+        }
+
         /// <summary>The world is drawn at this share of the screen's points. A phone's screen has far more of them than its size can show.</summary>
         public float ScaleOn(int linesOfTheScreen)
         {

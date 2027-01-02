@@ -41,6 +41,9 @@ namespace Idukki.Rendering
             _steady = new SteadyPicture();
         }
 
+        /// <summary>The start: everything is being drawn for the first time, and nobody sees it.</summary>
+        public bool Waits => _waits;
+
         /// <summary>No level has to be found, or Auto has found one that runs well.</summary>
         public bool Found => Auto == null || Auto.Content;
 

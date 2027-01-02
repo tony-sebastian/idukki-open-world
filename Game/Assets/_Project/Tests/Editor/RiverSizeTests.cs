@@ -102,12 +102,22 @@ namespace Idukki.Tests
         [Test]
         public void GoingToDeepWaterAJumpIsADiveAndSoIsTheKeyForDiving()
         {
-            Assert.IsTrue(HeadFirst.TakesOff(false, true, true, true, 0f, 3f), "he goes to the water and jumps");
-            Assert.IsTrue(HeadFirst.TakesOff(true, false, false, true, 0.2f, 3f), "he stands on the bank and presses the key");
-            Assert.IsFalse(HeadFirst.TakesOff(false, true, false, true, 0f, 3f), "a jump on the spot stays one");
-            Assert.IsFalse(HeadFirst.TakesOff(true, true, true, true, 0f, 1.2f), "nobody goes head first into the shallows");
-            Assert.IsFalse(HeadFirst.TakesOff(true, true, true, true, 1.1f, 3f), "he stands in it to the chest");
-            Assert.IsFalse(HeadFirst.TakesOff(true, true, true, false, 0f, 3f), "a bridge's railing is before him: he climbs over it");
+            float[] bank = { 0f, 0.2f, 0.6f, 1.1f, 1.6f, 2f, 2.5f, 3f, 3f, 3f, 3f, 3f };
+            float? leap = HeadFirst.Leap(true, true, 0f, bank, 0.3f);
+            Assert.IsNotNull(leap, "a metre from the water, standing or running (the owner, 2027-01-02)");
+            float lands =
+                leap.Value * (HeadFirst.LeapUp + (float)System.Math.Sqrt(HeadFirst.LeapUp * HeadFirst.LeapUp + 2 * 9.81 * 0.3)) / 9.81f;
+            Assert.That(lands, Is.InRange(2.5f, 3.3f), "and comes down where it is deep");
+            Assert.IsNotNull(HeadFirst.Leap(true, true, 0.3f, bank, 0f), "with his feet in it already");
+            Assert.IsNull(HeadFirst.Leap(true, true, 0f, new[] { 0f, 0f, 0f, 0f, 2f, 2f, 2f, 2f }, 0f), "further off he only jumps");
+            Assert.IsNotNull(HeadFirst.Leap(true, true, 0f, new[] { 2f, 2f, 2f, 2f }, 12f), "off a bridge");
+            Assert.IsNull(HeadFirst.Leap(false, true, 0f, bank, 0f), "he did not ask for it");
+            Assert.IsNull(
+                HeadFirst.Leap(true, true, 0f, new[] { 0.5f, 1f, 1.2f, 1.2f, 1.2f, 1.2f }, 0f),
+                "nobody goes head first into the shallows"
+            );
+            Assert.IsNull(HeadFirst.Leap(true, true, 1.1f, bank, 0f), "he stands in it to the chest");
+            Assert.IsNull(HeadFirst.Leap(true, false, 0f, bank, 0f), "a bridge's railing is before him: he climbs over it");
         }
     }
 }

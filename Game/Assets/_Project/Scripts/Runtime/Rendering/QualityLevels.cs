@@ -1,13 +1,10 @@
 using System;
-using System.Collections.Generic;
 using System.Globalization;
 using Idukki.Diagnostics;
 using Idukki.Rules.Picture;
 using Idukki.World;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
-using UnityEngine.Rendering;
-using UnityEngine.Rendering.Universal;
 
 namespace Idukki.Rendering
 {
@@ -35,11 +32,10 @@ namespace Idukki.Rendering
 
         static readonly string[] s_names = { "Extra Low", "Low", "Medium", "High", "Ultra", "Extreme" };
 
-        [AutoStaticsCleanup]
-        static readonly List<Terrain> s_terrains = new List<Terrain>();
-
         readonly SlowDevice _slow = new SlowDevice();
         readonly PaceKeeper _pace = new PaceKeeper();
+        readonly LevelEase _ease = new LevelEase();
+        readonly LevelDrawn _drawn = new LevelDrawn();
         AutomaticLevel _auto;
         float _clock;
         float _settle = SettleSeconds * 2f;
@@ -79,7 +75,7 @@ namespace Idukki.Rendering
         }
 
         /// <summary>What is drawn now.</summary>
-        public PictureLevel Now => PictureLevel.Of((int)Current, Phone);
+        public PictureLevel Now => _ease.Now ?? PictureLevel.Of((int)Current, Phone);
 
         public static string NameOf(Level level) => s_names[(int)level];
 
@@ -95,6 +91,8 @@ namespace Idukki.Rendering
                 ("Picture", Mathf.RoundToInt(l.ScaleOn(Screen.height) * 100f) + "% sharp"),
             };
         }
+
+        float Sharpness => Automatic ? _ease.Sharpness : _pace.Sharpness;
 
         /// <summary>The player's choice from the settings panel: -1 for Auto, otherwise a level. Saved for next time.</summary>
         public void Choose(int choice)
@@ -124,19 +122,29 @@ namespace Idukki.Rendering
 
         void Update()
         {
-            ToTerrains();
+            LevelDrawn.ToTerrains(Now);
             MovingBlur.Each(Now, Time.unscaledDeltaTime);
             _settle -= Time.unscaledDeltaTime;
-            bool counts = _settle <= 0f && WorldStreamer.Instance && WorldStreamer.Instance.Settled && _pace.MayLook;
+            bool counts = _settle <= 0f && !_ease.Goes && WorldStreamer.Instance && WorldStreamer.Instance.Settled && _pace.MayLook;
             if (_pace.Steps(counts))
             {
-                Apply((Level)_auto.Level);
+                GoTo((Level)_auto.Level);
+            }
+
+            if (_ease.Step(Time.unscaledDeltaTime))
+            {
+                Draw();
             }
 
             // On a level he chose himself: fewer points for a moment rather than every second picture lost.
             if (_pace.Drawn(counts))
             {
-                SetSharpness();
+                LevelDrawn.Sharp(Now, Sharpness);
+            }
+
+            if (_drawn.SeesBoth(Automatic && !Phone && _pace.Waits))
+            {
+                Draw();
             }
 
             _slow.Drawn(Time.unscaledDeltaTime, counts && Current == Level.ExtraLow);
@@ -150,14 +158,6 @@ namespace Idukki.Rendering
             Fps = _frames / _clock;
             _clock = 0f;
             _frames = 0;
-        }
-
-        void SetSharpness()
-        {
-            if (GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp)
-            {
-                urp.renderScale = Now.ScaleOn(Screen.height) * _pace.Sharpness;
-            }
         }
 
         void Use(int choice)
@@ -179,75 +179,30 @@ namespace Idukki.Rendering
             }
 
             _pace.StartAnew(_auto);
-            Apply((Level)choice);
+            Current = (Level)choice;
+            _ease.Set(PictureLevel.Of(choice, Phone), _pace.Sharpness);
+            Draw();
         }
 
-        // Squares of the world come with the richest setting and arrive all the time, the first one after the game has begun: each has to
-        // be given the level as it comes. (Before this only what happened to be loaded when the level was chosen got it.)
-        void ToTerrains()
-        {
-            PictureLevel l = Now;
-            Terrain.GetActiveTerrains(s_terrains);
-            foreach (Terrain t in s_terrains)
-            {
-                float trees = FarForest.LeftToTheGround(t, l.Trees);
-                bool has = t.treeDistance == trees && t.detailObjectDistance == l.Grass && t.heightmapPixelError == l.GroundError;
-                if (has)
-                {
-                    continue;
-                }
-
-                t.detailObjectDistance = l.Grass;
-                t.detailObjectDensity = l.GrassShare;
-                t.heightmapPixelError = l.GroundError;
-                t.treeDistance = trees;
-            }
-        }
-
-        void Apply(Level level)
+        // Auto has found another step. Behind the game's name at the start nobody sees it change; while he plays it goes over little by little.
+        void GoTo(Level level)
         {
             Current = level;
-            _settle = SettleSeconds;
-            PictureLevel l = Now;
-            Application.targetFrameRate = l.Rate;
-            QualitySettings.lodBias = l.Detail;
-            QualitySettings.meshLodThreshold = l.ShapeError;
-            Shader.SetGlobalFloat("_GrassReach", l.Grass); // grass thins out towards the end of its range
-            Shader.SetGlobalFloat("_GrassWider", l.GrassWider);
-            Shader.SetGlobalFloat("_IdukkiFarViews", level == Level.ExtraLow ? 1f : 3f);
-            Shader.SetGlobalFloat("_IdukkiMirrorSteps", l.MirrorSteps);
-            ToTerrains();
-            FarForest.Reach(l.TreesOneByOne, l.Trees, l.TreesBlend);
-
-            // One tree goes over into the next in scattered points, which a computer smooths away over time. A phone does not: there it would stay speckled.
-            QualitySettings.enableLODCrossFade = l.SwapsAtOnce == 0f;
-            Shader.SetGlobalFloat("_IdukkiSwapAtOnce", l.SwapsAtOnce); // (and the setting alone does not end it for trees)
-            bool overTime = l.Edges == Smoothing.OverTime;
-            if (GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp)
+            PictureLevel next = PictureLevel.Of((int)level, Phone);
+            if (_auto.Hurries)
             {
-                urp.shadowDistance = l.Shadows;
-                urp.shadowCascadeCount = l.Cascades;
-                urp.mainLightShadowmapResolution = l.ShadowPoints;
-                SetSharpness();
-                urp.msaaSampleCount = overTime ? 1 : (int)l.Edges;
-            }
-
-            Glow.Set(l);
-            AirLight.Steps = l.AirLight;
-            WaterRings.On = l.Rings;
-            MovingBlur.Set(l);
-            Camera cam = Camera.main;
-            if (!cam || !cam.TryGetComponent(out UniversalAdditionalCameraData data))
-            {
+                _ease.Set(next, _auto.Sharpness);
+                Draw();
                 return;
             }
 
-            data.antialiasing = overTime ? AntialiasingMode.TemporalAntiAliasing : AntialiasingMode.None;
-            TemporalAA.Settings smooth = data.taaSettings;
-            smooth.quality = (TemporalAAQuality)l.Care;
-            smooth.contrastAdaptiveSharpening = l.Sharpen;
-            data.taaSettings = smooth;
-            data.SetRenderer(l.Light && !Phone ? 1 : 0); // (a phone's pipeline, Mobile_RPAsset, has the light one only)
+            _ease.GoTo(next, _auto.Sharpness);
+        }
+
+        void Draw()
+        {
+            _settle = SettleSeconds;
+            LevelDrawn.Is(Now, (int)Current, Sharpness);
         }
     }
 }

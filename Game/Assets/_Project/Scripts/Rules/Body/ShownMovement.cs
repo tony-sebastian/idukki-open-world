@@ -1,3 +1,5 @@
+using Idukki.Rules.Water;
+
 namespace Idukki.Rules.Body
 {
     /// <summary>
@@ -9,6 +11,7 @@ namespace Idukki.Rules.Body
         const float Quick = 0.08f;
         const float Ordinary = 0.18f;
         const float AfterARoll = 0.25f;
+        const float InWater = 0.45f; // his legs take their time in it
 
         /// <summary>Seconds in which one goes over into the next. <paramref name="next"/> is null for the locomotion.</summary>
         public static float Fade(string before, string next)
@@ -16,7 +19,12 @@ namespace Idukki.Rules.Body
             switch (next)
             {
                 case null:
-                    return before is "Roll" or "Land" ? AfterARoll : Ordinary;
+                    return before is "Roll" or "Land" ? AfterARoll
+                        : before is Strokes.Tread or Strokes.Swim ? InWater
+                        : Ordinary;
+                case Strokes.Tread:
+                case Strokes.Swim:
+                    return before is "Dive" or "SwimUnder" ? Ordinary : InWater;
                 case "Climb":
                 case ShownJump.OnTheSpot:
                 case ShownJump.AtARun:

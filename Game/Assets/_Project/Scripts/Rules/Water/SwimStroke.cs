@@ -26,6 +26,9 @@ namespace Idukki.Rules.Water
         /// <summary>How deep he is, in metres from his soles to the surface; 0 or less when he is out of the water.</summary>
         public float Depth;
 
+        /// <summary>How upright he is because the bed is near (<see cref="Footing"/>), 0 to 1.</summary>
+        public float Upright;
+
         /// <summary>How the water itself moves here.</summary>
         public Vector3 Current;
 

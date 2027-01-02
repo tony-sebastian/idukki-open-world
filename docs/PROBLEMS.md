@@ -139,6 +139,22 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 - **Tried again after it:** all world tests (level across, downhill, no holes, no steps); first cut wrongly in the middle of a row, which three of them caught.
 - **Guard:** `InPiecesTests`.
 
+### P-0149 Auto went down a level though the Mac ran at 36 pictures a second, and froze for it (the owner, 2027-01-02, 18:56; his recording of 18:38)
+- **Seen:** at 0:13 one picture of 668 ms; at 0:17 Medium became Low with one picture of 823 ms and one of 342.
+- **Cause:** the pace was the mean of three seconds, and one picture that hung pulled it under thirty. The change itself set everything at once, and Low draws with another renderer, for which the chip builds the program of every surface
+  anew the first time. What the 668 ms were is not known: nothing was logged.
+- **Fix:** a picture that took more than four times the usual does not count, unless they all do; `LevelEase`: distances and detail go over in 24 small steps, what is switched is switched at the end; both renderers are used behind the game's
+  name at the start. The programs of Metal cannot be looked at here: whether the last is gone is seen in his next recording from the Mac.
+- **Found beside it:** the view from above could not count on a Mac and wrote an error each second (the order of the colours in its picture).
+- **Guard:** `OnePictureThatHungSaysNothingAboutTheDevice`, `AutoGoesOverToAnotherLevelLittleByLittle`.
+
+### P-0150 Coming out of the water he dropped and jerked (the owner, 2027-01-02, 18:56: "right now it's very some breakings")
+- **Cause:** swimming he lies with his soles a metre under the surface; he was stood up as soon as the ground was within 0.3 m of them, fell those 0.3 m, was then too deep to stand and floated again.
+- **Fix:** `Footing`: from 2.1 m of water on he comes upright and his legs sink; he walks when his soles are on the ground and it bears him. The movement goes over in 0.45 s.
+- **Tried:** eight times at the pool of Thenurava, standing and running, in and out: at most 3 cm of height from picture to picture, in the order swim, tread, walk.
+- **Tried again after it:** floating still, diving, the current, swimming at full depth (code tests); the leap off a bridge with a railing (he climbs it).
+- **Guard:** `OutOfTheWaterHeSwimsTreadsTouchesAndWalksWithoutABreak`, on three slopes.
+
 ### P-0148 Jackfruit and coconuts with slits one could see through (found on looking at the pepper vine, 2027-01-02)
 - **Cause:** a fruit takes its colour from one spot of the leaf sheet, a place in the field of the teak; since the sprays were drawn anew (P-0085) there is air between the leaves at just that spot.
 - **Fix:** the spot lies in the middle of a whole leaf, a yellow-green one. **Tried again after it:** jackfruit and coconut beside one another in the game.

@@ -1,53 +1,40 @@
 namespace Idukki.Rules.Water
 {
     /// <summary>
-    /// A swimmer coming to where he can stand: he brings his feet down and comes upright, and for that moment makes a movement
-    /// of its own instead of going from a stroke straight into a walk. It is only made where the water is still deep enough to
-    /// have been swimming in; one who is lifted out, or lands on a bank, simply walks.
+    /// A swimmer coming to where he can stand. As a rule he has come upright and trodden water before his feet touch
+    /// (<see cref="Footing"/>), and then he walks. Where the bank is steep there was no time for it: he treads for that moment all the same and
+    /// does not go from a stroke straight into a walk. Lifted out, or on a bank, he simply walks.
     /// </summary>
     public sealed class Landfall
     {
-        /// <summary>The name of the movement (his clip).</summary>
-        public const string Movement = "SwimOut";
-
-        /// <summary>How long he takes to get his feet under him, in seconds.</summary>
-        public const float Lasts = 1.2f;
+        /// <summary>He has trodden water for at least this long before he walks, in seconds.</summary>
+        public const float TreadsFor = 0.45f;
 
         /// <summary>In water shallower than this, in metres, he was not swimming a moment ago in any way worth showing.</summary>
         public const float AtLeastDeep = 0.6f;
 
-        bool _swam;
-        float _left;
-
-        /// <summary>True while he is getting his feet under him.</summary>
-        public bool ComingUpright => _left > 0f;
+        float _trod = TreadsFor;
 
         /// <summary>
         /// One step of time. <paramref name="swimming"/> is true while he swims, <paramref name="depth"/> is the water over his
-        /// soles. Gives the movement to make: this one while he comes upright, <paramref name="otherwise"/> at any other time.
+        /// soles. Gives the movement to make: treading while he comes upright, <paramref name="otherwise"/> at any other time.
         /// </summary>
         public string Step(float dt, bool swimming, float depth, string otherwise)
         {
             if (swimming)
             {
-                _swam = true;
-                _left = 0f;
+                _trod = otherwise == Strokes.Tread ? _trod + dt : 0f;
                 return otherwise;
             }
 
-            if (_swam)
+            if (_trod >= TreadsFor || depth < AtLeastDeep)
             {
-                _swam = false;
-                _left = depth >= AtLeastDeep ? Lasts : 0f;
-            }
-
-            if (_left <= 0f)
-            {
+                _trod = TreadsFor;
                 return otherwise;
             }
 
-            _left -= dt;
-            return otherwise == null ? Movement : otherwise;
+            _trod += dt;
+            return otherwise ?? Strokes.Tread;
         }
     }
 }

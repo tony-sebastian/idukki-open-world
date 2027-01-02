@@ -18,10 +18,13 @@ namespace Idukki.Rules.Water
         /// <summary>Slower than this over the ground under the water, in metres a second, he is staying where he is.</summary>
         public const float SwimsAbove = 0.3f;
 
+        const float HalfUpright = 0.5f;
+
         /// <summary>The movement for a swimmer going this fast along, with his head under the water or out of it.</summary>
-        public static string Now(float metresPerSecondAlong, bool headUnder)
+        /// <param name="upright">How upright he is because the bed is near (<see cref="Footing"/>).</param>
+        public static string Now(float metresPerSecondAlong, bool headUnder, float upright = 0f)
         {
-            if (metresPerSecondAlong <= SwimsAbove)
+            if (metresPerSecondAlong <= SwimsAbove || upright > HalfUpright)
             {
                 return Tread;
             }

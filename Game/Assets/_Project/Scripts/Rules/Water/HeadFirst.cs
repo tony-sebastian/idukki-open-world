@@ -3,9 +3,9 @@ using System;
 namespace Idukki.Rules.Water
 {
     /// <summary>
-    /// A dive: running, he jumps where the water ahead is deep, and goes in head first with his arms before him. His body
-    /// follows his flight: leaning forward as he leaves the bank, level at the top, head down as he drops. Where the water is
-    /// not deep enough to dive into, or he is not running, a jump stays a jump and he goes in feet first.
+    /// A dive: near the water, standing or running, he jumps and goes in head first with his arms before him, as far out as it takes to
+    /// come to where it is deep. His body follows his flight: leaning forward as he leaves the bank, level at the top, head down as he drops.
+    /// Where it is nowhere deep enough, a jump stays a jump and he goes in feet first.
     /// </summary>
     public sealed class HeadFirst
     {
@@ -16,23 +16,54 @@ namespace Idukki.Rules.Water
         public const float RunsAbove = 2.5f;
 
         /// <summary>Shallower than this, in metres, nobody goes in head first.</summary>
-        public const float DeepEnough = 1.8f;
+        public const float DeepEnough = 1.4f;
 
-        /// <summary>He throws himself forward at no less than this, in metres a second, however slowly he came to the bank; and up.</summary>
-        public const float LeapSpeed = 5.5f;
-
+        /// <summary>He throws himself up at this, in metres a second.</summary>
         public const float LeapUp = 3.1f;
 
-        /// <summary>So far ahead of him the water is asked how deep it is: about where he goes in.</summary>
-        public const float GoesInAfter = LeapSpeed * 0.7f;
+        /// <summary>The first place that is wet is no further before him than this, in metres (the owner: "1 meter from the water or 1.5").</summary>
+        public const float FromTheEdge = 2.05f;
+
+        /// <summary>The water before him is asked at so many places, so far apart, how deep it is.</summary>
+        public const int Places = 12;
+
+        public const float Apart = 0.5f;
+
+        const float SlowestLeap = 4f;
+        const float FarthestLeap = 8f;
+        const float NotBefore = 1.5f; // his own length lies between his feet on the bank and his hands
+        const float InsideIt = 0.3f;
+        const float Wet = 0.1f;
+        const float StandsInIt = 0.6f;
 
         /// <summary>
-        /// He takes off for a dive: asked for it with the key for diving, or jumping while he goes towards the water; standing on the ground, and not
-        /// already deep in it, and with nothing before him: a wall or a railing is climbed, not dived at.
+        /// He takes off for a dive: he jumps, or presses the key for diving, with the water close before him; not already deep in it, and with nothing in
+        /// his way: a wall or a railing is climbed, not dived at. Gives how fast he throws himself forward to come down where it is deep; none if he
+        /// does not dive.
         /// </summary>
-        public static bool TakesOff(bool dives, bool jumps, bool goes, bool wayIsFree, float depthHere, float depthAhead)
+        /// <param name="depths">How deep the water is before him, every <see cref="Apart"/> metres.</param>
+        /// <param name="drop">How far below his feet it lies.</param>
+        public static float? Leap(bool asks, bool wayIsFree, float depthHere, ReadOnlySpan<float> depths, float drop)
         {
-            return wayIsFree && (dives || (jumps && goes)) && depthHere < 0.6f && depthAhead >= DeepEnough;
+            if (!asks || !wayIsFree || depthHere >= StandsInIt)
+            {
+                return null;
+            }
+
+            bool close = depthHere > Wet;
+            for (int i = 0; i < depths.Length; i++)
+            {
+                float off = (i + 1) * Apart;
+                close |= off <= FromTheEdge && depths[i] > Wet;
+                if (close && off >= NotBefore && depths[i] >= DeepEnough)
+                {
+                    float flies = (LeapUp + MathF.Sqrt(LeapUp * LeapUp + 2f * Falls * MathF.Max(0f, drop))) / Falls;
+                    float speed = (off + InsideIt) / flies;
+                    return speed <= FarthestLeap ? MathF.Max(SlowestLeap, speed) : (float?)null;
+                }
+            }
+
+            return null;
         }
 
         /// <summary>How fast his body can turn to follow his flight, in degrees a second.</summary>
@@ -50,6 +81,7 @@ namespace Idukki.Rules.Water
         /// <summary>How fast the turn he went in with dies away under the water, in degrees a second.</summary>
         public const float SettlesPerSecond = 120f;
 
+        const float Falls = 9.81f;
         const float SlowestAlong = 0.5f;
         const float Level = 90f;
 

@@ -11,11 +11,14 @@ namespace Idukki.Player
     sealed class InTheWater
     {
         const float FastestInWater = 14f; // metres a second, as for what falls into it
+        const float Deep = 99f;
+        const float FeelsAbove = 0.5f; // over his soles he begins to look for the ground
 
         readonly ManAfoot _he;
         readonly float _gravity;
         readonly float _dryLimit;
         Vector3 _current;
+        float _bed = Deep; // the depth of the water where he is
 
         public InTheWater(ManAfoot he, float gravity)
         {
@@ -26,6 +29,9 @@ namespace Idukki.Player
 
         /// <summary>From his soles, in metres; 0 on dry land.</summary>
         public float Depth { get; private set; }
+
+        /// <summary>How upright he swims because the bed is near, 0 to 1.</summary>
+        public float Upright { get; private set; }
 
         /// <summary>How his body lies under water: degrees below (positive) or above the level.</summary>
         public float Pitch { get; private set; }
@@ -54,6 +60,8 @@ namespace Idukki.Player
             bool wet = WaterMap.Find(_he.It.position, out Water water);
             Depth = wet ? Mathf.Max(0f, water.Surface - _he.It.position.y) : 0f;
             _current = Depth > 0f ? water.Flow : Vector3.zero;
+            _bed = Depth > 0f && Bed(Footing.FeelsFrom, out RaycastHit ground) ? Depth + Mathf.Max(0f, ground.distance - FeelsAbove) : Deep;
+            Upright = Footing.Upright(_bed, Under);
             Vector3 against = _he.Velocity - _current;
             float pace = new Vector2(against.x, against.z).magnitude; // what keeps his feet on the ground is no movement
             if (RingField.IsStirredBy(Depth, pace))
@@ -82,7 +90,7 @@ namespace Idukki.Player
         }
 
         /// <summary>He has ground under his feet here, and does not mean to dive.</summary>
-        public bool CanStand(bool dive) => !dive && Wading.CanStand(Depth) && (_he.Body.isGrounded || Bed(0.3f, out _));
+        public bool CanStand(bool dive) => !dive && (Footing.Bears(Depth, _bed) || (Wading.CanStand(Depth) && _he.Body.isGrounded));
 
         public void Swim(Vector3 way, bool fast, bool dive, bool rise, float dt)
         {
@@ -96,6 +104,7 @@ namespace Idukki.Player
                 Dive = dive,
                 Rise = rise,
                 Depth = Depth,
+                Upright = Upright,
                 Current = _current.ToRule(),
                 Gravity = _gravity,
             };
@@ -129,10 +138,10 @@ namespace Idukki.Player
         bool Bed(float within, out RaycastHit bed)
         {
             bool found = Physics.Raycast(
-                _he.It.position + Vector3.up * 0.5f,
+                _he.It.position + Vector3.up * FeelsAbove,
                 Vector3.down,
                 out bed,
-                0.5f + within,
+                FeelsAbove + within,
                 ~0,
                 QueryTriggerInteraction.Ignore
             );

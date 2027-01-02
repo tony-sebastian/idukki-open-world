@@ -21,6 +21,9 @@ namespace Idukki.Rules.Picture
         const float Below = AtLeast * 0.96f;
         const float LooksFor = 3f;
         const float LooksQuicklyFor = 0.8f;
+        const float Hitch = 0.15f;
+        const float FarFromUsual = 4f;
+        const float UsualFollows = 0.1f;
         const int SlowLooksToGoDown = 2;
         const int GoodLooksToGoUp = 2;
 
@@ -36,6 +39,7 @@ namespace Idukki.Rules.Picture
         int _good;
         int _frames;
         float _seconds;
+        float _usual;
 
         /// <param name="most">Most pictures a second there can be: well means close to that.</param>
         /// <param name="highest">The highest level it may go to.</param>
@@ -65,6 +69,11 @@ namespace Idukki.Rules.Picture
             {
                 _seconds = 0f;
                 _frames = 0;
+                return false;
+            }
+
+            if (IsHitch(seconds))
+            {
                 return false;
             }
 
@@ -135,6 +144,15 @@ namespace Idukki.Rules.Picture
             }
 
             return number;
+        }
+
+        // One picture that hung, for something that was loaded or made, says nothing about what the device can draw: on a Mac that drew 36 a second one of
+        // 0.67 s sent Auto down a level (P-0149). Where they all take so long it soon is what is usual.
+        bool IsHitch(float seconds)
+        {
+            bool hitch = _usual > 0f && seconds > Hitch && seconds > _usual * FarFromUsual;
+            _usual = _usual > 0f ? Maths.Lerp(_usual, seconds, UsualFollows) : seconds;
+            return hitch;
         }
 
         bool Judge(float pace)

@@ -158,6 +158,63 @@ namespace Idukki.Tests
             Assert.AreEqual(0.72f, auto.Sharpness);
         }
 
+        /// <summary>P-0149: on his Mac, at 36 pictures a second, one picture that hung for 0.67 s sent Auto from Medium to Low.</summary>
+        [Test]
+        public void OnePictureThatHungSaysNothingAboutTheDevice()
+        {
+            var auto = new AutomaticLevel(2, 120);
+            for (int i = 0; i < 6; i++)
+            {
+                Run(auto, 1.4f, 1f / 36f);
+                auto.Drawn(0.7f, true);
+            }
+
+            Assert.AreEqual(2, auto.Level);
+            Assert.AreEqual(1f, auto.Sharpness);
+            Run(auto, 12f, 0.25f);
+            Assert.Less(auto.Level, 2, "but where they all take so long it goes down");
+        }
+
+        [Test]
+        public void AutoGoesOverToAnotherLevelLittleByLittle()
+        {
+            PictureLevel medium = PictureLevel.Of(2, false);
+            PictureLevel low = PictureLevel.Of(1, false);
+            var ease = new LevelEase();
+            ease.Set(medium, 1f);
+            Assert.IsFalse(ease.Goes);
+            ease.GoTo(low, 0.85f);
+            float shadows = medium.Shadows;
+            float sharp = 1f;
+            float took = 0f;
+            while (ease.Goes)
+            {
+                took += 0.02f;
+                ease.Step(0.02f);
+                Assert.LessOrEqual(ease.Now.Shadows, shadows);
+                Assert.Less(shadows - ease.Now.Shadows, 4f, "no jump of the shadows");
+                Assert.Less(sharp - ease.Sharpness, 0.051f);
+                shadows = ease.Now.Shadows;
+                sharp = ease.Sharpness;
+                Assert.Less(took, 10f);
+            }
+
+            Assert.AreSame(low, ease.Now);
+            Assert.AreEqual(0.85f, ease.Sharpness, 1e-4f);
+            Assert.AreEqual(LevelEase.Takes, took, 0.5f);
+
+            ease.GoTo(medium, 1f);
+            for (int i = 0; i < 20; i++)
+            {
+                ease.Step(0.1f);
+            }
+
+            ease.GoTo(low, 1f);
+            float turned = ease.Now.Shadows;
+            ease.Step(0.3f);
+            Assert.AreEqual(turned, ease.Now.Shadows, 4f, "turned round half way it goes on from where it is");
+        }
+
         /// <summary>The owner, 2027-01-01: "at least 30". A step at a time took a minute from High to what a slow phone can do.</summary>
         [Test]
         public void BelowThirtyItGoesDownAWholeLevelAtATime()

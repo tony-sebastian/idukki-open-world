@@ -86,7 +86,7 @@ namespace Idukki.Player
                 Doing.Pushing => "Push",
                 Doing.Flipping => "FlipLoop",
                 Doing.Sliding => "Slide",
-                Doing.Swimming => Strokes.Now(OverTheGround, _walker.Under),
+                Doing.Swimming => Strokes.Now(OverTheGround, _walker.Under, _walker.Upright),
                 _ => null,
             };
         }

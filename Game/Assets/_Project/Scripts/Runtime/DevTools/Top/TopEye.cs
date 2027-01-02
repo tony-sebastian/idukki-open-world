@@ -127,7 +127,12 @@ namespace Idukki.DevTools
         }
 
         static RenderTexture Sheet(string name, int depth) =>
-            new RenderTexture(Points, Points, depth) { name = name, hideFlags = HideFlags.DontSave };
+            // A Mac reads no picture back whose colours lie the other way round, as its own do.
+            new RenderTexture(Points, Points, depth, UnityEngine.Experimental.Rendering.GraphicsFormat.R8G8B8A8_SRGB)
+            {
+                name = name,
+                hideFlags = HideFlags.DontSave,
+            };
 
         // He has looked about since it was asked for: what counts is his view as it is drawn. Before any eye's turn: trees and stones are chosen by it.
         void Before(ScriptableRenderContext context, List<Camera> eyes)

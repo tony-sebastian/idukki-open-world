@@ -51,7 +51,7 @@ namespace Idukki.Rules.Water
         /// </summary>
         public static Vector3 Pull(in SwimStroke stroke)
         {
-            Vector3 pull = stroke.Way * SurfaceSpeed(stroke);
+            Vector3 pull = stroke.Way * (SurfaceSpeed(stroke) * Maths.Lerp(1f, Footing.SlowsTo, stroke.Upright));
             bool under = Wading.HeadIsUnder(stroke.Depth);
             bool asks = stroke.Way.LengthSquared() > 0.01f;
             bool forward = asks && Vector3.Dot(stroke.Way, stroke.Facing) > 0.3f;
@@ -179,8 +179,9 @@ namespace Idukki.Rules.Water
                 return Maths.Towards(up, lift, 1.6f * dt);
             }
 
-            // At the surface: upright when still, stretched out when moving; held there by hands and feet, with the slow bob of a body afloat.
-            float moving = Maths.InverseLerp(0.15f, 0.6f, along);
+            // At the surface: upright when still or where he could nearly stand, stretched out when moving;
+            // held there by hands and feet, with the slow bob of a body afloat.
+            float moving = Maths.InverseLerp(0.15f, 0.6f, along) * (1f - stroke.Upright);
             float rides = Maths.Lerp(FloatUpright, FloatFlat, moving);
             float held = Maths.Clamp((stroke.Depth - rides) * 11f - up * 5.2f, -6f, 6f);
             return up + held * dt;

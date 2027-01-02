@@ -116,6 +116,9 @@ namespace Idukki.Player
         /// <summary>The air he has left, 1 to 0. At 0 he begins to drown.</summary>
         public float Breath => _lungs.Air;
 
+        /// <summary>How upright he swims because the bed is near, 0 to 1.</summary>
+        public float Upright => _water?.Upright ?? 0f;
+
         /// <summary>How his body lies while he swims under water: degrees below (positive) or above the level.</summary>
         public float SwimPitch => _water?.Pitch ?? 0f;
 

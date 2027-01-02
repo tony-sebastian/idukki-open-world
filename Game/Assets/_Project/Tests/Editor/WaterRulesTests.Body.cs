@@ -1,3 +1,4 @@
+using System.Numerics;
 using Idukki.Rules.Water;
 using NUnit.Framework;
 using UnityEngine.TestTools.Constraints;
@@ -22,24 +23,66 @@ namespace Idukki.Tests
         }
 
         [Test]
-        public void ComingToWhereHeCanStandHeGetsHisFeetUnderHimOnce()
+        public void ComingToASteepBankHeTreadsForAMomentBeforeHeWalks()
         {
             var bank = new Landfall();
-            Assert.AreEqual("Swim", bank.Step(0.02f, true, 1.4f, "Swim"), "swimming, he swims");
-            Assert.AreEqual(
-                Landfall.Movement,
-                bank.Step(0.02f, false, 1.1f, null),
-                "the stroke ends in water he can stand in: he comes upright"
-            );
-            Assert.IsTrue(bank.ComingUpright);
-            float took = 0.02f;
-            while (bank.Step(0.02f, false, 1.0f, null) == Landfall.Movement)
+            Assert.AreEqual(Strokes.Swim, bank.Step(0.02f, true, 1.4f, Strokes.Swim), "swimming, he swims");
+            float took = 0f;
+            while (bank.Step(0.02f, false, 1.0f, null) == Strokes.Tread)
             {
                 took += 0.02f;
             }
 
-            Assert.AreEqual(Landfall.Lasts, took, 0.05f, "for a little over a second");
+            Assert.AreEqual(Landfall.TreadsFor, took, 0.05f);
             Assert.IsNull(bank.Step(0.02f, false, 1.0f, null), "and then he walks; it is not made twice");
+
+            for (int i = 0; i < 40; i++)
+            {
+                bank.Step(0.02f, true, 1.3f, Strokes.Tread);
+            }
+
+            Assert.IsNull(bank.Step(0.02f, false, 1.1f, null), "he has trodden water already: he walks at once");
+        }
+
+        /// <summary>
+        /// The owner, 2027-01-02: "instead of swimming, first treading ... the legs may slowly touch the ground, at that time he should start walking.
+        /// Right now it's very some breakings". He was set on his feet up to 0.3 m over the ground, fell, floated and was set down again.
+        /// </summary>
+        [TestCase(0.08f)]
+        [TestCase(0.25f)]
+        [TestCase(0.6f)]
+        public void OutOfTheWaterHeSwimsTreadsTouchesAndWalksWithoutABreak(float slope)
+        {
+            const float dt = 1f / 60f;
+            var stroke = new SwimStroke
+            {
+                Way = Vector3.UnitZ,
+                Facing = Vector3.UnitZ,
+                Gravity = 9.81f,
+            };
+            Vector3 speed = Vector3.UnitZ * 1.3f;
+            float bed = 3f;
+            float depth = Swimming.FloatFlat;
+            var shown = new System.Collections.Generic.List<string>();
+            for (int i = 0; i < 6000 && !Footing.Bears(depth, bed); i++)
+            {
+                stroke.Depth = depth;
+                stroke.Upright = Footing.Upright(bed, Wading.HeadIsUnder(depth));
+                speed = Swimming.Step(speed, stroke, dt).Velocity;
+                float was = depth;
+                bed -= speed.Z * dt * slope;
+                depth = System.Math.Min(bed, depth - speed.Y * dt);
+                Assert.Less(System.Math.Abs(depth - was), 0.03f, "no jerk up or down");
+                string now = Strokes.Now(speed.Z, false, stroke.Upright);
+                if (shown.Count == 0 || shown[shown.Count - 1] != now)
+                {
+                    shown.Add(now);
+                }
+            }
+
+            CollectionAssert.AreEqual(new[] { Strokes.Swim, Strokes.Tread }, shown);
+            Assert.Less(bed - depth, 0.1f, "his feet are on the ground when he begins to walk");
+            Assert.IsFalse(Wading.Floats(bed), "and he does not float again with the next step");
         }
 
         [Test]
@@ -130,7 +173,7 @@ namespace Idukki.Tests
                 standing.Step(0.02f, true, HeadFirst.RunsAbove - 0.5f, 3f, 9f, 0f, 1f);
             }
 
-            Assert.IsFalse(standing.Diving, "a hop from a stand is not a dive");
+            Assert.IsFalse(standing.Diving, "hardly moving over the ground he does not turn head down");
 
             var flipping = new HeadFirst();
             Assert.AreEqual(120f, flipping.Step(0.02f, true, 5f, 3f, 9f, 120f, 1f), "a flip keeps its own turn");

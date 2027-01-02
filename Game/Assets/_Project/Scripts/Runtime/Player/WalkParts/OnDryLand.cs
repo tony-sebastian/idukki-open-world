@@ -18,6 +18,7 @@ namespace Idukki.Player
         readonly AlongAWall _wall;
         readonly Stature _stature;
         readonly Footfalls _feet;
+        readonly float[] _before = new float[HeadFirst.Places];
         Vector3 _own;
 
         public OnDryLand(ManAfoot he, Gait gait, InTheWater water, UpOnSomething climb, Stature stature, Footfalls feet)
@@ -48,17 +49,17 @@ namespace Idukki.Player
                 _he.Course.GetsUp(_stature.HasRoom());
             }
 
-            bool intoWater = IntoWater(way, jump, dive);
-            Try(way, jump, dive && !intoWater);
+            float? leap = IntoWater(way, jump || dive);
+            Try(way, jump, dive && leap == null);
             if (_he.Course.Now == Doing.WallRunning)
             {
                 Footfall = _wall.Step(jump, _feet, dt);
                 return;
             }
 
-            if (intoWater && !_he.Course.Busy)
+            if (leap != null && !_he.Course.Busy)
             {
-                Dive(_he.Ahead(way), dt);
+                Dive(_he.Ahead(way), leap.Value, dt);
                 return;
             }
 
@@ -79,22 +80,32 @@ namespace Idukki.Player
             Footfall = Mathf.Max(Footfall, weight);
         }
 
-        bool IntoWater(Vector3 way, bool jump, bool dive)
+        // How fast he leaps for a dive, if this is one.
+        float? IntoWater(Vector3 way, bool asks)
         {
-            if (!_he.Body.isGrounded || !(jump || dive))
+            if (!_he.Body.isGrounded || !asks)
             {
-                return false;
+                return null;
             }
 
-            bool free = !_climb.Find(_he.Ahead(way), out _, out _, out _);
-            float ahead = WaterAround.Depth(_he.It.position + _he.Ahead(way) * HeadFirst.GoesInAfter);
-            return HeadFirst.TakesOff(dive, jump, way.sqrMagnitude > 0.01f, free, _water.Depth, ahead);
+            Vector3 feet = _he.It.position;
+            Vector3 ahead = _he.Ahead(way);
+            float drop = 0f;
+            for (int i = 0; i < _before.Length; i++)
+            {
+                Vector3 at = feet + ahead * ((i + 1) * HeadFirst.Apart);
+                _before[i] = WaterAround.Depth(at);
+                drop = _before[i] > 0f ? -WaterAround.Under(at) : drop;
+            }
+
+            bool free = !_climb.Find(ahead, out _, out _, out _);
+            return HeadFirst.Leap(true, free, _water.Depth, _before, drop);
         }
 
         // Off the bank, a rock or a bridge, head first (Rules/Water/HeadFirst turns him in the air).
-        void Dive(Vector3 ahead, float dt)
+        void Dive(Vector3 ahead, float leap, float dt)
         {
-            Vector3 along = ahead * Mathf.Max(HeadFirst.LeapSpeed, _he.Flat.magnitude);
+            Vector3 along = ahead * Mathf.Max(leap, _he.Flat.magnitude);
             _he.Velocity = new Vector3(along.x, HeadFirst.LeapUp, along.z);
             _he.Course.Jumps();
             _he.Body.Move(_he.Velocity * dt);
