@@ -2,13 +2,16 @@ using System.Collections;
 using System.Linq;
 using Idukki.Core;
 using Idukki.Life;
-using Idukki.People;
 using Idukki.Player;
-using Idukki.Rules.OnFoot;
 using Idukki.UI;
-using Idukki.Vehicles;
 using Idukki.World;
 using NUnit.Framework;
+using OpenWorld.Core;
+using OpenWorld.People;
+using OpenWorld.Player;
+using OpenWorld.Rules.OnFoot;
+using OpenWorld.Vehicles;
+using OpenWorld.World;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.TestTools;
@@ -231,8 +234,8 @@ namespace Idukki.Tests.Play
         [UnityTest, Timeout(600000)]
         public IEnumerator FromTheDriversSeatTheMirrorsShowTheRoadBehindAndTheGaugesRead()
         {
-            var follow = Camera.main.GetComponent<Idukki.Cameras.FollowCamera>();
-            follow.SetView(Idukki.Cameras.FollowCamera.View.Driver);
+            var follow = Camera.main.GetComponent<OpenWorld.Cameras.FollowCamera>();
+            follow.SetView(OpenWorld.Cameras.FollowCamera.View.Driver);
             yield return Seconds(1.5f);
             Mirror[] mirrors = _vehicle.GetComponentsInChildren<Mirror>();
             Assert.AreEqual(3, mirrors.Length);
@@ -248,7 +251,7 @@ namespace Idukki.Tests.Play
             Assert.Less(_vehicle.Fuel, fuel);
             Assert.Greater(_vehicle.Heat, 0.02f);
             Assert.Greater(_vehicle.Fuel, fuel - 0.01f, "a tank lasts");
-            follow.SetView(Idukki.Cameras.FollowCamera.View.Chase);
+            follow.SetView(OpenWorld.Cameras.FollowCamera.View.Chase);
             yield return Seconds(0.3f);
             Assert.IsFalse(mirrors.Any(m => m.Shows), "nobody looks into them: they cost nothing");
             Hold(Key.Space);
@@ -279,7 +282,7 @@ namespace Idukki.Tests.Play
             Vector3 off = body.transform.position - _player.transform.position;
             off.y = 0f;
             Assert.Less(off.magnitude, 0.05f);
-            var view = Camera.main.GetComponent<Idukki.Cameras.OnFootCamera>();
+            var view = Camera.main.GetComponent<OpenWorld.Cameras.OnFootCamera>();
             view.ThirdPerson = false;
             yield return Seconds(0.6f);
             Assert.IsTrue(body.SeenFromInside);

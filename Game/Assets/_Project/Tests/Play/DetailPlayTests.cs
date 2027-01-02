@@ -94,15 +94,15 @@ namespace Idukki.Tests.Play
         public IEnumerator PeopleFarOffCostLittleAndStillWalk()
         {
             yield return OnFoot();
-            foreach (var p in Idukki.People.Person.All)
+            foreach (var p in OpenWorld.People.Person.All)
             {
                 SkinnedMeshRenderer body = p.GetComponentsInChildren<SkinnedMeshRenderer>()
                     .OrderByDescending(r => r.sharedMesh.vertexCount)
                     .First();
                 Assert.Greater(body.sharedMesh.lodCount, 2, body.sharedMesh.name + " has plainer levels");
             }
-            var walker = Idukki.People.Person.All.First(p => p.Walks);
-            var me = _player.GetComponent<Idukki.Player.PlayerWalker>();
+            var walker = OpenWorld.People.Person.All.First(p => p.Walks);
+            var me = _player.GetComponent<OpenWorld.Player.PlayerWalker>();
             Vector3 side = walker.transform.position + new Vector3(80f, 0f, 0f);
             if (Physics.Raycast(side + Vector3.up * 200f, Vector3.down, out RaycastHit hit, 500f))
             {

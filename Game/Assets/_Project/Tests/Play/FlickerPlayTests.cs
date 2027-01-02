@@ -1,7 +1,7 @@
 using System.Collections;
 using System.Linq;
-using Idukki.Rendering;
 using NUnit.Framework;
+using OpenWorld.Rendering;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
@@ -181,7 +181,7 @@ namespace Idukki.Tests.Play
                 float share = 0f;
                 if (standing)
                 {
-                    Idukki.World.Daylight.Instance.Hold(9.6f);
+                    OpenWorld.World.Daylight.Instance.Hold(9.6f);
                 }
 
                 yield return Creep(eye, eye.targetTexture, p.At, p.Facing, standing ? Vector3.zero : p.Step, x => share = x);

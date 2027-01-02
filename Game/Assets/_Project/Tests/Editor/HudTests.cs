@@ -1,6 +1,6 @@
-using Idukki.Player;
 using Idukki.UI;
 using NUnit.Framework;
+using OpenWorld.Player;
 using UnityEngine;
 
 namespace Idukki.Tests

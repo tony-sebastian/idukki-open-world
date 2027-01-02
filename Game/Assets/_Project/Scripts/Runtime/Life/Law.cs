@@ -3,11 +3,12 @@ using System.Collections.Generic;
 using System.Linq;
 using Idukki.Combat;
 using Idukki.Core;
-using Idukki.People;
 using Idukki.Player;
-using Idukki.Rules.People;
 using Idukki.Rules.Saves;
-using Idukki.Vehicles;
+using OpenWorld.People;
+using OpenWorld.Player;
+using OpenWorld.Rules.People;
+using OpenWorld.Vehicles;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 

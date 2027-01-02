@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using Idukki.World;
+using OpenWorld.World;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;

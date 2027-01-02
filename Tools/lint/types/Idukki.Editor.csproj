@@ -9,5 +9,7 @@
     <ProjectReference Include="Idukki.Rules.csproj" />
     <ProjectReference Include="Idukki.Runtime.csproj" />
     <ProjectReference Include="Idukki.Planning.csproj" />
+    <ProjectReference Include="OpenWorld.Rules.csproj" />
+    <ProjectReference Include="OpenWorld.Runtime.csproj" />
   </ItemGroup>
 </Project>

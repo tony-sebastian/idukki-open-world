@@ -1,8 +1,10 @@
 using Idukki.Core;
-using Idukki.Player;
-using Idukki.Rules.Diagnostics;
-using Idukki.Vehicles;
-using Idukki.World;
+using OpenWorld.Core;
+using OpenWorld.Diagnostics;
+using OpenWorld.Player;
+using OpenWorld.Rules.Diagnostics;
+using OpenWorld.Vehicles;
+using OpenWorld.World;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.InputSystem;

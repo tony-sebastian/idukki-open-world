@@ -4,6 +4,7 @@ using System.Linq;
 using Idukki.Player;
 using Idukki.UI;
 using NUnit.Framework;
+using OpenWorld.Player;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.TestTools;
@@ -72,8 +73,8 @@ namespace Idukki.Tests.Play
             // changed the order the squares were loaded in.)
             _player.GetComponent<PlayerWalker>().Teleport(_startPosition + Vector3.up * 0.3f, 0f);
             yield return Settled();
-            Idukki.People.Person driver = Idukki.People.Person.All.LastOrDefault(p =>
-                p.Is == Idukki.People.Person.Role.AutoDriver && p.name.Contains("start")
+            OpenWorld.People.Person driver = OpenWorld.People.Person.All.LastOrDefault(p =>
+                p.Is == OpenWorld.People.Person.Role.AutoDriver && p.name.Contains("start")
             );
             Assert.IsNotNull(driver, "the driver of the auto near the start");
             yield return HeTurnsToHim(driver);
@@ -83,7 +84,7 @@ namespace Idukki.Tests.Play
         // The walker is far away and not drawn; go and stand where he can be seen, then watch him cover ground.
         IEnumerator SomebodyWalksHisBeat()
         {
-            Idukki.People.Person walker = Idukki
+            OpenWorld.People.Person walker = OpenWorld
                 .People.Person.All.Where(p => p.Walks)
                 .OrderBy(p => (p.transform.position - _startPosition).sqrMagnitude)
                 .FirstOrDefault();
@@ -97,7 +98,7 @@ namespace Idukki.Tests.Play
             Assert.IsFalse(walker.Attending, "and takes no notice of somebody nine metres off");
         }
 
-        IEnumerator HeTurnsToHim(Idukki.People.Person driver)
+        IEnumerator HeTurnsToHim(OpenWorld.People.Person driver)
         {
             Vector3 front = driver.transform.position - driver.transform.right * 1.6f; // ahead of the auto, not inside it
             float facing = Quaternion.LookRotation(driver.transform.position - front).eulerAngles.y;
@@ -109,7 +110,7 @@ namespace Idukki.Tests.Play
             Assert.Greater(Vector3.Dot(driver.transform.forward, toPlayer.normalized), 0.8f, "and turns to face him");
         }
 
-        IEnumerator HeAnswers(Idukki.People.Person driver)
+        IEnumerator HeAnswers(OpenWorld.People.Person driver)
         {
             var talk = _player.GetComponent<Idukki.Player.Talk>();
             Assert.AreSame(driver, talk.Near, "the player can speak to him");
@@ -202,7 +203,7 @@ namespace Idukki.Tests.Play
             string[] trades = shops.Take(12).Select(s => s.Trade).ToArray();
             Assert.GreaterOrEqual(trades.Distinct().Count(), Mathf.Min(6, shops.Length - 1), "they differ: " + string.Join(", ", trades));
             string[] empty = shops
-                .Where(s => !Idukki.People.Person.All.Any(p => (p.transform.position - s.Keeper.position).sqrMagnitude < 0.6f))
+                .Where(s => !OpenWorld.People.Person.All.Any(p => (p.transform.position - s.Keeper.position).sqrMagnitude < 0.6f))
                 .Select(s => $"nobody in {s.Trade} at {s.transform.position:0}")
                 .ToArray();
             var blocked = new List<string>();
@@ -253,14 +254,14 @@ namespace Idukki.Tests.Play
         [UnityTest]
         public IEnumerator RunningWaterIsHeardWhereItRunsAndNowhereElse()
         {
-            var water = Object.FindAnyObjectByType<Idukki.Audio.WaterSound>();
+            var water = Object.FindAnyObjectByType<OpenWorld.Audio.WaterSound>();
             Assert.IsNotNull(water);
-            Assert.IsFalse(Idukki.Audio.WaterSound.Sounds(60f, 0f, out _, out _), "a still lake is silent");
-            Assert.IsTrue(Idukki.Audio.WaterSound.Sounds(0.8f, 0.05f, out var kind, out _));
-            Assert.AreEqual(Idukki.Audio.WaterSound.Kind.Brook, kind);
+            Assert.IsFalse(OpenWorld.Audio.WaterSound.Sounds(60f, 0f, out _, out _), "a still lake is silent");
+            Assert.IsTrue(OpenWorld.Audio.WaterSound.Sounds(0.8f, 0.05f, out var kind, out _));
+            Assert.AreEqual(OpenWorld.Audio.WaterSound.Kind.Brook, kind);
             yield return OnFoot();
             var walker = _player.GetComponent<PlayerWalker>();
-            Vector4 river = Idukki
+            Vector4 river = OpenWorld
                 .World.WaterMap.All.SelectMany(m => m.Points)
                 .Where(p => p.w is > 2.5f and < 15f)
                 .OrderBy(p => (new Vector3(p.x, p.y, p.z) - _startPosition).sqrMagnitude)
@@ -268,16 +269,16 @@ namespace Idukki.Tests.Play
             GameObject deck = Platform(new Vector3(river.x, river.y + 6f, river.z), new Vector3(6f, 1f, 6f));
             walker.Teleport(new Vector3(river.x, river.y + 6.1f, river.z), 0f);
             yield return Seconds(2.5f);
-            float by = water.Level(Idukki.Audio.WaterSound.Kind.River) + water.Level(Idukki.Audio.WaterSound.Kind.Falls);
+            float by = water.Level(OpenWorld.Audio.WaterSound.Kind.River) + water.Level(OpenWorld.Audio.WaterSound.Kind.Falls);
             Assert.Greater(by, 0.2f, "loud over the river");
             walker.Teleport(new Vector3(river.x, river.y + 6.1f, river.z) + Vector3.up * 0.01f, 0f);
             deck.transform.position += Vector3.up * 200f;
             walker.Teleport(new Vector3(river.x, river.y + 206.1f, river.z), 0f);
             yield return Seconds(2.5f);
             Assert.Less(
-                water.Level(Idukki.Audio.WaterSound.Kind.River)
-                    + water.Level(Idukki.Audio.WaterSound.Kind.Falls)
-                    + water.Level(Idukki.Audio.WaterSound.Kind.Brook),
+                water.Level(OpenWorld.Audio.WaterSound.Kind.River)
+                    + water.Level(OpenWorld.Audio.WaterSound.Kind.Falls)
+                    + water.Level(OpenWorld.Audio.WaterSound.Kind.Brook),
                 0.01f,
                 "not two hundred metres above it"
             );
@@ -285,7 +286,7 @@ namespace Idukki.Tests.Play
             walker.Teleport(_startPosition + Vector3.up * 0.3f, 0f);
         }
 
-        IEnumerator NineMetresBeside(Idukki.People.Person walker, float seconds)
+        IEnumerator NineMetresBeside(OpenWorld.People.Person walker, float seconds)
         {
             Vector3 beside = walker.transform.position + walker.transform.right * 9f;
             _player.GetComponent<PlayerWalker>().Teleport(beside + Vector3.up * 0.3f, 0f);

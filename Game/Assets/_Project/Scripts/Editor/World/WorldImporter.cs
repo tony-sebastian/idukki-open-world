@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 using Idukki.Planning;
-using Idukki.World;
+using OpenWorld.World;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -176,7 +176,7 @@ namespace Idukki.Editor.World
 
             Vector3 offset = plan.ToScene(build.Shift);
             root.transform.position = offset;
-            foreach (var person in root.GetComponentsInChildren<Idukki.People.Person>(true))
+            foreach (var person in root.GetComponentsInChildren<OpenWorld.People.Person>(true))
             {
                 person.MoveBeat(offset);
             }

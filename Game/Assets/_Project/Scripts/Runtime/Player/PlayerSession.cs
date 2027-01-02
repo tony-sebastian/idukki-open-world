@@ -1,10 +1,11 @@
-using Idukki.Cameras;
-using Idukki.Controls;
-using Idukki.Core;
 using Idukki.Rules.Home;
-using Idukki.Rules.OnFoot;
-using Idukki.Rules.Vehicles;
-using Idukki.Vehicles;
+using OpenWorld.Cameras;
+using OpenWorld.Controls;
+using OpenWorld.Core;
+using OpenWorld.Player;
+using OpenWorld.Rules.OnFoot;
+using OpenWorld.Rules.Vehicles;
+using OpenWorld.Vehicles;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 

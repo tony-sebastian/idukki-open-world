@@ -40,11 +40,11 @@ namespace Idukki.Tests
                     "Idukki.Editor.World.OffRoadTrail",
                     "Idukki.Editor.World.Boulders",
                     "Idukki.Editor.Art.AssetImportRules",
-                    "Idukki.World.StoneField",
-                    "Idukki.World.WorldTile",
-                    "Idukki.Vehicles.VehicleController",
+                    "OpenWorld.World.StoneField",
+                    "OpenWorld.World.WorldTile",
+                    "OpenWorld.Vehicles.VehicleController",
                     "Idukki.Combat.Urumi",
-                    "Idukki.People.Person",
+                    "OpenWorld.People.Person",
                 }
             )
             {
@@ -57,7 +57,7 @@ namespace Idukki.Tests
         {
             // The value a serialized field starts with lies in the constructor: the world keeps a copy of it in its scenes.
             Assert.IsTrue(
-                Code.Any(l => l.StartsWith("Idukki.Vehicles.VehicleController.Void .ctor()", StringComparison.Ordinal)),
+                Code.Any(l => l.StartsWith("OpenWorld.Vehicles.VehicleController.Void .ctor()", StringComparison.Ordinal)),
                 "constructors of the components it places"
             );
         }
@@ -66,10 +66,13 @@ namespace Idukki.Tests
         public void HowTheGamePlaysDoesNotCount()
         {
             Assert.IsFalse(
-                Code.Any(l => l.StartsWith("Idukki.Vehicles.VehicleController.Void FixedUpdate()", StringComparison.Ordinal)),
+                Code.Any(l => l.StartsWith("OpenWorld.Vehicles.VehicleController.Void FixedUpdate()", StringComparison.Ordinal)),
                 "driving"
             );
-            Assert.IsFalse(Code.Any(l => l.StartsWith("Idukki.Combat.SteelRibbon.Void Step", StringComparison.Ordinal)), "the blade");
+            Assert.IsFalse(
+                Code.Any(l => l.StartsWith("OpenWorld.Rules.Combat.SteelRibbon.Void Step", StringComparison.Ordinal)),
+                "the blade"
+            );
             Assert.IsFalse(Code.Any(l => l.StartsWith("Idukki.Tests", StringComparison.Ordinal)), "tests");
         }
 

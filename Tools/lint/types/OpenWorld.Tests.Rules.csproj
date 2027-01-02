@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>OpenWorld.Tests.Rules</AssemblyName>
+    <SeesTests>true</SeesTests>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(Root)Game/Packages/com.tonysebastian.openworld/Tests/Rules/**/*.cs" />
+    <Reference Include="$(UnityData)/Resources/PackageManager/BuiltInPackages/com.unity.ext.nunit/net472/unity-custom/nunit.framework.dll" Private="false" />
+    <ProjectReference Include="OpenWorld.Rules.csproj" />
+  </ItemGroup>
+</Project>

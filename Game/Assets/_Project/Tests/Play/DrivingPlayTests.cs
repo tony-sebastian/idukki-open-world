@@ -2,8 +2,9 @@ using System.Collections;
 using System.Linq;
 using Idukki.Player;
 using Idukki.UI;
-using Idukki.Vehicles;
 using NUnit.Framework;
+using OpenWorld.Player;
+using OpenWorld.Vehicles;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
@@ -76,7 +77,7 @@ namespace Idukki.Tests.Play
             System.IO.File.Delete(Idukki.Core.SaveGame.FilePath); // never the player's own game
             yield return SceneManager.LoadSceneAsync(0, LoadSceneMode.Single);
             // one level, whatever the machine: Auto steps down on a slow one, and the lowest level has fewer vehicles on the road
-            Idukki.Rendering.QualityLevels.Instance.Choose((int)Idukki.Rendering.QualityLevels.Level.Medium);
+            OpenWorld.Rendering.QualityLevels.Instance.Choose((int)OpenWorld.Rendering.QualityLevels.Level.Medium);
             // Without a graphics card the pictures lie in the main memory, twice; half their size leaves room on an 8 GB machine.
             if (SystemInfo.graphicsDeviceName.Contains("llvmpipe") && SystemInfo.systemMemorySize < 9000)
             {
@@ -106,7 +107,7 @@ namespace Idukki.Tests.Play
         {
             _jeep = Object.FindObjectsByType<VehicleController>().First(v => v.name.Contains("Jeep"));
             Transform road = GameObject.Find("Road Start").transform;
-            var world = Idukki.World.WorldStreamer.Instance;
+            var world = OpenWorld.World.WorldStreamer.Instance;
             world.ReachOverride = 300f;
             while (!world.Ready)
             {
@@ -123,8 +124,8 @@ namespace Idukki.Tests.Play
         {
             Idukki.Life.Traffic.Instance.On = false;
             Idukki.Life.Passersby.Instance.On = false;
-            Idukki.World.Weather.Instance.Set(Idukki.World.Weather.Kind.Clear, true, true);
-            Idukki.World.Daylight.Instance.Hold(9.6f);
+            OpenWorld.World.Weather.Instance.Set(OpenWorld.World.Weather.Kind.Clear, true, true);
+            OpenWorld.World.Daylight.Instance.Hold(9.6f);
             Camera view = Camera.main;
             if (view)
             {
@@ -234,7 +235,7 @@ namespace Idukki.Tests.Play
                 InputSystem.Update();
             }
 
-            while (Idukki.World.WorldStreamer.Instance && !Idukki.World.WorldStreamer.Instance.Ready)
+            while (OpenWorld.World.WorldStreamer.Instance && !OpenWorld.World.WorldStreamer.Instance.Ready)
             {
                 yield return null; // the world waits for the square he was put in, and so do the tests
             }
@@ -243,7 +244,7 @@ namespace Idukki.Tests.Play
         /// <summary>Waits until every square wanted where he now is has come and every other has gone.</summary>
         static IEnumerator Settled()
         {
-            var world = Idukki.World.WorldStreamer.Instance;
+            var world = OpenWorld.World.WorldStreamer.Instance;
             float until = Time.realtimeSinceStartup + 120f;
             for (int quiet = 0; quiet < 10 && Time.realtimeSinceStartup < until; )
             {

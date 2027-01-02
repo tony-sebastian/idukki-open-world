@@ -1,11 +1,11 @@
 using System;
-using Idukki.Controls;
-using Idukki.Core;
 using Idukki.Player;
-using Idukki.Rendering;
 using Idukki.Rules;
-using Idukki.Rules.Display;
-using Idukki.World;
+using OpenWorld.Controls;
+using OpenWorld.Core;
+using OpenWorld.Rendering;
+using OpenWorld.Rules.Display;
+using OpenWorld.World;
 using UnityEngine;
 using UnityEngine.UIElements;
 

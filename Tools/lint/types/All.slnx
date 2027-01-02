@@ -1,4 +1,7 @@
 <Solution>
+  <Project Path="OpenWorld.Rules.csproj" />
+  <Project Path="OpenWorld.Runtime.csproj" />
+  <Project Path="OpenWorld.Tests.Rules.csproj" />
   <Project Path="Idukki.Rules.csproj" />
   <Project Path="Idukki.Runtime.csproj" />
   <Project Path="Idukki.Planning.csproj" />

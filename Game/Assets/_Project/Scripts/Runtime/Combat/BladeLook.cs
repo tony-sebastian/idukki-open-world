@@ -1,5 +1,5 @@
-using Idukki.Core;
-using Idukki.Rules.Combat;
+using OpenWorld.Core;
+using OpenWorld.Rules.Combat;
 using UnityEngine;
 
 namespace Idukki.Combat

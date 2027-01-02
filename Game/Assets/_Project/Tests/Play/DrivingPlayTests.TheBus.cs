@@ -1,10 +1,10 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
-using Idukki.Player;
-using Idukki.Vehicles;
-using Idukki.World;
 using NUnit.Framework;
+using OpenWorld.Player;
+using OpenWorld.Vehicles;
+using OpenWorld.World;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.TestTools;
@@ -103,7 +103,7 @@ namespace Idukki.Tests.Play
             Assert.IsTrue(stood, "it stops at the shelter");
         }
 
-        IEnumerator HeTakesItAndDrives(Idukki.Vehicles.VehicleController vehicle)
+        IEnumerator HeTakesItAndDrives(OpenWorld.Vehicles.VehicleController vehicle)
         {
             Assert.IsTrue(_player.GetInto(vehicle));
             yield return Seconds(1f);

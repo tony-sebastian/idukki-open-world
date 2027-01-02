@@ -1,0 +1,1 @@
+{ "name": "OpenWorld.Runtime", "rootNamespace": "OpenWorld", "references": ["OpenWorld.Rules", "Unity.InputSystem", "Unity.RenderPipelines.Universal.Runtime", "Unity.RenderPipelines.Core.Runtime"], "autoReferenced": false }

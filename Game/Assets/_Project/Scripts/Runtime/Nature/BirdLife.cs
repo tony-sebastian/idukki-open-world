@@ -2,8 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Idukki.Player;
-using Idukki.Rules.Nature;
-using Idukki.World;
+using OpenWorld.Rules.Nature;
+using OpenWorld.World;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
@@ -52,7 +52,7 @@ namespace Idukki.Nature
         public void Configure(List<Kind> kinds) => _kinds = kinds;
 
         /// <summary>Height of the ground under a point (the highest terrain there), or the point's own height where there is none.</summary>
-        public static float Ground(Vector3 at) => World.Ground.Height(at, at.y);
+        public static float Ground(Vector3 at) => OpenWorld.World.Ground.Height(at, at.y);
 
         /// <summary>Every bird in the air: its kind, its body and its two wings.</summary>
         public IEnumerable<(string kind, Transform body, Transform leftWing, Transform rightWing)> Birds()

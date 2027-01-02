@@ -36,10 +36,7 @@ namespace Idukki.Editor.World
 
             List<string> Follow()
             {
-                _ours = UnityEngine
-                    .Assemblies.CurrentAssemblies.GetLoadedAssemblies()
-                    .Where(a => a.GetName().Name.StartsWith("Idukki.", StringComparison.Ordinal))
-                    .ToArray();
+                _ours = UnityEngine.Assemblies.CurrentAssemblies.GetLoadedAssemblies().Where(a => Mine(a.GetName().Name)).ToArray();
                 _classes = _ours.SelectMany(a => a.GetTypes()).ToArray();
                 _lines = new List<string>();
                 _seen = new HashSet<MethodBase>();
@@ -60,6 +57,10 @@ namespace Idukki.Editor.World
                 _lines.Sort(StringComparer.Ordinal);
                 return _lines;
             }
+
+            // The game, and the core it stands on.
+            static bool Mine(string assembly) =>
+                assembly.StartsWith("Idukki.", StringComparison.Ordinal) || assembly.StartsWith("OpenWorld.", StringComparison.Ordinal);
 
             bool Ours(Type t) => t != null && Array.IndexOf(_ours, t.Assembly) >= 0;
 

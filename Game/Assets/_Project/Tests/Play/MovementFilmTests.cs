@@ -1,8 +1,8 @@
 using System;
 using System.Collections;
 using Idukki.People;
-using Idukki.World;
 using NUnit.Framework;
+using OpenWorld.World;
 using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
 

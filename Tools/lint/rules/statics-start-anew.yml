@@ -2,7 +2,7 @@ id: statics-start-anew
 language: csharp
 severity: error
 message: This value outlives a game in the editor (Unity 7 no longer throws the program away between two). Mark it [AutoStaticsCleanup] (the class is then partial), or make it readonly.
-files: ["Game/Assets/_Project/Scripts/Runtime/**", "Game/Assets/_Project/Scripts/Rules/**"]
+files: ["Game/Assets/_Project/Scripts/Runtime/**", "Game/Packages/com.tonysebastian.openworld/Runtime/**", "Game/Assets/_Project/Scripts/Rules/**", "Game/Packages/com.tonysebastian.openworld/Rules/**"]
 rule:
   any:
     - kind: field_declaration

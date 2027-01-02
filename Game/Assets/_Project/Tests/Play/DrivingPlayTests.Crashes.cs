@@ -4,8 +4,8 @@ using System.Globalization;
 using System.Linq;
 using Idukki.Player;
 using Idukki.UI;
-using Idukki.Vehicles;
 using NUnit.Framework;
+using OpenWorld.Vehicles;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.TestTools;
@@ -129,11 +129,11 @@ namespace Idukki.Tests.Play
 
         IEnumerator WithDamageOffItShrugsItOff(VehicleDamage damage, Vector3 high)
         {
-            Idukki.Core.GameSettings.VehicleDamage = false;
+            OpenWorld.Core.GameSettings.VehicleDamage = false;
             yield return Against(high, 35f, 14f, 2f);
             Assert.AreEqual(VehicleDamage.Full, damage.Health, "with damage off it shrugs it off");
             Assert.AreEqual(0f, damage.DeepestSoFar);
-            Idukki.Core.GameSettings.VehicleDamage = true;
+            OpenWorld.Core.GameSettings.VehicleDamage = true;
             _health.Restore();
         }
 
@@ -277,10 +277,10 @@ namespace Idukki.Tests.Play
             var passenger = work.Passenger;
             Assert.IsFalse(passenger.IsChild);
             Assert.IsNotNull(WorldMap.Goal, "he is marked on the map");
-            var road = Idukki.World.RoadGraph.Instance;
+            var road = OpenWorld.World.RoadGraph.Instance;
             void Put(Vector3 near)
             {
-                int at = Idukki.World.Route.Nearest(road, near);
+                int at = OpenWorld.World.Route.Nearest(road, near);
                 var on = new List<int>();
                 road.Next(at, on);
                 Vector3 way = on.Count > 0 ? road.Point(on[0]) - road.Point(at) : Vector3.forward;

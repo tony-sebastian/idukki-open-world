@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
-using Idukki.World;
+using OpenWorld.World;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;

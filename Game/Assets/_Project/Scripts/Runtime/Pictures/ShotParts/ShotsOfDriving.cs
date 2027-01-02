@@ -1,7 +1,7 @@
 using System;
 using System.Collections;
-using Idukki.Cameras;
 using Idukki.Player;
+using OpenWorld.Cameras;
 using UnityEngine;
 using Object = UnityEngine.Object;
 

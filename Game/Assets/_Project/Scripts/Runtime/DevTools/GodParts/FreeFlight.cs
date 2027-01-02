@@ -1,5 +1,5 @@
-using Idukki.Core;
-using Idukki.World;
+using OpenWorld.Core;
+using OpenWorld.World;
 using UnityEngine;
 using UnityEngine.InputSystem;
 

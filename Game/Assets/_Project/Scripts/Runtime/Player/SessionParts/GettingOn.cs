@@ -1,6 +1,6 @@
 using Idukki.People;
 using Idukki.Rules.Dress;
-using Idukki.Vehicles;
+using OpenWorld.Vehicles;
 using UnityEngine;
 
 namespace Idukki.Player

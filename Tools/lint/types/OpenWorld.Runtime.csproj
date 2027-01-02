@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>OpenWorld.Runtime</AssemblyName>
+    <SeesUnity>true</SeesUnity>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(Root)Game/Packages/com.tonysebastian.openworld/Runtime/**/*.cs" />
+    <ProjectReference Include="OpenWorld.Rules.csproj" />
+  </ItemGroup>
+</Project>

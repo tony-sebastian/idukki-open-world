@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using Idukki.Rules.Touch;
+using OpenWorld.Rules.Touch;
 using UnityEngine;
 using UnityEngine.UIElements;
 

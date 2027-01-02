@@ -1,8 +1,9 @@
 using System.Collections;
 using System.Linq;
 using Idukki.Player;
-using Idukki.Vehicles;
 using NUnit.Framework;
+using OpenWorld.Player;
+using OpenWorld.Vehicles;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.TestTools;
@@ -81,10 +82,10 @@ namespace Idukki.Tests.Play
             yield return Seconds(0.5f);
             _player.GetInto(_jeep);
             yield return Seconds(0.5f);
-            var world = Idukki.World.WorldStreamer.Instance;
+            var world = OpenWorld.World.WorldStreamer.Instance;
             // Far enough for the start's square to go: the nearest named place more than three kilometres off that has a square.
             var far = Object
-                .FindObjectsByType<Idukki.World.WorldPlace>()
+                .FindObjectsByType<OpenWorld.World.WorldPlace>()
                 .Where(w => world.Exists(w.transform.position) && Vector3.Distance(w.transform.position, _startPosition) > 3000f)
                 .OrderBy(w => Vector3.Distance(w.transform.position, _startPosition))
                 .FirstOrDefault();

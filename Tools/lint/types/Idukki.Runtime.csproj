@@ -7,5 +7,7 @@
   <ItemGroup>
     <Compile Include="$(Code)Scripts/Runtime/**/*.cs" />
     <ProjectReference Include="Idukki.Rules.csproj" />
+    <ProjectReference Include="OpenWorld.Rules.csproj" />
+    <ProjectReference Include="OpenWorld.Runtime.csproj" />
   </ItemGroup>
 </Project>

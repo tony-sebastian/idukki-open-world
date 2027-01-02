@@ -1,7 +1,9 @@
 using System.Collections.Generic;
 using Idukki.Player;
 using Idukki.Rules.Water;
-using Idukki.World;
+using OpenWorld.Player;
+using OpenWorld.Rules.Water;
+using OpenWorld.World;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 

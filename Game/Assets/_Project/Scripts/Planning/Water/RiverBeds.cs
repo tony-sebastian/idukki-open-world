@@ -1,4 +1,4 @@
-using Idukki.Rules.Water;
+using OpenWorld.Rules.Water;
 using UnityEngine;
 
 namespace Idukki.Planning

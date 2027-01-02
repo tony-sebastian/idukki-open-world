@@ -1,9 +1,9 @@
 using System.Collections.Generic;
-using Idukki.Core;
 using Idukki.DevTools;
-using Idukki.Rendering;
-using Idukki.Rules.Display;
-using Idukki.Rules.Picture;
+using OpenWorld.Core;
+using OpenWorld.Rendering;
+using OpenWorld.Rules.Display;
+using OpenWorld.Rules.Picture;
 using UnityEngine.UIElements;
 
 namespace Idukki.UI

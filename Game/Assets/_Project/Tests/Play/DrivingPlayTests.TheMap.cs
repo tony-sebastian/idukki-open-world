@@ -1,11 +1,12 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
-using Idukki.Core;
 using Idukki.Player;
-using Idukki.Rules.OnFoot;
 using Idukki.UI;
 using NUnit.Framework;
+using OpenWorld.Core;
+using OpenWorld.Player;
+using OpenWorld.Rules.OnFoot;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.TestTools;
@@ -33,7 +34,7 @@ namespace Idukki.Tests.Play
             map.Mark(sale.transform.position);
             Assert.Greater(WorldMap.Way.Count, 10, "a way by road");
             float straight = Vector3.Distance(_player.transform.position, sale.transform.position);
-            float way = Idukki.World.Route.Length(WorldMap.Way);
+            float way = OpenWorld.World.Route.Length(WorldMap.Way);
             Assert.That(way, Is.InRange(straight * 0.8f, straight * 8f + 200f), "of a sensible length");
             for (int i = 1; i < WorldMap.Way.Count; i++)
             {
@@ -102,14 +103,14 @@ namespace Idukki.Tests.Play
         {
             _menu.Show(PauseMenu.Page.Graphics);
             yield return Press("hour-0");
-            Assert.AreEqual(0f, Idukki.World.Daylight.Instance.Hour, 0.01f);
+            Assert.AreEqual(0f, OpenWorld.World.Daylight.Instance.Hour, 0.01f);
             yield return Press("hour-12");
-            Assert.AreEqual(12f, Idukki.World.Daylight.Instance.Hour, 0.01f);
+            Assert.AreEqual(12f, OpenWorld.World.Daylight.Instance.Hour, 0.01f);
             Assert.AreEqual("It is 12:00 pm", _menu.Root.Q<Label>("hour-now").text);
             Assert.IsTrue(_menu.Root.Q<Button>("hour-12").ClassListContains("choice--on"));
             _menu.Show(PauseMenu.Page.Closed);
             yield return Seconds(0.5f);
-            Assert.AreEqual(0f, Idukki.World.Daylight.Dark, 0.01f, "broad daylight");
+            Assert.AreEqual(0f, OpenWorld.World.Daylight.Dark, 0.01f, "broad daylight");
         }
 
         IEnumerator Press(string name)
@@ -128,7 +129,7 @@ namespace Idukki.Tests.Play
         [UnityTest]
         public IEnumerator TheLogSaysWhatTheGameRunsOnWhatIsOnTheScreenAndWhatHappened()
         {
-            string path = Idukki.Core.GameLog.FilePath;
+            string path = OpenWorld.Core.GameLog.FilePath;
             Assert.IsNotNull(path, "a log file for this run");
             Assert.IsNotNull(Idukki.Diagnostics.Diary.Instance, "and its keeper");
             yield return Tap(Key.Escape);
@@ -189,8 +190,8 @@ namespace Idukki.Tests.Play
             TheMapNamesTheImportantPlacesOnly(WorldMap.Instance);
             yield return ScreenLook(WorldMap.Instance.GetComponent<UIDocument>(), "large_map");
             Vector2 secret = Object
-                .FindAnyObjectByType<Idukki.World.MapNames>()
-                .Entries.First(e => e.What == Idukki.World.MapNames.Kind.Hidden)
+                .FindAnyObjectByType<OpenWorld.World.MapNames>()
+                .Entries.First(e => e.What == OpenWorld.World.MapNames.Kind.Hidden)
                 .At;
             yield return HeGoes(new Vector3(secret.x, 0f, secret.y));
             float health = _health.Current;
@@ -251,7 +252,7 @@ namespace Idukki.Tests.Play
                 );
             });
             Assert.Greater(plants, 200, "the plants stand there");
-            foreach (Vector3 p in Object.FindObjectsByType<Idukki.World.RoadSamples>().SelectMany(r => r.Points))
+            foreach (Vector3 p in Object.FindObjectsByType<OpenWorld.World.RoadSamples>().SelectMany(r => r.Points))
             {
                 Assert.Greater(Vector2.Distance(new Vector2(p.x, p.z), secret), 180f, "no road goes near it");
             }
@@ -339,11 +340,11 @@ namespace Idukki.Tests.Play
         [UnityTest, Timeout(600000)]
         public IEnumerator TheGraphicsLevelReachesSquaresThatComeLater()
         {
-            var levels = Idukki.Rendering.QualityLevels.Instance;
+            var levels = OpenWorld.Rendering.QualityLevels.Instance;
             Assert.IsTrue(levels, "the levels are at work");
             int before = (int)levels.Current;
             int saved = PlayerPrefs.GetInt("Idukki.Quality", -1);
-            var world = Idukki.World.WorldStreamer.Instance;
+            var world = OpenWorld.World.WorldStreamer.Instance;
             void All(string when)
             {
                 Terrain[] all = Terrain.activeTerrains;
@@ -360,7 +361,7 @@ namespace Idukki.Tests.Play
                 yield return Seconds(0.2f);
                 All("here");
                 var far = Object
-                    .FindObjectsByType<Idukki.World.WorldPlace>()
+                    .FindObjectsByType<OpenWorld.World.WorldPlace>()
                     .Where(w => world.Exists(w.transform.position) && !world.IsLoaded(w.transform.position))
                     .OrderBy(w => Vector3.Distance(w.transform.position, _startPosition))
                     .First();

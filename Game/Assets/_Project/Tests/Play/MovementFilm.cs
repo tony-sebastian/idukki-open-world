@@ -1,8 +1,9 @@
 using System;
 using System.Collections;
 using System.Linq;
-using Idukki.Cameras;
 using Idukki.Player;
+using OpenWorld.Cameras;
+using OpenWorld.Player;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using Object = UnityEngine.Object;

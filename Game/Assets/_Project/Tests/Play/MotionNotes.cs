@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using Idukki.Player;
+using OpenWorld.Player;
 using UnityEngine;
 
 namespace Idukki.Tests.Play

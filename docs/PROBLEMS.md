@@ -102,6 +102,16 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 - **Fix:** what counts is the time since he was last further along than ever (`Patience.NowhereFor`). A patrol given up before his eyes does not vanish; it drives on.
 - **Guard:** `BackingOffAndTryingAgainAtTheSamePlaceIsNotGettingOn`. The traffic's log line now names what stands before the driver.
 
+### P-0151 "Clean", and Unity would not compile it (2027-01-02, found before it was pushed)
+- **Seen:** the rules moved into the package; every check said "clean", and the import stopped with nine errors about static tables (UAL0010, UAL0013).
+- **Cause:** Unity's own compiler settings of an assembly stand in the `csc.rsp` beside it. The new one had none of the two exceptions that the rules had; our check compiles the rules without Unity's analysers and could not see it.
+- **Fix:** the same settings. **Guard:** `ArchitectureTests.EveryAssemblyOfOursTakesAWarningForAnError` looks at the settings of every assembly.
+
+### P-0152 Two play tests that fail once in a while (round of `4f15d32`, 2027-01-02; both passed in the next, `8b312ef`) (**open**, N69)
+- **Seen:** the third stroke of the urumi did not reach the man behind him; the police jeep stood behind a walker at the stand when its minute was over.
+- **Cause:** not looked into yet: the test sets a fresh man behind him who may be frightened and step away; the walker does not clear the road for the jeep.
+- **Next:** N69. Not loosened.
+
 ### P-0128 Trees drawn by ourselves stood in the light where they had been in shadow (2027-01-02, seen before it was pushed)
 - **Seen:** old and new drawing side by side in one run: a silver oak 70 m off was dark before and light now.
 - **Cause:** which trees throw a shadow was asked by their distance, 60 m and something. The engine's shadow range is told **straight ahead**: at the corners of the picture it is 92 m. And a shadow is as long as the sun is low.

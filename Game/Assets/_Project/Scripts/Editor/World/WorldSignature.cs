@@ -118,6 +118,8 @@ namespace Idukki.Editor.World
             {
                 all.Add(Path.Combine(game, f));
             }
+            // The parts of the core too are known to the assets by their .meta files.
+            Add(Path.Combine(game, "Packages/com.tonysebastian.openworld/Runtime"), f => f.EndsWith(".cs.meta", StringComparison.Ordinal));
             // All assets of ours. Of the menus and the scripts only what other assets know them by (their .meta files): their contents are read by the game
             // itself.
             Add(Path.Combine(game, "Assets/_Project"), f =>

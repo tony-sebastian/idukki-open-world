@@ -15,7 +15,7 @@ This file is for any AI coding agent (Claude Code, Codex, Cursor, Copilot and ot
 6. Never commit licences, credentials, Google Maps or Google Earth data, or assets without a recorded licence.
 7. When a rule in the skill proves wrong or incomplete, fix the skill in the same change.
 8. **Rules and glue (owner's major rule, decision 0009).** What the game decides is written as a rule in `Scripts/Rules`
-   (assembly `Idukki.Rules`, which cannot see `UnityEngine`) with code tests; a `MonoBehaviour` only passes numbers in and applies
+   (assembly `Idukki.Rules`, which cannot see `UnityEngine`; what any game could use: `OpenWorld.Rules` in `Game/Packages/com.tonysebastian.openworld`, decision 0013) with code tests; a `MonoBehaviour` only passes numbers in and applies
    what comes back. Clear code first, tested, cost measured, optimised only where it measures slow. Read "Rules and glue" in
    `docs/standards/CODING.md` before writing any gameplay code. `ArchitectureTests` fail the run when this is broken; never
    loosen them, and never add a component to `docs/standards/components-holding-rules.txt`.

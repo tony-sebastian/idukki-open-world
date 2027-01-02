@@ -1,6 +1,6 @@
 using System.Collections.Generic;
-using Idukki.Rules.People;
-using Idukki.World;
+using OpenWorld.Rules.People;
+using OpenWorld.World;
 using UnityEngine;
 
 namespace Idukki.Life

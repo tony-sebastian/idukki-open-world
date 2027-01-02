@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Idukki.Rules.Saves;
 using NUnit.Framework;
+using OpenWorld.Rules.Saves;
 
 namespace Idukki.Tests
 {

@@ -18,6 +18,8 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
   `Him`, `Drawn`, `Outside`. A test holds the order. Nothing in the game is meant to be different.
 - **The plan of the world stands apart from its building** (N65, 5; decision 0012): 8,700 lines that decide where roads, water, ground, houses and signs go are an assembly of their own, `Idukki.Planning`, which builds nothing and is tested in
   seconds without starting Unity. The world comes out the same.
+- **The core for the next game is a package of its own** (N65, 8; decision 0013): driving, walking, swimming, weather, people, cameras, levels of graphics, touch, two thirds of the code, in `Packages/com.tonysebastian.openworld`, which cannot
+  name this game. Settings and saved games are kept as they were.
 - Quick tests for what the map importer, the sound cutter and the version check work out (N65, 7).
 - Shell scripts and Three.js models are checked before every push too (N65, 2). Found on the way: with `pipefail`, `... | grep -q` could fail on what it had found (licence, iPhone build); mended.
 - **Every push is searched for secrets** (N65, 0), by the hook and by a job of its own on GitHub; scripts that fetch with the owner's logins are out of the repository.

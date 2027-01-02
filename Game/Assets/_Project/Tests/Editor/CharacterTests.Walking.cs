@@ -1,9 +1,9 @@
 using System.Collections.Generic;
 using System.Linq;
 using Idukki.Editor.World;
-using Idukki.People;
-using Idukki.Rules.People;
 using NUnit.Framework;
+using OpenWorld.People;
+using OpenWorld.Rules.People;
 using UnityEditor;
 using UnityEngine;
 
@@ -51,7 +51,7 @@ namespace Idukki.Tests
                     var body = person.GetComponent<Animator>();
                     body.applyRootMotion = false;
                     body.cullingMode = AnimatorCullingMode.AlwaysAnimate;
-                    float size = Idukki.People.LegLength.Of(body);
+                    float size = OpenWorld.People.LegLength.Of(body);
                     foreach (float speed in new[] { 0.5f, 0.8f, 1.1f, 1.45f })
                     {
                         (float clip, float rate) = WayOfWalking.Of(3, false).Legs(speed, 1.39f, 5.7f, size);

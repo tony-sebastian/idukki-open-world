@@ -2,6 +2,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <Code>$(MSBuildThisFileDirectory)../../Game/Assets/_Project/</Code>
+    <Core>$(MSBuildThisFileDirectory)../../Game/Packages/com.tonysebastian.openworld/</Core>
     <TargetFramework>net10.0</TargetFramework>
     <LangVersion>9.0</LangVersion>
     <IsPackable>false</IsPackable>
@@ -12,6 +13,8 @@
     <NoWarn>$(NoWarn);NUnit2001;NUnit2002;NUnit2003;NUnit2004;NUnit2005;NUnit2006</NoWarn>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="$(Core)Rules/**/*.cs" />
+    <Compile Include="$(Core)Tests/Rules/**/*.cs" />
     <Compile Include="$(Code)Scripts/Rules/**/*.cs" />
     <Compile Include="$(Code)Tests/Rules/**/*.cs" />
     <Compile Include="AtHomeInTheProject.cs" />

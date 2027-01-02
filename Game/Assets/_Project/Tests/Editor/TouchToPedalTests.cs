@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
-using Idukki.Controls;
-using Idukki.Rules.Touch;
 using NUnit.Framework;
+using OpenWorld.Controls;
+using OpenWorld.Rules.Touch;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;

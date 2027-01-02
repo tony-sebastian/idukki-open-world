@@ -1,8 +1,9 @@
 using System.Collections.Generic;
 using System.Linq;
-using Idukki.Core;
-using Idukki.People;
 using Idukki.Rules.Combat;
+using OpenWorld.Core;
+using OpenWorld.People;
+using OpenWorld.Rules.Combat;
 using UnityEngine;
 
 namespace Idukki.Combat

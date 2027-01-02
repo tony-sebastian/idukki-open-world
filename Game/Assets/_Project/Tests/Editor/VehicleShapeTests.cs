@@ -1,6 +1,6 @@
 using System.Linq;
-using Idukki.Rules.Vehicles;
 using NUnit.Framework;
+using OpenWorld.Rules.Vehicles;
 using UnityEditor;
 using UnityEngine;
 

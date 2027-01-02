@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using Idukki.Rules.Saves;
+using OpenWorld.Core;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
@@ -58,9 +59,22 @@ namespace Idukki.Core
             return own;
         }
 
+        // What the world is told of it.
+        sealed class ForTheWorld : IKept
+        {
+            public bool IsHisOwn => SaveGame.IsHisOwn;
+
+            public float Hour
+            {
+                get => Current.Hour;
+                set => Current.Hour = value;
+            }
+        }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Reset()
         {
+            Kept.Game = new ForTheWorld();
             _current = null;
             _path = null;
             Saved = null;

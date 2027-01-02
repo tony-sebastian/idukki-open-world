@@ -1,8 +1,8 @@
 using System.Collections.Generic;
 using System.Linq;
-using Idukki.People;
-using Idukki.Rules.People;
-using Idukki.World;
+using OpenWorld.People;
+using OpenWorld.Rules.People;
+using OpenWorld.World;
 using UnityEngine;
 
 namespace Idukki.Life

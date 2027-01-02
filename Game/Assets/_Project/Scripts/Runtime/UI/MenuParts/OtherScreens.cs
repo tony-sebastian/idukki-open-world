@@ -6,7 +6,7 @@ namespace Idukki.UI
     static class OtherScreens
     {
         /// <summary>One of them is open, or closed in this very picture: the key is theirs.</summary>
-        public static bool HaveTheKeys => Core.GameState.Starting || MapHas || ShopHas;
+        public static bool HaveTheKeys => OpenWorld.Core.GameState.Starting || MapHas || ShopHas;
 
         static bool MapHas => (WorldMap.Instance && WorldMap.Instance.Open) || Time.frameCount == WorldMap.ClosedOnFrame;
 

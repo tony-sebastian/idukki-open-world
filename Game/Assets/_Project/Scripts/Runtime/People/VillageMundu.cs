@@ -1,5 +1,6 @@
-using Idukki.Core;
 using Idukki.Rules.Dress;
+using OpenWorld.Core;
+using OpenWorld.People;
 using UnityEngine;
 
 namespace Idukki.People

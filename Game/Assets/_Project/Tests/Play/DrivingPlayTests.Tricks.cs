@@ -1,9 +1,9 @@
 using System.Collections;
 using System.Globalization;
 using System.Linq;
-using Idukki.Player;
-using Idukki.Rules.OnFoot;
 using NUnit.Framework;
+using OpenWorld.Player;
+using OpenWorld.Rules.OnFoot;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.TestTools;
@@ -215,7 +215,7 @@ namespace Idukki.Tests.Play
         // Where the deck lies over the middle of the river, well above it, and which way the water runs: across the road, so over the side.
         static bool OverTheRiver(MeshCollider bridge, out Vector3 deck, out Vector3 flow)
         {
-            Vector4[] p = Idukki.World.WaterMap.All.Where(m => m.name == "Water").SelectMany(m => m.Points).ToArray();
+            Vector4[] p = OpenWorld.World.WaterMap.All.Where(m => m.name == "Water").SelectMany(m => m.Points).ToArray();
             Assert.IsNotEmpty(p, "the world knows where its water is");
             Vector3 mid = bridge.bounds.center;
             int at = Enumerable.Range(0, p.Length).OrderBy(i => new Vector2(p[i].x - mid.x, p[i].z - mid.z).sqrMagnitude).First();
@@ -269,7 +269,7 @@ namespace Idukki.Tests.Play
                 yield return Frame();
                 if (i > 100 && walker.Now == Doing.Swimming)
                 {
-                    Idukki.World.WaterMap.Find(walker.transform.position, out Idukki.World.Water w);
+                    OpenWorld.World.WaterMap.Find(walker.transform.position, out OpenWorld.World.Water w);
                     Vector3 own = walker.Velocity - w.Flow;
                     swimming = Mathf.Max(swimming, new Vector2(own.x, own.z).magnitude);
                 }

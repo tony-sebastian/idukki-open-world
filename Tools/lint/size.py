@@ -14,6 +14,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 KNOWN = Path(__file__).with_name("known-too-long.txt")
+CORE = "Game/Packages/com.tonysebastian.openworld"
 LONGEST_METHOD = 60
 LONGEST_FILE = 400
 LONGEST_LINE = 160  # C#, where only a long text or comment gets past CSharpier; Ruff watches over Python's
@@ -35,7 +36,7 @@ def files(paths: list[str]) -> dict[str, int]:
 def csharp_methods() -> dict[str, int]:
     rule = {"id": "m", "language": "csharp", "rule": {"any": [{"kind": k} for k in KINDS], "has": {"field": "name", "pattern": "$NAME"}}}
     found = subprocess.run(
-        ["ast-grep", "scan", "--inline-rules", json.dumps(rule), "--json=compact", "Game/Assets/_Project"],
+        ["ast-grep", "scan", "--inline-rules", json.dumps(rule), "--json=compact", "Game/Assets/_Project", CORE],
         cwd=ROOT,
         capture_output=True,
         text=True,
@@ -79,7 +80,7 @@ def moved(known: dict[str, int], now: dict[str, int]) -> dict[str, int]:
 
 
 def main() -> int:
-    python, csharp = tracked("*.py"), tracked("Game/Assets/_Project/*.cs")
+    python, csharp = tracked("*.py"), tracked("Game/Assets/_Project/*.cs") + tracked(f"{CORE}/*.cs")
     now = files(csharp) | files(python) | files(tracked("Tools/threejs/*.js")) | csharp_methods() | python_functions(python)
     first = not KNOWN.exists()
     known: dict[str, int] = {}

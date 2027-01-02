@@ -1,9 +1,10 @@
 using System.Linq;
 using Idukki.Player;
-using Idukki.Rules.People;
 using Idukki.Rules.Water;
-using Idukki.Vehicles;
-using Idukki.World;
+using OpenWorld.Player;
+using OpenWorld.Rules.People;
+using OpenWorld.Vehicles;
+using OpenWorld.World;
 using UnityEngine;
 
 namespace Idukki.Animals

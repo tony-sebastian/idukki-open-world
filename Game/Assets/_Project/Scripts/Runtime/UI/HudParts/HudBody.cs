@@ -1,5 +1,5 @@
-using Idukki.Player;
-using Idukki.Rules.Display;
+using OpenWorld.Player;
+using OpenWorld.Rules.Display;
 using UnityEngine;
 using UnityEngine.UIElements;
 

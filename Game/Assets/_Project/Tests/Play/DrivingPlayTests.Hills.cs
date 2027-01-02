@@ -2,8 +2,9 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using Idukki.Player;
-using Idukki.Vehicles;
 using NUnit.Framework;
+using OpenWorld.Player;
+using OpenWorld.Vehicles;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.TestTools;
@@ -115,7 +116,7 @@ namespace Idukki.Tests.Play
         static List<Climb> TheSteepest(int count)
         {
             Vector3[] p = Object
-                .FindObjectsByType<Idukki.World.RoadSamples>()
+                .FindObjectsByType<OpenWorld.World.RoadSamples>()
                 .OrderBy(r => r.Points.Length == 0 ? float.MaxValue : r.Points.Min(q => (q - _startPosition).sqrMagnitude))
                 .First()
                 .Points;

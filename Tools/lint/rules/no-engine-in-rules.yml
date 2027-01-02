@@ -2,7 +2,7 @@ id: no-engine-in-rules
 language: csharp
 severity: error
 message: The rules know nothing of the engine (decision 0009).
-files: ["Game/Assets/_Project/Scripts/Rules/**"]
+files: ["Game/Assets/_Project/Scripts/Rules/**", "Game/Packages/com.tonysebastian.openworld/Rules/**"]
 rule:
   kind: using_directive
   regex: Unity(Engine|Editor)|Unity\.

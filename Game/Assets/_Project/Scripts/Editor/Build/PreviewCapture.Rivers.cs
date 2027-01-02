@@ -1,4 +1,4 @@
-using Idukki.World;
+using OpenWorld.World;
 using UnityEngine;
 using StringComparison = System.StringComparison;
 
@@ -93,7 +93,7 @@ namespace Idukki.Editor.Build
 
         static void SeeWater(Camera cam, Vector3 eye)
         {
-            var view = cam.GetComponent<Idukki.Rendering.UnderwaterView>();
+            var view = cam.GetComponent<OpenWorld.Rendering.UnderwaterView>();
             if (view)
             {
                 view.Look(Surface(eye, out float top) ? top : float.NegativeInfinity);

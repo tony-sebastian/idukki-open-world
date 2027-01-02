@@ -1,9 +1,9 @@
 using System;
 using System.Linq;
-using Idukki.Controls;
-using Idukki.Core;
-using Idukki.Rules.Diagnostics;
-using Idukki.Rules.Picture;
+using OpenWorld.Controls;
+using OpenWorld.Core;
+using OpenWorld.Rules.Diagnostics;
+using OpenWorld.Rules.Picture;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.InputSystem;

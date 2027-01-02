@@ -9,5 +9,6 @@
     <Compile Include="$(Code)Tests/Planning/**/*.cs" />
     <ProjectReference Include="Idukki.Rules.csproj" />
     <ProjectReference Include="Idukki.Planning.csproj" />
+    <ProjectReference Include="OpenWorld.Rules.csproj" />
   </ItemGroup>
 </Project>

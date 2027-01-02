@@ -1,9 +1,10 @@
 using System.Linq;
 using Idukki.Player;
-using Idukki.Rendering;
-using Idukki.Rules.Diagnostics;
-using Idukki.Vehicles;
-using Idukki.World;
+using OpenWorld.Player;
+using OpenWorld.Rendering;
+using OpenWorld.Rules.Diagnostics;
+using OpenWorld.Vehicles;
+using OpenWorld.World;
 using UnityEngine;
 
 namespace Idukki.DevTools

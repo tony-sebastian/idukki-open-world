@@ -251,7 +251,7 @@ namespace Idukki.Tests
             {
                 var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GUIDToAssetPath(guid));
                 if (
-                    !prefab.TryGetComponent(out Idukki.People.Person _)
+                    !prefab.TryGetComponent(out OpenWorld.People.Person _)
                     || !prefab.TryGetComponent(out Animator animator)
                     || !animator.isHuman
                 )
@@ -263,8 +263,8 @@ namespace Idukki.Tests
                 try
                 {
                     people++;
-                    var posts = new List<Idukki.Rules.Combat.BladePost>();
-                    new Idukki.People.BodyShape(he.GetComponent<Animator>()).AddTo(posts, 0, false);
+                    var posts = new List<OpenWorld.Rules.Combat.BladePost>();
+                    new OpenWorld.People.BodyShape(he.GetComponent<Animator>()).AddTo(posts, 0, false);
                     float top = posts.Max(p => Mathf.Max(p.A.Y, p.B.Y) + p.Radius) - he.transform.position.y;
                     float low = posts.Min(p => Mathf.Min(p.A.Y, p.B.Y) - p.Radius) - he.transform.position.y;
                     float tall = he.GetComponentsInChildren<SkinnedMeshRenderer>().Max(High) - he.transform.position.y;

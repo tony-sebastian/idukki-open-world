@@ -27,9 +27,13 @@ This comes before everything else in this file. It is checked by the compiler an
   the same change. Decisions are counted and not statements on purpose: giving a long condition a name adds a statement and decides
   nothing more. Old code is moved a whole system at a time (order in decision 0009).
 
+## The core and the game
+What any open-world game could use as it is goes into the package `Game/Packages/com.tonysebastian.openworld` (`OpenWorld.Rules`, `OpenWorld.Runtime`, its tests in `Tests/Rules`); what speaks of this land, its people, its story or its screens goes
+into `Assets/_Project/Scripts` (`Idukki.*`). When unsure: into the game. The core cannot name the game; what it needs of it, it asks for by an interface (`IHim`, `IKept`) or is handed (decision 0013).
+
 ## Who may use whom
 
-The folders of `Scripts/Runtime` stand on one another. Each may use those below it and never one above it (`LayersTests` fails the run otherwise):
+The folders of `Runtime`, in the core and in the game alike, stand on one another. Each may use those below it and never one above it (`LayersTests` fails the run otherwise):
 
 `Core` < `Controls` < `World` < `Rendering` < `Audio` < `Vehicles` < `People` < `Cameras` < `Player` < `Combat` < `Nature` < `Animals` < `Life` < `Diagnostics` < `DevTools` < `UI` < `Pictures`
 

@@ -1,7 +1,7 @@
 using System.Linq;
-using Idukki.Controls;
 using Idukki.Player;
-using Idukki.Rules.Display;
+using OpenWorld.Controls;
+using OpenWorld.Rules.Display;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 

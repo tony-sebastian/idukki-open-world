@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
-using Idukki.Core;
-using Idukki.Rules.Display;
+using OpenWorld.Core;
+using OpenWorld.Rules.Display;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;

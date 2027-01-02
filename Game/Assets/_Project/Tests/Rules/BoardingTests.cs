@@ -1,6 +1,6 @@
 using Idukki.Rules.Home;
-using Idukki.Rules.Vehicles;
 using NUnit.Framework;
+using OpenWorld.Rules.Vehicles;
 
 namespace Idukki.Tests
 {

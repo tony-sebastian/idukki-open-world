@@ -1,8 +1,9 @@
 using System.Collections.Generic;
-using Idukki.Controls;
 using Idukki.Player;
-using Idukki.Rules.OnFoot;
-using Idukki.Rules.Touch;
+using OpenWorld.Controls;
+using OpenWorld.Player;
+using OpenWorld.Rules.OnFoot;
+using OpenWorld.Rules.Touch;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.InputSystem;

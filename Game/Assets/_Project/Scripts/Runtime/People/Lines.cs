@@ -1,3 +1,4 @@
+using OpenWorld.People;
 using Unity.Scripting.LifecycleManagement;
 
 namespace Idukki.People

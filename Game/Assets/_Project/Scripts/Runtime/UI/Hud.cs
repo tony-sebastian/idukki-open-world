@@ -1,8 +1,9 @@
-using Idukki.Core;
 using Idukki.Life;
 using Idukki.Player;
-using Idukki.Vehicles;
-using Idukki.World;
+using OpenWorld.Core;
+using OpenWorld.Player;
+using OpenWorld.Vehicles;
+using OpenWorld.World;
 using UnityEngine;
 using UnityEngine.UIElements;
 

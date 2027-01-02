@@ -243,7 +243,7 @@ namespace Idukki.Tests
             // meant to have. A junction built wrongly leaves holes; this is the test that finds them.
             Physics.SyncTransforms();
             Transform roads = GameObject.Find("Roads").transform;
-            var samples = roads.GetComponent<Idukki.World.RoadSamples>();
+            var samples = roads.GetComponent<OpenWorld.World.RoadSamples>();
             Assert.IsNotNull(samples, "road samples");
             Assert.Greater(samples.Points.Length, Enough(2000, 700), "the roads' centre lines");
             int holes = 0;

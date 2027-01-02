@@ -1,11 +1,12 @@
 using System;
-using Idukki.Controls;
-using Idukki.Core;
-using Idukki.People;
 using Idukki.Player;
-using Idukki.Rules.Combat;
-using Idukki.Rules.OnFoot;
-using Idukki.Rules.People;
+using OpenWorld.Controls;
+using OpenWorld.Core;
+using OpenWorld.People;
+using OpenWorld.Player;
+using OpenWorld.Rules.Combat;
+using OpenWorld.Rules.OnFoot;
+using OpenWorld.Rules.People;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 

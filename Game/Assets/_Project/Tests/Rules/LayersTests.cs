@@ -43,17 +43,22 @@ namespace Idukki.Tests
             @"^    (?:\[[^\n]*\]\s*)*(?:public |internal )?(?:static |sealed |abstract |readonly |partial )*(?:class|struct|interface|enum) (\w+)",
             RegexOptions.Multiline
         );
-        static readonly Regex Uses = new Regex(@"^using Idukki\.(\w+);", RegexOptions.Multiline);
+        static readonly Regex Uses = new Regex(@"^using (?:Idukki|OpenWorld)\.(\w+);", RegexOptions.Multiline);
         static readonly Regex Name = new Regex(@"(?:(\w+)\.)?\b([A-Z]\w+)\b");
 
-        static string Runtime => Path.Combine("Assets", "_Project", "Scripts", "Runtime");
+        // The game, and the core it stands on: one order for both.
+        static readonly string[] Runtime =
+        {
+            Path.Combine("Assets", "_Project", "Scripts", "Runtime"),
+            Path.Combine("Packages", "com.tonysebastian.openworld", "Runtime"),
+        };
 
         /// <summary>One file: its folder, and what is in it without comments and texts.</summary>
         sealed class Source
         {
-            public Source(string path)
+            public Source(string root, string path)
             {
-                Path = path.Substring(Runtime.Length + 1).Replace('\\', '/');
+                Path = path.Substring(root.Length + 1).Replace('\\', '/');
                 Code = Spoken.Replace(File.ReadAllText(path), "");
             }
 
@@ -62,7 +67,10 @@ namespace Idukki.Tests
             public string Code { get; }
         }
 
-        static Source[] All() => Directory.GetFiles(Runtime, "*.cs", SearchOption.AllDirectories).Select(f => new Source(f)).ToArray();
+        static Source[] All() =>
+            Runtime
+                .SelectMany(root => Directory.GetFiles(root, "*.cs", SearchOption.AllDirectories).Select(f => new Source(root, f)))
+                .ToArray();
 
         [Test]
         public void EveryFolderHasItsPlace()

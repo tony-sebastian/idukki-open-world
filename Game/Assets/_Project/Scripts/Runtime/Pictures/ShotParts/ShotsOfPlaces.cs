@@ -1,8 +1,8 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using Idukki.Cameras;
-using Idukki.World;
+using OpenWorld.Cameras;
+using OpenWorld.World;
 using UnityEngine;
 using UnityEngine.Profiling;
 using Object = UnityEngine.Object;

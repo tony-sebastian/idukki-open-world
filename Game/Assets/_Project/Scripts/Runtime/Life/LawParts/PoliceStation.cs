@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
-using Idukki.World;
+using OpenWorld.World;
 using UnityEngine;
 
 namespace Idukki.Life

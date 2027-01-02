@@ -1,0 +1,12 @@
+{
+  "name": "com.tonysebastian.openworld",
+  "displayName": "Open World Core",
+  "version": "0.1.0",
+  "unity": "6000.7",
+  "description": "What any open-world game can use: driving, walking and swimming, weather and time of day, levels of graphics, people, cameras, touch controls, the log. Rules in plain C# that the engine cannot see, and the components that carry them out.",
+  "dependencies": {
+    "com.unity.inputsystem": "6.7.0",
+    "com.unity.render-pipelines.universal": "17.7.0"
+  },
+  "author": { "name": "Tony Sebastian" }
+}

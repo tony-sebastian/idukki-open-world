@@ -1,8 +1,9 @@
 using System.Collections.Generic;
-using Idukki.People;
 using Idukki.Player;
 using Idukki.Rules.World;
-using Idukki.World;
+using OpenWorld.People;
+using OpenWorld.Rules.World;
+using OpenWorld.World;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 

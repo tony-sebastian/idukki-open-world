@@ -2,6 +2,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <Code>$(MSBuildThisFileDirectory)../../../Game/Assets/_Project/</Code>
+    <Core>$(MSBuildThisFileDirectory)../../../Game/Packages/com.tonysebastian.openworld/</Core>
     <UnityData Condition="'$(UnityData)' == ''">/opt/unity/Editor/Data</UnityData>
     <TargetFramework>net10.0</TargetFramework>
     <LangVersion>9.0</LangVersion>
@@ -12,6 +13,7 @@
     <NoWarn>$(NoWarn);NUnit2001;NUnit2002;NUnit2003;NUnit2004;NUnit2005;NUnit2006</NoWarn>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="$(Core)Rules/**/*.cs" />
     <Compile Include="$(Code)Scripts/Rules/**/*.cs" />
     <Compile Include="$(Code)Scripts/Planning/**/*.cs" />
     <Compile Include="$(Code)Tests/Planning/**/*.cs" />

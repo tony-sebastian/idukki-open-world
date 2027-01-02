@@ -1,6 +1,7 @@
 using Idukki.Rules;
 using Idukki.Rules.World;
 using NUnit.Framework;
+using OpenWorld.Rules.World;
 
 namespace Idukki.Tests
 {

@@ -1,7 +1,8 @@
 using Idukki.Rules.Nature;
-using Idukki.Rules.Water;
 using Idukki.Rules.World;
 using NUnit.Framework;
+using OpenWorld.Rules.Water;
+using OpenWorld.Rules.World;
 
 namespace Idukki.Tests
 {

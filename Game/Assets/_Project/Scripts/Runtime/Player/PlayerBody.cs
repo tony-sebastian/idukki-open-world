@@ -1,8 +1,9 @@
-using Idukki.Cameras;
-using Idukki.People;
-using Idukki.Rules.Body;
-using Idukki.Rules.OnFoot;
-using Idukki.Vehicles;
+using OpenWorld.Cameras;
+using OpenWorld.People;
+using OpenWorld.Player;
+using OpenWorld.Rules.Body;
+using OpenWorld.Rules.OnFoot;
+using OpenWorld.Vehicles;
 using UnityEngine;
 
 namespace Idukki.Player

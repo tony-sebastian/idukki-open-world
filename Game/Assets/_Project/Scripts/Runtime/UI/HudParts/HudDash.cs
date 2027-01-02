@@ -1,7 +1,7 @@
 using System.Globalization;
-using Idukki.Core;
-using Idukki.Rules.Display;
-using Idukki.Vehicles;
+using OpenWorld.Core;
+using OpenWorld.Rules.Display;
+using OpenWorld.Vehicles;
 using UnityEngine;
 using UnityEngine.UIElements;
 

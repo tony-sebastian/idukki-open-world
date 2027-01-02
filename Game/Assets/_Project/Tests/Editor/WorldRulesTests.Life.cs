@@ -1,8 +1,9 @@
 using System.Linq;
-using Idukki.Rules.World;
-using Idukki.Vehicles;
 using Idukki.World;
 using NUnit.Framework;
+using OpenWorld.Rules.World;
+using OpenWorld.Vehicles;
+using OpenWorld.World;
 using UnityEditor;
 using UnityEngine;
 using StringComparison = System.StringComparison;
@@ -68,7 +69,7 @@ namespace Idukki.Tests
         {
             GameObject root = GameObject.Find("People");
             Assert.IsNotNull(root, "people");
-            var people = root.GetComponentsInChildren<Idukki.People.Person>(true);
+            var people = root.GetComponentsInChildren<OpenWorld.People.Person>(true);
             Physics.SyncTransforms();
             Assert.GreaterOrEqual(people.Length, 4, "drivers, walkers and shopkeepers");
             Assert.GreaterOrEqual(
@@ -85,9 +86,9 @@ namespace Idukki.Tests
             ); // also the shirt of a man who has none on just now: some go bare-chested
             if (Start)
             {
-                foreach (Idukki.People.Person.Role role in System.Enum.GetValues(typeof(Idukki.People.Person.Role)))
+                foreach (OpenWorld.People.Person.Role role in System.Enum.GetValues(typeof(OpenWorld.People.Person.Role)))
                 {
-                    if (role != Idukki.People.Person.Role.Police)
+                    if (role != OpenWorld.People.Person.Role.Police)
                     {
                         Assert.IsTrue(people.Any(p => p.Is == role), "somebody is a " + role); // the police come only when they are called
                     }
@@ -110,7 +111,7 @@ namespace Idukki.Tests
                     .ToArray();
                 Assert.IsNotEmpty(under, $"{person.name} at {at} has no ground under him");
                 Assert.Less(Mathf.Abs(under.Max(h => h.point.y) - at.y), 0.9f, $"{person.name} at {at} is far above or below the ground");
-                if (person.Does is Idukki.People.Person.Habit.Sit or Idukki.People.Person.Habit.SitTalk)
+                if (person.Does is OpenWorld.People.Person.Habit.Sit or OpenWorld.People.Person.Habit.SitTalk)
                 {
                     continue; // he touches the bench he sits on
                 }
@@ -213,7 +214,7 @@ namespace Idukki.Tests
         [Test]
         public void NobodyStandsOnARoof()
         {
-            foreach (var person in Object.FindObjectsByType<Idukki.People.Person>(FindObjectsInactive.Include))
+            foreach (var person in Object.FindObjectsByType<OpenWorld.People.Person>(FindObjectsInactive.Include))
             {
                 Assert.Less(
                     person.transform.position.y - GroundAt(person.transform.position),

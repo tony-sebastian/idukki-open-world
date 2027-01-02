@@ -2,11 +2,12 @@ using System.Collections;
 using System.Linq;
 using Idukki.Combat;
 using Idukki.Life;
-using Idukki.People;
 using Idukki.Player;
-using Idukki.Rules.People;
-using Idukki.World;
 using NUnit.Framework;
+using OpenWorld.People;
+using OpenWorld.Player;
+using OpenWorld.Rules.People;
+using OpenWorld.World;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.TestTools;
@@ -178,7 +179,7 @@ namespace Idukki.Tests.Play
             yield return SetDown(RiverBridge());
             Vector3 quarry = _player.transform.position;
             GameObject kind = Resources
-                .FindObjectsOfTypeAll<Idukki.Vehicles.TrafficDriver>()
+                .FindObjectsOfTypeAll<OpenWorld.Vehicles.TrafficDriver>()
                 .First(t => t.name.Contains("Police") && !t.gameObject.scene.IsValid())
                 .gameObject;
             RoadGraph road = RoadGraph.Instance;
@@ -194,7 +195,7 @@ namespace Idukki.Tests.Play
             Assert.IsTrue(Route.Find(road, road.Point(way[from]), quarry, way));
             var jeep = Object
                 .Instantiate(kind, new Vector3(0f, -500f, 0f), Quaternion.identity)
-                .GetComponent<Idukki.Vehicles.TrafficDriver>();
+                .GetComponent<OpenWorld.Vehicles.TrafficDriver>();
             yield return null;
             jeep.Hunting = quarry;
             jeep.SetOff(way[0], way[1], 3);
@@ -275,11 +276,11 @@ namespace Idukki.Tests.Play
             string.Join(
                 ", ",
                 Object
-                    .FindObjectsByType<Idukki.Vehicles.TrafficDriver>()
+                    .FindObjectsByType<OpenWorld.Vehicles.TrafficDriver>()
                     .Where(j => j.Hunting != null)
                     .Select(j =>
                         $"{j.name} {Vector3.Distance(j.transform.position, _player.transform.position):0} m away, stuck for {j.StuckFor:0} s, "
-                        + $"{j.GetComponent<Idukki.Vehicles.VehicleController>().SpeedKmh:0} km/h, {j.State}"
+                        + $"{j.GetComponent<OpenWorld.Vehicles.VehicleController>().SpeedKmh:0} km/h, {j.State}"
                     )
             );
 

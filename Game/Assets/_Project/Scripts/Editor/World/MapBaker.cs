@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Idukki.Planning;
-using Idukki.World;
+using OpenWorld.World;
 using UnityEngine;
 
 namespace Idukki.Editor.World

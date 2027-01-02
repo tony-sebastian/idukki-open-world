@@ -1,4 +1,4 @@
-using Idukki.Rules.Touch;
+using OpenWorld.Rules.Touch;
 using UnityEngine;
 using UnityEngine.UIElements;
 

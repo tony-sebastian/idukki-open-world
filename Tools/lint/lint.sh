@@ -21,7 +21,7 @@ changed() {
   if [ $all = 1 ]; then git ls-files --cached --others --exclude-standard -- "$1"
   else { git diff --name-only --diff-filter=d "$since" -- "$1"; git ls-files --others --exclude-standard -- "$1"; } | sort -u; fi | grep -v "/external/" | while read -r f; do [ -f "$f" ] && echo "$f"; done
 }
-mapfile -t cs < <(changed 'Game/Assets/_Project/*.cs'); mapfile -t py < <(changed '*.py'); bad=0
+mapfile -t cs < <(changed 'Game/Assets/_Project/*.cs'; changed 'Game/Packages/com.tonysebastian.openworld/*.cs'); mapfile -t py < <(changed '*.py'); bad=0
 step() { local name=$1 from=$SECONDS; shift; local said; if said=$("$@" 2>&1); then echo "ok    $name ($((SECONDS - from)) s)"; else echo "WRONG $name"; echo "$said" | grep -v "^$" | head -60; bad=1; fi; }
 
 if [ ${#cs[@]} -gt 0 ]; then

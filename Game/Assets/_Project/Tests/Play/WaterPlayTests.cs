@@ -1,10 +1,11 @@
 using System.Collections;
 using Idukki.Player;
-using Idukki.Rendering;
-using Idukki.Rules.OnFoot;
-using Idukki.Vehicles;
-using Idukki.World;
 using NUnit.Framework;
+using OpenWorld.Player;
+using OpenWorld.Rendering;
+using OpenWorld.Rules.OnFoot;
+using OpenWorld.Vehicles;
+using OpenWorld.World;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.TestTools;

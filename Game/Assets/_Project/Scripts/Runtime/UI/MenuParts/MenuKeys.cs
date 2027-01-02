@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using Idukki.Controls;
+using OpenWorld.Controls;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.InputSystem;

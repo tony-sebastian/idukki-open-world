@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Idukki.Core;
 using Idukki.Rules.Saves;
+using OpenWorld.World;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
@@ -113,7 +114,7 @@ namespace Idukki.World
 
             if (open == (_angle < angle) && (_angle <= 0f || _angle >= OpenAngle))
             {
-                Core.EffectSounds.Play("Door", _door.position, 0.7f, 2.5f);
+                OpenWorld.Core.EffectSounds.Play("Door", _door.position, 0.7f, 2.5f);
             }
 
             _angle = angle;

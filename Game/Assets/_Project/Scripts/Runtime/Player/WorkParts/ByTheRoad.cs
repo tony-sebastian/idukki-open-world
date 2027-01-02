@@ -1,8 +1,8 @@
 using System.Collections.Generic;
 using System.Linq;
-using Idukki.People;
 using Idukki.Rules.Work;
-using Idukki.World;
+using OpenWorld.People;
+using OpenWorld.World;
 using UnityEngine;
 
 namespace Idukki.Player

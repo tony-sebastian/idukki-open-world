@@ -1,3 +1,4 @@
+using OpenWorld.People;
 using UnityEngine;
 
 namespace Idukki.People

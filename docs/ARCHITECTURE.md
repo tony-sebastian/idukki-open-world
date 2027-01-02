@@ -8,6 +8,8 @@ Open data  ->  Tools/geo  ->  WorldData/<region>  ->  Unity importer  ->  Genera
 World data is engine-neutral on purpose: another engine can read the same heightmap and JSON.
 
 ## Unity project (`Game/`)
+- **`Packages/com.tonysebastian.openworld`: the core** (decision 0013; its `README.md`): what any open-world game can use, `OpenWorld.Rules` and `OpenWorld.Runtime`, two thirds of the code. It knows nothing of this game. The folders below are found in both:
+  in the core what is general, under `Assets/_Project/Scripts` what speaks of this land, its people and its story.
 - `Assets/_Project/Scripts/Rules` (assembly `Idukki.Rules`, **no engine references**): what the game decides, in plain C# with
   `System.Numerics`, by feature folder (`Water/` first). Nothing here can name `UnityEngine`; everything here has code tests.
   The components below are glue (decision 0009, finished 2026-12-31): none decides more than 25 things, and a test refuses one that does. A component's
@@ -32,6 +34,7 @@ World data is engine-neutral on purpose: another engine can read the same height
   `WorldWindow` one square with its margin, `Sheet` a surface), `Roads/` (course, height, crossings, junctions, surfaces, paint), `Ground/` (`HeightField`, `GroundShaper`, lakes, dam), `Water/` (levels, widths, pools), `Sites/` (plots, houses,
   landmarks, the hidden plantation), `Signs/`. Vectors of the engine, but no object of it: a test refuses `GameObject`, `Mesh` and the like.
 - `Assets/_Project/Scripts/Editor` (assembly `Idukki.Editor`): tools that never ship
+  - `World/` in folders by what is built: `Ground`, `Water`, `Roads`, `Plants`, `Buildings`, `Vehicles`, `People`, and `Looking` (films and listings to judge it by); the importer itself lies above them.
   - `World/WorldImporter` builds the world from `WorldData` (`docs/WORLD_DATA.md`). It is only the order of the steps: the plan (above), then for each square the steps that share one `WorldBuild`: `RoadPlanner` (course and height of roads and water), `GroundShaper` (relief, channels, road beds,
     pads, cuttings), `TerrainBuilder` (the terrain and its paint), `RoadAndWaterBuilder` (roads, junctions, paint, water,
     bridges), `VegetationPlanter`, `BackdropBuilder`, `ScenePopulator` (buildings, player, cameras, people, screens, sound)

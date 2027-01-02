@@ -1,7 +1,8 @@
-using Idukki.Controls;
 using Idukki.People;
 using Idukki.Rules.Dress;
-using Idukki.Rules.OnFoot;
+using OpenWorld.Controls;
+using OpenWorld.Player;
+using OpenWorld.Rules.OnFoot;
 using UnityEngine;
 
 namespace Idukki.Player

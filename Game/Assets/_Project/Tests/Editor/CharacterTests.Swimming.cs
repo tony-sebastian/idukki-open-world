@@ -1,7 +1,7 @@
 using System.Linq;
 using Idukki.Editor.World;
-using Idukki.Rules.Water;
 using NUnit.Framework;
+using OpenWorld.Rules.Water;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Animations;

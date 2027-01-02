@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
-using Idukki.Core;
-using Idukki.Rules.Nature;
+using OpenWorld.Core;
+using OpenWorld.Rules.Nature;
 using UnityEngine;
 
 namespace Idukki.Nature

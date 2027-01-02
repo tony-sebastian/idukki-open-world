@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using Idukki.People;
+using OpenWorld.People;
 using UnityEngine;
 
 namespace Idukki.Life

@@ -1,11 +1,12 @@
 using System.Collections.Generic;
 using System.Linq;
-using Idukki.Controls;
 using Idukki.Core;
 using Idukki.Player;
-using Idukki.Rules.Display;
 using Idukki.Rules.Saves;
-using Idukki.World;
+using OpenWorld.Controls;
+using OpenWorld.Core;
+using OpenWorld.Rules.Display;
+using OpenWorld.World;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.UIElements;

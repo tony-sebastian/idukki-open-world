@@ -1,7 +1,8 @@
 using System.Collections;
 using Idukki.Player;
-using Idukki.Rules.OnFoot;
 using NUnit.Framework;
+using OpenWorld.Player;
+using OpenWorld.Rules.OnFoot;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.TestTools;

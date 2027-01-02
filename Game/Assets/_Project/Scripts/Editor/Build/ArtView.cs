@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Idukki.Editor.Art;
-using Idukki.World;
+using OpenWorld.World;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;

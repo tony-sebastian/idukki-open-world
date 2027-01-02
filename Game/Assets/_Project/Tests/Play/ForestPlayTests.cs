@@ -1,7 +1,7 @@
 using System.Collections;
 using System.Linq;
-using Idukki.World;
 using NUnit.Framework;
+using OpenWorld.World;
 using UnityEngine;
 using UnityEngine.TestTools;
 
@@ -33,7 +33,7 @@ namespace Idukki.Tests.Play
             Vector3 eye = Camera.main.transform.position;
             Assert.IsTrue(
                 FarForest.NearCells.Any(c =>
-                    (PlaceOf(c.Ground, c.From) - new Vector2(eye.x, eye.z)).magnitude < 2f * Idukki.Rules.World.TreeCells.Side
+                    (PlaceOf(c.Ground, c.From) - new Vector2(eye.x, eye.z)).magnitude < 2f * OpenWorld.Rules.World.TreeCells.Side
                 ),
                 "those of the place where he stands are among them"
             );

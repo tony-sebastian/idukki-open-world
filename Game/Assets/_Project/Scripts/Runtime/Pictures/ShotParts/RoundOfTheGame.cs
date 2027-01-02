@@ -1,5 +1,5 @@
-using Idukki.Cameras;
 using Idukki.Player;
+using OpenWorld.Cameras;
 using Object = UnityEngine.Object;
 
 namespace Idukki.Pictures

@@ -1,8 +1,8 @@
 using System.Collections.Generic;
 using System.Linq;
-using Idukki.Rules.Nature;
-using Idukki.Vehicles;
-using Idukki.World;
+using OpenWorld.Rules.Nature;
+using OpenWorld.Vehicles;
+using OpenWorld.World;
 using UnityEngine;
 
 namespace Idukki.Nature

@@ -1,7 +1,7 @@
 using System;
 using System.Linq;
-using Idukki.Rules.Touch;
 using NUnit.Framework;
+using OpenWorld.Rules.Touch;
 
 namespace Idukki.Tests
 {

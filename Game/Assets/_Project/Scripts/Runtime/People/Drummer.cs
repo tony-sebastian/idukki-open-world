@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using Idukki.Rules.World;
+using OpenWorld.People;
+using OpenWorld.Rules.World;
 using UnityEngine;
 
 namespace Idukki.People

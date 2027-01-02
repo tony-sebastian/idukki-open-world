@@ -1,6 +1,6 @@
 using System;
 using System.Collections;
-using Idukki.World;
+using OpenWorld.World;
 using UnityEngine;
 
 namespace Idukki.Pictures

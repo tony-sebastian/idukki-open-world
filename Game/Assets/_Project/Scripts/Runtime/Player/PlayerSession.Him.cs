@@ -1,5 +1,5 @@
-using Idukki.Core;
-using Idukki.Rules.People;
+using OpenWorld.Core;
+using OpenWorld.Rules.People;
 using UnityEngine;
 
 namespace Idukki.Player

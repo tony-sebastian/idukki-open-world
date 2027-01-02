@@ -1,1 +1,1 @@
-{ "name": "Idukki.Editor", "rootNamespace": "Idukki.Editor", "references": ["Idukki.Runtime", "Idukki.Rules", "Idukki.Planning", "Unity.RenderPipelines.Universal.Runtime", "Unity.RenderPipelines.Core.Runtime"], "includePlatforms": ["Editor"] }
+{ "name": "Idukki.Editor", "rootNamespace": "Idukki.Editor", "references": ["OpenWorld.Rules", "OpenWorld.Runtime", "Idukki.Runtime", "Idukki.Rules", "Idukki.Planning", "Unity.RenderPipelines.Universal.Runtime", "Unity.RenderPipelines.Core.Runtime"], "includePlatforms": ["Editor"] }

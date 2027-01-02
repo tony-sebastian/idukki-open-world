@@ -1,6 +1,6 @@
-using Idukki.Rules.Vehicles;
-using Idukki.Vehicles;
 using NUnit.Framework;
+using OpenWorld.Rules.Vehicles;
+using OpenWorld.Vehicles;
 using UnityEngine;
 
 namespace Idukki.Tests

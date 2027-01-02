@@ -1,1 +1,1 @@
-{ "name": "Idukki.Rules", "rootNamespace": "Idukki.Rules", "references": [], "noEngineReferences": true, "autoReferenced": false }
+{ "name": "Idukki.Rules", "rootNamespace": "Idukki.Rules", "references": ["OpenWorld.Rules"], "noEngineReferences": true, "autoReferenced": false }

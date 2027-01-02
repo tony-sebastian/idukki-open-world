@@ -1,6 +1,6 @@
 using System.Collections.Generic;
-using Idukki.Rules.World;
-using Idukki.World;
+using OpenWorld.Rules.World;
+using OpenWorld.World;
 using UnityEngine;
 
 namespace Idukki.DevTools

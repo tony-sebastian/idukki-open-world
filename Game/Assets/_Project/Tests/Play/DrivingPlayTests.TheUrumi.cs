@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Idukki.Player;
 using NUnit.Framework;
+using OpenWorld.Player;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;

@@ -3,11 +3,11 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-using Idukki.Core;
-using Idukki.Rendering;
-using Idukki.Rules.Diagnostics;
-using Idukki.Rules.Picture;
-using Idukki.World;
+using OpenWorld.Core;
+using OpenWorld.Rendering;
+using OpenWorld.Rules.Diagnostics;
+using OpenWorld.Rules.Picture;
+using OpenWorld.World;
 using Unity.Profiling;
 using UnityEngine;
 

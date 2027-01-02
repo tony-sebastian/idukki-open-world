@@ -1,7 +1,7 @@
 using System;
-using Idukki.Audio;
-using Idukki.Vehicles;
 using NUnit.Framework;
+using OpenWorld.Audio;
+using OpenWorld.Vehicles;
 
 namespace Idukki.Tests
 {

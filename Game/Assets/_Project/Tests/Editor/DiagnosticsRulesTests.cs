@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
-using Idukki.Rules.Diagnostics;
 using NUnit.Framework;
+using OpenWorld.Rules.Diagnostics;
 using UnityEngine.TestTools.Constraints;
 using Is = UnityEngine.TestTools.Constraints.Is;
 

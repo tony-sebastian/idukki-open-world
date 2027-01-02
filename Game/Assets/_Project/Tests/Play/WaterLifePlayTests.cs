@@ -1,10 +1,10 @@
 using System.Collections;
 using System.Linq;
 using Idukki.Animals;
-using Idukki.Player;
 using Idukki.Rules.Water;
-using Idukki.World;
 using NUnit.Framework;
+using OpenWorld.Player;
+using OpenWorld.World;
 using UnityEngine;
 using UnityEngine.TestTools;
 using StringComparison = System.StringComparison;

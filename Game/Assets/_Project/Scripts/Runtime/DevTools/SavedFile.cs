@@ -1,7 +1,7 @@
 using System;
 using System.IO;
 using System.Text;
-using Idukki.Core;
+using OpenWorld.Core;
 using UnityEngine;
 
 namespace Idukki.DevTools

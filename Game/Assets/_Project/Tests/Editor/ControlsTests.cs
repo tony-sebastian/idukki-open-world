@@ -1,6 +1,6 @@
 using System.Linq;
-using Idukki.Controls;
 using NUnit.Framework;
+using OpenWorld.Controls;
 
 namespace Idukki.Tests
 {
@@ -129,7 +129,7 @@ namespace Idukki.Tests
         [Test]
         public void EveryLineSpokenHasItsMalayalamLetters()
         {
-            foreach (Idukki.People.Person.Role role in System.Enum.GetValues(typeof(Idukki.People.Person.Role)))
+            foreach (OpenWorld.People.Person.Role role in System.Enum.GetValues(typeof(OpenWorld.People.Person.Role)))
             {
                 foreach ((string said, string _) in Idukki.People.Lines.For(role))
                 {

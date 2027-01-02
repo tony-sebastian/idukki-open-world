@@ -1,5 +1,6 @@
 using Idukki.Core;
 using Idukki.Player;
+using OpenWorld.Core;
 using UnityEngine.UIElements;
 
 namespace Idukki.UI

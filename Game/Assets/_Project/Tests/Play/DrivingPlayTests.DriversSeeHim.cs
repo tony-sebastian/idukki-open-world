@@ -1,10 +1,10 @@
 using System.Collections;
 using System.Linq;
 using Idukki.Life;
-using Idukki.Player;
-using Idukki.Vehicles;
-using Idukki.World;
 using NUnit.Framework;
+using OpenWorld.Player;
+using OpenWorld.Vehicles;
+using OpenWorld.World;
 using UnityEngine;
 using UnityEngine.TestTools;
 

@@ -1,7 +1,7 @@
-using Idukki.Core;
-using Idukki.Rules.Diagnostics;
-using Idukki.Rules.Display;
-using Idukki.Rules.Touch;
+using OpenWorld.Core;
+using OpenWorld.Rules.Diagnostics;
+using OpenWorld.Rules.Display;
+using OpenWorld.Rules.Touch;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.InputSystem;

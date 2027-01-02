@@ -56,7 +56,7 @@ namespace Idukki.Tests
                 var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GUIDToAssetPath(guid));
                 foreach (Idukki.People.VillageMundu mundu in prefab.GetComponentsInChildren<Idukki.People.VillageMundu>(true))
                 {
-                    if (mundu.GetComponents<Idukki.People.Person>().Length != 1)
+                    if (mundu.GetComponents<OpenWorld.People.Person>().Length != 1)
                     {
                         nobody.Add($"{prefab.name}/{mundu.name}");
                     }

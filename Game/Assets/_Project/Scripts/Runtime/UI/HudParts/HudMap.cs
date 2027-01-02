@@ -1,6 +1,6 @@
 using System.Collections.Generic;
-using Idukki.Rules.Display;
-using Idukki.World;
+using OpenWorld.Rules.Display;
+using OpenWorld.World;
 using UnityEngine;
 using UnityEngine.UIElements;
 

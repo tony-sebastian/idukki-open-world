@@ -1,6 +1,6 @@
 using System.Numerics;
-using Idukki.Rules.Body;
 using NUnit.Framework;
+using OpenWorld.Rules.Body;
 using UnityEngine.TestTools.Constraints;
 using Is = UnityEngine.TestTools.Constraints.Is;
 

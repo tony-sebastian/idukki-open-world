@@ -1,11 +1,11 @@
 using System.Collections.Generic;
-using Idukki.Audio;
-using Idukki.Controls;
-using Idukki.Core;
 using Idukki.DevTools;
-using Idukki.Rendering;
-using Idukki.Rules.Display;
-using Idukki.World;
+using OpenWorld.Audio;
+using OpenWorld.Controls;
+using OpenWorld.Core;
+using OpenWorld.Rendering;
+using OpenWorld.Rules.Display;
+using OpenWorld.World;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -185,7 +185,7 @@ namespace Idukki.UI
                 return;
             }
 
-            Core.GameLog.Say("menu", "page " + page + " (was " + Current + ")");
+            OpenWorld.Core.GameLog.Say("menu", "page " + page + " (was " + Current + ")");
             _keys.Stop();
             Current = page;
             if (Tabs.ContainsKey(page))

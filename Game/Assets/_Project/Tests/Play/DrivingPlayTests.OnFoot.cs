@@ -2,6 +2,7 @@ using System.Collections;
 using System.Linq;
 using Idukki.Player;
 using NUnit.Framework;
+using OpenWorld.Player;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
@@ -219,8 +220,8 @@ namespace Idukki.Tests.Play
         {
             yield return OnFoot();
             var walker = _player.GetComponent<PlayerWalker>();
-            var steps = _player.GetComponent<Idukki.Player.FootstepAudio>();
-            var sounds = Idukki.Core.SoundSet.Instance;
+            var steps = _player.GetComponent<OpenWorld.Player.FootstepAudio>();
+            var sounds = OpenWorld.Core.SoundSet.Instance;
             Assert.IsNotNull(sounds, "the recordings");
             foreach (
                 string group in new[]
@@ -235,7 +236,7 @@ namespace Idukki.Tests.Play
                 }
             )
             {
-                Idukki.Core.SoundSet.Group g = sounds.Find(group);
+                OpenWorld.Core.SoundSet.Group g = sounds.Find(group);
                 Assert.IsNotNull(g, group);
                 Assert.GreaterOrEqual(g.Clips.Length, 5, group);
                 AudioClip last = null;

@@ -1,10 +1,11 @@
 using System.Collections.Generic;
 using System.Linq;
-using Idukki.Core;
-using Idukki.People;
 using Idukki.Player;
-using Idukki.Rules.People;
 using Idukki.World;
+using OpenWorld.Core;
+using OpenWorld.People;
+using OpenWorld.Rules.People;
+using OpenWorld.World;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 

@@ -19,6 +19,7 @@ things stand and what to do next.
 | Path | What |
 |---|---|
 | `Game/` | Unity project, editor `6000.7.1f1` (always the latest stable one: the owner's rule), URP, Input System |
+| `Game/Packages/com.tonysebastian.openworld` | **the core**: what any open-world game can use, `OpenWorld.*`, two thirds of the code (decision 0013). It cannot name the game. New general things go here, with their tests |
 | `Game/Assets/_Project/Scripts/Runtime` | game code, namespace `Idukki.*`, by feature |
 | `Game/Assets/_Project/Scripts/Editor` | importer, build and preview tools |
 | `Game/Assets/_Project/Generated` | importer output - not in git, never hand-edit; run the importer after cloning |
@@ -42,7 +43,7 @@ things stand and what to do next.
 4. Gameplay code never calls store or platform APIs directly (see `docs/ARCHITECTURE.md`).
 5. `CHANGELOG.md` `[Unreleased]` and affected docs are updated in the same change.
 6. Say plainly what is placeholder and what was not tested. Never describe grey-box art as finished.
-7. **Rules and glue** (owner's major rule, decision 0009). What the game decides is a rule in `Scripts/Rules` (`Idukki.Rules`, which
+7. **Rules and glue** (owner's major rule, decision 0009). What the game decides is a rule in `Scripts/Rules` (`Idukki.Rules`; what any game could use: `OpenWorld.Rules` in the core; both
    cannot see `UnityEngine`) with code tests written with it. A `MonoBehaviour` passes numbers in and applies what comes back; it
    decides nothing. Never add a component to `docs/standards/components-holding-rules.txt`, never raise a number in it to make room
    for new rules, never loosen `ArchitectureTests`.

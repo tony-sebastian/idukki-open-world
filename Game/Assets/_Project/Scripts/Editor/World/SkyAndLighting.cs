@@ -1,7 +1,7 @@
 using System;
 using Idukki.Editor.Art;
-using Idukki.Rendering;
-using Idukki.World;
+using OpenWorld.Rendering;
+using OpenWorld.World;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;

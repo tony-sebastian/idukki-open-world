@@ -1,6 +1,6 @@
-using Idukki.Rules.Vehicles;
-using Idukki.Vehicles;
-using Idukki.World;
+using OpenWorld.Rules.Vehicles;
+using OpenWorld.Vehicles;
+using OpenWorld.World;
 using UnityEngine;
 
 namespace Idukki.Life

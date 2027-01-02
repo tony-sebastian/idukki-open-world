@@ -1,6 +1,6 @@
 using System.Collections;
 using System.Linq;
-using Idukki.World;
+using OpenWorld.World;
 using UnityEngine;
 
 namespace Idukki.Tests.Play
@@ -58,9 +58,9 @@ namespace Idukki.Tests.Play
             eye.fieldOfView = 55f;
             eye.transform.SetPositionAndRotation(from, Quaternion.LookRotation(to - from));
             eye.enabled = false;
-            if (Camera.main.TryGetComponent(out Idukki.Rendering.UnderwaterView lens))
+            if (Camera.main.TryGetComponent(out OpenWorld.Rendering.UnderwaterView lens))
             {
-                var own = eye.gameObject.AddComponent<Idukki.Rendering.UnderwaterView>();
+                var own = eye.gameObject.AddComponent<OpenWorld.Rendering.UnderwaterView>();
                 own.CopyFrom(lens);
                 own.Look(WaterMap.Find(from, out Water w) ? w.Surface : float.NegativeInfinity);
             }

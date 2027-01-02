@@ -1,8 +1,9 @@
 using System.Collections;
 using System.Linq;
-using Idukki.Cameras;
-using Idukki.People;
 using Idukki.Player;
+using OpenWorld.Cameras;
+using OpenWorld.People;
+using OpenWorld.Player;
 using UnityEngine;
 
 namespace Idukki.Pictures

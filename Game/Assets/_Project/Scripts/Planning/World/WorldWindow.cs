@@ -125,7 +125,7 @@ namespace Idukki.Planning
 
         /// <summary>How far a waterway's bank slopes up from the edge of its bed.</summary>
         public static float BankReach(Run r) =>
-            r.Way.cls == "river" ? Idukki.Rules.Water.RiverSize.RiverBank : Idukki.Rules.Water.RiverSize.StreamBank;
+            r.Way.cls == "river" ? OpenWorld.Rules.Water.RiverSize.RiverBank : OpenWorld.Rules.Water.RiverSize.StreamBank;
 
         /// <summary>Tarmac on these; the rest are earth tracks.</summary>
         public static bool Paved(Run r) => r.Way.cls is "primary" or "secondary" or "tertiary" or "unclassified" or "residential";

@@ -1,4 +1,4 @@
-using Idukki.Rules.People;
+using OpenWorld.Rules.People;
 using UnityEngine;
 
 namespace Idukki.Life

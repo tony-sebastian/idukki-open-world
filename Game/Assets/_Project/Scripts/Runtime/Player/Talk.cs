@@ -1,6 +1,7 @@
-using Idukki.Controls;
-using Idukki.Core;
 using Idukki.People;
+using OpenWorld.Controls;
+using OpenWorld.Core;
+using OpenWorld.People;
 using UnityEngine;
 
 namespace Idukki.Player
@@ -112,7 +113,7 @@ namespace Idukki.Player
                 face.Speaks = true;
                 face.Mood = 0.7f;
             }
-            (Said, Means) = person.Speak();
+            (Said, Means) = person.Speak(Lines.For(person.Is));
             _until = Time.time + ShownFor;
         }
     }

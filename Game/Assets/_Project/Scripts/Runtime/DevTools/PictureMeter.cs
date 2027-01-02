@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Idukki.Rules.Diagnostics;
+using OpenWorld.Rules.Diagnostics;
 using Unity.Profiling;
 using UnityEngine;
 

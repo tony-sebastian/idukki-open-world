@@ -27,16 +27,20 @@ namespace Idukki.Tests
         static readonly Regex EitherOr = new Regex(@"(?<![?])\?(?![?.\[])");
 
         static string Project => Path.Combine("Assets", "_Project");
-        static string Rules => Path.Combine(Project, "Scripts", "Rules");
-        static string Runtime => Path.Combine(Project, "Scripts", "Runtime");
+        static string Core => Path.Combine("Packages", "com.tonysebastian.openworld");
+        static string[] Rules => new[] { Path.Combine(Project, "Scripts", "Rules"), Path.Combine(Core, "Rules") };
+        static string[] Runtime => new[] { Path.Combine(Project, "Scripts", "Runtime"), Path.Combine(Core, "Runtime") };
         static string ListOfOldComponents => Path.Combine("..", "docs", "standards", "components-holding-rules.txt");
 
         [Test]
         public void TheRulesCannotSeeTheEngine()
         {
-            string assembly = File.ReadAllText(Path.Combine(Rules, "Idukki.Rules.asmdef"));
-            StringAssert.Contains("\"noEngineReferences\": true", assembly, "the compiler must refuse UnityEngine in the rules");
-            StringAssert.Contains("\"references\": []", assembly, "the rules refer to no other assembly");
+            string ours = File.ReadAllText(Path.Combine(Rules[0], "Idukki.Rules.asmdef"));
+            string core = File.ReadAllText(Path.Combine(Rules[1], "OpenWorld.Rules.asmdef"));
+            StringAssert.Contains("\"noEngineReferences\": true", ours, "the compiler must refuse UnityEngine in the rules");
+            StringAssert.Contains("\"noEngineReferences\": true", core, "and in those of the core");
+            StringAssert.Contains("\"references\": [\"OpenWorld.Rules\"]", ours, "the rules refer to those of the core alone");
+            StringAssert.Contains("\"references\": []", core, "which refer to nothing");
 
             string[] files = RuleFiles();
             Assert.Greater(files.Length, 0, "there are rules");
@@ -49,11 +53,39 @@ namespace Idukki.Tests
         }
 
         [Test]
+        public void EveryAssemblyOfOursTakesAWarningForAnError()
+        {
+            string[] assemblies = FilesIn(new[] { Path.Combine(Project, "Scripts"), Core }, "*.asmdef")
+                .Where(f => !f.Contains("Tests"))
+                .ToArray();
+            Assert.Greater(assemblies.Length, 4, "the rules, the game, the plan, the builder and the core");
+            foreach (string assembly in assemblies)
+            {
+                string settings = Path.Combine(Path.GetDirectoryName(assembly), "csc.rsp");
+                Assert.IsTrue(File.Exists(settings), settings + " is missing");
+                string said = File.ReadAllText(settings);
+                StringAssert.Contains("-warnaserror+", said, settings);
+                if (!assembly.Contains("Runtime"))
+                {
+                    StringAssert.Contains(
+                        "-nowarn:UAL0010,UAL0013",
+                        said,
+                        settings + ": its tables do not change, and Unity's compiler asks about each"
+                    );
+                }
+            }
+        }
+
+        [Test]
         public void ThePlanOfTheWorldBuildsNothing()
         {
             string planning = Path.Combine(Project, "Scripts", "Planning");
             string assembly = File.ReadAllText(Path.Combine(planning, "Idukki.Planning.asmdef"));
-            StringAssert.Contains("\"references\": [\"Idukki.Rules\"]", assembly, "the plan knows the rules and no other code of ours");
+            StringAssert.Contains(
+                "\"references\": [\"OpenWorld.Rules\", \"Idukki.Rules\"]",
+                assembly,
+                "the plan knows the rules and no other code of ours"
+            );
 
             var builds = new Regex(@"\b(GameObject|Transform|Mesh|Material|Texture2D|TerrainData|AssetDatabase|UnityEditor|Debug\.Log)\b");
             string[] files = Directory.GetFiles(planning, "*.cs", SearchOption.AllDirectories);
@@ -94,7 +126,7 @@ namespace Idukki.Tests
             var faults = new List<string>();
             var found = new HashSet<string>();
 
-            foreach (string file in Directory.GetFiles(Runtime, "*.cs", SearchOption.AllDirectories))
+            foreach (string file in FilesIn(Runtime))
             {
                 string code = File.ReadAllText(file);
                 if (!IsComponent.IsMatch(code))
@@ -102,7 +134,7 @@ namespace Idukki.Tests
                     continue;
                 }
 
-                string name = file.Substring(Runtime.Length + 1).Replace('\\', '/');
+                string name = file.Substring(Runtime.First(file.StartsWith).Length + 1).Replace('\\', '/');
                 int decisions = DecisionsIn(code);
                 found.Add(name);
 
@@ -163,8 +195,11 @@ namespace Idukki.Tests
 
         static string[] RuleFiles()
         {
-            return Directory.GetFiles(Rules, "*.cs", SearchOption.AllDirectories);
+            return FilesIn(Rules);
         }
+
+        static string[] FilesIn(string[] folders, string kind = "*.cs") =>
+            folders.SelectMany(f => Directory.GetFiles(f, kind, SearchOption.AllDirectories)).ToArray();
 
         // Statements on a line: its semicolons, outside comments and text, and not counting the three parts of a "for" or the
         // "get" and "set" of a property that only keeps a value.

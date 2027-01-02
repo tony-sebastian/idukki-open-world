@@ -1,8 +1,9 @@
 using System.Linq;
-using Idukki.Cameras;
 using Idukki.Editor.Art;
 using Idukki.Player;
-using Idukki.Vehicles;
+using OpenWorld.Cameras;
+using OpenWorld.Player;
+using OpenWorld.Vehicles;
 using UnityEditor;
 using UnityEngine;
 using StringComparison = System.StringComparison;
@@ -35,8 +36,8 @@ namespace Idukki.Editor.World
                 gait.Walk,
                 gait.Run
             );
-            person.AddComponent<Idukki.People.Face>();
-            session.GetComponent<PlayerWalker>().SeeFrom(person.GetComponent<Idukki.People.BodyBuild>().Eyes);
+            person.AddComponent<OpenWorld.People.Face>();
+            session.GetComponent<PlayerWalker>().SeeFrom(person.GetComponent<OpenWorld.People.BodyBuild>().Eyes);
             if (person.TryGetComponent(out Idukki.People.Mundu mundu))
             {
                 mundu.gameObject.AddComponent<HisClothes>().BelongTo(session.GetComponent<PlayerWalker>());

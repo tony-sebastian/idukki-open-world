@@ -32,7 +32,7 @@ dotnet_diagnostic.CA1720.severity = none
 dotnet_diagnostic.CA1001.severity = none
 # The version of the game is Unity's setting, not an attribute.
 dotnet_diagnostic.CA1016.severity = none
-[Game/Assets/_Project/Tests/**.cs]
+[{Game/Assets/_Project/Tests/**.cs,Game/Packages/com.tonysebastian.openworld/Tests/**.cs}]
 # Names of tests may have underscores; an array in a test is written where it is read.
 dotnet_diagnostic.CA1707.severity = none
 dotnet_diagnostic.CA1861.severity = none

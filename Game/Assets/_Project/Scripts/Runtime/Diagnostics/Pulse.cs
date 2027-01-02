@@ -1,10 +1,10 @@
 using System.Globalization;
-using Idukki.Core;
 using Idukki.Player;
-using Idukki.Rendering;
-using Idukki.Rules.Diagnostics;
-using Idukki.Vehicles;
-using Idukki.World;
+using OpenWorld.Core;
+using OpenWorld.Rendering;
+using OpenWorld.Rules.Diagnostics;
+using OpenWorld.Vehicles;
+using OpenWorld.World;
 using UnityEngine;
 using UnityEngine.Profiling;
 

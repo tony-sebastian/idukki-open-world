@@ -1,5 +1,14 @@
 {
   "dependencies": {
+    "com.tonysebastian.openworld": {
+      "version": "file:com.tonysebastian.openworld",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.unity.inputsystem": "6.7.0",
+        "com.unity.render-pipelines.universal": "17.7.0"
+      }
+    },
     "com.unity.burst": {
       "version": "2.0.0",
       "depth": 2,

@@ -1,7 +1,7 @@
 using System.Numerics;
-using Idukki.Rules;
-using Idukki.Rules.Body;
 using NUnit.Framework;
+using OpenWorld.Rules;
+using OpenWorld.Rules.Body;
 
 namespace Idukki.Tests
 {

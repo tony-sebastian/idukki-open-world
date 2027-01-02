@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Idukki.Rendering;
-using Idukki.World;
+using OpenWorld.Rendering;
+using OpenWorld.World;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
 

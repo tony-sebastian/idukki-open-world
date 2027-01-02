@@ -369,7 +369,7 @@ namespace Idukki.Editor.Art
                 clip.lastFrame = 96f;
                 clip.heightOffset = 0.33f;
             }
-            // Only the moment he is stretched out level: the game turns him as he flies (Rules.Water.HeadFirst), so the clip must not.
+            // Only the moment he is stretched out level: the game turns him as he flies (OpenWorld.Rules.Water.HeadFirst), so the clip must not.
             // With its rise left to the game the pose lies about his middle; lifted so that middle is where the game turns him (0.95 m over his feet).
             if (assetPath.Contains("/Licensed/") && name == "Dive")
             {

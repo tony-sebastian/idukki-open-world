@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.IO;
-using Idukki.Rules.World;
 using NUnit.Framework;
+using OpenWorld.Rules.World;
 
 namespace Idukki.Tests
 {

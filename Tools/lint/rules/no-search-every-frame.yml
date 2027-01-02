@@ -2,7 +2,7 @@ id: no-search-every-frame
 language: csharp
 severity: error
 message: The whole scene is searched every frame. Look once and keep what was found, or let the thing report itself.
-files: ["Game/Assets/_Project/Scripts/Runtime/**"]
+files: ["Game/Assets/_Project/Scripts/Runtime/**", "Game/Packages/com.tonysebastian.openworld/Runtime/**"]
 rule:
   any:
     - pattern: Object.FindObjectsByType<$T>($$$)

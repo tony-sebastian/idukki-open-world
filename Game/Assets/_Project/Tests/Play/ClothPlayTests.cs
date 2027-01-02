@@ -2,8 +2,9 @@ using System.Collections;
 using System.Linq;
 using Idukki.People;
 using Idukki.Player;
-using Idukki.World;
 using NUnit.Framework;
+using OpenWorld.People;
+using OpenWorld.World;
 using UnityEngine;
 using UnityEngine.TestTools;
 

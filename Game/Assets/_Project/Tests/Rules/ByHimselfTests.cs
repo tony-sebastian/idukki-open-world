@@ -1,6 +1,6 @@
 using System.Numerics;
-using Idukki.Rules.OnFoot;
 using NUnit.Framework;
+using OpenWorld.Rules.OnFoot;
 
 namespace Idukki.Tests
 {

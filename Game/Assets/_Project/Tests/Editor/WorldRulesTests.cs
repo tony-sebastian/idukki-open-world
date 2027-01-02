@@ -1,8 +1,8 @@
 using System.Linq;
 using Idukki.Editor.Build;
-using Idukki.Vehicles;
-using Idukki.World;
 using NUnit.Framework;
+using OpenWorld.Vehicles;
+using OpenWorld.World;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -279,13 +279,13 @@ namespace Idukki.Tests
             Assert.IsNotNull(hud, "HUD");
             Assert.IsNotNull(hud.Map, "minimap picture");
             Assert.IsNotNull(Object.FindAnyObjectByType<Idukki.UI.PauseMenu>(), "pause menu");
-            Assert.IsNotNull(Object.FindAnyObjectByType<Idukki.Player.PlayerHealth>(), "player health");
+            Assert.IsNotNull(Object.FindAnyObjectByType<OpenWorld.Player.PlayerHealth>(), "player health");
             Assert.IsNotNull(Object.FindAnyObjectByType<Idukki.Player.PlayerSession>(), "player");
-            Assert.IsNotNull(Object.FindAnyObjectByType<Idukki.Audio.GameAudio>(), "game audio");
-            var voice = Object.FindAnyObjectByType<Idukki.Vehicles.VehicleAudio>();
+            Assert.IsNotNull(Object.FindAnyObjectByType<OpenWorld.Audio.GameAudio>(), "game audio");
+            var voice = Object.FindAnyObjectByType<OpenWorld.Vehicles.VehicleAudio>();
             Assert.IsNotNull(voice, "vehicle sound");
             Assert.IsNotNull(voice.GetComponent<AudioSource>().outputAudioMixerGroup, "vehicle sound is routed to a mixer group");
-            foreach (var v in Object.FindObjectsByType<Idukki.Vehicles.VehicleAudio>())
+            foreach (var v in Object.FindObjectsByType<OpenWorld.Vehicles.VehicleAudio>())
             {
                 Assert.IsNotNull(v.Bank, v.transform.root.name + " has its recorded sounds");
             }

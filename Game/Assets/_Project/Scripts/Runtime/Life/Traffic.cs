@@ -1,9 +1,9 @@
 using System.Collections.Generic;
-using Idukki.Core;
 using Idukki.Player;
-using Idukki.Rules.Vehicles;
-using Idukki.Vehicles;
-using Idukki.World;
+using OpenWorld.Core;
+using OpenWorld.Rules.Vehicles;
+using OpenWorld.Vehicles;
+using OpenWorld.World;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 

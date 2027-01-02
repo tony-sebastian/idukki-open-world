@@ -6,5 +6,6 @@
   <ItemGroup>
     <Compile Include="$(Code)Scripts/Planning/**/*.cs" />
     <ProjectReference Include="Idukki.Rules.csproj" />
+    <ProjectReference Include="OpenWorld.Rules.csproj" />
   </ItemGroup>
 </Project>

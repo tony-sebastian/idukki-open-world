@@ -11,5 +11,7 @@
     <ProjectReference Include="Idukki.Runtime.csproj" />
     <ProjectReference Include="Idukki.Editor.csproj" />
     <ProjectReference Include="Idukki.Planning.csproj" />
+    <ProjectReference Include="OpenWorld.Rules.csproj" />
+    <ProjectReference Include="OpenWorld.Runtime.csproj" />
   </ItemGroup>
 </Project>

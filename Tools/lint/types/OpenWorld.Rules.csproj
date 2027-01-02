@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>OpenWorld.Rules</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(Root)Game/Packages/com.tonysebastian.openworld/Rules/**/*.cs" />
+  </ItemGroup>
+</Project>
