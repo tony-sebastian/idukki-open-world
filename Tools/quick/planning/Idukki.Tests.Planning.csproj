@@ -1,0 +1,25 @@
+<!-- The plan of the world tested without starting Unity: dotnet test Tools/quick/planning. It needs Unity's own library of vectors and sums, so it runs only where Unity is installed. Unity's test runner runs the same files. -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Code>$(MSBuildThisFileDirectory)../../../Game/Assets/_Project/</Code>
+    <UnityData Condition="'$(UnityData)' == ''">/opt/unity/Editor/Data</UnityData>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <IsPackable>false</IsPackable>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <NoWarn>$(NoWarn);NUnit2001;NUnit2002;NUnit2003;NUnit2004;NUnit2005;NUnit2006</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(Code)Scripts/Rules/**/*.cs" />
+    <Compile Include="$(Code)Scripts/Planning/**/*.cs" />
+    <Compile Include="$(Code)Tests/Planning/**/*.cs" />
+    <Compile Include="../AtHomeInTheProject.cs" />
+    <Reference Include="$(UnityData)/Managed/UnityEngine/UnityEngine.CoreModule.dll" />
+    <Reference Include="$(UnityData)/Managed/UnityEngine/UnityEngine.JSONSerializeModule.dll" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.0.1" />
+    <PackageReference Include="NUnit" Version="3.14.0" />
+    <PackageReference Include="NUnit3TestAdapter" Version="6.0.0" />
+  </ItemGroup>
+</Project>

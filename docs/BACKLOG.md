@@ -195,7 +195,7 @@ is, locally; 3. N30, the new small map: "the map is the priority" (`docs/briefs/
   - [x] 4a. (Done 2027-01-02.) The tests of the rules run without Unity: 660 in 5 seconds.
   - [x] 4b. (Done 2027-01-02.) Faster play tests: the round is shared by four machines (N27 b, `Tools/ci/play_groups.py`), and a machine says by name which file made it build the world anew (twice the world was built where it lay ready).
   - [ ] 4c. The small stage without the world (N27 a): measured on the round of eceb254 it would save little: the 100 tests are 31 minutes, of which the world loads once; the long ones (sun and lamps, track, police, bus) need the world. Only if the shared round is still slow.
-  - [ ] 5. The code that builds the world: what it decides into rules with quick tests, as decision 0009 did for the game.
+  - [x] 5. (Done 2027-01-02, decision 0012.) The code that builds the world: what it decides is an assembly of its own, `Idukki.Planning` (8,700 lines, tested in seconds). Left where they are until next touched: which tree stands where, the off-road track, which shop is which, the electric lines.
   - [x] 6. (Done 2027-01-02.) Parts that reached into one another: 88 places where a lower part used a higher one are none now, held by a test (`LayersTests`, "Who may use whom" in `docs/standards/CODING.md`); `.Instance` 262 times before, 177 now, and the number may only go down.
   - [x] 7. (Done 2027-01-02.) Quick tests for the calculations of the Python tools: the map (heights, roads at the edge, dams), the sounds (loops without a seam, every step found), versions, the split of the play tests. The plants are judged in Unity (`TreeShapeTests`).
   - [ ] 8. The core for the next game as packages of its own (N37).

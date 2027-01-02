@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Idukki.Planning;
 using UnityEngine;
 
 namespace Idukki.Editor.World
@@ -23,22 +24,22 @@ namespace Idukki.Editor.World
                 Mix(ref terrain, height);
             }
 
-            var meshes = new List<Mesh>();
+            var sheets = new List<Sheet>();
             foreach (var strip in build.Strips)
             {
-                meshes.Add(strip.mesh);
+                sheets.Add(strip.sheet);
             }
 
             foreach (JunctionPatch patch in build.Patches)
             {
-                meshes.Add(patch.Surface);
+                sheets.Add(patch.Surface);
             }
 
-            meshes.AddRange(build.DiscOf.Values);
+            sheets.AddRange(build.DiscOf.Values);
             ulong roads = Seed;
-            foreach (Mesh mesh in meshes)
+            foreach (Sheet sheet in sheets)
             {
-                foreach (Vector3 vertex in mesh.vertices)
+                foreach (Vector3 vertex in sheet.Points)
                 {
                     Mix(ref roads, vertex.x);
                     Mix(ref roads, vertex.y);

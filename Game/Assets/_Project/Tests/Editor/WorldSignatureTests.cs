@@ -33,8 +33,8 @@ namespace Idukki.Tests
             foreach (
                 string must in new[]
                 {
-                    "Idukki.Editor.World.GroundShaper",
-                    "Idukki.Editor.World.JunctionBuilder",
+                    "Idukki.Planning.GroundShaper",
+                    "Idukki.Planning.JunctionBuilder",
                     "Idukki.Editor.World.VegetationPlanter",
                     "Idukki.Editor.World.DamBuilder",
                     "Idukki.Editor.World.OffRoadTrail",

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Idukki.Planning;
 using Idukki.World;
 using UnityEngine;
 
@@ -62,7 +63,7 @@ namespace Idukki.Editor.World
                 14f,
                 plan.Roads,
                 plan.Waters,
-                new List<BuildingFactory.Site>(),
+                new List<Site>(),
                 waterHalfWidth,
                 5f,
                 Vector2.zero
@@ -79,7 +80,7 @@ namespace Idukki.Editor.World
             float slopeOver,
             List<Run> roads,
             List<Run> waters,
-            List<BuildingFactory.Site> sites,
+            List<Site> sites,
             Func<Run, float> waterHalfWidth,
             float thinnest,
             Vector2 shift

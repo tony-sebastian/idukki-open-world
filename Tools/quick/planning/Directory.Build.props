@@ -1,0 +1,7 @@
+<Project>
+  <!-- Out of the way of Unity, of git and of the tests beside it. -->
+  <PropertyGroup>
+    <BaseIntermediateOutputPath>$(MSBuildThisFileDirectory).out/obj/</BaseIntermediateOutputPath>
+    <BaseOutputPath>$(MSBuildThisFileDirectory).out/bin/</BaseOutputPath>
+  </PropertyGroup>
+</Project>

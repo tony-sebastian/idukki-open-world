@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Idukki.People;
+using Idukki.Planning;
 using Idukki.Player;
 using UnityEditor;
 using UnityEngine;
@@ -150,7 +151,7 @@ namespace Idukki.Editor.World
             };
         }
 
-        public static int Populate(string gen, GameObject human, float walkClipSpeed, List<BuildingFactory.Site> sites) =>
+        public static int Populate(string gen, GameObject human, float walkClipSpeed, List<Site> sites) =>
             new Population(gen, human, walkClipSpeed, sites).Run();
     }
 }

@@ -1,4 +1,5 @@
 using System.Linq;
+using Idukki.Planning;
 using UnityEngine;
 
 namespace Idukki.Editor.World
@@ -10,7 +11,7 @@ namespace Idukki.Editor.World
             sealed class SideOfTheRoad
             {
                 readonly RoadsideWork _roadsideWork;
-                readonly World.Run _road;
+                readonly Run _road;
                 readonly int _start;
                 readonly Vector2[] _side;
                 readonly int _s;
@@ -24,7 +25,7 @@ namespace Idukki.Editor.World
 
                 public SideOfTheRoad(
                     RoadsideWork roadsideWork,
-                    World.Run road,
+                    Run road,
                     int start,
                     Vector2[] side,
                     int s,

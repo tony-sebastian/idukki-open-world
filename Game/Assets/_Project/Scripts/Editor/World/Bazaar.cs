@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Idukki.Editor.Art;
+using Idukki.Planning;
 using Idukki.World;
 using UnityEditor;
 using UnityEngine;
@@ -158,16 +159,8 @@ namespace Idukki.Editor.World
         /// <summary>Gives every shop of a square its trades, one for each door, and says which are open.</summary>
         public static void Assign(WorldBuild build) => new Assigning(build).Run();
 
-        static readonly string[] Landmarks = { "Shed", "TreeSeat", "PettyShop", "Lamp", "Well" };
-
-        /// <summary>What stands at a junction, drawn from the place.</summary>
-        public static string LandmarkOf(Vector2 world) =>
-            Landmarks[
-                new System.Random(Mathf.RoundToInt(world.x) * 73856093 ^ Mathf.RoundToInt(world.y) * 19349663 ^ 77).Next(Landmarks.Length)
-            ];
-
         /// <summary>Puts a junction's landmark on its place.</summary>
-        public static GameObject Stand(BuildingFactory.Site s, Transform parent)
+        public static GameObject Stand(Site s, Transform parent)
         {
             var go = new GameObject("Landmark (" + s.Landmark + ")") { isStatic = true };
             go.transform.SetParent(parent, false);

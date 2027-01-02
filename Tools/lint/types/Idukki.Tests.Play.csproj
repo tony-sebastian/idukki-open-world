@@ -10,5 +10,6 @@
     <ProjectReference Include="Idukki.Rules.csproj" />
     <ProjectReference Include="Idukki.Runtime.csproj" />
     <ProjectReference Include="Idukki.Editor.csproj" />
+    <ProjectReference Include="Idukki.Planning.csproj" />
   </ItemGroup>
 </Project>

@@ -1,4 +1,5 @@
 using Idukki.Editor.Art;
+using Idukki.Planning;
 using Idukki.World;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -43,7 +44,7 @@ namespace Idukki.Editor.World
         /// P-0050.)</summary>
         internal static bool InAGateway(WorldBuild build, Vector2 q)
         {
-            foreach (BuildingFactory.Site site in build.Sites)
+            foreach (Site site in build.Sites)
             {
                 if (!site.Home.HasValue)
                 {
@@ -51,7 +52,7 @@ namespace Idukki.Editor.World
                 }
 
                 Vector3 at = Quaternion.Euler(0f, -site.Yaw, 0f) * new Vector3(q.x - site.P.x, 0f, q.y - site.P.y);
-                if (Mathf.Abs(at.x) < HomeFactory.HalfWidth - 0.5f && at.z > HomeFactory.Gate - 1f && at.z < HomeFactory.Gate + 8f)
+                if (Mathf.Abs(at.x) < HomePlots.HalfWidth - 0.5f && at.z > HomePlots.Gate - 1f && at.z < HomePlots.Gate + 8f)
                 {
                     return true;
                 }

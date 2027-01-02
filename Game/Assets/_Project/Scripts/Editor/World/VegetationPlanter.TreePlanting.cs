@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Idukki.Planning;
 using UnityEngine;
 
 namespace Idukki.Editor.World
@@ -15,7 +16,7 @@ namespace Idukki.Editor.World
             HeightField _ground;
             TreeList _planter;
             Field[] _fields;
-            List<(BuildingFactory.Site site, bool pepper)> _gardens;
+            List<(Site site, bool pepper)> _gardens;
 
             public TreePlanting(WorldBuild build, List<VegetationFactory.Prototype> vegetation)
             {
@@ -38,8 +39,8 @@ namespace Idukki.Editor.World
                 _fields = _build.Plan.Region.fields ?? System.Array.Empty<Field>();
 
                 // Behind two houses of three a holding of his own: pepper on its trees, or cardamom.
-                _gardens = new List<(BuildingFactory.Site site, bool pepper)>();
-                foreach (BuildingFactory.Site s in _build.Sites)
+                _gardens = new List<(Site site, bool pepper)>();
+                foreach (Site s in _build.Sites)
                 {
                     if (!s.Shop && s.Landmark == null && !s.Home.HasValue && Mathf.Abs(s.Seed) % 3 != 2)
                     {
@@ -83,7 +84,7 @@ namespace Idukki.Editor.World
                     return;
                 }
 
-                if (_build.Hidden is { } hidden && Vector2.Distance(p, hidden) < HiddenPlantation.Clearing || InField(p) || InGarden(p, 2f))
+                if (_build.Hidden is { } hidden && Vector2.Distance(p, hidden) < PlantationPlace.Clearing || InField(p) || InGarden(p, 2f))
                 {
                     return;
                 }
@@ -159,7 +160,7 @@ namespace Idukki.Editor.World
             int PlantFrontGardens()
             {
                 // Gardens: crotons by the wall, a bougainvillea at one corner, bananas behind the kitchen.
-                foreach (BuildingFactory.Site site in _build.Sites)
+                foreach (Site site in _build.Sites)
                 {
                     if (site.Shop || site.Landmark != null)
                     {

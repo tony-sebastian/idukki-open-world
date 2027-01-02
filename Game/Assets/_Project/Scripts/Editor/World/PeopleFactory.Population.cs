@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
 using Idukki.People;
+using Idukki.Planning;
 using Idukki.Vehicles;
 using UnityEditor;
 using UnityEngine;
@@ -15,7 +16,7 @@ namespace Idukki.Editor.World
             readonly string _gen;
             readonly GameObject _human;
             readonly float _walkClipSpeed;
-            readonly List<BuildingFactory.Site> _sites;
+            readonly List<Site> _sites;
             Color32[] _cloth;
             int _size;
             List<GameObject> _prefabs;
@@ -27,7 +28,7 @@ namespace Idukki.Editor.World
             int _seed;
             int _keepers;
 
-            public Population(string gen, GameObject human, float walkClipSpeed, List<BuildingFactory.Site> sites)
+            public Population(string gen, GameObject human, float walkClipSpeed, List<Site> sites)
             {
                 _gen = gen;
                 _human = human;

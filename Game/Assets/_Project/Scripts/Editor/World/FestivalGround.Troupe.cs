@@ -4,6 +4,7 @@ using System.Linq;
 using Idukki.Editor.Art;
 using Idukki.Life;
 using Idukki.People;
+using Idukki.Planning;
 using UnityEditor;
 using UnityEngine;
 

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Idukki.Editor.Art;
+using Idukki.Planning;
 using UnityEngine;
 
 namespace Idukki.Editor.World

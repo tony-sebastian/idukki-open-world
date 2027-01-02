@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using Idukki.Planning;
 using UnityEditor;
 using UnityEngine;
 
@@ -19,7 +20,7 @@ namespace Idukki.Editor.World
             readonly float _slopeOver;
             readonly List<Run> _roads;
             readonly List<Run> _waters;
-            readonly List<BuildingFactory.Site> _sites;
+            readonly List<Site> _sites;
             readonly Func<Run, float> _waterHalfWidth;
             readonly float _thinnest;
             readonly Vector2 _shift;
@@ -37,7 +38,7 @@ namespace Idukki.Editor.World
                 float slopeOver,
                 List<Run> roads,
                 List<Run> waters,
-                List<BuildingFactory.Site> sites,
+                List<Site> sites,
                 Func<Run, float> waterHalfWidth,
                 float thinnest,
                 Vector2 shift
@@ -130,7 +131,7 @@ namespace Idukki.Editor.World
                         Stroke(_px, _w, _h, _mx, _mz, trail.GetRange(i, 5), Mathf.Max(1.6f, _thinnest * 0.7f), Trail);
                     }
                 } // the off-road track, in dashes
-                foreach (BuildingFactory.Site s in _sites)
+                foreach (Site s in _sites)
                 {
                     Box(_px, _w, _h, _mx, _mz, s.P - _area.min, Mathf.Max(s.Width, 5f) * 0.5f, Mathf.Max(s.Depth, 5f) * 0.5f, s.Yaw, House);
                 }

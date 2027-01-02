@@ -1,0 +1,1 @@
+{ "name": "Idukki.Planning", "rootNamespace": "Idukki.Planning", "references": ["Idukki.Rules"], "includePlatforms": ["Editor"] }

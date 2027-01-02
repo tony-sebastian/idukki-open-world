@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Idukki.Editor.World;
 using Idukki.People;
+using Idukki.Planning;
 using Idukki.World;
 using NUnit.Framework;
 using UnityEditor.SceneManagement;
@@ -213,7 +214,7 @@ namespace Idukki.Tests
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
             UnityEditor.EditorUtility.UnloadUnusedAssetsImmediate();
             System.GC.Collect();
-            var plan = new WorldPlan(WorldRegion.Load(WorldImporter.Region));
+            var plan = new WorldPlan(WorldRegion.Load(WorldImporter.Region), RoadSigns.Lettering());
             int rises = 0;
             string where = "";
             foreach (Run water in plan.Waters)

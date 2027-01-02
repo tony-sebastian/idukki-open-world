@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Idukki.Editor.Art;
+using Idukki.Planning;
 using Idukki.World;
 using UnityEngine;
 
@@ -9,13 +10,13 @@ namespace Idukki.Editor.World
     {
         sealed class HomeWork
         {
-            readonly BuildingFactory.Site _site;
+            readonly Site _site;
             readonly Transform _parent;
-            Wanted _wanted;
+            WantedHome _wanted;
             Dictionary<string, Material> _mats;
             GameObject _home;
 
-            public HomeWork(BuildingFactory.Site site, Transform parent)
+            public HomeWork(Site site, Transform parent)
             {
                 _site = site;
                 _parent = parent;

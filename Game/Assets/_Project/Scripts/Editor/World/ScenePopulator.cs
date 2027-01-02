@@ -8,6 +8,7 @@ using Idukki.Editor.Art;
 using Idukki.Editor.Audio;
 using Idukki.Editor.UI;
 using Idukki.Nature;
+using Idukki.Planning;
 using Idukki.Player;
 using Idukki.UI;
 using Idukki.Vehicles;
@@ -30,7 +31,7 @@ namespace Idukki.Editor.World
             Bazaar.Assign(build);
             Transform buildings = new GameObject("Buildings").transform;
             BuildingFactory.NextTile(build.SceneName);
-            foreach (BuildingFactory.Site site in build.Sites)
+            foreach (Site site in build.Sites)
             {
                 if (site.Home.HasValue)
                 {
@@ -107,7 +108,7 @@ namespace Idukki.Editor.World
             session.gameObject.AddComponent<GoodsWork>().Configure(Bazaar.Sacks(WorldBuild.Gen));
             CreateScreens(plan, session, map);
             CreateSoundAndBirds();
-            world.Lakes.Create(plan, Gen);
+            new LakeSurfaces(world.Lakes, plan, Gen).Run();
             DamBuilder.Create(plan, WorldBuild.Gen);
             return home.Outside.position;
         }
@@ -116,7 +117,7 @@ namespace Idukki.Editor.World
         {
             Transform homes = new GameObject("Homes").transform;
             BuildingFactory.NextTile("World");
-            foreach ((BuildingFactory.Site site, Vector3 offset) in plan.Homes)
+            foreach ((Site site, Vector3 offset) in plan.Homes)
             {
                 HomeFactory.Create(site, homes).transform.position += offset;
             }

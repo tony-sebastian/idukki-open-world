@@ -9,16 +9,8 @@ namespace Idukki.Editor.World
     /// points to it, and the map does not show it to the player. There is one, always at the same place, found from the map itself: deep in trees, away from
     /// roads and water, on ground that is not too steep.
     /// </summary>
-    public static partial class HiddenPlantation
+    public static class HiddenPlantation
     {
-        public const float Clearing = 24f;
-        const float Step = 96f;
-        const float FromRoads = 240f;
-        const float Furthest = 9000f;
-
-        /// <summary>Its middle, in metres of the world.</summary>
-        public static Vector2? Find(WorldPlan plan) => new Search(plan).Run();
-
         /// <summary>Rows of plants, with gaps, and room for the camp at one side.</summary>
         public static void Plant(WorldBuild build, Vector2 middle, Action<string, Vector2> add, Func<float> chance)
         {

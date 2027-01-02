@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Idukki.Editor.Art;
+using Idukki.Planning;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -58,7 +59,7 @@ namespace Idukki.Editor.World
                 };
                 Color[] roofs = { new Color(0.42f, 0.16f, 0.09f), new Color(0.36f, 0.15f, 0.10f), new Color(0.48f, 0.21f, 0.12f) };
                 Color slab = new Color(0.45f, 0.44f, 0.42f);
-                foreach (BuildingFactory.Site s in houses)
+                foreach (Site s in houses)
                 {
                     BuildHouse(s, walls, roofs, slab);
                 }
@@ -66,7 +67,7 @@ namespace Idukki.Editor.World
                 return true;
             }
 
-            void BuildHouse(BuildingFactory.Site s, Color[] walls, Color[] roofs, Color slab)
+            void BuildHouse(Site s, Color[] walls, Color[] roofs, Color slab)
             {
                 Vector3 at = _plan.ToScene(s.P, s.PadHeight) - _standIn.transform.position;
                 Quaternion turn = Quaternion.Euler(0f, s.Yaw, 0f);

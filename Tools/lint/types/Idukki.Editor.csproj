@@ -8,5 +8,6 @@
     <Compile Include="$(Code)Scripts/Editor/**/*.cs" />
     <ProjectReference Include="Idukki.Rules.csproj" />
     <ProjectReference Include="Idukki.Runtime.csproj" />
+    <ProjectReference Include="Idukki.Planning.csproj" />
   </ItemGroup>
 </Project>

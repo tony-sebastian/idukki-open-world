@@ -29,7 +29,8 @@ The owner's rule (2026-12-31): the whole code at the standard of a studio, no wa
 - **Dividing a long method.** Its parts get names that say what they do. Where they share many values, the method becomes a small class of its own, nested in the one it came from,
   in a file `Owner.Part.cs`; what it shares are that class's fields.
 
-Shell scripts are checked by ShellCheck (`.shellcheckrc` says what is off and why), the Three.js models by Biome (`Tools/threejs/biome.json`: form and patterns). The rules of the game are tested in the same run (`dotnet test Tools/quick`).
+Shell scripts are checked by ShellCheck (`.shellcheckrc` says what is off and why), the Three.js models by Biome (`Tools/threejs/biome.json`: form and patterns). The rules of the game are tested in the same run (`dotnet test Tools/quick`), and the plan of the world where Unity is installed
+(`dotnet test Tools/quick/planning`).
 
 ## Secrets (the owner, 2027-01-02)
 The repository is public. No password, key, token, login cookie or file that holds them comes into it, and no script that fetches with a login either: those are in the owner's private Claude skill `idukki-game-logins`.

@@ -89,7 +89,7 @@ Units go in the name when not metres, seconds or degrees: `SpeedKmh`, `_topSpeed
 ## Quality gates
 - `Tools/lint/lint.sh` says "clean" ([CHECKS](CHECKS.md)): no errors and no warnings, the compiler's or any analyser's.
 - Every rule has tests in `Assets/_Project/Tests/Rules`, written with the rule: an assembly that cannot see Unity either. `dotnet test Tools/quick` runs them all in seconds without Unity; Unity runs them too. What needs Unity's
-  types but no running game is in `Tests/Editor`. Play tests are for what needs the
+  types but no running game is in `Tests/Editor`. What the world builder **decides** goes into `Scripts/Planning` (decision 0012), which builds nothing, with tests in `Tests/Planning` (`dotnet test Tools/quick/planning`). Play tests are for what needs the
   engine running.
 - `ArchitectureTests` pass: the rules cannot see the engine, are written one statement to a line, and no new component holds rules.
 - What we draw ourselves (`Graphics.RenderMesh...`) chooses by `eye.cullingMatrix`, never by the eye's own place and angle: the view from above lends itself another's (P-0131).

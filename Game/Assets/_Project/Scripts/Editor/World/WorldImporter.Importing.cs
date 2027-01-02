@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Idukki.Editor.Art;
+using Idukki.Planning;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -85,8 +86,9 @@ namespace Idukki.Editor.World
 
             void PlanTheWorld()
             {
+                Told.To = Debug.Log;
                 OffRoadTrail.Forget();
-                _plan = new WorldPlan(WorldRegion.Load(_region));
+                _plan = new WorldPlan(WorldRegion.Load(_region), RoadSigns.Lettering());
                 _world = _plan.Region;
                 Debug.Log(
                     $"IDUKKI_PLAN {_plan.Roads.Count} roads, {_plan.Waters.Count} waters, {_plan.Crossings.Count} crossings, "

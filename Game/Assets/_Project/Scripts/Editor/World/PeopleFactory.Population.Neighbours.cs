@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Idukki.Editor.Art;
 using Idukki.People;
+using Idukki.Planning;
 using UnityEditor;
 using UnityEngine;
 using StringComparison = System.StringComparison;
@@ -128,7 +129,7 @@ namespace Idukki.Editor.World
                 // People at home, in front of their houses; and in a bazaar people in the road before the shops.
                 int home = 0;
                 int street = 0;
-                foreach (BuildingFactory.Site site in _sites)
+                foreach (Site site in _sites)
                 {
                     PlaceNeighbour(site, ref street, ref home);
                 }
@@ -136,7 +137,7 @@ namespace Idukki.Editor.World
                 return _count;
             }
 
-            void PlaceNeighbour(BuildingFactory.Site site, ref int street, ref int home)
+            void PlaceNeighbour(Site site, ref int street, ref int home)
             {
                 if (site.Home.HasValue || site.Landmark != null || site.Seed % 5 != 0)
                 {

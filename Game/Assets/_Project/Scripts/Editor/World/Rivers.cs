@@ -1,6 +1,6 @@
 using System.Linq;
 using Idukki.Editor.Art;
-using Idukki.Rules.Water;
+using Idukki.Planning;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -14,17 +14,6 @@ namespace Idukki.Editor.World
     public static class Rivers
     {
         public const int Across = 9; // points across the surface
-
-        internal static (int, int) Key(Vector2 p) => (Mathf.RoundToInt(p.x * 2f), Mathf.RoundToInt(p.y * 2f));
-
-        /// <summary>How deep the bed is cut under the surface: pools and shallows by turns, deeper where it is wide. By the place in the world, so both sides
-        /// of a seam agree.</summary>
-        public static float Depth(Run water, int i, Vector2 shift)
-        {
-            Vector2 p = water.P[i] + shift;
-            float pool = Mathf.PerlinNoise(p.x * 0.017f + 40f, p.y * 0.017f + 90f);
-            return water.Way.cls == "river" ? RiverSize.RiverDepth(pool) : RiverSize.StreamDepth(WorldBuild.BedHalf(water, i), pool);
-        }
 
         /// <summary>
         /// The surface of a stretch, bank to bank. For the shader each point carries how deep the water is there (red), how white it runs (green), and the

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Idukki.Editor.Art;
+using Idukki.Planning;
 using UnityEngine;
 
 namespace Idukki.Editor.World
@@ -79,7 +80,7 @@ namespace Idukki.Editor.World
                 }
             }
 
-            void Stretch(int end, int start, World.Run road, int to, int from, float half, int r, bool main)
+            void Stretch(int end, int start, Run road, int to, int from, float half, int r, bool main)
             {
                 int n = end - start + 1;
                 if (n < 4)
@@ -96,19 +97,8 @@ namespace Idukki.Editor.World
                 }
             }
 
-            void OneSide(
-                World.Run road,
-                int start,
-                Vector2[] side,
-                int s,
-                float half,
-                int from,
-                int to,
-                int r,
-                bool main,
-                int n,
-                float[] way
-            ) => new SideOfTheRoad(this, road, start, side, s, half, from, to, r, main, n, way).Run();
+            void OneSide(Run road, int start, Vector2[] side, int s, float half, int from, int to, int r, bool main, int n, float[] way) =>
+                new SideOfTheRoad(this, road, start, side, s, half, from, to, r, main, n, way).Run();
 
             static void SidesAndWays(int start, Run road, int to, int from, int n, Vector2[] side, float[] way)
             {

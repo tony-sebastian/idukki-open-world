@@ -49,6 +49,20 @@ namespace Idukki.Tests
         }
 
         [Test]
+        public void ThePlanOfTheWorldBuildsNothing()
+        {
+            string planning = Path.Combine(Project, "Scripts", "Planning");
+            string assembly = File.ReadAllText(Path.Combine(planning, "Idukki.Planning.asmdef"));
+            StringAssert.Contains("\"references\": [\"Idukki.Rules\"]", assembly, "the plan knows the rules and no other code of ours");
+
+            var builds = new Regex(@"\b(GameObject|Transform|Mesh|Material|Texture2D|TerrainData|AssetDatabase|UnityEditor|Debug\.Log)\b");
+            string[] files = Directory.GetFiles(planning, "*.cs", SearchOption.AllDirectories);
+            Assert.Greater(files.Length, 0, "there is a plan");
+            string[] faults = files.Where(file => builds.IsMatch(WithoutWords(File.ReadAllText(file)))).Select(Path.GetFileName).ToArray();
+            Assert.IsEmpty(faults, "these files of the plan build something: " + string.Join(", ", faults));
+        }
+
+        [Test]
         public void TheRulesAreWrittenToBeRead()
         {
             var faults = new List<string>();
@@ -133,12 +147,18 @@ namespace Idukki.Tests
         // measure that punished that would punish code written to be read.
         static int DecisionsIn(string code)
         {
+            string bare = WithoutWords(code);
+            return Branch.Matches(bare).Count + AndOr.Matches(bare).Count + EitherOr.Matches(bare).Count;
+        }
+
+        // Code without its comments and with every text empty.
+        static string WithoutWords(string code)
+        {
             string bare = LineComment.Replace(code, "");
             bare = BlockComment.Replace(bare, "");
             bare = VerbatimText.Replace(bare, "\"\"");
             bare = Text.Replace(bare, "\"\"");
-            bare = Letter.Replace(bare, "''");
-            return Branch.Matches(bare).Count + AndOr.Matches(bare).Count + EitherOr.Matches(bare).Count;
+            return Letter.Replace(bare, "''");
         }
 
         static string[] RuleFiles()

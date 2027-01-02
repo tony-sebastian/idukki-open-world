@@ -58,6 +58,11 @@ if [ ${#cs[@]} -gt 0 ]; then
 fi
 # What the game decides, tested without Unity: some 660 tests in a few seconds.
 rules() { local said; said=$("$DOTNET" test Tools/quick -v q --nologo 2>&1); local how=$?; [ "$how" = 0 ] || echo "$said" | grep -vE "^ *at |^$" | tail -40; return "$how"; }
-if [ ${#cs[@]} -gt 0 ]; then step "the rules of the game" rules; fi
+# The plan of the world, tested the same way; it needs Unity's vectors, so only where Unity is installed.
+plan() { local said; said=$("$DOTNET" test Tools/quick/planning -v q --nologo -p:UnityData="$UNITY_DATA" 2>&1); local how=$?; [ "$how" = 0 ] || echo "$said" | grep -vE "^ *at |^$" | tail -40; return "$how"; }
+if [ ${#cs[@]} -gt 0 ]; then
+  step "the rules of the game" rules
+  if [ $fast = 0 ] && [ -f "$UNITY_DATA/Managed/UnityEngine/UnityEngine.CoreModule.dll" ]; then step "the plan of the world" plan; fi
+fi
 [ $bad = 0 ] && echo "clean" || echo "Not clean. Tools/lint/lint.sh --fix puts right what can be put right by itself."
 exit $bad

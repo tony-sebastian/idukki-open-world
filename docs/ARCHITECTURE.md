@@ -28,18 +28,20 @@ World data is engine-neutral on purpose: another engine can read the same height
   - `UI/` `PauseMenu` (pause and settings, UI Toolkit: `Assets/_Project/UI/Menu/PauseMenu.uxml` + `.uss`), `Hud` (minimap, health, place, speed, gear, revs: `UI/Hud/Hud.uxml`), `MapProjection` (world to map), `GearIcon`, `MapArrow`; shared look in `UI/Tokens.uss`
   - `DevTools/` `GodMode`, `AutoScreenshot` (`-idukki-shot`)
   - `Diagnostics/` the game's own log: `GameLog` (the file beside the game), `Diary` (keeps it through a run, F8), `StartReport`, `Pulse`, `UiReport` (what is on the screen); see `docs/BUILD.md`, "The game's log"
+- `Assets/_Project/Scripts/Planning` (assembly `Idukki.Planning`, editor only; decision 0012): **what the world is to be**, before anything is built. `World/` (`WorldRegion` the data, `WorldPlan` all of it planned together,
+  `WorldWindow` one square with its margin, `Sheet` a surface), `Roads/` (course, height, crossings, junctions, surfaces, paint), `Ground/` (`HeightField`, `GroundShaper`, lakes, dam), `Water/` (levels, widths, pools), `Sites/` (plots, houses,
+  landmarks, the hidden plantation), `Signs/`. Vectors of the engine, but no object of it: a test refuses `GameObject`, `Mesh` and the like.
 - `Assets/_Project/Scripts/Editor` (assembly `Idukki.Editor`): tools that never ship
-  - `World/WorldImporter` builds the world from `WorldData` (`docs/WORLD_DATA.md`). It is only the order of the steps: `WorldRegion` (the data), `WorldPlan` (all roads and rivers,
-    planned together), then for each square the steps that share one `WorldBuild`: `RoadPlanner` (course and height of roads and water), `GroundShaper` (relief, channels, road beds,
+  - `World/WorldImporter` builds the world from `WorldData` (`docs/WORLD_DATA.md`). It is only the order of the steps: the plan (above), then for each square the steps that share one `WorldBuild`: `RoadPlanner` (course and height of roads and water), `GroundShaper` (relief, channels, road beds,
     pads, cuttings), `TerrainBuilder` (the terrain and its paint), `RoadAndWaterBuilder` (roads, junctions, paint, water,
     bridges), `VegetationPlanter`, `BackdropBuilder`, `ScenePopulator` (buildings, player, cameras, people, screens, sound)
     and `AutoStands`. To change what is built, open the step; to add something, add a step. `WorldFingerprint` and
     `SceneListing` say whether a change altered the world.
-  - What the steps use: `HeightField` (heights and carving), `RoadNetwork` (road and junction geometry),
-    `SkyAndLighting`, `VegetationFactory`, `BuildingFactory`, `VehicleFactory`, `MapBaker` (the minimap's picture)
+  - What the steps use: `Sheets` (a planned surface made into a mesh), `SkyAndLighting`, `VegetationFactory`, `BuildingFactory`, `VehicleFactory`, `MapBaker` (the minimap's picture)
   - `Art/AssetImportRules` (import settings by file name), `MaterialLibrary`, `MeshBuilder`
   - `Build/BuildScript` (one method per platform), `Build/PreviewCapture`
-- `Assets/_Project/Tests/Editor` (assembly `Idukki.Tests.Editor`): EditMode tests for the carving code and the world rules
+- `Assets/_Project/Tests/Editor` (assembly `Idukki.Tests.Editor`): EditMode tests for what needs Unity's types
+- `Assets/_Project/Tests/Planning` (assembly `Idukki.Tests.Planning`): the plan of the world: carving, junctions, paint, edges
 - `Assets/_Project/Generated`, the squares in it and `Scenes/Idukki.unity`: output of the importer. Not in git, never edited
   by hand; re-run the importer. Hand-placed content will live in separate authored scenes loaded on top.
 - `Assets/_Project/Scenes`, `Prefabs`, `Art`, `Audio`: authored content. `Art/ThirdParty/<Source>/` holds downloaded

@@ -3,15 +3,15 @@ using System.Globalization;
 using System.IO;
 using System.Text;
 using UnityEditor;
-using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace Idukki.Editor.World
 {
     /// <summary>
-    /// Writes down everything in the generated scene, one line per component: where it is, every setting it has, and a sum of its
-    /// mesh, materials or terrain. Two listings of the same world are the same file, so `diff` shows exactly what a change to the
-    /// importer altered. The import log's IDUKKI_FINGERPRINT covers the ground and the roads; this covers the rest of the scene.
+    /// Writes down everything in the generated scenes, the main one and the squares round the start, one line per component: where it is,
+    /// every setting it has, and a sum of its mesh, materials or terrain. Two listings of the same world are the same file, so `diff` shows
+    /// exactly what a change to the importer altered. The import log's IDUKKI_FINGERPRINT covers the ground and the roads; this the rest.
     /// Menu: Idukki > World > List Scene.   Batch: -executeMethod Idukki.Editor.World.SceneListing.Write   Output: Builds/scene-listing.txt.
     /// </summary>
     public static class SceneListing
@@ -24,12 +24,15 @@ namespace Idukki.Editor.World
         public static void Write()
         {
             WorldScenes.OpenStart();
-            var scene = EditorSceneManager.GetSceneAt(0);
             Sums.Clear();
             var lines = new List<string>();
-            foreach (GameObject root in scene.GetRootGameObjects())
+            for (int i = 0; i < SceneManager.sceneCount; i++)
             {
-                List(root.transform, "", lines);
+                Scene scene = SceneManager.GetSceneAt(i);
+                foreach (GameObject root in scene.GetRootGameObjects())
+                {
+                    List(root.transform, scene.name, lines);
+                }
             }
 
             string path = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "Builds", "scene-listing.txt"));

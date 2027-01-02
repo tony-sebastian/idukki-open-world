@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Idukki.Planning;
 using Idukki.World;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -124,9 +125,12 @@ namespace Idukki.Editor.World
             SceneManager.SetActiveScene(scene);
             // Arithmetic first: where everything goes and at what height. Nothing is put in the scene yet.
             StepClock.Lap("between squares");
-            WorldBuild build = plan.Window(tx, tz);
+            WorldBuild build = WorldBuild.Of(plan, tx, tz);
             StepClock.Lap("window");
             GroundShaper.Shape(build);
+            Waterfall.Shape(build);
+            HillPlaces.Shape(build);
+            StepClock.Lap("ground: Waterfall and hill places");
             OffRoadTrail trail = OffRoadTrail.Lay(build);
             WorldFingerprint.Log(build);
             StepClock.Lap("trail");

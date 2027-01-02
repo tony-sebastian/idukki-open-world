@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using Idukki.Planning;
 using UnityEditor;
 using UnityEngine;
 
@@ -73,7 +74,7 @@ namespace Idukki.Editor.World
                     int last = -1;
                     foreach (int i in place.OrderBy(i => Vector2.Distance(_build.Sites[i].P + _build.Shift, place.Key)))
                     {
-                        BuildingFactory.Site s = _build.Sites[i];
+                        Site s = _build.Sites[i];
                         s.Trades = new int[Units(s.Width)];
                         for (int u = 0; u < s.Trades.Length; u++)
                         {
@@ -117,7 +118,7 @@ namespace Idukki.Editor.World
                     })
                 )
                 {
-                    BuildingFactory.Site s = _build.Sites[i];
+                    Site s = _build.Sites[i];
                     for (int u = 0; u < s.Trades.Length && open < MostOpen; u++)
                     {
                         if (Always.Contains(s.Trades[u]) || new System.Random(s.Seed ^ (u * 7919)).Next(100) < 78)

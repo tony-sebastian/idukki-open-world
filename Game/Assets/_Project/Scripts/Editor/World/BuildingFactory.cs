@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Idukki.Editor.Art;
+using Idukki.Planning;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -13,22 +14,6 @@ namespace Idukki.Editor.World
     /// </summary>
     public static partial class BuildingFactory
     {
-        public struct Site
-        {
-            public Vector2 P;
-            public float Yaw;
-            public float PadHeight;
-            public float Width;
-            public float Depth;
-            public bool Shop;
-            public string Landmark;
-            public int[] Trades;
-            public int Open;
-            public int Seed;
-            public int Storeys;
-            public HomeFactory.Wanted? Home;
-        }
-
         const int Plaster = 0;
         const int Roof = 1;
         const int Wood = 2;
@@ -157,9 +142,6 @@ namespace Idukki.Editor.World
         }
 
         static string _tile;
-
-        /// <summary>Walks the roads and proposes building sites: a shop row at the hamlet centre and homesteads along the lanes.</summary>
-        public static List<Site> ChooseSites(WorldBuild build, int seed, List<Site> homes) => new SiteChooser(build, seed, homes).Run();
 
         public static GameObject Create(Site s, Transform parent)
         {

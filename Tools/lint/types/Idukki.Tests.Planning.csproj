@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>Idukki.Tests.Planning</AssemblyName>
+    <SeesUnity>true</SeesUnity>
+    <SeesEditor>true</SeesEditor>
+    <SeesTests>true</SeesTests>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(Code)Tests/Planning/**/*.cs" />
+    <ProjectReference Include="Idukki.Rules.csproj" />
+    <ProjectReference Include="Idukki.Planning.csproj" />
+  </ItemGroup>
+</Project>

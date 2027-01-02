@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Idukki.Planning;
 using UnityEngine;
 
 namespace Idukki.Editor.World
@@ -23,7 +24,7 @@ namespace Idukki.Editor.World
 
         /// <summary>The holding behind a house: pepper climbing its murikku trees in rows of three metres, or cardamom 2.6 m apart with a tree or
         /// two for shade.</summary>
-        static void KitchenGarden(WorldBuild build, TreeList planter, BuildingFactory.Site site, bool pepper)
+        static void KitchenGarden(WorldBuild build, TreeList planter, Site site, bool pepper)
         {
             Quaternion turn = Quaternion.Euler(0f, site.Yaw, 0f);
             float each = pepper ? 3.1f : 2.6f;

@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Idukki.Life;
 using Idukki.People;
+using Idukki.Planning;
 using Idukki.Vehicles;
 using UnityEditor;
 using UnityEngine;

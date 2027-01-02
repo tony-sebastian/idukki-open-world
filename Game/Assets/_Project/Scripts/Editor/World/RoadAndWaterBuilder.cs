@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Idukki.Editor.Art;
+using Idukki.Planning;
 using Idukki.World;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -29,7 +30,7 @@ namespace Idukki.Editor.World
                             build,
                             roads,
                             NameOf(road, "Road"),
-                            RoadMeshes.Ribbon(fine, at[start - from], at[end - from], road.Way.width, 0f, 0, fine.Count - 1, true),
+                            RoadSheets.Ribbon(fine, at[start - from], at[end - from], road.Way.width, 0f, 0, fine.Count - 1, true).ToMesh(),
                             WorldBuild.Paved(road) ? asphalt : dirt,
                             true
                         );
@@ -101,15 +102,15 @@ namespace Idukki.Editor.World
                         continue;
                     }
 
-                    Spawn(build, roads, "Junction", patch.Surface, patch.Tar ? asphalt : dirt, true)
+                    Spawn(build, roads, "Junction", patch.Surface.ToMesh(), patch.Tar ? asphalt : dirt, true)
                         .GetComponent<MeshRenderer>()
-                        .sharedMaterials = patch.Surface.subMeshCount == 2 ? new[] { asphalt, dirt } : new[] { patch.Tar ? asphalt : dirt };
-                    if (patch.Skirt)
+                        .sharedMaterials = patch.Surface.Parts.Length == 2 ? new[] { asphalt, dirt } : new[] { patch.Tar ? asphalt : dirt };
+                    if (patch.Skirt != null)
                     {
-                        Spawn(build, skirts, "Skirt", patch.Skirt, bank, true);
+                        Spawn(build, skirts, "Skirt", patch.Skirt.ToMesh(), bank, true);
                     }
                 }
-                else if (build.DiscOf.TryGetValue(j, out Mesh disc))
+                else if (build.DiscOf.TryGetValue(j, out Sheet disc))
                 {
                     if (!build.Owns(build.Junctions[j].P))
                     {
@@ -117,7 +118,7 @@ namespace Idukki.Editor.World
                     }
 
                     bool paved = build.Junctions[j].Nodes.Exists(node => WorldBuild.Paved(build.Roads[node.run]));
-                    Spawn(build, roads, "Junction (disc)", disc, paved ? asphalt : dirt, true);
+                    Spawn(build, roads, "Junction (disc)", disc.ToMesh(), paved ? asphalt : dirt, true);
                 }
             }
             Debug.Log($"IDUKKI_JUNCTIONS {build.Patches.Count} of {build.Junctions.Count} built as one surface");
@@ -190,18 +191,18 @@ namespace Idukki.Editor.World
                     int end = fine.Count - 1;
                     var stripes = new[]
                     {
-                        RoadNetwork.Stripe(fine, start, end, 0f, PaintWidth, 3f, 4.5f, PaintLift, NoPaint, build.Owns),
-                        RoadNetwork.Stripe(fine, start, end, edge, PaintWidth, 1f, 0f, PaintLift, NoPaint, build.Owns),
-                        RoadNetwork.Stripe(fine, start, end, -edge, PaintWidth, 1f, 0f, PaintLift, NoPaint, build.Owns),
+                        RoadSheets.Stripe(fine, start, end, 0f, PaintWidth, 3f, 4.5f, PaintLift, NoPaint, build.Owns),
+                        RoadSheets.Stripe(fine, start, end, edge, PaintWidth, 1f, 0f, PaintLift, NoPaint, build.Owns),
+                        RoadSheets.Stripe(fine, start, end, -edge, PaintWidth, 1f, 0f, PaintLift, NoPaint, build.Owns),
                     };
-                    foreach (Mesh stripe in stripes)
+                    foreach (Sheet stripe in stripes)
                     {
                         if (stripe == null)
                         {
                             continue;
                         }
 
-                        Spawn(build, markings, "Markings " + road.Way.id, stripe, paint, false);
+                        Spawn(build, markings, "Markings " + road.Way.id, stripe.ToMesh(), paint, false);
                         lines++;
                     }
                 }
@@ -291,14 +292,14 @@ namespace Idukki.Editor.World
                 }
 
                 string name = (crossing.River ? "Bridge " : "Culvert ") + road.Way.id;
-                GameObject bridge = Spawn(build, root, name, RoadNetwork.Bridge(road, crossing, build.Ground), concrete, true);
+                GameObject bridge = Spawn(build, root, name, RoadMeshes.Bridge(road, crossing, build.Ground), concrete, true);
                 bridge.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.On;
                 if (!crossing.River)
                 {
                     continue;
                 }
 
-                Mesh wall = RoadNetwork.Bridge(road, crossing, build.Ground, true);
+                Mesh wall = RoadMeshes.Bridge(road, crossing, build.Ground, true);
                 build.Meshes.Add(wall, name + " Solid");
                 bridge.GetComponent<MeshCollider>().sharedMesh = wall;
                 Spawn(

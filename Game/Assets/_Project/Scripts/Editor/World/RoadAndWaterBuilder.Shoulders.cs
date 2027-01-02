@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Idukki.Editor.Art;
+using Idukki.Planning;
 using UnityEngine;
 
 namespace Idukki.Editor.World
@@ -65,7 +66,7 @@ namespace Idukki.Editor.World
                 }
             }
 
-            void Stretch(int start, int end, World.Run road, float half, int r, int self)
+            void Stretch(int start, int end, Run road, float half, int r, int self)
             {
                 foreach (float side in new[] { 1f, -1f })
                 {
@@ -73,7 +74,7 @@ namespace Idukki.Editor.World
                 }
             }
 
-            void LayStrip(int start, int end, World.Run road, float side, float half, int r, int self)
+            void LayStrip(int start, int end, Run road, float side, float half, int r, int self)
             {
                 var v = new List<Vector3>();
                 var uv = new List<Vector2>();

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using Idukki.Planning;
 using Idukki.Rules.World;
 using UnityEngine;
 
@@ -38,7 +39,7 @@ namespace Idukki.Editor.World
                 for (int round = 0; round < Rounds && waiting.Count > 0; round++)
                 {
                     var added = new List<Post>();
-                    foreach (BuildingFactory.Site site in waiting)
+                    foreach (Site site in waiting)
                     {
                         if (!added.Any(p => Flat(p.Foot, site.P) < 25f) && OwnPost(site) is { } post)
                         {
@@ -50,7 +51,7 @@ namespace Idukki.Editor.World
                     waiting.RemoveAll(Feed);
                 }
 
-                foreach (BuildingFactory.Site home in waiting.Where(s => s.Home.HasValue))
+                foreach (Site home in waiting.Where(s => s.Home.HasValue))
                 {
                     Debug.LogWarning($"IDUKKI_WARN no wire reaches {home.Home.Value.Name} at {home.P}");
                 }
@@ -60,19 +61,19 @@ namespace Idukki.Editor.World
 
             static float Flat(Vector3 a, Vector2 b) => Vector2.Distance(new Vector2(a.x, a.z), b);
 
-            static float Half(BuildingFactory.Site site) => Mathf.Max(site.Width, site.Depth) * 0.5f;
+            static float Half(Site site) => Mathf.Max(site.Width, site.Depth) * 0.5f;
 
             List<Post> Nearest(Vector2 p, float reach) =>
                 _posts.Where(k => k.Own && k.Low && Flat(k.Foot, p) < reach).OrderBy(k => Flat(k.Foot, p)).ToList();
 
-            static Vector3 InHisYard(BuildingFactory.Site home, Vector3 at) =>
+            static Vector3 InHisYard(Site home, Vector3 at) =>
                 Quaternion.Euler(0f, -home.Yaw, 0f) * new Vector3(at.x - home.P.x, 0f, at.z - home.P.y);
 
-            static bool BesideTheYard(BuildingFactory.Site home, Vector3 at) =>
-                Mathf.Abs(InHisYard(home, at).x) > HomeFactory.HalfWidth + 0.6f && Mathf.Abs(InHisYard(home, at).z) < 13f;
+            static bool BesideTheYard(Site home, Vector3 at) =>
+                Mathf.Abs(InHisYard(home, at).x) > HomePlots.HalfWidth + 0.6f && Mathf.Abs(InHisYard(home, at).z) < 13f;
 
             // His houses are built after the squares, so no ray finds their walls: the wire goes to the gable, by the measures of the model.
-            bool FeedHome(BuildingFactory.Site home)
+            bool FeedHome(Site home)
             {
                 foreach (Post post in Nearest(home.P, ElectricPost.ToAHouse).Where(p => BesideTheYard(home, p.Foot)))
                 {
@@ -89,7 +90,7 @@ namespace Idukki.Editor.World
                 return false;
             }
 
-            bool Feed(BuildingFactory.Site site)
+            bool Feed(Site site)
             {
                 if (site.Home.HasValue)
                 {
@@ -114,7 +115,7 @@ namespace Idukki.Editor.World
             }
 
             // Where the wire meets the wall, and that nothing stands in its way.
-            static bool Wall(BuildingFactory.Site site, Vector3 from, float height, out Vector3 at)
+            static bool Wall(Site site, Vector3 from, float height, out Vector3 at)
             {
                 var start = new Vector3(from.x, height, from.z);
                 Vector3 way = new Vector3(site.P.x, height, site.P.y) - start;
@@ -145,7 +146,7 @@ namespace Idukki.Editor.World
                 return !crosses || Mathf.Min(from.y, to.y) - ElectricPost.Sag(span) > post.Foot.y + 3.7f;
             }
 
-            Post OwnPost(BuildingFactory.Site site)
+            Post OwnPost(Site site)
             {
                 foreach (Post from in Nearest(site.P, Between + 30f).Take(4))
                 {
