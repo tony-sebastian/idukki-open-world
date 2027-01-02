@@ -12,12 +12,18 @@ namespace Idukki.World
         public TreeLook(Camera eye)
         {
             Eye = eye.transform.position;
-            High = SeenShape.Height(1f, 1f, eye.fieldOfView, QualitySettings.lodBias);
+            Map = eye.orthographic;
+            High = Map
+                ? QualitySettings.lodBias / (2f * eye.orthographicSize)
+                : SeenShape.Height(1f, 1f, eye.fieldOfView, QualitySettings.lodBias);
             Shadows = ShadowsTo(eye);
             Thrown = new ThrownShadow((RenderSettings.sun ? RenderSettings.sun.transform.forward : Vector3.down).ToRule());
         }
 
         public Vector3 Eye { get; }
+
+        /// <summary>It looks as a map does: what is far off is as large as what is near.</summary>
+        public bool Map { get; }
 
         /// <summary>The share of the picture that a metre takes a metre away.</summary>
         public float High { get; }
@@ -60,7 +66,7 @@ namespace Idukki.World
         public void Draw(Camera eye, int layer)
         {
             var look = new TreeLook(eye);
-            GeometryUtility.CalculateFrustumPlanes(eye, _sides);
+            GeometryUtility.CalculateFrustumPlanes(eye.cullingMatrix, _sides); // the view from above lends itself his (DevTools/Top)
             foreach (TreeCell cell in _cells)
             {
                 Take(cell, look);
@@ -110,7 +116,7 @@ namespace Idukki.World
                 bool shadow = mayCast && look.Thrown.FallsWithin(from.ToRule(), tree.Reach * 1.4f, look.Shadows);
                 if (seen || shadow)
                 {
-                    tree.Kind.Take(tree.At, tree.Scale, from.magnitude, look, seen, shadow);
+                    tree.Kind.Take(tree.At, tree.Scale, look.Map ? 1f : from.magnitude, look, seen, shadow);
                 }
             }
         }

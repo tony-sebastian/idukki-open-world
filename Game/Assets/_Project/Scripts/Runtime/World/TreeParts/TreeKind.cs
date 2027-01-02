@@ -68,6 +68,7 @@ namespace Idukki.World
                 return;
             }
 
+            goesOver &= !look.Map; // a map has no softness, the shader reckons with distances
             (goesOver ? _shapes[shape].Going : _shapes[shape].Whole).Add(at);
             if (goesOver && shape + 1 < _shapes.Length)
             {

@@ -76,6 +76,7 @@ Units go in the name when not metres, seconds or degrees: `SpeedKmh`, `_topSpeed
 - Every rule has edit-mode tests in `Assets/_Project/Tests/Editor`, written with the rule. Play tests are for what needs the
   engine running.
 - `ArchitectureTests` pass: the rules cannot see the engine, are written one statement to a line, and no new component holds rules.
+- What we draw ourselves (`Graphics.RenderMesh...`) chooses by `eye.cullingMatrix`, never by the eye's own place and angle: the view from above lends itself another's (P-0131).
 - Performance budget on the Low tier: 60 fps on the minimum PC in the test region; no per-frame GC allocations
   in gameplay code. Cost is measured, not assumed: optimise what measures slow, after it is correct and tested.
 

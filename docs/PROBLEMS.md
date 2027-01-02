@@ -112,6 +112,15 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 - **Cause:** since P-0125 clothes are no cloth while nobody sees them, and the camera of the play tests sees nothing (P-0069). The test found no cloth to look at; the clothes themselves were well.
 - **Fix, guard:** in this test the camera sees him, and only him. What is switched off while unseen needs an eye in its test.
 
+### P-0130 `PeopleWalkTurnToThePlayerAndAnswerWhenSpokenTo`: "takes no notice of somebody nine metres off" failed once (2027-01-02, `ab99e30`)
+- **Cause:** the player was put nine metres beside the walker, who then walked for seven seconds; where his road bends he came up to the player and rightly noticed him. Which walker is the nearest hangs on the hour.
+- **Fix, guard:** the player is put nine metres beside him again right before the question. A distance that a test speaks of is made in the moment it is asked for.
+
+### P-0131 The view from above would have shown trees he does not see (2027-01-02, found before it was sent to him)
+- **Cause:** trees and stones that we draw ourselves are chosen for each eye by where it looks; the view from above lends itself his eye's view (`cullingMatrix`), which the engine heeds and we did not. And it did so at its own turn, too late for what is chosen before it.
+- **Fix:** they ask `cullingMatrix`; the view from above sets it before any eye's turn (`beginContextRendering`); for an eye without depth the size in the picture is reckoned as on a map.
+- **Guard:** rule in `docs/standards/CODING.md`: what we draw ourselves asks `eye.cullingMatrix`, never the eye's own place and angle.
+
 ### P-0127 "When I get out of a vehicle or the bike falls down I'm stuck to the bike animation for some time" (2027-01-02)
 - **Seen:** the owner, with a recording of his phone: off the burning motorcycle he goes bent forward, knees bent, arms out, for eight seconds; a jump or another vehicle ends it.
 - **Cause:** not the seat's pose: measured in ten ways of getting off, he was back in his everyday movement within 0.3 s. It was the **limp**: below 30 of 100 health he limped, and after a crash he always is. That captured walk ("injured") is bent like

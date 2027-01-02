@@ -91,12 +91,12 @@ namespace Idukki.Tests.Play
             Assert.AreEqual(PlayerSession.Mode.OnFoot, _player.Current);
             var feet = _player.GetComponent<PlayerWalker>();
             var talk = _player.GetComponent<Idukki.People.Talk>();
-            feet.Teleport(walker.transform.position + walker.transform.right * 9f + Vector3.up * 0.3f, 0f);
-            yield return Seconds(1f);
+            yield return NineMetresBeside(walker, 1f);
             Vector3 was = walker.transform.position;
             yield return Seconds(7f);
             float covered = Vector3.Distance(was, walker.transform.position);
             Assert.That(covered, Is.InRange(3f, 12f), "he walks his beat at a walking pace");
+            yield return NineMetresBeside(walker, 0.3f); // his way may have bent towards the player
             Assert.IsFalse(walker.Attending, "and takes no notice of somebody nine metres off");
             // Walk up to the auto driver: he turns, the HUD offers to talk, and he answers.
             feet.Teleport(_startPosition + Vector3.up * 0.3f, 0f);
@@ -315,6 +315,13 @@ namespace Idukki.Tests.Play
             );
             Object.Destroy(deck);
             walker.Teleport(_startPosition + Vector3.up * 0.3f, 0f);
+        }
+
+        IEnumerator NineMetresBeside(Idukki.People.Person walker, float seconds)
+        {
+            Vector3 beside = walker.transform.position + walker.transform.right * 9f;
+            _player.GetComponent<PlayerWalker>().Teleport(beside + Vector3.up * 0.3f, 0f);
+            yield return Seconds(seconds);
         }
     }
 }

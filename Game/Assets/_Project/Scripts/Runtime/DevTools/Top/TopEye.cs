@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Idukki.World;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -58,7 +59,7 @@ namespace Idukki.DevTools
             settings.requiresDepthOption = CameraOverrideOption.Off;
             settings.antialiasing = AntialiasingMode.None;
             settings.SetRenderer(1); // the light one, without ambient occlusion
-            RenderPipelineManager.beginCameraRendering += Before;
+            RenderPipelineManager.beginContextRendering += Before;
             RenderPipelineManager.endCameraRendering += After;
         }
 
@@ -110,7 +111,7 @@ namespace Idukki.DevTools
 
         public void Destroy()
         {
-            RenderPipelineManager.beginCameraRendering -= Before;
+            RenderPipelineManager.beginContextRendering -= Before;
             RenderPipelineManager.endCameraRendering -= After;
             _eye.targetTexture = null;
             Object.Destroy(_go);
@@ -126,10 +127,10 @@ namespace Idukki.DevTools
         static RenderTexture Sheet(string name, int depth) =>
             new RenderTexture(Points, Points, depth) { name = name, hideFlags = HideFlags.DontSave };
 
-        // He has looked about since it was asked for: what counts is his view as it is drawn.
-        void Before(ScriptableRenderContext context, Camera camera)
+        // He has looked about since it was asked for: what counts is his view as it is drawn. Before any eye's turn: trees and stones are chosen by it.
+        void Before(ScriptableRenderContext context, List<Camera> eyes)
         {
-            if (camera != _eye || !_his)
+            if (!_his || !eyes.Contains(_eye))
             {
                 return;
             }

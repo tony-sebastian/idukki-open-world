@@ -34,7 +34,7 @@ namespace Idukki.World
         public void Draw(Camera eye, Material rock, int layer)
         {
             Vector3 from = eye.transform.position;
-            GeometryUtility.CalculateFrustumPlanes(eye, _sides);
+            GeometryUtility.CalculateFrustumPlanes(eye.cullingMatrix, _sides);
             foreach (List<Matrix4x4> l in _draw)
             {
                 l.Clear();
