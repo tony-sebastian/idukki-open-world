@@ -97,6 +97,8 @@ namespace Idukki.People
             animator.SetIKPositionWeight(AvatarIKGoal.RightHand, 0f);
             animator.SetIKHintPositionWeight(AvatarIKHint.LeftElbow, 0f);
             animator.SetIKHintPositionWeight(AvatarIKHint.RightElbow, 0f);
+            animator.SetIKHintPositionWeight(AvatarIKHint.LeftKnee, 0f);
+            animator.SetIKHintPositionWeight(AvatarIKHint.RightKnee, 0f);
             animator.SetLookAtWeight(0f);
         }
     }

@@ -39,6 +39,7 @@ namespace Idukki.Player
         DoorOut _door;
         PushingUpright _pushing;
         readonly GettingOn _on = new GettingOn();
+        ComingOff _off;
         bool _suspended;
 
         public enum Mode
@@ -181,6 +182,7 @@ namespace Idukki.Player
             _controls = GameControls.Instance;
             _door = new DoorOut(_body);
             _pushing = new PushingUpright(_walker, Stand);
+            _off = new ComingOff(_door, _walker, StandAt);
             _his = new PlayersVehicle(gameObject, _followCamera, _health.ForgetMotion);
             _his.Take(_vehicle);
             _waking = new WakingUp(_walker, _safe);
@@ -207,6 +209,7 @@ namespace Idukki.Player
                 transform.SetPositionAndRotation(_his.SeatInTheWorld, Quaternion.Euler(0f, _his.Heading, 0f));
             }
 
+            _off.Step(_his, Vehicle, Time.deltaTime);
             FindNearby();
             GetInto(_on.Now(Nearby));
             if (

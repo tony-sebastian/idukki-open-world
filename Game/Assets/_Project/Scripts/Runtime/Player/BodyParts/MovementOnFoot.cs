@@ -70,7 +70,7 @@ namespace Idukki.Player
         {
             string moves = _landfall.Step(dt, _walker.Now == Doing.Swimming, _walker.WaterDepth, _dive.Now(Jumps(dt)));
             string hurt = _health.Seen.Step(dt, _health.IsDown);
-            return moves ?? hurt ?? InHisHands.Clip ?? SeenHurt.Walks(_health.Fraction, _walker.Running);
+            return moves ?? hurt ?? InHisHands.Clip;
         }
 
         string Jumps(float dt) => _jump.Step(dt, _walker.Now == Doing.Jumping, _walker.Now == Doing.Falling, OverTheGround, Moves());

@@ -43,6 +43,17 @@ namespace Idukki.Tests.Editor
         }
 
         [Test]
+        public void NobodyHoldsOneThatIsPastSaving()
+        {
+            Assert.Zero(
+                new Balance().Step(true, 0f, 0f, 80f, 0f, true, false, 0.02f),
+                "flat on its side it stood up under him in a quarter of a second"
+            );
+            Assert.Zero(new Balance().Step(true, 12f, -Balance.MostLean, -60f, 0f, true, false, 0.02f));
+            Assert.NotZero(new Balance().Step(true, 12f, 0f, Balance.MostLean, 0f, true, false, 0.02f), "the deepest bend he still holds");
+        }
+
+        [Test]
         public void StandingWithARiderItIsUprightOnHisFeet()
         {
             var balance = new Balance();

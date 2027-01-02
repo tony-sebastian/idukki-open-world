@@ -4,13 +4,11 @@ namespace Idukki.Rules.Body
 {
     /// <summary>
     /// What is seen of the player's own hurts, by the same movements as everybody's (People/ShownHarm): he takes a blow by where it met him,
-    /// goes down when he can bear no more, and limps while he is badly hurt, though not when he runs for his life: it costs him no pace.
+    /// and goes down when he can bear no more. On his feet he always moves as he does unhurt: he limped once, bent and with his arms out, for as long as he
+    /// was badly hurt, and the owner took it for the pose of the motorcycle he had just got off (P-0127).
     /// </summary>
     public sealed class SeenHurt
     {
-        /// <summary>Below this share of his health he limps.</summary>
-        public const float LimpsBelow = 0.3f;
-
         const float ShownFor = 0.55f;
 
         string _blow;
@@ -37,8 +35,5 @@ namespace Idukki.Rules.Body
 
             return _left > 0f ? _blow : null;
         }
-
-        /// <summary>How he stands and walks: limping, or, with none, as always.</summary>
-        public static string Walks(float healthLeft, bool runs) => healthLeft < LimpsBelow && !runs ? nameof(Goes.Limps) : null;
     }
 }

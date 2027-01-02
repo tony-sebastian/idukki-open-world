@@ -384,7 +384,7 @@ is, locally; 3. N30, the new small map: "the map is the priority" (`docs/briefs/
   (hips 0.869 m over the ground and 0.372 behind the middle, thighs 0.114 outwards and 0.35 forward).  f. **The side stand (owner, 23:43).** Parked it rests on its stand and stays; without the stand it falls. Down: pushed with the back of the heel before he gets off. Up: flicked with the ball of the foot, behind
   the big toe, and the spring takes it the rest of the way. Barefoot and in slippers alike. The stand that really bears is built first; the foot needs real film first (rule 12), together with getting on and the kick-start.
   *Done 2027-01-02:* e, for the folded mundu, and what lies under his clothes (P-0124). The long one: he folds it before he gets on (the owner, 2027-01-02, 06:14), so it needs no shape of its own; e is done.
-  g. In a hard crash the machine goes down and he comes off it (seen in an open project, 2027-01-02).
+  g. *Done 2027-01-02:* the machine goes down and he comes off it (`ComesOff`, P-0127).
 - [ ] **N47 Real places from one video of a phone (owner, 2027-01-01, 22:11: "another gem, again in backlog for analysis ... no need of api key since you are the agent doing everything ... clone and keep").** Kept:
   `external/rohanarun_OpenSceneAnything` (Apache 2.0; its example clips are other people's and are not used). First look: from one video it finds where the camera stood (COLMAP), measures the place, and an agent writes each
   thing (wall, pillar, window, bench) as code for Blender, compares it with the film from the same place and betters it. **No key is needed:** `--provider files` lets the agent at work here answer. Its church, made from five

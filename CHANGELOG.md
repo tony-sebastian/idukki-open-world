@@ -36,6 +36,7 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 - **His mundu rides up on the motorcycle** (N46 e): tank and seat push it up over his thighs and it lies across the tank, worked out by cloth physics with body and machine as solids.
 - **What lies under his clothes is drawn only where it can be seen** (the owner: "conditional drawing"): on a seat no boxer and no skin under shirt or mundu; looked at from below, and while he swims, climbs or rolls, legs and boxer
   are whole (P-0124). Cloth nobody sees is not worked out.
+- Getting off hurt he walks as always: the player no longer limps (P-0127). When a motorcycle goes down he comes off it, rolls clear and stands up.
 - In every vehicle his arms keep their bend while he drives (P-0126).
 - His shirt and his hands are right from the first picture after he was out of sight (P-0125).
 - **`docs/TWO_WHEELERS.md`:** how the next motorcycle, scooter or bicycle is made, with the numbers, the order, the checks and every mistake of the first.
@@ -118,7 +119,7 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 - **And it is seen where he is hit** (the owner, 19:01: "based on the injury, the animations are required ... use Mixamo"): 25 movements, chosen by the part, the
   side it came from and what did it (`Rules/People/ShownHarm`): his head snaps back or to the side, he doubles over, goes on his knees with a cut in the belly, falls on his
   back or his face and gets up from there; a vehicle throws him. Whoever was cut in the leg or run into limps from then on, and with a cut arm he holds it.
-- The player's own hurts are seen too: he takes a blow by where it met him, goes down when he can bear no more, and limps while he is badly hurt (not when he runs).
+- The player's own hurts are seen too: he takes a blow by where it met him, goes down when he can bear no more.
 - **A new jump** (the owner, 19:39: "you need to find a good jump animation"): from both feet where he stands, with the knees taking up the landing, and a long stride through the
   air at a run (Mixamo; `Rules/Body/ShownJump`). The second half of a jump no longer turns into the arms of a fall.
 - Houses from some sixty metres on are one draw each instead of six to nine (`FarHouse`): about a tenth of all draws less on every level.

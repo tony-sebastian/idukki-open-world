@@ -17,6 +17,9 @@ namespace Idukki.Rules.Vehicles
         /// <summary>Slower than this his feet are down, in metres a second.</summary>
         public const float FeetDownBelow = 1.4f;
 
+        /// <summary>Further over than this no rider holds it, in degrees: it goes down, and he comes off it (<see cref="ComesOff"/>).</summary>
+        public const float PastHolding = 55f;
+
         const float LeansOnIt = 4f; // degrees short of its rest at which the stand has taken it over
         const float Fallen = 24f;
         const float Gravity = 9.81f;
@@ -63,7 +66,7 @@ namespace Idukki.Rules.Vehicles
             StandDown = !ridden && MathF.Abs(speed) < FeetDownBelow;
             Meant = Maths.Towards(Meant, StandDown ? OnItsStand : bend, LeansASecond * dt);
             FeetDown = Maths.Towards(FeetDown, ridden && MathF.Abs(speed) < FeetDownBelow ? 1f : 0f, dt * 3f);
-            if (!ridden && (Lies(lean) || (onItsStand && lean < OnItsStand + LeansOnIt)))
+            if (MathF.Abs(lean) > PastHolding || (!ridden && (Lies(lean) || (onItsStand && lean < OnItsStand + LeansOnIt))))
             {
                 return 0f;
             }

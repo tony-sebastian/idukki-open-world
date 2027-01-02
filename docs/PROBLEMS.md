@@ -102,6 +102,15 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 - **Fix:** what counts is the time since he was last further along than ever (`Patience.NowhereFor`). A patrol given up before his eyes does not vanish; it drives on.
 - **Guard:** `BackingOffAndTryingAgainAtTheSamePlaceIsNotGettingOn`. The traffic's log line now names what stands before the driver.
 
+### P-0127 "When I get out of a vehicle or the bike falls down I'm stuck to the bike animation for some time" (2027-01-02)
+- **Seen:** the owner, with a recording of his phone: off the burning motorcycle he goes bent forward, knees bent, arms out, for eight seconds; a jump or another vehicle ends it.
+- **Cause:** not the seat's pose: measured in ten ways of getting off, he was back in his everyday movement within 0.3 s. It was the **limp**: below 30 of 100 health he limped, and after a crash he always is. That captured walk ("injured") is bent like
+  a rider, came without a word, went away when he ran, and ended by itself as he healed. Built as designed, tested as designed (`BadlyHurtHeLimpsUnlessHeRuns`): **the tests asked whether he limps, and nobody asked what that looks like to
+  one who has just got off a motorcycle.** In the same recording he lay astride the fallen machine, in the fire, until he pressed a button: he was never made to come off it. Worse, looked at closer: whoever sat on it could lift it from flat on its side to upright in a quarter of a second.
+- **Fix:** the player no longer limps; hurt is seen by the blow, the red picture and his fall. Over 55 degrees no rider holds it (`Balance.PastHolding`); off a machine that lies on its side he comes by himself, rolls clear and stands (`ComesOff`).
+- **Guard:** play test `HoweverHeLeavesAVehicleHeMovesAsAlways`: jeep, motorcycle, badly hurt, burning, thrown off; each time his movement is the everyday one, his head high, his legs walking. **Every new state of the player is walked through
+  from every other one and looked at, not only asked for.**
+
 ### P-0126 Driving, his elbow comes up and over; his hands run ahead of his body (2027-01-02)
 - **Seen:** on the last pictures of the motorcycle, as it pulled away: the left elbow as high as the shoulder. Standing, never.
 - **Cause:** his body is put into the vehicle at the end of a picture, his arms are worked out at the beginning of the next, when the vehicle is already further on: 6 cm at walking pace, half a metre on the open road. The hand was brought

@@ -131,6 +131,9 @@ namespace Idukki.Player
             _stature.Is(_course.Low);
         }
 
+        /// <summary>He rolls, whatever he was at: thrown off something.</summary>
+        public void Rolls() => _course.Rolls();
+
         /// <summary>Has him walk to a place by himself. Any movement key gives him back to the player.</summary>
         public void WalkTo(Vector3 place) => _byHimself.To(place.ToRule());
 

@@ -34,13 +34,5 @@ namespace Idukki.Tests
 
             Assert.IsNull(he.Step(0.1f, false), "he comes to, and stands");
         }
-
-        [Test]
-        public void BadlyHurtHeLimpsUnlessHeRuns()
-        {
-            Assert.IsNull(SeenHurt.Walks(1f, false));
-            Assert.AreEqual("Limps", SeenHurt.Walks(0.2f, false));
-            Assert.IsNull(SeenHurt.Walks(0.2f, true));
-        }
     }
 }

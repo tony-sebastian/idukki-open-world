@@ -73,5 +73,73 @@ namespace Idukki.Tests.Play
             Object.Destroy(floor);
             _player.GetComponent<PlayerWalker>().Teleport(_startPosition + Vector3.up * 0.3f, 0f);
         }
+
+        /// <summary>However he leaves it, he stands and walks as always at once (P-0127): unhurt, badly hurt, burning, thrown off.</summary>
+        [UnityTest]
+        public IEnumerator HoweverHeLeavesAVehicleHeMovesAsAlways()
+        {
+            VehicleController machine = Object.FindAnyObjectByType<TwoWheels>().GetComponent<VehicleController>();
+            Animator his = Object.FindAnyObjectByType<PlayerBody>().GetComponent<Animator>();
+            GameObject floor = Platform(_startPosition + Vector3.up * 60f, new Vector3(200f, 1f, 200f));
+            foreach (string how in new[] { "the jeep", "the motorcycle", "hurt", "burning", "lying" })
+            {
+                _health.Restore();
+                VehicleController it = how == "the jeep" ? _vehicle : machine;
+                it.GetComponent<VehicleDamage>().Repair();
+                it.Teleport(_startPosition + Vector3.up * 61f, Quaternion.identity);
+                _player.GetInto(it);
+                yield return Seconds(3f);
+                _health.Set(how == "hurt" ? 8f : 100f);
+                for (int i = 0; i < 12 && how == "burning" && !it.GetComponent<VehicleDamage>().OnFire; i++)
+                {
+                    it.GetComponent<VehicleDamage>().Hit(it.transform.position, Vector3.forward, 12f);
+                }
+
+                if (how == "lying")
+                {
+                    it.Teleport(it.transform.position + Vector3.up * 0.3f, Quaternion.Euler(0f, 0f, 85f));
+                    yield return Seconds(0.6f);
+                    Assert.AreEqual(PlayerSession.Mode.OnFoot, _player.Current, "he comes off by himself");
+                    yield return Seconds(1.2f);
+                }
+                else
+                {
+                    yield return Tap(Key.F);
+                }
+
+                yield return Seconds(0.6f);
+                yield return WalksAsAlways(his, how);
+            }
+
+            Object.Destroy(floor);
+            _health.Restore();
+            _player.GetComponent<PlayerWalker>().Teleport(_startPosition + Vector3.up * 0.3f, 0f);
+        }
+
+        IEnumerator WalksAsAlways(Animator his, string how)
+        {
+            Assert.AreEqual(PlayerSession.Mode.OnFoot, _player.Current, how);
+            Assert.IsTrue(
+                his.GetCurrentAnimatorStateInfo(0).IsName("Locomotion"),
+                $"{how}: the movement of every day, nothing left of the seat"
+            );
+            Hold(Key.W);
+            yield return Seconds(0.6f);
+            float least = 9f;
+            float most = -9f;
+            for (int i = 0; i < 2 * FramesPerSecond; i++)
+            {
+                yield return Frame();
+                float foot = his.transform.InverseTransformPoint(his.GetBoneTransform(HumanBodyBones.LeftFoot).position).z;
+                least = Mathf.Min(least, foot);
+                most = Mathf.Max(most, foot);
+                float head = his.transform.InverseTransformPoint(his.GetBoneTransform(HumanBodyBones.Head).position).y;
+                Assert.Greater(head, 1.35f, $"{how}: he walks upright");
+            }
+
+            Hold();
+            Assert.Greater(most - least, 0.3f, $"{how}: his legs walk");
+            yield return Seconds(0.3f);
+        }
     }
 }

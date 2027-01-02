@@ -57,7 +57,7 @@ Two wheels are two `WheelCollider`s in the middle line; a tyre that leans grips 
 - His feet (`FeetDown`): under 1.4 m/s they hold it, also against turning on the spot.
 - **First tries write lean and speed at every step (`ZE` lines), not every half second**: shaking to pieces takes ten steps.
 - Looked up afterwards, 2027-01-02 (rule 15 asks for it before): SanAndreasUnity has no bicycle or motorcycle that rides, only the word in its list of vehicles; open projects of 2025 and 2026 lock the body upright and
-  tilt the picture, or tip it fore and aft only; the well-known script of Unity's forum pulls it upright and does not lean it. Nothing there is better than this. **Worth having from them: in a hard crash it goes down and he comes off** (backlog N46 g).
+  tilt the picture, or tip it fore and aft only; the well-known script of Unity's forum pulls it upright and does not lean it. Nothing there is better than this. Taken from them as an idea: when it goes down he comes off (`ComesOff`).
 
 ## 5. He sits on it
 - Hips at the seat's lowest place, **far enough forward that his arms reach**. An arm that does not reach stops short without a word and the hand hangs in the air (P-0123). Shoulder to grip at most 58 cm.
@@ -112,6 +112,5 @@ the credits for every part. Cost measured on every level. Kept clean if it is hi
 
 ## Still open for all of them
 - Getting on and off, the heel on the stand, the ball of the foot that flicks it up, the kick-start: real film first (rule 12).
-- He comes off in a hard crash.
 - **A bicycle besides:** cranks that turn with the wheel, feet that go round with the pedals (the rests move: `ConfigureFeet` each picture from the crank's angle), no engine (its power is his: about 100 W for long, 300 W uphill),
   standing up on the pedals, a bell. A mundu on a gents' bicycle is folded up or tucked; look at film.
