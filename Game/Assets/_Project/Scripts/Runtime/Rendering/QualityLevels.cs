@@ -180,7 +180,6 @@ namespace Idukki.Rendering
         {
             PictureLevel l = Now;
             Terrain.GetActiveTerrains(s_terrains);
-            TreeHolder.LeaveOut(s_terrains);
             foreach (Terrain t in s_terrains)
             {
                 float trees = FarForest.LeftToTheGround(t, l.Trees);

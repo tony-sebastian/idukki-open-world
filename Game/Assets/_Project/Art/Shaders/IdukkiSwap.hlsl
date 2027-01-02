@@ -6,10 +6,27 @@
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/LODCrossFade.hlsl"
 float _IdukkiSwapAtOnce;
 
+// The trees near him are drawn by ourselves, all of a kind in one go (Runtime/World/TreeParts). Then the engine tells no share: each works out its own by how high it stands in the picture, from the
+// same numbers that chose its shape (Rules/World/ShapeSteps; change both together).
+float4 _ShapeSeen;  // x: the share of the picture a tree takes a metre away; y: the height of its middle; w: 1 if they are drawn so
+float4 _ShapeSteps; // it ends, it begins to go; the finer one ended, began to go
+float4 _ShapeEye;
+
+// As unity_LODFade.x: of the shape that goes 1 to 0, of the one that comes -1 to 0.
+float ShapeShare()
+{
+    if (_ShapeSeen.w < 0.5) return unity_LODFade.x;
+    float3 middle = mul(UNITY_MATRIX_M, float4(0, _ShapeSeen.y, 0, 1)).xyz;
+    float high = _ShapeSeen.x * length(float3(UNITY_MATRIX_M._m01, UNITY_MATRIX_M._m11, UNITY_MATRIX_M._m21)) / max(distance(middle, _ShapeEye.xyz), 0.01);
+    if (high < _ShapeSteps.y) return saturate((high - _ShapeSteps.x) / (_ShapeSteps.y - _ShapeSteps.x));
+    return min(-saturate((high - _ShapeSteps.z) / (_ShapeSteps.w - _ShapeSteps.z)), -0.0001);
+}
+
 void Swap(float4 clipPosition)
 {
-    if (_IdukkiSwapAtOnce > 0.5) clip(unity_LODFade.x - CopySign(0.5, unity_LODFade.x));
-    else LODFadeCrossFade(clipPosition);
+    float share = ShapeShare();
+    half point_ = _IdukkiSwapAtOnce > 0.5 ? 0.5 : SAMPLE_TEXTURE2D(_DitheringTexture, sampler_PointRepeat, clipPosition.xy * _DitheringTextureInvSize).a; // the engine's own scattering
+    clip(share - CopySign(point_, share));
 }
 
 // The same where the chip takes several samples for a point (phones): first the new shape comes in over the old one, which is whole as long; then the old one goes. A crown is never
@@ -17,7 +34,7 @@ void Swap(float4 clipPosition)
 half SwapCover(float4 clipPosition)
 {
     #if defined(LOD_FADE_CROSSFADE)
-    half there = unity_LODFade.x > 0 ? unity_LODFade.x : 1 + unity_LODFade.x; return saturate(there * 2 + (InterleavedGradientNoise(clipPosition.xy, 0) - 0.5) * 0.25);
+    half share = ShapeShare(), there = share > 0 ? share : 1 + share; return saturate(there * 2 + (InterleavedGradientNoise(clipPosition.xy, 0) - 0.5) * 0.25);
     #else
     return 1;
     #endif

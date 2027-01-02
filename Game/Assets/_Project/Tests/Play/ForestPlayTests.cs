@@ -26,18 +26,24 @@ namespace Idukki.Tests.Play
                 Assert.AreEqual(0f, forest.transform.parent.GetComponent<Terrain>().treeDistance, "the ground itself draws no trees");
             }
 
-            Terrain[] drawing = Terrain.activeTerrains.Where(t => t.treeDistance > 0f && t.terrainData.treeInstanceCount > 0).ToArray();
-            int trees = drawing.Sum(t => t.terrainData.treeInstanceCount);
-            Debug.Log($"IDUKKI_TREES {trees} in {drawing.Length} cells near him");
-            Assert.AreEqual(forests.Sum(f => f.CellsNear), drawing.Length);
+            int trees = FarForest.NearCells.Sum(c => c.To - c.From);
+            Debug.Log($"IDUKKI_TREES {trees} in {FarForest.NearCells.Count} cells near him");
+            Assert.AreEqual(forests.Sum(f => f.CellsNear), FarForest.NearCells.Count);
             Assert.That(trees, Is.InRange(50, 20000), "one by one");
             Vector3 eye = Camera.main.transform.position;
             Assert.IsTrue(
-                drawing.Any(t =>
-                    new Bounds(t.transform.position + t.terrainData.size * 0.5f, t.terrainData.size + Vector3.up * 2000f).Contains(eye)
+                FarForest.NearCells.Any(c =>
+                    (PlaceOf(c.Ground, c.From) - new Vector2(eye.x, eye.z)).magnitude < 2f * Idukki.Rules.World.TreeCells.Side
                 ),
                 "those of the place where he stands are among them"
             );
+        }
+
+        static Vector2 PlaceOf(Terrain ground, int tree)
+        {
+            Vector3 at =
+                ground.transform.position + Vector3.Scale(ground.terrainData.GetTreeInstance(tree).position, ground.terrainData.size);
+            return new Vector2(at.x, at.z);
         }
     }
 }

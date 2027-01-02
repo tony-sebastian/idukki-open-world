@@ -36,6 +36,7 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 - **His mundu rides up on the motorcycle** (N46 e): tank and seat push it up over his thighs and it lies across the tank, worked out by cloth physics with body and machine as solids.
 - **What lies under his clothes is drawn only where it can be seen** (the owner: "conditional drawing"): on a seat no boxer and no skin under shirt or mundu; looked at from below, and while he swims, climbs or rolls, legs and boxer
   are whole (P-0124). Cloth nobody sees is not worked out.
+- The trees near him are drawn all of a kind in one go, not cell by cell: 35 to 60 % fewer draws for them, and the same picture (N48 a).
 - Getting off hurt he walks as always: the player no longer limps (P-0127). When a motorcycle goes down he comes off it, rolls clear and stands up.
 - In every vehicle his arms keep their bend while he drives (P-0126).
 - His shirt and his hands are right from the first picture after he was out of sight (P-0125).

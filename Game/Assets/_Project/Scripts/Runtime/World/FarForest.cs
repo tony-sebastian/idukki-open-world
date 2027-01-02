@@ -2,11 +2,12 @@ using System.Collections.Generic;
 using Idukki.Rules.World;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace Idukki.World
 {
     /// <summary>
-    /// The trees of a square of the world. Those in cells near him are drawn one by one (<see cref="TreeHolder"/>), all others as cards in stretches
+    /// The trees of a square of the world. Those in cells near him are drawn one by one (<see cref="NearTrees"/>), all others as cards in stretches
     /// of forest, one shape each
     /// (shader Idukki/FarForest, made by the importer's FarForestBaker). Which cell is near is looked at when he has gone some metres, for all
     /// squares and the shader at once.
@@ -23,6 +24,9 @@ namespace Idukki.World
 
         [AutoStaticsCleanup]
         static readonly List<(Terrain Ground, int From, int To)> s_near = new List<(Terrain Ground, int From, int To)>();
+
+        [AutoStaticsCleanup]
+        static NearTrees s_trees;
 
         [AutoStaticsCleanup]
         static float s_from = 110f;
@@ -54,8 +58,7 @@ namespace Idukki.World
         [SerializeField]
         int[] _firstOfCell = System.Array.Empty<int>(); // the ground's trees lie cell after cell; one more at the end
 
-        readonly Stack<TreeHolder> _spare = new Stack<TreeHolder>();
-        TreeHolder[] _held = System.Array.Empty<TreeHolder>();
+        TreeCell[] _held = System.Array.Empty<TreeCell>();
 
         public IReadOnlyList<Renderer> Stretches => _stretches;
 
@@ -68,9 +71,9 @@ namespace Idukki.World
             get
             {
                 int near = 0;
-                foreach (TreeHolder holder in _held)
+                foreach (TreeCell cell in _held)
                 {
-                    near += holder != null ? 1 : 0;
+                    near += cell != null ? 1 : 0;
                 }
 
                 return near;
@@ -92,7 +95,6 @@ namespace Idukki.World
         {
             s_blends = blends;
             s_from = from + TreeCells.Step;
-            TreeHolder.SeenTo(from);
             s_to = to;
             Shader.SetGlobalVector(RangeId, new Vector4(s_from, to, blends, 0f));
             s_again = true;
@@ -121,10 +123,12 @@ namespace Idukki.World
         void OnEnable()
         {
             s_all.Add(this);
+            s_trees ??= new NearTrees();
+            RenderPipelineManager.beginCameraRendering += DrawNear;
             Shader.SetGlobalVectorArray(BallId, _ball);
             Shader.SetGlobalVectorArray(ReachId, _reach);
             Shader.SetGlobalVector(RangeId, new Vector4(s_from, s_to, s_blends, 0f));
-            _held = new TreeHolder[Mathf.Max(_firstOfCell.Length - 1, 0)];
+            _held = new TreeCell[Mathf.Max(_firstOfCell.Length - 1, 0)];
             _ground.treeDistance = 0f;
             s_again = true;
         }
@@ -132,6 +136,7 @@ namespace Idukki.World
         void OnDisable()
         {
             s_all.Remove(this);
+            RenderPipelineManager.beginCameraRendering -= DrawNear;
             for (int cell = 0; cell < _held.Length; cell++)
             {
                 LetGo(cell);
@@ -144,13 +149,21 @@ namespace Idukki.World
                     stretch.enabled = false;
                 }
             }
+
+            if (s_all.Count == 0)
+            {
+                s_trees.Destroy();
+                s_trees = null;
+            }
         }
 
-        void OnDestroy()
+        // The first of them draws those of all. Where an eye looks, and which shapes are small enough for it, is asked when its picture begins.
+        void DrawNear(ScriptableRenderContext context, Camera eye)
         {
-            foreach (TreeHolder holder in _spare)
+            bool looksHere = (eye.cullingMask & (1 << gameObject.layer)) != 0 && eye.cameraType != CameraType.Preview;
+            if (looksHere && s_all[0] == this)
             {
-                holder.Destroy();
+                s_trees.Draw(eye, gameObject.layer);
             }
         }
 
@@ -205,9 +218,7 @@ namespace Idukki.World
                 int trees = _firstOfCell[cell + 1] - _firstOfCell[cell];
                 if (trees > 0 && _held[cell] == null && TreeCells.Near(from.x, from.z, cell % across, cell / across, s_from))
                 {
-                    TreeHolder holder = _spare.Count > 0 ? _spare.Pop() : new TreeHolder(_ground, transform);
-                    holder.Fill(_ground.terrainData, cell % across, cell / across, _firstOfCell[cell], _firstOfCell[cell + 1]);
-                    _held[cell] = holder;
+                    _held[cell] = s_trees.Add(_ground, _firstOfCell[cell], _firstOfCell[cell + 1]);
                     s_near.Add((_ground, _firstOfCell[cell], _firstOfCell[cell + 1]));
                 }
             }
@@ -220,8 +231,7 @@ namespace Idukki.World
                 return;
             }
 
-            _held[cell].Empty();
-            _spare.Push(_held[cell]);
+            s_trees.Remove(_held[cell]);
             _held[cell] = null;
             s_near.Remove((_ground, _firstOfCell[cell], _firstOfCell[cell + 1]));
         }

@@ -1,5 +1,4 @@
 # Too long when the check began (2026-12-31): methods over 60 lines, files over 400. This list only gets shorter.
-Game/Assets/_Project/Tests/Play/ClothPlayTests.cs::HisClothesMoveInTheWindAndStayOnHim 79
 Game/Assets/_Project/Tests/Play/DetailPlayTests.cs::Bias 86
 Game/Assets/_Project/Tests/Play/DetailPlayTests.cs::TheSwapBetweenLevelsOfDetailIsNotSeen 83
 Game/Assets/_Project/Tests/Play/DrivingPlayTests.Crashes.cs::ACrashDentsAndABadOneBurnsExplodesAndHeWakesAtHome 94

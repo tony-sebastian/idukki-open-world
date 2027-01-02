@@ -102,6 +102,16 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 - **Fix:** what counts is the time since he was last further along than ever (`Patience.NowhereFor`). A patrol given up before his eyes does not vanish; it drives on.
 - **Guard:** `BackingOffAndTryingAgainAtTheSamePlaceIsNotGettingOn`. The traffic's log line now names what stands before the driver.
 
+### P-0128 Trees drawn by ourselves stood in the light where they had been in shadow (2027-01-02, seen before it was pushed)
+- **Seen:** old and new drawing side by side in one run: a silver oak 70 m off was dark before and light now.
+- **Cause:** which trees throw a shadow was asked by their distance, 60 m and something. The engine's shadow range is told **straight ahead**: at the corners of the picture it is 92 m. And a shadow is as long as the sun is low.
+- **Fix:** rule `ThrownShadow`: the range out to the corners, and the shadow followed along the light down to the ground.
+- **Guard:** `ThrownShadowTests`. **Whatever is drawn in a new way is shown beside the old in the same run, from four sides, and every difference is explained.** And look where the eye stands: the first pictures were taken inside his house and proved nothing.
+
+### P-0129 `HisClothesMoveInTheWindAndStayOnHim` failed on GitHub (2027-01-02, `193ab38`)
+- **Cause:** since P-0125 clothes are no cloth while nobody sees them, and the camera of the play tests sees nothing (P-0069). The test found no cloth to look at; the clothes themselves were well.
+- **Fix, guard:** in this test the camera sees him, and only him. What is switched off while unseen needs an eye in its test.
+
 ### P-0127 "When I get out of a vehicle or the bike falls down I'm stuck to the bike animation for some time" (2027-01-02)
 - **Seen:** the owner, with a recording of his phone: off the burning motorcycle he goes bent forward, knees bent, arms out, for eight seconds; a jump or another vehicle ends it.
 - **Cause:** not the seat's pose: measured in ten ways of getting off, he was back in his everyday movement within 0.3 s. It was the **limp**: below 30 of 100 health he limped, and after a crash he always is. That captured walk ("injured") is bent like
@@ -557,7 +567,7 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
   distance at all (only 0 stops them). Measured without a graphics chip (`-nographics`), nine squares, one view from a hill: 251 ms with a tree distance of 1 m, 246 ms with 2500 m, 15 ms with none.
 - **Not the way:** a shorter tree distance. The first far forest was built on it, drew every tree twice, and its pictures were "the same" for that reason. Its cost was measured before it went out.
 - **Fix:** the ground draws no trees (`treeDistance` 0; they stay in it for bumping into). Those of the cells near him, 128 m each, are handed to small terrains with nothing else in them
-  (`TreeHolder`); all others are cards, one shape for half a kilometre (`FarForest`, `Idukki/FarForest`). Which cell is which is one rule (`Rules/World/TreeCells`), and the shader has the same.
+  (`TreeHolder`, since 2027-01-02 `NearTrees`); all others are cards, one shape for half a kilometre (`FarForest`, `Idukki/FarForest`). Which cell is which is one rule (`Rules/World/TreeCells`), and the shader has the same.
   In a trial of the same view: 256 ms before, 17 to 19 ms after.
 - **After it:** the small terrains that hold the near trees came with Unity's own tree distance (5000 m) until the level was told to all; the first full test round said so
   (`TheGraphicsLevelReachesSquaresThatComeLater`). They are made with theirs, and the level leaves them out as the ground does.
