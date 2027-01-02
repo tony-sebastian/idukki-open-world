@@ -52,12 +52,16 @@ namespace Idukki.Player
         MovementOnFoot _moves;
         VehicleController _seatedIn;
         VehicleCabin _cabin;
+        Pose _carWas; // when he was last put into it
         float _leaning;
         float _shownSpeed;
         bool _justStood = true;
         int _placed;
 
         public bool SeatedAtTheWheel => _seatedIn;
+
+        /// <summary>With a leg on either side, as on a motorcycle.</summary>
+        public bool SeatedAstride => _seatedIn && _cabin && _cabin.Astride;
 
         /// <summary>True while the view is through his own eyes on foot: his hair and eyes are left out, the rest of him is there to look down on.</summary>
         public bool SeenFromInside => _eyes?.OnFoot ?? false;
@@ -140,7 +144,7 @@ namespace Idukki.Player
                 return;
             }
 
-            _pose.Apply(_animator, transform, _seatedIn, _cabin, _eyes.Turned);
+            _pose.Apply(_animator, transform, _seatedIn, _cabin, _eyes.Turned, _carWas);
             _climb.LoosenHandsAndFeet(_animator);
         }
 
@@ -158,6 +162,7 @@ namespace Idukki.Player
         void Sit(VehicleController vehicle)
         {
             _moves.Sits();
+            _carWas = new Pose(vehicle.transform.position, vehicle.transform.rotation);
             transform.SetPositionAndRotation(
                 vehicle.transform.TransformPoint(_cabin ? _cabin.BodySeat : Vector3.zero),
                 vehicle.transform.rotation

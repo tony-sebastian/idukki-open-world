@@ -84,7 +84,7 @@ namespace Idukki.Editor.World
                 }
                 // The mundu as his hands leave it has two sides in one place, each lit for itself: seen from its own side only, or both are drawn over each
                 // other.
-                bool twoSided = part.name is "Mundu" or "MunduOverShirt";
+                bool twoSided = part.name is "Mundu" or "MunduOverShirt" or "MunduAstride";
                 if (key is "Body" or "Head")
                 {
                     part.sharedMaterial = MaterialLibrary.Skin(
@@ -233,6 +233,7 @@ namespace Idukki.Editor.World
                         MunduUp = Worn("Mundu"),
                         MunduUpOverShirt = Worn("MunduOverShirt"),
                         MunduUpSitting = Worn("MunduSits"),
+                        MunduAstride = Worn("MunduAstride"),
                         MunduDown = Worn("MunduDown"),
                         MunduDownBare = Worn("MunduBare"),
                         Shirt = Worn("Clothes"),
@@ -262,7 +263,8 @@ namespace Idukki.Editor.World
                 animator.avatar = _avatar;
                 animator.runtimeAnimatorController = _controller;
                 animator.applyRootMotion = false;
-                animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
+                // The player's own hands and feet are worked out unseen too: looked at again, his hand was open beside the grip for one picture (P-0125).
+                animator.cullingMode = _who == Cast.Player ? AnimatorCullingMode.AlwaysAnimate : AnimatorCullingMode.CullUpdateTransforms;
                 _person.AddComponent<Idukki.People.FootPlacement>();
                 var prefab = PrefabUtility.SaveAsPrefabAsset(_person, Cast.Prefab(_gen, _who));
                 Object.DestroyImmediate(_person);

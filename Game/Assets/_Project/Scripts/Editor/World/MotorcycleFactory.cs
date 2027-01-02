@@ -207,7 +207,7 @@ namespace Idukki.Editor.World
                     2f,
                     0.285f - Ride
                 );
-                cabin.ConfigureBow(13f);
+                cabin.ConfigureAstride(13f);
                 cabin.ConfigurePassenger(new Vector3(0f, 0.896f - 0.41f - Ride, -0.72f));
                 // The needle; its face is drawn on the model.
                 GaugeFactory.Add(

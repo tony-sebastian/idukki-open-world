@@ -21,6 +21,7 @@ namespace Idukki.People
             public SkinnedMeshRenderer MunduUp;
             public SkinnedMeshRenderer MunduUpOverShirt;
             public SkinnedMeshRenderer MunduUpSitting;
+            public SkinnedMeshRenderer MunduAstride;
             public SkinnedMeshRenderer MunduDown;
             public SkinnedMeshRenderer MunduDownBare;
             public SkinnedMeshRenderer Shirt;
@@ -106,9 +107,9 @@ namespace Idukki.People
         }
 
         /// <summary>He sits down or gets up.</summary>
-        public void Sit(bool sitting)
+        public void Sit(bool sitting, bool astride = false)
         {
-            Dressed.Sit(sitting);
+            Dressed.Sit(sitting, astride && _clothes.MunduAstride);
             Show();
         }
 
@@ -131,6 +132,7 @@ namespace Idukki.People
             Draw(_clothes.MunduUp, shown.MunduUp);
             Draw(_clothes.MunduUpOverShirt, shown.MunduUpOverShirt);
             Draw(_clothes.MunduUpSitting, shown.MunduUpSitting);
+            Draw(_clothes.MunduAstride, shown.MunduAstride);
             Draw(_clothes.MunduDown, shown.MunduDown);
             Draw(_clothes.MunduDownBare, shown.MunduDownBare);
             Draw(_clothes.Shirt, shown.ShirtOut);
@@ -138,7 +140,7 @@ namespace Idukki.People
             Draw(_clothes.ShirtTucked, shown.ShirtTucked);
             if (_skin.Length > 0)
             {
-                _body[0].sharedMesh = _skin[shown.CoveredSkinLeftOut ? (int)shown.Under : 0];
+                _body[0].sharedMesh = _skin[(int)shown.Skin];
             }
 
             Draw(_boxer, !shown.BoxerLeftOut);
@@ -169,10 +171,22 @@ namespace Idukki.People
             }
         }
 
+        // What lies under his clothes is drawn only where somebody can look in there: the rule asks how high the eye is.
+        void SeenFromWhereTheEyeIs()
+        {
+            Camera eye = Camera.main;
+            if (eye)
+            {
+                Dressed.SeenFrom(eye.transform.position.y - transform.position.y);
+            }
+        }
+
         void Update()
         {
+            SeenFromWhereTheEyeIs();
             if (!_walker)
             {
+                Pass(0f);
                 return;
             }
 
@@ -181,7 +195,7 @@ namespace Idukki.People
             Wearing dressed = Dressed;
             dressed.Step(Now(_walker), keys);
             _walker.Freely = dressed.Pace(_walker.Running);
-            dressed.Sit(_wearer && _wearer.SeatedAtTheWheel);
+            dressed.Sit(_wearer && _wearer.SeatedAtTheWheel, _wearer && _wearer.SeatedAstride && _clothes.MunduAstride);
             Pass(Time.deltaTime);
         }
 

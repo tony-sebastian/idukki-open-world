@@ -20,6 +20,7 @@ namespace Idukki.Editor.World
         const float OverTheAnkle = 0.17f; // his heel comes out behind when he walks, and his foot must have a leg
         const float OverTheKnee = 0.05f;
         const float FromAnEdge = 0.045f;
+        const float HipsOverTheHem = 0.28f; // on a seat: pushed up over his thighs as by a motorcycle, a folded mundu still covers this
         const float FromTheTailBehind = 0.038f; // he leans forward when he goes, and the shirt's tail goes up behind
         const float FromTheTailInFront = 0.012f; // and in front his thigh lifts the mundu against it
         const float FromTheHemOfTheMundu = 0.008f;
@@ -49,6 +50,7 @@ namespace Idukki.Editor.World
             downOver = Either(downOver, Under(body, down, FromTheHemOfTheMundu));
             upOver = Either(upOver, Under(body, up, FromTheHemOfTheMundu));
             bool[] nothing = new bool[at.Length];
+            bool[] seated = Between(at, legs, folded.min.y + HipsOverTheHem, folded.max.y - FromAnEdge); // his lap is covered, and nobody looks in there
             Vector3[] drawnIn = DrawnIn(body, at, legs, folded.min.y);
             Mesh Made(UnderCloth way, bool[] a, bool[] b)
             {
@@ -64,6 +66,8 @@ namespace Idukki.Editor.World
                 Made(UnderCloth.Mundu, nothing, downOver),
                 Made(UnderCloth.MunduUp, nothing, upOver),
                 Made(UnderCloth.Shirt, shirtOver, nothing),
+                Made(UnderCloth.SeatedInShirtAndMundu, shirtOver, seated),
+                Made(UnderCloth.SeatedInMundu, nothing, seated),
             };
         }
 

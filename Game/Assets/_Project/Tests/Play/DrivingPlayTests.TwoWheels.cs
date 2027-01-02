@@ -10,6 +10,19 @@ namespace Idukki.Tests.Play
 {
     public sealed partial class DrivingPlayTests
     {
+        // At speed as at rest (P-0126): aimed a picture behind, an arm came round over the top to its grip.
+        static void HisElbowsHangDown(Animator his, Transform machine)
+        {
+            for (int side = 0; side < 2; side++)
+            {
+                bool left = side == 0;
+                Vector3 elbow = his.GetBoneTransform(left ? HumanBodyBones.LeftLowerArm : HumanBodyBones.RightLowerArm).position;
+                Vector3 shoulder = his.GetBoneTransform(left ? HumanBodyBones.LeftUpperArm : HumanBodyBones.RightUpperArm).position;
+                Assert.Less(Vector3.Dot(elbow - shoulder, machine.up), -0.12f, left ? "left elbow" : "right elbow");
+                Assert.Greater(Mathf.Abs(machine.InverseTransformPoint(elbow).x), 0.22f, "and beside him");
+            }
+        }
+
         /// <summary>The motorcycle in his yard: on its stand alone, upright under him, leaning into a bend, and never on its side.</summary>
         [UnityTest]
         public IEnumerator HisMotorcycleStandsInTheYardAndRides()
@@ -34,6 +47,7 @@ namespace Idukki.Tests.Play
             yield return Seconds(6f);
             Assert.That(it.SpeedKmh, Is.InRange(45f, 115f), "it pulls away as such a machine does");
             Assert.That(two.Lean, Is.InRange(-4f, 4f), "straight on it stands up");
+            HisElbowsHangDown(Object.FindAnyObjectByType<PlayerBody>().GetComponent<Animator>(), it.transform);
             float most = 0f;
             float least = 1f;
             Hold(Key.W, Key.D);

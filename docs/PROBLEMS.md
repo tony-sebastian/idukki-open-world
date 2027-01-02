@@ -48,6 +48,7 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 - The quick look at the men is `CharacterPreview.Men`, at the women `CharacterPreview.Women` (40 s each, `Builds/Previews/people_*.png`).
 - **What the game moves by itself (Unity's `Cloth`) is tested in the running game** (P-0070): `ClothesInPlay.Begin`, `-idukki-clothes`. One layer of cloth in a
   place, never two (P-0071). Skin under cloth is not drawn on the player.
+- **Something comes through a garment: ask first why what lies under it is drawn at all** (P-0124). What nobody can see now is left out by the rule `Shown`, and never pressed in spot by spot.
 - **The layers test, always** (P-0038, rule 13): every layer in its own test colour, all that is worn, eight sides, in Unity.
 - **Before any garment: P-0031, the five steps against skin showing through.** Never let cloth out to hide a hole; never even the
   cloth's weights without the body's.
@@ -100,6 +101,30 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 - **Cause:** who backs off begins his count of being stuck anew, and he backs off after 9 seconds at the latest. A patrol is replaced after 12, other traffic after longer still: never.
 - **Fix:** what counts is the time since he was last further along than ever (`Patience.NowhereFor`). A patrol given up before his eyes does not vanish; it drives on.
 - **Guard:** `BackingOffAndTryingAgainAtTheSamePlaceIsNotGettingOn`. The traffic's log line now names what stands before the driver.
+
+### P-0126 Driving, his elbow comes up and over; his hands run ahead of his body (2027-01-02)
+- **Seen:** on the last pictures of the motorcycle, as it pulled away: the left elbow as high as the shoulder. Standing, never.
+- **Cause:** his body is put into the vehicle at the end of a picture, his arms are worked out at the beginning of the next, when the vehicle is already further on: 6 cm at walking pace, half a metre on the open road. The hand was brought
+  to its grip afterwards, out of an arm bent the wrong way. So in every vehicle he drives; the drivers of the traffic are fastened to theirs and have it right.
+- **Fix:** hands, feet and eyes are aimed from where the vehicle was when he was put into it (`SeatedPose.Apply`, `was`).
+- **Guard:** `HisElbowsHangDown` in the play test, after six seconds of pulling away. **Whoever rides is looked at riding, not only standing** (`docs/TWO_WHEELERS.md`).
+
+### P-0125 His shirt hangs behind him, his neck through it, in the first pictures after he was out of sight (2027-01-02)
+- **Seen:** the owner, on a picture of him on the motorcycle: "the shirt is in the behind only. The front doesn't have the shirt." I had called it a fault of the test camera; it was not. Mended by half, he marked it again:
+  neck over the collar, a gap between sleeve and arm. In the same picture his right hand was open beside the grip.
+- **Cause:** Unity's `Cloth` stands still while nobody sees it. He had meanwhile sat down and been carried to the road; seen again, the shirt set out from where and how he had stood. Clearing the way he went (`ClearTransformMotion`)
+  brings the place right, not the shape. And his `Animator` left his hands alone while he was unseen.
+- **Fix:** unseen, his cloth is switched off and follows his bones; seen again it begins from how he is now (`ClothInWind`). It also costs nothing while unseen. The player's `Animator` always works; everybody else's still rests.
+- **Guard:** `orbit.sh` takes eight pictures in a row from the moment he comes into view (`docs/TWO_WHEELERS.md`, checks). **A strange picture is never put down to the camera without a second one that proves it.**
+
+### P-0124 Skin and boxer come through his clothes again and again, on every seat (2027-01-02)
+- **Seen:** boxer beside the tank, a spot of skin behind the shoulder, earlier the same in jeep and bus. The owner: "Did you find the root cause? Because always we are spending time on this."
+- **Cause:** clothes follow his bones a few millimetres over a skin that follows them too; where an arm reaches or a hip bends the two cross. Capsules do not help: they push live cloth only, and only his legs have them. Covered skin is
+  therefore not drawn (P-0070), but one line switched that off **whenever he sat**, and while he wore a folded mundu the boxer was always drawn. Each spot was then mended by pressing skin in.
+- **Fix:** one rule for what lies under his clothes (`Shown.Skin`, `Shown.BoxerLeftOut`, `Wearing.LookedUnder`), as the owner put it: draw what can be seen now. On a seat: no boxer, no hips, nothing under the shirt. Folded mundu: legs and
+  boxer are drawn when the eye is lower than 0.75 m over his feet, and while he swims, climbs or rolls; otherwise not. It is what others do as well (masks and hidden faces under clothes in Unreal, UMA, Character Creator).
+- **Guard:** `OnNoSeatIsSkinDrawnUnderAShirtOrABoxerUnderAMundu`, `LookedAtFromBelowHisLegsAndHisBoxerAreThere`, `WhileHeSwimsHisLegsAndHisBoxerAreThere`. Rule for the work: **a spot that comes through is never pressed away; first ask
+  why what is under it is drawn at all.**
 
 ### P-0123 His hands hang in the air beside the motorcycle's grips (2027-01-02)
 - **Seen:** the play test on GitHub: a finger 11 cm from the middle of the grip. In my own pictures of the evening before it was there to be seen, left hand, and I had called them good.

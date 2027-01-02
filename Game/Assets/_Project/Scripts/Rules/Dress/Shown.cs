@@ -25,6 +25,12 @@ namespace Idukki.Rules.Dress
 
         /// <summary>The shirt over his boxer.</summary>
         Shirt,
+
+        /// <summary>On a seat in a mundu and a shirt. Only a skin to draw, never a shape to press him into.</summary>
+        SeatedInShirtAndMundu,
+
+        /// <summary>On a seat in a mundu alone. The same.</summary>
+        SeatedInMundu,
     }
 
     /// <summary>
@@ -40,6 +46,9 @@ namespace Idukki.Rules.Dress
 
         /// <summary>The mundu folded up as it lies while he sits: its lifted front on top of his lap.</summary>
         public readonly bool MunduUpSitting;
+
+        /// <summary>The mundu as tank and seat of a motorcycle have pushed it up, across his thighs.</summary>
+        public readonly bool MunduAstride;
 
         /// <summary>The mundu let down to the ankle, as it lies under a shirt: its top is not seen and is not there.</summary>
         public readonly bool MunduDown;
@@ -69,7 +78,14 @@ namespace Idukki.Rules.Dress
         /// </summary>
         public readonly bool CoveredSkinLeftOut;
 
-        /// <summary>His boxer is not drawn: a mundu to the ankle covers it whole.</summary>
+        /// <summary>
+        /// Which skin is drawn: that without what nobody can see now (the owner, 2027-01-02: "drawing should be conditional"). What is not drawn cannot come
+        /// through the cloth over it (P-0124), so everything is left out that what he does and the height of the eye do not show.
+        /// </summary>
+        public readonly UnderCloth Skin;
+
+        /// <summary>His boxer is not drawn. It is only where one can look in under a folded mundu (from below, and while he swims, climbs or rolls), while his
+        /// hands move the mundu, and without one.</summary>
         public readonly bool BoxerLeftOut;
 
         /// <summary>
@@ -84,10 +100,18 @@ namespace Idukki.Rules.Dress
         /// memory away each time.</summary>
         public bool Equals(Shown other)
         {
-            bool mundu = MunduUp == other.MunduUp && MunduUpOverShirt == other.MunduUpOverShirt && MunduUpSitting == other.MunduUpSitting;
+            bool mundu =
+                MunduUp == other.MunduUp
+                && MunduUpOverShirt == other.MunduUpOverShirt
+                && MunduUpSitting == other.MunduUpSitting
+                && MunduAstride == other.MunduAstride;
             bool down = MunduDown == other.MunduDown && MunduDownBare == other.MunduDownBare && MunduMoving == other.MunduMoving;
             bool shirt = ShirtOut == other.ShirtOut && ShirtOutSitting == other.ShirtOutSitting && ShirtTucked == other.ShirtTucked;
-            bool skin = Under == other.Under && CoveredSkinLeftOut == other.CoveredSkinLeftOut && BoxerLeftOut == other.BoxerLeftOut;
+            bool skin =
+                Under == other.Under
+                && Skin == other.Skin
+                && CoveredSkinLeftOut == other.CoveredSkinLeftOut
+                && BoxerLeftOut == other.BoxerLeftOut;
             return mundu && down && shirt && skin;
         }
 
@@ -105,17 +129,26 @@ namespace Idukki.Rules.Dress
             return HashCode.Combine(MunduUp, MunduUpOverShirt, MunduDown, MunduDownBare, MunduMoving, ShirtOut, ShirtTucked, (int)Under);
         }
 
-        public Shown(bool mundu, bool folded, bool shirt, bool sitting, Folding movement = null)
+        public Shown(
+            bool mundu,
+            bool folded,
+            bool shirt,
+            bool sitting,
+            Folding movement = null,
+            bool astride = false,
+            bool lookedUnder = false
+        )
         {
             MunduMoving = mundu && !sitting && movement != null && movement.Going;
-            CoveredSkinLeftOut = !MunduMoving && !sitting;
-            BoxerLeftOut = CoveredSkinLeftOut && mundu && !folded;
+            CoveredSkinLeftOut = !MunduMoving && !sitting && !(mundu && folded && lookedUnder);
+            BoxerLeftOut = mundu && (sitting || CoveredSkinLeftOut);
             if (MunduMoving)
             {
                 bool under = movement.Up ? movement.Part >= TailGoesUnder : movement.Part < TailComesOut;
-                MunduUp = MunduUpOverShirt = MunduUpSitting = MunduDown = MunduDownBare = ShirtOutSitting = false;
+                MunduUp = MunduUpOverShirt = MunduUpSitting = MunduAstride = MunduDown = MunduDownBare = ShirtOutSitting = false;
                 ShirtOut = shirt && !under;
                 ShirtTucked = shirt && under;
+                Skin = UnderCloth.Nothing;
                 Under = Beneath(under, !under, shirt); // pressed in as for the mundu it is becoming: his boxer must not show through the moving cloth
                 return;
             }
@@ -124,14 +157,21 @@ namespace Idukki.Rules.Dress
             bool down = mundu && !folded;
             MunduUp = up && !shirt && !sitting;
             MunduUpOverShirt = up && shirt && !sitting;
-            MunduUpSitting = up && sitting;
+            MunduUpSitting = up && sitting && !astride;
+            MunduAstride = up && sitting && astride;
             MunduDown = down && shirt;
             MunduDownBare = down && !shirt;
             ShirtOut = shirt && !up && !(down && sitting);
             ShirtOutSitting = shirt && down && sitting;
             ShirtTucked = shirt && up;
             Under = Beneath(up, down, shirt);
+            Skin =
+                sitting && mundu ? Seated(shirt)
+                : CoveredSkinLeftOut ? Under
+                : Beneath(false, false, shirt); // his legs whole; what his shirt covers never
         }
+
+        static UnderCloth Seated(bool shirt) => shirt ? UnderCloth.SeatedInShirtAndMundu : UnderCloth.SeatedInMundu;
 
         static UnderCloth Beneath(bool up, bool down, bool shirt)
         {

@@ -32,6 +32,12 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 - The motorcycle parks on its side stand, which really bears it, and falls without it; it has the weight of a real one against turning; and is kept clean.
 - Trees go over to their far picture one by one and softly, no longer in blocks of 128 metres (P-0121).
 - On the motorcycle his hands hold the grips: he sits further forward, bows to the bar, and his knees are beside the tank (P-0123).
+- **His mundu rides up on the motorcycle** (N46 e): tank and seat push it up over his thighs and it lies across the tank, worked out by cloth physics with body and machine as solids.
+- **What lies under his clothes is drawn only where it can be seen** (the owner: "conditional drawing"): on a seat no boxer and no skin under shirt or mundu; looked at from below, and while he swims, climbs or rolls, legs and boxer
+  are whole (P-0124). Cloth nobody sees is not worked out.
+- In every vehicle his arms keep their bend while he drives (P-0126).
+- His shirt and his hands are right from the first picture after he was out of sight (P-0125).
+- **`docs/TWO_WHEELERS.md`:** how the next motorcycle, scooter or bicycle is made, with the numbers, the order, the checks and every mistake of the first.
 - The credits name the team: Tony Sebastian, Game Developer; Caleb Thomas, 3D Modeler and Animator.
 - **New models are written in Three.js first** (rule 16, skill `threejs-models`, decision 0011).
 - **Settings has the time of day:** eight buttons, three hours apart. The night is lighter: moon and sky give about twice the light (P-0117).

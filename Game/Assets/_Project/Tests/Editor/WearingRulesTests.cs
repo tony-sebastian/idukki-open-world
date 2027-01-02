@@ -91,7 +91,13 @@ namespace Idukki.Tests
         public void SittingWhatLiesOnHisLapLiesOnTopOfIt()
         {
             var wearing = new Wearing(true, true, true);
+            wearing.Sit(true, astride: true);
+            Assert.IsTrue(
+                wearing.Shown.MunduAstride && wearing.Folded && !wearing.Shown.MunduDown,
+                "one cloth round both legs: astride it is pushed up"
+            );
             wearing.Sit(true);
+            Assert.IsFalse(wearing.Shown.MunduAstride);
             Assert.IsTrue(wearing.Shown.MunduUpSitting, "the lifted front of the folded mundu lies on his lap");
             Assert.IsFalse(wearing.Shown.MunduUp);
             Assert.IsTrue(wearing.Shown.ShirtTucked);
@@ -305,7 +311,7 @@ namespace Idukki.Tests
         }
 
         [Test]
-        public void SkinUnderClothIsNotDrawnButWhileTheMunduMovesAndOnASeatHeIsWhole()
+        public void SkinUnderClothIsNotDrawnButWhileTheMunduMovesHeIsWhole()
         {
             var wearing = new Wearing(true, true, false);
             Assert.IsTrue(wearing.Shown.CoveredSkinLeftOut && wearing.Shown.BoxerLeftOut);
@@ -313,9 +319,46 @@ namespace Idukki.Tests
             Assert.IsFalse(wearing.Shown.CoveredSkinLeftOut || wearing.Shown.BoxerLeftOut, "his legs are seen as he lifts it");
             wearing.Pass(Folding.UpSeconds);
             Assert.IsTrue(wearing.Shown.CoveredSkinLeftOut);
-            Assert.IsFalse(wearing.Shown.BoxerLeftOut, "folded, one can look in from below");
+            Assert.IsTrue(wearing.Shown.BoxerLeftOut, "folded, and the eye as high as it always is: nobody sees it");
             wearing.Sit(true);
-            Assert.IsFalse(wearing.Shown.CoveredSkinLeftOut);
+            Assert.AreEqual(UnderCloth.SeatedInShirtAndMundu, wearing.Shown.Skin);
+            Assert.IsTrue(wearing.Shown.BoxerLeftOut);
+        }
+
+        [Test]
+        public void LookedAtFromBelowHisLegsAndHisBoxerAreThere()
+        {
+            var wearing = new Wearing(true, true, true);
+            wearing.SeenFrom(1.6f);
+            Assert.IsTrue(wearing.Shown.BoxerLeftOut);
+            wearing.SeenFrom(0.3f);
+            Assert.IsFalse(wearing.Shown.BoxerLeftOut);
+            Assert.AreEqual(UnderCloth.Shirt, wearing.Shown.Skin, "his legs whole, and still no skin under his shirt");
+            wearing.SeenFrom(0.8f);
+            Assert.IsFalse(wearing.Shown.BoxerLeftOut, "not to and fro at the border");
+            wearing.SeenFrom(0.9f);
+            Assert.IsTrue(wearing.Shown.BoxerLeftOut);
+        }
+
+        [Test]
+        public void WhileHeSwimsHisLegsAndHisBoxerAreThere()
+        {
+            var wearing = new Wearing(true, true, false);
+            wearing.Step(new OnFootNow(false, true, false, false), default);
+            Assert.IsTrue(wearing.Folded && !wearing.Shown.BoxerLeftOut);
+            Assert.AreEqual(UnderCloth.Shirt, wearing.Shown.Skin);
+        }
+
+        [Test]
+        public void OnNoSeatIsSkinDrawnUnderAShirtOrABoxerUnderAMundu([Values] bool mundu, [Values] bool folded, [Values] bool astride)
+        {
+            var shown = new Shown(mundu, folded, true, true, null, astride);
+            Assert.AreEqual(mundu ? UnderCloth.SeatedInShirtAndMundu : UnderCloth.Shirt, shown.Skin);
+            Assert.AreEqual(mundu, shown.BoxerLeftOut);
+            Assert.AreEqual(
+                mundu ? UnderCloth.SeatedInMundu : UnderCloth.Nothing,
+                new Shown(mundu, folded, false, true, null, astride).Skin
+            );
         }
     }
 }

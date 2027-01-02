@@ -18,7 +18,7 @@ namespace Idukki.Tests
         static string Who => Cast.Player;
         private static readonly string[] searchInFolders = new[] { "Assets/_Project/Generated/Characters" };
 
-        static (Bounds bounds, float farthest, string farthestPart) SkinUnder(string clipName, string notWorn = null)
+        static (Bounds bounds, float farthest, string farthestPart) SkinUnder(string clipName, params string[] notWorn)
         {
             var model = AssetDatabase.LoadAssetAtPath<GameObject>(Cast.Model(Who));
             Assert.IsNotNull(model, "character model");
@@ -73,7 +73,7 @@ namespace Idukki.Tests
 
         static void MeasurePart(
             SkinnedMeshRenderer part,
-            string notWorn,
+            string[] notWorn,
             string clipName,
             ref bool first,
             ref Bounds all,
@@ -82,7 +82,7 @@ namespace Idukki.Tests
             ref string where
         )
         {
-            if (part.name == notWorn)
+            if (notWorn.Contains(part.name))
             {
                 return;
             }
@@ -233,8 +233,11 @@ namespace Idukki.Tests
             foreach (string clip in new[] { "Walk", "Run", "Drive" })
             {
                 // Nobody runs in a mundu let down to the ankle: the cloth between two legs a stride apart is far from both. He folds it up
-                // first (People.Mundu), so at a run it is the folded mundu that is measured.
-                (Bounds bounds, float farthest, string part) = SkinUnder(clip, clip == "Run" ? "MunduDown" : null);
+                // first (People.Mundu), so at a run it is the folded mundu that is measured. Nor does he run in the one that tank and seat have pushed up.
+                (Bounds bounds, float farthest, string part) = SkinUnder(
+                    clip,
+                    clip == "Run" ? new[] { "MunduDown", "MunduAstride" } : System.Array.Empty<string>()
+                );
                 Assert.Less(farthest, 0.22f, $"{clip}: some of the skin ({part}) is {farthest:0.00} m from the nearest bone");
                 Assert.Less(bounds.size.y, 1.9f, clip + ": height");
             }

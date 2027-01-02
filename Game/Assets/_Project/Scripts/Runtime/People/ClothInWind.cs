@@ -15,12 +15,15 @@ namespace Idukki.People
 
         [SerializeField]
         Cloth[] _cloth = System.Array.Empty<Cloth>();
+        Renderer[] _drawn;
         Vector3 _was;
         bool _started;
 
         public Cloth[] Cloth => _cloth;
 
         public void Configure(Cloth[] cloth) => _cloth = cloth;
+
+        void Awake() => _drawn = System.Array.ConvertAll(_cloth, c => c ? c.GetComponent<Renderer>() : null);
 
         void LateUpdate()
         {
@@ -32,9 +35,18 @@ namespace Idukki.People
             Vector3 wind = sheltered ? Vector3.zero : WindField.At(here);
             var push = new Vector3(wind.x, 0f, wind.z) * Push;
             Vector3 flutter = Vector3.one * (wind.y * Flutter);
-            foreach (Cloth cloth in _cloth)
+            for (int i = 0; i < _cloth.Length; i++)
             {
-                if (!cloth || !cloth.enabled || !cloth.gameObject.activeInHierarchy)
+                Cloth cloth = _cloth[i];
+                if (!cloth || !cloth.gameObject.activeInHierarchy)
+                {
+                    continue;
+                }
+
+                // Unseen it is no cloth but goes with his bones, and costs nothing. Seen again it begins from how he sits or stands now: left switched on
+                // it stood still meanwhile, and his shirt hung behind him in the first pictures (P-0125).
+                cloth.enabled = _drawn[i].isVisible;
+                if (!cloth.enabled)
                 {
                     continue;
                 }

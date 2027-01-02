@@ -443,6 +443,7 @@ Look at junctions after any change to roads: `Idukki > Build > Capture Junctions
 - HUD: per frame, change only transforms (`translate`, `rotate`, `scale`), opacity and texts that actually changed;
   never sizes or positions, which force a layout. The minimap picture is baked by `MapBaker` from the world data, so a
   new kind of thing in the world (a path, a bus stop) is added to the map there.
+- **A motorcycle, scooter or bicycle: read `docs/TWO_WHEELERS.md` first** and follow its order; everything the first one cost a night to find is there.
 - Vehicles: each is a `VehicleSpec` of published figures (`docs/VEHICLES.md`); see the physics rules above. A new vehicle
   is a model script (Three.js first: `threejs-models`), a spec, a factory method and a `VehicleCabin` (seat, eyes, door side, steering): nothing else in the
   game may assume which vehicle the player is in (ask `PlayerSession.Vehicle`). Never look a vehicle up with

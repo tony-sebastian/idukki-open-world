@@ -21,7 +21,7 @@ namespace Idukki.Tests
                 SkinnedMeshRenderer part = Part(person, name);
                 Mesh mesh = part.sharedMesh;
                 Assert.AreEqual(
-                    name != "Boxer" || way is not ("Mundu" or "MunduAndShirt"),
+                    name != "Boxer" || !(way ?? "").Contains("Mundu"),
                     part.gameObject.activeSelf,
                     $"{name}, dressed in {way ?? "his boxer"}: drawn or not"
                 );
@@ -164,6 +164,16 @@ namespace Idukki.Tests
                 Drawn(person, "MunduSits") && !Drawn(person, "Mundu") && Drawn(person, "ClothesTucked"),
                 "sitting with it folded, its front lies on his lap"
             );
+            mundu.Wear(false);
+            mundu.Sit(true, astride: true);
+            Assert.IsTrue(
+                Drawn(person, "MunduAstride")
+                    && !Drawn(person, "MunduSits")
+                    && !Drawn(person, "MunduDown")
+                    && Drawn(person, "ClothesTucked"),
+                "astride, tank and seat have pushed it up over his thighs, though he wore it long"
+            );
+            mundu.Wear(true);
             mundu.Sit(false);
             Assert.IsTrue(
                 Drawn(person, "MunduOverShirt") && !Drawn(person, "Mundu") && !Drawn(person, "MunduSits") && !Drawn(person, "MunduDown"),

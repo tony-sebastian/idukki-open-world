@@ -43,6 +43,8 @@ Figures in `VehicleSpec.Bus`; model `Tools/threejs/models/state_bus.js`; 60,000 
 
 ## Motorcycle, 350 cc (the Bullet of 2010 to 2015)
 
+How it was made, and how the next one is: [TWO_WHEELERS.md](TWO_WHEELERS.md).
+
 Figures in `VehicleSpec.Bullet350`; model `Tools/threejs/models/motorcycle.js`, without the maker's name or badge. What holds it up is a rule of its own (`Rules/Vehicles/Balance`, `TwoWheels`): it leans as far as the bend
 needs at its speed, 42 degrees at most, stands on its rider's feet, and rests 9 degrees to the left on its stand.
 

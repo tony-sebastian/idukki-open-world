@@ -65,7 +65,7 @@ Tools/dev/blender.sh -b --python Tools/blender/make_action_clips.py -- <quaterni
 (owner, 2026-12-30: nothing hollow, boxer only, on the hip below the navel and below the mundu's waist). Worn: `Clothes` and `ClothesTucked`
 (the shirt, hanging out or drawn in under a folded mundu), `MunduDown` (let down, as it lies under a shirt: cut away above the shirt's
 hem), `MunduBare` (the same mundu whole, tied at the waist: what is seen when he wears no shirt), `Mundu` (folded up), `Shoes`; and
-`ClothesSits` and `MunduSits`, the same pieces as they lie on his lap while he sits. What is drawn for what he has on is a rule,
+`ClothesSits` and `MunduSits`, the same pieces as they lie on his lap while he sits. `MunduAstride`, the folded mundu as a motorcycle has pushed it up (`docs/TWO_WHEELERS.md`, step 6). What is drawn for what he has on is a rule,
 `Rules/Dress/Shown`; `People/Mundu` only does it. He starts with the mundu let down and the shirt out.
 
 **Under clothes his body is pressed in a little**, so that no skin comes through (P-0031): body, head and boxer have a shape for each way he

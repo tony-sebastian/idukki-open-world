@@ -35,12 +35,23 @@ namespace Idukki.People
         }
 
         /// <param name="look">Where he looks, in degrees to the right of straight ahead, or null for into the bend.</param>
-        public void Apply(Animator animator, Transform body, VehicleController vehicle, VehicleCabin cabin, float? look = null)
+        /// <param name="was">Where the vehicle was when his body was last put into it. A body that is not fastened to it is a picture behind while his limbs
+        /// are worked out; aimed at where the grips are by now his hands ran ahead of him, the more the faster he drove (P-0126). Null: fastened to it.</param>
+        public void Apply(
+            Animator animator,
+            Transform body,
+            VehicleController vehicle,
+            VehicleCabin cabin,
+            float? look = null,
+            Pose? was = null
+        )
         {
             Transform car = vehicle.transform;
+            Pose then = was ?? new Pose(car.position, car.rotation);
+            Vector3 At(Vector3 inTheCar) => then.position + then.rotation * inTheCar;
             float dt = Time.deltaTime;
             SteeringWheel steering = cabin.Steering;
-            animator.bodyRotation = Quaternion.AngleAxis(cabin.Bowed, car.right) * animator.bodyRotation;
+            animator.bodyRotation = Quaternion.AngleAxis(cabin.Bowed, then.right) * animator.bodyRotation;
             _pedal = Mathf.MoveTowards(_pedal, vehicle.Throttle01, dt * 5f);
             _glance = Mathf.Lerp(_glance, look ?? vehicle.SteerAngle * 0.8f, 1f - Mathf.Exp(-5f * dt));
             for (int side = 0; side < 2; side++)
@@ -58,13 +69,13 @@ namespace Idukki.People
                 }
 
                 animator.SetIKPositionWeight(foot, 1f);
-                animator.SetIKPosition(foot, car.TransformPoint(ankle));
+                animator.SetIKPosition(foot, At(ankle));
                 animator.SetIKRotationWeight(foot, 1f);
-                animator.SetIKRotation(foot, car.rotation * Quaternion.Euler(-toes, left ? -8f : 8f, 0f));
+                animator.SetIKRotation(foot, then.rotation * Quaternion.Euler(-toes, left ? -8f : 8f, 0f));
                 animator.SetIKHintPositionWeight(knee, 0.9f);
                 animator.SetIKHintPosition(
                     knee,
-                    car.TransformPoint(new Vector3(Mathf.Lerp(cabin.BodySeat.x, ankle.x, 1.25f), ankle.y + 0.7f, ankle.z + 0.15f))
+                    At(new Vector3(Mathf.Lerp(cabin.BodySeat.x, ankle.x, 1.25f), ankle.y + 0.7f, ankle.z + 0.15f))
                 );
                 if (!steering)
                 {
@@ -72,12 +83,12 @@ namespace Idukki.People
                 }
                 // Elbows out and down, as they hang when holding a wheel, not tucked into the ribs.
                 animator.SetIKPositionWeight(hand, 1f);
-                animator.SetIKPosition(hand, steering.GripWorld(left));
+                animator.SetIKPosition(hand, At(car.InverseTransformPoint(steering.GripWorld(left))));
                 animator.SetIKHintPositionWeight(elbow, 0.6f);
                 animator.SetIKHintPosition(elbow, body.TransformPoint(new Vector3(left ? -0.42f : 0.42f, 0.72f, -0.03f)));
             }
             animator.SetLookAtWeight(1f, 0.12f, 0.9f, 0f, 0.35f);
-            animator.SetLookAtPosition(car.TransformPoint(cabin.DriverEye + Quaternion.Euler(3f, _glance, 0f) * Vector3.forward * 20f));
+            animator.SetLookAtPosition(At(cabin.DriverEye + Quaternion.Euler(3f, _glance, 0f) * Vector3.forward * 20f));
         }
 
         public static void Release(Animator animator)

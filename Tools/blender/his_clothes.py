@@ -8,6 +8,7 @@ import bpy
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # Blender does not look beside the script for our own
+import astride
 import cut_piece
 import folded_mundu
 import garments
@@ -159,6 +160,11 @@ def wear_the_kept(left, mundu, rig, worn, body, boxer, man, cloth, chosen):
                 worn.remove(o)
                 bpy.data.objects.remove(o, do_unlink=True)
             worn.append(folded_mundu.mundu_tied(man, cloth, np.load(sits)["sits"], name="MunduSits", borne_as=kept["shirt"]))
+        # Astride a motorcycle it has ridden up over his thighs and lies across tank and seat (astride_cloth.py).
+        ridden_up = os.path.join(os.path.dirname(left), "astride.npz")
+        if os.path.exists(ridden_up):
+            worn.append(folded_mundu.mundu_tied(man, cloth, np.load(ridden_up)["astride"], name="MunduAstride", borne_as=kept["shirt"]))
+            astride.light_from_the_seat(bpy, rig, worn[-1])
         for way, named in (("MunduUp", ("Mundu",)), ("ShirtAndMunduUp", ("ClothesTucked", "MunduOverShirt"))):
             clothes = [o for o in worn if o.name in named]
             tried = []
@@ -187,6 +193,8 @@ def wear_the_kept(left, mundu, rig, worn, body, boxer, man, cloth, chosen):
             for c in tried:
                 bpy.data.objects.remove(c)
         poses.rest(rig)
+        for tucked in [o for o in worn if o.name == "ClothesTucked"]:
+            astride.shorter_tail(bpy, tucked)
 
 
 def pictures_of_the_clothes(worn):
