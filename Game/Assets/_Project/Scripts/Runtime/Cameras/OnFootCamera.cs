@@ -1,6 +1,5 @@
 using Idukki.Controls;
 using Idukki.Core;
-using Idukki.Player;
 using UnityEngine;
 
 namespace Idukki.Cameras
@@ -14,7 +13,7 @@ namespace Idukki.Cameras
     public sealed class OnFootCamera : MonoBehaviour
     {
         [SerializeField]
-        PlayerWalker _walker;
+        Transform _walker;
 
         [SerializeField]
         float _mouseDegreesPerPixel = 0.11f;
@@ -68,7 +67,11 @@ namespace Idukki.Cameras
         float _pitch;
         float _sway;
 
-        public void Configure(PlayerWalker walker) => _walker = walker;
+        IWalks _he;
+
+        IWalks He => _he ??= _walker.GetComponent<IWalks>();
+
+        public void Configure(Transform walker) => _walker = walker;
 
         void Awake()
         {
@@ -92,13 +95,13 @@ namespace Idukki.Cameras
 
         void SeeHimFromInFront()
         {
-            Vector3 feet = _walker.transform.position;
-            Vector3 away = Quaternion.Euler(0f, TurnRound, 0f) * _walker.transform.forward;
+            Vector3 feet = _walker.position;
+            Vector3 away = Quaternion.Euler(0f, TurnRound, 0f) * _walker.forward;
             Vector3 middle = feet + Vector3.up * 0.95f;
             float room = 3.1f;
             if (
                 Physics.SphereCast(middle, 0.2f, away, out RaycastHit wall, room, ~0, QueryTriggerInteraction.Ignore)
-                && !wall.collider.transform.IsChildOf(_walker.transform)
+                && !wall.collider.transform.IsChildOf(_walker)
             )
             {
                 room = Mathf.Max(1.2f, wall.distance);
@@ -116,7 +119,7 @@ namespace Idukki.Cameras
         void SeeOverHisShoulder(Quaternion view, float dt)
         {
             // First from his neck to the side, then back from there: in a room the place over his shoulder can lie in the wall he stands by.
-            Transform he = _walker.transform;
+            Transform he = _walker;
             Vector3 neck = he.position + Vector3.up * _shoulderHeight;
             Vector3 back = -(view * Vector3.forward);
             bool indoors = Roofed(neck);
@@ -127,11 +130,7 @@ namespace Idukki.Cameras
             AtHisNeck = (pivot + back * distance - neck).sqrMagnitude < NoRoom * NoRoom;
             transform.SetPositionAndRotation(pivot + back * distance, view);
             _camera.nearClipPlane = 0.1f; // less than the sphere that was swept: no wall is cut open
-            _camera.fieldOfView = Mathf.Lerp(
-                _camera.fieldOfView,
-                _fieldOfView - 4f + (_walker.Running ? 3f : 0f),
-                1f - Mathf.Exp(-4f * dt)
-            );
+            _camera.fieldOfView = Mathf.Lerp(_camera.fieldOfView, _fieldOfView - 4f + (He.Running ? 3f : 0f), 1f - Mathf.Exp(-4f * dt));
         }
 
         void LateUpdate()
@@ -155,7 +154,7 @@ namespace Idukki.Cameras
                     look.y = -look.y;
                 }
 
-                _walker.transform.Rotate(0f, look.x, 0f, Space.World);
+                _walker.Rotate(0f, look.x, 0f, Space.World);
                 _pitch = Mathf.Clamp(_pitch - look.y, -_pitchLimit, _pitchLimit);
             }
             if (FromInFront)
@@ -168,23 +167,23 @@ namespace Idukki.Cameras
                 ThirdPerson = !ThirdPerson;
             }
 
-            Quaternion view = _walker.transform.rotation * Quaternion.Euler(_pitch, 0f, 0f);
+            Quaternion view = _walker.rotation * Quaternion.Euler(_pitch, 0f, 0f);
             if (ThirdPerson)
             {
                 SeeOverHisShoulder(view, dt);
                 return;
             }
             // Two steps to one side-to-side sway; the height dips once per step.
-            float speed = new Vector2(_walker.Velocity.x, _walker.Velocity.z).magnitude,
-                target = _walker.Grounded ? Mathf.Clamp01(speed / 4.4f) + (speed > 0.2f ? 0.35f : 0f) : 0f;
+            float speed = new Vector2(He.Velocity.x, He.Velocity.z).magnitude,
+                target = He.Grounded ? Mathf.Clamp01(speed / 4.4f) + (speed > 0.2f ? 0.35f : 0f) : 0f;
             _sway = Mathf.Lerp(_sway, target, 1f - Mathf.Exp(-8f * dt));
-            float phase = _walker.Distance / 0.72f * Mathf.PI;
+            float phase = He.Distance / 0.72f * Mathf.PI;
             Vector3 offset =
-                Vector3.up * (_walker.EyeHeight + Mathf.Abs(Mathf.Sin(phase)) * -_swayHeight * _sway)
-                + _walker.transform.right * (Mathf.Sin(phase) * _swaySide * _sway);
-            transform.SetPositionAndRotation(_walker.transform.position + offset, view);
+                Vector3.up * (He.EyeHeight + Mathf.Abs(Mathf.Sin(phase)) * -_swayHeight * _sway)
+                + _walker.right * (Mathf.Sin(phase) * _swaySide * _sway);
+            transform.SetPositionAndRotation(_walker.position + offset, view);
             _camera.nearClipPlane = 0.08f;
-            _camera.fieldOfView = Mathf.Lerp(_camera.fieldOfView, _fieldOfView + (_walker.Running ? 3f : 0f), 1f - Mathf.Exp(-4f * dt));
+            _camera.fieldOfView = Mathf.Lerp(_camera.fieldOfView, _fieldOfView + (He.Running ? 3f : 0f), 1f - Mathf.Exp(-4f * dt));
         }
     }
 }

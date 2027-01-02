@@ -1,4 +1,4 @@
-using Idukki.Diagnostics;
+using Idukki.Core;
 using Idukki.Rules.Picture;
 using UnityEngine;
 

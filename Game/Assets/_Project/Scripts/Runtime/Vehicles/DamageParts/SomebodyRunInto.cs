@@ -1,8 +1,8 @@
+using System;
 using System.Linq;
-using Idukki.People;
-using Idukki.Player;
+using Idukki.Core;
 using Idukki.Rules.People;
-using Idukki.World;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace Idukki.Vehicles
@@ -11,30 +11,33 @@ namespace Idukki.Vehicles
     /// A vehicle has run into somebody. People are not walls: what happens to them is theirs to say, by how straight and how high up it meets them, and the
     /// vehicle takes no harm.
     /// </summary>
-    static class SomebodyRunInto
+    public static partial class SomebodyRunInto
     {
         const float SpeedLeft = 0.88f;
 
+        /// <summary>The player has driven into somebody who lies there now.</summary>
+        [AutoStaticsCleanup]
+        public static event Action<ISomebody> ByHim;
+
         /// <param name="going">Its speed before it met him.</param>
-        public static void By(VehicleController vehicle, Rigidbody body, Vector3 going, Person person, Collision hit)
+        internal static void By(VehicleController vehicle, Rigidbody body, Vector3 going, ISomebody somebody, Collision hit)
         {
-            bool was = person.Dead || person.Down;
-            person.RunInto(going, StraightAt(going, hit), Strike.AtHeight(Highest(hit)));
-            if (!person.Dead && !person.Down)
+            bool was = somebody.Lies;
+            somebody.RunInto(going, StraightAt(going, hit), Strike.AtHeight(Highest(hit)));
+            if (!somebody.Lies)
             {
                 return;
             }
 
             body.linearVelocity = going * SpeedLeft;
-            PlayerSession player = PlayerSession.Instance;
-            if (!was && player && player.Vehicle == vehicle && Law.Instance)
+            if (!was && Him.Drives(vehicle))
             {
-                Law.Instance.RunOver(person);
+                ByHim?.Invoke(somebody);
             }
         }
 
         /// <summary>The player himself, on foot.</summary>
-        public static void By(Rigidbody body, Vector3 going, PlayerWalker he, Collision hit)
+        internal static void By(Rigidbody body, Vector3 going, IHim he, Collision hit)
         {
             // He may be moving himself: what has just leapt off it goes beside it as fast as it does.
             if (he.IsRunInto(going, StraightAt(going - he.Velocity, hit)))

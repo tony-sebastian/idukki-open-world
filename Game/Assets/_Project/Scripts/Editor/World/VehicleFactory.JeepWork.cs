@@ -236,7 +236,7 @@ namespace Idukki.Editor.World
 
             GameObject MakeVoice()
             {
-                // One sound source at the engine; recordings mixed by engine speed (Audio/VehicleSoundSampler).
+                // One sound source at the engine; recordings mixed by engine speed (Vehicles/VehicleSoundSampler).
                 var voice = new GameObject("Sound");
                 voice.transform.SetParent(_car.transform, false);
                 voice.transform.localPosition = new Vector3(0f, 0.9f, 1.1f);
@@ -247,7 +247,7 @@ namespace Idukki.Editor.World
                 source.minDistance = 7f;
                 source.maxDistance = 260f;
                 voice
-                    .AddComponent<Idukki.Audio.VehicleAudio>()
+                    .AddComponent<Idukki.Vehicles.VehicleAudio>()
                     .Configure(
                         _car.GetComponent<VehicleController>(),
                         _car.GetComponent<VehicleInput>(),

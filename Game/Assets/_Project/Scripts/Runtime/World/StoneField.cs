@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using Idukki.Player;
+using Idukki.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -51,13 +51,13 @@ namespace Idukki.World
 
         void FixedUpdate()
         {
-            if (!Application.isPlaying || !PlayerSession.Instance)
+            if (!Application.isPlaying || Him.Here == null)
             {
                 return;
             }
 
             LayOut();
-            _bodies.Follow(PlayerSession.Instance.transform.position);
+            _bodies.Follow(Him.Here.At);
         }
 
         // Only when it is first asked for: by then the square lies where it belongs.

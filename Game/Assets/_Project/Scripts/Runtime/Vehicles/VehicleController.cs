@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Idukki.Rules.Vehicles;
+using Idukki.World;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
@@ -13,7 +14,7 @@ namespace Idukki.Vehicles
     /// (Rules/Vehicles: Drivetrain, Steering, UnderTheWheels, TankAndHeat, Shaking); here they are asked at every step and Unity's wheels obey.
     /// </summary>
     [RequireComponent(typeof(Rigidbody), typeof(VehicleInput))]
-    public sealed partial class VehicleController : MonoBehaviour
+    public sealed partial class VehicleController : MonoBehaviour, IMovesAbout
     {
         [AutoStaticsCleanup]
         static readonly List<VehicleController> Vehicles = new List<VehicleController>();
@@ -214,9 +215,17 @@ namespace Idukki.Vehicles
             Teleport(transform.position + Vector3.up * 1.5f, Quaternion.Euler(0f, transform.eulerAngles.y, 0f));
         }
 
-        void OnEnable() => Vehicles.Add(this);
+        void OnEnable()
+        {
+            Vehicles.Add(this);
+            MovesAbout.Came(this);
+        }
 
-        void OnDisable() => Vehicles.Remove(this);
+        void OnDisable()
+        {
+            Vehicles.Remove(this);
+            MovesAbout.Went(this);
+        }
 
         const float PushedApart = 4f; // metres a second: two set down in one place slide apart; the engine's own ten and more threw one 60 metres (P-0133)
 

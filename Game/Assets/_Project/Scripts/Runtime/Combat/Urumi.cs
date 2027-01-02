@@ -1,5 +1,4 @@
 using System;
-using Idukki.Audio;
 using Idukki.Controls;
 using Idukki.Core;
 using Idukki.People;
@@ -21,7 +20,7 @@ namespace Idukki.Combat
     /// is cut: <see cref="Person.Struck"/>. Children never.
     /// </summary>
     [DefaultExecutionOrder(60)] // after the body has been posed for the frame
-    public sealed partial class Urumi : MonoBehaviour
+    public sealed partial class Urumi : MonoBehaviour, IStrikes
     {
         const float ThrownOut = 48f;
 
@@ -144,6 +143,7 @@ namespace Idukki.Combat
         void Awake()
         {
             Instance = this;
+            InHisHands.Sword = this;
             _controls = GameControls.Instance;
             Gore.Use(_bloodPrefab, _stain, _flesh);
         }
@@ -153,6 +153,7 @@ namespace Idukki.Combat
             if (Instance == this)
             {
                 Instance = null;
+                InHisHands.Sword = null;
             }
 
             _look?.Destroy();

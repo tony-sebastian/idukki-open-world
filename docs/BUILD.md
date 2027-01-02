@@ -48,7 +48,7 @@ Add `-idukki-quality <1-5>` to force a graphics level for that run (1 Extra Low 
 with the editor previews, which are drawn at full quality. They must match in brightness and content.
 
 ## The game's log
-Every run writes `Logs/idukki-<date>-<time>.log` beside the game (`Runtime/Diagnostics/GameLog`; the newest ten are kept; if that
+Every run writes `Logs/idukki-<date>-<time>.log` beside the game (`Runtime/Core/GameLog`; the newest ten are kept; if that
 folder cannot be written, `Logs` under the game's own data folder). Unity's `Player.log` holds the same lines and stays where it is
 (`%USERPROFILE%\AppData\LocalLow\Tony Sebastian\Idukki Open World\Player.log`). **When somebody reports a fault, ask for the
 newest file in `Logs`, and ask them to press F8 while the fault is on screen**: F8 writes the whole report at once.

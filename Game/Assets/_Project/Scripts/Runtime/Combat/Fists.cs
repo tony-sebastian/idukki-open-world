@@ -1,5 +1,4 @@
 using System;
-using Idukki.Audio;
 using Idukki.Controls;
 using Idukki.Core;
 using Idukki.People;
@@ -16,7 +15,7 @@ namespace Idukki.Combat
     /// The strike button with the urumi put away. Which blow comes when is the rule's (Rules/Combat/Blows); here it is seen who stands before him
     /// within an arm's length, and he is hit. A child never is.
     /// </summary>
-    public sealed partial class Fists : MonoBehaviour
+    public sealed partial class Fists : MonoBehaviour, IStrikes
     {
         const float ChestHigh = 1.25f;
 
@@ -39,6 +38,10 @@ namespace Idukki.Combat
         /// <summary>The clip the body should play now, or null.</summary>
         public string Clip => _blows.Now == Blow.None ? null : _blows.Now.ToString();
 
+        bool IStrikes.Drawn => false;
+        float IStrikes.Turn => 0f;
+        float IStrikes.Lift => 0f;
+
         public bool Aiming => _blows.Now != Blow.None;
 
         bool HandsFree
@@ -58,6 +61,7 @@ namespace Idukki.Combat
         void Awake()
         {
             Instance = this;
+            InHisHands.Bare = this;
             _player = GetComponent<PlayerSession>();
             _walker = GetComponent<PlayerWalker>();
             _controls = GameControls.Instance;
@@ -70,6 +74,7 @@ namespace Idukki.Combat
             if (Instance == this)
             {
                 Instance = null;
+                InHisHands.Bare = null;
             }
         }
 

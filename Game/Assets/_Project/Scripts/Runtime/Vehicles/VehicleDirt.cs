@@ -70,8 +70,8 @@ namespace Idukki.Vehicles
 
             _next = Every;
             float speed = Mathf.Clamp01(_vehicle.SpeedKmh / FullSpeedKmh);
-            float wet = Weather.Instance ? Weather.Instance.Wet : 0f;
-            float rain = Weather.Instance ? Weather.Instance.Raining : 0f;
+            float wet = Outside.Wet;
+            float rain = Outside.Rain;
             float gathers =
                 speed
                 * (

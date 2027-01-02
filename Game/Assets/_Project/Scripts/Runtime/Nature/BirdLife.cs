@@ -104,8 +104,8 @@ namespace Idukki.Nature
             Vector3 here = eye.transform.position;
             float dt = Time.deltaTime;
             float now = Time.time;
-            bool pours = Weather.Instance && Weather.Instance.Raining >= 0.4f;
-            bool night = Daylight.Instance && Daylight.Elevation(Daylight.Instance.Hour) < -1f;
+            bool pours = Outside.Rain >= 0.4f;
+            bool night = Daylight.Elevation(Outside.Hour) < -1f;
             bool fair = !pours && !night;
             PlayerSession him = PlayerSession.Instance;
             bool afoot = him && him.Current == PlayerSession.Mode.OnFoot;

@@ -166,7 +166,7 @@ namespace Idukki.Editor.World
             return true;
         }
 
-        /// <summary>A burst of blood drops, for the urumi (Combat/Gore).</summary>
+        /// <summary>A burst of blood drops, for the urumi (People/Gore).</summary>
         public static GameObject Blood(string gen)
         {
             Material drop = Sprite("M_FX_BloodDrop", "T_FX_BloodDrop", false, true);

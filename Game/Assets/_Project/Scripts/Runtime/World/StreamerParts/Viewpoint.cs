@@ -1,25 +1,29 @@
-using Idukki.DevTools;
-using Idukki.Player;
+using Idukki.Core;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace Idukki.World
 {
     /// <summary>The place the world is wanted round: the player, or the eye that flies about in god mode.</summary>
-    static class Viewpoint
+    public static partial class Viewpoint
     {
+        /// <summary>The eye that flies about by itself; none: he is where he is.</summary>
+        [AutoStaticsCleanup]
+        public static Transform Flies { get; set; }
+
         public static Vector3 Now()
         {
+            if (Flies)
+            {
+                return Flies.position;
+            }
+
+            if (Him.Here != null)
+            {
+                return Him.Here.At;
+            }
+
             Camera eye = Camera.main;
-            if (eye && eye.TryGetComponent(out GodMode god) && god.Active)
-            {
-                return eye.transform.position;
-            }
-
-            if (PlayerSession.Instance)
-            {
-                return PlayerSession.Instance.transform.position;
-            }
-
             return eye ? eye.transform.position : Vector3.zero;
         }
     }

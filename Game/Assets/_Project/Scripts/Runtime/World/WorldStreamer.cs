@@ -1,7 +1,5 @@
 using Idukki.Core;
-using Idukki.Rendering;
 using Idukki.Rules.World;
-using Idukki.Vehicles;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -60,7 +58,7 @@ namespace Idukki.World
 
         Squares Map => _squares ??= new Squares(_corner.x, _corner.y, _size, _across, _along, _exists);
 
-        float Reach => ReachOverride ?? Squares.ReachOf(QualityLevels.Instance ? (int)QualityLevels.Instance.Current : 1);
+        float Reach => ReachOverride ?? Squares.ReachOf(Drawn.Level ?? 1);
 
         public static string SceneOf(int x, int z) => $"Tile_{x}_{z}";
 
@@ -82,7 +80,7 @@ namespace Idukki.World
         public bool IsLoaded(Vector3 at) => Map.IsHere(at.x, at.z);
 
         /// <summary>Tell the world that this vehicle now goes where the player goes: its square will not bring it again.</summary>
-        public void Took(VehicleController vehicle) => _vehicles.Took(vehicle);
+        public void Took(Component vehicle) => _vehicles.Took(vehicle);
 
         public void ShowStandIn(int x, int z, bool shown) => Stand(Map.Number(x, z), shown);
 
@@ -114,7 +112,7 @@ namespace Idukki.World
         {
             Vector3 at = Viewpoint.Now();
             Ready = IsLoaded(at);
-            foreach (VehicleController v in VehicleController.All)
+            foreach (Component v in MovesAbout.All)
             {
                 _vehicles.Keep(v, !v || IsLoaded(v.transform.position));
             }

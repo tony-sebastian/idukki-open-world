@@ -1,13 +1,12 @@
 using System.Collections.Generic;
 using Idukki.Rules.World;
-using Idukki.World;
 using UnityEngine;
 
 namespace Idukki.People
 {
     /// <summary>
     /// One of a drum troupe: the chenda hangs before him from his shoulder and he strikes its upper hide with two sticks, or he brings a pair of cymbals
-    /// together. His arms are led by the beats of the music (World/Festival): a hand goes up as far as the time to its next stroke allows and is down on the
+    /// together. His arms are led by the beats of the music (Life/Festival): a hand goes up as far as the time to its next stroke allows and is down on the
     /// beat (Rules/World/DrummersHand). Legs and trunk keep the standing animation. In a fright the drum is let go.
     /// </summary>
     [RequireComponent(typeof(Person))]
@@ -22,7 +21,7 @@ namespace Idukki.People
         static readonly Vector3 Meet = new Vector3(0f, 1.17f, 0.34f);
 
         [SerializeField]
-        Festival _festival;
+        Beats _festival;
 
         [SerializeField]
         Transform _drum;
@@ -58,7 +57,7 @@ namespace Idukki.People
         bool Moves => _animator.enabled || _animator.cullingMode == AnimatorCullingMode.AlwaysAnimate;
 
         public void Configure(
-            Festival festival,
+            Beats festival,
             Transform drum,
             Transform right,
             Transform left,

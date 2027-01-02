@@ -121,8 +121,8 @@ namespace Idukki.Tests.Play
         // Nobody else on the road, a fine forenoon, and nothing drawn: only the tests that are about these have them.
         static void AQuietWorld()
         {
-            Idukki.World.Traffic.Instance.On = false;
-            Idukki.World.Passersby.Instance.On = false;
+            Idukki.Life.Traffic.Instance.On = false;
+            Idukki.Life.Passersby.Instance.On = false;
             Idukki.World.Weather.Instance.Set(Idukki.World.Weather.Kind.Clear, true, true);
             Idukki.World.Daylight.Instance.Hold(9.6f);
             Camera view = Camera.main;
@@ -135,7 +135,7 @@ namespace Idukki.Tests.Play
 
         IEnumerator RememberTheStart()
         {
-            Idukki.World.Law law = Idukki.World.Law.Instance;
+            Idukki.Life.Law law = Idukki.Life.Law.Instance;
             _policeAsBuilt = law && law.enabled;
             if (law)
             {

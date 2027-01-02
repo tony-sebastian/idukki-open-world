@@ -54,8 +54,11 @@ namespace Idukki.Rendering
             }
         }
 
+        void OnEnable() => WaterEffects.Stirred += Stir;
+
         void OnDisable()
         {
+            WaterEffects.Stirred -= Stir;
             Shader.SetGlobalVector(At, Vector4.zero);
             Release();
         }

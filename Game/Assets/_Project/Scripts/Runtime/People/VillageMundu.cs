@@ -1,4 +1,4 @@
-using Idukki.Player;
+using Idukki.Core;
 using Idukki.Rules.Dress;
 using UnityEngine;
 
@@ -42,13 +42,12 @@ namespace Idukki.People
 
         void Update()
         {
-            PlayerSession player = PlayerSession.Instance;
-            if (!player)
+            if (Him.Here is not { } he)
             {
                 return;
             }
 
-            Vector3 to = player.transform.position - transform.position;
+            Vector3 to = he.At - transform.position;
             float metres = to.magnitude;
             bool free = HandsFree;
             MunduWish wish = _habit.Step(Time.deltaTime, free, metres, Vector3.Dot(to.normalized, transform.forward) > InFront);

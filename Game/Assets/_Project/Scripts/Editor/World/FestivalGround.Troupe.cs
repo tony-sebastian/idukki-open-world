@@ -2,8 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Idukki.Editor.Art;
+using Idukki.Life;
 using Idukki.People;
-using Idukki.World;
 using UnityEditor;
 using UnityEngine;
 

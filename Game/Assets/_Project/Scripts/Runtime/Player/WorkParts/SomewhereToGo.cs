@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Idukki.UI;
 using Idukki.World;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -64,22 +63,11 @@ namespace Idukki.Player
 
         public static void Mark(Vector3 at)
         {
-            if (!WorldMap.Instance)
-            {
-                return;
-            }
-
-            WorldMap.Instance.Clear();
-            WorldMap.Instance.Mark(at);
+            MarkedSpot.Clear();
+            MarkedSpot.Mark(at, PlayerSession.Instance.transform.position);
         }
 
-        public static void Unmark()
-        {
-            if (WorldMap.Instance)
-            {
-                WorldMap.Instance.Clear();
-            }
-        }
+        public static void Unmark() => MarkedSpot.Clear();
 
         /// <summary>A way over the ground, without its height.</summary>
         public static float Flat(Vector3 v) => new Vector2(v.x, v.z).magnitude;

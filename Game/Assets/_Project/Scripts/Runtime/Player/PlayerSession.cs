@@ -187,6 +187,7 @@ namespace Idukki.Player
             _waking = new WakingUp(_walker, _safe);
             _health.KnockedOut += Apply;
             _health.Restored += ReturnToSafety;
+            Him.IsHere(this);
         }
 
         void Start() => Apply();
@@ -198,6 +199,7 @@ namespace Idukki.Player
                 Instance = null;
             }
 
+            Him.IsGone(this);
             _his.Leave();
         }
 

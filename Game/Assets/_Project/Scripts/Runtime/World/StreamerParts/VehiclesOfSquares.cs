@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using System.Linq;
-using Idukki.Vehicles;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -14,12 +13,12 @@ namespace Idukki.World
     /// </summary>
     sealed class VehiclesOfSquares
     {
-        readonly HashSet<VehicleController> _waiting = new HashSet<VehicleController>();
-        readonly Dictionary<VehicleController, string> _from = new Dictionary<VehicleController, string>();
+        readonly HashSet<Component> _waiting = new HashSet<Component>();
+        readonly Dictionary<Component, string> _from = new Dictionary<Component, string>();
         readonly HashSet<string> _taken = new HashSet<string>();
 
         /// <summary>This one now goes where the player goes: its square will not bring it again.</summary>
-        public void Took(VehicleController vehicle)
+        public void Took(Component vehicle)
         {
             if (vehicle && _from.Remove(vehicle, out string key))
             {
@@ -30,14 +29,17 @@ namespace Idukki.World
         /// <summary>A square has come.</summary>
         public void CameWith(Scene square)
         {
-            foreach (VehicleController gone in _from.Keys.Where(v => !v).ToArray())
+            foreach (Component gone in _from.Keys.Where(v => !v).ToArray())
             {
                 _from.Remove(gone);
             }
 
             int n = 0;
             foreach (
-                VehicleController v in square.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<VehicleController>(true))
+                Component v in square
+                    .GetRootGameObjects()
+                    .SelectMany(root => root.GetComponentsInChildren<IMovesAbout>(true))
+                    .Cast<Component>()
             )
             {
                 string key = square.name + "/" + n++;
@@ -53,7 +55,7 @@ namespace Idukki.World
         }
 
         /// <summary>One left where the ground is no longer loaded waits there instead of falling through the world.</summary>
-        public void Keep(VehicleController v, bool groundIsThere)
+        public void Keep(Component v, bool groundIsThere)
         {
             if (!v || groundIsThere != _waiting.Contains(v))
             {
@@ -78,7 +80,7 @@ namespace Idukki.World
             _waiting.Add(v);
         }
 
-        static void LeaveOut(VehicleController v)
+        static void LeaveOut(Component v)
         {
             v.gameObject.SetActive(false);
             Object.Destroy(v.gameObject);

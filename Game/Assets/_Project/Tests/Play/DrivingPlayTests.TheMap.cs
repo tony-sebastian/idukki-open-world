@@ -128,7 +128,7 @@ namespace Idukki.Tests.Play
         [UnityTest]
         public IEnumerator TheLogSaysWhatTheGameRunsOnWhatIsOnTheScreenAndWhatHappened()
         {
-            string path = Idukki.Diagnostics.GameLog.FilePath;
+            string path = Idukki.Core.GameLog.FilePath;
             Assert.IsNotNull(path, "a log file for this run");
             Assert.IsNotNull(Idukki.Diagnostics.Diary.Instance, "and its keeper");
             yield return Tap(Key.Escape);

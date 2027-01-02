@@ -30,12 +30,12 @@ the bus stands at a stop, or stands with the player at the wheel. In the evening
 ## People about their day
 
 `Person.Habit` is what somebody does where he stands: chat, telephone, fold arms, drink, sit, sit and talk. A `Seat` marks each place to sit; `PeopleFactory` fills some of them. The clip Sit was made on a low
-chair: on a bench the knees are opened until the feet reach the floor. `World/Passersby` keeps a few people walking the roads round the player (9 in a village, 3 outside, fewer on weak machines), who
+chair: on a bench the knees are opened until the feet reach the floor. `Life/Passersby` keeps a few people walking the roads round the player (9 in a village, 3 outside, fewer on weak machines), who
 appear and vanish unseen like the traffic. Any group shown is half women.
 
 ## The town festival
 
-`World/Festival`, `People/Drummer`, built by `FestivalGround`. One town in three has its feast at a time (the feast moves on after 25 minutes, never while the player is near; Melechinnar has the first). Flags of paper hang
+`Life/Festival`, `People/Drummer`, built by `FestivalGround`. One town in three has its feast at a time (the feast moves on after 25 minutes, never while the player is near; Melechinnar has the first). Flags of paper hang
 over the main road from arecanut poles; on level ground beside it stand six chenda and two pairs of cymbals, bare-chested in white mundu with a gold border, and up to twelve people who listen. In heavy rain they pause.
 
 Every stroke lands on a beat of the recording: `Tools/audio/make_festival.py` cuts a loop that closes on the same figure, and writes the beats and how strong each is beside it. The two leaders strike every beat, the others the
@@ -47,7 +47,7 @@ was thrown away. Somebody who knows the tradition should hear and see it (`docs/
 
 ## The police
 
-`World/Law`: hurting people is reported if somebody sees it or the victim lives. Level 1 a fight, 2 a wound or somebody run over, 3 a death. A patrol (`TrafficDriver.Hunting`) takes the shortest way; constables
+`Life/Law`: hurting people is reported if somebody sees it or the victim lives. Level 1 a fight, 2 a wound or somebody run over, 3 a death. A patrol (`TrafficDriver.Hunting`) takes the shortest way; constables
 (`People/Fighter`) get down near him. Until they have seen him once, the time after which they give up runs four times slower. Taken in, he pays 2,000, 10,000 or 40,000 rupees and stands beside the road of the
 nearest town. The police are shown fairly: they do their work and nobody is mocked.
 

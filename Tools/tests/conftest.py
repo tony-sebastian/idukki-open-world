@@ -8,5 +8,5 @@ from pathlib import Path
 
 os.environ.setdefault("NUMBA_DISABLE_JIT", "1")  # the grids here are small: making machine code of them would take longer than they do
 TOOLS = Path(__file__).resolve().parents[1]
-for folder in ("assets", "blender", "geo", "dev", "lint", "ci"):
+for folder in ("assets", "blender", "geo", "dev", "lint", "ci", "audio"):
     sys.path.insert(0, str(TOOLS / folder))

@@ -1,5 +1,4 @@
 using Idukki.Core;
-using Idukki.Rendering;
 using Idukki.Rules.World;
 using UnityEngine;
 
@@ -41,7 +40,7 @@ namespace Idukki.World
         public void Beam(Air air, float wet)
         {
             float height = _sun ? -_sun.transform.forward.y : 0f;
-            AirLight.Strength = SunInTheAir.Strength(height, air, wet);
+            Drawn.Beams = SunInTheAir.Strength(height, air, wet);
         }
 
         /// <param name="flash">How strongly lightning lights everything now.</param>
@@ -54,7 +53,7 @@ namespace Idukki.World
             }
 
             Daylight.Look look = Now();
-            EyesOpen.Show(Overcast.EyesOpen(air.Cloud, air.Dark, look.Level));
+            Drawn.EyesOpen = Overcast.EyesOpen(air.Cloud, air.Dark, look.Level);
             _sun.intensity = _sunFull * look.Strength * Overcast.Sun(air.Cloud, air.Dark) + flash * Overcast.FlashOnTheSun;
             _sun.shadowStrength = look.Shadow * Overcast.Shadow(air.Cloud);
             _sun.color = Overcast.SunColour(look.Sun.ToRule(), air.Cloud).ToColour();

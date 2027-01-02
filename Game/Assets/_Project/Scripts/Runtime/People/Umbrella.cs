@@ -1,5 +1,6 @@
 using Idukki.Rules.People;
 using Idukki.World;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace Idukki.People
@@ -10,7 +11,7 @@ namespace Idukki.People
     /// be is a rule (Rules/People/UmbrellaHabit).
     /// </summary>
     [RequireComponent(typeof(Animator))]
-    public sealed class Umbrella : MonoBehaviour
+    public sealed partial class Umbrella : MonoBehaviour
     {
         const float FarFrom = 22f; // metres: from here on no rib can be told
         const float Sways = 2.2f; // degrees, in the wind
@@ -36,6 +37,10 @@ namespace Idukki.People
         readonly UmbrellaMotion _motion = new UmbrellaMotion();
         bool _simple;
 
+        /// <summary>What all of them are made of.</summary>
+        [AutoStaticsCleanup]
+        public static IUmbrellaCloth From { get; set; }
+
         /// <summary>How far it is open, 0 to 1.</summary>
         public float Open => _motion.Open;
 
@@ -59,14 +64,14 @@ namespace Idukki.People
             _whole = new GameObject("Umbrella").transform;
             _whole.SetParent(transform, false);
             _whole.localScale = Vector3.one * Mathf.Lerp(1f, _size, 0.7f); // a child has a child's
-            Passersby has = Passersby.Instance;
-            Material cloth = has ? has.Cloth(name.GetHashCode() ^ GetEntityId().GetHashCode(), _he.IsChild) : null;
-            _near = new[] { cloth, has ? has.Steel : null };
+            IUmbrellaCloth has = From;
+            Material cloth = has?.Cloth(name.GetHashCode() ^ GetEntityId().GetHashCode(), _he.IsChild);
+            _near = new[] { cloth, has?.Steel };
             _far = new[] { cloth };
             _roof = Part("Cloth", _kind.Roof, _near);
             _roofShape = _roof.GetComponent<MeshFilter>();
-            _steel = Part("Steel", _kind.Steel, has ? has.Steel : null).transform;
-            _handle = Part("Handle", _kind.Handle, has ? has.Handle : null);
+            _steel = Part("Steel", _kind.Steel, has?.Steel).transform;
+            _handle = Part("Handle", _kind.Handle, has?.Handle);
             _whole.gameObject.SetActive(false);
         }
 

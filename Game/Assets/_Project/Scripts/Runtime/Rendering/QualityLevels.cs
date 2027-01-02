@@ -1,6 +1,6 @@
 using System;
 using System.Globalization;
-using Idukki.Diagnostics;
+using Idukki.Core;
 using Idukki.Rules.Picture;
 using Idukki.World;
 using Unity.Scripting.LifecycleManagement;
@@ -106,7 +106,7 @@ namespace Idukki.Rendering
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
         {
-            Phone = Application.isMobilePlatform || Array.IndexOf(Environment.GetCommandLineArgs(), "-idukki-phone") >= 0;
+            Drawn.Phone = Phone = Application.isMobilePlatform || Array.IndexOf(Environment.GetCommandLineArgs(), "-idukki-phone") >= 0;
             Instance = new GameObject("Quality Levels").AddComponent<QualityLevels>();
             DontDestroyOnLoad(Instance.gameObject);
         }
@@ -123,9 +123,11 @@ namespace Idukki.Rendering
         void Update()
         {
             LevelDrawn.ToTerrains(Now);
+            EyesOpen.Show(Drawn.EyesOpen);
+            WetMirror.Show(Drawn.RoadsMirror ? Now.WetRoads : 0);
             MovingBlur.Each(Now, Time.unscaledDeltaTime);
             _settle -= Time.unscaledDeltaTime;
-            bool counts = _settle <= 0f && !_ease.Goes && WorldStreamer.Instance && WorldStreamer.Instance.Settled && _pace.MayLook;
+            bool counts = _settle <= 0f && !_ease.Goes && Outside.Settled && _pace.MayLook;
             if (_pace.Steps(counts))
             {
                 GoTo((Level)_auto.Level);
@@ -202,6 +204,7 @@ namespace Idukki.Rendering
         void Draw()
         {
             _settle = SettleSeconds;
+            Drawn.Level = (int)Current;
             LevelDrawn.Is(Now, (int)Current, Sharpness);
         }
     }

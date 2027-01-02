@@ -251,7 +251,7 @@ namespace Idukki.Editor.World
                 source.minDistance = 5f;
                 source.maxDistance = 220f;
                 voice
-                    .gameObject.AddComponent<Idukki.Audio.VehicleAudio>()
+                    .gameObject.AddComponent<Idukki.Vehicles.VehicleAudio>()
                     .Configure(_controller, _it.GetComponent<VehicleInput>(), 1, Audio.AudioAssets.BulletSounds());
                 VehicleEffects.AddDamage(_it, _shell, 0f, _gen);
                 VehicleShadow.Give(_it, _gen);

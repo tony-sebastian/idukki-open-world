@@ -99,7 +99,7 @@ namespace Idukki.Vehicles
                 }
             }
 
-            Under.End(Weather.Instance ? Weather.Instance.Wet : 0f);
+            Under.End(Outside.Wet);
         }
 
         /// <summary>The wheels that are seen follow the ones that roll.</summary>

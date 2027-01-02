@@ -41,7 +41,7 @@ namespace Idukki.People
             bool jumped = _started && (here - _was).sqrMagnitude > 4f;
             _was = here;
             _started = true; // put somewhere else: the cloth must not be dragged across the map
-            bool sheltered = Weather.Instance && Weather.Instance.Sheltered;
+            bool sheltered = Outside.Roofed;
             Vector3 wind = sheltered ? Vector3.zero : WindField.At(here);
             var push = new Vector3(wind.x, 0f, wind.z) * Push;
             Vector3 flutter = Vector3.one * (wind.y * Flutter);

@@ -232,7 +232,7 @@ namespace Idukki.Editor.World
                 source.minDistance = 5f;
                 source.maxDistance = 200f;
                 voice
-                    .AddComponent<Idukki.Audio.VehicleAudio>()
+                    .AddComponent<Idukki.Vehicles.VehicleAudio>()
                     .Configure(_controller, _car.GetComponent<VehicleInput>(), 1, Audio.AudioAssets.AutoSounds());
                 VehicleEffects.AddDamage(_car, _shell.GetComponent<MeshFilter>(), -1f, _gen);
                 VehicleShadow.Give(_car, _gen);

@@ -111,7 +111,7 @@ namespace Idukki.Tests.Play
 
         IEnumerator HeAnswers(Idukki.People.Person driver)
         {
-            var talk = _player.GetComponent<Idukki.People.Talk>();
+            var talk = _player.GetComponent<Idukki.Player.Talk>();
             Assert.AreSame(driver, talk.Near, "the player can speak to him");
             var hud = Object.FindAnyObjectByType<Hud>();
             StringAssert.Contains("Talk", hud.Root.Q<Label>("prompt").text);
@@ -247,7 +247,7 @@ namespace Idukki.Tests.Play
             yield return Tap(Key.E);
             Assert.AreEqual(had - tea.Price, Idukki.Core.SaveGame.Current.Money, "paid");
             Assert.Greater(_health.Current, felt + 15f, "and it did him good");
-            Assert.AreEqual(tea.Thanks.said, _player.GetComponent<Idukki.People.Talk>().Said);
+            Assert.AreEqual(tea.Thanks.said, _player.GetComponent<Idukki.Player.Talk>().Said);
         }
 
         [UnityTest]

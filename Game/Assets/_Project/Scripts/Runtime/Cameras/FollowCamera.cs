@@ -79,6 +79,7 @@ namespace Idukki.Cameras
         Camera _camera;
         VehicleInput _input;
         Rigidbody _body;
+        VehicleCabin _cabin;
         Vector3 _heading = Vector3.forward;
 
         /// <summary>How far the view is turned to the right of the way the vehicle points, in degrees: the driver's head turns with it.</summary>
@@ -93,6 +94,8 @@ namespace Idukki.Cameras
             _target = target;
             _input = null;
             _body = null;
+            LooksOut(false);
+            _cabin = null;
             if (!target)
             {
                 return;
@@ -105,6 +108,7 @@ namespace Idukki.Cameras
                 return; // each vehicle says where its driver's eyes are and how far back to stand
             }
 
+            _cabin = cabin;
             _driverEye = cabin.DriverEye;
             _distance = cabin.ChaseDistance;
             _pivotHeight = cabin.ChasePivotHeight;
@@ -119,8 +123,18 @@ namespace Idukki.Cameras
             }
         }
 
-        static void OnDisable()
+        // Its mirrors show something only to him who sits before them.
+        void LooksOut(bool now)
         {
+            if (_cabin)
+            {
+                _cabin.LookedOutOf = now;
+            }
+        }
+
+        void OnDisable()
+        {
+            LooksOut(false);
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
         }
@@ -131,6 +145,8 @@ namespace Idukki.Cameras
             {
                 return;
             }
+
+            LooksOut(CurrentView == View.Driver);
             // The pointer belongs to the camera while driving and to the menu while that is open.
             bool capture = GameState.PointerLooks;
             Cursor.lockState = capture ? CursorLockMode.Locked : CursorLockMode.None;

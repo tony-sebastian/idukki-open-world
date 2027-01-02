@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using Idukki.Controls;
-using Idukki.People;
 using Idukki.Player;
 using Idukki.Rules.OnFoot;
 using Idukki.Rules.Touch;

@@ -1,6 +1,5 @@
 using System.Globalization;
 using Idukki.Core;
-using Idukki.Diagnostics;
 using Idukki.Rules.World;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
@@ -165,7 +164,7 @@ namespace Idukki.World
             bool byMoon = HourLight.ByMoon(height);
             Shine(byMoon ? moon : sun);
             _ridge.Step(sun, height, byMoon, dt);
-            Dark = HourLight.Dark(height, Weather.Instance ? Weather.Instance.Darkness : 0f);
+            Dark = HourLight.Dark(height, Outside.Darkens);
             PaintedSky.Paint(height, sun, moon, _clock.Gone);
             PaintedSky.Night(Dark, Late);
             _mirrored.Step(height, dt);

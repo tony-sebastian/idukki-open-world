@@ -282,10 +282,10 @@ namespace Idukki.Tests
             Assert.IsNotNull(Object.FindAnyObjectByType<Idukki.Player.PlayerHealth>(), "player health");
             Assert.IsNotNull(Object.FindAnyObjectByType<Idukki.Player.PlayerSession>(), "player");
             Assert.IsNotNull(Object.FindAnyObjectByType<Idukki.Audio.GameAudio>(), "game audio");
-            var voice = Object.FindAnyObjectByType<Idukki.Audio.VehicleAudio>();
+            var voice = Object.FindAnyObjectByType<Idukki.Vehicles.VehicleAudio>();
             Assert.IsNotNull(voice, "vehicle sound");
             Assert.IsNotNull(voice.GetComponent<AudioSource>().outputAudioMixerGroup, "vehicle sound is routed to a mixer group");
-            foreach (var v in Object.FindObjectsByType<Idukki.Audio.VehicleAudio>())
+            foreach (var v in Object.FindObjectsByType<Idukki.Vehicles.VehicleAudio>())
             {
                 Assert.IsNotNull(v.Bank, v.transform.root.name + " has its recorded sounds");
             }

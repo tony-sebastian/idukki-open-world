@@ -1,4 +1,4 @@
-using Idukki.Cameras;
+using Idukki.Core;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
@@ -24,13 +24,14 @@ namespace Idukki.Vehicles
 
         [SerializeField]
         float _high = 0.06f;
+        const int MirrorsFrom = 2; // the level of graphics
+
         int _mine;
         Camera _eye;
         RenderTexture _picture;
         MaterialPropertyBlock _look;
         VehicleController _vehicle;
         VehicleCabin _cabin;
-        FollowCamera _view;
 
         public void Configure(MeshRenderer glass, float across, float high)
         {
@@ -65,21 +66,7 @@ namespace Idukki.Vehicles
         void LateUpdate()
         {
             Camera main = Camera.main;
-            if (!_view && main)
-            {
-                _view = main.GetComponent<FollowCamera>();
-            }
-
-            var levels = Rendering.QualityLevels.Instance;
-            Player.PlayerSession player = Player.PlayerSession.Instance;
-            bool on =
-                main
-                && player
-                && player.Vehicle == _vehicle
-                && _view
-                && _view.enabled
-                && _view.CurrentView == FollowCamera.View.Driver
-                && (!levels || levels.Current >= Rendering.QualityLevels.Level.Medium);
+            bool on = main && Him.Drives(_vehicle) && _cabin.LookedOutOf && (Drawn.Level ?? MirrorsFrom) >= MirrorsFrom;
             if (on != Shows)
             {
                 Shows = on;

@@ -3,7 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-using Idukki.Diagnostics;
+using Idukki.Core;
 using Idukki.Rendering;
 using Idukki.Rules.Diagnostics;
 using Idukki.Rules.Picture;
@@ -64,7 +64,7 @@ namespace Idukki.DevTools
         IEnumerator Start()
         {
             _meter = new PictureMeter();
-            yield return new WaitUntil(() => WorldStreamer.Instance && WorldStreamer.Instance.Settled);
+            yield return new WaitUntil(() => Outside.Settled);
             yield return new WaitForSecondsRealtime(2f);
             if (Application.isBatchMode)
             {

@@ -1,9 +1,7 @@
 using Idukki.Core;
-using Idukki.Diagnostics;
 using Idukki.Rules.Diagnostics;
 using Idukki.Rules.Display;
 using Idukki.Rules.Touch;
-using Idukki.UI;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -64,7 +62,7 @@ namespace Idukki.DevTools
             var go = new GameObject("View from above");
             go.SetActive(false);
             var document = go.AddComponent<UIDocument>();
-            document.panelSettings = FindAnyObjectByType<Hud>().GetComponent<UIDocument>().panelSettings;
+            document.panelSettings = FindAnyObjectByType<UIDocument>().panelSettings;
             document.sortingOrder = 4; // over the buttons of a phone, under the menus
             go.AddComponent<TopView>();
             go.SetActive(true);

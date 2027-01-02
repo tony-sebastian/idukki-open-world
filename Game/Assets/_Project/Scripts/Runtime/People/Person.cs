@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Idukki.Rules.People;
+using Idukki.Vehicles;
 using Idukki.World;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
@@ -14,7 +15,7 @@ namespace Idukki.People
     /// child is never harmed.
     /// </summary>
     [RequireComponent(typeof(Animator)), DisallowMultipleComponent]
-    public sealed partial class Person : MonoBehaviour
+    public sealed partial class Person : MonoBehaviour, ISomebody
     {
         [AutoStaticsCleanup]
         static readonly List<Person> Everyone = new List<Person>();
@@ -108,6 +109,8 @@ namespace Idukki.People
         /// <summary>Lying on the ground, knocked down but alive.</summary>
         public bool Down => Health.Down;
 
+        bool ISomebody.Lies => Dead || Down;
+
         /// <summary>Running from something.</summary>
         public bool Afraid => Health.Fear > 0f;
 
@@ -197,7 +200,7 @@ namespace Idukki.People
             _harm.Beat(from, part, force, PersonHealth.TakesAStick(Police, _voice));
 
         /// <summary>A vehicle has run into him. A child is never touched: it is out of the way.</summary>
-        public void RunInto(Vector3 velocity, float straightAtHim, BodyPart highest) => _harm.RunInto(velocity, straightAtHim, highest);
+        public void RunInto(Vector3 going, float straight, BodyPart highest) => _harm.RunInto(going, straight, highest);
 
         /// <summary>He has seen something terrible and runs from it.</summary>
         public void Frighten(Vector3 from) => _harm.Frighten(from);

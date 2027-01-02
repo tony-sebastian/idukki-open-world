@@ -394,7 +394,7 @@ removed so that it cannot show through. MPFB gives every body the bones of an av
 colour and puts people at shops, on the roads and in front of their houses; auto and jeep drivers are the player's character in khaki.
 **Children** (`Person.IsChild`, set by the importer) can never be hurt by anything. `People/Person` is somebody
 standing or walking a beat; he turns to a player on foot within 4.5 m, is solid, and is neither drawn nor animated beyond
-110 m. `People/Talk` (on the player) finds whoever the player is facing within 2.8 m and, on `E`, shows that person's next
+110 m. `Player/Talk` (on the player) finds whoever the player is facing within 2.8 m and, on `E`, shows that person's next
 line (`People/Lines`: as said, and what it means). The lines were written by a non-speaker and need the owner's correction.
 
 ## Rules learned the hard way

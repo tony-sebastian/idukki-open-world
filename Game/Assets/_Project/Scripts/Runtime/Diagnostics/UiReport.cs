@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
+using Idukki.Core;
 using Idukki.Rules.Diagnostics;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;

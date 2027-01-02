@@ -1,4 +1,4 @@
-using Idukki.Player;
+using Idukki.Core;
 using UnityEngine;
 
 namespace Idukki.World
@@ -37,8 +37,7 @@ namespace Idukki.World
             }
 
             _next = LooksEvery;
-            PlayerSession player = PlayerSession.Instance;
-            Transform vehicle = player && player.Vehicle ? player.Vehicle.transform : null;
+            Transform vehicle = Him.Here?.In;
             _vehicle = vehicle && (vehicle.position - eye).sqrMagnitude < 4f ? vehicle : null;
             There = _vehicle || Roof(eye);
             Half =

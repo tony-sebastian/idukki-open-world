@@ -139,21 +139,21 @@ namespace Idukki.Rendering
             PlayerPrefs.SetString(SizeKey, to == Own ? "" : to.x + "x" + to.y);
             PlayerPrefs.Save();
             Screen.SetResolution(to.x, to.y, FullScreenMode.FullScreenWindow);
-            Diagnostics.GameLog.Note("screen", "the player chose the size " + to.x + "x" + to.y);
+            Core.GameLog.Note("screen", "the player chose the size " + to.x + "x" + to.y);
         }
 
         static void Apply(bool windowed)
         {
             if (windowed)
             {
-                Diagnostics.GameLog.Note("screen", "asking for a window of " + WindowWidth + "x" + WindowHeight);
+                Core.GameLog.Note("screen", "asking for a window of " + WindowWidth + "x" + WindowHeight);
                 Screen.SetResolution(WindowWidth, WindowHeight, FullScreenMode.Windowed);
                 return;
             }
             string[] p = PlayerPrefs.GetString(SizeKey, "").Split('x');
             Vector2Int to = p.Length == 2 && int.TryParse(p[0], out int w) && int.TryParse(p[1], out int h) ? new Vector2Int(w, h) : Own;
             Screen.SetResolution(to.x, to.y, FullScreenMode.FullScreenWindow);
-            Diagnostics.GameLog.Note(
+            Core.GameLog.Note(
                 "screen",
                 "asking for full screen at "
                     + to.x

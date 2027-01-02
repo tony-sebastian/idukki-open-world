@@ -4,12 +4,11 @@ using System.Collections.Generic;
 using System.Linq;
 using Idukki.Controls;
 using Idukki.Core;
-using Idukki.People;
 using Idukki.Rendering;
 using Idukki.Rules.Home;
 using Idukki.Rules.Saves;
-using Idukki.UI;
 using Idukki.World;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace Idukki.Player
@@ -20,7 +19,7 @@ namespace Idukki.Player
     /// sells. What is offered where, what the key does and what is said are rules (<c>Rules/Home</c>); this component finds the houses and does it.
     /// </summary>
     [RequireComponent(typeof(PlayerSession), typeof(PlayerWalker))]
-    public sealed class HomeLife : MonoBehaviour
+    public sealed partial class HomeLife : MonoBehaviour
     {
         const float WarningFor = 12f; // seconds
 
@@ -44,7 +43,9 @@ namespace Idukki.Player
         /// <summary>The shop at whose counter he stands, if it has something for him.</summary>
         public Shop At { get; private set; }
 
-        static bool WorldIsThere => !WorldStreamer.Instance || WorldStreamer.Instance.Ready;
+        /// <summary>He wants to see the clothes of this shop.</summary>
+        [AutoStaticsCleanup]
+        public static event System.Action<Shop> TriesClothes;
 
         /// <summary>The house he last slept in, or his first.</summary>
         public static House Home()
@@ -61,7 +62,7 @@ namespace Idukki.Player
             yield return _night.Falls();
             meanwhile();
             yield return null;
-            while (!WorldIsThere)
+            while (!Outside.GroundIsThere)
             {
                 yield return null;
             }
@@ -114,7 +115,7 @@ namespace Idukki.Player
             }
 
             yield return null;
-            while (!WorldIsThere)
+            while (!Outside.GroundIsThere)
             {
                 yield return null;
             }
@@ -186,11 +187,7 @@ namespace Idukki.Player
             switch (deed)
             {
                 case HomeDeed.OpenShop:
-                    if (DressShop.Instance)
-                    {
-                        DressShop.Instance.Show(At);
-                    }
-
+                    TriesClothes?.Invoke(At);
                     break;
                 case HomeDeed.BuyAtCounter:
                     BuyAtTheCounter();
@@ -210,9 +207,10 @@ namespace Idukki.Player
 
         void BuyAtTheCounter()
         {
-            bool bought = At.Buy(_health);
+            bool bought = At.Buy();
             if (bought)
             {
+                _health.Set(_health.Current + At.Heals);
                 GetComponent<Talk>().Say(At.Thanks.said, At.Thanks.means);
             }
 

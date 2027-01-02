@@ -19,10 +19,6 @@ namespace Idukki.Rendering
         Material _material;
         Beams _beams;
 
-        /// <summary>How strong it is now; 0: not drawn.</summary>
-        [AutoStaticsCleanup]
-        public static float Strength { get; set; }
-
         /// <summary>At how many places along each ray the shadows are asked.</summary>
         [AutoStaticsCleanup]
         public static int Steps { get; set; }
@@ -33,7 +29,7 @@ namespace Idukki.Rendering
 
         public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData)
         {
-            if (Strength <= 0f || Steps < 1 || !_shader || renderingData.cameraData.cameraType != CameraType.Game)
+            if (Core.Drawn.Beams <= 0f || Steps < 1 || !_shader || renderingData.cameraData.cameraType != CameraType.Game)
             {
                 return;
             }
@@ -73,7 +69,12 @@ namespace Idukki.Rendering
 
                 Material.SetVector(
                     How,
-                    new Vector4(Strength, SunInTheAir.Reach(eye.maxShadowDistance), Steps, Mathf.Repeat(Time.frameCount * Golden, 1f))
+                    new Vector4(
+                        Core.Drawn.Beams,
+                        SunInTheAir.Reach(eye.maxShadowDistance),
+                        Steps,
+                        Mathf.Repeat(Time.frameCount * Golden, 1f)
+                    )
                 );
                 RenderTextureDescriptor small = eye.cameraTargetDescriptor;
                 small.width = Mathf.Max(1, small.width / Smaller);

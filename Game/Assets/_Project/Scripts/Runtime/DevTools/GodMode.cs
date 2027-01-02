@@ -1,6 +1,5 @@
 using Idukki.Cameras;
 using Idukki.Core;
-using Idukki.Diagnostics;
 using Idukki.Player;
 using Idukki.Vehicles;
 using Idukki.World;
@@ -98,6 +97,7 @@ namespace Idukki.DevTools
         void SetActive(bool on)
         {
             Active = on;
+            Viewpoint.Flies = on ? transform : null;
             GameLog.Say("god", "flying freely: " + on);
             if (PlayerSession.Instance)
             {

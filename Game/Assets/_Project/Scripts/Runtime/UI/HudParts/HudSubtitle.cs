@@ -1,5 +1,5 @@
 using Idukki.Core;
-using Idukki.People;
+using Idukki.Player;
 using UnityEngine.UIElements;
 
 namespace Idukki.UI

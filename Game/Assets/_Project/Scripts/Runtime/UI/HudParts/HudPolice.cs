@@ -1,4 +1,4 @@
-using Idukki.World;
+using Idukki.Life;
 using UnityEngine;
 using UnityEngine.UIElements;
 

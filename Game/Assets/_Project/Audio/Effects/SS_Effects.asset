@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f25fe6c3ff1666398ac5606a83967861, type: 3}
   m_Name: SS_Effects
-  m_EditorClassIdentifier: Idukki.Runtime::Idukki.Audio.SoundSet
+  m_EditorClassIdentifier: Idukki.Runtime::Idukki.Core.SoundSet
   Groups:
   - Name: Body_Fall
     Clips:

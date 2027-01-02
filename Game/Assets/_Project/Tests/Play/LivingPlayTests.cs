@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Linq;
 using Idukki.Core;
+using Idukki.Life;
 using Idukki.People;
 using Idukki.Player;
 using Idukki.Rules.OnFoot;

@@ -9,7 +9,7 @@ using UnityEngine;
 namespace Idukki.Editor.World
 {
     /// <summary>
-    /// The feast of a town (World/Festival): paper flags in strings from arecanut poles over its main road, and at one side of it, on level ground, a troupe of
+    /// The feast of a town (Life/Festival): paper flags in strings from arecanut poles over its main road, and at one side of it, on level ground, a troupe of
     /// chenda and cymbals with people round them. One for every village
     /// that has room for it; it stands there switched off until its day comes.
     /// </summary>

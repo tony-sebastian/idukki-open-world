@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
-using Idukki.Audio;
-using Idukki.Player;
+using Idukki.Core;
 using Idukki.Rules.Combat;
 using Idukki.Rules.People;
 using Unity.Scripting.LifecycleManagement;
@@ -11,7 +10,7 @@ namespace Idukki.People
 {
     /// <summary>
     /// Somebody who goes for the player with his fists or a stick, as it is seen: he runs up, strikes, and the blow meets or not. What he does when is
-    /// the rule's (Rules/Combat/Brawler). A constable is called off by the law (<see cref="World.Law"/>). Never a child, and never against one.
+    /// the rule's (Rules/Combat/Brawler). A constable is called off by the law (<see cref="Life.Law"/>). Never a child, and never against one.
     /// </summary>
     [RequireComponent(typeof(Person))]
     public sealed partial class Fighter : MonoBehaviour
@@ -80,20 +79,18 @@ namespace Idukki.People
         /// <summary>One step of the fight; returns how fast he goes, for his legs.</summary>
         public float Step(float dt)
         {
-            PlayerSession player = PlayerSession.Instance;
-            if (!player)
+            if (Him.Here is not { } he)
             {
                 End();
                 return 0f;
             }
 
-            Vector3 to = player.transform.position - transform.position;
-            var health = player.GetComponent<PlayerHealth>();
-            FightMove move = _brawler.Step(See(to, player, health), dt, Random.value);
+            Vector3 to = he.At - transform.position;
+            FightMove move = _brawler.Step(See(to, he), dt, Random.value);
             to.y = 0f;
             if (_brawler.Arrives)
             {
-                Arrive(health);
+                Arrive(he);
             }
 
             switch (move)
@@ -139,24 +136,16 @@ namespace Idukki.People
             }
         }
 
-        FightSight See(Vector3 to, PlayerSession player, PlayerHealth health)
+        FightSight See(Vector3 to, IHim he)
         {
             float up = to.y;
             to.y = 0f;
             float far = to.magnitude;
-            Vector3 him = player.transform.position;
-            int nearer = All.Count(f => f.Active && f != this && Vector3.Distance(f.transform.position, him) < far);
-            return new FightSight(
-                far,
-                up,
-                Vector3.Angle(transform.forward, to),
-                health.IsDown,
-                player.Current == PlayerSession.Mode.Driving,
-                nearer
-            );
+            int nearer = All.Count(f => f.Active && f != this && Vector3.Distance(f.transform.position, he.At) < far);
+            return new FightSight(far, up, Vector3.Angle(transform.forward, to), he.IsDown, !he.OnFoot, nearer);
         }
 
-        void Arrive(PlayerHealth him)
+        void Arrive(IHim he)
         {
             bool meets = _brawler.Meets;
             EffectSounds.Play(meets ? "Knock" : "Whoosh", _hand.Fist, meets ? 0.9f : 0.5f, 2.5f, 0.12f);
@@ -166,7 +155,7 @@ namespace Idukki.People
             }
 
             Landed++;
-            him.Strike(transform.position, HasStick ? BodyPart.Arm : BodyPart.Head, _brawler.Harm);
+            he.Struck(transform.position, HasStick ? BodyPart.Arm : BodyPart.Head, _brawler.Harm);
         }
 
         void Walks(float fade) => _me.Stand(fade);

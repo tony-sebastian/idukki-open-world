@@ -29,7 +29,7 @@ namespace Idukki.DevTools
                 speed,
                 QualityLevels.NameOf(QualityLevels.Instance.Current),
                 Sky(),
-                WorldStreamer.Instance && !WorldStreamer.Instance.Ready
+                !Outside.GroundIsThere
             );
         }
 

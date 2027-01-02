@@ -305,7 +305,7 @@ namespace Idukki.Controls
             {
                 PlayerPrefs.SetString(PrefKey, Serialize());
                 PlayerPrefs.Save();
-                Diagnostics.GameLog.Note("keys", "the player's keys were saved");
+                Core.GameLog.Note("keys", "the player's keys were saved");
             }
         }
 

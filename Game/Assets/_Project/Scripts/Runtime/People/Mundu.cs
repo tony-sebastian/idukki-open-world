@@ -1,9 +1,6 @@
 using System;
-using Idukki.Controls;
-using Idukki.Diagnostics;
-using Idukki.Player;
+using Idukki.Core;
 using Idukki.Rules.Dress;
-using Idukki.Rules.OnFoot;
 using UnityEngine;
 
 namespace Idukki.People
@@ -53,11 +50,8 @@ namespace Idukki.People
         [SerializeField]
         bool _shirtOn = true;
 
-        [SerializeField]
-        PlayerWalker _walker;
-
         Wearing _wearing;
-        PlayerBody _wearer;
+        IWearer _wearer;
         readonly NeverHalf _whole = new NeverHalf();
         bool _skinWhole;
         Shown _drawn;
@@ -69,7 +63,7 @@ namespace Idukki.People
 
         void Awake()
         {
-            _wearer = GetComponent<PlayerBody>();
+            _wearer = GetComponent<IWearer>();
             if (TryGetComponent(out MunduMovement movement))
             {
                 movement.Follow(Dressed);
@@ -94,9 +88,6 @@ namespace Idukki.People
             Show();
         }
 
-        /// <summary>The player's own: the key folds it up and lets it down.</summary>
-        public void BelongTo(PlayerWalker walker) => _walker = walker;
-
         public void Wear(bool folded)
         {
             Dressed.Fold(folded);
@@ -115,15 +106,6 @@ namespace Idukki.People
         {
             Dressed.Sit(sitting, astride && _clothes.MunduAstride);
             Show();
-        }
-
-        static DressKeys Keys(GameControls controls)
-        {
-            return new DressKeys(
-                controls.Mundu.WasPressedThisFrame(),
-                controls.Shirt.WasPressedThisFrame(),
-                controls.MunduOff.WasPressedThisFrame()
-            );
         }
 
         void Show()
@@ -210,26 +192,17 @@ namespace Idukki.People
         {
             SeenFromWhereTheEyeIs();
             WatchThatHeIsWhole();
-            if (!_walker)
+            if (_wearer == null)
             {
                 Pass(0f);
                 return;
             }
 
-            GameControls controls = GameControls.Instance;
-            DressKeys keys = controls == null ? default : Keys(controls);
             Wearing dressed = Dressed;
-            dressed.Step(Now(_walker), keys);
-            _walker.Freely = dressed.Pace(_walker.Running);
-            dressed.Sit(_wearer && _wearer.SeatedAtTheWheel, _wearer && _wearer.SeatedAstride && _clothes.MunduAstride);
+            dressed.Step(_wearer.Now, _wearer.Keys);
+            _wearer.Runs(dressed.Pace(_wearer.Running));
+            dressed.Sit(_wearer.Sits, _wearer.Astride && _clothes.MunduAstride);
             Pass(Time.deltaTime);
-        }
-
-        static OnFootNow Now(PlayerWalker walker)
-        {
-            bool onHisFeet = walker.Now is Doing.Walking or Doing.Landing or Doing.Pushing;
-            bool handsAndFeet = !onHisFeet && walker.Now is not (Doing.Jumping or Doing.Falling);
-            return new OnFootNow(onHisFeet, handsAndFeet, walker.Steered, walker.Running);
         }
 
         /// <summary>He folds it up to get on a motorcycle.</summary>

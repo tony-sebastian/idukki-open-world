@@ -1,4 +1,5 @@
 using Idukki.Core;
+using Idukki.Life;
 using Idukki.Player;
 using Idukki.Vehicles;
 using Idukki.World;
@@ -74,7 +75,7 @@ namespace Idukki.UI
             _dash = new HudDash(Root);
             _police = new HudPolice(Root);
             _offers = new HudOffers(Root, _player, TouchScreen.Asked);
-            _subtitle = new HudSubtitle(Root, _player.GetComponent<People.Talk>());
+            _subtitle = new HudSubtitle(Root, _player.GetComponent<Player.Talk>());
             _place = new HudPlace(Root, places, _seaLevel);
         }
 

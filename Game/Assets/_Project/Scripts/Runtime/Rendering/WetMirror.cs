@@ -17,9 +17,9 @@ namespace Idukki.Rendering
         [AutoStaticsCleanup]
         static Volume s_volume;
 
-        public static void Show(bool wet)
+        /// <param name="care">How carefully it is drawn; 0: not at all.</param>
+        public static void Show(int care)
         {
-            int care = wet && QualityLevels.Instance ? QualityLevels.Instance.Now.WetRoads : 0;
             if (care == s_care && s_volume)
             {
                 return;

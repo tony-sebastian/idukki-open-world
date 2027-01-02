@@ -4,8 +4,8 @@ using Idukki.People;
 using Idukki.Rules.Home;
 using Idukki.Rules.Saves;
 using Idukki.Rules.Work;
-using Idukki.UI;
 using Idukki.Vehicles;
+using Idukki.World;
 using UnityEngine;
 
 namespace Idukki.Player
@@ -168,7 +168,7 @@ namespace Idukki.Player
             var sight = new RideSight();
             sight.VehicleThere = _vehicle;
             sight.AtTheWheel = driving && _player.Vehicle == _vehicle;
-            sight.WayIsShown = WorldMap.Goal != null;
+            sight.WayIsShown = MarkedSpot.Goal != null;
             if (!_vehicle)
             {
                 return sight;

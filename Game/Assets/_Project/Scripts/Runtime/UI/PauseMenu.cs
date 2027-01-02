@@ -1,5 +1,5 @@
-using System;
 using System.Collections.Generic;
+using Idukki.Audio;
 using Idukki.Controls;
 using Idukki.Core;
 using Idukki.DevTools;
@@ -53,9 +53,6 @@ namespace Idukki.UI
         Page _settingsTab = Page.Graphics;
         float _nextStatus;
 
-        /// <summary>Raised when the player presses any menu button: the hook for click sounds.</summary>
-        public event Action Clicked;
-
         public enum Page
         {
             Closed,
@@ -91,10 +88,10 @@ namespace Idukki.UI
             _fps = Root.Q<Label>("fps");
             Root.Q<Label>("game").text = Rules.GameName.Title.ToUpperInvariant();
             Root.Q<Label>("version").text = "Development build " + Application.version;
-            var form = new MenuForm(Root, Click);
+            var form = new MenuForm(Root, GameAudio.Click);
             Ways(form);
             _graphics = new MenuGraphics(Root, form, () => Show(Page.Closed));
-            _keys = new MenuKeys(Root.Q<ScrollView>("keys"), _controls, Click);
+            _keys = new MenuKeys(Root.Q<ScrollView>("keys"), _controls, GameAudio.Click);
             form.Click("keys-reset", () =>
             {
                 _controls.ResetToDefaults();
@@ -121,8 +118,6 @@ namespace Idukki.UI
             Current = Page.Closed;
             Pause(false);
         }
-
-        void Click() => Clicked?.Invoke();
 
         void Ways(MenuForm form)
         {
@@ -190,7 +185,7 @@ namespace Idukki.UI
                 return;
             }
 
-            Diagnostics.GameLog.Say("menu", "page " + page + " (was " + Current + ")");
+            Core.GameLog.Say("menu", "page " + page + " (was " + Current + ")");
             _keys.Stop();
             Current = page;
             if (Tabs.ContainsKey(page))

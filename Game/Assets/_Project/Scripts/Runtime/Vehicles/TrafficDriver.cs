@@ -1,3 +1,4 @@
+using Idukki.Core;
 using Idukki.Rules.Vehicles;
 using UnityEngine;
 
@@ -114,8 +115,7 @@ namespace Idukki.Vehicles
         /// <summary>He gets out on the side away from the player and leaves it to him.</summary>
         public void GiveUp()
         {
-            var player = Player.PlayerSession.Instance;
-            float side = player && transform.InverseTransformPoint(player.transform.position).x > 0f ? -1f : 1f;
+            float side = Him.Here != null && transform.InverseTransformPoint(Him.Here.At).x > 0f ? -1f : 1f;
             Vector3 beside = transform.TransformPoint(new Vector3(side * (_halfWidth + 0.9f), 0f, 0f));
             if (_onFoot)
             {

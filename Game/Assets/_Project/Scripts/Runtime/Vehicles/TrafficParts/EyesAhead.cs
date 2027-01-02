@@ -1,4 +1,3 @@
-using Idukki.People;
 using Idukki.Rules.Vehicles;
 using UnityEngine;
 
@@ -131,7 +130,7 @@ namespace Idukki.Vehicles
             return other ? other != _body : what is CharacterController;
         }
 
-        static bool OnFoot(Collider what) => what is CharacterController || what.GetComponentInParent<Person>();
+        static bool OnFoot(Collider what) => what is CharacterController || what.GetComponentInParent<ISomebody>() != null;
 
         void Note(float distance, Collider what)
         {

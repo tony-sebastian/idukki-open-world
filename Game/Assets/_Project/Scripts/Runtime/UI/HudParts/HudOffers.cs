@@ -1,6 +1,5 @@
 using System.Linq;
 using Idukki.Controls;
-using Idukki.People;
 using Idukki.Player;
 using Idukki.Rules.Display;
 using UnityEngine.InputSystem;

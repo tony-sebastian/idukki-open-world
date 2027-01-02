@@ -25,7 +25,8 @@ def test_it_finds_the_tests_that_run_without_being_asked_for():
 
 def test_no_test_is_lost_and_none_runs_twice():
     tests = play_groups.every_test()
-    assert len(tests) >= 100
+    marks = [line for f in play_groups.TESTS.glob("*.cs") for line in f.read_text(encoding="utf-8").splitlines() if "[UnityTest" in line]
+    assert len(tests) == sum("Explicit" not in line for line in marks) > 90
     groups = play_groups.split(tests, {}, 3)
     assert sorted(t for g in groups for t in g) == sorted(tests)
 

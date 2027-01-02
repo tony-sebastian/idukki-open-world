@@ -1,9 +1,7 @@
-using Idukki.Audio;
 using Idukki.Core;
 using Idukki.People;
 using Idukki.Rules.Saves;
 using Idukki.Rules.Work;
-using Idukki.UI;
 using Idukki.Vehicles;
 using Idukki.World;
 using UnityEngine;
@@ -131,7 +129,7 @@ namespace Idukki.Player
         DeliverySight Sight()
         {
             var sight = new DeliverySight();
-            sight.WayIsShown = WorldMap.Goal != null;
+            sight.WayIsShown = MarkedSpot.Goal != null;
             sight.VehicleLost = true;
             if (!_vehicle)
             {

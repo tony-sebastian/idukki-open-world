@@ -2,9 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Idukki.Core;
-using Idukki.Rendering;
 using Idukki.Rules.World;
-using Idukki.Vehicles;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
@@ -38,6 +36,11 @@ namespace Idukki.World
         readonly Vector4[] _way = new Vector4[ToShaders];
         readonly Vector4[] _glow = new Vector4[ToShaders];
         Comparison<Light> _nearestFirst;
+
+        /// <summary>Lamps that go about; each says itself when it is there.</summary>
+        [AutoStaticsCleanup]
+        public static readonly List<IMovableLights> Movable = new List<IMovableLights>();
+
         Vector3 _me;
         float _wait;
         float _shown = -1f;
@@ -115,7 +118,7 @@ namespace Idukki.World
                 _round.Tell(s, EveningLamps.CountsAs(Vector3.Distance(s.transform.position, me), true));
             }
 
-            _round.Share(EveningLamps.Wanted(dark, QualityLevels.Instance ? (int)QualityLevels.Instance.Current : 2));
+            _round.Share(EveningLamps.Wanted(dark, Drawn.Level ?? 2));
         }
 
         void Burn(int i, Vector3 me, float dark)
@@ -179,12 +182,12 @@ namespace Idukki.World
         void Hand(Vector3 me, float dark)
         {
             _shine.Clear();
-            if (dark > EveningLamps.DarkEnough || Headlamps.AnyOn)
+            if (dark > EveningLamps.DarkEnough || Movable.Exists(m => m.Shines))
             {
                 _shine.AddRange(_lights); // every picture: nothing here may make garbage
-                foreach (Headlamps h in Headlamps.All)
+                foreach (IMovableLights m in Movable)
                 {
-                    h.Tell(_shine);
+                    m.Tell(_shine);
                 }
 
                 _shine.RemoveAll(l => !l || !l.enabled);

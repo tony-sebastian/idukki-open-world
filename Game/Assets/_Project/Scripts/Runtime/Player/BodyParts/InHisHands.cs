@@ -1,9 +1,9 @@
-using Idukki.Combat;
+using Unity.Scripting.LifecycleManagement;
 
 namespace Idukki.Player
 {
     /// <summary>What he strikes with now: the urumi, his fists, or nothing.</summary>
-    static class InHisHands
+    public static partial class InHisHands
     {
         /// <summary>He is at it, and turns to where he strikes.</summary>
         public static bool Strikes => Sword is { Aiming: true } || Bare is { Aiming: true };
@@ -21,9 +21,11 @@ namespace Idukki.Player
 
         public static bool FistLeft => Sword is not { Drawn: true } && Bare is { Aiming: true };
 
-        // Unity's own "is it still there" is asked once, here; what comes out is a plain null.
-        static Urumi Sword => Urumi.Instance ? Urumi.Instance : null;
+        /// <summary>His sword and his fists say themselves when they are there.</summary>
+        [AutoStaticsCleanup]
+        public static IStrikes Sword { get; set; }
 
-        static Fists Bare => Fists.Instance ? Fists.Instance : null;
+        [AutoStaticsCleanup]
+        public static IStrikes Bare { get; set; }
     }
 }

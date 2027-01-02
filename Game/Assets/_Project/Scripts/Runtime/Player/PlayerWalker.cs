@@ -1,4 +1,5 @@
 using System;
+using Idukki.Cameras;
 using Idukki.Controls;
 using Idukki.Core;
 using Idukki.Rules.OnFoot;
@@ -13,7 +14,7 @@ namespace Idukki.Player
     /// here the keys and the world are read, he is moved, and what the world did to the move is handed back.
     /// </summary>
     [RequireComponent(typeof(CharacterController))]
-    public sealed class PlayerWalker : MonoBehaviour
+    public sealed class PlayerWalker : MonoBehaviour, IWalks
     {
         [SerializeField]
         float _eyes = 1.62f;

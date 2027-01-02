@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using Idukki.Diagnostics;
+using Idukki.Core;
 using UnityEngine;
 
 namespace Idukki.DevTools

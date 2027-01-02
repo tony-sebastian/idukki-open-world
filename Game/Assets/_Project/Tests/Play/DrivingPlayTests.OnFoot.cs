@@ -219,8 +219,8 @@ namespace Idukki.Tests.Play
         {
             yield return OnFoot();
             var walker = _player.GetComponent<PlayerWalker>();
-            var steps = _player.GetComponent<Idukki.Audio.FootstepAudio>();
-            var sounds = Idukki.Audio.SoundSet.Instance;
+            var steps = _player.GetComponent<Idukki.Player.FootstepAudio>();
+            var sounds = Idukki.Core.SoundSet.Instance;
             Assert.IsNotNull(sounds, "the recordings");
             foreach (
                 string group in new[]
@@ -235,7 +235,7 @@ namespace Idukki.Tests.Play
                 }
             )
             {
-                Idukki.Audio.SoundSet.Group g = sounds.Find(group);
+                Idukki.Core.SoundSet.Group g = sounds.Find(group);
                 Assert.IsNotNull(g, group);
                 Assert.GreaterOrEqual(g.Clips.Length, 5, group);
                 AudioClip last = null;

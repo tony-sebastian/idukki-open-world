@@ -48,7 +48,7 @@ namespace Idukki.Rules.Vehicles
     /// </summary>
     public sealed class Drivetrain
     {
-        /// <summary>From the key to the running engine: Audio/VehicleSoundBank's start is cut to match.</summary>
+        /// <summary>From the key to the running engine: Vehicles/VehicleSoundBank's start is cut to match.</summary>
         public const float StartSeconds = 0.6f;
 
         const float Gravity = 9.81f;

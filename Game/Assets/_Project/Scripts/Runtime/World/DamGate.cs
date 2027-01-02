@@ -50,7 +50,7 @@ namespace Idukki.World
 
         void Update()
         {
-            float rain = Weather.Instance ? Weather.Instance.Raining * Weather.Instance.Wet : 0f;
+            float rain = Outside.Rain * Outside.Wet;
             float want = _told
                 ?? (
                     _turn == 0 ? 1f

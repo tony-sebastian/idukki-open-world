@@ -1,7 +1,6 @@
 using System;
 using Idukki.Controls;
 using Idukki.Core;
-using Idukki.Diagnostics;
 using Idukki.Player;
 using Idukki.Rendering;
 using Idukki.Rules;
@@ -67,7 +66,7 @@ namespace Idukki.UI
         {
             StartUp.Stage was = _start.Now;
             QualityLevels levels = QualityLevels.Instance;
-            _start.Step(WorldStreamer.Instance && WorldStreamer.Instance.Settled, levels && levels.Found, Time.unscaledDeltaTime);
+            _start.Step(Outside.Settled, levels && levels.Found, Time.unscaledDeltaTime);
             if (levels)
             {
                 levels.AtTheStart(_start.Measures);

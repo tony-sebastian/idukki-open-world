@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 2ac86068b0562ff2d9958084e8600aa1, type: 3}
   m_Name: SB_Jeep
-  m_EditorClassIdentifier: Idukki.Runtime::Idukki.Audio.VehicleSoundBank
+  m_EditorClassIdentifier: Idukki.Runtime::Idukki.Vehicles.VehicleSoundBank
   Pulling:
   - Clip: {fileID: 8300000, guid: 76fb9fa5a3d0185a9a536d2d0fb7ff08, type: 3}
     Note: 44.7

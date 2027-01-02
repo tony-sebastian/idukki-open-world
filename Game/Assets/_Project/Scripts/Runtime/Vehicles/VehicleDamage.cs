@@ -1,5 +1,4 @@
 using System;
-using Idukki.Audio;
 using Idukki.Core;
 using Idukki.Player;
 using Idukki.Rules.Vehicles;
@@ -182,14 +181,14 @@ namespace Idukki.Vehicles
 
         void OnCollisionEnter(Collision hit)
         {
-            var person = hit.collider.GetComponentInParent<People.Person>();
-            if (person)
+            var person = hit.collider.GetComponentInParent<ISomebody>();
+            if (person != null)
             {
                 SomebodyRunInto.By(_vehicle, _body, _going, person, hit);
             }
-            else if (hit.collider.TryGetComponent(out Player.PlayerWalker he))
+            else if (Him.Here != null && hit.collider == Him.Here.Outline)
             {
-                SomebodyRunInto.By(_body, _going, he, hit);
+                SomebodyRunInto.By(_body, _going, Him.Here, hit);
             }
             else
             {
@@ -199,7 +198,7 @@ namespace Idukki.Vehicles
 
         void OnCollisionStay(Collision hit)
         {
-            if (hit.impulse.magnitude > 3f * _body.mass && !hit.collider.GetComponentInParent<People.Person>())
+            if (hit.impulse.magnitude > 3f * _body.mass && hit.collider.GetComponentInParent<ISomebody>() == null)
             {
                 Struck(hit);
             }

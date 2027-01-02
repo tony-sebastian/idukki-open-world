@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using Idukki.Audio;
 using Idukki.Rules.Vehicles;
+using Idukki.Vehicles;
 using UnityEngine;
 
 namespace Idukki.Editor.Audio

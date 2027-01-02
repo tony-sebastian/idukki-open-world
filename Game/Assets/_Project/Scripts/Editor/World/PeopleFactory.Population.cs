@@ -163,7 +163,7 @@ namespace Idukki.Editor.World
                     ("Man_Lungi_Home", D(1f, 0.75f, 0.60f))
                 );
 
-                // nobody of them stands about: the law sends them (World/Law)
+                // nobody of them stands about: the law sends them (Life/Law)
                 Folk(("Man_Police", w), ("Woman_Police", w), ("Man_Drummer", w), ("Man_Drummer_Old", w));
             }
 

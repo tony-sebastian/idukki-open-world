@@ -39,7 +39,7 @@ namespace Idukki.Editor.World
             session.GetComponent<PlayerWalker>().SeeFrom(person.GetComponent<Idukki.People.BodyBuild>().Eyes);
             if (person.TryGetComponent(out Idukki.People.Mundu mundu))
             {
-                mundu.BelongTo(session.GetComponent<PlayerWalker>());
+                mundu.gameObject.AddComponent<HisClothes>().BelongTo(session.GetComponent<PlayerWalker>());
             }
 
             session

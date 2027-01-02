@@ -62,6 +62,10 @@ namespace Idukki.Vehicles
 
         /// <summary>Where a seated body's own origin (the ground under its feet when standing) goes so that its hips are on the cushion.</summary>
         public Vector3 BodySeat => _bodySeat;
+
+        /// <summary>The picture is seen from its driver's eye now: whoever keeps the camera says so.</summary>
+        public bool LookedOutOf { get; set; }
+
         public Vector3 DriverEye => _driverEye;
 
         /// <summary>The same for a passenger, on the kerb side.</summary>

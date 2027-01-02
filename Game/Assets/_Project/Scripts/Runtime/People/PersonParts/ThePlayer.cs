@@ -1,4 +1,4 @@
-using Idukki.Player;
+using Idukki.Core;
 using UnityEngine;
 
 namespace Idukki.People
@@ -10,15 +10,14 @@ namespace Idukki.People
         public static bool ComesUpTo(Vector3 place, float within, out Vector3 way)
         {
             way = Vector3.zero;
-            PlayerSession player = PlayerSession.Instance;
-            if (!player)
+            if (Him.Here is not { } he)
             {
                 return false;
             }
 
-            way = player.transform.position - place;
+            way = he.At - place;
             way.y = 0f;
-            return player.Current == PlayerSession.Mode.OnFoot && way.magnitude < within;
+            return he.OnFoot && way.magnitude < within;
         }
     }
 }

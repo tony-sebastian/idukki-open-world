@@ -1,4 +1,4 @@
-using Idukki.Player;
+using Idukki.Core;
 using Idukki.Rules.Vehicles;
 using UnityEngine;
 
@@ -21,13 +21,12 @@ namespace Idukki.Vehicles
 
         public bool Waits(float speed, float dt)
         {
-            PlayerSession player = PlayerSession.Instance;
-            if (!player || player.Current != PlayerSession.Mode.OnFoot)
+            if (Him.Here is not { OnFoot: true } he)
             {
                 return false;
             }
 
-            Vector3 from = _it.InverseTransformPoint(player.transform.position);
+            Vector3 from = _it.InverseTransformPoint(he.At);
             var beside = new Vector2(Mathf.Max(0f, Mathf.Abs(from.x) - _halfWidth), Mathf.Max(0f, Mathf.Abs(from.z) - _halfLength));
             return _lets.Step(beside.magnitude, Mathf.Abs(speed), dt);
         }

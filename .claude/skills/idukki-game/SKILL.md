@@ -353,7 +353,7 @@ comparing `Builds/Previews` before and after (they must match) and by a `-idukki
 - New recordings: `docs/ATTRIBUTION.md` first, then `python3 Tools/dev/make_credits.py`.
 
 ## People and violence
-Children can never be hit, cut or killed by anything (`Person.IsChild`); tests hold it for the blade, for fists and for vehicles. The police (`World/Law`) are shown fairly. Any group of people shown is half women. Gore is for adults and can be switched off. See `docs/COMBAT.md` and `docs/CHARACTERS.md`.
+Children can never be hit, cut or killed by anything (`Person.IsChild`); tests hold it for the blade, for fists and for vehicles. The police (`Life/Law`) are shown fairly. Any group of people shown is half women. Gore is for adults and can be switched off. See `docs/COMBAT.md` and `docs/CHARACTERS.md`.
 
 ## The world must obey physics (check every import)
 - Scale is 1:1. One unit is one metre; terrain size, heights, road widths and vehicle size are real values.
@@ -464,12 +464,12 @@ Look at junctions after any change to roads: `Idukki > Build > Capture Junctions
   (`make_human_anims.py`), never by Unity, every clip turned to face forward, and look at the four `player_*.png`
   pictures from the real player.
 - Sound: every source plays into a group of `Audio/GameMixer.mixer` (Music, SFX, Ambience, Voice, UI); sliders move
-  groups. Vehicles play recorded steady loops (`Audio/VehicleSoundSampler`). Look for a real recording first; effects can
+  groups. Vehicles play recorded steady loops (`Vehicles/VehicleSoundSampler`). Look for a real recording first; effects can
   also be made from descriptions with `Tools/audio/moss_sfx.py`: read "Vehicle
   recordings" and "Sound effects from descriptions" in `docs/standards/AUDIO.md` first. Render with `AudioAssets.RenderVehiclePreview`,
   measure level and spectrum, keep peaks under -3 dBFS, then send the owner an MP3 (not HTML, not a zip): the agent cannot
   hear. The workspace has no sound card, so the player itself is silent there.
-- Other people: `People/Person` (stands, walks a beat, attends to the player), `People/Talk` (speak with `E`, subtitle on
+- Other people: `People/Person` (stands, walks a beat, attends to the player), `Player/Talk` (speak with `E`, subtitle on
   the HUD), `People/Lines` (what each kind of person says: Malayalam in Latin letters plus English, to be corrected by the
   owner, never machine-translated silently). `PeopleFactory` places them and dyes their clothes. Place people with their
   feet found by a raycast, never at a height worked out from something nearby.

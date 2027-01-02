@@ -53,7 +53,7 @@ namespace Idukki.World
             gust *= gust;
             float lean = gust * 0.80f + slant * (0.12f + 0.35f * gust) + (swirl - 0.5f) * (0.10f + 0.25f * gust);
             float side = (slant - 0.5f) * 0.30f + (swirl - 0.5f) * 0.28f * (0.3f + gust);
-            float strength = Weather.Instance ? Weather.Instance.Wind : 1f;
+            float strength = Outside.Wind;
             Vector2 push = (Along * lean + Across * side) * strength;
             return new Vector3(push.x, (0.25f + gust + swirl * 0.3f) * strength, push.y);
         }

@@ -1,4 +1,5 @@
 using Idukki.Core;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.Audio;
 
@@ -8,13 +9,16 @@ namespace Idukki.Audio
     /// The game's mixing desk. Every sound plays into one of the mixer's groups (Music, SFX, Ambience, Voice, UI); the volume sliders in
     /// Settings move those groups, never individual sounds. Also plays the menu's click.
     /// </summary>
-    public sealed class GameAudio : MonoBehaviour
+    public sealed partial class GameAudio : MonoBehaviour
     {
         [SerializeField]
         AudioMixer _mixer;
 
         [SerializeField]
         AudioMixerGroup _ui;
+
+        [AutoStaticsCleanup]
+        static GameAudio s_desk;
 
         AudioSource _uiSource;
         AudioClip _click;
@@ -36,11 +40,7 @@ namespace Idukki.Audio
             _uiSource.spatialBlend = 0f;
             _uiSource.ignoreListenerPause = true; // menus are used while the world's sound is paused
             _click = MakeClick();
-            var menu = FindAnyObjectByType<UI.PauseMenu>();
-            if (menu)
-            {
-                menu.Clicked += Click;
-            }
+            s_desk = this;
         }
 
         void OnDestroy() => GameSettings.Changed -= ApplyVolumes;
@@ -69,11 +69,12 @@ namespace Idukki.Audio
             return gain <= 0.0001f ? -80f : 20f * Mathf.Log10(gain);
         }
 
-        public void Click()
+        /// <summary>A button of a menu was pressed.</summary>
+        public static void Click()
         {
-            if (_uiSource && _click)
+            if (s_desk && s_desk._uiSource)
             {
-                _uiSource.PlayOneShot(_click, 0.5f);
+                s_desk._uiSource.PlayOneShot(s_desk._click, 0.5f);
             }
         }
 

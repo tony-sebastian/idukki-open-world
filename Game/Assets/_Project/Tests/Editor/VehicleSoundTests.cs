@@ -1,5 +1,6 @@
 using System;
 using Idukki.Audio;
+using Idukki.Vehicles;
 using NUnit.Framework;
 
 namespace Idukki.Tests

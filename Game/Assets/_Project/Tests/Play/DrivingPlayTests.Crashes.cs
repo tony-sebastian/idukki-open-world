@@ -20,7 +20,7 @@ namespace Idukki.Tests.Play
         {
             Transform yard = Idukki.World.House.All.First(h => h.Price == 0).Parking;
             _vehicle.Teleport(yard.position, yard.rotation);
-            var traffic = Idukki.World.Traffic.Instance;
+            var traffic = Idukki.Life.Traffic.Instance;
             traffic.On = true;
             yield return Seconds(8f);
             Assert.GreaterOrEqual(traffic.Vehicles.Count, 5, "vehicles on the road");

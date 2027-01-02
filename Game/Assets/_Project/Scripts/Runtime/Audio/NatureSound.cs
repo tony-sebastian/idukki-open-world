@@ -40,9 +40,7 @@ namespace Idukki.Audio
 
         public WildlifeBank Bank => _bank;
 
-        static float Night => Daylight.Instance ? HillsChorus.Night(Daylight.Elevation(Daylight.Instance.Hour)) : 0f;
-
-        static float Raining => Weather.Instance ? Weather.Instance.Raining : 0f;
+        static float Night => HillsChorus.Night(Daylight.Elevation(Outside.Hour));
 
         public static PassingSound Crickets(WildlifeSchedule dice) => new PassingSound(dice, 100f, 280f, 12f, 40f, 14f);
 
@@ -121,7 +119,7 @@ namespace Idukki.Audio
 
             WildlifeSpecies bird = WildlifeSpecies.All[call.Species];
             int voice = _birds.Free();
-            if (voice < 0 || !HillsChorus.Calls(bird.Key, Raining, night, _schedule.Random01()))
+            if (voice < 0 || !HillsChorus.Calls(bird.Key, Outside.Rain, night, _schedule.Random01()))
             {
                 return;
             }

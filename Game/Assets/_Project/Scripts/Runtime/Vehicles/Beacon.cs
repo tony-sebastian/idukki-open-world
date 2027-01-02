@@ -1,9 +1,11 @@
+using Idukki.Core;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace Idukki.Vehicles
 {
     /// <summary>The flashing lamps on the roof of a police jeep, red and blue in turn, and its siren, while it is after somebody.</summary>
-    public sealed class Beacon : MonoBehaviour
+    public sealed partial class Beacon : MonoBehaviour
     {
         static readonly int Emission = Shader.PropertyToID("_EmissionColor");
         static readonly Color[] Colours = { new Color(5f, 0.15f, 0.1f), new Color(0.15f, 0.5f, 6f) };
@@ -18,6 +20,11 @@ namespace Idukki.Vehicles
         [SerializeField]
         UnityEngine.Audio.AudioMixerGroup _group;
         AudioSource _siren;
+
+        /// <summary>The police are after somebody: lights and sirens. They say so themselves.</summary>
+        [AutoStaticsCleanup]
+        public static bool Hunt { get; set; }
+
         public bool Wails => _siren && _siren.isPlaying;
 
         public void Configure(Renderer[] lamps, AudioClip wail, UnityEngine.Audio.AudioMixerGroup group)
@@ -68,8 +75,8 @@ namespace Idukki.Vehicles
         void Update()
         {
             _look ??= new MaterialPropertyBlock();
-            bool on = !Player.PlayerSession.Instance || (World.Law.Instance && World.Law.Instance.Level > 0);
-            Wail(on && World.Law.Instance && World.Law.Instance.Level > 0 && !Core.GameState.MenuOpen);
+            bool on = Him.Here == null || Hunt; // alone in a picture it shows what it can
+            Wail(Hunt && !GameState.MenuOpen);
             int lit = (int)(Time.time * 3.2f) % 2;
             for (int i = 0; i < _lamps.Length; i++)
             {

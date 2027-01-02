@@ -1,8 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Idukki.Controls;
-using Idukki.Player;
-using Idukki.Rendering;
+using Idukki.Core;
 using Idukki.Rules.Vehicles;
 using Idukki.World;
 using Unity.Scripting.LifecycleManagement;
@@ -17,7 +16,7 @@ namespace Idukki.Vehicles
     /// beam made.
     /// </summary>
     [RequireComponent(typeof(VehicleController))]
-    public sealed class Headlamps : MonoBehaviour
+    public sealed class Headlamps : MonoBehaviour, IMovableLights
     {
         [NoAutoStaticsCleanup]
         public static readonly List<Headlamps> All = new List<Headlamps>();
@@ -37,35 +36,12 @@ namespace Idukki.Vehicles
         LampGlass _glows;
         LampBeams _beams;
 
-        public static bool AnyOn
-        {
-            get
-            {
-                foreach (Headlamps h in All)
-                {
-                    if (h.On)
-                    {
-                        return true;
-                    }
-                }
-
-                return false;
-            }
-        }
-
         /// <summary>The beams thrown, none before the first evening.</summary>
         public IReadOnlyList<Light> Beams => _beams.All;
 
         public bool On => _lamps.On;
 
-        bool IsHis
-        {
-            get
-            {
-                PlayerSession player = PlayerSession.Instance;
-                return player && player.Vehicle == _vehicle;
-            }
-        }
+        bool IMovableLights.Shines => On;
 
         public void Configure(Glass[] glass, Vector3 at, float strength)
         {
@@ -85,17 +61,22 @@ namespace Idukki.Vehicles
             _beams = new LampBeams(transform, _glass, _at, _strength);
         }
 
-        void OnEnable() => All.Add(this);
+        void OnEnable()
+        {
+            All.Add(this);
+            NightLights.Movable.Add(this);
+        }
 
         void OnDisable()
         {
             All.Remove(this);
+            NightLights.Movable.Remove(this);
             _beams.PutOut();
         }
 
         void Update()
         {
-            bool his = IsHis;
+            bool his = Him.Drives(_vehicle);
             bool dead = (_damage && _damage.Wrecked) || _vehicle.Drowned;
             _lamps.Step(Daylight.Dark, his && GameControls.Instance.Lamps.WasPressedThisFrame(), dead, _vehicle.Occupied);
             _glows.Glow(
@@ -142,8 +123,7 @@ namespace Idukki.Vehicles
                 }
             }
 
-            QualityLevels levels = QualityLevels.Instance;
-            return Lamps.BeamLit(own, nearer, Lamps.MostBeams(levels ? (int)levels.Current : 2));
+            return Lamps.BeamLit(own, nearer, Lamps.MostBeams(Drawn.Level ?? 2));
         }
 
         [Serializable]

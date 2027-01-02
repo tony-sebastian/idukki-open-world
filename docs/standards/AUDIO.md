@@ -22,7 +22,7 @@ References are for analysis only; nothing is copied or sampled from commercial r
 ## In Unity
 - One Audio Mixer with groups `Music`, `SFX`, `Ambience`, `Voice`, `UI`; every source is routed to a group.
 - 3D sounds are mono; music and ambience beds are stereo.
-- Vehicle sound has two makers behind one interface (`Audio/VehicleVoice`). `VehicleSoundSampler` plays recordings (the jeep);
+- Vehicle sound has two makers behind one interface (`Vehicles/VehicleVoice`). `VehicleSoundSampler` plays recordings (the jeep);
   `VehicleSoundSynth` generates everything (any vehicle without a `VehicleSoundBank`). Neither has Unity
   types, so tests measure them and `AudioAssets.RenderVehiclePreview` writes a whole drive to a WAV file to listen to.
 - Volume sliders hold a position from 0 to 1; `GameAudio.Decibels` squares it and converts to decibels for the mixer

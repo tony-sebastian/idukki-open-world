@@ -19,6 +19,10 @@ namespace Idukki.World
         static WaterEffects _one;
         float _wake;
 
+        /// <summary>Something presses on the water there, this hard (0 to 1): the rings on it are drawn by Rendering.</summary>
+        [AutoStaticsCleanup]
+        public static event System.Action<Vector3, float> Stirred;
+
         public void Configure(ParticleSystem spray, ParticleSystem foam, ParticleSystem bubbles)
         {
             _spray = spray;
@@ -58,7 +62,7 @@ namespace Idukki.World
             }
 
             var p = new ParticleSystem.EmitParams();
-            Rendering.WaterRings.Stir(at, strength);
+            Stirred?.Invoke(at, strength);
             int drops = Mathf.RoundToInt(Mathf.Lerp(8f, 90f, strength));
             for (int i = 0; i < drops; i++)
             {
@@ -95,7 +99,7 @@ namespace Idukki.World
             float speed = velocity.magnitude;
             if (speed > 0.15f)
             {
-                Rendering.WaterRings.Stir(at, Mathf.Clamp01(speed / 14f));
+                Stirred?.Invoke(at, Mathf.Clamp01(speed / 14f));
             }
 
             if (speed < 0.5f)

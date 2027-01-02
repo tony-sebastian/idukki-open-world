@@ -27,6 +27,21 @@ This comes before everything else in this file. It is checked by the compiler an
   the same change. Decisions are counted and not statements on purpose: giving a long condition a name adds a statement and decides
   nothing more. Old code is moved a whole system at a time (order in decision 0009).
 
+## Who may use whom
+
+The folders of `Scripts/Runtime` stand on one another. Each may use those below it and never one above it (`LayersTests` fails the run otherwise):
+
+`Core` < `Controls` < `World` < `Rendering` < `Audio` < `Vehicles` < `People` < `Cameras` < `Player` < `Combat` < `Nature` < `Animals` < `Life` < `Diagnostics` < `DevTools` < `UI` < `Pictures`
+
+`Scripts/Rules` lies under all of them. When a lower part needs something of a higher one, turn it round, in the first of these ways that fits:
+
+1. **Ask less.** Often a fact is enough, and it is there already: `Outside` (rain, wet, hour, is there ground), `Drawn` (the level of graphics), `Him` (where the player is, on foot or in what, hurt him).
+2. **Say what happened** and let the higher one listen: an event (`SomebodyRunInto.ByHim`; the police listen).
+3. **Say what is needed**, as an interface beside the one who needs it, and let the higher one be that: `ISomebody` (whom a vehicle can meet), `IWalks` (what a camera must know of his walk), `IWearer`, `IStrikes`, `IMovableLights`.
+4. **Move it**: it stood in the wrong folder (traffic, police and passers-by are `Life`, not `World`).
+
+Asking for a part by `.Instance` is for the few that exist once (controls, world, levels). Their number only goes down; the test holds it. Hand a part what it needs in `Configure` or the constructor instead.
+
 ## Logging
 - Runtime code says what it does through `Diagnostics.GameLog` (`Say` for an event, `Note` for what changes seldom, `Always` for what
   every log needs), with a short area name: `GameLog.Say("menu", "page " + page)`. Never a bare `Debug.Log` in `Scripts/Runtime` (the one exception is `WorldStreamer`'s `IDUKKI_STREAM` lines, which the build checks read);

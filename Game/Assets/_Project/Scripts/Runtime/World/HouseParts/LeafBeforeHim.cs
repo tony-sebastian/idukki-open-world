@@ -1,5 +1,5 @@
 using System;
-using Idukki.Player;
+using Idukki.Core;
 using UnityEngine;
 
 namespace Idukki.World
@@ -19,9 +19,9 @@ namespace Idukki.World
         /// <param name="turns">The door is moving.</param>
         public void Step(bool turns)
         {
-            if (turns && !_gives && PlayerSession.Instance)
+            if (turns && !_gives && Him.Here != null)
             {
-                Touch(PlayerSession.Instance.GetComponent<CharacterController>(), false);
+                Touch(Him.Here.Outline, false);
             }
             else if (!turns && _gives && !StandsInIt(_gives))
             {

@@ -68,10 +68,15 @@ namespace Idukki.UI
             }
         }
 
-        void Awake() => Instance = this;
+        void Awake()
+        {
+            Instance = this;
+            HomeLife.TriesClothes += Show;
+        }
 
         void OnDestroy()
         {
+            HomeLife.TriesClothes -= Show;
             if (Instance == this)
             {
                 Instance = null;

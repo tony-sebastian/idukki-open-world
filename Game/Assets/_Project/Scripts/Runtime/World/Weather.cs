@@ -1,7 +1,4 @@
-using Idukki.Audio;
 using Idukki.Core;
-using Idukki.Diagnostics;
-using Idukki.Rendering;
 using Idukki.Rules.World;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
@@ -212,7 +209,7 @@ namespace Idukki.World
             Shader.SetGlobalFloat(WetId, Wet); // the roads darken and gather water by themselves (Art/Shaders/IdukkiWet.hlsl)
             Shader.SetGlobalFloat(PoolsId, _course.Pools);
             Shader.SetGlobalFloat(RainId, air.Rain);
-            WetMirror.Show(Mirroring.OnTheRoads(Mathf.Max(Wet, _course.Pools)));
+            Drawn.RoadsMirror = Mirroring.OnTheRoads(Mathf.Max(Wet, _course.Pools));
             Hold = _course.Hold;
             _sky.Show(air, flash, atOnce);
             _sky.Beam(air, Wet);
@@ -239,10 +236,11 @@ namespace Idukki.World
 
             _roofIn = Mathf.MoveTowards(_roofIn, Sheltered ? 1f : 0f, dt * 3f);
             _sounds.Step(Raining, _roofIn, GameState.MenuOpen);
-            bool under = eye.TryGetComponent(out UnderwaterView water) && water.Depth > 0f;
+            Vector3 sees = eye.transform.position;
+            bool under = WaterMap.Find(sees, out Water water) && sees.y < water.Surface;
             if (Raining >= 0.01f && !under)
             {
-                _streaks.Draw(eye.transform, Raining, _shelter, (int)QualityLevels.Instance.Current, dt);
+                _streaks.Draw(eye.transform, Raining, _shelter, Drawn.Level ?? 2, dt);
             }
         }
 

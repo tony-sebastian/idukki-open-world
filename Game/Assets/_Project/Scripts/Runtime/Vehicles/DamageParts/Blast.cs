@@ -1,5 +1,5 @@
 using System.Linq;
-using Idukki.Player;
+using Idukki.Core;
 using Idukki.Rules.Vehicles;
 using UnityEngine;
 
@@ -16,7 +16,7 @@ namespace Idukki.Vehicles
                 Throw(other, middle);
             }
 
-            Harm(PlayerSession.Instance, vehicle, middle);
+            Harm(Him.Here, vehicle, middle);
         }
 
         static void Throw(VehicleController other, Vector3 middle)
@@ -36,17 +36,17 @@ namespace Idukki.Vehicles
             }
         }
 
-        static void Harm(PlayerSession player, VehicleController vehicle, Vector3 middle)
+        static void Harm(IHim he, VehicleController vehicle, Vector3 middle)
         {
-            if (!player)
+            if (he == null)
             {
                 return;
             }
 
-            float harm = Condition.BlastHarm(Vector3.Distance(player.transform.position, middle), player.Vehicle == vehicle);
+            float harm = Condition.BlastHarm(Vector3.Distance(he.At, middle), Him.Drives(vehicle));
             if (harm > 0f)
             {
-                player.GetComponent<PlayerHealth>().Damage(harm);
+                he.Hurt(harm);
             }
         }
     }

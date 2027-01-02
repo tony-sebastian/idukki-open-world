@@ -111,7 +111,7 @@ namespace Idukki.Diagnostics
                 UiReport.Write("the first frames");
             }
 
-            if (_settled.Tick(Ground()))
+            if (_settled.Tick(Outside.GroundIsThere))
             {
                 UiReport.Write("the start, ground ready");
             }
@@ -127,8 +127,6 @@ namespace Idukki.Diagnostics
                 Everything();
             }
         }
-
-        static bool Ground() => !WorldStreamer.Instance || WorldStreamer.Instance.Ready;
 
         // What can be seen changing from outside, each written once when it changes. Nothing here allocates while nothing changes.
         void Watch()
