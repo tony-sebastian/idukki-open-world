@@ -320,29 +320,3 @@ def tea():
             "oval",
         )
     return s
-
-
-def cardamom():
-    """One shoot: a cane with long narrow leaves in two ranks, the oldest hanging and yellowing (field 1 wide, 2 high)."""
-    s = Spray()
-    s.stem((0, 0), (0, 1.62), 0.013, (0.24, 0.36, 0.13), 0.30)
-    n = 23
-    for i in range(n):
-        t = i / (n - 1)
-        side = 1 if i % 2 else -1
-        length = 0.47 * math.sin(PI * (0.22 + 0.60 * t)) ** 0.7 * rnd.uniform(0.9, 1.08)
-        rise = 22 + 52 * t + rnd.uniform(-7, 7)
-        old = t < 0.18 and rnd.random() < 0.5
-        colour = (0.36, 0.37, 0.12) if old else (0.15 + 0.06 * t, 0.31 + 0.08 * t, 0.075)
-        s.leaf(
-            (0, 0.22 + 1.36 * t),
-            90 - side * (90 - rise),
-            length,
-            length * 0.17,
-            hue(colour, 0.12),
-            0.31 + i * 0.004,
-            "lance",
-            -side * (34 - 16 * t),
-            (1.35, 1.3, 1.15),
-        )
-    return s

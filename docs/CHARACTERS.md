@@ -269,7 +269,7 @@ water deeper than 1.3 m he swims; wet banks up to 66 degrees can be scrambled up
 
 ### Licensed movements (Mixamo; decision 0010)
 Some movements come from Adobe's Mixamo: allowed in the game, not to be handed out as files. They are never committed plainly.
-- **Fetch:** `python3 Tools/dev/mixamo_fetch.py get "<name>" ...` (signed in with the owner's own exported Adobe session; the script's
+- **Fetch:** `mixamo_fetch.py get "<name>" ...` of the private skill `idukki-game-logins` (signed in with the owner's own exported Adobe session; the script's
   head says how). Files arrive in `/tmp/mixamo/dl`.
 - **Use:** copy one to `Game/Assets/_Project/Art/Characters/Licensed/Animations/ANIM_Human_<Name>.fbx` (git never sees that folder).
   It is imported as a Humanoid clip on its own skeleton, and Unity carries it to our man (this works for Mixamo's skeleton; it did

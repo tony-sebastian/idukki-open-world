@@ -48,8 +48,10 @@ namespace Idukki.Editor.World
                 if (_house < 45f && special < 0.80f)
                 {
                     return One(
-                        (_height < 950f ? 0.24f : 0.05f, "Tree_Coconut_A"),
-                        (0.16f, "Tree_Arecanut_A"),
+                        (_height < 950f ? 0.16f : 0.05f, "Tree_Coconut_A"),
+                        (_height < 950f ? 0.08f : 0f, "Tree_Coconut_B"), // one in three carries pepper
+                        (0.10f, "Tree_Arecanut_A"),
+                        (0.06f, "Tree_Arecanut_B"),
                         (0.15f, "Tree_Jackfruit_A"),
                         (0.10f, "Tree_Mango_A"),
                         (0.15f, "Plant_Banana_A"),

@@ -23,7 +23,7 @@ remain after it is made private. That rule is Adobe's; neither the owner nor an 
    the same name: `CharacterFactory` takes `Licensed/Animations/ANIM_Human_<Name>.fbx` where it is there and
    `Human_A/Animations/ANIM_Human_<Name>.fbx` otherwise. So **every licensed movement keeps an open one of the same name behind it**,
    and the public code always builds a whole game.
-5. Files are fetched with `Tools/dev/mixamo_fetch.py`, signed in with the owner's own Adobe session, which he exports himself. No
+5. Files are fetched with the owner's private Claude skill `idukki-game-logins` (never in this repository), signed in with the owner's own Adobe session, which he exports himself. No
    password is typed by an agent, and no login is taken out of a browser by an agent.
 6. Credit in the game's credits and in `docs/ATTRIBUTION.md`, with which movements are Mixamo's.
 

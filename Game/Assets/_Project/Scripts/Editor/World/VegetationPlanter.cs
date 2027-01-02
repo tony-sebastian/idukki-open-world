@@ -21,12 +21,12 @@ namespace Idukki.Editor.World
             && build.HouseNear.Distance(p) > house
             && build.Ground.SlopeDegrees(p) < 40f;
 
-        /// <summary>The holding behind a house: pepper climbing its murikku trees in rows of three metres, or cardamom clumps two metres apart with a tree or
+        /// <summary>The holding behind a house: pepper climbing its murikku trees in rows of three metres, or cardamom 2.6 m apart with a tree or
         /// two for shade.</summary>
         static void KitchenGarden(WorldBuild build, TreeList planter, BuildingFactory.Site site, bool pepper)
         {
             Quaternion turn = Quaternion.Euler(0f, site.Yaw, 0f);
-            float each = pepper ? 3.1f : 2.0f;
+            float each = pepper ? 3.1f : 2.6f;
             float back = -site.Depth * 0.5f - 5f;
             for (float z = 0f; z < GardenLong; z += each)
             {
@@ -46,7 +46,7 @@ namespace Idukki.Editor.World
                     }
                     else
                     {
-                        planter.Add(planter.Chance() < 0.035f ? "Tree_Karuna_A" : "Shrub_Cardamom_A", p, 0.75f, 1.15f);
+                        planter.Add(planter.Chance() < 0.035f ? "Tree_Karuna_A" : "Shrub_Cardamom_A", p, 0.70f, 0.95f);
                     }
                 }
             }
@@ -63,8 +63,8 @@ namespace Idukki.Editor.World
             }
 
             bool pepper = field.kind == "pepper";
-            float row = pepper ? 3.0f : 2.1f;
-            float along = pepper ? 3.0f : 1.8f;
+            float row = pepper ? 3.0f : 2.7f;
+            float along = pepper ? 3.0f : 2.4f;
             float a = field.turn * Mathf.Deg2Rad;
             var u = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
             var v = new Vector2(-u.y, u.x);
@@ -80,7 +80,7 @@ namespace Idukki.Editor.World
                         continue; // a path every so often, for those who pick
                     }
 
-                    planter.Add(pepper ? "Tree_Murikku_A" : "Shrub_Cardamom_A", p, pepper ? 0.65f : 0.85f, pepper ? 0.9f : 1.25f);
+                    planter.Add(pepper ? "Tree_Murikku_A" : "Shrub_Cardamom_A", p, pepper ? 0.65f : 0.75f, pepper ? 0.9f : 1.0f);
                     if (build.Owns(p))
                     {
                         n++;

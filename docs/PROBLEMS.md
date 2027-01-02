@@ -1234,7 +1234,7 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 - **Seen:** signed in to Mixamo in the cloud browser, a download stayed on the browser's server and never reached this workspace.
 - **Cause:** the cloud browser's downloads are not this workspace's files. The agent does not take logins out of a browser itself.
 - **Fix:** the owner exported his own cookie file; only the Adobe and Mixamo lines are copied (outside the repository) and
-  `Tools/dev/mixamo_fetch.py` uses them in an ordinary headless Chrome: `probe`, `search "<words>"`, `get "<Name>|<description>"`.
+  the owner's private Claude skill `idukki-game-logins` (never in this repository) uses them in an ordinary headless Chrome: `probe`, `search "<words>"`, `get "<Name>|<description>"`.
 - **Guard:** `docs/CHARACTERS.md`, "Licensed movements"; the cookie file never goes into the repository and its values are never
   printed.
 

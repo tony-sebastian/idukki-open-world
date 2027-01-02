@@ -18,7 +18,8 @@ import bpy
 from mathutils import Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # Blender does not look beside the script for our own
-from garden_plants import banana, bougainvillea, bush, cardamom, croton, tea
+from cardamom import clump
+from garden_plants import banana, bougainvillea, bush, croton, tea
 from pepper import CLOSE, FAR, NEAR, vine
 from tree_parts import OUT, Builder, at, column, cone, dome, egg, flat_, lump, ribbon, spray
 
@@ -60,6 +61,13 @@ def between(values, t):
     along = max(0.0, min(0.999, t)) * (len(values) - 1)
     k = int(along)
     return values[k] + (values[k + 1] - values[k]) * (along - k)
+
+
+def climb(B, seed, lod, tall, pts, thick, top):
+    """A pepper vine up so many metres of a trunk, whatever trunk it is."""
+    shape = CLOSE if lod == CLOSE else NEAR if lod == 0 else FAR
+    segs = len(pts) - 1
+    vine(B, random.Random(seed), tall, lambda h: at(pts, segs, top, h), lambda h: between(thick, (h + 0.5) / (top + 0.5)), shape)
 
 
 def fruits(B, rnd, count, height, r0, pts, segs, top):
@@ -125,18 +133,18 @@ def tree(
         )
     B.part(1)
     if pepper:
-        shape = CLOSE if lod == CLOSE else NEAR if near else FAR
-        vine(B, random.Random(seed), pepper, lambda h: at(pts, segs, top, h), lambda h: between(thick, (h + 0.5) / (top + 0.5)), shape)
+        climb(B, seed, lod, pepper, pts, thick, top)
     if near and fruit:
         fruits(B, rnd, fruit, height, r0, pts, segs, top)
     return B
 
 
-def palm(seed, lod, field, height, r0, fronds, length, width, lean, el=(78, -28), arch=70, along=0.0, shaft=False, nuts=0):
-    """A bare trunk and a head of fronds, each frond one long bent picture. along: over how much of the trunk they are spread (fishtail)."""
+def palm(seed, lod, field, height, r0, fronds, length, width, lean, el=(78, -28), arch=70, along=0.0, shaft=False, nuts=0, pepper=0.0):
+    """A bare trunk and a head of fronds, each frond one long bent picture. along: over how much of the trunk they are spread (fishtail).
+    pepper: how many metres a pepper vine climbs it. lod: as in tree()."""
     rnd = random.Random(seed)
     B = Builder()
-    near = lod == 0
+    near = lod != 1
     segs = 9 if near else 4
     sides = 8 if near else 5
     tilt = Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), 0)).normalized() * lean
@@ -145,7 +153,10 @@ def palm(seed, lod, field, height, r0, fronds, length, width, lean, el=(78, -28)
         t = (i + 1) / segs
         pts.append(Vector((tilt.x * height * t * t, tilt.y * height * t * t, -0.4 + (height + 0.4) * t)))
     B.part(1)
-    B.tube(pts, [r0 * (1.5 if i == 0 else 1.0 - 0.28 * i / segs) for i in range(segs + 1)], sides, vtile=1.2)
+    thick = [r0 * (1.5 if i == 0 else 1.0 - 0.28 * i / segs) for i in range(segs + 1)]
+    B.tube(pts, thick, sides, vtile=1.2)
+    if pepper:
+        climb(B, seed, lod, pepper, pts, thick, height)
     top = pts[-1]
     if shaft:
         B.tube([top - Vector((0, 0, 0.1)), top + Vector((0, 0, 0.5)), top + Vector((0, 0, 1.0))], [r0 * 1.0, r0 * 1.15, r0 * 0.5], sides)
@@ -249,7 +260,11 @@ def export(builder, name):
 
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
-for lod, called in ((CLOSE, CLOSE), (0, NEAR), (1, FAR)):  # the three that carry pepper here
+for lod, called in ((CLOSE, CLOSE), (0, NEAR), (1, FAR)):  # the cardamom, and those that carry pepper here
+    export(clump(3, called), f"SM_Shrub_Cardamom_A_{called}")
+    export(palm(25, lod, "Coconut", 12.5, 0.17, 22, 4.9, 0.46, 0.12, nuts=9, pepper=5.5), f"SM_Tree_Coconut_B_{called}")
+    arecanut = palm(26, lod, "Arecanut", 11.5, 0.085, 9, 2.3, 0.50, 0.02, (72, -8), 62, shaft=True, pepper=6.5)
+    export(arecanut, f"SM_Tree_Arecanut_B_{called}")
     jackfruit = tree(11, lod, "Jackfruit", 13.0, 0.40, 0.20, dome, 24, (22, 66), 8, 1.75, 0.27, 0.22, 3.6, 7)
     export(jackfruit, f"SM_Tree_Jackfruit_A_{called}")
     oak = tree(14, lod, "SilverOak", 19.0, 0.17, 0.28, cone, 26, (32, 60), 5, 1.9, 0.22, 0.15, 7.0, crook=0.02)
@@ -307,7 +322,6 @@ for lod in (0, 1):
     export(bush(32, lod, "Cocoa", 4.2, 1.7, 22, 1.7), f"SM_Shrub_Cocoa_A_{('LOD0', 'Far1')[lod]}")
     export(bush(34, lod, "Cannabis", 1.9, 0.75, 20, 0.85), f"SM_Plant_Cannabis_A_{('LOD0', 'Far1')[lod]}")
     export(tea(33, lod), f"SM_Shrub_Tea_A_{('LOD0', 'Far1')[lod]}")
-    export(cardamom(3, lod), f"SM_Shrub_Cardamom_A_{('LOD0', 'Far1')[lod]}")
     export(banana(7, 4.6, lod), f"SM_Plant_Banana_A_{('LOD0', 'Far1')[lod]}")
     export(bougainvillea(9, lod), f"SM_Shrub_Bougainvillea_A_{('LOD0', 'Far1')[lod]}")
     export(croton(10, lod), f"SM_Shrub_Croton_A_{('LOD0', 'Far1')[lod]}")

@@ -36,6 +36,8 @@ if [ ${#py[@]} -gt 0 ]; then
   step "Python types" ty check --error-on-warning --output-format concise "${py[@]}"
   step "Python tests" python -m pytest -q -p no:cacheprovider Tools/tests
 fi
+# Before anything else could be read by others: no password, key or login cookie (the owner, 2027-01-02). Also in what was added and taken out again since.
+if [ $all = 1 ]; then step "no secrets" python Tools/lint/secrets_search.py; else step "no secrets" python Tools/lint/secrets_search.py --since "$since"; fi
 [ $(( ${#cs[@]} + ${#py[@]} )) -gt 0 ] && step "lengths" python3 -I Tools/lint/size.py
 # TreatWarningsAsErrors: the compiler itself must fail. With -warnaserror alone it had written its result, and the next run found nothing to do and said "clean" (P-0114).
 types() { # kept first, looked at after: a search at the end of the pipe that stops at the first line made the whole pipe fail, and that read as "clean" (P-0081)

@@ -28,3 +28,9 @@ The owner's rule (2026-12-31): the whole code at the standard of a studio, no wa
   world: import it before and after and compare the `IDUKKI_` lines of the log.
 - **Dividing a long method.** Its parts get names that say what they do. Where they share many values, the method becomes a small class of its own, nested in the one it came from,
   in a file `Owner.Part.cs`; what it shares are that class's fields.
+
+## Secrets (the owner, 2027-01-02)
+The repository is public. No password, key, token, login cookie or file that holds them comes into it, and no script that fetches with a login either: those are in the owner's private Claude skill `idukki-game-logins`.
+What GitHub needs is a secret of the repository there and reaches a job through its environment. `Tools/lint/secrets_search.py` looks at every push twice: the hook here, and `.github/workflows/secrets.yml` there (also for
+documents, and in every commit of the push). It names file and line, never the secret. On that day the whole history, 268 commits, was read: nothing found, also none of the 69 real keys and cookies known to the workspace.
+If one ever gets in: it is changed at once where it belongs (a secret that was public for a minute is known), then taken out.

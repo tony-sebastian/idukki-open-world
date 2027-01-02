@@ -416,8 +416,10 @@ Look at junctions after any change to roads: `Idukki > Build > Capture Junctions
   `CharacterPreview.Clips` (40 s, him alone, as the game plays the clip, head height printed), `CharacterPreview.Remake` for a changed
   clip (20 s, no import of the world), and the game's film once at the end, short, drawing only him. `docs/CHARACTERS.md`, "Looking
   at a clip". Never judge a clip by filming the whole running game twice.
+- **Logins and secrets never come into this repository** (public; the owner, 2027-01-02): cookies for Sketchfab and Mixamo and the scripts that fetch with them are in his private Claude skill `idukki-game-logins` and in his
+  private Drive; GitHub's keys are secrets of the repository. `Tools/lint/secrets_search.py` runs with every push.
 - **Mixamo files are never committed plainly** (public repository; Adobe allows them in a game and forbids handing out the files; the
-  owner's "I'll take the risk" does not change whose rule it is). They are fetched with `Tools/dev/mixamo_fetch.py`, live in
+  owner's "I'll take the risk" does not change whose rule it is). They are fetched with the owner's private Claude skill `idukki-game-logins` (never in this repository), live in
   `Art/Characters/Licensed/` (ignored by git), are committed only locked (`Tools/dev/licensed.sh lock` -> `LicensedAssets/`), and the
   GitHub build unlocks them with the secret `LICENSED_ASSETS_KEY`. **Our own good movements and the
   scripts that make them go the same way (the owner, 2026-12-31): `Licensed/Animations` and `Licensed/Making~`, locked before any commit.** Every licensed movement keeps our own of the same name behind it.

@@ -19,7 +19,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # Blender does not look beside the script for our own
 from leaf_spray import OUT, REST, SS, UNIT, N, rnd
-from leaves import bamboo, bloom, cannabis, cardamom, feathery, fishtail, frond, leafy, pinnate, rosettes, tea, three
+from leaves import bamboo, bloom, cannabis, feathery, fishtail, frond, leafy, pinnate, rosettes, tea, three
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
@@ -221,7 +221,6 @@ def save(px, path):
 
 from_photographs()
 os.makedirs(OUT, exist_ok=True)
-save(draw("Cardamom", 1, 2, cardamom), os.path.join(OUT, "T_Cardamom_Shoot_Albedo.png"))
 save(sheet, os.path.join(OUT, "T_Leaves_Idukki_Albedo.png"))
 Path(os.path.join(OUT, "leaves.json")).write_text(json.dumps(where, indent=1), encoding="utf-8")
 if REST:

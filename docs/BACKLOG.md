@@ -185,6 +185,26 @@ is, locally; 3. N30, the new small map: "the map is the priority" (`docs/briefs/
 
 (Replaced:) **Order of 2026-12-30 21:56 IST: 1. the characters, whole (men, then women piece by piece); 2. N30, the map made small; 3. N13, the complete refactor.** "The refactor comes only after the map has been made smaller." Not to be begun out of order.
 
+- [ ] **N65 FIRST OF ALL: the refactor, whole (owner, 2027-01-02, 20:24, before the night: "From now on, focus on refactor only ... Whatever else we have discussed, you need to add it to backlog").** In this order; each part pushed by itself, green:
+  - [x] 0. (Done 2027-01-02.) **No secret ever in the repository.** A search for secrets in every push (hook and GitHub), logins and fetchers in the owner's Claude skill, keys for GitHub as its own secrets only.
+  - [ ] 1. **A save file with a version.** What he has (money, place, houses, health, time, what is loaded) in one file, not scattered in Unity's settings store. Rule in `Idukki.Rules`: a version number, one step from each version to the next,
+    what is unknown is kept, what is missing gets its usual value; written beside and then put in its place, the one before kept; a broken file never stops the game. Tests with a file of every older version, also the store of today's game. An
+    update of the game (exe over exe, APK over APK) keeps it: tested.
+  - [ ] 2. Checks for the Three.js scripts and the shell scripts, like those for C# and Python.
+  - [ ] 3. The play tests cut to size: `known-too-long.txt` down to nothing.
+  - [ ] 4. Faster play tests: a small stage without the world for those that do not need it (N27 a), the round split over machines (b).
+  - [ ] 5. The code that builds the world: what it decides into rules with quick tests, as decision 0009 did for the game.
+  - [ ] 6. Parts that reach into one another (`.Instance`, 262 times; `Find...`, 32): handed what they need instead. No new ones: a test counts.
+  - [ ] 7. Quick tests for the calculations of the Python tools.
+  - [ ] 8. The core for the next game as packages of its own (N37).
+- [ ] **N66 After the refactor: how the world looks to the eye (owner, 2027-01-02, 20:26: "it's not cartoonish, but that real feeling, no, that should be there ... looks like my real eyes when I'm looking"; Far Cry and GTA before 6 as the measure).** Study films of such games
+  picture by picture first (ytdlp-cloud), beside pictures of ours from the same kind of place: light, shade, colour, ground, air, road. Rain, and water standing and running on the road: he sends films of both. DLSS and the like for strong cards later. With N39.
+- [ ] **N67 The buses turn too wide (owner, 2027-01-02, 20:19: "both were very bad ... it's taking too much of a curve").** KSRTC and Minnal. Table first (rule 18): lock, wheelbase, what the speed leaves of the lock, overhang, tyres, stick and keys.
+  The turning circle of the real one (11 m radius) measured in the game at walking pace, 20, 40, 60 km/h. **For every bus to come:** a rule from its measures and a test over all buses, so that a new one cannot be added with this fault; `docs/PROBLEMS.md`.
+- [ ] **N68 Top speeds (owner, 2027-01-02, 20:14).** Jeep 120; Minnal 130 to 140 in top gear; KSRTC 120; auto 80 to 90; Bullet 120 to 125, its meter to 140. Worked out: auto axle 3.6, pull 1.7: 85; bus axle 4.2, pull 1.5: 120; Minnal axle 3.7,
+  pull 2.1: 137; Bullet axle 4.8 with 1.35: 123; jeep 1.15: 120. Dials of auto and buses drawn for it; tests that said "65" and "100 to 124" follow the owner's figures.
+- **To N62, his question (2027-01-02, 20:14): a brook too narrow to swim in, with a strong current.** Depth and current decide, not the width: slow and shallow he wades; from knee depth and fast it takes his feet, he goes down with it, loose, and strikes the banks; slow or deep: he stands up or swims.
+- **The mango (N59 b) is half done and kept in `~/keep/mango` of the workspace** (model, pictures, scripts, `code.patch`). Left: its twigs as limbs of their own, or every mango looks alike (`TreeShapeTests`).
 - [ ] **N31 Folding the mundu and letting it down, as he does it (owner, 2026-12-30, 22:46 to 23:51; `docs/briefs/mundu-folding.md`).** Folding: one kick only, with the left
   heel; the right hand takes the right side as the edge comes up behind him. Letting down: no kick; the tuck is pulled out, both sides opened, and the cloth
   falls by its own weight. Part of the characters, before N30. If his rating of the folding stays under 95, that one clip goes to an animator.
@@ -412,13 +432,13 @@ is, locally; 3. N30, the new small map: "the map is the priority" (`docs/briefs/
   others wait). The bus stands on tar only at stops. Table first (rule 18): he gets out on the way, it is blocked, it breaks down, the driver is thrown out, he chooses a place without a road (nearest point), night, rain, fares.
 - [ ] **N60 The pepper vine of his place (owner, 2027-01-02, 17:09, with about 30 photographs: "on any tree it can grow. So it has the pepper as well on it ... you can create the model").** Made in Blender from his photographs
   (`pepper.py`). Looked at first: OpenSceneAnything (made for a place filmed on a walk; thin leaves become lumps, so not for this), and how games do climbers (cut-out leaves on real stems near, bunches on cards farther off). On jackfruit, silver oak,
-  murikku. A tree with it within 12 m costs about 10,000 to 13,000 triangles more, farther off about as much as before. **Open:** cost on his phone; whether arecanut and coconut palms should carry it too; his word on the look.
+  murikku, and since 2027-01-02 on some coconut and arecanut palms. A tree with it within 12 m costs about 10,000 to 13,000 triangles more, farther off about as much as before. **Open:** cost on his phone; his word on the look.
 - [ ] **N61 Bodies that fall by their weight (owner, 2027-01-02, 17:36: "if gravity is added, then automatically will the models and animations obey that?").** Answered: what is a body of the engine obeys by itself, a clip never does. Gravity is
   9.81 everywhere already. Open: whoever is struck or knocked out falls by the weight of his limbs (a ragdoll, adults only, a few at a time), then back into a clip to get up. First see how others do it cheaply; cost on his phone; clothes and mundu on it.
 - [ ] **N62 Carried off by the water below the fall (owner, 2027-01-02, 18:58, in Malayalam: he goes down the brook below the waterfall standing, his feet sliding over the ground; "maybe ragdoll physics is what should be used there", so that he comes down
   flowing as the water goes, perhaps all the way to the foot of it; something to save himself by can come later; "just note it, it is to be fixed").** With N61. A strong, steep current takes his feet from under him from knee depth on: he goes down
   with it, loose, turned and bumped by it, hurt a little by rocks, until it is slow or deep enough to swim or stand.
-- [ ] **N63 His ride of 18:22 on the Mac (owner, 2027-01-02, 18:56).** (a, b, c done: P-0149, P-0150.) a) **a dive, always**, standing or running, when water is within 1 to 1.5 m; b) out of the water without a break: swimming, treading, the legs come down with the depth, they touch, he walks;
+- [ ] **N63 His ride of 18:22 on the Mac (owner, 2027-01-02, 18:56).** (a to e done: P-0149, P-0150; f waits behind N65 and N66.) a) **a dive, always**, standing or running, when water is within 1 to 1.5 m; b) out of the water without a break: swimming, treading, the legs come down with the depth, they touch, he walks;
   c) **Auto eases** from level to level and nobody feels it; a level he chose himself stays; d) pepper on some coconut and arecanut palms; e) **cardamom** like the pepper, from photographs: 35 to 50 tall stems from one stool, leaning outwards, the long
   runners with the pods at its foot; f) **all other trees of Kerala**: from the site he gave the login for, where there is a good one, else made here after photographs from several sides, which keeps triangles and pictures in our hands.
 - [ ] **N64 A queue before his house (play test of eba16cf, 2027-01-02).** `OtherVehiclesDriveAbout...`: 10.9 % of the looks found a vehicle that had stood for more than 15 s (10 % is the most allowed); all got away, 134 m in the minute at the least. Seven
