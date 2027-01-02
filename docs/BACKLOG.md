@@ -337,8 +337,10 @@ is, locally; 3. N30, the new small map: "the map is the priority" (`docs/briefs/
   Read already (2027-01-01; the electricity board's own tenders of 2025 and 2026, NCERT's book for linemen): concrete poles of 8 and 9 m, set 1.5 m into the ground; a transformer of 100 kVA on two poles 3.0 m apart, on two
   steel channels 3.0 m long, with an air-break switch, drop-out fuses, arrestors, a distribution box, a fence and metalled ground; **the transformer's own poles carry no low-voltage line**; insulated leads in red, yellow, blue and black;
   11 kV on pin insulators, phases known by colour; low voltage of three phases and a neutral one under another, a fifth wire for the street lights where people live; two poles 3 m apart at bends over 20 degrees and each kilometre.
-  *Model done 2027-01-02:* `Tools/threejs/models/electric_post.js`, `--set kind=low|high|transformer` (4,100, 6,000 and 20,200 triangles; the .json beside each names where every wire lies). **Next:** bring them over (`bring_glb.py`), simpler shapes for
-  far off, then `Rules/World` for the line (spans, sag, which post feeds what) and the editor's planting beside `StreetLamps`, whose own posts then go: the lamps hang on these.
+  *Model done 2027-01-02:* `Tools/threejs/models/electric_post.js`, `--set kind=low|high|transformer` (4,100, 6,000 and 20,200 triangles; the .json beside each names where every wire lies). *In the game 2027-01-02* (`Editor/World/ElectricLines*`,
+  rule `Rules/World/ElectricPost`): a and b are done. 32 m from post to post in a village and 48 outside, lamps on the posts, a transformer with its fence for every piece of road with low wires, a covered wire to shops and houses, his own
+  as well; where no way is clear, a post of its own between. From 45 m on all posts of a cell are one shape. **Open:** c (what feeds what, power cuts, a post hit by a vehicle), d, and about one building in eight in the two
+  villages has no clear way for a wire yet.
 - [ ] **N48 Ultra and High hold their pace on his phone (his two recordings of 2027-01-01, 22:43 to 22:58, `feaa4bd`).** Ultra on foot and in the jeep: 26 pictures a second over 243 s, 204 of them under 30; the processor 27.8 ms and 8.1
   to hand over, the chip 38.5, though drawn at 70 % sharpness from the first second: points are not what it lacks. Auto went to Medium after 5 s: 40 a second, 17.8 + 5.7 and 21.8 ms. Warm: 36 degrees at the start, 41 at the end, held
   back "moderate" after 3 minutes. Left out one by one on Ultra: **trees and shrubs 9.2 ms of the processor, 3.2 of handing over, 14.2 of the chip, 530 of 1,150 draws**; ground 2.9 and 1.9; water mirror 5.3; shadows 1.9, 1.3 and 2.5;
@@ -392,6 +394,14 @@ is, locally; 3. N30, the new small map: "the map is the priority" (`docs/briefs/
   the big toe, and the spring takes it the rest of the way. Barefoot and in slippers alike. The stand that really bears is built first; the foot needs real film first (rule 12), together with getting on and the kick-start.
   *Done 2027-01-02:* e, for the folded mundu, and what lies under his clothes (P-0124). The long one: he folds it before he gets on (the owner, 2027-01-02, 06:14), so it needs no shape of its own; e is done.
   g. *Done 2027-01-02:* the machine goes down and he comes off it (`ComesOff`, P-0127).
+- [ ] **N49 Rain on glass: drops, runs and a fogged pane, without particles (owner, 2027-01-02, 12:00, a reel of maekostudio in seven pictures: "fyi only, add somewhere and take a look").** For the windscreens of jeep, bus and
+  auto, the bus windows and the window panes of houses; goes together with the wipers (J2).
+  *Read from the pictures:* one flat pane, all in its shader. A mask of drops in several sizes ("white = drops"); each drop shows what is behind it upside down ("drops bend the light"); a few heavy ones slide, pear-shaped, with a crooked
+  track; the track wipes the fog off the pane. *Its weakness, by nearly every comment and the author himself:* the drops stand in a visible grid.
+  *What "one triangle" means:* true, and it says little. The cost is not in triangles but in the points of the picture the pane covers, times what is worked out at each: from the driver's seat the windscreen is most of the screen.
+  *Ours, then:* drops, their slopes and their age baked once into a small tiling picture, set at random (no grid) and read twice at two sizes, instead of worked out at each point; only what slides is worked out. What is behind it from the sky
+  probe on a phone; the picture of the scene itself (URP's opaque texture, a copy of the whole picture) on High and above at most. Outside the vehicle, far off and in dry weather: nothing. Speed blows the drops up and back; wipers clear
+  their arc. Ready-made ones exist for URP, but they cost money and are not taken. Measured on his phone in the driver's view before and after; at most 1 ms.
 - [ ] **N47 Real places from one video of a phone (owner, 2027-01-01, 22:11: "another gem, again in backlog for analysis ... no need of api key since you are the agent doing everything ... clone and keep").** Kept:
   `external/rohanarun_OpenSceneAnything` (Apache 2.0; its example clips are other people's and are not used). First look: from one video it finds where the camera stood (COLMAP), measures the place, and an agent writes each
   thing (wall, pillar, window, bench) as code for Blender, compares it with the film from the same place and betters it. **No key is needed:** `--provider files` lets the agent at work here answer. Its church, made from five

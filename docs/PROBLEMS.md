@@ -135,6 +135,12 @@ An entry has: **Seen** (what showed, in the words someone would search for), **C
 - **Fix:** vehicles are pushed apart at 4 m/s at the most; the test gives each its place and puts both back.
 - **Guard:** the two tests. **Passed once is not proven where physics is in it; a test puts back what it moved.**
 
+### P-0135 A dark blue patch high in a bright sky (2027-01-02, found in pictures of the electric posts)
+- **Seen:** by day, where the photograph of the sky has its own sun, a round patch darker than the sky about it, with grey cloud in it. In every build since the hours of the day; nobody had looked up.
+- **Cause:** the burnt-out place round the photograph's sun is taken out, and the sky painted for the other hours was put there. That one is far darker than the photograph round it.
+- **Fix:** there stands now what the photograph shows round that place, from four sides (`RoundItsSun` in `IdukkiSky.shader`); worked out only inside the patch.
+- **Guard:** the pictures of a change that touches the sky look up as well (towards the sun and beside it).
+
 ### P-0134 "Shirt has major issues, in the beginning it's not shown at all. Then it's shown in a very bad way" (2027-01-02, two recordings of his phone, `6d50cde`)
 - **Seen:** from the first second head, arms and mundu with nothing between them, for minutes, until he let the mundu down (another shirt is drawn then). Then the shirt lay wrong: skin at shoulders, back and chest. The owner: "why did you change
   the shirt like that? [...] Now it does not even look like a proper shirt like before."

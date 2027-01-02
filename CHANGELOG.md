@@ -36,6 +36,8 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 - **His mundu rides up on the motorcycle** (N46 e): tank and seat push it up over his thighs and it lies across the tank, worked out by cloth physics with body and machine as solids.
 - **What lies under his clothes is drawn only where it can be seen** (the owner: "conditional drawing"): on a seat no boxer and no skin under shirt or mundu; looked at from below, and while he swims, climbs or rolls, legs and boxer
   are whole (P-0124). Cloth nobody sees is not worked out.
+- **Current for the villages (N44)**: concrete posts of the electricity board along the roads, three wires of 11,000 volts on top and five below, transformers behind their fence, and a wire to shops and houses. The street lamps hang on the posts.
+- No dark patch in the sky by day any more (P-0135).
 - **His shirt is as it was again**: there from the first picture on, its collar closed, nothing through it as he walks; and nothing comes through mundu or shirt while he folds (P-0134).
 - Models of the electricity board's posts and a village transformer, made in Three.js; not yet in the world (N44).
 - When Auto changes the level the picture no longer stands still because of the shadows: all levels have two steps of them (P-0132).

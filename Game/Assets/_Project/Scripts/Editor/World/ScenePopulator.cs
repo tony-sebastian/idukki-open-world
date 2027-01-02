@@ -55,7 +55,7 @@ namespace Idukki.Editor.World
             }
             AutoStands.Create(build, start, direction);
             PeopleFactory.Populate(Gen, human, walkClipSpeed, build.Sites);
-            StreetLamps.Create(build);
+            ElectricLines.Create(build);
             FestivalGround.Create(build, walkClipSpeed);
             HiddenPlantation.Build(build);
         }

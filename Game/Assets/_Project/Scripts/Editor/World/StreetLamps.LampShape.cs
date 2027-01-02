@@ -23,30 +23,21 @@ namespace Idukki.Editor.World
             {
                 _v = new List<Vector3>();
                 _uv = new List<Vector2>();
-                _t = new[] { new List<int>(), new List<int>(), new List<int>() };
-                Tube(0, Vector3.down * 0.7f, Vector3.up * (High + 0.35f), 0.125f, 0.080f, 8);
-                Quad(
-                    0,
-                    new Vector3(-.057f, High + .35f, -.057f),
-                    new Vector3(-.057f, High + .35f, .057f),
-                    new Vector3(.057f, High + .35f, .057f),
-                    new Vector3(.057f, High + .35f, -.057f),
-                    Vector3.up
-                );
-                Tube(1, new Vector3(0f, High - 0.35f, 0.05f), new Vector3(0f, High + 0.02f, Arm * 0.75f), 0.022f, 0.022f, 6);
-                Tube(1, new Vector3(0f, High + 0.02f, Arm * 0.75f), new Vector3(0f, High + 0.05f, Arm), 0.022f, 0.022f, 6);
+                _t = new[] { new List<int>(), new List<int>() };
+                Tube(0, new Vector3(0f, High - 0.35f, 0.05f), new Vector3(0f, High + 0.02f, Arm * 0.75f), 0.022f, 0.022f, 6);
+                Tube(0, new Vector3(0f, High + 0.02f, Arm * 0.75f), new Vector3(0f, High + 0.05f, Arm), 0.022f, 0.022f, 6);
                 // The lamp: a flat housing with its glass underneath.
                 _lo = new Vector3(-0.12f, High, Arm - 0.18f);
                 _hi = new Vector3(0.12f, High + 0.07f, Arm + 0.38f);
-                Quad(1, P(0, 1, 0), P(0, 1, 1), P(1, 1, 1), P(1, 1, 0), Vector3.up);
-                Quad(1, P(0, 0, 0), P(0, 1, 0), P(1, 1, 0), P(1, 0, 0), Vector3.back);
-                Quad(1, P(0, 0, 1), P(0, 1, 1), P(1, 1, 1), P(1, 0, 1), Vector3.forward);
-                Quad(1, P(0, 0, 0), P(0, 1, 0), P(0, 1, 1), P(0, 0, 1), Vector3.left);
-                Quad(1, P(1, 0, 0), P(1, 1, 0), P(1, 1, 1), P(1, 0, 1), Vector3.right);
-                Quad(1, P(0, 0, 0), P(0, 0, 1), P(1, 0, 1), P(1, 0, 0), Vector3.down);
+                Quad(0, P(0, 1, 0), P(0, 1, 1), P(1, 1, 1), P(1, 1, 0), Vector3.up);
+                Quad(0, P(0, 0, 0), P(0, 1, 0), P(1, 1, 0), P(1, 0, 0), Vector3.back);
+                Quad(0, P(0, 0, 1), P(0, 1, 1), P(1, 1, 1), P(1, 0, 1), Vector3.forward);
+                Quad(0, P(0, 0, 0), P(0, 1, 0), P(0, 1, 1), P(0, 0, 1), Vector3.left);
+                Quad(0, P(1, 0, 0), P(1, 1, 0), P(1, 1, 1), P(1, 0, 1), Vector3.right);
+                Quad(0, P(0, 0, 0), P(0, 0, 1), P(1, 0, 1), P(1, 0, 0), Vector3.down);
                 float y = High - 0.012f;
                 Quad(
-                    2,
+                    1,
                     new Vector3(-0.10f, y, Arm - 0.13f),
                     new Vector3(-0.10f, y, Arm + 0.35f),
                     new Vector3(0.10f, y, Arm + 0.35f),
@@ -60,8 +51,8 @@ namespace Idukki.Editor.World
                 var m_ = new Mesh();
                 m_.SetVertices(_v);
                 m_.SetUVs(0, _uv);
-                m_.subMeshCount = 3;
-                for (int i = 0; i < 3; i++)
+                m_.subMeshCount = 2;
+                for (int i = 0; i < 2; i++)
                 {
                     m_.SetTriangles(_t[i], i);
                 }

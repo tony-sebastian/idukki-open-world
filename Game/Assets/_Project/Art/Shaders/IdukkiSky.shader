@@ -38,6 +38,15 @@ Shader "Idukki/Sky"
                 float open = 1 - cloud * 0.92; float night = _SkyDay.z; if (night > 0.001 && d.y > 0) { float air = smoothstep(0.02, 0.30, d.y); float3 s = Turned(d, _SkyDay.w * 4); float band = exp(-pow(dot(s, normalize(float3(0.55, 0.45, -0.70))) * 4.2, 2)); c += (Stars(s) * half3(0.95, 0.97, 1.05) + band * (0.006 + 0.022 * pow(Heap(s.xz * 5 + s.y * 3), 2)) * half3(0.85, 0.90, 1.1)) * (night * open * air); }
                 return c;
             }
+            float2 Place(float3 of) { return float2(0.5 - atan2(of.z, of.x) * 0.15915494, 1 - acos(clamp(of.y, -1, 1)) * 0.31830989); }
+            // What the photograph would show where its own sun has burnt it out: the sky that stands round that place, from four sides, each the more the nearer.
+            // Painted blue there instead was a dark patch in a bright sky (P-0135).
+            half3 RoundItsSun(float3 of)
+            {
+                float3 sun = _PhotoSun.xyz, x = normalize(cross(sun, float3(0.12, 0.05, 1))), y = cross(x, sun); float2 at = float2(dot(of, x), dot(of, y)) * 2.6; half4 sum = 0;
+                UNITY_LOOP for (int k = 0; k < 4; k++) { float2 to = k < 2 ? float2(1 - 2 * k, 0) : float2(0, 5 - 2 * k); half share = 0.25 + 0.75 * pow(saturate(0.5 + 0.5 * dot(to, at)), 2); sum += half4(SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, Place(normalize(sun * 2.6 + x * to.x + y * to.y)), 6).rgb, 1) * share; }
+                return sum.rgb / sum.a;
+            }
             half4 Frag(Varyings i) : SV_Target
             {
                 float3 d = normalize(i.dir), of = _SkySun.w > 0.5 ? Turned(d, -_SkyDay.w) : d; float2 uv = float2(0.5 - atan2(of.z, of.x) * 0.15915494, 1 - acos(clamp(d.y, -1, 1)) * 0.31830989);
@@ -45,7 +54,7 @@ Shader "Idukki/Sky"
                 half3 sky = SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, uv, 0).rgb * 0.983 * _Exposure;
                 if (_SkySun.w > 0.5)
                 {
-                    half near = smoothstep(0.945, 0.985, dot(of, _PhotoSun.xyz)); half3 hours = Hours(d, sky); half cloud = saturate((sky.r / max(sky.b, 0.001) - 0.36) / 0.42) * (1 - near * 0.65); sky = lerp(hours, sky, _SkyDay.x * (1 - near));
+                    half near = smoothstep(0.945, 0.985, dot(of, _PhotoSun.xyz)); half3 hours = Hours(d, sky); half cloud = saturate((sky.r / max(sky.b, 0.001) - 0.36) / 0.42) * (1 - near * 0.65); if (near > 0.001) sky = lerp(sky, RoundItsSun(of) * 0.983 * _Exposure, near); sky = lerp(hours, sky, _SkyDay.x);
                     // The sun's own disc, and the moon's with its grey seas.
                     float s = dot(d, _SkySun.xyz), rise = smoothstep(-0.03, 0.0, d.y); half thin = 1 - cloud * 0.86; sky += _SkyLight.rgb * (smoothstep(0.99993, 0.99997, s) * 16 + pow(saturate(s), 1400) * 1.6) * thin * rise * smoothstep(-0.04, 0.0, _SkySun.y);
                     float m = dot(d, _SkyMoon.xyz); if (m > 0.9 && _SkyMoon.w > 0.001) { float3 x = normalize(cross(_SkyMoon.xyz, float3(0, 1, 0.01))), y = cross(x, _SkyMoon.xyz); float2 at = float2(dot(d, x), dot(d, y)) / 0.0165; float face = smoothstep(1.03, 0.97, length(at)), seas = smoothstep(0.35, 0.70, Heap(at * 1.7 + 4.3)); sky = lerp(sky, half3(0.95, 0.96, 0.92) * lerp(2.2, 1.15, seas), face * _SkyMoon.w * thin * rise); sky += half3(0.55, 0.68, 1.0) * (pow(saturate(m), 900) * 0.10 + pow(saturate(m), 60) * 0.018) * _SkyMoon.w * rise; }

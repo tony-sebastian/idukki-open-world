@@ -75,6 +75,27 @@ function box100(group, leads) {
   });
 }
 
+/** The iron fence of the board round it, with its gate in front: angle posts, two rails and bars a child cannot put its head through. */
+function fence(group) {
+  const [wide, deep, high] = [3.7, 1.8, 1.75];
+  const bar = new THREE.BoxGeometry(0.014, high - 0.1, 0.014);
+  const side = (length, turn, x, z) => {
+    const one = new THREE.Group();
+    for (const y of [0.18, high - 0.14]) put(one, new THREE.BoxGeometry(length, 0.035, 0.035), look.iron, 0, y, 0);
+    const bars = Math.round(length / 0.115);
+    for (let i = 1; i < bars; i++) put(one, bar, look.iron, (i / bars - 0.5) * length, high / 2 + 0.05, 0);
+    one.rotation.y = turn;
+    one.position.set(x, 0, z);
+    group.add(one);
+  };
+  for (const z of [-1, 1]) side(wide, 0, 0, (z * deep) / 2);
+  for (const x of [-1, 1]) side(deep, Math.PI / 2, (x * wide) / 2, 0);
+  for (const x of [-wide / 2, -0.5, 0.5, wide / 2])
+    for (const z of [-deep / 2, deep / 2]) put(group, new THREE.BoxGeometry(0.05, high + 0.5, 0.05), look.iron, x, high / 2 - 0.2, z);
+  put(group, box(0.26, 0.2, 0.004, 0.002), look.red, 0, 1.2, deep / 2 + 0.012); // the danger plate on the gate
+  put(group, box(0.05, 0.07, 0.03), look.iron, 0.46, 0.95, deep / 2 + 0.02); // its lock
+}
+
 /** Builds it into a group. Where the wires of 11,000 volts arrive and the cables to the first post of low wires leave. */
 export function transformer(scene, measures) {
   let high = 0;
@@ -104,5 +125,6 @@ export function transformer(scene, measures) {
   put(scene, rod(0.014, 4.6, 8), look.iron, APART / 2 - 0.1, 3.5, 0.14); // and the rod to the handle below
   put(scene, box(0.03, 0.03, 0.3), look.iron, APART / 2 - 0.1, 1.2, 0.26);
   box100(scene, lower);
+  fence(scene);
   return { ...arrive, LowLeaves: [-0.55, 0.9, 0.1] };
 }
