@@ -87,50 +87,72 @@ namespace Idukki.Tests.Play
             TouchScreen screen = TouchScreen.Make();
             Assert.IsNotNull(screen, "the controls on the glass");
             var him = _player.GetComponent<PlayerWalker>();
-            // Beside the jeep, never in it.
-            him.Teleport(_startPosition + _startRotation * Vector3.right * 2.4f + Vector3.up * 0.3f, _startRotation.eulerAngles.y);
+            BesideTheJeep(him);
             yield return Seconds(1f);
+            float walking = 0f;
+            yield return TheStickWalksHimAndTheButtonMakesHimRun(glass, him, pace => walking = pace);
+            BesideTheJeep(him);
+            yield return SlidUpHeRunsOnByHimself(glass, him, walking);
+            yield return TheButtonMakesHimJump(glass, him);
+            yield return TheThumbsDriveTheJeep(glass, screen);
+            InputSystem.RemoveDevice(glass);
+            Object.Destroy(screen.gameObject);
+            if (kept.Length > 0)
+            {
+                PlayerPrefs.SetString("Idukki.Touch.Layout", kept);
+            }
 
+            _jeep.Teleport(_startPosition, _startRotation);
+            yield return Seconds(1f);
+        }
+
+        // Never in it.
+        static void BesideTheJeep(PlayerWalker him) =>
+            him.Teleport(_startPosition + _startRotation * Vector3.right * 2.4f + Vector3.up * 0.3f, _startRotation.eulerAngles.y);
+
+        static float Pace(PlayerWalker him) => new Vector2(him.Velocity.x, him.Velocity.z).magnitude;
+
+        IEnumerator TheStickWalksHimAndTheButtonMakesHimRun(Touchscreen glass, PlayerWalker him, System.Action<float> tell)
+        {
             Put(glass, 1, 0.4f, 0.3f);
             yield return Seconds(0.2f);
             Put(glass, 1, 0.4f, 0.41f);
             yield return Seconds(2f);
-            float walking = new Vector2(him.Velocity.x, him.Velocity.z).magnitude;
-            Assert.That(walking, Is.InRange(0.5f, 2.2f), "half pushed, he walks");
+            Assert.That(Pace(him), Is.InRange(0.5f, 2.2f), "half pushed, he walks");
             Put(glass, 1, 0.4f, 0.55f);
             yield return Seconds(2f);
-            walking = new Vector2(him.Velocity.x, him.Velocity.z).magnitude;
+            float walking = Pace(him);
+            tell(walking);
             Assert.That(walking, Is.InRange(1.0f, 2.2f), "the stick only walks him, to its rim too");
             PutOn(glass, 7, TouchControl.Sprint);
             yield return Seconds(0.1f);
             Lift(glass, 7);
             yield return Seconds(2f);
-            float running = new Vector2(him.Velocity.x, him.Velocity.z).magnitude;
-            Assert.Greater(running, walking + 1f, "the button for it makes him run");
-
+            Assert.Greater(Pace(him), walking + 1f, "the button for it makes him run");
             yield return TheOtherThumbLooksAbout(glass);
             Lift(glass, 1);
             yield return Seconds(1.5f);
-            Assert.Less(new Vector2(him.Velocity.x, him.Velocity.z).magnitude, 0.3f, "both thumbs off: he stands");
+            Assert.Less(Pace(him), 0.3f, "both thumbs off: he stands");
+        }
 
-            him.Teleport(_startPosition + _startRotation * Vector3.right * 2.4f + Vector3.up * 0.3f, _startRotation.eulerAngles.y);
+        IEnumerator SlidUpHeRunsOnByHimself(Touchscreen glass, PlayerWalker him, float walking)
+        {
             Put(glass, 1, 0.4f, 0.3f);
             yield return Seconds(0.2f);
             Put(glass, 1, 0.4f, 0.75f);
             yield return Seconds(0.2f);
             Lift(glass, 1);
             yield return Seconds(1.5f);
-            Assert.Greater(
-                new Vector2(him.Velocity.x, him.Velocity.z).magnitude,
-                walking + 1f,
-                "slid up and let go, he runs on by himself"
-            );
+            Assert.Greater(Pace(him), walking + 1f, "slid up and let go, he runs on by himself");
             Put(glass, 1, 0.4f, 0.3f);
             yield return Seconds(0.2f);
             Lift(glass, 1);
             yield return Seconds(1.5f);
-            Assert.Less(new Vector2(him.Velocity.x, him.Velocity.z).magnitude, 0.3f, "touched again, he stands");
+            Assert.Less(Pace(him), 0.3f, "touched again, he stands");
+        }
 
+        IEnumerator TheButtonMakesHimJump(Touchscreen glass, PlayerWalker him)
+        {
             float ground = him.transform.position.y;
             PutOn(glass, 3, TouchControl.Jump);
             float high = 0f;
@@ -143,7 +165,10 @@ namespace Idukki.Tests.Play
             Lift(glass, 3);
             Assert.Greater(high, 0.25f, "he jumps");
             yield return Seconds(1f);
+        }
 
+        IEnumerator TheThumbsDriveTheJeep(Touchscreen glass, TouchScreen screen)
+        {
             _jeep.Teleport(_startPosition, _startRotation);
             _player.GetInto(_jeep);
             yield return Seconds(2f);
@@ -172,16 +197,6 @@ namespace Idukki.Tests.Play
             yield return Seconds(2f);
             Lift(glass, 6);
             Assert.Greater((_jeep.transform.position - from).magnitude, 3f, "it went");
-
-            InputSystem.RemoveDevice(glass);
-            Object.Destroy(screen.gameObject);
-            if (kept.Length > 0)
-            {
-                PlayerPrefs.SetString("Idukki.Touch.Layout", kept);
-            }
-
-            _jeep.Teleport(_startPosition, _startRotation);
-            yield return Seconds(1f);
         }
     }
 }

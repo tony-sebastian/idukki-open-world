@@ -108,11 +108,9 @@ namespace Idukki.Tests.Play
             yield return OnFoot();
             Physics.SyncTransforms();
             Vector3 me = Object.FindAnyObjectByType<PlayerBody>().transform.position;
-            int edges = 0;
-            int feet = 0;
-            foreach (RoadSamples road in Object.FindObjectsByType<RoadSamples>())
+            var met = new EdgesMet();
+            foreach (Vector3[] line in Object.FindObjectsByType<RoadSamples>().Select(r => r.Points))
             {
-                Vector3[] line = road.Points;
                 for (int i = 1; i + 1 < line.Length; i += 3)
                 {
                     Vector3 along = line[i + 1] - line[i - 1];
@@ -122,52 +120,53 @@ namespace Idukki.Tests.Play
                     }
 
                     Vector3 across = new Vector3(-along.z, 0f, along.x).normalized;
-                    foreach (float side in new[] { -1f, 1f })
-                    {
-                        string was = null;
-                        float high = 0f;
-                        for (float out_ = 2f; out_ < 6f; out_ += 0.05f)
-                        {
-                            Vector3 from = line[i] + across * (side * out_) + Vector3.up * 1.2f;
-                            if (!Physics.Raycast(from, Vector3.down, out RaycastHit hit, 4f, ~0, QueryTriggerInteraction.Ignore))
-                            {
-                                break;
-                            }
-
-                            string now =
-                                hit.collider is TerrainCollider ? "ground"
-                                : hit.collider.name.StartsWith("Shoulder", StringComparison.Ordinal) ? "shoulder"
-                                : hit.collider.transform.parent && hit.collider.transform.parent.name == "Roads" ? "tar"
-                                : "other";
-                            if (now == "other")
-                            {
-                                break;
-                            }
-
-                            bool onOff = was != null && now != was && (now == "shoulder" || was == "shoulder");
-                            if (onOff)
-                            {
-                                Assert.Less(Mathf.Abs(hit.point.y - high), 0.10f, $"from {was} to {now} at {hit.point}");
-                            }
-
-                            if (onOff && was == "tar")
-                            {
-                                edges++;
-                            }
-
-                            if (onOff && now == "ground")
-                            {
-                                feet++;
-                            }
-
-                            was = now;
-                            high = hit.point.y;
-                        }
-                    }
+                    met.OutFrom(line[i], across);
+                    met.OutFrom(line[i], -across);
                 }
             }
-            Assert.Greater(edges, 20, "the tar's edge leads to a shoulder");
-            Assert.Greater(feet, 15, "the shoulder ends on the ground");
+
+            Assert.Greater(met.OffTheTar, 20, "the tar's edge leads to a shoulder");
+            Assert.Greater(met.OntoTheGround, 15, "the shoulder ends on the ground");
+        }
+
+        /// <summary>The edges met on the way out from the middle of a road: none of them may be a step.</summary>
+        sealed class EdgesMet
+        {
+            public int OffTheTar { get; private set; }
+            public int OntoTheGround { get; private set; }
+
+            public void OutFrom(Vector3 middle, Vector3 way)
+            {
+                string was = null;
+                float high = 0f;
+                for (float gone = 2f; gone < 6f; gone += 0.05f)
+                {
+                    Vector3 from = middle + way * gone + Vector3.up * 1.2f;
+                    bool there = Physics.Raycast(from, Vector3.down, out RaycastHit hit, 4f, ~0, QueryTriggerInteraction.Ignore);
+                    string now = there ? Of(hit.collider) : null;
+                    if (now == null)
+                    {
+                        break;
+                    }
+
+                    if (was != null && now != was && (now == "shoulder" || was == "shoulder"))
+                    {
+                        Assert.Less(Mathf.Abs(hit.point.y - high), 0.10f, $"from {was} to {now} at {hit.point}");
+                        OffTheTar += was == "tar" ? 1 : 0;
+                        OntoTheGround += now == "ground" ? 1 : 0;
+                    }
+
+                    was = now;
+                    high = hit.point.y;
+                }
+            }
+
+            // Nothing: something else stands there.
+            static string Of(Collider what) =>
+                what is TerrainCollider ? "ground"
+                : what.name.StartsWith("Shoulder", StringComparison.Ordinal) ? "shoulder"
+                : what.transform.parent && what.transform.parent.name == "Roads" ? "tar"
+                : null;
         }
 
         [UnityTest, Timeout(900000)]

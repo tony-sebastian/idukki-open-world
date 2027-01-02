@@ -65,32 +65,29 @@ namespace Idukki.Tests.Play
         [UnityTest]
         public IEnumerator PeopleWalkTurnToThePlayerAndAnswerWhenSpokenTo()
         {
-            Idukki.People.Person walker = null;
-            Idukki.People.Person driver = null;
-            // The walker nearest the start. He may still be in another square of the world, and going to him can send the start's square away with everybody in
-            // it:
-            // so the driver by the start is looked for only once the player is back there. (Taking "the first walker" and the driver together broke as soon as
-            // another test changed the order the squares were loaded in.)
-            foreach (Idukki.People.Person p in Idukki.People.Person.All)
-            {
-                if (
-                    p.Walks
-                    && (
-                        !walker
-                        || (p.transform.position - _startPosition).sqrMagnitude < (walker.transform.position - _startPosition).sqrMagnitude
-                    )
-                )
-                {
-                    walker = p;
-                }
-            }
+            yield return OnFoot();
+            yield return SomebodyWalksHisBeat();
+            // The walker may have been in another square of the world, and going to him can send the start's square away with everybody in it: so the driver by
+            // the start is looked for only once the player is back there. (Taking "the first walker" and the driver together broke as soon as another test
+            // changed the order the squares were loaded in.)
+            _player.GetComponent<PlayerWalker>().Teleport(_startPosition + Vector3.up * 0.3f, 0f);
+            yield return Settled();
+            Idukki.People.Person driver = Idukki.People.Person.All.LastOrDefault(p =>
+                p.Is == Idukki.People.Person.Role.AutoDriver && p.name.Contains("start")
+            );
+            Assert.IsNotNull(driver, "the driver of the auto near the start");
+            yield return HeTurnsToHim(driver);
+            yield return HeAnswers(driver);
+        }
 
+        // The walker is far away and not drawn; go and stand where he can be seen, then watch him cover ground.
+        IEnumerator SomebodyWalksHisBeat()
+        {
+            Idukki.People.Person walker = Idukki
+                .People.Person.All.Where(p => p.Walks)
+                .OrderBy(p => (p.transform.position - _startPosition).sqrMagnitude)
+                .FirstOrDefault();
             Assert.IsNotNull(walker, "somebody walking");
-            // The walker is far away and not drawn; go and stand where he can be seen, then watch him cover ground.
-            yield return Tap(Key.F);
-            Assert.AreEqual(PlayerSession.Mode.OnFoot, _player.Current);
-            var feet = _player.GetComponent<PlayerWalker>();
-            var talk = _player.GetComponent<Idukki.People.Talk>();
             yield return NineMetresBeside(walker, 1f);
             Vector3 was = walker.transform.position;
             yield return Seconds(7f);
@@ -98,39 +95,33 @@ namespace Idukki.Tests.Play
             Assert.That(covered, Is.InRange(3f, 12f), "he walks his beat at a walking pace");
             yield return NineMetresBeside(walker, 0.3f); // his way may have bent towards the player
             Assert.IsFalse(walker.Attending, "and takes no notice of somebody nine metres off");
-            // Walk up to the auto driver: he turns, the HUD offers to talk, and he answers.
-            feet.Teleport(_startPosition + Vector3.up * 0.3f, 0f);
-            yield return Settled();
-            foreach (Idukki.People.Person p in Idukki.People.Person.All)
-            {
-                if (p.Is == Idukki.People.Person.Role.AutoDriver && p.name.Contains("start"))
-                {
-                    driver = p;
-                }
-            }
+        }
 
-            Assert.IsNotNull(driver, "the driver of the auto near the start");
+        IEnumerator HeTurnsToHim(Idukki.People.Person driver)
+        {
             Vector3 front = driver.transform.position - driver.transform.right * 1.6f; // ahead of the auto, not inside it
-            feet.Teleport(front + Vector3.up * 0.1f, Quaternion.LookRotation(driver.transform.position - front).eulerAngles.y);
+            float facing = Quaternion.LookRotation(driver.transform.position - front).eulerAngles.y;
+            _player.GetComponent<PlayerWalker>().Teleport(front + Vector3.up * 0.1f, facing);
             yield return Seconds(2f);
             Assert.IsTrue(driver.Attending, "he notices the player");
-            Vector3 toPlayer = (_player.transform.position - driver.transform.position);
+            Vector3 toPlayer = _player.transform.position - driver.transform.position;
             toPlayer.y = 0f;
             Assert.Greater(Vector3.Dot(driver.transform.forward, toPlayer.normalized), 0.8f, "and turns to face him");
+        }
+
+        IEnumerator HeAnswers(Idukki.People.Person driver)
+        {
+            var talk = _player.GetComponent<Idukki.People.Talk>();
             Assert.AreSame(driver, talk.Near, "the player can speak to him");
             var hud = Object.FindAnyObjectByType<Hud>();
-            StringAssert.Contains("Talk", hud.Root.Q<UnityEngine.UIElements.Label>("prompt").text);
+            StringAssert.Contains("Talk", hud.Root.Q<Label>("prompt").text);
             yield return Tap(Key.E);
             Assert.IsTrue(talk.Speaking, "he answers");
             Assert.IsNotEmpty(talk.Said);
             Assert.IsNotEmpty(talk.Means);
             string first = talk.Said;
             yield return Frame();
-            Assert.AreEqual(
-                Idukki.Core.Malayalam.Of(first),
-                hud.Root.Q<UnityEngine.UIElements.Label>("said").text,
-                "his words are on the screen"
-            );
+            Assert.AreEqual(Idukki.Core.Malayalam.Of(first), hud.Root.Q<Label>("said").text, "his words are on the screen");
             talk.Speak(driver);
             Assert.AreNotEqual(first, talk.Said, "he does not say the same thing twice running");
             yield return Seconds(5f);
@@ -148,70 +139,53 @@ namespace Idukki.Tests.Play
             Assert.GreaterOrEqual(sky.InTheAir, 3, "kites circling and at least one party crossing");
             Assert.GreaterOrEqual(song.CallsStarted, 1, "birds have called");
             Assert.IsNotEmpty(song.LastBird);
-            Transform flapper = null;
-            Vector3 was = Vector3.zero;
-            bool soaring = false;
             foreach ((string kind, Transform body, Transform left, Transform right) in sky.Birds())
             {
-                // Clear of the ground by 5 m, or by the least its own kind flies at: the kingfisher follows the water at 2.5 to 6 m (BirdFactory), and
-                // one cruising at 4.14 m twice failed a build that was sound. A party that has just taken wing is asked for as much as it has climbed.
-                float least = Mathf.Min(5f, sky.Kinds.First(k => k.Name == kind).HeightMin) * sky.Climbed(body) - 0.05f;
-                Assert.Greater(body.position.y - Idukki.Nature.BirdLife.Ground(body.position), least, kind + " is clear of the ground");
-                Assert.Less(Vector3.Distance(body.position, _vehicle.transform.position), 450f, kind + " is within sight");
-                Assert.AreEqual(
-                    Quaternion.Angle(Quaternion.identity, left.localRotation),
-                    Quaternion.Angle(Quaternion.identity, right.localRotation),
-                    0.5f,
-                    kind + ": both wings do the same"
-                );
-                if (kind.Contains("kite") || kind.Contains("eagle"))
-                {
-                    soaring = true;
-                }
-                else if (!flapper)
-                {
-                    flapper = right;
-                    was = body.position;
-                }
-            }
-            Assert.IsTrue(soaring, "a kite or an eagle is up");
-            Assert.IsNotNull(flapper, "a party of smaller birds is crossing");
-            // Some kinds glide between bursts of wing-beats, so any of the small birds will do, and there is time for a glide to end.
-            var folded = new Dictionary<Transform, Quaternion>();
-            var from = new Dictionary<Transform, Vector3>();
-            foreach ((string kind, Transform body, Transform _, Transform right) in sky.Birds())
-            {
-                if (!kind.Contains("kite") && !kind.Contains("eagle"))
-                {
-                    folded[right] = right.localRotation;
-                    from[right] = body.position;
-                }
+                ItFliesAsItsKindDoes(sky, kind, body, left, right);
             }
 
+            Assert.IsTrue(sky.Birds().Any(b => Soars(b.kind)), "a kite or an eagle is up");
+            yield return TheSmallBirdsBeatTheirWingsAndFly(sky);
+        }
+
+        static bool Soars(string kind) => kind.Contains("kite") || kind.Contains("eagle");
+
+        void ItFliesAsItsKindDoes(Idukki.Nature.BirdLife sky, string kind, Transform body, Transform left, Transform right)
+        {
+            // Clear of the ground by 5 m, or by the least its own kind flies at: the kingfisher follows the water at 2.5 to 6 m (BirdFactory), and
+            // one cruising at 4.14 m twice failed a build that was sound. A party that has just taken wing is asked for as much as it has climbed.
+            float least = Mathf.Min(5f, sky.Kinds.First(k => k.Name == kind).HeightMin) * sky.Climbed(body) - 0.05f;
+            Assert.Greater(body.position.y - Idukki.Nature.BirdLife.Ground(body.position), least, kind + " is clear of the ground");
+            Assert.Less(Vector3.Distance(body.position, _vehicle.transform.position), 450f, kind + " is within sight");
+            Assert.AreEqual(
+                Quaternion.Angle(Quaternion.identity, left.localRotation),
+                Quaternion.Angle(Quaternion.identity, right.localRotation),
+                0.5f,
+                kind + ": both wings do the same"
+            );
+        }
+
+        // Some kinds glide between bursts of wing-beats, so any of the small birds will do, and there is time for a glide to end.
+        static IEnumerator TheSmallBirdsBeatTheirWingsAndFly(Idukki.Nature.BirdLife sky)
+        {
+            (Transform Wing, Quaternion Folded, Vector3 From)[] small = sky.Birds()
+                .Where(b => !Soars(b.kind))
+                .Select(b => (b.rightWing, b.rightWing.localRotation, b.body.position))
+                .ToArray();
+            Assert.IsNotEmpty(small, "a party of smaller birds is crossing");
             float beat = 0f;
             float flown = 0f;
-            for (int i = 0; i < 400 && beat <= 8f; i++)
+            for (int i = 0; i < 440 && (beat <= 8f || flown <= 1f); i++)
             {
                 yield return Frame();
-                foreach (KeyValuePair<Transform, Quaternion> wing in folded)
+                foreach ((Transform wing, Quaternion folded, Vector3 from) in small.Where(b => b.Wing))
                 {
-                    if (wing.Key)
-                    {
-                        beat = Mathf.Max(beat, Quaternion.Angle(wing.Value, wing.Key.localRotation));
-                        flown = Mathf.Max(flown, Vector3.Distance(from[wing.Key], wing.Key.parent.position));
-                    }
-                }
-            }
-            Assert.Greater(beat, 8f, "their wings beat");
-            yield return Seconds(0.8f);
-            foreach (Transform wing in folded.Keys)
-            {
-                if (wing)
-                {
-                    flown = Mathf.Max(flown, Vector3.Distance(from[wing], wing.parent.position));
+                    beat = Mathf.Max(beat, Quaternion.Angle(folded, wing.localRotation));
+                    flown = Mathf.Max(flown, Vector3.Distance(from, wing.parent.position));
                 }
             }
 
+            Assert.Greater(beat, 8f, "their wings beat");
             Assert.Greater(flown, 1f, "and they fly");
         }
 
@@ -221,30 +195,27 @@ namespace Idukki.Tests.Play
         public IEnumerator HeBuysTeaAtAShopAndThereIsSomebodyInEveryOne()
         {
             yield return OnFoot();
-            var walker = _player.GetComponent<PlayerWalker>();
-            walker.Teleport(_startPosition + Vector3.up * 0.3f, 0f);
+            _player.GetComponent<PlayerWalker>().Teleport(_startPosition + Vector3.up * 0.3f, 0f);
             yield return Settled();
-            var life = _player.GetComponent<HomeLife>();
             var shops = Idukki.World.Shop.All.OrderBy(s => Vector3.Distance(s.transform.position, _startPosition)).ToArray();
             Assert.GreaterOrEqual(shops.Length, 4, "open shops near the start");
-            var said = new List<string>();
-            Assert.GreaterOrEqual(
-                shops.Take(12).Select(s => s.Trade).Distinct().Count(),
-                Mathf.Min(6, shops.Length - 1),
-                "they differ: " + string.Join(", ", shops.Take(12).Select(s => s.Trade))
-            );
-            foreach (var s in shops)
-            {
-                if (!Idukki.People.Person.All.Any(p => (p.transform.position - s.Keeper.position).sqrMagnitude < 0.6f))
-                {
-                    said.Add($"nobody in {s.Trade} at {s.transform.position:0}");
-                }
-            }
+            string[] trades = shops.Take(12).Select(s => s.Trade).ToArray();
+            Assert.GreaterOrEqual(trades.Distinct().Count(), Mathf.Min(6, shops.Length - 1), "they differ: " + string.Join(", ", trades));
+            string[] empty = shops
+                .Where(s => !Idukki.People.Person.All.Any(p => (p.transform.position - s.Keeper.position).sqrMagnitude < 0.6f))
+                .Select(s => $"nobody in {s.Trade} at {s.transform.position:0}")
+                .ToArray();
+            var blocked = new List<string>();
+            yield return HeWalksUpToTheCounters(shops.Where(x => x.Sells.Length > 0).Take(4).ToArray(), blocked);
+            yield return HeDrinksTea(shops.First(s => s.Trade == "Tea shop"));
+            Assert.IsEmpty(string.Join("; ", empty));
+            Assert.IsEmpty(string.Join("; ", blocked));
+        }
 
-            int walked = 0;
-            string blocked = "";
-            var selling = shops.Where(x => x.Sells.Length > 0).Take(4).ToArray();
-            foreach (var s in selling)
+        IEnumerator HeWalksUpToTheCounters(Idukki.World.Shop[] shops, List<string> blocked)
+        {
+            var walker = _player.GetComponent<PlayerWalker>();
+            foreach (var s in shops)
             {
                 Vector3 road = s.Stand.position - s.Stand.forward * 3.2f;
                 walker.Teleport(road + Vector3.up * 1f, s.Stand.eulerAngles.y);
@@ -252,34 +223,31 @@ namespace Idukki.Tests.Play
                 walker.WalkTo(s.Stand.position);
                 yield return Seconds(3.5f);
                 Vector3 off = _player.transform.position - s.Stand.position;
-                if (new Vector2(off.x, off.z).magnitude < 0.8f && Mathf.Abs(off.y) < 0.4f)
+                if (new Vector2(off.x, off.z).magnitude >= 0.8f || Mathf.Abs(off.y) >= 0.4f)
                 {
-                    walked++;
-                }
-                else
-                {
-                    blocked += $"{s.Trade} at {s.transform.position:0}: he is {off} from the counter; ";
+                    blocked.Add($"{s.Trade} at {s.transform.position:0}: he is {off} from the counter");
                 }
             }
-            var tea = shops.First(s => s.Trade == "Tea shop");
+        }
+
+        IEnumerator HeDrinksTea(Idukki.World.Shop tea)
+        {
             _health.Restore();
             _health.Damage(50f);
-            walker.Teleport(tea.Stand.position + Vector3.up * 0.1f, tea.Stand.eulerAngles.y);
+            _player.GetComponent<PlayerWalker>().Teleport(tea.Stand.position + Vector3.up * 0.1f, tea.Stand.eulerAngles.y);
             yield return Seconds(1.2f);
             yield return ShowMe(
                 "tea_shop",
                 tea.transform.TransformPoint(new Vector3(-0.9f, 1.75f, 3.6f)),
                 tea.transform.TransformPoint(new Vector3(0.2f, 1.05f, -0.8f))
             );
-            StringAssert.Contains("Tea", life.Offer);
+            StringAssert.Contains("Tea", _player.GetComponent<HomeLife>().Offer);
             int had = Idukki.Core.SaveGame.Current.Money;
             float felt = _health.Current;
             yield return Tap(Key.E);
             Assert.AreEqual(had - tea.Price, Idukki.Core.SaveGame.Current.Money, "paid");
             Assert.Greater(_health.Current, felt + 15f, "and it did him good");
             Assert.AreEqual(tea.Thanks.said, _player.GetComponent<Idukki.People.Talk>().Said);
-            Assert.IsEmpty(said, string.Join("; ", said));
-            Assert.AreEqual(selling.Length, walked, blocked);
         }
 
         [UnityTest]

@@ -25,69 +25,72 @@ namespace Idukki.Tests.Play
             _player.GetComponent<PlayerWalker>().Teleport(_startPosition + Vector3.up * 0.3f, _startRotation.eulerAngles.y);
             yield return Settled();
             Passersby.Instance.On = true;
-            for (int i = 0; i < 25 * FramesPerSecond && Passersby.Instance.Count < 5; i++)
-            {
-                yield return Frame();
-            }
+            yield return TheyGoSomewhere();
+            yield return SomebodySitsOnABench();
+            yield return TheAutoDriversTalk();
+            Passersby.Instance.On = false;
+        }
 
+        static IEnumerator TheyGoSomewhere()
+        {
+            yield return Until(() => Passersby.Instance.Count >= 5, 25f);
             Person[] walking = Passersby.Instance.People.ToArray();
             Assert.GreaterOrEqual(walking.Length, 5, "people on the road");
             Vector3[] from = walking.Select(p => p.transform.position).ToArray();
             yield return Seconds(8f);
-            int moved = Enumerable
-                .Range(0, walking.Length)
-                .Count(i => walking[i] && (walking[i].transform.position - from[i]).magnitude > 4f);
+            int moved = walking.Where((p, i) => p && (p.transform.position - from[i]).magnitude > 4f).Count();
             Assert.GreaterOrEqual(moved, walking.Length - 1, "they go somewhere");
             int women = walking.Count(p =>
-                p.name != null
+                p
                 && p.GetComponentsInChildren<SkinnedMeshRenderer>()
                     .Any(r => r.sharedMaterials.Any(m => m && (m.name.Contains("Woman") || m.name.Contains("Girl"))))
             );
             Debug.Log($"IDUKKI_PASSERSBY {walking.Length}, {women} of them women and girls");
+        }
+
+        IEnumerator SomebodySitsOnABench()
+        {
             Person sits = Person
                 .All.Where(p => p.Does is Person.Habit.Sit or Person.Habit.SitTalk)
                 .OrderBy(p => (p.transform.position - _startPosition).sqrMagnitude)
                 .FirstOrDefault();
             Assert.IsNotNull(sits, "somebody sits on a bench");
             sits.GetComponent<Animator>().cullingMode = AnimatorCullingMode.AlwaysAnimate;
-            _player.GetComponent<PlayerWalker>().Teleport(sits.transform.position + sits.transform.forward * 7f + Vector3.up * 1.5f, 0f);
+            Transform he = sits.transform;
+            _player.GetComponent<PlayerWalker>().Teleport(he.position + he.forward * 7f + Vector3.up * 1.5f, 0f);
             yield return Settled();
             yield return Seconds(2f);
             Assert.IsTrue(sits.OnABench);
-            Seat seat = Object
-                .FindObjectsByType<Seat>()
-                .OrderBy(s => (s.transform.position - sits.transform.position).sqrMagnitude)
-                .First();
+            Seat seat = Object.FindObjectsByType<Seat>().OrderBy(s => (s.transform.position - he.position).sqrMagnitude).First();
             float hips = sits.GetComponent<Animator>().GetBoneTransform(HumanBodyBones.Hips).position.y - seat.transform.position.y;
             Debug.Log($"IDUKKI_SEAT hips {hips:0.000} m over the seat");
-            yield return ShowMe(
-                "on_the_bench",
-                sits.transform.position + sits.transform.TransformDirection(new Vector3(1.1f, 1.3f, 2.2f)),
-                sits.transform.position + Vector3.up * 0.7f
-            );
-            yield return ShowMe(
-                "on_the_bench_side",
-                sits.transform.position + sits.transform.TransformDirection(new Vector3(2.4f, 0.8f, 0.2f)),
-                sits.transform.position + Vector3.up * 0.6f
-            );
+            Vector3 front = he.position + he.TransformDirection(new Vector3(1.1f, 1.3f, 2.2f));
+            yield return ShowMe("on_the_bench", front, he.position + Vector3.up * 0.7f);
+            Vector3 side = he.position + he.TransformDirection(new Vector3(2.4f, 0.8f, 0.2f));
+            yield return ShowMe("on_the_bench_side", side, he.position + Vector3.up * 0.6f);
             Assert.That(hips, Is.InRange(0.03f, 0.20f), "he sits on it");
+        }
+
+        // A picture only, where there are any near enough.
+        IEnumerator TheAutoDriversTalk()
+        {
             Person chats = Person.All.FirstOrDefault(p =>
                 p.Does == Person.Habit.Chat && (p.transform.position - _player.transform.position).sqrMagnitude < 700f * 700f
             );
-            if (chats)
+            if (!chats)
             {
-                _player
-                    .GetComponent<PlayerWalker>()
-                    .Teleport(chats.transform.position - chats.transform.right * 7f + Vector3.up * 0.5f, 0f);
-                yield return Settled();
-                yield return Seconds(2f);
-                yield return ShowMe(
-                    "auto_drivers_talk",
-                    chats.transform.position + chats.transform.right * 3.5f + Vector3.up * 1.6f,
-                    chats.transform.position + chats.transform.forward * 0.5f + Vector3.up * 1.1f
-                );
+                yield break;
             }
-            Passersby.Instance.On = false;
+
+            Transform he = chats.transform;
+            _player.GetComponent<PlayerWalker>().Teleport(he.position - he.right * 7f + Vector3.up * 0.5f, 0f);
+            yield return Settled();
+            yield return Seconds(2f);
+            yield return ShowMe(
+                "auto_drivers_talk",
+                he.position + he.right * 3.5f + Vector3.up * 1.6f,
+                he.position + he.forward * 0.5f + Vector3.up * 1.1f
+            );
         }
 
         [UnityTest, Timeout(600000)]

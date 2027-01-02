@@ -8,7 +8,6 @@ using Idukki.World;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.TestTools;
 
 namespace Idukki.Tests.Play
@@ -46,42 +45,59 @@ namespace Idukki.Tests.Play
             var walker = _player.GetComponent<PlayerWalker>();
             Vector3 high = _startPosition + Vector3.up * 60f;
             GameObject floor = Platform(high, new Vector3(60f, 1f, 60f));
-            Mouse mouse = Mouse.current ?? InputSystem.AddDevice<Mouse>();
             Urumi.Instance.Draw(false);
             walker.Teleport(high + Vector3.up * 0.1f, 0f);
             yield return Seconds(0.5f);
-            IEnumerator Strike(int times)
-            {
-                for (int i = 0; i < times; i++)
-                {
-                    InputSystem.QueueStateEvent(mouse, new MouseState().WithButton(MouseButton.Left));
-                    yield return Frame();
-                    yield return Frame();
-                    InputSystem.QueueStateEvent(mouse, new MouseState());
-                    yield return Seconds(0.75f);
-                }
-            }
-            Vector3 before = high + Vector3.forward * 1.0f;
             Law.Instance.CallOff();
+            Vector3 before = high + Vector3.forward * 1.0f;
+            yield return AChildIsNotHit(before);
+            yield return ABraveManHitsBackGoesDownAndGetsUp(before, high);
+            walker.Teleport(high + Vector3.up * 0.1f, 0f);
+            Person quiet = Somebody("Woman_Saree", before, Vector3.back);
+            yield return Seconds(0.3f);
+            yield return Punch(1);
+            Assert.IsFalse(quiet.Fights);
+            Assert.IsTrue(quiet.Afraid, "she runs");
+            Object.Destroy(quiet.gameObject);
+            Law.Instance.CallOff();
+            Object.Destroy(floor);
+            walker.Teleport(_startPosition + Vector3.up * 0.3f, 0f);
+            yield return Seconds(0.3f);
+        }
+
+        static IEnumerator Punch(int times)
+        {
+            for (int i = 0; i < times; i++)
+            {
+                StrikeButton(true);
+                yield return Frame();
+                yield return Frame();
+                StrikeButton(false);
+                yield return Seconds(0.75f);
+            }
+        }
+
+        static IEnumerator AChildIsNotHit(Vector3 before)
+        {
             Person child = Somebody("Boy_School", before, Vector3.back);
             yield return Seconds(0.3f);
             Assert.IsTrue(child.IsChild);
-            yield return Strike(4);
+            yield return Punch(4);
             Assert.IsFalse(child.Dead || child.Down || child.Fights || child.Afraid, "nothing happens to a child");
             Object.Destroy(child.gameObject);
             yield return null;
+        }
+
+        IEnumerator ABraveManHitsBackGoesDownAndGetsUp(Vector3 before, Vector3 high)
+        {
             Person brave = Somebody("Man_Young", before, Vector3.back, voice: 1);
             Assert.IsTrue(brave.Brave);
             yield return Seconds(0.3f);
-            yield return Strike(1);
+            yield return Punch(1);
             Assert.IsTrue(brave.Fights, "he hits back");
             _health.Restore();
             var fighter = brave.GetComponent<Fighter>();
-            for (int i = 0; i < 12 * FramesPerSecond && fighter.Landed == 0; i++)
-            {
-                yield return Frame();
-            }
-
+            yield return Until(() => fighter.Landed > 0, 12f);
             Assert.Greater(fighter.Landed, 0, "and hits");
             Assert.Less(_health.Current, PlayerHealth.Max);
             yield return ShowMe("fight", high + new Vector3(3.2f, 1.7f, 0.6f), high + new Vector3(0f, 1.1f, 0.6f));
@@ -90,40 +106,21 @@ namespace Idukki.Tests.Play
             {
                 Vector3 to = brave.transform.position - _player.transform.position;
                 to.y = 0f;
-                walker.Teleport(
-                    brave.transform.position - to.normalized * 0.9f + Vector3.up * 0.05f,
-                    Quaternion.LookRotation(to).eulerAngles.y
-                );
+                Vector3 near = brave.transform.position - to.normalized * 0.9f + Vector3.up * 0.05f;
+                _player.GetComponent<PlayerWalker>().Teleport(near, Quaternion.LookRotation(to).eulerAngles.y);
                 yield return Seconds(0.1f);
-                yield return Strike(1);
+                yield return Punch(1);
                 _health.Restore();
             }
+
             Assert.IsTrue(brave.Down, "enough of it knocks him down");
             Assert.IsFalse(brave.Dead);
             yield return Seconds(1.6f);
-            yield return ShowMe(
-                "knocked_down",
-                brave.transform.position + new Vector3(2.4f, 1.6f, 1.2f),
-                brave.transform.position + Vector3.up * 0.2f
-            );
-            for (int i = 0; i < 22 * FramesPerSecond && brave.Down; i++)
-            {
-                yield return Frame();
-            }
-
+            Vector3 he = brave.transform.position;
+            yield return ShowMe("knocked_down", he + new Vector3(2.4f, 1.6f, 1.2f), he + Vector3.up * 0.2f);
+            yield return Until(() => !brave.Down, 22f);
             Assert.IsFalse(brave.Down, "and he gets up again");
             Object.Destroy(brave.gameObject);
-            walker.Teleport(high + Vector3.up * 0.1f, 0f);
-            Person quiet = Somebody("Woman_Saree", before, Vector3.back);
-            yield return Seconds(0.3f);
-            yield return Strike(1);
-            Assert.IsFalse(quiet.Fights);
-            Assert.IsTrue(quiet.Afraid, "she runs");
-            Object.Destroy(quiet.gameObject);
-            Law.Instance.CallOff();
-            Object.Destroy(floor);
-            walker.Teleport(_startPosition + Vector3.up * 0.3f, 0f);
-            yield return Seconds(0.3f);
         }
 
         [UnityTest, Timeout(600000)]
@@ -229,14 +226,21 @@ namespace Idukki.Tests.Play
             Law law = Law.Instance;
             Assert.IsNotNull(law);
             law.CallOff();
-            var walker = _player.GetComponent<PlayerWalker>();
-            walker.Teleport(_startPosition + _startRotation * Vector3.forward * 14f + Vector3.up * 1f, 0f);
+            _player.GetComponent<PlayerWalker>().Teleport(_startPosition + _startRotation * Vector3.forward * 14f + Vector3.up * 1f, 0f);
             yield return Seconds(0.5f);
             int had = Idukki.Core.SaveGame.Current.Money;
             law.Want(1);
             Assert.AreEqual(1, law.Level);
+            yield return ThePatrolComes(law);
+            yield return TheyTakeHimIn(law);
+            Assert.AreEqual(had - 2000, Idukki.Core.SaveGame.Current.Money, "the fine");
+            Idukki.Core.SaveGame.Current.Money = had;
+            yield return TheyGiveUpWhereNobodySeesHim(law);
+        }
+
+        IEnumerator ThePatrolComes(Law law)
+        {
             float came = 0f;
-            bool shown = false;
             for (int i = 0; i < 150 * FramesPerSecond && law.Officers.Count == 0; i++)
             {
                 yield return Frame();
@@ -248,83 +252,71 @@ namespace Idukki.Tests.Play
 
                 if (i % (10 * FramesPerSecond) == 0)
                 {
-                    foreach (var j in Object.FindObjectsByType<Idukki.Vehicles.TrafficDriver>())
-                    {
-                        if (j.Hunting != null)
-                        {
-                            Debug.Log(
-                                $"IDUKKI_PATROL {came:0} s: {Vector3.Distance(j.transform.position, _player.transform.position):0} m away, {j.State}"
-                            );
-                        }
-                    }
+                    Debug.Log($"IDUKKI_PATROL {came:0} s: {Patrols()}");
                 }
             }
-            Assert.Greater(
-                law.Officers.Count,
-                0,
-                "constables have got down; "
-                    + string.Join(
-                        ", ",
-                        Object
-                            .FindObjectsByType<Idukki.Vehicles.TrafficDriver>()
-                            .Select(j =>
-                                $"{j.name} {Vector3.Distance(j.transform.position, _player.transform.position):0} m away, hunting {j.Hunting != null}, "
-                                + $"stuck for {j.StuckFor:0} s, {j.GetComponent<Idukki.Vehicles.VehicleController>().SpeedKmh:0} km/h"
-                            )
-                    )
-            );
+
+            Assert.Greater(law.Officers.Count, 0, "constables have got down; " + Patrols());
             Debug.Log($"IDUKKI_POLICE there after {came:0} s");
             yield return Seconds(1.2f);
             Person officer = law.Officers[0];
             Assert.AreEqual(Person.Role.Police, officer.Is);
-            Vector3 o = officer.transform.position;
+            Transform o = officer.transform;
             yield return ShowMe(
                 "police",
-                o + officer.transform.forward * 4.2f + Vector3.up * 1.9f + officer.transform.right * 1.5f,
-                o + Vector3.up * 1.1f
+                o.position + o.forward * 4.2f + Vector3.up * 1.9f + o.right * 1.5f,
+                o.position + Vector3.up * 1.1f
             );
-            shown = true;
-            // He stands still: they take him in, he pays and is let go in the nearest town.
-            int arrests = law.Arrests;
-            for (int i = 0; i < 90 * FramesPerSecond && law.Arrests == arrests; i++)
-            {
-                yield return Frame();
-            }
+        }
 
+        // Every vehicle that hunts him, for the report.
+        string Patrols() =>
+            string.Join(
+                ", ",
+                Object
+                    .FindObjectsByType<Idukki.Vehicles.TrafficDriver>()
+                    .Where(j => j.Hunting != null)
+                    .Select(j =>
+                        $"{j.name} {Vector3.Distance(j.transform.position, _player.transform.position):0} m away, stuck for {j.StuckFor:0} s, "
+                        + $"{j.GetComponent<Idukki.Vehicles.VehicleController>().SpeedKmh:0} km/h, {j.State}"
+                    )
+            );
+
+        // He stands still: they take him in, he pays and is let go in the nearest town.
+        IEnumerator TheyTakeHimIn(Law law)
+        {
+            int arrests = law.Arrests;
+            yield return Until(() => law.Arrests != arrests, 90f);
+            string officers = string.Join("; ", law.Officers.Select(x => x ? Said(x) : "gone"));
             Assert.AreEqual(
                 arrests + 1,
                 law.Arrests,
                 $"taken in; he has {_health.Current:0} left, is down {_health.IsDown}, level {law.Level}, at {_player.transform.position:0.0}: "
-                    + string.Join(
-                        "; ",
-                        law.Officers.Select(x =>
-                            x
-                                ? $"{x.transform.position:0.0} down {x.Down} hits {x.GetComponent<Fighter>()?.Landed} active "
-                                    + $"{x.GetComponent<Fighter>()?.Active}"
-                                : "gone"
-                        )
-                    )
+                    + officers
             );
             yield return Seconds(4f);
             Assert.AreEqual(0, law.Level);
-            Assert.AreEqual(had - 2000, Idukki.Core.SaveGame.Current.Money, "the fine");
             Assert.AreEqual(PlayerHealth.Max, _health.Current, 1f);
             Assert.AreEqual(PlayerSession.Mode.OnFoot, _player.Current);
-            Assert.IsTrue(shown);
             Vector3 station = Law.Station(_player.transform.position);
             Assert.Less(Vector3.Distance(station, _player.transform.position), 6f, "at the station");
-            Idukki.Core.SaveGame.Current.Money = had;
-            // Where nobody sees him they give up in the end.
+        }
+
+        static string Said(Person officer)
+        {
+            var fighter = officer.GetComponent<Fighter>();
+            return $"{officer.transform.position:0.0} down {officer.Down} hits {(fighter ? fighter.Landed : -1)} active {fighter && fighter.Active}";
+        }
+
+        IEnumerator TheyGiveUpWhereNobodySeesHim(Law law)
+        {
+            var walker = _player.GetComponent<PlayerWalker>();
             walker.Teleport(_startPosition + Vector3.up * 0.3f, 0f);
             yield return Settled();
             law.Want(1);
             GameObject up = Platform(_startPosition + Vector3.up * 300f, new Vector3(20f, 1f, 20f));
             walker.Teleport(_startPosition + Vector3.up * 300.3f, 0f);
-            for (int i = 0; i < 180 * FramesPerSecond && law.Level > 0; i++)
-            {
-                yield return Frame();
-            }
-
+            yield return Until(() => law.Level == 0, 180f);
             Assert.AreEqual(0, law.Level, "they have given up");
             Object.Destroy(up);
             walker.Teleport(_startPosition + Vector3.up * 0.3f, 0f);

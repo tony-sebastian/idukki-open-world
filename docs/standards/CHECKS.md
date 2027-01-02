@@ -17,7 +17,7 @@ The owner's rule (2026-12-31): the whole code at the standard of a studio, no wa
 
 - **A warning is an error.** It is mended at its cause. A rule that does not fit a game is switched off by its name, in the file named above, with the reason beside it;
   never for one place, never by a comment in the code.
-- `known-too-long.txt` lists the methods and files that were too long when the check began. It only gets shorter (`size.py --write`); nothing is ever added.
+- `known-too-long.txt` lists the methods and files that were too long when the check began. It only got shorter and is empty since 2027-01-02; nothing is ever added.
 - Unity's compiler says the same: every assembly has a `csc.rsp` with `-warnaserror+`.
 - **Shared values.** The editor no longer starts the program anew for each game (nor will Unity 7). A static value of the game that changes is marked
   `[AutoStaticsCleanup]` and its class `partial`; a table that never changes, or a value the class itself sets back at `SubsystemRegistration`, is marked

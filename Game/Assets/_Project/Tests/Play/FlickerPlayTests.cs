@@ -44,49 +44,38 @@ namespace Idukki.Tests.Play
                 RenderTexture.active = target;
                 shot.ReadPixels(new Rect(0, 0, FlickWide, FlickHigh), 0, 0);
                 RenderTexture.active = null;
-                Color32[] now = shot.GetPixels32();
-                var three = new float[now.Length];
-                for (int i = 0; i < now.Length; i++)
+                _lastSeen = shot.GetPixels32();
+                float[] three = _lastSeen.Select(c => c.r * 0.3f + c.g * 0.59f + c.b * 0.11f).ToArray();
+                for (int i = 0; one != null && i < three.Length; i++)
                 {
-                    three[i] = now[i].r * 0.3f + now[i].g * 0.59f + now[i].b * 0.11f;
-                    if (one == null)
-                    {
-                        continue;
-                    }
-
-                    float a = two[i] - one[i];
-                    float b = three[i] - two[i];
-                    if (
-                        a * b < 0f
-                        && Mathf.Min(Mathf.Abs(a), Mathf.Abs(b)) > 24f
-                        && Mathf.Abs(three[i] - one[i]) < 0.6f * Mathf.Max(Mathf.Abs(a), Mathf.Abs(b))
-                    )
-                    {
-                        back[i]++;
-                    }
+                    back[i] += (byte)(ThereAndBack(one[i], two[i], three[i]) ? 1 : 0);
                 }
+
                 one = two;
                 two = three;
-                _lastSeen = now;
             }
-            int bad = 0;
-            _flickMap = new Color32[back.Length];
-            for (int i = 0; i < back.Length; i++)
-            {
-                if (back[i] >= 2)
-                {
-                    bad++;
-                }
 
-                Color32 c = _lastSeen[i];
-                byte g = (byte)((c.r + c.g + c.b) / 6);
-                _flickMap[i] =
-                    back[i] >= 2 ? new Color32(255, 40, 40, 255)
-                    : back[i] == 1 ? new Color32((byte)Mathf.Min(255, g + 70), (byte)Mathf.Min(255, g + 60), g, 255)
-                    : new Color32(g, g, g, 255);
-            }
-            tell(bad * 1000f / back.Length);
+            _flickMap = back.Select((times, i) => OnTheMap(times, _lastSeen[i])).ToArray();
+            tell(back.Count(times => times >= 2) * 1000f / back.Length);
             Object.DestroyImmediate(shot);
+        }
+
+        static bool ThereAndBack(float one, float two, float three)
+        {
+            float a = two - one;
+            float b = three - two;
+            return a * b < 0f
+                && Mathf.Min(Mathf.Abs(a), Mathf.Abs(b)) > 24f
+                && Mathf.Abs(three - one) < 0.6f * Mathf.Max(Mathf.Abs(a), Mathf.Abs(b));
+        }
+
+        // Red where it flickers, yellowish where it jumped once, else grey as it was seen.
+        static Color32 OnTheMap(int times, Color32 seen)
+        {
+            byte g = (byte)((seen.r + seen.g + seen.b) / 6);
+            return times >= 2 ? new Color32(255, 40, 40, 255)
+                : times == 1 ? new Color32((byte)Mathf.Min(255, g + 70), (byte)Mathf.Min(255, g + 60), g, 255)
+                : new Color32(g, g, g, 255);
         }
 
         static void SaveFlick(string name)
@@ -99,14 +88,117 @@ namespace Idukki.Tests.Play
             Object.DestroyImmediate(t);
         }
 
+        /// <summary>How the picture is made at the moment, to be put back after a suspect was switched off.</summary>
+        sealed class PictureSettings
+        {
+            readonly UniversalAdditionalCameraData _eye;
+            readonly UniversalRenderPipelineAsset _urp = (UniversalRenderPipelineAsset)GraphicsSettings.currentRenderPipeline;
+            readonly float _bias = QualitySettings.lodBias;
+            readonly AntialiasingMode _smoothing;
+            readonly float _shadows;
+            readonly float _scale;
+            readonly int _renderer;
+
+            public PictureSettings(Camera eye, int renderer)
+            {
+                _eye = eye.GetComponent<UniversalAdditionalCameraData>();
+                _smoothing = _eye.antialiasing;
+                _shadows = _urp.shadowDistance;
+                _scale = _urp.renderScale;
+                _renderer = renderer;
+            }
+
+            /// <summary>Without one of them: "no fading of levels", "nearest level only", "no shadows", "no occlusion", "no smoothing",
+            /// "accumulated smoothing", "full size". Any other word: as it was.</summary>
+            public void Without(string what)
+            {
+                QualitySettings.enableLODCrossFade = what != "no fading of levels";
+                QualitySettings.lodBias = what == "nearest level only" ? 40f : _bias;
+                _urp.shadowDistance = what == "no shadows" ? 0f : _shadows;
+                _eye.SetRenderer(what == "no occlusion" ? 1 : _renderer);
+                _eye.antialiasing =
+                    what == "no smoothing" ? AntialiasingMode.None
+                    : what == "accumulated smoothing" ? AntialiasingMode.TemporalAntiAliasing
+                    : _smoothing;
+                _urp.renderScale = what == "full size" ? 1f : _scale;
+            }
+        }
+
+        readonly struct FlickPlace
+        {
+            public FlickPlace(string name, Vector3 at, Vector3 to, Vector3 step) =>
+                (Name, At, Facing, Step) = (name, at, Quaternion.LookRotation(to - at), step);
+
+            public string Name { get; }
+            public Vector3 At { get; }
+            public Quaternion Facing { get; }
+            public Vector3 Step { get; }
+        }
+
         /// <summary>The hunt: every place at two levels, then with one suspect after the other switched off, to see whose fault it is. Runs only when asked for
         /// by name; read the IDUKKI_FLICKER lines.</summary>
         [UnityTest, Explicit, Timeout(3000000)]
         public IEnumerator HuntForFlicker()
         {
             yield return Seconds(1f);
+            Camera eye = AnEyeOfItsOwn();
+            FlickPlace[] places = WhereToLook();
+            float was = Time.timeScale;
+            Debug.Log("IDUKKI_FLICKER thousandths of the picture: " + string.Join("  ", places.Select(p => p.Name)));
+            foreach (int level in new[] { 1, 3 })
+            {
+                QualityLevels.Instance.Choose(level);
+                Time.timeScale = 1f;
+                yield return Seconds(1.5f);
+                eye.nearClipPlane = 0.3f;
+                var picture = new PictureSettings(eye, level == 3 ? 0 : 1);
+                foreach (string without in new[] { "as it is", "no smoothing" })
+                {
+                    picture.Without(without);
+                    Time.timeScale = 0f;
+                    yield return Look(eye, places, $"level {level} {without, -22}", $"{level}_{without.Replace(' ', '_')}_", false);
+                }
+
+                // Standing still while the hour goes on as in the game: anything that changes there and back is the sun's shadow.
+                Time.timeScale = 1f;
+                picture.Without("nothing");
+                Shader.SetGlobalFloat("_IdukkiWind", 0.0001f);
+                yield return Look(eye, places, $"level {level} standing, time goes on  ", null, true);
+            }
+
+            Time.timeScale = was;
+            RenderTexture target = eye.targetTexture;
+            eye.targetTexture = null;
+            target.Release();
+            QualitySettings.enableLODCrossFade = true;
+        }
+
+        static IEnumerator Look(Camera eye, FlickPlace[] places, string told, string file, bool standing)
+        {
+            string shares = "";
+            foreach (FlickPlace p in places)
+            {
+                float share = 0f;
+                if (standing)
+                {
+                    Idukki.World.Daylight.Instance.Hold(9.6f);
+                }
+
+                yield return Creep(eye, eye.targetTexture, p.At, p.Facing, standing ? Vector3.zero : p.Step, x => share = x);
+                shares += $"  {share, 6:0.00}";
+                if (file != null)
+                {
+                    SaveFlick(file + p.Name);
+                }
+            }
+
+            Debug.Log($"IDUKKI_FLICKER {told}{shares}");
+        }
+
+        // The game's camera with everything of ours on it switched off, drawing into a picture.
+        static Camera AnEyeOfItsOwn()
+        {
             Camera eye = Camera.main;
-            var data = eye.GetComponent<UniversalAdditionalCameraData>();
             foreach (MonoBehaviour m in eye.GetComponents<MonoBehaviour>())
             {
                 if (m.GetType().Namespace != null && m.GetType().Namespace.StartsWith("Idukki", StringComparison.Ordinal))
@@ -115,104 +207,26 @@ namespace Idukki.Tests.Play
                 }
             }
 
-            var target = new RenderTexture(FlickWide, FlickHigh, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
-            eye.targetTexture = target;
+            eye.targetTexture = new RenderTexture(FlickWide, FlickHigh, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
             eye.cullingMask = ~0;
             eye.clearFlags = CameraClearFlags.Skybox;
-            eye.nearClipPlane = 0.3f;
-            var urp = (UniversalRenderPipelineAsset)GraphicsSettings.currentRenderPipeline;
+            return eye;
+        }
+
+        FlickPlace[] WhereToLook()
+        {
             Transform car = _vehicle.transform;
-            Vector3 shop = Idukki
-                .World.Shop.All.OrderBy(s => (s.transform.position - car.position).sqrMagnitude)
-                .First()
-                .transform.position;
-            var places = new (string name, Vector3 at, Vector3 to, Vector3 step)[]
+            Vector3 at = car.position;
+            Vector3 up = Vector3.up;
+            Vector3 shop = Idukki.World.Shop.All.OrderBy(s => (s.transform.position - at).sqrMagnitude).First().transform.position;
+            var aside = new Vector3(0.012f, 0f, 0f);
+            return new[]
             {
-                ("road", car.position - car.forward * 6f + Vector3.up * 2.4f, car.position + car.forward * 25f, new Vector3(0f, 0f, 0.02f)),
-                (
-                    "roadside",
-                    car.position + car.right * -2f + Vector3.up * 1.6f,
-                    car.position + car.right * -30f + Vector3.up * 3f,
-                    new Vector3(0.012f, 0f, 0f)
-                ),
-                (
-                    "shops",
-                    Vector3.MoveTowards(shop, car.position, 14f) + Vector3.up * 1.8f,
-                    shop + Vector3.up * 1.5f,
-                    new Vector3(0.012f, 0f, 0f)
-                ),
-                (
-                    "hills",
-                    car.position + Vector3.up * 26f,
-                    car.position + car.forward * 200f + Vector3.up * 14f,
-                    new Vector3(0.05f, 0f, 0.05f)
-                ),
+                new FlickPlace("road", at - car.forward * 6f + up * 2.4f, at + car.forward * 25f, new Vector3(0f, 0f, 0.02f)),
+                new FlickPlace("roadside", at + car.right * -2f + up * 1.6f, at + car.right * -30f + up * 3f, aside),
+                new FlickPlace("shops", Vector3.MoveTowards(shop, at, 14f) + up * 1.8f, shop + up * 1.5f, aside),
+                new FlickPlace("hills", at + up * 26f, at + car.forward * 200f + up * 14f, new Vector3(0.05f, 0f, 0.05f)),
             };
-            float was = Time.timeScale;
-            float bias = 0f;
-            string Say(System.Collections.Generic.List<float> v) => string.Join("  ", v.Select(x => $"{x, 6:0.00}"));
-            Debug.Log("IDUKKI_FLICKER thousandths of the picture: " + string.Join("  ", places.Select(p => p.name)));
-            foreach (int level in new[] { 1, 3 })
-            {
-                QualityLevels.Instance.Choose(level);
-                bias = QualitySettings.lodBias;
-                Time.timeScale = 1f;
-                yield return Seconds(1.5f);
-                eye.nearClipPlane = 0.3f;
-                int renderer = level == 3 ? 0 : 1;
-                AntialiasingMode aa = data.antialiasing;
-                float shadows = urp.shadowDistance;
-                float scale = urp.renderScale;
-                foreach (string without in new[] { "as it is", "no smoothing" })
-                {
-                    QualitySettings.enableLODCrossFade = without != "no fading of levels";
-                    QualitySettings.lodBias = without == "nearest level only" ? 40f : bias;
-                    urp.shadowDistance = without == "no shadows" ? 0f : shadows;
-                    data.SetRenderer(without == "no occlusion" ? 1 : renderer);
-                    data.antialiasing =
-                        without == "no smoothing" ? AntialiasingMode.None
-                        : without == "accumulated smoothing" ? AntialiasingMode.TemporalAntiAliasing
-                        : aa;
-                    urp.renderScale = without == "full size" ? 1f : scale;
-                    Time.timeScale = 0f;
-                    var found = new System.Collections.Generic.List<float>();
-                    foreach (var p in places)
-                    {
-                        float share = 0f;
-                        yield return Creep(eye, target, p.at, Quaternion.LookRotation(p.to - p.at), p.step, x => share = x);
-                        found.Add(share);
-                        if (without is "as it is" or "accumulated smoothing" or "no fading of levels")
-                        {
-                            SaveFlick($"{level}_{without.Replace(' ', '_')}_{p.name}");
-                        }
-                    }
-                    Debug.Log($"IDUKKI_FLICKER level {level} {without, -22} {Say(found)}");
-                }
-                // Standing still while the hour goes on as in the game: anything that changes there and back is the sun's shadow.
-                Time.timeScale = 1f;
-                QualitySettings.enableLODCrossFade = true;
-                QualitySettings.lodBias = bias;
-                urp.shadowDistance = shadows;
-                data.SetRenderer(renderer);
-                data.antialiasing = aa;
-                urp.renderScale = scale;
-                Shader.SetGlobalFloat("_IdukkiWind", 0.0001f);
-                {
-                    var found = new System.Collections.Generic.List<float>();
-                    foreach (var p in places)
-                    {
-                        float share = 0f;
-                        Idukki.World.Daylight.Instance.Hold(9.6f);
-                        yield return Creep(eye, target, p.at, Quaternion.LookRotation(p.to - p.at), Vector3.zero, x => share = x);
-                        found.Add(share);
-                    }
-                    Debug.Log($"IDUKKI_FLICKER level {level} standing, time goes on   {Say(found)}");
-                }
-            }
-            Time.timeScale = was;
-            eye.targetTexture = null;
-            target.Release();
-            QualitySettings.enableLODCrossFade = true;
         }
 
         /// <summary>A film of a drive as the player sees it from behind, for the eye: no trails behind what moves, nothing that twinkles.

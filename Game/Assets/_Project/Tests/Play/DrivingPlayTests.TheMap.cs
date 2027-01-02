@@ -183,95 +183,93 @@ namespace Idukki.Tests.Play
         [UnityTest, Timeout(900000)]
         public IEnumerator TheMapShowsThePlacesTakesHimThereAndKeepsTheSecret()
         {
-            WorldMap map = WorldMap.Instance;
-            var go = MapTravel.Make();
-            var names = Object.FindAnyObjectByType<Idukki.World.MapNames>().Entries;
             yield return OnFoot();
             yield return Tap(Key.M);
             yield return Seconds(0.3f);
+            TheMapNamesTheImportantPlacesOnly(WorldMap.Instance);
+            yield return ScreenLook(WorldMap.Instance.GetComponent<UIDocument>(), "large_map");
+            Vector2 secret = Object
+                .FindAnyObjectByType<Idukki.World.MapNames>()
+                .Entries.First(e => e.What == Idukki.World.MapNames.Kind.Hidden)
+                .At;
+            yield return HeGoes(new Vector3(secret.x, 0f, secret.y));
+            float health = _health.Current;
+            ThePlantationIsThereFarFromAnyRoad(secret);
+            Vector3 he = _player.transform.position;
+            yield return ShowMe("plantation", he + new Vector3(0f, 2.2f, -3f), he + new Vector3(0f, 1.0f, 8f));
+            Transform camp = GameObject.Find("Hidden Plantation").transform;
+            yield return ShowMe("plantation_camp", camp.position + new Vector3(3.6f, 1.9f, 4.2f), camp.position + Vector3.up * 0.7f);
+            yield return HeGoesToAHouseAndWithTheJeepToTheRoad();
+            Assert.AreEqual(health, _health.Current, 0.5f, "unhurt");
+        }
+
+        static void TheMapNamesTheImportantPlacesOnly(WorldMap map)
+        {
             var written = new List<string>();
-            map.Root.Query<UnityEngine.UIElements.VisualElement>(className: "mark--important")
-                .ForEach(m => written.Add(m.Q<UnityEngine.UIElements.Label>().text));
+            map.Root.Query<VisualElement>(className: "mark--important").ForEach(m => written.Add(m.Q<Label>().text));
             foreach (string place in new[] { "Kunnimanikkavu", "Mazhavilchattam", "Kattumadam", "Off-road track" })
             {
                 CollectionAssert.Contains(written, place);
             }
 
             Assert.IsFalse(
-                map.Root.Query<UnityEngine.UIElements.Label>(className: "mark__name")
+                map.Root.Query<Label>(className: "mark__name")
                     .ToList()
                     .Any(l => l.text.Contains("plantation", System.StringComparison.CurrentCultureIgnoreCase)),
                 "the map keeps the secret"
             );
-            yield return ScreenLook(map.GetComponent<UnityEngine.UIElements.UIDocument>(), "large_map");
-            IEnumerator Go(Vector3 at)
-            {
-                go.Go(at);
-                yield return null;
-                for (int i = 0; i < 4000 && go.Going; i++)
-                {
-                    yield return null;
-                }
+        }
 
-                Assert.IsFalse(go.Going, "he arrives");
-                Assert.IsFalse(map.Open);
-                yield return Seconds(1.5f);
-                Assert.AreEqual(1f, Time.timeScale);
-            }
-            float Off(Vector3 at) =>
-                Vector2.Distance(new Vector2(_player.transform.position.x, _player.transform.position.z), new Vector2(at.x, at.z));
-            var secret = names.First(e => e.What == Idukki.World.MapNames.Kind.Hidden);
-            var field = new Vector3(secret.At.x, 0f, secret.At.y);
-            yield return Go(field);
-            Assert.Less(Off(field), 12f);
+        static IEnumerator HeGoes(Vector3 at)
+        {
+            yield return Travels(at);
+            Assert.IsFalse(MapTravel.Make().Going, "he arrives");
+            Assert.IsFalse(WorldMap.Instance.Open);
+            yield return Seconds(1.5f);
+            Assert.AreEqual(1f, Time.timeScale);
+        }
+
+        // Over the ground, in metres.
+        float Off(Vector3 at) =>
+            Vector2.Distance(new Vector2(_player.transform.position.x, _player.transform.position.z), new Vector2(at.x, at.z));
+
+        void ThePlantationIsThereFarFromAnyRoad(Vector2 secret)
+        {
+            Vector3 he = _player.transform.position;
+            Assert.Less(Off(new Vector3(secret.x, 0f, secret.y)), 12f);
             Assert.AreEqual(
                 Doing.Walking,
                 _player.GetComponent<PlayerWalker>().Now,
-                $"at {_player.transform.position}, terrain "
-                    + $"{Terrain.activeTerrains.Select(t => t.SampleHeight(_player.transform.position) + t.transform.position.y).Max():0.0}"
+                $"at {he}, terrain {Terrain.activeTerrains.Select(t => t.SampleHeight(he) + t.transform.position.y).Max():0.0}"
             );
-            float health = _health.Current;
-            int plants = 0;
-            foreach (Terrain t in Terrain.activeTerrains)
+            int plants = Terrain.activeTerrains.Sum(t =>
             {
                 TerrainData d = t.terrainData;
-                foreach (TreeInstance p in d.treeInstances)
-                {
-                    if (
-                        d.treePrototypes[p.prototypeIndex].prefab.name.Contains("Cannabis")
-                        && (Vector3.Scale(p.position, d.size) + t.transform.position - _player.transform.position).magnitude < 60f
-                    )
-                    {
-                        plants++;
-                    }
-                }
-            }
+                return d.treeInstances.Count(p =>
+                    d.treePrototypes[p.prototypeIndex].prefab.name.Contains("Cannabis")
+                    && (Vector3.Scale(p.position, d.size) + t.transform.position - he).magnitude < 60f
+                );
+            });
             Assert.Greater(plants, 200, "the plants stand there");
-            foreach (var roads in Object.FindObjectsByType<Idukki.World.RoadSamples>())
+            foreach (Vector3 p in Object.FindObjectsByType<Idukki.World.RoadSamples>().SelectMany(r => r.Points))
             {
-                foreach (Vector3 p in roads.Points)
-                {
-                    Assert.Greater(Vector2.Distance(new Vector2(p.x, p.z), secret.At), 180f, "no road goes near it");
-                }
+                Assert.Greater(Vector2.Distance(new Vector2(p.x, p.z), secret), 180f, "no road goes near it");
             }
+        }
 
-            Vector3 he = _player.transform.position;
-            yield return ShowMe("plantation", he + new Vector3(0f, 2.2f, -3f), he + new Vector3(0f, 1.0f, 8f));
-            Transform camp = GameObject.Find("Hidden Plantation").transform;
-            yield return ShowMe("plantation_camp", camp.position + new Vector3(3.6f, 1.9f, 4.2f), camp.position + Vector3.up * 0.7f);
-            // A house: he stands beside it, not on it. In the jeep: the jeep comes too. Any other spot: just there.
+        // A house: he stands beside it, not on it. In the jeep: the jeep comes too. Any other spot: just there.
+        IEnumerator HeGoesToAHouseAndWithTheJeepToTheRoad()
+        {
             var house = Idukki.World.House.All.First(h => h.Price == 0);
-            yield return Go(house.transform.position);
+            yield return HeGoes(house.transform.position);
             Assert.Less(Off(house.transform.position), 22f);
             Assert.Less(_player.transform.position.y - house.Parking.position.y, 2.0f, "not on the roof");
             _player.GetInto(_vehicle);
-            Vector3 road = _startPosition;
-            yield return Go(road);
+            yield return HeGoes(_startPosition);
             yield return Seconds(1f);
             Assert.AreEqual(PlayerSession.Mode.Driving, _player.Current);
-            Assert.Less(Vector3.Distance(_vehicle.transform.position, road), 8f);
+            Assert.Less(Vector3.Distance(_vehicle.transform.position, _startPosition), 8f);
             Assert.Greater(_vehicle.transform.up.y, 0.9f);
-            Assert.AreEqual(health, _health.Current, 0.5f, "unhurt");
         }
 
         [UnityTest, Timeout(600000)]

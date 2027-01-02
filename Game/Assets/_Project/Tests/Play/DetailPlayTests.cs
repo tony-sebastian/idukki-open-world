@@ -173,6 +173,7 @@ namespace Idukki.Tests.Play
             Object.Destroy(shot);
         }
 
+        const int Swap = 320; // points of the picture, each way
         static RectInt _outlineNear;
         static RectInt _outlineFar;
 
@@ -180,89 +181,76 @@ namespace Idukki.Tests.Play
         // so nothing else changes in the picture.
         static float Bias(Camera eye, Vector3 at, string what)
         {
-            var target = new RenderTexture(320, 320, 24);
-            var shot = new Texture2D(320, 320, TextureFormat.RGB24, false);
+            const int Steps = 90;
+            const float Full = 3f;
+            const float Least = 0.05f;
+            var target = new RenderTexture(Swap, Swap, 24);
+            var shot = new Texture2D(Swap, Swap, TextureFormat.RGB24, false);
             eye.targetTexture = target;
             eye.transform.position = at + new Vector3(0f, 1f, -30f);
             eye.transform.LookAt(at);
             eye.fieldOfView = 34f;
+            var changes = new float[Steps + 1];
             Color32[] was = null;
-            float worst = 0f;
-            int where = 0;
-            const int Steps = 90;
-            float full = 3f;
-            float least = 0.05f;
             for (int i = 0; i <= Steps; i++)
             {
-                QualitySettings.lodBias = full * Mathf.Pow(least / full, i / (float)Steps);
+                QualitySettings.lodBias = Full * Mathf.Pow(Least / Full, i / (float)Steps);
                 eye.Render();
                 RenderTexture.active = target;
-                shot.ReadPixels(new Rect(0, 0, 320, 320), 0, 0);
+                shot.ReadPixels(new Rect(0, 0, Swap, Swap), 0, 0);
                 shot.Apply();
                 Color32[] now = shot.GetPixels32();
-                if (was != null)
-                {
-                    long sum = 0;
-                    for (int k = 0; k < now.Length; k++)
-                    {
-                        sum += Mathf.Abs(now[k].g - was[k].g);
-                    }
-
-                    float change = sum / (255f * now.Length);
-                    if (change > worst)
-                    {
-                        worst = change;
-                        where = i;
-                    }
-                }
+                changes[i] = was == null ? 0f : Change(was, now);
                 was = now;
-                if (i is 0 or 72)
-                {
-                    int l = 320;
-                    int r = 0;
-                    int b = 320;
-                    int t = 0;
-                    for (int y = 0; y < 320; y++)
-                    {
-                        for (int x = 0; x < 320; x++)
-                        {
-                            Color32 c = now[y * 320 + x];
-                            if (Mathf.Abs(c.b - now[0].b) + Mathf.Abs(c.r - now[0].r) < 40)
-                            {
-                                continue;
-                            }
-
-                            l = Mathf.Min(l, x);
-                            r = Mathf.Max(r, x);
-                            b = Mathf.Min(b, y);
-                            t = Mathf.Max(t, y);
-                        }
-                    }
-
-                    if (i == 0)
-                    {
-                        _outlineNear = new RectInt(l, b, r - l, t - b);
-                    }
-                    else
-                    {
-                        _outlineFar = new RectInt(l, b, r - l, t - b);
-                    }
-                }
+                _outlineNear = i == 0 ? Outline(now) : _outlineNear;
+                _outlineFar = i == 72 ? Outline(now) : _outlineFar;
                 if (i is 0 or 30 or 60)
                 {
                     System.IO.Directory.CreateDirectory("Builds/Previews");
-                    System.IO.File.WriteAllBytes(
-                        $"Builds/Previews/swap_{what.Replace(' ', '_').Replace(",", "")}_{i}.png",
-                        shot.EncodeToPNG()
-                    );
+                    string name = what.Replace(' ', '_').Replace(",", "");
+                    System.IO.File.WriteAllBytes($"Builds/Previews/swap_{name}_{i}.png", shot.EncodeToPNG());
                 }
             }
+
             RenderTexture.active = null;
             eye.targetTexture = null;
             target.Release();
             Object.DestroyImmediate(shot);
-            Debug.Log($"IDUKKI_SWAP {what}: largest step {worst:0.0000} at {where} of {Steps}");
+            float worst = changes.Max();
+            Debug.Log($"IDUKKI_SWAP {what}: largest step {worst:0.0000} at {System.Array.IndexOf(changes, worst)} of {Steps}");
             return worst;
+        }
+
+        static float Change(Color32[] was, Color32[] now)
+        {
+            long sum = 0;
+            for (int k = 0; k < now.Length; k++)
+            {
+                sum += Mathf.Abs(now[k].g - was[k].g);
+            }
+
+            return sum / (255f * now.Length);
+        }
+
+        // Of what is not the colour of the sky in the corner.
+        static RectInt Outline(Color32[] seen)
+        {
+            int l = Swap;
+            int r = 0;
+            int b = Swap;
+            int t = 0;
+            for (int i = 0; i < seen.Length; i++)
+            {
+                if (Mathf.Abs(seen[i].b - seen[0].b) + Mathf.Abs(seen[i].r - seen[0].r) >= 40)
+                {
+                    l = Mathf.Min(l, i % Swap);
+                    r = Mathf.Max(r, i % Swap);
+                    b = Mathf.Min(b, i / Swap);
+                    t = Mathf.Max(t, i / Swap);
+                }
+            }
+
+            return new RectInt(l, b, r - l, t - b);
         }
     }
 }

@@ -12,6 +12,7 @@ Versions follow [Semantic Versioning](https://semver.org/); before 1.0 the minor
 - **The saved game comes through every update** (N65, 1): steps from each form to the next, what an older game does not know is kept, a newer file is left alone, a broken one gives way to the one before. Fines and what is bought at a counter are saved at
   once. `docs/SAVES.md`.
 - **The rules of the game are tested without Unity** (N65, 4a): `dotnet test Tools/quick`, 660 tests in 5 seconds, in every check before a push.
+- **Nothing in the code is too long any more** (N65, 3): the play tests read as steps with names, the Three.js buses and the motorcycle as parts; the same tests, the same models to the byte.
 - Shell scripts and Three.js models are checked before every push too (N65, 2). Found on the way: with `pipefail`, `... | grep -q` could fail on what it had found (licence, iPhone build); mended.
 - **Every push is searched for secrets** (N65, 0), by the hook and by a job of its own on GitHub; scripts that fetch with the owner's logins are out of the repository.
 - **Cardamom as it stands on the hills** (N63 e): 42 canes from one foot, leaning outwards, long leaves left and right, and at the foot the long runners with the pods. Every leaf by itself to about 7 m (6,944 triangles), 1,084 to 11 m, 62

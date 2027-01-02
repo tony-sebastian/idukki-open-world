@@ -196,125 +196,96 @@ namespace Idukki.Tests.Play
             yield return OnFoot();
             yield return SetDown(RiverBridge());
             var walker = _player.GetComponent<PlayerWalker>();
-            Vector4[] p = Idukki.World.WaterMap.All.Where(m => m.name == "Water").SelectMany(m => m.Points).ToArray();
-            Assert.IsNotEmpty(p, "the world knows where its water is");
-            // Every river bridge of the map: from the middle of the deck, over the wall on one side.
-            int tried = 0;
-            foreach (MeshCollider bridge in Object.FindObjectsByType<MeshCollider>())
-            {
-                if (!bridge.name.StartsWith("Bridge ", StringComparison.Ordinal))
-                {
-                    continue;
-                }
-
-                Vector3 mid = bridge.bounds.center;
-                Vector4 nearest = default;
-                float best = 1e9f;
-                int at = 0;
-                for (int i = 0; i < p.Length; i++)
-                {
-                    float d = (p[i].x - mid.x) * (p[i].x - mid.x) + (p[i].z - mid.z) * (p[i].z - mid.z);
-                    if (d < best)
-                    {
-                        best = d;
-                        nearest = p[i];
-                        at = i;
-                    }
-                }
-                Vector4 other = p[Mathf.Min(p.Length - 1, at + 1)];
-                if ((other - nearest).magnitude > 6f)
-                {
-                    other = p[at - 1];
-                }
-
-                // the river runs across the road: downstream is over the side
-                Vector3 flow = new Vector3(other.x - nearest.x, 0f, other.z - nearest.z).normalized;
-                if (
-                    !Physics.Raycast(
-                        new Vector3(nearest.x, bridge.bounds.max.y + 3f, nearest.z),
-                        Vector3.down,
-                        out RaycastHit deck,
-                        8f,
-                        ~0,
-                        QueryTriggerInteraction.Ignore
-                    )
-                    || deck.point.y < nearest.y + 1.5f
-                )
-                {
-                    continue;
-                }
-
-                tried++;
-                walker.Teleport(deck.point + Vector3.up * 0.1f, Quaternion.LookRotation(flow).eulerAngles.y);
-                yield return Seconds(0.4f);
-                float wall = -1f;
-                Hold(Key.W);
-                for (int i = 0; i < 240 && walker.Now != Doing.Climbing; i++)
-                {
-                    yield return Frame();
-                    if (walker.FindClimb(flow, out _, out _, out wall))
-                    {
-                        Press(Key.Space, Key.W);
-                    }
-                }
-                Assert.AreEqual(Doing.Climbing, walker.Now, bridge.name + ": he can get over the wall");
-                Assert.That(walker.ClimbHeight, Is.InRange(0.8f, 1.2f), bridge.name + ": the wall is hip high");
-                Hold();
-                bool swam = false;
-                for (int i = 0; i < 240 && !swam; i++)
-                {
-                    yield return Frame();
-                    swam = walker.Now == Doing.Swimming;
-                }
-                Assert.IsTrue(
-                    swam,
-                    bridge.name
-                        + ": he is in the river, swimming (depth "
-                        + walker.WaterDepth.ToString("0.0", CultureInfo.InvariantCulture)
-                        + " m)"
-                );
-                Assert.AreEqual(PlayerHealth.Max, _health.Current, 0.01f, "the water broke his fall");
-                yield return Seconds(6f);
-                Assert.That(walker.WaterDepth, Is.InRange(1.1f, 1.6f), bridge.name + ": up from the plunge and afloat with his head out");
-                Vector3 bank = Quaternion.Euler(0f, 90f, 0f) * flow;
-                walker.transform.rotation = Quaternion.LookRotation(bank);
-                Hold(Key.W, Key.LeftShift);
-                float swimming = 0f;
-                for (int i = 0; i < 1500 && walker.WaterDepth > 0.3f; i++)
-                {
-                    yield return Frame();
-                    if (walker.Now == Doing.Swimming)
-                    {
-                        Idukki.World.WaterMap.Find(walker.transform.position, out Idukki.World.Water w);
-                        Vector3 own = walker.Velocity - w.Flow;
-                        if (i > 100)
-                        {
-                            swimming = Mathf.Max(swimming, new Vector2(own.x, own.z).magnitude);
-                        }
-                    }
-                }
-                Hold();
-                Assert.That(swimming, Is.InRange(1.2f, 2.2f), "swimming speed through the water");
-                Physics.Raycast(
-                    _player.transform.position + Vector3.up,
-                    Vector3.down,
-                    out RaycastHit under,
-                    3f,
-                    ~0,
-                    QueryTriggerInteraction.Ignore
-                );
-                Assert.Less(
-                    walker.WaterDepth,
-                    0.31f,
-                    $"{bridge.name}: he gets out on the bank ({walker.Now} at {_player.transform.position}, bed slopes "
-                        + $"{Vector3.Angle(under.normal, Vector3.up):0}, on {(under.collider ? under.collider.name : "nothing")})"
-                );
-                Assert.AreEqual(Doing.Walking, walker.Now);
-                break;
-            }
-            Assert.Greater(tried, 0, "a river bridge to jump from");
+            MeshCollider bridge = Object
+                .FindObjectsByType<MeshCollider>()
+                .FirstOrDefault(b => b.name.StartsWith("Bridge ", StringComparison.Ordinal) && OverTheRiver(b, out _, out _));
+            Assert.IsNotNull(bridge, "a river bridge to jump from");
+            Assert.IsTrue(OverTheRiver(bridge, out Vector3 deck, out Vector3 flow));
+            // From the middle of the deck, over the wall on the side the river runs to.
+            walker.Teleport(deck + Vector3.up * 0.1f, Quaternion.LookRotation(flow).eulerAngles.y);
+            yield return Seconds(0.4f);
+            yield return OverTheWall(walker, flow, bridge.name);
+            yield return IntoTheRiverUnhurt(walker, bridge.name);
+            walker.transform.rotation = Quaternion.LookRotation(Quaternion.Euler(0f, 90f, 0f) * flow);
+            yield return HeSwimsToTheBank(walker, bridge.name);
             walker.Teleport(_startPosition + Vector3.up * 0.3f, 0f);
             yield return Seconds(0.5f);
+        }
+
+        // Where the deck lies over the middle of the river, well above it, and which way the water runs: across the road, so over the side.
+        static bool OverTheRiver(MeshCollider bridge, out Vector3 deck, out Vector3 flow)
+        {
+            Vector4[] p = Idukki.World.WaterMap.All.Where(m => m.name == "Water").SelectMany(m => m.Points).ToArray();
+            Assert.IsNotEmpty(p, "the world knows where its water is");
+            Vector3 mid = bridge.bounds.center;
+            int at = Enumerable.Range(0, p.Length).OrderBy(i => new Vector2(p[i].x - mid.x, p[i].z - mid.z).sqrMagnitude).First();
+            Vector4 nearest = p[at];
+            Vector4 other = p[Mathf.Min(p.Length - 1, at + 1)];
+            if ((other - nearest).magnitude > 6f)
+            {
+                other = p[at - 1];
+            }
+
+            flow = new Vector3(other.x - nearest.x, 0f, other.z - nearest.z).normalized;
+            var above = new Vector3(nearest.x, bridge.bounds.max.y + 3f, nearest.z);
+            bool there = Physics.Raycast(above, Vector3.down, out RaycastHit hit, 8f, ~0, QueryTriggerInteraction.Ignore);
+            deck = hit.point;
+            return there && deck.y >= nearest.y + 1.5f;
+        }
+
+        IEnumerator OverTheWall(PlayerWalker walker, Vector3 flow, string bridge)
+        {
+            Hold(Key.W);
+            for (int i = 0; i < 240 && walker.Now != Doing.Climbing; i++)
+            {
+                yield return Frame();
+                if (walker.FindClimb(flow, out _, out _, out _))
+                {
+                    Press(Key.Space, Key.W);
+                }
+            }
+
+            Assert.AreEqual(Doing.Climbing, walker.Now, bridge + ": he can get over the wall");
+            Assert.That(walker.ClimbHeight, Is.InRange(0.8f, 1.2f), bridge + ": the wall is hip high");
+            Hold();
+        }
+
+        IEnumerator IntoTheRiverUnhurt(PlayerWalker walker, string bridge)
+        {
+            yield return Until(() => walker.Now == Doing.Swimming, 240f / FramesPerSecond);
+            string deep = walker.WaterDepth.ToString("0.0", CultureInfo.InvariantCulture);
+            Assert.AreEqual(Doing.Swimming, walker.Now, $"{bridge}: he is in the river, swimming (depth {deep} m)");
+            Assert.AreEqual(PlayerHealth.Max, _health.Current, 0.01f, "the water broke his fall");
+            yield return Seconds(6f);
+            Assert.That(walker.WaterDepth, Is.InRange(1.1f, 1.6f), bridge + ": up from the plunge and afloat with his head out");
+        }
+
+        IEnumerator HeSwimsToTheBank(PlayerWalker walker, string bridge)
+        {
+            Hold(Key.W, Key.LeftShift);
+            float swimming = 0f;
+            for (int i = 0; i < 1500 && walker.WaterDepth > 0.3f; i++)
+            {
+                yield return Frame();
+                if (i > 100 && walker.Now == Doing.Swimming)
+                {
+                    Idukki.World.WaterMap.Find(walker.transform.position, out Idukki.World.Water w);
+                    Vector3 own = walker.Velocity - w.Flow;
+                    swimming = Mathf.Max(swimming, new Vector2(own.x, own.z).magnitude);
+                }
+            }
+
+            Hold();
+            Assert.That(swimming, Is.InRange(1.2f, 2.2f), "swimming speed through the water");
+            Vector3 he = _player.transform.position;
+            Physics.Raycast(he + Vector3.up, Vector3.down, out RaycastHit under, 3f, ~0, QueryTriggerInteraction.Ignore);
+            Assert.Less(
+                walker.WaterDepth,
+                0.31f,
+                $"{bridge}: he gets out on the bank ({walker.Now} at {he}, bed slopes "
+                    + $"{Vector3.Angle(under.normal, Vector3.up):0}, on {(under.collider ? under.collider.name : "nothing")})"
+            );
+            Assert.AreEqual(Doing.Walking, walker.Now);
         }
     }
 }
